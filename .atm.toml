@@ -14,8 +14,8 @@
 # so each member's alias equals its name here.
 #
 #   atm teams add-member atm-bd ab-lead    --agent-type lead --model opus        --home-dir "$HOME/github/atm-bd" --backend herdr --alias ab-lead
-#   atm teams add-member atm-bd ledger     --agent-type dev  --model gpt-6.1-sol --home-dir "$HOME/github/atm-bd" --backend herdr --alias ledger
-#   atm teams add-member atm-bd tally      --agent-type dev  --model gpt-6-luna  --home-dir "$HOME/github/atm-bd" --backend herdr --alias tally
+#   atm teams add-member atm-bd ledger     --agent-type dev  --model gpt-6-luna --home-dir "$HOME/github/atm-bd" --backend herdr --alias ledger
+#   atm teams add-member atm-bd tally      --agent-type dev  --model gpt-6.1-terra  --home-dir "$HOME/github/atm-bd" --backend herdr --alias tally
 #   atm teams add-member atm-bd ab-quality --agent-type qa   --model sonnet      --home-dir "$HOME/github/atm-bd" --backend herdr --alias ab-quality
 #
 # IMPORTANT: add-member records harness=claude-code for EVERY member, including
@@ -47,7 +47,7 @@ env = { ATM_IDENTITY = "ab-lead", ATM_TEAM = "atm-bd", CLAUDE_CODE_TASK_LIST_ID 
 [[rmux.windows.panes]]
 name = "ledger"
 alias = "ledger"
-command = "codex --no-daemon -c features.hooks=true --model gpt-6.1-sol --yolo"
+command = "codex --no-daemon -c features.hooks=true --model gpt-6-luna --yolo"
 dir = "/Users/randlee/github/atm-bd"
 env = { ATM_IDENTITY = "ledger", ATM_TEAM = "atm-bd", CLAUDE_CODE_TASK_LIST_ID = "atm-bd" }
 
@@ -58,7 +58,7 @@ layout = "even-horizontal"
 [[rmux.windows.panes]]
 name = "tally"
 alias = "tally"
-command = "codex --no-daemon -c features.hooks=true --model gpt-6-luna --yolo"
+command = "codex --no-daemon -c features.hooks=true --model gpt-6.1-terra --yolo"
 dir = "/Users/randlee/github/atm-bd"
 env = { ATM_IDENTITY = "tally", ATM_TEAM = "atm-bd", CLAUDE_CODE_TASK_LIST_ID = "atm-bd" }
 
