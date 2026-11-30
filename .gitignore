@@ -29,3 +29,13 @@ __pycache__/
 
 .sc-publish-kit/
 .sc-publish-venv/
+
+# sc tooling: runtime state is ignored, config under .sc/ is committed
+.sc/sessions/
+.sc/sc-gh-stack/output/
+.sc/**/logs/
+*.log
+.beads.gate.lock
+
+# Python build output (maturin/uv)
+dist/
