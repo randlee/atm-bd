@@ -69,6 +69,13 @@ model = "sonnet"
 dir = "/Users/randlee/github/atm-bd"
 env = { ATM_IDENTITY = "ab-quality", ATM_TEAM = "atm-bd", CLAUDE_CODE_TASK_LIST_ID = "atm-bd" }
 
+[[rmux.windows.panes]]
+name = "publisher"
+alias = "ab-publisher"
+model = "sonnet"
+dir = "/Users/randlee/github/atm-bd"
+env = { ATM_IDENTITY = "publisher", ATM_TEAM = "atm-bd", CLAUDE_CODE_TASK_LIST_ID = "atm-bd" }
+
 [[rmux.windows]]
 name = "terminal"
 layout = "even-horizontal"
