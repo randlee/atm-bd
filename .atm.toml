@@ -1,0 +1,79 @@
+# ATM team configuration for atm-bd.
+#
+# Team:    atm-bd
+# Prefix:  ab- for the lead and the quality agent (initials of atm-bd, as jj- is
+#          for judge-jev); the two codex developers use short semantic names.
+#          Deliberately NOT the atm- prefix: atm-dev already owns that family.
+# Model pins are the exact strings the CLIs accept:
+#   opus / sonnet = claude aliases
+#   gpt-6.1-sol   = codex sol   (6.1 exists for sol)
+#   gpt-6-luna    = codex luna  (gpt-6.1-luna is REJECTED by the API)
+#
+# Provision the roster once (add-member creates the team if it does not exist).
+# The alias is mandatory: herdr agent names must be unique across the machine,
+# so each member's alias equals its name here.
+#
+#   atm teams add-member atm-bd ab-lead    --agent-type lead --model opus        --home-dir "$HOME/github/atm-bd" --backend herdr --alias ab-lead
+#   atm teams add-member atm-bd ledger     --agent-type dev  --model gpt-6.1-sol --home-dir "$HOME/github/atm-bd" --backend herdr --alias ledger
+#   atm teams add-member atm-bd tally      --agent-type dev  --model gpt-6-luna  --home-dir "$HOME/github/atm-bd" --backend herdr --alias tally
+#   atm teams add-member atm-bd ab-quality --agent-type qa   --model sonnet      --home-dir "$HOME/github/atm-bd" --backend herdr --alias ab-quality
+#
+# IMPORTANT: add-member records harness=claude-code for EVERY member, including
+# the codex agents. After provisioning, correct them or the roster lies:
+#   atm teams update-member atm-bd ledger --harness codex-cli
+#   atm teams update-member atm-bd tally  --harness codex-cli
+# update-member is team-scoped: only a member of the team can run it.
+#
+# Launch: hmux (reads this file). Panes must be started with the ATM_* env below
+# or no nudge ever reaches them.
+
+[atm]
+default_team = "atm-bd"
+
+[rmux]
+session = "atm-bd"
+
+[[rmux.windows]]
+name = "main"
+layout = "even-horizontal"
+
+[[rmux.windows.panes]]
+name = "ab-lead"
+alias = "ab-lead"
+model = "opus"
+dir = "/Users/randlee/github/atm-bd"
+env = { ATM_IDENTITY = "ab-lead", ATM_TEAM = "atm-bd", CLAUDE_CODE_TASK_LIST_ID = "atm-bd" }
+
+[[rmux.windows.panes]]
+name = "ledger"
+alias = "ledger"
+command = "codex --no-daemon -c features.hooks=true --model gpt-6.1-sol --yolo"
+dir = "/Users/randlee/github/atm-bd"
+env = { ATM_IDENTITY = "ledger", ATM_TEAM = "atm-bd", CLAUDE_CODE_TASK_LIST_ID = "atm-bd" }
+
+[[rmux.windows]]
+name = "quality"
+layout = "even-horizontal"
+
+[[rmux.windows.panes]]
+name = "tally"
+alias = "tally"
+command = "codex --no-daemon -c features.hooks=true --model gpt-6-luna --yolo"
+dir = "/Users/randlee/github/atm-bd"
+env = { ATM_IDENTITY = "tally", ATM_TEAM = "atm-bd", CLAUDE_CODE_TASK_LIST_ID = "atm-bd" }
+
+[[rmux.windows.panes]]
+name = "ab-quality"
+alias = "ab-quality"
+model = "sonnet"
+dir = "/Users/randlee/github/atm-bd"
+env = { ATM_IDENTITY = "ab-quality", ATM_TEAM = "atm-bd", CLAUDE_CODE_TASK_LIST_ID = "atm-bd" }
+
+[[rmux.windows]]
+name = "terminal"
+layout = "even-horizontal"
+
+[[rmux.windows.panes]]
+name = "terminal"
+command = ""
+dir = "/Users/randlee/github/atm-bd"
