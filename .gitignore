@@ -26,3 +26,6 @@ rustc-ice-*.txt
 .venv/
 __pycache__/
 *.so
+
+.sc-publish-kit/
+.sc-publish-venv/
