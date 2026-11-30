@@ -22,3 +22,20 @@ rustc-ice-*.txt
 #  and can be added to the global gitignore or merged into this file.  For a more nuclear
 #  option (not recommended) you can uncomment the following to ignore the entire idea folder.
 #.idea/
+
+.venv/
+__pycache__/
+*.so
+
+.sc-publish-kit/
+.sc-publish-venv/
+
+# sc tooling: runtime state is ignored, config under .sc/ is committed
+.sc/sessions/
+.sc/sc-gh-stack/output/
+.sc/**/logs/
+*.log
+.beads.gate.lock
+
+# Python build output (maturin/uv)
+dist/
