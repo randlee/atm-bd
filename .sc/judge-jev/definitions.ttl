@@ -145,13 +145,16 @@ a:agent-req-hxb-0004 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-
 a:agent-req-hxb-0005 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0005> .
 
 d:closing-agent a jj:Definition ; jj:term "closing agent" ; jj:text "The closing agent is the agent that requested the task close." ;
-    jj:source "docs/atm-bd-types/requirements/REQ-ABT-0020.md" ;
-    jj:attachedTo a:closing-agent-req-hxb-0004 .
+    jj:source "hexide-bd docs/hexide-lite/requirements/REQ-HXB-0003.md" ;
+    jj:attachedTo a:closing-agent-req-hxb-0004, a:closing-agent-req-hxb-0003 .
+a:closing-agent-req-hxb-0003 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0003> .
 a:closing-agent-req-hxb-0004 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0004> .
 
 d:error-identifier a jj:Definition ; jj:term "error identifier" ; jj:text "An error identifier is an ErrorId variant." ;
     jj:source "docs/atm-bd-types/requirements/REQ-ABT-0006.md" ;
-    jj:attachedTo a:error-identifier-abt-0006, a:error-identifier-abt-0019, a:error-identifier-abt-0020 .
+    jj:attachedTo a:error-identifier-abt-0006, a:error-identifier-abt-0019, a:error-identifier-abt-0020, a:error-identifier-req-hxb-0003, a:error-identifier-req-hxb-0002 .
+a:error-identifier-req-hxb-0002 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0002> .
+a:error-identifier-req-hxb-0003 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0003> .
 a:error-identifier-abt-0006 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0006> .
 a:error-identifier-abt-0019 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0019> .
 a:error-identifier-abt-0020 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0020> .
@@ -172,7 +175,8 @@ a:hexide-lite-req-hxb-0005 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-b
 
 d:hexide-lite-task-close-hook a jj:Definition ; jj:term "hexide-lite task-close hook" ; jj:text "The hexide-lite task-close hook is the task-close hook of the hexide-lite profile." ;
     jj:source "hexide-bd docs/hexide-lite/requirements/REQ-HXB-0002.md" ;
-    jj:attachedTo a:hexide-lite-task-close-hook-req-hxb-0002, a:hexide-lite-task-close-hook-req-hxb-0004, a:hexide-lite-task-close-hook-req-hxb-0005 .
+    jj:attachedTo a:hexide-lite-task-close-hook-req-hxb-0002, a:hexide-lite-task-close-hook-req-hxb-0004, a:hexide-lite-task-close-hook-req-hxb-0005, a:hexide-lite-task-close-hook-req-hxb-0003 .
+a:hexide-lite-task-close-hook-req-hxb-0003 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0003> .
 a:hexide-lite-task-close-hook-req-hxb-0002 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0002> .
 a:hexide-lite-task-close-hook-req-hxb-0004 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0004> .
 a:hexide-lite-task-close-hook-req-hxb-0005 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0005> .
@@ -211,3 +215,13 @@ d:next-bead a jj:Definition ; jj:term "next bead" ; jj:text "The next bead of an
     jj:source "hexide-bd docs/hexide-lite/requirements/REQ-HXB-0004.md" ;
     jj:attachedTo a:next-bead-req-hxb-0004 .
 a:next-bead-req-hxb-0004 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0004> .
+
+d:unread-message a jj:Definition ; jj:term "unread message" ; jj:text "An unread message is a message in the closing agent's inbox that the closing agent has not read." ;
+    jj:source "hexide-bd docs/hexide-lite/requirements/REQ-HXB-0003.md" ;
+    jj:attachedTo a:unread-message-req-hxb-0003 .
+a:unread-message-req-hxb-0003 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0003> .
+
+d:pending-ack a jj:Definition ; jj:term "pending ack" ; jj:text "A pending ack is a message in the closing agent's inbox that awaits the closing agent's acknowledgement." ;
+    jj:source "hexide-bd docs/hexide-lite/requirements/REQ-HXB-0003.md" ;
+    jj:attachedTo a:pending-ack-req-hxb-0003 .
+a:pending-ack-req-hxb-0003 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0003> .
