@@ -5,20 +5,23 @@ import importlib.util
 from pathlib import Path
 
 import pytest
-from atm_bd_types import HookReply
+from atm_bd_types import HookReply, Stage, Status
+from atm_bd_types._native import _bead
 
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPTS = ROOT / "plugins/atm-bd-lite/scripts"
 
 
 class FakeRequest:
+    task_id = "non-lite-task"
+
     def is_phase_task(self) -> bool:
         return False
 
 
 class FakeStore:
     def show(self, _bead_id: str):
-        raise AssertionError("a non-phase request must not read beads")
+        return _bead("non-lite-task", Status.OPEN, Stage.OTHER)
 
 
 class FakePhaseFiles:
@@ -43,7 +46,7 @@ def load_script(name: str):
         "atm-bd-task-hook.py",
     ],
 )
-def test_hooks_run_in_process_with_controlled_ports(script: str) -> None:
+def test_hooks_run_in_process_for_non_lite_stage(script: str) -> None:
     module = load_script(script)
     reply = module.hook(FakeRequest(), FakeStore(), FakePhaseFiles())
     assert isinstance(reply, HookReply)

@@ -14,7 +14,7 @@ from atm_bd_types._native import _bead, _layer, _phase_file, _stack
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "plugins/atm-bd-lite/scripts/atm-bd-task-hook.py"
 TEMPLATES = [(f"/r/t/{name}.j2", "/r/t", b"ok") for name in ("refuse", "dev-close", "qa-pass", "qa-findings", "land-close")]
-TASK_ROW = {"id": "task", "issue_type": "task"}
+TASK_ROW = {"id": "task", "issue_type": "task", "labels": ["phase-bo", "stage:dev"]}
 MIDDLE_ROW = {"id": "middle", "parent_id": "task", "edge_from_parent": "parent-child"}
 ROOT_ROW = {"id": "phase-root", "parent_id": "middle", "edge_from_parent": "parent-child"}
 
@@ -55,17 +55,23 @@ def request(phase: str = "bo", *, report: str = "", outcome: str | None = None) 
 
 class FakePhases:
     def __init__(self, *, root: str | None = "phase-root", refusal: Refusal | None = None,
-                 roots: dict[str, str | None] | None = None, mismatched: set[str] | None = None):
+                 roots: dict[str, str | None] | None = None, mismatched: set[str] | None = None,
+                 refusals: dict[str, Refusal] | None = None):
         self.root = root
         self.refusal = refusal
         self.roots = roots or {}
         self.mismatched = mismatched or set()
+        self.refusals = refusals or {}
+        self.calls: list[str] = []
 
     def load(self, path: str, profile: str):
         assert profile == "lite"
+        self.calls.append(path)
         if self.refusal is not None:
             return self.refusal
         name = Path(path).stem.removeprefix("phase-")
+        if name in self.refusals:
+            return self.refusals[name]
         if name in self.mismatched:
             return Refusal(ErrorId.PROFILE_MISMATCH, path=path, profile="lite")
         root = self.roots.get(name, self.root)
@@ -114,6 +120,7 @@ def fake_bd(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, result):
         return result
 
     monkeypatch.setattr(module.subprocess, "run", run)
+    monkeypatch.setattr(module.CacheStore, "for_phase", staticmethod(lambda _phase: FakeBeads()))
     return module, calls
 
 
@@ -173,15 +180,15 @@ def test_unowned_or_non_task_rows_return_not_applicable(
     reply = module.hook(request(), beads, FakePhases())
 
     assert expected in reply.to_json(None)
-    assert beads.calls == []
+    assert beads.calls == ["task"]
 
 
-def test_parallel_phase_ownership_uses_bead_root_not_request_phase(
+def test_parallel_phase_ownership_uses_bead_phase_not_request_phase(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     setup_repo(tmp_path, monkeypatch)
     (tmp_path / ".atm-bd/phase-other.toml").write_text('profile = "other"\n', encoding="utf-8")
-    rows = [TASK_ROW,
+    rows = [{**TASK_ROW, "labels": ["phase-other", "stage:dev"]},
             {"id": "other-middle", "parent_id": "task", "edge_from_parent": "parent-child"},
             {"id": "other-root", "parent_id": "other-middle", "edge_from_parent": "parent-child"}]
     phases = FakePhases(roots={"bo": "lite-root", "other": "other-root"}, mismatched={"other"})
@@ -193,7 +200,8 @@ def test_parallel_phase_ownership_uses_bead_root_not_request_phase(
         selected.append(phase)
         return FakeBeads()
 
-    reply = module.hook(request(phase="bo"), None, phases, store_for_phase)
+    monkeypatch.setattr(module.CacheStore, "for_phase", staticmethod(store_for_phase))
+    reply = module.hook(request(phase="bo"), FakeBeads(), phases)
 
     assert "not-applicable" in reply.to_json(None)
     assert len(calls) == 1
@@ -206,14 +214,16 @@ def test_cache_scope_uses_phase_matching_the_bead_not_request_phase(
     setup_repo(tmp_path, monkeypatch)
     (tmp_path / ".atm-bd/phase-actual.toml").write_text('profile = "lite"\n', encoding="utf-8")
     phases = FakePhases(roots={"bo": "not-this-root", "actual": "phase-root"})
-    module, _calls = fake_bd(monkeypatch, tmp_path, completed([TASK_ROW, ROOT_ROW, MIDDLE_ROW]))
+    rows = [{**TASK_ROW, "labels": ["phase-actual", "stage:dev"]}, ROOT_ROW, MIDDLE_ROW]
+    module, _calls = fake_bd(monkeypatch, tmp_path, completed(rows))
     selected: list[str] = []
 
     def store_for_phase(phase: str):
         selected.append(phase)
         return FakeBeads()
 
-    reply = module.hook(request(phase="bo"), None, phases, store_for_phase)
+    monkeypatch.setattr(module.CacheStore, "for_phase", staticmethod(store_for_phase))
+    reply = module.hook(request(phase="bo"), FakeBeads(), phases)
 
     assert selected == ["actual"]
     assert "BEAD_NOT_READY" in reply.to_json(None)
@@ -224,11 +234,32 @@ def test_non_lite_stage_is_not_applicable(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stage: Stage
 ) -> None:
     setup_repo(tmp_path, monkeypatch)
-    module, _calls = fake_bd(monkeypatch, tmp_path, completed([TASK_ROW, ROOT_ROW, MIDDLE_ROW]))
+    module, calls = fake_bd(monkeypatch, tmp_path, FileNotFoundError("bd unavailable"))
+    phases = FakePhases()
 
-    reply = module.hook(request(), FakeBeads(stage=stage), FakePhases())
+    reply = module.hook(request(), FakeBeads(stage=stage), phases)
 
     assert "not-applicable" in reply.to_json(None)
+    assert calls == []
+    assert phases.calls == []
+
+
+def test_unrelated_broken_phase_file_does_not_block_owned_close(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    setup_repo(tmp_path, monkeypatch)
+    (tmp_path / ".atm-bd/phase-broken.toml").write_text('profile = "lite"\n', encoding="utf-8")
+    phases = FakePhases(roots={"broken": None})
+    module, _calls = fake_bd(monkeypatch, tmp_path, completed([TASK_ROW, ROOT_ROW, MIDDLE_ROW]))
+
+    reply = module.hook(
+        request(report="completed", outcome="completed"),
+        FakeBeads(assignee="qa", status=Status.IN_PROGRESS),
+        phases,
+    )
+
+    assert '"result":"handled"' in reply.to_json(None)
+    assert [Path(path).name for path in phases.calls] == ["phase-bo.toml"]
 
 
 def test_non_assignee_close_is_handled_with_warning(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -257,6 +288,7 @@ def test_dev_close_refuses_when_work_branch_lacks_base(tmp_path: Path, monkeypat
         return subprocess.CompletedProcess(args, 1, "", "not an ancestor")
 
     monkeypatch.setattr(module.subprocess, "run", run)
+    monkeypatch.setattr(module.CacheStore, "for_phase", staticmethod(lambda _phase: FakeBeads()))
     phases = FakePhases()
 
     reply = module.hook(
@@ -316,7 +348,7 @@ def test_missing_phase_root_is_refused_with_path_and_key(tmp_path: Path, monkeyp
 
 
 @pytest.mark.parametrize("profile_line", ["", 'profile = "other"\n'])
-def test_missing_or_undeclared_profile_is_not_applicable_before_bd(
+def test_missing_or_undeclared_profile_is_not_applicable(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, profile_line: str
 ) -> None:
     setup_repo(tmp_path, monkeypatch)
@@ -328,11 +360,11 @@ def test_missing_or_undeclared_profile_is_not_applicable_before_bd(
     reply = module.hook(request(), FakeBeads(), phases)
 
     assert "not-applicable" in reply.to_json(None)
-    assert calls == []
+    assert len(calls) == 1
 
 
 
-def test_profile_mismatch_is_not_applicable_before_bd(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_profile_mismatch_is_not_applicable(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     setup_repo(tmp_path, monkeypatch)
     phase_path = tmp_path / ".atm-bd/phase-bo.toml"
     phase_path.write_text('profile = "lite"\n', encoding="utf-8")
@@ -342,10 +374,10 @@ def test_profile_mismatch_is_not_applicable_before_bd(tmp_path: Path, monkeypatc
     reply = module.hook(request(), FakeBeads(), phases)
 
     assert "not-applicable" in reply.to_json(None)
-    assert calls == []
+    assert len(calls) == 1
 
 
-def test_phase_file_read_failure_precedes_bd(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_phase_file_read_failure_for_bead_phase_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     setup_repo(tmp_path, monkeypatch)
     module, calls = fake_bd(monkeypatch, tmp_path, completed([TASK_ROW]))
     phases = FakePhases(refusal=Refusal(ErrorId.PHASE_UNREADABLE, path="phase-bo.toml"))
@@ -353,7 +385,7 @@ def test_phase_file_read_failure_precedes_bd(tmp_path: Path, monkeypatch: pytest
     reply = module.hook(request(), FakeBeads(), phases)
 
     assert "PHASE_UNREADABLE" in reply.to_json(None)
-    assert calls == []
+    assert len(calls) == 1
 
 
 def test_real_bd_dep_tree_shape_has_three_level_parent_chain_and_blocks_edge(

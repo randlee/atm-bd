@@ -1,15 +1,17 @@
 # task.close — `atm-bd-task-hook.py`
 
-Closes an owned lite-stage bead with evidence, or gives it back. The phase is selected by matching the bead's parent walk to configured lite roots, not from the closing agent's session; the cache is opened for that phase. Non-lite stages and beads outside a lite root return not-applicable. A non-assignee close proceeds with a warning in the close message. At most one write. A completed re-close of an already closed bead revalidates the transition and returns only its close action, without a bead write; ATM checks that the task remains active. Reads: candidate phase files, one `bd dep tree <task> --max-depth 50 --json` ownership view, the bead, the ledger (stack bead), and poured finding beads; refreshes the finding beads first. Writes nothing to the ledger; assigns nothing; creates nothing.
+Closes an owned lite-stage bead with evidence, or gives it back. The hook reads the bead and stage first; any stage outside dev/fix/qa/land returns not-applicable before phase-file access or `bd`. One `bd dep tree <task> --max-depth 50 --json` call supplies the task's phase label and parent walk. The label selects its phase file; the file's root must lie on the bead's `parent-child` path. The hook ignores unrelated phase files and opens the cache for the matched phase, not the closing agent's session. A non-assignee close proceeds with a warning in the close message. At most one write. A completed re-close of an already closed bead revalidates the transition and returns only its close action, without a bead write; ATM checks that the task remains active. Reads: bead and stage, the labeled phase file, one ownership view, the ledger (stack bead), and poured finding beads; refreshes the finding beads first. Writes nothing to the ledger; assigns nothing; creates nothing.
 
 What the agent did before calling close is in its template's fenced blocks (dev: stack block; QA: pour block). The hook verifies the result of those blocks; it never performs them.
 
 ```mermaid
 flowchart TD
-    A([task.close]) --> L{lite phase root matches bead parent walk?}
-    L -- no matching lite root / non-task --> NA[not-applicable]
-    L -- bd error or declared lite root missing --> ROWN[refused CACHE_UNAVAILABLE / PHASE_UNREADABLE]
-    L -- yes --> G{bead found, lite stage, outcome valid?}
+    A([task.close]) --> B{bead stage is dev/fix/qa/land?}
+    B -- no --> NA[not-applicable]
+    B -- yes --> L{task row has a lite phase label and root matches parent walk?}
+    L -- no matching lite root / non-task --> NA
+    L -- bd error or labeled lite root missing --> ROWN[refused CACHE_UNAVAILABLE / PHASE_UNREADABLE]
+    L -- yes --> G{outcome valid?}
     G -- no --> R1[refused BEAD_NOT_FOUND / REQUEST_INVALID]
     G -- yes --> O{caller is assignee?}
     O -- no --> W[add warning to close message]
@@ -53,7 +55,7 @@ Target layer (T-CLOSE-03/04): the layer recorded for the bead named by the QA be
 | fact | lookup |
 |---|---|
 | profile, templates, root | lite phase files; the root found on the bead's tree selects the phase |
-| task type and parent-child ancestry | one `bd dep tree <task> --max-depth 50 --json`; `blocks` edges do not establish ownership; matching lite root selects the phase |
+| task type, phase label, and parent-child ancestry | bead stage is read first; one `bd dep tree <task> --max-depth 50 --json`; the task's label selects the phase file; `blocks` edges do not establish ownership |
 | bead status, assignee, stage, work.branch, stack_bead, blockers, checked_bead | cache.get(bead) |
 | ledger layers | cache.get(stack_bead) |
 | poured finding beads and their blocks | cache.refresh once (finding ids + sprint bead, + phase bead if any finding is non-blocking), then cache.get(id) per finding id in the report |

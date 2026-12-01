@@ -35,30 +35,21 @@ def qa_target(beads, bead, verdict):
 
 def hook(
     req: types.HookRequest,
-    beads: types.BeadStore | None,
+    beads: types.BeadStore,
     phases: types.PhaseFiles,
-    store_for_phase=None,
 ) -> types.HookReply:
+    bead = beads.show(req.task_id)
+    if isinstance(bead, types.Refusal):
+        return types.HookReply.refused(bead)
+    if bead.stage not in (types.Stage.DEV, types.Stage.FIX, types.Stage.QA, types.Stage.LAND):
+        return types.HookReply.not_applicable()
+
     cwd = Path.cwd()
     repo_root = next((path for path in (cwd, *cwd.parents) if (path / ".beads").is_dir()), None)
     if repo_root is None:
         return types.HookReply.refused(types.Refusal(
             types.ErrorId.CACHE_UNAVAILABLE, phase=req.phase, reason=f"no .beads directory at or above {cwd}"
         ))
-    phase_files = {}
-    for path in sorted((repo_root / ".atm-bd").glob("phase-*.toml")):
-        phase = phases.load(str(path), "lite")
-        if isinstance(phase, types.Refusal):
-            if phase.id == types.ErrorId.PROFILE_MISMATCH:
-                continue
-            return types.HookReply.refused(phase)
-        if (root := phase.key("root")) is None:
-            return types.HookReply.refused(types.Refusal(
-                types.ErrorId.PHASE_UNREADABLE, path=str(path), profile="lite", reason="missing key root"
-            ))
-        phase_files[root] = (path, phase)
-    if not phase_files:
-        return types.HookReply.not_applicable()
 
     try:
         result = subprocess.run(
@@ -80,46 +71,61 @@ def hook(
             types.ErrorId.CACHE_UNAVAILABLE, phase=req.phase, reason=str(error)
         ))
 
-    try:
-        task = rows[0]
-        if task["issue_type"] != "task":
-            return types.HookReply.not_applicable()
-        rows_by_id = {row["id"]: row for row in rows}
-        phase_match = None
-        for root, candidate in phase_files.items():
-            owned = root == task["id"]
-            current = rows_by_id.get(root)
-            while not owned and current is not None:
-                if current["edge_from_parent"] != "parent-child":
-                    break
-                parent_id = current["parent_id"]
-                owned = parent_id == task["id"]
-                current = rows_by_id.get(parent_id)
-            if owned:
-                phase_match = candidate
-                break
-        if phase_match is None:
-            return types.HookReply.not_applicable()
-        phase_path, phase = phase_match
-    except (KeyError, IndexError, TypeError) as error:
+    if not isinstance(rows, list) or not rows or not isinstance(rows[0], dict):
         return types.HookReply.refused(types.Refusal(
-            types.ErrorId.CACHE_UNAVAILABLE, phase=req.phase, reason=str(error)
+            types.ErrorId.CACHE_UNAVAILABLE, phase=req.phase, reason="bd dep tree returned malformed rows"
+        ))
+    task = rows[0]
+    if "issue_type" not in task:
+        return types.HookReply.refused(types.Refusal(
+            types.ErrorId.CACHE_UNAVAILABLE, phase=req.phase, reason="bd dep tree row missing issue_type"
+        ))
+    if task["issue_type"] != "task":
+        return types.HookReply.not_applicable()
+    labels = task.get("labels")
+    if not isinstance(labels, list):
+        return types.HookReply.refused(types.Refusal(
+            types.ErrorId.CACHE_UNAVAILABLE, phase=req.phase, reason="bd dep tree row missing labels"
         ))
 
-    if store_for_phase is not None:
-        beads = store_for_phase(phase_path.stem.removeprefix("phase-"))
+    phase_match = None
+    for label in labels:
+        if not isinstance(label, str) or not label.startswith("phase-"):
+            continue
+        phase_name = label.removeprefix("phase-")
+        phase_path = repo_root / ".atm-bd" / f"phase-{phase_name}.toml"
+        phase = phases.load(str(phase_path), "lite")
+        if isinstance(phase, types.Refusal):
+            if phase.id == types.ErrorId.PROFILE_MISMATCH:
+                continue
+            return types.HookReply.refused(phase)
+        if (root := phase.key("root")) is None:
+            return types.HookReply.refused(types.Refusal(
+                types.ErrorId.PHASE_UNREADABLE, path=str(phase_path), profile="lite", reason="missing key root"
+            ))
+        rows_by_id = {row.get("id"): row for row in rows if isinstance(row, dict)}
+        owned = root == task.get("id")
+        current = rows_by_id.get(root)
+        while not owned and current is not None:
+            if current.get("edge_from_parent") != "parent-child":
+                break
+            parent_id = current.get("parent_id")
+            if not isinstance(parent_id, str):
+                return types.HookReply.refused(types.Refusal(
+                    types.ErrorId.CACHE_UNAVAILABLE, phase=req.phase, reason="bd dep tree row missing parent_id"
+                ))
+            owned = parent_id == task["id"]
+            current = rows_by_id.get(parent_id)
+        if owned:
+            phase_match = (phase_name, phase)
+            break
+    if phase_match is None:
+        return types.HookReply.not_applicable()
+    phase_name, phase = phase_match
+
+    beads = CacheStore.for_phase(phase_name)
     if isinstance(beads, types.Refusal):
         return types.HookReply.refused(beads)
-    if beads is None:
-        return types.HookReply.refused(types.Refusal(
-            types.ErrorId.CACHE_UNAVAILABLE, phase=phase_path.stem.removeprefix("phase-")
-        ))
-
-    bead = beads.show(req.task_id)
-    if isinstance(bead, types.Refusal):
-        return types.HookReply.refused(bead)
-    if bead.stage not in (types.Stage.DEV, types.Stage.FIX, types.Stage.QA, types.Stage.LAND):
-        return types.HookReply.not_applicable()
     warning = None
     if bead.assignee != req.caller:
         warning = f"closing agent {req.caller} is not the assignee {bead.assignee or 'unassigned'}"
@@ -219,7 +225,11 @@ def hook(
 
 if __name__ == "__main__":
     request = types.HookRequest.parse(sys.stdin.read())
-    reply = types.HookReply.refused(request) if isinstance(request, types.Refusal) else hook(
-        request, None, PhaseFilesCli(), CacheStore.for_phase
-    )
+    if isinstance(request, types.Refusal):
+        reply = types.HookReply.refused(request)
+    else:
+        beads = CacheStore.for_phase(request.phase)
+        reply = types.HookReply.refused(beads) if isinstance(beads, types.Refusal) else hook(
+            request, beads, PhaseFilesCli()
+        )
     print(reply.to_json(types.Hook.TASK_CLOSE))
