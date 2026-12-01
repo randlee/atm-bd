@@ -4,11 +4,8 @@
 # dependencies = ["atm-bd-types==0.4.0"]
 # ///
 """task.close: hooks/task-close.md. One write, to the caller's own bead."""
-TIMEOUT_MS = 2500
-
-import sys
-from atm_bd_types import (Hook, BeadPatch, BeadStore, CacheStore, ErrorId, HookAction, HookReply, HookRequest, PhaseFiles,
-                          PhaseFilesCli, Refusal, Status, Template)
+from atm_bd_types import (Hook, BeadPatch, BeadStore, ErrorId, HookAction, HookReply, HookRequest, PhaseFiles,
+                          Refusal, Status, Template)
 from atm_bd_types._stores import check_ownership, run_hook
 from atm_bd_types import CloseTransition as Transition
 
@@ -18,13 +15,15 @@ def hook(req: HookRequest, beads: BeadStore, phases: PhaseFiles) -> HookReply:
         return HookReply.not_applicable()
     if isinstance(phase := phases.load(req.phase_config_path), Refusal):
         return HookReply.refused(phase)
-    if not isinstance(owner := check_ownership(beads, phase, req.phase_config_path, req.task_id, ["lite"]), Refusal):
-        if not owner:
-            return HookReply.not_applicable()
-    else:
-        return HookReply.refused(owner)
-    if isinstance(bead := beads.show(req.task_id), Refusal):
-        return HookReply.refused(bead)
+    ownership = check_ownership(beads, phase, req.phase_config_path, req.task_id, ["lite"])
+    if ownership.decision.not_applicable:
+        return HookReply.not_applicable()
+    if ownership.decision.failure is not None:
+        return HookReply.refused(ownership.decision.failure.refusal)
+    if not ownership.decision.owned or ownership.task_bead is None:
+        return HookReply.refused(Refusal(ErrorId.PHASE_UNREADABLE, path=req.phase_config_path,
+                                         reason="ownership decision incomplete"))
+    bead = ownership.task_bead
     if bead.assignee != req.caller:
         return HookReply.refused(Refusal(ErrorId.TASK_NOT_ASSIGNEE, bead=bead.id, agent=bead.assignee or ""))
     if bead.status not in (Status.IN_PROGRESS, Status.CLOSED):

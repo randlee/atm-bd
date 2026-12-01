@@ -1,16 +1,38 @@
-"""Deterministic stdin/reply smokes for the moved hook entry points."""
+"""In-process entry-point smokes with controlled request and store fakes."""
 from __future__ import annotations
 
 import importlib.util
-import json
-import subprocess
-import sys
 from pathlib import Path
 
 import pytest
+from atm_bd_types import HookReply
 
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPTS = ROOT / "plugins/atm-bd-lite/scripts"
+
+
+class FakeRequest:
+    def is_phase_task(self) -> bool:
+        return False
+
+
+class FakeStore:
+    def show(self, _bead_id: str):
+        raise AssertionError("a non-phase request must not read beads")
+
+
+class FakePhaseFiles:
+    def load(self, _path: str):
+        raise AssertionError("a non-phase request must not read phase files")
+
+
+def load_script(name: str):
+    path = SCRIPTS / name
+    spec = importlib.util.spec_from_file_location(f"lite_smoke_{name.replace('-', '_')}", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 @pytest.mark.parametrize(
@@ -21,27 +43,12 @@ SCRIPTS = ROOT / "plugins/atm-bd-lite/scripts"
         "atm-bd-task-hook.py",
     ],
 )
-def test_hook_stdin_request_returns_typed_reply(script: str) -> None:
-    result = subprocess.run(
-        [sys.executable, str(SCRIPTS / script)],
-        input="{}\n",
-        text=True,
-        capture_output=True,
-        check=True,
-        timeout=5,
-    )
-
-    reply = json.loads(result.stdout)
-    assert reply["result"] == "refused"
-    assert "REQUEST_INVALID" in reply["message"]
-    assert result.stderr == ""
+def test_hooks_run_in_process_with_controlled_ports(script: str) -> None:
+    module = load_script(script)
+    reply = module.hook(FakeRequest(), FakeStore(), FakePhaseFiles())
+    assert isinstance(reply, HookReply)
+    assert "not-applicable" in reply.to_json(None)
 
 
 def test_cron_decider_imports_with_the_local_types_crate() -> None:
-    path = SCRIPTS / "atm-bd-cron.py"
-    spec = importlib.util.spec_from_file_location("atm_bd_lite_cron", path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-
-    assert callable(module.decide)
+    assert callable(load_script("atm-bd-cron.py").decide)

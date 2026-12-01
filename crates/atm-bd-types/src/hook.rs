@@ -472,19 +472,31 @@ pub enum ReadFailure {
     ParentCycle { bead_id: String },
 }
 
+impl ReadFailure {
+    pub fn refusal(&self) -> Refusal {
+        match self {
+            Self::Bead { refusal, .. } | Self::PhaseFile { refusal, .. } => refusal.clone(),
+            Self::ParentCycle { bead_id } => Refusal::new(ErrorId::CacheUnavailable)
+                .with("bead", Ctx::One(bead_id.clone()))
+                .with("reason", Ctx::One("parent cycle".to_owned())),
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum OwnershipDecision {
     NotApplicable,
     Owned,
+    ChainRequired,
     Refused(ReadFailure),
 }
 
 /// Decide ownership from already-read data; this function performs no I/O.
-#[allow(dead_code)]
 pub fn decide_ownership(
-    parent_chain: Result<&[String], ReadFailure>,
+    parent_chain: Option<Result<&[String], ReadFailure>>,
     phase_file: Result<&PhaseOwnership, ReadFailure>,
     declared_profiles: &[&str],
+    task_id: &str,
 ) -> OwnershipDecision {
     let phase = match phase_file {
         Ok(phase) => phase,
@@ -496,8 +508,16 @@ pub fn decide_ownership(
     if !declared_profiles.contains(&profile) {
         return OwnershipDecision::NotApplicable;
     }
+    let Some(parent_chain) = parent_chain else {
+        return OwnershipDecision::ChainRequired;
+    };
     let chain = match parent_chain {
         Ok(chain) => chain,
+        Err(ReadFailure::Bead { bead_id, refusal })
+            if bead_id == task_id && refusal.id == ErrorId::BeadNotFound =>
+        {
+            return OwnershipDecision::NotApplicable
+        }
         Err(failure) => return OwnershipDecision::Refused(failure),
     };
     let Some(root) = phase.root.as_deref() else {
@@ -531,38 +551,47 @@ mod ownership_tests {
             bead_id: "b".into(),
         };
         assert_eq!(
-            decide_ownership(Err(cycle.clone()), Ok(&phase(None, None)), &["lite"]),
-            OwnershipDecision::NotApplicable
-        );
-        assert_eq!(
             decide_ownership(
-                Err(cycle.clone()),
-                Ok(&phase(Some("other"), None)),
-                &["lite"]
+                Some(Err(cycle.clone())),
+                Ok(&phase(None, None)),
+                &["lite"],
+                "task"
             ),
             OwnershipDecision::NotApplicable
         );
         assert_eq!(
             decide_ownership(
-                Err(cycle.clone()),
+                Some(Err(cycle.clone())),
+                Ok(&phase(Some("other"), None)),
+                &["lite"],
+                "task"
+            ),
+            OwnershipDecision::NotApplicable
+        );
+        assert_eq!(
+            decide_ownership(
+                Some(Err(cycle.clone())),
                 Ok(&phase(Some("lite"), Some("root"))),
-                &["lite"]
+                &["lite"],
+                "task"
             ),
             OwnershipDecision::Refused(cycle)
         );
         assert_eq!(
             decide_ownership(
-                Ok(&["task".into(), "root".into()]),
+                Some(Ok(&["task".into(), "root".into()])),
                 Ok(&phase(Some("lite"), Some("root"))),
-                &["lite"]
+                &["lite"],
+                "task"
             ),
             OwnershipDecision::Owned
         );
         assert_eq!(
             decide_ownership(
-                Ok(&["task".into()]),
+                Some(Ok(&["task".into()])),
                 Ok(&phase(Some("lite"), Some("root"))),
-                &["lite"]
+                &["lite"],
+                "task"
             ),
             OwnershipDecision::NotApplicable
         );
@@ -571,13 +600,49 @@ mod ownership_tests {
     #[test]
     fn declared_profile_without_root_is_phase_file_refusal() {
         assert_eq!(
-            decide_ownership(Ok(&[]), Ok(&phase(Some("lite"), None)), &["lite"]),
+            decide_ownership(
+                Some(Ok(&[])),
+                Ok(&phase(Some("lite"), None)),
+                &["lite"],
+                "task"
+            ),
             OwnershipDecision::Refused(ReadFailure::PhaseFile {
                 path: ".atm-bd/phase-x.toml".into(),
                 refusal: Refusal::new(ErrorId::PhaseUnreadable)
                     .with("key", Ctx::One("root".into())),
             })
         );
+    }
+
+    #[test]
+    fn task_id_not_a_bead_is_not_applicable_but_parent_read_fails_closed() {
+        let phase = phase(Some("lite"), Some("root"));
+        let missing = ReadFailure::Bead {
+            bead_id: "task".into(),
+            refusal: Refusal::new(ErrorId::BeadNotFound),
+        };
+        assert_eq!(
+            decide_ownership(Some(Err(missing)), Ok(&phase), &["lite"], "task"),
+            OwnershipDecision::NotApplicable
+        );
+        let parent_failure = ReadFailure::Bead {
+            bead_id: "parent".into(),
+            refusal: Refusal::new(ErrorId::CacheUnavailable),
+        };
+        assert_eq!(
+            decide_ownership(
+                Some(Err(parent_failure.clone())),
+                Ok(&phase),
+                &["lite"],
+                "task"
+            ),
+            OwnershipDecision::Refused(parent_failure)
+        );
+        let cycle = ReadFailure::ParentCycle {
+            bead_id: "parent".into(),
+        };
+        assert_eq!(cycle.refusal().id, ErrorId::CacheUnavailable);
+        assert_eq!(cycle.refusal().context[0].1, Ctx::One("parent".into()));
     }
 
     #[test]
@@ -664,10 +729,6 @@ pub trait BeadStore {
     /// The ledger layer for the supplied checked bead's branch.
     fn target_layer(&self, checked_bead: &Bead) -> Result<Layer, Refusal>;
     fn update(&self, patch: &BeadPatch, actor: &str) -> Result<(), Refusal>;
-    /// Parent from the same `show` read; the default keeps simple deterministic adapters small.
-    fn parent_id<'a>(&self, bead: &'a Bead) -> Option<&'a BeadId> {
-        bead.parent_id.as_ref()
-    }
 }
 
 /// Loads the phase file without filtering its optional profile field.

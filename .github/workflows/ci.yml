@@ -55,6 +55,6 @@ jobs:
         run: uv sync --frozen --no-editable
       - name: Run Python tests
         # TODO: restore the network-dependent pyright test after deterministic redesign: https://github.com/randlee/atm-bd/issues/5
-        run: uv run --frozen --no-sync pytest -q --ignore=tests/python/test_pyright.py
+        run: uv run --frozen --no-sync pytest -q --ignore=tests/python/test_pyright.py tests/python ../../plugins/atm-bd-lite/tests
       - name: Ruff
         run: uv run --frozen --no-sync ruff check .

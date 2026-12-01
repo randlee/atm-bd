@@ -85,6 +85,8 @@ pub(crate) fn plugin() -> String {
         PyTemplate::stub(),
         PyErrorId::stub(),
         REFUSAL_STUB.to_owned(),
+        READ_FAILURE_STUB.to_owned(),
+        OWNERSHIP_DECISION_STUB.to_owned(),
         LAYER_STUB.to_owned(),
         STACK_STUB.to_owned(),
         FINDING_STUB.to_owned(),

@@ -5,9 +5,10 @@ use std::collections::BTreeMap;
 use serde::Deserialize;
 
 pub use crate::hook::{
-    AssignTransition, Bead, BeadId, BeadPatch, BeadStore, BranchName, CloseTransition, Ctx,
-    ErrorId, Evidence, Finding, Guard, Hook, Layer, Merged, PatchKind, PhaseFile, PhaseFiles,
-    QaFail, QaPass, Refusal, Sha, Stack, Stage, StartTransition, Status, Template, TemplateFile,
+    decide_ownership, AssignTransition, Bead, BeadId, BeadPatch, BeadStore, BranchName,
+    CloseTransition, Ctx, ErrorId, Evidence, Finding, Guard, Hook, Layer, Merged,
+    OwnershipDecision, PatchKind, PhaseFile, PhaseFiles, PhaseOwnership, QaFail, QaPass,
+    ReadFailure, Refusal, Sha, Stack, Stage, StartTransition, Status, Template, TemplateFile,
 };
 pub use crate::wire::{CloseVars, HookAction, HookReply, HookRequest, Outcome};
 

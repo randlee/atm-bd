@@ -81,6 +81,8 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyTemplate>()?;
     m.add_class::<PyErrorId>()?;
     m.add_class::<PyRefusal>()?;
+    m.add_class::<PyReadFailure>()?;
+    m.add_class::<PyOwnershipDecision>()?;
     m.add_class::<PyLayer>()?;
     m.add_class::<PyStack>()?;
     m.add_class::<PyFinding>()?;

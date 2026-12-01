@@ -1,11 +1,22 @@
 """Lazy composition of framework stores without a types-to-core dependency."""
 from __future__ import annotations
 
-from importlib import import_module
 import sys
-from typing import Any
+from importlib import import_module
+from typing import Any, NamedTuple
 
-from atm_bd_types._native import ErrorId, Hook, HookReply, HookRequest, Refusal, decide_ownership as _decide_ownership
+from atm_bd_types._native import (
+    ErrorId,
+    Hook,
+    HookReply,
+    HookRequest,
+    OwnershipDecision,
+    ReadFailure,
+    Refusal,
+)
+from atm_bd_types._native import (
+    decide_ownership as _decide_ownership,
+)
 
 
 def _unavailable(error: ErrorId, **context: str) -> Refusal:
@@ -21,36 +32,49 @@ def _core() -> Any:
         return None
 
 
-def read_parent_chain(beads: Any, task_id: str) -> list[str] | Refusal:
+class ParentChain(NamedTuple):
+    bead_ids: list[str]
+    task_bead: Any
+
+
+def read_parent_chain(beads: Any, task_id: str) -> ParentChain | ReadFailure:
     """Read each bead once, from task through the first parentless bead."""
     chain: list[str] = []
     seen: set[str] = set()
     bead_id: str | None = task_id
+    task_bead: Any = None
     while bead_id is not None:
         if bead_id in seen:
-            return Refusal(ErrorId.BEAD_NOT_FOUND, bead=bead_id, reason="parent cycle")
+            return ReadFailure.parent_cycle(bead_id)
         seen.add(bead_id)
         bead = beads.show(bead_id)
         if isinstance(bead, Refusal):
-            return bead
+            return ReadFailure.bead(bead_id, bead)
+        if task_bead is None:
+            task_bead = bead
         chain.append(bead.id)
         bead_id = bead.parent_id
-    return chain
+    return ParentChain(chain, task_bead)
 
 
-def check_ownership(beads: Any, phase: Any, path: str, task_id: str, profiles: list[str]) -> bool | Refusal:
-    answer = _decide_ownership(None, path, phase.profile, phase.key("root"), profiles)
-    if answer == "not-applicable":
-        return False
-    chain = read_parent_chain(beads, task_id)
-    if isinstance(chain, Refusal):
-        return chain
-    answer = _decide_ownership(chain, path, phase.profile, phase.key("root"), profiles)
-    if answer == "owned":
-        return True
-    if answer == "phase-file-refused":
-        return Refusal(ErrorId.PHASE_UNREADABLE, path=path, key="root")
-    return False
+class OwnershipCheck(NamedTuple):
+    decision: OwnershipDecision
+    task_bead: Any | None
+
+
+def check_ownership(beads: Any, phase: Any, path: str, task_id: str, profiles: list[str]) -> OwnershipCheck:
+    args = (path, phase.profile, phase.key("root"), profiles, task_id)
+    decision = _decide_ownership(None, *args)
+    if decision.not_applicable:
+        return OwnershipCheck(decision, None)
+    if decision.chain_required:
+        chain = read_parent_chain(beads, task_id)
+        if isinstance(chain, ReadFailure):
+            decision = _decide_ownership(None, *args, chain)
+            return OwnershipCheck(decision, None)
+        decision = _decide_ownership(chain.bead_ids, *args)
+        return OwnershipCheck(decision, chain.task_bead)
+    return OwnershipCheck(decision, None)
 
 
 def run_hook(hook_fn: Any, hook_kind: Hook) -> None:

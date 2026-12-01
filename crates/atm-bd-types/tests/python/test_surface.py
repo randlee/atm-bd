@@ -27,6 +27,7 @@ from atm_bd_types import (
     Profile,
     QaFail,
     QaPass,
+    ReadFailure,
     Refusal,
     RemoteBranch,
     Report,
@@ -130,13 +131,15 @@ def test_parent_chain_reads_each_bead_once_and_detects_cycles() -> None:
 
     store = Store({"task": _bead("task", S.OPEN, Stage.DEV, parent_id="root"),
                    "root": _bead("root", S.OPEN, Stage.DEV)})
-    assert read_parent_chain(store, "task") == ["task", "root"]
+    chain = read_parent_chain(store, "task")
+    assert chain.bead_ids == ["task", "root"] and chain.task_bead.id == "task"
     assert store.reads == ["task", "root"]
 
     cyclic = Store({"a": _bead("a", S.OPEN, Stage.DEV, parent_id="b"),
                     "b": _bead("b", S.OPEN, Stage.DEV, parent_id="a")})
-    refusal = read_parent_chain(cyclic, "a")
-    assert isinstance(refusal, Refusal) and refusal.id == ErrorId.BEAD_NOT_FOUND
+    failure = read_parent_chain(cyclic, "a")
+    assert isinstance(failure, ReadFailure)
+    assert failure.refusal.id == ErrorId.CACHE_UNAVAILABLE
     assert cyclic.reads == ["a", "b"]
 
 
