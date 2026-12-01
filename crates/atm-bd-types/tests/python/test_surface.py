@@ -36,6 +36,7 @@ from atm_bd_types import (
     Template,
 )
 from atm_bd_types._native import _bead, _layer, _phase_file
+from atm_bd_types._stores import read_parent_chain
 from conftest import SHA, pass_report, request_json
 
 S = Status
@@ -115,6 +116,28 @@ def test_bead_patch_guards_the_snapshot() -> None:
     assert "QaPass" in repr(BeadPatch.close(bead, verdict))
     with pytest.raises(TypeError):
         BeadPatch.close(bead, "not evidence")  # type: ignore[arg-type]
+
+
+def test_parent_chain_reads_each_bead_once_and_detects_cycles() -> None:
+    class Store:
+        def __init__(self, rows):
+            self.rows = rows
+            self.reads: list[str] = []
+
+        def show(self, bead_id):
+            self.reads.append(bead_id)
+            return self.rows[bead_id]
+
+    store = Store({"task": _bead("task", S.OPEN, Stage.DEV, parent_id="root"),
+                   "root": _bead("root", S.OPEN, Stage.DEV)})
+    assert read_parent_chain(store, "task") == ["task", "root"]
+    assert store.reads == ["task", "root"]
+
+    cyclic = Store({"a": _bead("a", S.OPEN, Stage.DEV, parent_id="b"),
+                    "b": _bead("b", S.OPEN, Stage.DEV, parent_id="a")})
+    refusal = read_parent_chain(cyclic, "a")
+    assert isinstance(refusal, Refusal) and refusal.id == ErrorId.BEAD_NOT_FOUND
+    assert cyclic.reads == ["a", "b"]
 
 
 
@@ -197,7 +220,7 @@ def test_stores_refuse_without_framework(monkeypatch: pytest.MonkeyPatch) -> Non
     store = CacheStore.for_phase("bo")
     assert isinstance(store, Refusal) and store.id == ErrorId.CACHE_UNAVAILABLE
     assert "atm_bd_core package is missing" in repr(store) and "`uv add atm-bd-core`" in repr(store)
-    phase = PhaseFilesCli().load(".atm-bd/phase-bo.toml", "lite")
+    phase = PhaseFilesCli().load(".atm-bd/phase-bo.toml")
     assert isinstance(phase, Refusal) and phase.id == ErrorId.PHASE_UNREADABLE
     assert "atm_bd_core package is missing" in repr(phase) and "`uv add atm-bd-core`" in repr(phase)
 

@@ -15,8 +15,10 @@ from atm_bd_types import CloseTransition as Transition
 def hook(req: HookRequest, beads: BeadStore, phases: PhaseFiles) -> HookReply:
     if not req.is_phase_task():
         return HookReply.not_applicable()
-    if isinstance(phase := phases.load(req.phase_config_path, "lite"), Refusal):
+    if isinstance(phase := phases.load(req.phase_config_path), Refusal):
         return HookReply.refused(phase)
+    if phase.profile != "lite":
+        return HookReply.not_applicable()
     if isinstance(bead := beads.show(req.task_id), Refusal):
         return HookReply.refused(bead)
     if bead.assignee != req.caller:

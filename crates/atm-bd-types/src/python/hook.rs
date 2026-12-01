@@ -220,6 +220,8 @@ class Bead:
     @property
     def id(self) -> str: ...
     @property
+    def parent_id(self) -> str | None: ...
+    @property
     def status(self) -> Status: ...
     @property
     def stage(self) -> Stage: ...
@@ -247,6 +249,10 @@ impl PyBead {
     #[getter]
     fn id(&self) -> &str {
         self.0.id.as_str()
+    }
+    #[getter]
+    fn parent_id(&self) -> Option<&str> {
+        self.0.parent_id.as_ref().map(BeadId::as_str)
     }
     #[getter]
     fn status(&self) -> PyStatus {
@@ -316,7 +322,7 @@ pub(crate) struct PyPhaseFile(pub(crate) PhaseFile);
 pub(crate) const PHASE_FILE_STUB: &str = r#"@typing.final
 class PhaseFile:
     @property
-    def profile(self) -> str: ...
+    def profile(self) -> str | None: ...
     @property
     def lead(self) -> str: ...
     def template(self, which: Template) -> str: ...
@@ -324,11 +330,13 @@ class PhaseFile:
         r"""Another top-level string key: root, integration_branch, keys a policy param names."""
 "#;
 
+pub(crate) const OWNERSHIP_FUNCTION_STUB: &str = "def decide_ownership(parent_chain: list[str] | None, phase_path: str, profile: str | None, root: str | None, declared_profiles: list[str]) -> str: ...\n";
+
 #[pymethods]
 impl PyPhaseFile {
     #[getter]
-    fn profile(&self) -> &str {
-        &self.0.profile
+    fn profile(&self) -> Option<&str> {
+        self.0.profile.as_deref()
     }
     #[getter]
     fn lead(&self) -> &str {
@@ -652,7 +660,7 @@ impl PyHookReply {
 pub(crate) const PHASE_FILES_CLI_STUB: &str = "@typing.final
 class PhaseFilesCli(PhaseFiles):
     def __new__(cls) -> PhaseFilesCli: ...
-    def load(self, path: str, profile: str) -> PhaseFile | Refusal: ...
+    def load(self, path: str) -> PhaseFile | Refusal: ...
 ";
 
 pub(crate) const CACHE_STORE_STUB: &str = r#"@typing.final
@@ -673,6 +681,44 @@ class CacheStore(BeadStore):
 #[pyfunction]
 pub(crate) fn stack_of(bead: PyRef<'_, PyBead>) -> Option<PyStack> {
     bead.0.stack.clone().map(PyStack)
+}
+
+/// Pure shared ownership policy over already-read parent ids and phase fields.
+#[pyfunction]
+pub(crate) fn decide_ownership(
+    parent_chain: Option<Vec<String>>,
+    phase_path: String,
+    profile: Option<String>,
+    root: Option<String>,
+    declared_profiles: Vec<String>,
+) -> &'static str {
+    let phase = crate::hook::PhaseOwnership {
+        path: phase_path,
+        profile,
+        root,
+    };
+    let declared = declared_profiles
+        .iter()
+        .map(String::as_str)
+        .collect::<Vec<_>>();
+    let missing_chain = crate::hook::ReadFailure::ParentCycle {
+        bead_id: String::new(),
+    };
+    match crate::hook::decide_ownership(
+        parent_chain.as_deref().map_or(Err(missing_chain), Ok),
+        Ok(&phase),
+        &declared,
+    ) {
+        crate::hook::OwnershipDecision::NotApplicable => "not-applicable",
+        crate::hook::OwnershipDecision::Owned => "owned",
+        crate::hook::OwnershipDecision::Refused(crate::hook::ReadFailure::ParentCycle {
+            bead_id,
+        }) if bead_id.is_empty() => "chain-required",
+        crate::hook::OwnershipDecision::Refused(crate::hook::ReadFailure::PhaseFile { .. }) => {
+            "phase-file-refused"
+        }
+        crate::hook::OwnershipDecision::Refused(_) => "refused",
+    }
 }
 
 /// Encode typed close evidence at the framework's journal boundary.
@@ -730,7 +776,7 @@ pub(crate) fn _stack(layers: Vec<PyLayer>) -> PyStack {
 #[pyfunction]
 #[pyo3(name = "_phase_file", signature = (profile, lead, templates, keys))]
 pub(crate) fn phase_file(
-    profile: String,
+    profile: Option<String>,
     lead: String,
     templates: [(String, String, Vec<u8>); 5],
     keys: Vec<(String, String)>,
@@ -760,6 +806,7 @@ pub(crate) fn bead(
     let id = BeadId::new(id).ok_or_else(|| PyTypeError::new_err("empty bead id"))?;
     let mut bead = Bead {
         id,
+        parent_id: None,
         status: status.into(),
         stage: stage.into(),
         assignee,
@@ -781,6 +828,10 @@ pub(crate) fn bead(
                     .map(BeadId::new)
                     .collect::<Option<Vec<_>>>()
                     .ok_or_else(|| PyTypeError::new_err("empty blocker bead id"))?;
+            }
+            "parent_id" => {
+                bead.parent_id =
+                    optional_non_empty(value.extract()?, BeadId::new, "empty parent bead id")?
             }
             "blocks_ids" => {
                 bead.blocks_ids = value

@@ -2,9 +2,10 @@
 from __future__ import annotations
 
 from importlib import import_module
+import sys
 from typing import Any
 
-from atm_bd_types._native import ErrorId, Refusal
+from atm_bd_types._native import ErrorId, Hook, HookReply, HookRequest, Refusal, decide_ownership as _decide_ownership
 
 
 def _unavailable(error: ErrorId, **context: str) -> Refusal:
@@ -20,12 +21,58 @@ def _core() -> Any:
         return None
 
 
+def read_parent_chain(beads: Any, task_id: str) -> list[str] | Refusal:
+    """Read each bead once, from task through the first parentless bead."""
+    chain: list[str] = []
+    seen: set[str] = set()
+    bead_id: str | None = task_id
+    while bead_id is not None:
+        if bead_id in seen:
+            return Refusal(ErrorId.BEAD_NOT_FOUND, bead=bead_id, reason="parent cycle")
+        seen.add(bead_id)
+        bead = beads.show(bead_id)
+        if isinstance(bead, Refusal):
+            return bead
+        chain.append(bead.id)
+        bead_id = bead.parent_id
+    return chain
+
+
+def check_ownership(beads: Any, phase: Any, path: str, task_id: str, profiles: list[str]) -> bool | Refusal:
+    answer = _decide_ownership(None, path, phase.profile, phase.key("root"), profiles)
+    if answer == "not-applicable":
+        return False
+    chain = read_parent_chain(beads, task_id)
+    if isinstance(chain, Refusal):
+        return chain
+    answer = _decide_ownership(chain, path, phase.profile, phase.key("root"), profiles)
+    if answer == "owned":
+        return True
+    if answer == "phase-file-refused":
+        return Refusal(ErrorId.PHASE_UNREADABLE, path=path, key="root")
+    return False
+
+
+def run_hook(hook_fn: Any, hook_kind: Hook) -> None:
+    """Shared entry-point I/O: parse, construct ports, invoke the hook, serialize."""
+    request = HookRequest.parse(sys.stdin.read())
+    if isinstance(request, Refusal):
+        reply = HookReply.refused(request)
+    else:
+        beads = CacheStore.for_phase(request.phase)
+        if isinstance(beads, Refusal):
+            reply = HookReply.refused(beads)
+        else:
+            reply = hook_fn(request, beads, PhaseFilesCli())
+    print(reply.to_json(hook_kind))
+
+
 class PhaseFilesCli:
-    def load(self, path: str, profile: str) -> Any:
+    def load(self, path: str) -> Any:
         core = _core()
         if core is None:
-            return _unavailable(ErrorId.PHASE_UNREADABLE, path=path, profile=profile)
-        return core.PhaseFilesCli().load(path, profile)
+            return _unavailable(ErrorId.PHASE_UNREADABLE, path=path)
+        return core.PhaseFilesCli().load(path)
 
 
 class CacheStore:

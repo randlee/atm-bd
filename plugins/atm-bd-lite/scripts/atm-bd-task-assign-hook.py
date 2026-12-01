@@ -7,16 +7,18 @@
 TIMEOUT_MS = 2500
 
 import sys
-from atm_bd_types import (Hook, BeadPatch, BeadStore, CacheStore, ErrorId, HookReply, HookRequest, PhaseFiles, PhaseFilesCli,
-                          Refusal)
+from atm_bd_types import (Hook, BeadPatch, BeadStore, ErrorId, HookReply, HookRequest, PhaseFiles, Refusal)
+from atm_bd_types._stores import run_hook
 from atm_bd_types import AssignTransition as Transition
 
 
 def hook(req: HookRequest, beads: BeadStore, phases: PhaseFiles) -> HookReply:
     if not req.is_phase_task():
         return HookReply.not_applicable()
-    if isinstance(phase := phases.load(req.phase_config_path, "lite"), Refusal):
+    if isinstance(phase := phases.load(req.phase_config_path), Refusal):
         return HookReply.refused(phase)
+    if phase.profile != "lite":
+        return HookReply.not_applicable()
     if (agent := req.assignee) is None:
         return HookReply.refused(Refusal(ErrorId.REQUEST_INVALID, field="assignee"))
     if isinstance(bead := beads.show(req.task_id), Refusal):
@@ -42,10 +44,4 @@ def hook(req: HookRequest, beads: BeadStore, phases: PhaseFiles) -> HookReply:
 
 
 if __name__ == "__main__":
-    req = HookRequest.parse(sys.stdin.read())
-    if isinstance(req, Refusal):
-        print(HookReply.refused(req).to_json(Hook.TASK_ASSIGN))
-    elif isinstance(store := CacheStore.for_phase(req.phase), Refusal):
-        print(HookReply.refused(store).to_json(Hook.TASK_ASSIGN))
-    else:
-        print(hook(req, store, PhaseFilesCli()).to_json(Hook.TASK_ASSIGN))
+    run_hook(hook, Hook.TASK_ASSIGN)

@@ -50,6 +50,7 @@ from atm_bd_types._native import (
     TaskState,
     Template,
     TopChecks,
+    decide_ownership,
 )
 from atm_bd_types._stores import CacheStore, PhaseFilesCli
 
@@ -65,7 +66,7 @@ class BeadStore(typing.Protocol):
 
 
 class PhaseFiles(typing.Protocol):
-    def load(self, path: str, profile: str) -> PhaseFile | Refusal: ...
+    def load(self, path: str) -> PhaseFile | Refusal: ...
 
 
 class Cron(typing.Protocol):
@@ -121,4 +122,5 @@ __all__ = [
     "TaskState",
     "Template",
     "TopChecks",
+    "decide_ownership",
 ]

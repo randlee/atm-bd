@@ -9,14 +9,20 @@ TIMEOUT_MS = 2500
 import sys
 from atm_bd_types import (Hook, BeadPatch, BeadStore, CacheStore, ErrorId, HookAction, HookReply, HookRequest, PhaseFiles,
                           PhaseFilesCli, Refusal, Status, Template)
+from atm_bd_types._stores import check_ownership, run_hook
 from atm_bd_types import CloseTransition as Transition
 
 
 def hook(req: HookRequest, beads: BeadStore, phases: PhaseFiles) -> HookReply:
     if not req.is_phase_task():
         return HookReply.not_applicable()
-    if isinstance(phase := phases.load(req.phase_config_path, "lite"), Refusal):
+    if isinstance(phase := phases.load(req.phase_config_path), Refusal):
         return HookReply.refused(phase)
+    if not isinstance(owner := check_ownership(beads, phase, req.phase_config_path, req.task_id, ["lite"]), Refusal):
+        if not owner:
+            return HookReply.not_applicable()
+    else:
+        return HookReply.refused(owner)
     if isinstance(bead := beads.show(req.task_id), Refusal):
         return HookReply.refused(bead)
     if bead.assignee != req.caller:
@@ -91,10 +97,4 @@ def hook(req: HookRequest, beads: BeadStore, phases: PhaseFiles) -> HookReply:
 
 
 if __name__ == "__main__":
-    req = HookRequest.parse(sys.stdin.read())
-    if isinstance(req, Refusal):
-        print(HookReply.refused(req).to_json(Hook.TASK_CLOSE))
-    elif isinstance(store := CacheStore.for_phase(req.phase), Refusal):
-        print(HookReply.refused(store).to_json(Hook.TASK_CLOSE))
-    else:
-        print(hook(req, store, PhaseFilesCli()).to_json(Hook.TASK_CLOSE))
+    run_hook(hook, Hook.TASK_CLOSE)

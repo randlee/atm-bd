@@ -130,6 +130,7 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyPorts>()?;
 
     m.add_function(wrap_pyfunction!(stack_of, m)?)?;
+    m.add_function(wrap_pyfunction!(hook::decide_ownership, m)?)?;
     m.add_function(wrap_pyfunction!(encode_evidence, m)?)?;
     m.add_function(wrap_pyfunction!(_layer, m)?)?;
     m.add_function(wrap_pyfunction!(_stack, m)?)?;

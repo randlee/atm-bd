@@ -141,6 +141,7 @@ error_ids! {
     CloseReportNotInline = "CLOSE_REPORT_NOT_INLINE", StackNotRecorded = "STACK_NOT_RECORDED",
     QaVerdict = "QA_VERDICT", QaNotOnStack = "QA_NOT_ON_STACK", QaNothingToReview = "QA_NOTHING_TO_REVIEW",
     FindingsNotPoured = "FINDINGS_NOT_POURED", PolicyBadParams = "POLICY_BAD_PARAMS", LandEvidence = "LAND_EVIDENCE",
+    BeadNotClosed = "BEAD_NOT_CLOSED", InboxNotClear = "INBOX_NOT_CLEAR",
 }
 
 /// The ATM task hook a request came from (selects the fix table); a profile registers one script per hook.
@@ -188,6 +189,8 @@ pub fn fix(hook: Hook, id: ErrorId) -> Fix {
         (TaskClose, TaskNotAssignee) => row(Dev, &["<bead> is assigned to <agent>, not you."]),
         (TaskClose, BeadClosed) => row(Dev, &["<bead> is already closed."]),
         (TaskClose, BeadNotReady) => row(Dev, &["<bead> is <status>; `atm task start` it first."]),
+        (TaskClose, BeadNotClosed) => row(Dev, &["<bead> is not closed; close it first."]),
+        (TaskClose, InboxNotClear) => row(Dev, &["Read and acknowledge your inbox, then close again."]),
         (TaskClose, QaVerdict) => row(Qa, &["End the report with one fenced block {\"verdict\": PASS or FINDINGS, \"sha\": …, \"findings\": [{\"id\": …, \"blocking\": true or false}]}."]),
         (TaskClose, LandEvidence) => row(Lead, &["Include one fenced JSON block with merged and a 40-hex merge SHA."]),
         (TaskClose, QaNotOnStack) => row(Qa, &["Your verdict is for <sha>; <branch> is at <head>. Review <head>, then close again."]),
@@ -310,6 +313,7 @@ pub struct Stack {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Bead {
     pub id: BeadId,
+    pub parent_id: Option<BeadId>,
     pub status: Status,
     pub stage: Stage,
     pub assignee: Option<String>,
@@ -432,7 +436,7 @@ pub struct TemplateFile {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PhaseFile {
-    pub profile: String,
+    pub profile: Option<String>,
     pub lead: String,
     /// Indexed by `Template as usize`.
     pub templates: [TemplateFile; 5],
@@ -449,6 +453,142 @@ impl PhaseFile {
             .iter()
             .find(|(k, _)| k == name)
             .map(|(_, v)| v.as_str())
+    }
+}
+
+/// The optional fields used to decide whether a task belongs to a phase.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PhaseOwnership {
+    pub path: String,
+    pub profile: Option<String>,
+    pub root: Option<String>,
+}
+
+/// A controlled read or cycle failure encountered while deciding ownership.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ReadFailure {
+    Bead { bead_id: String, refusal: Refusal },
+    PhaseFile { path: String, refusal: Refusal },
+    ParentCycle { bead_id: String },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum OwnershipDecision {
+    NotApplicable,
+    Owned,
+    Refused(ReadFailure),
+}
+
+/// Decide ownership from already-read data; this function performs no I/O.
+#[allow(dead_code)]
+pub fn decide_ownership(
+    parent_chain: Result<&[String], ReadFailure>,
+    phase_file: Result<&PhaseOwnership, ReadFailure>,
+    declared_profiles: &[&str],
+) -> OwnershipDecision {
+    let phase = match phase_file {
+        Ok(phase) => phase,
+        Err(failure) => return OwnershipDecision::Refused(failure),
+    };
+    let Some(profile) = phase.profile.as_deref() else {
+        return OwnershipDecision::NotApplicable;
+    };
+    if !declared_profiles.contains(&profile) {
+        return OwnershipDecision::NotApplicable;
+    }
+    let chain = match parent_chain {
+        Ok(chain) => chain,
+        Err(failure) => return OwnershipDecision::Refused(failure),
+    };
+    let Some(root) = phase.root.as_deref() else {
+        return OwnershipDecision::Refused(ReadFailure::PhaseFile {
+            path: phase.path.clone(),
+            refusal: Refusal::new(ErrorId::PhaseUnreadable).with("key", Ctx::One("root".into())),
+        });
+    };
+    if chain.iter().any(|bead| bead == root) {
+        OwnershipDecision::Owned
+    } else {
+        OwnershipDecision::NotApplicable
+    }
+}
+
+#[cfg(test)]
+mod ownership_tests {
+    use super::*;
+
+    fn phase(profile: Option<&str>, root: Option<&str>) -> PhaseOwnership {
+        PhaseOwnership {
+            path: ".atm-bd/phase-x.toml".into(),
+            profile: profile.map(str::to_owned),
+            root: root.map(str::to_owned),
+        }
+    }
+
+    #[test]
+    fn ownership_checks_profile_before_chain_and_root_membership() {
+        let cycle = ReadFailure::ParentCycle {
+            bead_id: "b".into(),
+        };
+        assert_eq!(
+            decide_ownership(Err(cycle.clone()), Ok(&phase(None, None)), &["lite"]),
+            OwnershipDecision::NotApplicable
+        );
+        assert_eq!(
+            decide_ownership(
+                Err(cycle.clone()),
+                Ok(&phase(Some("other"), None)),
+                &["lite"]
+            ),
+            OwnershipDecision::NotApplicable
+        );
+        assert_eq!(
+            decide_ownership(
+                Err(cycle.clone()),
+                Ok(&phase(Some("lite"), Some("root"))),
+                &["lite"]
+            ),
+            OwnershipDecision::Refused(cycle)
+        );
+        assert_eq!(
+            decide_ownership(
+                Ok(&["task".into(), "root".into()]),
+                Ok(&phase(Some("lite"), Some("root"))),
+                &["lite"]
+            ),
+            OwnershipDecision::Owned
+        );
+        assert_eq!(
+            decide_ownership(
+                Ok(&["task".into()]),
+                Ok(&phase(Some("lite"), Some("root"))),
+                &["lite"]
+            ),
+            OwnershipDecision::NotApplicable
+        );
+    }
+
+    #[test]
+    fn declared_profile_without_root_is_phase_file_refusal() {
+        assert_eq!(
+            decide_ownership(Ok(&[]), Ok(&phase(Some("lite"), None)), &["lite"]),
+            OwnershipDecision::Refused(ReadFailure::PhaseFile {
+                path: ".atm-bd/phase-x.toml".into(),
+                refusal: Refusal::new(ErrorId::PhaseUnreadable)
+                    .with("key", Ctx::One("root".into())),
+            })
+        );
+    }
+
+    #[test]
+    fn shared_close_error_ids_have_fix_rows() {
+        assert_eq!(ErrorId::BeadNotClosed.code(), "BEAD_NOT_CLOSED");
+        assert_eq!(ErrorId::InboxNotClear.code(), "INBOX_NOT_CLEAR");
+        assert!(fix(Hook::TaskClose, ErrorId::BeadNotClosed)
+            .text
+            .iter()
+            .any(|text| text.contains("<bead>")));
+        assert!(!fix(Hook::TaskClose, ErrorId::InboxNotClear).text.is_empty());
     }
 }
 
@@ -524,10 +664,14 @@ pub trait BeadStore {
     /// The ledger layer for the supplied checked bead's branch.
     fn target_layer(&self, checked_bead: &Bead) -> Result<Layer, Refusal>;
     fn update(&self, patch: &BeadPatch, actor: &str) -> Result<(), Refusal>;
+    /// Parent from the same `show` read; the default keeps simple deterministic adapters small.
+    fn parent_id<'a>(&self, bead: &'a Bead) -> Option<&'a BeadId> {
+        bead.parent_id.as_ref()
+    }
 }
 
-/// Loads `.atm-bd/phase-<x>.toml`; PHASE_UNREADABLE, or PROFILE_MISMATCH when `profile` differs.
+/// Loads the phase file without filtering its optional profile field.
 /// Intentionally open: a plug-in may replace this hook port.
 pub trait PhaseFiles {
-    fn load(&self, path: &str, profile: &str) -> Result<PhaseFile, Refusal>;
+    fn load(&self, path: &str) -> Result<PhaseFile, Refusal>;
 }
