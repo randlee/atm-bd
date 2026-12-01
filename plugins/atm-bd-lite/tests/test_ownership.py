@@ -90,6 +90,8 @@ def fake_bd(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, result):
 
     def run(args, **kwargs):
         calls.append({"args": args, **kwargs})
+        if isinstance(result, Exception):
+            raise result
         return result
 
     monkeypatch.setattr(module.subprocess, "run", run)
@@ -109,9 +111,21 @@ def test_owned_path_is_order_independent_and_uses_store_cwd_and_hook_timeout(
     assert "BEAD_NOT_READY" in reply.to_json(None)
     assert beads.calls == ["task"]
     assert len(calls) == 1
-    assert calls[0]["args"] == ["bd", "dep", "tree", "task", "--json"]
+    assert calls[0]["args"] == ["bd", "dep", "tree", "task", "--max-depth", "50", "--json"]
     assert calls[0]["cwd"] == tmp_path
     assert calls[0]["timeout"] == module.TIMEOUT_MS / 1000
+
+
+def test_descendant_row_does_not_change_parent_ownership(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    setup_repo(tmp_path, monkeypatch)
+    rows = [TASK_ROW, ROOT_ROW, MIDDLE_ROW, {
+        "id": "child", "parent_id": "task", "edge_from_parent": "parent-child"
+    }]
+    module, _calls = fake_bd(monkeypatch, tmp_path, completed(rows))
+
+    reply = module.hook(request(), FakeBeads(), FakePhases())
+
+    assert "BEAD_NOT_READY" in reply.to_json(None)
 
 
 @pytest.mark.parametrize(
@@ -154,12 +168,6 @@ def test_unowned_or_non_task_rows_return_not_applicable(
 def test_bd_process_failures_are_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failure: Exception) -> None:
     setup_repo(tmp_path, monkeypatch)
     module, calls = fake_bd(monkeypatch, tmp_path, failure)
-
-    def fail(*args, **kwargs):
-        calls.append({"args": args, **kwargs})
-        raise failure
-
-    monkeypatch.setattr(module.subprocess, "run", fail)
     reply = module.hook(request(), FakeBeads(), FakePhases())
 
     assert "refused" in reply.to_json(None)
@@ -262,10 +270,12 @@ def test_real_bd_dep_tree_shape_has_three_level_parent_chain_and_blocks_edge(
     bd("create", "root", "--id", "tst-root", "--type", "epic", "--quiet")
     middle = json.loads(bd("create", "middle", "--parent", "tst-root", "--type", "epic", "--quiet", "--json"))["id"]
     task = json.loads(bd("create", "task", "--parent", middle, "--type", "task", "--quiet", "--json"))["id"]
+    child = json.loads(bd("create", "child", "--parent", task, "--type", "task", "--quiet", "--json"))["id"]
     bd("create", "blocker", "--id", "tst-blocker", "--type", "task", "--quiet")
     bd("dep", "add", task, "tst-blocker", "--type", "blocks", "--quiet")
 
-    rows = json.loads(bd("dep", "tree", task, "--json"))
+    # The explicit max depth covers the full ancestor chain; dep tree returns ancestors, not children.
+    rows = json.loads(bd("dep", "tree", task, "--max-depth", "50", "--json"))
     rows_by_id = {row["id"]: row for row in rows}
     assert rows[0]["issue_type"] == "task"
     assert rows_by_id["tst-root"]["parent_id"] == middle
@@ -273,3 +283,4 @@ def test_real_bd_dep_tree_shape_has_three_level_parent_chain_and_blocks_edge(
     assert rows_by_id[middle]["parent_id"] == task
     assert rows_by_id[middle]["edge_from_parent"] == "parent-child"
     assert rows_by_id["tst-blocker"]["edge_from_parent"] == "blocks"
+    assert child not in rows_by_id

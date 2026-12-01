@@ -41,16 +41,29 @@ def hook(req: types.HookRequest, beads: types.BeadStore, phases: types.PhaseFile
         ))
     try:
         result = subprocess.run(
-            ["bd", "dep", "tree", req.task_id, "--json"],
+            # Bound traversal explicitly while covering long ancestry chains.
+            ["bd", "dep", "tree", req.task_id, "--max-depth", "50", "--json"],
             check=True,
             capture_output=True,
             text=True,
             cwd=repo_root,
             timeout=TIMEOUT_MS / 1000,
         )
+    except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+        return types.HookReply.refused(types.Refusal(
+            types.ErrorId.CACHE_UNAVAILABLE, phase=req.phase, reason=str(error)
+        ))
+
+    try:
         rows = json.loads(result.stdout)
         if not rows:
             raise ValueError("bd dep tree returned no rows")
+    except (json.JSONDecodeError, ValueError) as error:
+        return types.HookReply.refused(types.Refusal(
+            types.ErrorId.CACHE_UNAVAILABLE, phase=req.phase, reason=str(error)
+        ))
+
+    try:
         task = rows[0]
         if task["issue_type"] != "task":
             return types.HookReply.not_applicable()
@@ -75,8 +88,7 @@ def hook(req: types.HookRequest, beads: types.BeadStore, phases: types.PhaseFile
             current = rows_by_id.get(parent_id)
         if not owned:
             return types.HookReply.not_applicable()
-    except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired, json.JSONDecodeError,
-            KeyError, IndexError, TypeError, ValueError) as error:
+    except (KeyError, IndexError, TypeError) as error:
         return types.HookReply.refused(types.Refusal(
             types.ErrorId.CACHE_UNAVAILABLE, phase=req.phase, reason=str(error)
         ))
