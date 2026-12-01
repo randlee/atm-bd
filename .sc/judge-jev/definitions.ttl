@@ -4,7 +4,7 @@
 
 d:bead a jj:Definition ; jj:term "bead" ; jj:text "A bead is a tracked work item." ;
     jj:source "docs/atm-bd-types/requirements/REQ-ABT-0008.md" ;
-    jj:attachedTo a:bead-3, a:bead-6, a:bead-7, a:bead-4, a:bead-req-hxb-0001, a:bead-req-hxb-0002, a:bead-req-hxb-0004, a:bead-abl-0011, a:bead-abl-0012, a:bead-abt-0018, a:bead-abt-0019 .
+    jj:attachedTo a:bead-3, a:bead-6, a:bead-7, a:bead-4, a:bead-req-hxb-0001, a:bead-req-hxb-0002, a:bead-req-hxb-0004, a:bead-abl-0011, a:bead-abl-0012, a:bead-abt-0018, a:bead-abt-0019, a:bead-abt-0021 .
 a:bead-3 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0003> .
 a:bead-6 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0006> .
 a:bead-7 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0007> .
@@ -16,6 +16,7 @@ a:bead-abl-0011 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0011
 a:bead-abl-0012 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0012> .
 a:bead-abt-0018 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0018> .
 a:bead-abt-0019 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0019> .
+a:bead-abt-0021 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0021> .
 
 d:phase-file a jj:Definition ; jj:term "phase file" ; jj:text "A phase file is the TOML file of one phase. Its `root` key names the root bead of that phase, and it may contain a `profile` key." ;
     jj:source "docs/plans/atm-bd-shared-tool/anchors.json" ;
@@ -57,7 +58,7 @@ a:task-close-req-hxb-0004 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd
 
 d:task-close-hook a jj:Definition ; jj:term "task-close hook" ; jj:text "A task-close hook is a hook registered as task.close, which runs on a task close." ;
     jj:source "docs/plans/atm-bd-shared-tool/anchors.json" ;
-    jj:attachedTo a:task-close-hook-1, a:task-close-hook-2, a:task-close-hook-4, a:task-close-hook-6, a:task-close-hook-8, a:task-close-hook-9, a:task-close-hook-10, a:task-close-hook-req-hxb-0002, a:task-close-hook-req-hxb-0003, a:task-close-hook-req-hxb-0004, a:task-close-hook-req-hxb-0005, a:task-close-hook-nfr-hxb-0001, a:task-close-hook-abl-0011, a:task-close-hook-abt-0019, a:task-close-hook-abt-0020 .
+    jj:attachedTo a:task-close-hook-1, a:task-close-hook-2, a:task-close-hook-4, a:task-close-hook-6, a:task-close-hook-8, a:task-close-hook-9, a:task-close-hook-10, a:task-close-hook-req-hxb-0002, a:task-close-hook-req-hxb-0003, a:task-close-hook-req-hxb-0004, a:task-close-hook-req-hxb-0005, a:task-close-hook-nfr-hxb-0001, a:task-close-hook-abl-0011, a:task-close-hook-abt-0019, a:task-close-hook-abt-0020, a:task-close-hook-abt-0021 .
 a:task-close-hook-1 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0001> .
 a:task-close-hook-2 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0002> .
 a:task-close-hook-4 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0004> .
@@ -75,6 +76,7 @@ a:task-close-hook-abt-0019 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#R
 a:task-close-hook-abt-0020 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0020> .
 a:task-close-abt-0019 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0019> .
 a:task-close-abt-0020 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0020> .
+a:task-close-hook-abt-0021 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0021> .
 
 d:close-hook a jj:Definition ; jj:term "close hook" ; jj:text "The close hook is the task-close hook of atm-bd-lite." ;
     jj:source "docs/plans/atm-bd-shared-tool/anchors.json" ;
@@ -102,7 +104,7 @@ a:pass-through-4 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-000
 
 d:refused a jj:Definition ; jj:term "refused" ; jj:text "refused is the answer of a hook for its own phase's task that may not close, with what to fix." ;
     jj:source "docs/plans/atm-bd-shared-tool/anchors.json" ;
-    jj:attachedTo a:refused-2, a:refused-4, a:refused-6, a:refused-req-hxb-0002, a:refused-req-hxb-0003, a:refused-abl-0011, a:refused-abl-0012, a:refused-abt-0019, a:refused-abt-0020 .
+    jj:attachedTo a:refused-2, a:refused-4, a:refused-6, a:refused-req-hxb-0002, a:refused-req-hxb-0003, a:refused-abl-0011, a:refused-abl-0012, a:refused-abt-0019, a:refused-abt-0020, a:refused-abt-0021 .
 a:refused-2 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0002> .
 a:refused-4 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0004> .
 a:refused-6 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0006> .
@@ -112,6 +114,7 @@ a:refused-abl-0011 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0
 a:refused-abl-0012 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0012> .
 a:refused-abt-0019 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0019> .
 a:refused-abt-0020 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0020> .
+a:refused-abt-0021 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0021> .
 
 d:handled a jj:Definition ; jj:term "handled" ; jj:text "handled is the answer of a hook for its own phase's task that gives the commands to run." ;
     jj:source "docs/plans/atm-bd-shared-tool/anchors.json" ;
@@ -172,17 +175,19 @@ a:pending-ack-abt-0020 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-A
 
 d:error-identifier a jj:Definition ; jj:term "error identifier" ; jj:text "An error identifier is an ErrorId variant." ;
     jj:source "docs/atm-bd-types/requirements/REQ-ABT-0006.md" ;
-    jj:attachedTo a:error-identifier-abt-0006, a:error-identifier-abt-0019, a:error-identifier-abt-0020 .
+    jj:attachedTo a:error-identifier-abt-0006, a:error-identifier-abt-0019, a:error-identifier-abt-0020, a:error-identifier-abt-0021 .
 a:error-identifier-abt-0006 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0006> .
 a:error-identifier-abt-0019 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0019> .
 a:error-identifier-abt-0020 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0020> .
+a:error-identifier-abt-0021 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0021> .
 
 d:fix a jj:Definition ; jj:term "Fix" ; jj:text "A Fix is a record containing an owner role and an ordered list of correction text strings." ;
     jj:source "docs/atm-bd-types/requirements/REQ-ABT-0006.md" ;
-    jj:attachedTo a:fix-abt-0006, a:fix-abt-0019, a:fix-abt-0020 .
+    jj:attachedTo a:fix-abt-0006, a:fix-abt-0019, a:fix-abt-0020, a:fix-abt-0021 .
 a:fix-abt-0006 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0006> .
 a:fix-abt-0019 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0019> .
 a:fix-abt-0020 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0020> .
+a:fix-abt-0021 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0021> .
 
 d:hexide-lite a jj:Definition ; jj:term "hexide-lite" ; jj:text "hexide-lite is the profile of hexide-bd for small tasks or phases run with no agent spawning." ;
     jj:source "hexide-bd docs/hexide-lite/requirements/REQ-HXB-0005.md" ;
@@ -232,3 +237,28 @@ d:next-bead a jj:Definition ; jj:term "next bead" ; jj:text "The next bead of an
     jj:source "hexide-bd docs/hexide-lite/requirements/REQ-HXB-0004.md" ;
     jj:attachedTo a:next-bead-req-hxb-0004 .
 a:next-bead-req-hxb-0004 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0004> .
+
+d:parent-chain-walk a jj:Definition ; jj:term "parent-chain walk" ; jj:text "The parent-chain walk visits a bead, then its parent, then that parent's parent, and so on. A bead's parent is the bead it is recorded under." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0007.md" ;
+    jj:attachedTo a:parent-chain-walk-abt-0021 .
+a:parent-chain-walk-abt-0021 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0021> .
+
+d:cycle a jj:Definition ; jj:term "cycle" ; jj:text "A cycle is present when the parent-chain walk reaches a bead it has already visited." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0007.md" ;
+    jj:attachedTo a:cycle-abt-0021 .
+a:cycle-abt-0021 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0021> .
+
+d:repeated-bead-id a jj:Definition ; jj:term "repeated bead id" ; jj:text "The repeated bead id is the id of the bead that the parent-chain walk reaches a second time when it reaches a cycle." ;
+    jj:source "docs/atm-bd-types/requirements/REQ-ABT-0021.md" ;
+    jj:attachedTo a:repeated-bead-id-abt-0021 .
+a:repeated-bead-id-abt-0021 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0021> .
+
+d:fix-function a jj:Definition ; jj:term "fix function" ; jj:text "The fix function takes a hook and an error identifier and returns the Fix for that pair." ;
+    jj:source "docs/atm-bd-types/requirements/REQ-ABT-0006.md" ;
+    jj:attachedTo a:fix-function-abt-0021 .
+a:fix-function-abt-0021 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0021> .
+
+d:parent-cycle a jj:Definition ; jj:term "PARENT_CYCLE" ; jj:text "PARENT_CYCLE is the error identifier for a parent chain that contains a cycle." ;
+    jj:source "docs/atm-bd-types/requirements/REQ-ABT-0021.md" ;
+    jj:attachedTo a:parent-cycle-abt-0021 .
+a:parent-cycle-abt-0021 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0021> .
