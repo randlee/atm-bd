@@ -1,0 +1,235 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "atm-bd-shared-tool",
+  "intent_ref": "docs/plans/atm-bd-shared-tool/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-001",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "Each cron function and each ATM hook function of a profile must return its actions as a list of ATM commands.",
+      "quote": "atm hook/cron functions return atm command[] with atm commands.",
+      "kind": "directive",
+      "stated_by": "Rand",
+      "stated_at": "2026-11-30",
+      "context": "rev3 candidate A2",
+      "summary": "A2",
+      "scope": "the atm-bd repository, profile cron and hook functions",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-01T02:09:29+00:00",
+          "event": "created",
+          "status": "proposed"
+        },
+        {
+          "at": "2026-12-01T02:14:45+00:00",
+          "event": "locked",
+          "status": "locked",
+          "approval": "Rand 2026-11-30 18:13: Yes to passing req, relayed by arch-ai"
+        }
+      ]
+    },
+    {
+      "id": "ANC-002",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "The atm-bd tool must not write phase state or task state to a file.",
+      "quote": "Tracking state in files is a recipient for overcomplication.",
+      "kind": "prohibition",
+      "stated_by": "Rand",
+      "stated_at": "2026-11-30",
+      "context": "rev3 candidate A3",
+      "summary": "A3",
+      "scope": "the atm-bd repository, the atm-bd tool",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-01T02:09:29+00:00",
+          "event": "created",
+          "status": "proposed"
+        },
+        {
+          "at": "2026-12-01T02:14:45+00:00",
+          "event": "locked",
+          "status": "locked",
+          "approval": "Rand 2026-11-30 18:13: Yes to passing req, relayed by arch-ai"
+        }
+      ]
+    },
+    {
+      "id": "ANC-003",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "A phase hook must check that the phase it is called for runs a profile the hook was created for.",
+      "quote": "the phase hook must identify that the current phase is running the profile(s) it is created for.",
+      "kind": "directive",
+      "stated_by": "Rand",
+      "stated_at": "2026-11-30",
+      "context": "rev3 candidate A7",
+      "summary": "A7",
+      "scope": "the atm-bd repository, every profile's ATM hooks",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-01T02:09:29+00:00",
+          "event": "created",
+          "status": "proposed"
+        },
+        {
+          "at": "2026-12-01T02:14:46+00:00",
+          "event": "locked",
+          "status": "locked",
+          "approval": "Rand 2026-11-30 18:13: Yes to passing req, relayed by arch-ai"
+        }
+      ]
+    },
+    {
+      "id": "ANC-004",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "Plan validation must run through the subcommand `atm-bd verify --phase <x>`.",
+      "quote": "I think validation needs to move to a 'atm-bd verify --phase <x>' subcommand.  This would allow a 'plug-in' to call custom validation code.",
+      "kind": "directive",
+      "stated_by": "Rand",
+      "stated_at": "2026-11-30",
+      "context": "rev3 candidate A10a",
+      "summary": "A10a",
+      "scope": "the atm-bd repository, plan validation",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-01T02:09:29+00:00",
+          "event": "created",
+          "status": "proposed"
+        },
+        {
+          "at": "2026-12-01T02:14:46+00:00",
+          "event": "locked",
+          "status": "locked",
+          "approval": "Rand 2026-11-30 18:13: Yes to passing req, relayed by arch-ai"
+        }
+      ]
+    },
+    {
+      "id": "ANC-005",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "The close hook of an atm-bd profile must not exceed 100 lines.",
+      "quote": "start w/ 100 for cron, 100 for close hook.",
+      "kind": "structural",
+      "stated_by": "Rand",
+      "stated_at": "2026-11-30",
+      "context": "rev3 A1b; Rand 18:22 \"yes\", via arch-ai",
+      "summary": "A1b",
+      "scope": "the atm-bd repository, the task-close hook of atm-bd-lite",
+      "deterministic_check": "Count lines in the atm-bd-lite task-close hook source file once its migration path is established; the count must be <= 100. Path: TBD by migration.",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-01T02:23:48+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    },
+    {
+      "id": "ANC-006",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "The subcommand `atm-bd verify --phase <x>` must allow a profile plug-in to run its own validation code.",
+      "quote": "I think validation needs to move to a 'atm-bd verify --phase <x>' subcommand.  This would allow a 'plug-in' to call custom validation code.",
+      "kind": "directive",
+      "stated_by": "Rand",
+      "stated_at": "2026-11-30",
+      "context": "rev3 A10b; Rand 18:22 \"yes\", via arch-ai",
+      "summary": "A10b",
+      "scope": "the atm-bd repository, the `verify` subcommand of the atm-bd tool and the validation code of the profiles atm-bd-lite, hexide-lite and hexide-swarm",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-01T02:23:48+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    }
+  ]
+}
