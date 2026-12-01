@@ -1,0 +1,93 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d:  <urn:judge-jev:definition:> .
+@prefix a:  <urn:judge-jev:attachment:> .
+
+d:bead a jj:Definition ; jj:term "bead" ; jj:text "A bead is a tracked work item." ;
+    jj:source "docs/atm-bd-types/requirements/REQ-ABT-0008.md" ;
+    jj:attachedTo a:bead-3, a:bead-6, a:bead-7, a:bead-4 .
+a:bead-3 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0003> .
+a:bead-6 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0006> .
+a:bead-7 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0007> .
+a:bead-4 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0004> .
+
+d:phase-file a jj:Definition ; jj:term "phase file" ; jj:text "A phase file is the TOML file of one phase. Its `root` key names the root bead of that phase, and it may contain a `profile` key." ;
+    jj:source "docs/plans/atm-bd-shared-tool/anchors.json" ;
+    jj:attachedTo a:phase-file-3, a:phase-file-4, a:phase-file-6 .
+a:phase-file-3 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0003> .
+a:phase-file-4 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0004> .
+a:phase-file-6 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0006> .
+
+d:profile a jj:Definition ; jj:term "profile" ; jj:text "A profile is the name given as the value of a phase file's `profile` key." ;
+    jj:source "docs/plans/atm-bd-shared-tool/anchors.json" ;
+    jj:attachedTo a:profile-1, a:profile-4, a:profile-10 .
+a:profile-1 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0001> .
+a:profile-4 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0004> .
+a:profile-10 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0010> .
+
+d:hook a jj:Definition ; jj:term "hook" ; jj:text "A hook is an ATM task hook that a profile registers: task.assign, task.start or task.close." ;
+    jj:source "docs/plans/atm-bd-shared-tool/anchors.json" ;
+    jj:attachedTo a:hook-1, a:hook-2, a:hook-4, a:hook-10, a:hook-3 .
+a:hook-1 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0001> .
+a:hook-2 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0002> .
+a:hook-4 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0004> .
+a:hook-10 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0010> .
+a:hook-3 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0003> .
+
+d:task-close a jj:Definition ; jj:term "task close" ; jj:text "A task close is one attempt to close a task." ;
+    jj:source "docs/plans/atm-bd-shared-tool/anchors.json" ;
+    jj:attachedTo a:task-close-1, a:task-close-8, a:task-close-10 .
+a:task-close-1 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0001> .
+a:task-close-8 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0008> .
+a:task-close-10 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0010> .
+
+d:task-close-hook a jj:Definition ; jj:term "task-close hook" ; jj:text "A task-close hook is a hook registered as task.close, which runs on a task close." ;
+    jj:source "docs/plans/atm-bd-shared-tool/anchors.json" ;
+    jj:attachedTo a:task-close-hook-1, a:task-close-hook-2, a:task-close-hook-4, a:task-close-hook-6, a:task-close-hook-8, a:task-close-hook-9, a:task-close-hook-10 .
+a:task-close-hook-1 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0001> .
+a:task-close-hook-2 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0002> .
+a:task-close-hook-4 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0004> .
+a:task-close-hook-6 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0006> .
+a:task-close-hook-8 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0008> .
+a:task-close-hook-9 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0009> .
+a:task-close-hook-10 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0010> .
+
+d:close-hook a jj:Definition ; jj:term "close hook" ; jj:text "The close hook is the task-close hook of atm-bd-lite." ;
+    jj:source "docs/plans/atm-bd-shared-tool/anchors.json" ;
+    jj:attachedTo a:close-hook-6, a:close-hook-8, a:close-hook-9 .
+a:close-hook-6 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0006> .
+a:close-hook-8 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0008> .
+a:close-hook-9 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0009> .
+
+d:not-applicable a jj:Definition ; jj:term "not-applicable" ; jj:text "not-applicable is the answer of a hook that says nothing more: the task is not in its phase, or the phase does not run its profile." ;
+    jj:source "docs/plans/atm-bd-shared-tool/anchors.json" ;
+    jj:attachedTo a:not-applicable-1, a:not-applicable-2, a:not-applicable-4, a:not-applicable-6 .
+a:not-applicable-1 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0001> .
+a:not-applicable-2 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0002> .
+a:not-applicable-4 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0004> .
+a:not-applicable-6 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0006> .
+
+d:pass-through a jj:Definition ; jj:term "pass-through" ; jj:text "pass-through is the answer of a hook for its own phase's task when it has nothing to check." ;
+    jj:source "docs/plans/atm-bd-shared-tool/anchors.json" ;
+    jj:attachedTo a:pass-through-2, a:pass-through-4 .
+a:pass-through-2 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0002> .
+a:pass-through-4 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0004> .
+
+d:refused a jj:Definition ; jj:term "refused" ; jj:text "refused is the answer of a hook for its own phase's task that may not close, with what to fix." ;
+    jj:source "docs/plans/atm-bd-shared-tool/anchors.json" ;
+    jj:attachedTo a:refused-2, a:refused-4, a:refused-6 .
+a:refused-2 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0002> .
+a:refused-4 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0004> .
+a:refused-6 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0006> .
+
+d:handled a jj:Definition ; jj:term "handled" ; jj:text "handled is the answer of a hook for its own phase's task that gives the commands to run." ;
+    jj:source "docs/plans/atm-bd-shared-tool/anchors.json" ;
+    jj:attachedTo a:handled-2, a:handled-4 .
+a:handled-2 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0002> .
+a:handled-4 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0004> .
+
+
+d:task a jj:Definition ; jj:term "task" ; jj:text "A task is an ATM task, and each task has one bead." ;
+    jj:source "docs/plans/atm-bd-shared-tool/anchors.json" ;
+    jj:attachedTo a:task-3, a:task-4 .
+a:task-3 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0003> .
+a:task-4 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0004> .

@@ -1,5 +1,5 @@
 schema_version = "1.0.0"
 [[sources]]
 root = "docs"
-include = ["atm-bd-types/requirements/*.md", "atm-bd-types/adr/*.md"]
+include = ["atm-bd-types/requirements/*.md", "atm-bd-types/adr/*.md", "atm-bd-lite/requirements/*.md", "atm-bd-lite/adr/*.md"]
 exclude = []

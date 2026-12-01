@@ -1,0 +1,40 @@
+# Requirement: Hook decides only for its declared profiles
+
+**Status:** Draft  
+**Version:** 0.1.0  
+**Created:** 2026-11-30  
+**Last Updated:** 2026-11-30  
+**Owner:** Rand Lee  
+
+---
+
+## REQ-ABL-0004: Hook decides only for its declared profiles
+
+**Status:** Draft  
+
+### Requirement Statement
+
+Definitions: The owning phase file of a task is the phase file whose root bead the task's bead parent chain reaches. The declared profiles of a hook are the one or more profiles the hook declares it serves.
+
+**MUST statements:**
+
+- A hook MUST answer `not-applicable` for a task unless the profile of the task's owning phase file is a declared profile of the hook.
+
+### Rationale
+
+Two phases in the same repository can use different hooks, so each hook decides only for phases that run a profile it was created for.
+
+### Success Criteria
+
+**Acceptance Criteria:**
+
+- [ ] A test with two phases in one repository whose phase files carry different `profile` values shows that each hook answers `not-applicable` for a task close in the phase whose `profile` it does not declare.
+- [ ] A test with a phase file that has no `profile` key shows that every hook answers not-applicable for a task close in that phase.
+
+### Implementation Notes
+
+Source: `~/.config/atm/share/atm-bd/lite-migration-ab-lead.md`, "Common contract (both hooks)" item 1, and anchor ANC-003 (summary A7) in `docs/plans/atm-bd-shared-tool/anchors.json`: "the phase hook must identify that the current phase is running the profile(s) it is created for."
+
+This record supersedes hook-ownership-plan statement 4 and absorbs the dropped REQ-ABL-0005 (Rand, 2026-11-30 15:29 PT: "No profile=no hook"). It also follows `lite-migration-ab-lead.md` "Common contract (both hooks)" item 2.
+
+The term "declared profiles" comes from `hook-ownership-plan.md` statement 3 ("A hook serves a phase when that file's `profile` is one the hook declares") and the ANC-003 quote "the profile(s) it is created for", which allows more than one profile.
