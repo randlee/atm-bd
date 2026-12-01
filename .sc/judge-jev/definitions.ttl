@@ -154,3 +154,32 @@ d:agent a jj:Definition ; jj:term "agent" ; jj:text "An agent is a member of the
 a:agent-req-hxb-0004 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0004> .
 a:agent-req-hxb-0005 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0005> .
 a:agent-abt-0020 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0020> .
+
+d:closing-agent a jj:Definition ; jj:term "closing agent" ; jj:text "The closing agent is the agent that requested the task close." ;
+    jj:source "docs/atm-bd-types/requirements/REQ-ABT-0020.md" ;
+    jj:attachedTo a:closing-agent-abt-0020 .
+a:closing-agent-abt-0020 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0020> .
+
+d:unread-message a jj:Definition ; jj:term "unread message" ; jj:text "An unread message is a message in the closing agent's inbox that the closing agent has not read." ;
+    jj:source "docs/atm-bd-types/requirements/REQ-ABT-0020.md" ;
+    jj:attachedTo a:unread-message-abt-0020 .
+a:unread-message-abt-0020 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0020> .
+
+d:pending-ack a jj:Definition ; jj:term "pending ack" ; jj:text "A pending ack is a message in the closing agent's inbox that awaits the closing agent's acknowledgement." ;
+    jj:source "docs/atm-bd-types/requirements/REQ-ABT-0020.md" ;
+    jj:attachedTo a:pending-ack-abt-0020 .
+a:pending-ack-abt-0020 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0020> .
+
+d:error-identifier a jj:Definition ; jj:term "error identifier" ; jj:text "An error identifier is an ErrorId variant." ;
+    jj:source "docs/atm-bd-types/requirements/REQ-ABT-0006.md" ;
+    jj:attachedTo a:error-identifier-abt-0006, a:error-identifier-abt-0019, a:error-identifier-abt-0020 .
+a:error-identifier-abt-0006 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0006> .
+a:error-identifier-abt-0019 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0019> .
+a:error-identifier-abt-0020 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0020> .
+
+d:fix a jj:Definition ; jj:term "Fix" ; jj:text "A Fix is a record containing an owner role and an ordered list of correction text strings." ;
+    jj:source "docs/atm-bd-types/requirements/REQ-ABT-0006.md" ;
+    jj:attachedTo a:fix-abt-0006, a:fix-abt-0019, a:fix-abt-0020 .
+a:fix-abt-0006 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0006> .
+a:fix-abt-0019 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0019> .
+a:fix-abt-0020 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0020> .
