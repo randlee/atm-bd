@@ -1,6 +1,6 @@
 # task.close — `atm-bd-task-hook.py`
 
-Closes the caller's own bead with evidence, or gives it back. At most one write. A completed re-close of an already closed bead revalidates the transition and returns only its close action, without a bead write; ATM checks that the task remains active. Reads: phase file, the bead, the ledger (stack bead), poured finding beads; refreshes the finding beads first. Writes nothing to the ledger; assigns nothing; creates nothing.
+Closes the caller's own bead with evidence, or gives it back. At most one write. A completed re-close of an already closed bead revalidates the transition and returns only its close action, without a bead write; ATM checks that the task remains active. Reads: phase file, one `bd dep tree <task> --json` ownership view, the bead, the ledger (stack bead), and poured finding beads; refreshes the finding beads first. Writes nothing to the ledger; assigns nothing; creates nothing.
 
 What the agent did before calling close is in its template's fenced blocks (dev: stack block; QA: pour block). The hook verifies the result of those blocks; it never performs them.
 
@@ -10,7 +10,10 @@ flowchart TD
     P -- no --> NA[not-applicable]
     P -- yes --> L{phase file is lite?}
     L -- no --> R0[refused PHASE_UNREADABLE / PROFILE_MISMATCH]
-    L -- yes --> G{bead found, outcome valid?}
+    L -- yes --> A{task bead owned by phase root?}
+    A -- no task or root not on parent-child path --> NA
+    A -- bd error or missing root --> ROWN[refused CACHE_UNAVAILABLE / PHASE_UNREADABLE]
+    A -- yes --> G{bead found, outcome valid?}
     G -- no --> R1[refused BEAD_NOT_FOUND / REQUEST_INVALID]
     G -- yes --> O{caller is assignee?}
     O -- no --> R2[refused TASK_NOT_ASSIGNEE]
@@ -50,7 +53,8 @@ Target layer (T-CLOSE-03/04): the layer recorded for the bead named by the QA be
 ## Facts
 | fact | lookup |
 |---|---|
-| profile, templates | phase file |
+| profile, templates, root | phase file |
+| task type and parent-child ancestry | one `bd dep tree <task> --json`; `blocks` edges do not establish ownership |
 | bead status, assignee, stage, work.branch, stack_bead, blockers, checked_bead | cache.get(bead) |
 | ledger layers | cache.get(stack_bead) |
 | poured finding beads and their blocks | cache.refresh once (finding ids + sprint bead, + phase bead if any finding is non-blocking), then cache.get(id) per finding id in the report |
@@ -68,4 +72,5 @@ Target layer (T-CLOSE-03/04): the layer recorded for the bead named by the QA be
 | LAND_EVIDENCE | lead | "Include one fenced JSON block with merged and a 40-hex merge SHA." |
 | QA_NOT_ON_STACK | qa | "Your verdict is for <sha>; <branch> is at <head>. Review <head>, then close again." |
 | FINDINGS_NOT_POURED | qa | "Findings <ids> are not poured or do not block <sprint>. Run the pour block, then close again." |
-| QA_NOTHING_TO_REVIEW, REQUEST_INVALID, BEAD_NOT_FOUND, BEAD_RACED, PHASE_UNREADABLE, PROFILE_MISMATCH, CACHE_UNAVAILABLE | lead | "Not yours to fix: <what failed>. The lead has it." |
+| PHASE_UNREADABLE | lead | "The phase file <path> is missing key <key> or could not be read." |
+| QA_NOTHING_TO_REVIEW, REQUEST_INVALID, BEAD_NOT_FOUND, BEAD_RACED, PROFILE_MISMATCH, CACHE_UNAVAILABLE | lead | "Not yours to fix: <what failed>. The lead has it." |

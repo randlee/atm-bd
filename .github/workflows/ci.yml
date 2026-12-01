@@ -70,6 +70,8 @@ jobs:
           echo "ATM_TEST_BD=$RUNNER_TEMP/embedded-bd" >> "$GITHUB_ENV"
       - name: Run Python tests
         # TODO: restore the network-dependent pyright test after deterministic redesign: https://github.com/randlee/atm-bd/issues/5
-        run: uv run --frozen --no-sync pytest -q --ignore=tests/python/test_pyright.py tests/python ../../plugins/atm-bd-lite/tests
+        run: |
+          test -x "$ATM_TEST_BD"
+          uv run --frozen --no-sync pytest -q --ignore=tests/python/test_pyright.py tests/python ../../plugins/atm-bd-lite/tests
       - name: Ruff
         run: uv run --frozen --no-sync ruff check .
