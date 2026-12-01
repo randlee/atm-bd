@@ -116,3 +116,17 @@ d:ready-bead a jj:Definition ; jj:term "ready bead" ; jj:text "A ready bead of a
     jj:source "docs/plans/atm-bd-shared-tool/anchors.json" ;
     jj:attachedTo a:ready-bead-hxb-0004 .
 a:ready-bead-hxb-0004 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0004> .
+
+d:fix-of-a-refused-answer a jj:Definition ; jj:term "fix of a refused answer" ; jj:text "The fix of a refused answer is the text the refusal fix lookup returns for that refusal (REQ-ABT-0006)." ;
+    jj:source "docs/atm-bd-types/requirements/REQ-ABT-0006.md" ;
+    jj:attachedTo a:fix-of-a-refused-answer-req-abl-0002, a:fix-of-a-refused-answer-req-abl-0006, a:fix-of-a-refused-answer-req-hxb-0002, a:fix-of-a-refused-answer-req-hxb-0003 .
+a:fix-of-a-refused-answer-req-abl-0002 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0002> .
+a:fix-of-a-refused-answer-req-abl-0006 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0006> .
+a:fix-of-a-refused-answer-req-hxb-0002 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0002> .
+a:fix-of-a-refused-answer-req-hxb-0003 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0003> .
+
+d:agent a jj:Definition ; jj:term "agent" ; jj:text "An agent is a member of the ATM team: it is on the team roster and has an inbox." ;
+    jj:source "docs/plans/atm-bd-shared-tool/anchors.json" ;
+    jj:attachedTo a:agent-req-hxb-0004, a:agent-req-hxb-0005 .
+a:agent-req-hxb-0004 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0004> .
+a:agent-req-hxb-0005 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0005> .
