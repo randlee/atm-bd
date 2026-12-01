@@ -1,6 +1,6 @@
 # Intent - atm-bd shared tool
 
-Written 2026-11-30 by arch-ai. **Draft: unapproved.**
+Written 2026-11-30 by arch-ai. **Approved:** Rand, 2026-11-30 21:00 PT: "atm-bd intent is fine for now" (via arch-ai).
 
 ## What this plan is for
 
