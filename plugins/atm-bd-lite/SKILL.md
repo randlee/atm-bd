@@ -13,6 +13,10 @@ implementations and their behavior tests are kept under this skill.
 Install the profile for a phase using a checkout of this repository. Replace `<checkout>` with that checkout,
 `<primary>` with the phase repository, `<phase>` with the phase name, and `<owner/repo>` with its provider repository:
 
+Before installation, set `integration_branch` in `<primary>/.atm-bd/phase-<phase>.toml` to the phase root's integration
+branch. Set `dev_agent`, `qa_agent`, and `lead` in `<checkout>/plugins/atm-bd-lite/policy.toml` to member identities
+in the target team; the installer copies this policy into the installed profile.
+
 ```sh
 uv run --project <checkout>/plugins/atm-bd-orchestration/core python -m atm_bd_core.install \
   <checkout>/plugins/atm-bd-orchestration/skills/atm-bd-lite/profile.toml <primary> <phase> \
@@ -20,5 +24,6 @@ uv run --project <checkout>/plugins/atm-bd-orchestration/core python -m atm_bd_c
 ```
 
 The installer registers all three hooks and the phase cron using generated launchers and verifies the registrations.
-
-The profile policy routes QA to `quality-mgr` with `templates/qa.xml.j2`.
+It does not create or edit the phase file. The shared cron collector uses `integration_branch` to read the stack
+and check its integration target. Agent parameters are intentionally blank in the distributed policy; missing
+identities or templates produce configuration actions. QA uses `templates/qa.xml.j2`.

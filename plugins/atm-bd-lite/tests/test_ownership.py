@@ -5,6 +5,7 @@ import importlib.util
 import json
 import os
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -20,6 +21,9 @@ ROOT_ROW = {"id": "phase-root", "parent_id": "middle", "edge_from_parent": "pare
 
 
 def load_hook():
+    scripts = str(SCRIPT.parent)
+    if scripts not in sys.path:
+        sys.path.insert(0, scripts)
     spec = importlib.util.spec_from_file_location("lite_close_hook", SCRIPT)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -111,6 +115,7 @@ def completed(rows: list[dict]):
 
 def fake_bd(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, result):
     module = load_hook()
+    import ownership
     calls: list[dict] = []
 
     def run(args, **kwargs):
@@ -119,7 +124,7 @@ def fake_bd(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, result):
             raise result
         return result
 
-    monkeypatch.setattr(module.subprocess, "run", run)
+    monkeypatch.setattr(ownership.subprocess, "run", run)
     monkeypatch.setattr(module.CacheStore, "for_phase", staticmethod(lambda _phase: FakeBeads()))
     return module, calls
 
@@ -385,6 +390,45 @@ def test_phase_file_read_failure_for_bead_phase_is_refused(tmp_path: Path, monke
     reply = module.hook(request(), FakeBeads(), phases)
 
     assert "PHASE_UNREADABLE" in reply.to_json(None)
+    assert len(calls) == 1
+
+
+def test_assign_hook_ignores_unowned_no_stage_task_before_cache_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    setup_repo(tmp_path, monkeypatch)
+    spec = importlib.util.spec_from_file_location(
+        "lite_assign_hook", SCRIPT.with_name("atm-bd-task-assign-hook.py")
+    )
+    assert spec is not None and spec.loader is not None
+    if str(SCRIPT.parent) not in sys.path:
+        sys.path.insert(0, str(SCRIPT.parent))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    import ownership
+
+    calls: list[dict] = []
+    monkeypatch.setattr(ownership.subprocess, "run", lambda args, **kwargs: (
+        calls.append({"args": args, **kwargs}) or completed([{"id": "task", "issue_type": "task", "labels": []}])
+    ))
+
+    class Request:
+        phase = "bo"
+        task_id = "task"
+
+        def is_phase_task(self):
+            return True
+
+    class Store:
+        def show(self, _task):
+            raise AssertionError("unowned task must not be read from phase cache")
+
+    class Phases:
+        def load(self, *_args):
+            raise AssertionError("unowned task has no phase file")
+
+    reply = module.hook(Request(), Store(), Phases())
+    assert "not-applicable" in reply.to_json(None)
     assert len(calls) == 1
 
 

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import importlib.util
+import sys
 from pathlib import Path
 
 import pytest
@@ -30,6 +31,8 @@ class FakePhaseFiles:
 
 
 def load_script(name: str):
+    if str(SCRIPTS) not in sys.path:
+        sys.path.insert(0, str(SCRIPTS))
     path = SCRIPTS / name
     spec = importlib.util.spec_from_file_location(f"lite_smoke_{name.replace('-', '_')}", path)
     assert spec is not None and spec.loader is not None

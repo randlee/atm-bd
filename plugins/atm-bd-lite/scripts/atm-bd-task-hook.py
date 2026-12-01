@@ -4,13 +4,12 @@
 # dependencies = ["atm-bd-types==0.4.0"]
 # ///
 """task.close: validate lite ownership and close evidence before one guarded bead write."""
-import json
 import subprocess
 import sys
-from pathlib import Path
 
 import atm_bd_types as types
 from atm_bd_types._stores import CacheStore, PhaseFilesCli
+from ownership import owned_phase
 
 TIMEOUT_MS = 2500
 
@@ -33,95 +32,19 @@ def qa_target(beads, bead, verdict):
     return target
 
 
-def hook(
-    req: types.HookRequest,
-    beads: types.BeadStore,
-    phases: types.PhaseFiles,
-) -> types.HookReply:
+def hook(req: types.HookRequest, beads: types.BeadStore, phases: types.PhaseFiles) -> types.HookReply:
     bead = beads.show(req.task_id)
     if isinstance(bead, types.Refusal):
         return types.HookReply.refused(bead)
     if bead.stage not in (types.Stage.DEV, types.Stage.FIX, types.Stage.QA, types.Stage.LAND):
         return types.HookReply.not_applicable()
 
-    cwd = Path.cwd()
-    repo_root = next((path for path in (cwd, *cwd.parents) if (path / ".beads").is_dir()), None)
-    if repo_root is None:
-        return types.HookReply.refused(types.Refusal(
-            types.ErrorId.CACHE_UNAVAILABLE, phase=req.phase, reason=f"no .beads directory at or above {cwd}"
-        ))
-
-    try:
-        result = subprocess.run(
-            # Bound traversal explicitly while covering long ancestry chains.
-            ["bd", "dep", "tree", req.task_id, "--max-depth", "50", "--json"],
-            check=True,
-            capture_output=True,
-            text=True,
-            cwd=repo_root,
-            timeout=TIMEOUT_MS / 1000,
-        )
-        rows = json.loads(result.stdout)
-        if not rows:
-            raise ValueError("bd dep tree returned no rows")
-    except (
-        OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired, json.JSONDecodeError, ValueError
-    ) as error:
-        return types.HookReply.refused(types.Refusal(
-            types.ErrorId.CACHE_UNAVAILABLE, phase=req.phase, reason=str(error)
-        ))
-
-    if not isinstance(rows, list) or not rows or not isinstance(rows[0], dict):
-        return types.HookReply.refused(types.Refusal(
-            types.ErrorId.CACHE_UNAVAILABLE, phase=req.phase, reason="bd dep tree returned malformed rows"
-        ))
-    task = rows[0]
-    if "issue_type" not in task:
-        return types.HookReply.refused(types.Refusal(
-            types.ErrorId.CACHE_UNAVAILABLE, phase=req.phase, reason="bd dep tree row missing issue_type"
-        ))
-    if task["issue_type"] != "task":
+    owned = owned_phase(req, phases)
+    if isinstance(owned, types.Refusal):
+        return types.HookReply.refused(owned)
+    if owned is None:
         return types.HookReply.not_applicable()
-    labels = task.get("labels")
-    if not isinstance(labels, list):
-        return types.HookReply.refused(types.Refusal(
-            types.ErrorId.CACHE_UNAVAILABLE, phase=req.phase, reason="bd dep tree row missing labels"
-        ))
-
-    phase_match = None
-    for label in labels:
-        if not isinstance(label, str) or not label.startswith("phase-"):
-            continue
-        phase_name = label.removeprefix("phase-")
-        phase_path = repo_root / ".atm-bd" / f"phase-{phase_name}.toml"
-        phase = phases.load(str(phase_path), "lite")
-        if isinstance(phase, types.Refusal):
-            if phase.id == types.ErrorId.PROFILE_MISMATCH:
-                continue
-            return types.HookReply.refused(phase)
-        if (root := phase.key("root")) is None:
-            return types.HookReply.refused(types.Refusal(
-                types.ErrorId.PHASE_UNREADABLE, path=str(phase_path), profile="lite", reason="missing key root"
-            ))
-        rows_by_id = {row.get("id"): row for row in rows if isinstance(row, dict)}
-        owned = root == task.get("id")
-        current = rows_by_id.get(root)
-        while not owned and current is not None:
-            if current.get("edge_from_parent") != "parent-child":
-                break
-            parent_id = current.get("parent_id")
-            if not isinstance(parent_id, str):
-                return types.HookReply.refused(types.Refusal(
-                    types.ErrorId.CACHE_UNAVAILABLE, phase=req.phase, reason="bd dep tree row missing parent_id"
-                ))
-            owned = parent_id == task["id"]
-            current = rows_by_id.get(parent_id)
-        if owned:
-            phase_match = (phase_name, phase)
-            break
-    if phase_match is None:
-        return types.HookReply.not_applicable()
-    phase_name, phase = phase_match
+    phase, repo_root, phase_name = owned
 
     beads = CacheStore.for_phase(phase_name)
     if isinstance(beads, types.Refusal):

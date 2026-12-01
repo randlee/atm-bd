@@ -20,15 +20,18 @@ from atm_bd_types import (
     Refusal,
 )
 from atm_bd_types._stores import CacheStore, PhaseFilesCli
+from ownership import owned_phase
 
 
 def hook(req: HookRequest, beads: BeadStore, phases: PhaseFiles) -> HookReply:
     if not req.is_phase_task():
         return HookReply.not_applicable()
-    if isinstance(phase := phases.load(req.phase_config_path), Refusal):
-        return HookReply.refused(phase)
-    if phase.profile != "lite":
+    owned = owned_phase(req, phases)
+    if isinstance(owned, Refusal):
+        return HookReply.refused(owned)
+    if owned is None or owned[2] != req.phase:
         return HookReply.not_applicable()
+    phase = owned[0]
     if (agent := req.assignee) is None:
         return HookReply.refused(Refusal(ErrorId.REQUEST_INVALID, field="assignee"))
     if isinstance(bead := beads.show(req.task_id), Refusal):

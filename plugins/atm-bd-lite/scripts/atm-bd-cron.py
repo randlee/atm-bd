@@ -5,7 +5,18 @@ existing `atm task assign` path." Who and with what template: policy.toml params
 """
 TIMEOUT_MS = 2500
 
-from atm_bd_types import Action, Assign, AssignVars, CheckState, Params, PhaseFacts, Report, ReviewTarget, Stage, Status
+from atm_bd_types import (
+    Action,
+    Assign,
+    AssignVars,
+    CheckState,
+    Params,
+    PhaseFacts,
+    Report,
+    ReviewTarget,
+    Stage,
+    Status,
+)
 
 
 def decide(facts: PhaseFacts, params: Params) -> list[Action]:

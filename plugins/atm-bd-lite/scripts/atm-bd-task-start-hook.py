@@ -20,14 +20,16 @@ from atm_bd_types import (
 )
 from atm_bd_types import StartTransition as Transition
 from atm_bd_types._stores import CacheStore, PhaseFilesCli
+from ownership import owned_phase
 
 
 def hook(req: HookRequest, beads: BeadStore, phases: PhaseFiles) -> HookReply:
     if not req.is_phase_task():
         return HookReply.not_applicable()
-    if isinstance(phase := phases.load(req.phase_config_path), Refusal):
-        return HookReply.refused(phase)
-    if phase.profile != "lite":
+    owned = owned_phase(req, phases)
+    if isinstance(owned, Refusal):
+        return HookReply.refused(owned)
+    if owned is None or owned[2] != req.phase:
         return HookReply.not_applicable()
     if isinstance(bead := beads.show(req.task_id), Refusal):
         return HookReply.refused(bead)
