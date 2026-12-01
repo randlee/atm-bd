@@ -258,6 +258,12 @@ impl HookRequest {
 impl CloseTransition {
     /// outcome x stage (x verdict kind for QA).
     pub fn select(req: &HookRequest, bead: &Bead) -> Result<Self, Refusal> {
+        if !matches!(
+            bead.stage,
+            Stage::Dev | Stage::Fix | Stage::Qa | Stage::Land
+        ) {
+            return Ok(Self::NotApplicable);
+        }
         match (req.outcome().ok_or_else(|| invalid("outcome"))?, bead.stage) {
             (Outcome::Refused | Outcome::Cancelled, _) => Ok(Self::GiveBack),
             (Outcome::Completed, Stage::Dev | Stage::Fix) => Ok(Self::WorkClose),
@@ -266,7 +272,9 @@ impl CloseTransition {
                 Verdict::Findings(_) => Ok(Self::QaFindings),
             },
             (Outcome::Completed, Stage::Land) => Ok(Self::Land),
-            (Outcome::Completed, Stage::Stack | Stage::Other) => Err(invalid("stage")),
+            (Outcome::Completed, Stage::Stack | Stage::Other) => {
+                unreachable!("non-lite stage returned above")
+            }
         }
     }
 }
@@ -343,12 +351,25 @@ impl HookAction {
         template: &TemplateFile,
         vars: CloseVars,
     ) -> Result<Self, Refusal> {
+        Self::close_with_warning(req, template, vars, None)
+    }
+
+    pub fn close_with_warning(
+        req: &HookRequest,
+        template: &TemplateFile,
+        vars: CloseVars,
+        warning: Option<&str>,
+    ) -> Result<Self, Refusal> {
         let outcome = req.outcome().ok_or_else(|| invalid("outcome"))?;
         let b = &req.body;
+        let mut raw_file_bytes = template.bytes.clone();
+        if let Some(warning) = warning {
+            raw_file_bytes.extend_from_slice(format!("\n\n> Warning: {warning}\n").as_bytes());
+        }
         let source = TemplateSource {
             canonical_template_path: template.path.clone(),
             canonical_template_root: template.root.clone(),
-            raw_file_bytes: template.bytes.clone(),
+            raw_file_bytes,
             input_defaults: Empty {},
             var_file_values: vars,
             explicit_values: Empty {},

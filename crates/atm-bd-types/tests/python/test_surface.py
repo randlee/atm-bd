@@ -76,6 +76,13 @@ def test_close_select_by_outcome_stage_and_verdict() -> None:
     assert "cause=no fenced verdict block" in repr(no_verdict)
 
 
+def test_close_select_returns_not_applicable_for_unknown_or_stack_stage() -> None:
+    request_without_outcome = parse("task.close")
+    for stage in (Stage.OTHER, Stage.STACK):
+        bead = _bead("x", S.IN_PROGRESS, stage)
+        assert CloseTransition.select(request_without_outcome, bead) == CloseTransition.NOT_APPLICABLE
+
+
 def test_request_fields_and_bad_stdin() -> None:
     req = parse("task.assign", "hi", to="dev")
     assert (req.phase, req.phase_config_path, req.caller, req.task_id, req.assignee) == (

@@ -137,7 +137,7 @@ error_ids! {
     RequestInvalid = "REQUEST_INVALID", PhaseUnreadable = "PHASE_UNREADABLE", ProfileMismatch = "PROFILE_MISMATCH",
     CacheUnavailable = "CACHE_UNAVAILABLE", BeadNotFound = "BEAD_NOT_FOUND", BeadNotReady = "BEAD_NOT_READY",
     BeadClosed = "BEAD_CLOSED", BeadRaced = "BEAD_RACED", AssignNotLead = "ASSIGN_NOT_LEAD",
-    TaskNotAssignee = "TASK_NOT_ASSIGNEE", CloseReasonEmpty = "CLOSE_REASON_EMPTY",
+    TaskNotAssignee = "TASK_NOT_ASSIGNEE", BranchMissingBase = "BRANCH_MISSING_BASE", CloseReasonEmpty = "CLOSE_REASON_EMPTY",
     CloseReportNotInline = "CLOSE_REPORT_NOT_INLINE", StackNotRecorded = "STACK_NOT_RECORDED",
     QaVerdict = "QA_VERDICT", QaNotOnStack = "QA_NOT_ON_STACK", QaNothingToReview = "QA_NOTHING_TO_REVIEW",
     FindingsNotPoured = "FINDINGS_NOT_POURED", PolicyBadParams = "POLICY_BAD_PARAMS", LandEvidence = "LAND_EVIDENCE",
@@ -187,6 +187,7 @@ pub fn fix(hook: Hook, id: ErrorId) -> Fix {
         (TaskClose, StackNotRecorded) => row(Dev, &["<branch> is not on the ledger. Run the stack block in your task, then close again."]),
         (TaskClose, CloseReportNotInline | CloseReasonEmpty) => row(Dev, &["Run `atm task close <bead> <outcome> --stdin` with the report (or reason)."]),
         (TaskClose, TaskNotAssignee) => row(Dev, &["<bead> is assigned to <agent>, not you."]),
+        (TaskClose, BranchMissingBase) => row(Dev, &["Rebase <branch> onto <base>, then close again."]),
         (TaskClose, BeadClosed) => row(Dev, &["<bead> is already closed."]),
         (TaskClose, BeadNotReady) => row(Dev, &["<bead> is <status>; `atm task start` it first."]),
         (TaskClose, BeadNotClosed) => row(Dev, &["<bead> is not closed; close it first."]),
@@ -386,6 +387,7 @@ pub enum StartTransition {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CloseTransition {
+    NotApplicable,
     GiveBack,
     WorkClose,
     QaPass,

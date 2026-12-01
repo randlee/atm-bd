@@ -8,8 +8,8 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from atm_bd_types import ErrorId, HookRequest, Refusal, Stage, Status
-from atm_bd_types._native import _bead, _phase_file
+from atm_bd_types import ErrorId, Hook, HookRequest, Refusal, Stage, Status
+from atm_bd_types._native import _bead, _layer, _phase_file, _stack
 
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "plugins/atm-bd-lite/scripts/atm-bd-task-hook.py"
@@ -27,12 +27,12 @@ def load_hook():
     return module
 
 
-def request() -> HookRequest:
+def request(phase: str = "bo", *, report: str = "", outcome: str | None = None) -> HookRequest:
     body = {
         "schema_version": "1.0.0",
         "hook": "task.close",
         "team": "t",
-        "phase": "bo",
+        "phase": phase,
         "caller": {"identity": "qa", "team": "t", "host": None},
         "custom": {},
         "request": {
@@ -41,10 +41,10 @@ def request() -> HookRequest:
             "caller_identity": "qa",
             "caller_team": "t",
             "to": None,
-            "message_source": {"Inline": ""},
+            "message_source": {"Inline": report},
             "requires_ack": False,
             "task_id": "task",
-            "task_op": None,
+            "task_op": None if outcome is None else {"op": "close", "outcome": outcome},
             "dry_run": False,
         },
     }
@@ -54,29 +54,48 @@ def request() -> HookRequest:
 
 
 class FakePhases:
-    def __init__(self, *, root: str | None = "phase-root", refusal: Refusal | None = None):
+    def __init__(self, *, root: str | None = "phase-root", refusal: Refusal | None = None,
+                 roots: dict[str, str | None] | None = None, mismatched: set[str] | None = None):
         self.root = root
         self.refusal = refusal
+        self.roots = roots or {}
+        self.mismatched = mismatched or set()
 
-    def load(self, _path: str, profile: str):
+    def load(self, path: str, profile: str):
         assert profile == "lite"
         if self.refusal is not None:
             return self.refusal
-        keys = [] if self.root is None else [("root", self.root)]
+        name = Path(path).stem.removeprefix("phase-")
+        if name in self.mismatched:
+            return Refusal(ErrorId.PROFILE_MISMATCH, path=path, profile="lite")
+        root = self.roots.get(name, self.root)
+        keys = [] if root is None else [("root", root)]
         return _phase_file("lite", "lead", TEMPLATES, keys)
 
 
 class FakeBeads:
-    def __init__(self):
+    def __init__(self, stage: Stage = Stage.DEV, assignee: str | None = "qa", status: Status = Status.OPEN):
         self.calls: list[str] = []
+        self.stage = stage
+        self.assignee = assignee
+        self.status = status
 
     def show(self, bead_id: str):
         self.calls.append(bead_id)
-        return _bead("task", Status.OPEN, Stage.DEV, "qa")
+        if bead_id == "stack":
+            return _bead("stack", Status.OPEN, Stage.STACK, "lead", stack=_stack([
+                _layer("work", "0123456789abcdef0123456789abcdef01234567", 1, "base")
+            ]))
+        return _bead("task", self.status, self.stage, self.assignee, branch="work", stack_bead="stack")
+
+    def update(self, _patch, actor: str):
+        assert actor == "qa"
 
 
 def setup_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     (tmp_path / ".beads").mkdir()
+    (tmp_path / ".atm-bd").mkdir(exist_ok=True)
+    (tmp_path / ".atm-bd/phase-bo.toml").write_text('profile = "lite"\n', encoding="utf-8")
     monkeypatch.chdir(tmp_path)
 
 
@@ -157,6 +176,100 @@ def test_unowned_or_non_task_rows_return_not_applicable(
     assert beads.calls == []
 
 
+def test_parallel_phase_ownership_uses_bead_root_not_request_phase(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    setup_repo(tmp_path, monkeypatch)
+    (tmp_path / ".atm-bd/phase-other.toml").write_text('profile = "other"\n', encoding="utf-8")
+    rows = [TASK_ROW,
+            {"id": "other-middle", "parent_id": "task", "edge_from_parent": "parent-child"},
+            {"id": "other-root", "parent_id": "other-middle", "edge_from_parent": "parent-child"}]
+    phases = FakePhases(roots={"bo": "lite-root", "other": "other-root"}, mismatched={"other"})
+    module, calls = fake_bd(monkeypatch, tmp_path, completed(rows))
+
+    selected: list[str] = []
+
+    def store_for_phase(phase: str):
+        selected.append(phase)
+        return FakeBeads()
+
+    reply = module.hook(request(phase="bo"), None, phases, store_for_phase)
+
+    assert "not-applicable" in reply.to_json(None)
+    assert len(calls) == 1
+    assert selected == []
+
+
+def test_cache_scope_uses_phase_matching_the_bead_not_request_phase(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    setup_repo(tmp_path, monkeypatch)
+    (tmp_path / ".atm-bd/phase-actual.toml").write_text('profile = "lite"\n', encoding="utf-8")
+    phases = FakePhases(roots={"bo": "not-this-root", "actual": "phase-root"})
+    module, _calls = fake_bd(monkeypatch, tmp_path, completed([TASK_ROW, ROOT_ROW, MIDDLE_ROW]))
+    selected: list[str] = []
+
+    def store_for_phase(phase: str):
+        selected.append(phase)
+        return FakeBeads()
+
+    reply = module.hook(request(phase="bo"), None, phases, store_for_phase)
+
+    assert selected == ["actual"]
+    assert "BEAD_NOT_READY" in reply.to_json(None)
+
+
+@pytest.mark.parametrize("stage", [Stage.STACK, Stage.OTHER])
+def test_non_lite_stage_is_not_applicable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stage: Stage
+) -> None:
+    setup_repo(tmp_path, monkeypatch)
+    module, _calls = fake_bd(monkeypatch, tmp_path, completed([TASK_ROW, ROOT_ROW, MIDDLE_ROW]))
+
+    reply = module.hook(request(), FakeBeads(stage=stage), FakePhases())
+
+    assert "not-applicable" in reply.to_json(None)
+
+
+def test_non_assignee_close_is_handled_with_warning(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    setup_repo(tmp_path, monkeypatch)
+    module, _calls = fake_bd(monkeypatch, tmp_path, completed([TASK_ROW, ROOT_ROW, MIDDLE_ROW]))
+
+    reply = module.hook(
+        request(report="completed", outcome="completed"),
+        FakeBeads(assignee="dev-agent", status=Status.IN_PROGRESS),
+        FakePhases(),
+    )
+    wire = json.loads(reply.to_json(None))
+    raw = bytes(wire["atm-action"][0]["request"]["message_source"]["Template"]["raw_file_bytes"])
+
+    assert wire["result"] == "handled"
+    assert b"Warning: closing agent qa is not the assignee dev-agent" in raw
+
+
+def test_dev_close_refuses_when_work_branch_lacks_base(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    setup_repo(tmp_path, monkeypatch)
+    module = load_hook()
+
+    def run(args, **kwargs):
+        if args[0] == "bd":
+            return completed([TASK_ROW, ROOT_ROW, MIDDLE_ROW])
+        return subprocess.CompletedProcess(args, 1, "", "not an ancestor")
+
+    monkeypatch.setattr(module.subprocess, "run", run)
+    phases = FakePhases()
+
+    reply = module.hook(
+        request(report="completed", outcome="completed"),
+        FakeBeads(assignee="qa", status=Status.IN_PROGRESS),
+        phases,
+    )
+
+    message = reply.to_json(Hook.TASK_CLOSE)
+    assert "BRANCH_MISSING_BASE" in message
+    assert "Rebase work onto base" in message
+
+
 @pytest.mark.parametrize(
     "failure",
     [
@@ -208,7 +321,6 @@ def test_missing_or_undeclared_profile_is_not_applicable_before_bd(
 ) -> None:
     setup_repo(tmp_path, monkeypatch)
     phase_path = tmp_path / ".atm-bd/phase-bo.toml"
-    phase_path.parent.mkdir()
     phase_path.write_text(profile_line, encoding="utf-8")
     module, calls = fake_bd(monkeypatch, tmp_path, completed([TASK_ROW]))
     phases = FakePhases(refusal=Refusal(ErrorId.PROFILE_MISMATCH, path=str(phase_path), profile="lite"))
@@ -220,17 +332,16 @@ def test_missing_or_undeclared_profile_is_not_applicable_before_bd(
 
 
 
-def test_declared_profile_mismatch_is_refused_before_bd(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_profile_mismatch_is_not_applicable_before_bd(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     setup_repo(tmp_path, monkeypatch)
     phase_path = tmp_path / ".atm-bd/phase-bo.toml"
-    phase_path.parent.mkdir()
     phase_path.write_text('profile = "lite"\n', encoding="utf-8")
     module, calls = fake_bd(monkeypatch, tmp_path, completed([TASK_ROW]))
     phases = FakePhases(refusal=Refusal(ErrorId.PROFILE_MISMATCH, path=str(phase_path), profile="lite"))
 
     reply = module.hook(request(), FakeBeads(), phases)
 
-    assert "PROFILE_MISMATCH" in reply.to_json(None)
+    assert "not-applicable" in reply.to_json(None)
     assert calls == []
 
 

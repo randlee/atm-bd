@@ -558,7 +558,7 @@ pub(crate) struct PyHookAction(pub(crate) Result<HookAction, Refusal>);
 pub(crate) const HOOK_ACTION_STUB: &str = r#"@typing.final
 class HookAction:
     @staticmethod
-    def close(request: HookRequest, phase: PhaseFile, template: str, vars: Layer | QaPass | QaFail | Merged | str) -> HookAction:
+    def close(request: HookRequest, phase: PhaseFile, template: str, vars: Layer | QaPass | QaFail | Merged | str, warning: str | None = None) -> HookAction:
         r"""atm task close --template <template> --vars <vars>; str is the give-back reason."""
 "#;
 
@@ -570,11 +570,13 @@ fn invalid(field: &str) -> Refusal {
 impl PyHookAction {
     /// Build a close action using only the supplied request and phase template.
     #[staticmethod]
+    #[pyo3(signature = (request, phase, template, vars, warning=None))]
     fn close(
         request: PyRef<'_, PyHookRequest>,
         phase: PyRef<'_, PyPhaseFile>,
         template: &str,
         vars: &Bound<'_, PyAny>,
+        warning: Option<&str>,
     ) -> PyResult<Self> {
         let vars = match vars.extract::<String>() {
             Ok(reason) => CloseVars::Reason { reason },
@@ -588,7 +590,7 @@ impl PyHookAction {
             .iter()
             .find(|file| file.path == template)
             .ok_or_else(|| invalid("template"))
-            .and_then(|file| HookAction::close(&request.0, file, vars));
+            .and_then(|file| HookAction::close_with_warning(&request.0, file, vars, warning));
         Ok(PyHookAction(action))
     }
     fn __repr__(&self) -> String {
