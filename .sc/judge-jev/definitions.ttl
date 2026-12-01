@@ -183,3 +183,58 @@ d:fix a jj:Definition ; jj:term "Fix" ; jj:text "A Fix is a record containing an
 a:fix-abt-0006 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0006> .
 a:fix-abt-0019 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0019> .
 a:fix-abt-0020 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0020> .
+
+
+d:hexide-lite a jj:Definition ; jj:term "hexide-lite" ; jj:text "hexide-lite is the profile of hexide-bd for small tasks or phases run with no agent spawning." ;
+    jj:source "hexide-bd docs/hexide-lite/requirements/REQ-HXB-0005.md" ;
+    jj:attachedTo a:hexide-lite-req-hxb-0002, a:hexide-lite-req-hxb-0004, a:hexide-lite-req-hxb-0005 .
+a:hexide-lite-req-hxb-0002 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0002> .
+a:hexide-lite-req-hxb-0004 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0004> .
+a:hexide-lite-req-hxb-0005 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0005> .
+
+d:hexide-lite-task-close-hook a jj:Definition ; jj:term "hexide-lite task-close hook" ; jj:text "The hexide-lite task-close hook is the task-close hook of the hexide-lite profile." ;
+    jj:source "hexide-bd docs/hexide-lite/requirements/REQ-HXB-0002.md" ;
+    jj:attachedTo a:hexide-lite-task-close-hook-req-hxb-0002, a:hexide-lite-task-close-hook-req-hxb-0004, a:hexide-lite-task-close-hook-req-hxb-0005 .
+a:hexide-lite-task-close-hook-req-hxb-0002 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0002> .
+a:hexide-lite-task-close-hook-req-hxb-0004 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0004> .
+a:hexide-lite-task-close-hook-req-hxb-0005 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0005> .
+
+d:hexide-lite-close-hook a jj:Definition ; jj:term "hexide-lite close hook" ; jj:text "The hexide-lite close hook is the hexide-lite task-close hook." ;
+    jj:source "hexide-bd docs/hexide-lite/requirements/REQ-HXB-0005.md" ;
+    jj:attachedTo a:hexide-lite-close-hook-req-hxb-0005 .
+a:hexide-lite-close-hook-req-hxb-0005 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0005> .
+
+d:hexide-lite-cron a jj:Definition ; jj:term "hexide-lite cron" ; jj:text "The hexide-lite cron is the small periodic job of the hexide-lite profile that dispatches beads assigned to a team-mate. Like the hexide-lite close hook, it returns ATM commands for ATM to run and does not run their effects itself." ;
+    jj:source "hexide-bd docs/hexide-lite/requirements/REQ-HXB-0005.md" ;
+    jj:attachedTo a:hexide-lite-cron-req-hxb-0005 .
+a:hexide-lite-cron-req-hxb-0005 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0005> .
+
+d:launches-or-stops-an-agent a jj:Definition ; jj:term "launches or stops an agent" ; jj:text "A command launches or stops an agent when running it starts a new agent process or ends a running one. Handing a bead to an agent that is already running, such as with `atm task assign`, launches no agent and stops none." ;
+    jj:source "hexide-bd docs/hexide-lite/requirements/REQ-HXB-0005.md" ;
+    jj:attachedTo a:launches-or-stops-an-agent-req-hxb-0005 .
+a:launches-or-stops-an-agent-req-hxb-0005 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0005> .
+
+d:bead-of-a-task-close a jj:Definition ; jj:term "bead of a task close" ; jj:text "The bead of a task close is the bead of the task being closed." ;
+    jj:source "hexide-bd docs/hexide-lite/requirements/REQ-HXB-0002.md" ;
+    jj:attachedTo a:bead-of-a-task-close-req-hxb-0002 .
+a:bead-of-a-task-close-req-hxb-0002 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0002> .
+
+d:closed-bead a jj:Definition ; jj:term "closed" ; jj:text "A bead is closed when its bd status is `closed`; a bead with any other bd status is not closed." ;
+    jj:source "hexide-bd docs/hexide-lite/requirements/REQ-HXB-0002.md" ;
+    jj:attachedTo a:closed-bead-req-hxb-0002 .
+a:closed-bead-req-hxb-0002 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0002> .
+
+d:closing-agent-hxb a jj:Definition ; jj:term "closing agent" ; jj:text "The closing agent is the agent assigned the task being closed." ;
+    jj:source "hexide-bd docs/hexide-lite/requirements/REQ-HXB-0004.md" ;
+    jj:attachedTo a:closing-agent-req-hxb-0004 .
+a:closing-agent-req-hxb-0004 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0004> .
+
+d:accepting-a-close a jj:Definition ; jj:term "accepting a close" ; jj:text "Accepting a close means the hook answers handled for a task close." ;
+    jj:source "hexide-bd docs/hexide-lite/requirements/REQ-HXB-0004.md" ;
+    jj:attachedTo a:accepting-a-close-req-hxb-0004 .
+a:accepting-a-close-req-hxb-0004 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0004> .
+
+d:next-bead a jj:Definition ; jj:term "next bead" ; jj:text "The next bead of an agent is a ready bead in the same phase that is assigned to that agent." ;
+    jj:source "hexide-bd docs/hexide-lite/requirements/REQ-HXB-0004.md" ;
+    jj:attachedTo a:next-bead-req-hxb-0004 .
+a:next-bead-req-hxb-0004 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0004> .
