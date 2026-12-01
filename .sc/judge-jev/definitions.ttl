@@ -120,7 +120,6 @@ a:handled-2 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0002> .
 a:handled-4 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0004> .
 a:handled-req-hxb-0004 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0004> .
 
-
 d:task a jj:Definition ; jj:term "task" ; jj:text "A task is an ATM task, and each task has one bead." ;
     jj:source "docs/plans/atm-bd-shared-tool/anchors.json" ;
     jj:attachedTo a:task-3, a:task-4, a:task-req-hxb-0001 .
@@ -157,8 +156,9 @@ a:agent-abt-0020 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-002
 
 d:closing-agent a jj:Definition ; jj:term "closing agent" ; jj:text "The closing agent is the agent that requested the task close." ;
     jj:source "docs/atm-bd-types/requirements/REQ-ABT-0020.md" ;
-    jj:attachedTo a:closing-agent-abt-0020 .
+    jj:attachedTo a:closing-agent-abt-0020, a:closing-agent-req-hxb-0004 .
 a:closing-agent-abt-0020 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0020> .
+a:closing-agent-req-hxb-0004 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0004> .
 
 d:unread-message a jj:Definition ; jj:term "unread message" ; jj:text "An unread message is a message in the closing agent's inbox that the closing agent has not read." ;
     jj:source "docs/atm-bd-types/requirements/REQ-ABT-0020.md" ;
@@ -183,7 +183,6 @@ d:fix a jj:Definition ; jj:term "Fix" ; jj:text "A Fix is a record containing an
 a:fix-abt-0006 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0006> .
 a:fix-abt-0019 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0019> .
 a:fix-abt-0020 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0020> .
-
 
 d:hexide-lite a jj:Definition ; jj:term "hexide-lite" ; jj:text "hexide-lite is the profile of hexide-bd for small tasks or phases run with no agent spawning." ;
     jj:source "hexide-bd docs/hexide-lite/requirements/REQ-HXB-0005.md" ;
@@ -223,11 +222,6 @@ d:closed-bead a jj:Definition ; jj:term "closed" ; jj:text "A bead is closed whe
     jj:source "hexide-bd docs/hexide-lite/requirements/REQ-HXB-0002.md" ;
     jj:attachedTo a:closed-bead-req-hxb-0002 .
 a:closed-bead-req-hxb-0002 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0002> .
-
-d:closing-agent-hxb a jj:Definition ; jj:term "closing agent" ; jj:text "The closing agent is the agent assigned the task being closed." ;
-    jj:source "hexide-bd docs/hexide-lite/requirements/REQ-HXB-0004.md" ;
-    jj:attachedTo a:closing-agent-req-hxb-0004 .
-a:closing-agent-req-hxb-0004 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0004> .
 
 d:accepting-a-close a jj:Definition ; jj:term "accepting a close" ; jj:text "Accepting a close means the hook answers handled for a task close." ;
     jj:source "hexide-bd docs/hexide-lite/requirements/REQ-HXB-0004.md" ;
