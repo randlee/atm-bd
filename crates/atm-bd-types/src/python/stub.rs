@@ -26,7 +26,7 @@ const BEAD_STORE: &str = r#"class BeadStore(typing.Protocol):
 "#;
 
 const PHASE_FILES: &str = "class PhaseFiles(typing.Protocol):
-    def load(self, path: str) -> PhaseFile | Refusal: ...
+    def load(self, path: str, profile: str) -> PhaseFile | Refusal: ...
 ";
 
 const RECORD_DECORATOR: &str = r#"# ---- Cron: PhaseFacts -> decide -> Action. Times: unix seconds.
@@ -85,8 +85,6 @@ pub(crate) fn plugin() -> String {
         PyTemplate::stub(),
         PyErrorId::stub(),
         REFUSAL_STUB.to_owned(),
-        READ_FAILURE_STUB.to_owned(),
-        OWNERSHIP_DECISION_STUB.to_owned(),
         LAYER_STUB.to_owned(),
         STACK_STUB.to_owned(),
         FINDING_STUB.to_owned(),
@@ -100,7 +98,6 @@ pub(crate) fn plugin() -> String {
         HOOK_REPLY_STUB.to_owned(),
         BEAD_STORE.to_owned(),
         PHASE_FILES.to_owned(),
-        OWNERSHIP_FUNCTION_STUB.to_owned(),
         PHASE_FILES_CLI_STUB.to_owned(),
         CACHE_STORE_STUB.to_owned(),
         format!("{RECORD_DECORATOR}\n"),

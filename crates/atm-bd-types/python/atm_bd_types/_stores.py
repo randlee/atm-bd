@@ -1,22 +1,10 @@
 """Lazy composition of framework stores without a types-to-core dependency."""
 from __future__ import annotations
 
-import sys
 from importlib import import_module
-from typing import Any, NamedTuple
+from typing import Any
 
-from atm_bd_types._native import (
-    ErrorId,
-    Hook,
-    HookReply,
-    HookRequest,
-    OwnershipDecision,
-    ReadFailure,
-    Refusal,
-)
-from atm_bd_types._native import (
-    decide_ownership as _decide_ownership,
-)
+from atm_bd_types._native import ErrorId, Refusal
 
 
 def _unavailable(error: ErrorId, **context: str) -> Refusal:
@@ -32,71 +20,12 @@ def _core() -> Any:
         return None
 
 
-class ParentChain(NamedTuple):
-    bead_ids: list[str]
-    task_bead: Any
-
-
-def read_parent_chain(beads: Any, task_id: str) -> ParentChain | ReadFailure:
-    """Read each bead once, from task through the first parentless bead."""
-    chain: list[str] = []
-    seen: set[str] = set()
-    bead_id: str | None = task_id
-    task_bead: Any = None
-    while bead_id is not None:
-        if bead_id in seen:
-            return ReadFailure.parent_cycle(bead_id)
-        seen.add(bead_id)
-        bead = beads.show(bead_id)
-        if isinstance(bead, Refusal):
-            return ReadFailure.bead(bead_id, bead)
-        if task_bead is None:
-            task_bead = bead
-        chain.append(bead.id)
-        bead_id = bead.parent_id
-    return ParentChain(chain, task_bead)
-
-
-class OwnershipCheck(NamedTuple):
-    decision: OwnershipDecision
-    task_bead: Any | None
-
-
-def check_ownership(beads: Any, phase: Any, path: str, task_id: str, profiles: list[str]) -> OwnershipCheck:
-    args = (path, phase.profile, phase.key("root"), profiles, task_id)
-    decision = _decide_ownership(None, *args)
-    if decision.not_applicable:
-        return OwnershipCheck(decision, None)
-    if decision.chain_required:
-        chain = read_parent_chain(beads, task_id)
-        if isinstance(chain, ReadFailure):
-            decision = _decide_ownership(None, *args, chain)
-            return OwnershipCheck(decision, None)
-        decision = _decide_ownership(chain.bead_ids, *args)
-        return OwnershipCheck(decision, chain.task_bead)
-    return OwnershipCheck(decision, None)
-
-
-def run_hook(hook_fn: Any, hook_kind: Hook) -> None:
-    """Shared entry-point I/O: parse, construct ports, invoke the hook, serialize."""
-    request = HookRequest.parse(sys.stdin.read())
-    if isinstance(request, Refusal):
-        reply = HookReply.refused(request)
-    else:
-        beads = CacheStore.for_phase(request.phase)
-        if isinstance(beads, Refusal):
-            reply = HookReply.refused(beads)
-        else:
-            reply = hook_fn(request, beads, PhaseFilesCli())
-    print(reply.to_json(hook_kind))
-
-
 class PhaseFilesCli:
-    def load(self, path: str) -> Any:
+    def load(self, path: str, profile: str) -> Any:
         core = _core()
         if core is None:
-            return _unavailable(ErrorId.PHASE_UNREADABLE, path=path)
-        return core.PhaseFilesCli().load(path)
+            return _unavailable(ErrorId.PHASE_UNREADABLE, path=path, profile=profile)
+        return core.PhaseFilesCli().load(path, profile)
 
 
 class CacheStore:

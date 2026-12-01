@@ -7,9 +7,19 @@
 TIMEOUT_MS = 2500
 
 import sys
-from atm_bd_types import (Hook, BeadPatch, BeadStore, ErrorId, HookReply, HookRequest, PhaseFiles, Refusal)
-from atm_bd_types._stores import run_hook
+
+from atm_bd_types import (
+    BeadPatch,
+    BeadStore,
+    ErrorId,
+    Hook,
+    HookReply,
+    HookRequest,
+    PhaseFiles,
+    Refusal,
+)
 from atm_bd_types import StartTransition as Transition
+from atm_bd_types._stores import CacheStore, PhaseFilesCli
 
 
 def hook(req: HookRequest, beads: BeadStore, phases: PhaseFiles) -> HookReply:
@@ -42,4 +52,7 @@ def hook(req: HookRequest, beads: BeadStore, phases: PhaseFiles) -> HookReply:
 
 
 if __name__ == "__main__":
-    run_hook(hook, Hook.TASK_START)
+    request = HookRequest.parse(sys.stdin.read())
+    beads = CacheStore.for_phase(request.phase) if not isinstance(request, Refusal) else request
+    reply = HookReply.refused(beads) if isinstance(beads, Refusal) else hook(request, beads, PhaseFilesCli())
+    print(reply.to_json(Hook.TASK_START))

@@ -81,8 +81,6 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyTemplate>()?;
     m.add_class::<PyErrorId>()?;
     m.add_class::<PyRefusal>()?;
-    m.add_class::<PyReadFailure>()?;
-    m.add_class::<PyOwnershipDecision>()?;
     m.add_class::<PyLayer>()?;
     m.add_class::<PyStack>()?;
     m.add_class::<PyFinding>()?;
@@ -132,7 +130,6 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyPorts>()?;
 
     m.add_function(wrap_pyfunction!(stack_of, m)?)?;
-    m.add_function(wrap_pyfunction!(hook::decide_ownership, m)?)?;
     m.add_function(wrap_pyfunction!(encode_evidence, m)?)?;
     m.add_function(wrap_pyfunction!(_layer, m)?)?;
     m.add_function(wrap_pyfunction!(_stack, m)?)?;

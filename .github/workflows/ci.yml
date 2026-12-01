@@ -53,6 +53,21 @@ jobs:
         run: uvx maturin==1.14.1 build --locked --features python --out dist
       - name: Install frozen dependencies and package
         run: uv sync --frozen --no-editable
+      - name: Set up Go for embedded beads
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.3"
+      - name: Build pinned embedded-capable bd
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init "$RUNNER_TEMP/beads"
+          git -C "$RUNNER_TEMP/beads" remote add origin https://github.com/gastownhall/beads
+          git -C "$RUNNER_TEMP/beads" fetch --depth 1 origin 22e91788612dfe46f9d3f2ca831aa1ced6602bb1
+          git -C "$RUNNER_TEMP/beads" checkout --detach FETCH_HEAD
+          cd "$RUNNER_TEMP/beads"
+          CGO_ENABLED=1 go build -tags gms_pure_go -o "$RUNNER_TEMP/embedded-bd" ./cmd/bd
+          echo "ATM_TEST_BD=$RUNNER_TEMP/embedded-bd" >> "$GITHUB_ENV"
       - name: Run Python tests
         # TODO: restore the network-dependent pyright test after deterministic redesign: https://github.com/randlee/atm-bd/issues/5
         run: uv run --frozen --no-sync pytest -q --ignore=tests/python/test_pyright.py tests/python ../../plugins/atm-bd-lite/tests

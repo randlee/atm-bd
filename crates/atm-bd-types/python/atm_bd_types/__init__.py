@@ -28,7 +28,6 @@ from atm_bd_types._native import (
     Layer,
     Merged,
     Notify,
-    OwnershipDecision,
     Params,
     PatchKind,
     PhaseFacts,
@@ -37,7 +36,6 @@ from atm_bd_types._native import (
     Profile,
     QaFail,
     QaPass,
-    ReadFailure,
     Refusal,
     RemoteBranch,
     Report,
@@ -52,7 +50,6 @@ from atm_bd_types._native import (
     TaskState,
     Template,
     TopChecks,
-    decide_ownership,
 )
 from atm_bd_types._stores import CacheStore, PhaseFilesCli
 
@@ -68,7 +65,7 @@ class BeadStore(typing.Protocol):
 
 
 class PhaseFiles(typing.Protocol):
-    def load(self, path: str) -> PhaseFile | Refusal: ...
+    def load(self, path: str, profile: str) -> PhaseFile | Refusal: ...
 
 
 class Cron(typing.Protocol):
@@ -99,7 +96,6 @@ __all__ = [
     "Layer",
     "Merged",
     "Notify",
-    "OwnershipDecision",
     "Params",
     "PatchKind",
     "PhaseFacts",
@@ -110,7 +106,6 @@ __all__ = [
     "Profile",
     "QaFail",
     "QaPass",
-    "ReadFailure",
     "Refusal",
     "RemoteBranch",
     "Report",
@@ -126,5 +121,4 @@ __all__ = [
     "TaskState",
     "Template",
     "TopChecks",
-    "decide_ownership",
 ]

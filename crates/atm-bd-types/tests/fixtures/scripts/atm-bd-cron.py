@@ -9,9 +9,8 @@ from atm_bd_types import Action, Assign, AssignVars, CheckState, Params, PhaseFa
 
 
 def decide(facts: PhaseFacts, params: Params) -> list[Action]:
-    if facts.tasks is None or facts.phase_file.profile is None:
-        return []  # no assignments without tasks or a named profile
-    profile = facts.phase_file.profile
+    if facts.tasks is None:
+        return []  # do not assign when the ATM task list is unavailable
     existing = {task.task_id for task in facts.tasks}
     actions: list[Action] = []
     for bead in facts.ready or []:
@@ -38,7 +37,7 @@ def decide(facts: PhaseFacts, params: Params) -> list[Action]:
             continue
         if bead.stage == Stage.DEV:
             actions.append(Assign(f"assign:{bead.id}", agent, bead.id, template,
-                                  AssignVars(bead.id, facts.phase, profile)))
+                                  AssignVars(bead.id, facts.phase, facts.phase_file.profile)))
             continue
         repo = facts.phase_file.key("repo")
         layers = [] if facts.stack is None else facts.stack.stack.layers
@@ -61,5 +60,5 @@ def decide(facts: PhaseFacts, params: Params) -> list[Action]:
                 continue
         review = ReviewTarget(repo, layer.pr, layer.branch, layer.head)
         actions.append(Assign(f"assign:{bead.id}", agent, bead.id, template,
-                              AssignVars(bead.id, facts.phase, profile, review)))
+                              AssignVars(bead.id, facts.phase, facts.phase_file.profile, review)))
     return actions

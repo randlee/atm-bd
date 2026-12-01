@@ -30,101 +30,6 @@ conv_wrapper! {
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct PyRefusal(pub(crate) Refusal);
 
-#[pyclass(
-    eq,
-    frozen,
-    from_py_object,
-    name = "ReadFailure",
-    module = "atm_bd_types"
-)]
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) struct PyReadFailure(pub(crate) crate::hook::ReadFailure);
-
-pub(crate) const READ_FAILURE_STUB: &str = r#"@typing.final
-class ReadFailure:
-    @staticmethod
-    def bead(bead_id: str, refusal: Refusal) -> ReadFailure: ...
-    @staticmethod
-    def phase_file(path: str, refusal: Refusal) -> ReadFailure: ...
-    @staticmethod
-    def parent_cycle(bead_id: str) -> ReadFailure: ...
-    @property
-    def refusal(self) -> Refusal: ...
-"#;
-
-#[pymethods]
-impl PyReadFailure {
-    #[staticmethod]
-    fn bead(bead_id: String, refusal: PyRefusal) -> Self {
-        Self(crate::hook::ReadFailure::Bead {
-            bead_id,
-            refusal: refusal.0.clone(),
-        })
-    }
-    #[staticmethod]
-    fn phase_file(path: String, refusal: PyRefusal) -> Self {
-        Self(crate::hook::ReadFailure::PhaseFile {
-            path,
-            refusal: refusal.0.clone(),
-        })
-    }
-    #[staticmethod]
-    fn parent_cycle(bead_id: String) -> Self {
-        Self(crate::hook::ReadFailure::ParentCycle { bead_id })
-    }
-    #[getter]
-    fn refusal(&self) -> PyRefusal {
-        PyRefusal(self.0.refusal())
-    }
-}
-
-#[pyclass(
-    eq,
-    frozen,
-    from_py_object,
-    name = "OwnershipDecision",
-    module = "atm_bd_types"
-)]
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) struct PyOwnershipDecision(pub(crate) crate::hook::OwnershipDecision);
-
-pub(crate) const OWNERSHIP_DECISION_STUB: &str = r#"@typing.final
-class OwnershipDecision:
-    @property
-    def owned(self) -> bool: ...
-    @property
-    def not_applicable(self) -> bool: ...
-    @property
-    def chain_required(self) -> bool: ...
-    @property
-    def failure(self) -> ReadFailure | None: ...
-"#;
-
-#[pymethods]
-impl PyOwnershipDecision {
-    #[getter]
-    fn owned(&self) -> bool {
-        matches!(self.0, crate::hook::OwnershipDecision::Owned)
-    }
-    #[getter]
-    fn not_applicable(&self) -> bool {
-        matches!(self.0, crate::hook::OwnershipDecision::NotApplicable)
-    }
-    #[getter]
-    fn chain_required(&self) -> bool {
-        matches!(self.0, crate::hook::OwnershipDecision::ChainRequired)
-    }
-    #[getter]
-    fn failure(&self) -> Option<PyReadFailure> {
-        match &self.0 {
-            crate::hook::OwnershipDecision::Refused(failure) => {
-                Some(PyReadFailure(failure.clone()))
-            }
-            _ => None,
-        }
-    }
-}
-
 pub(crate) const REFUSAL_STUB: &str = "@typing.final
 class Refusal:
     def __new__(cls, id: ErrorId, **context: str | list[str]) -> Refusal: ...
@@ -315,8 +220,6 @@ class Bead:
     @property
     def id(self) -> str: ...
     @property
-    def parent_id(self) -> str | None: ...
-    @property
     def status(self) -> Status: ...
     @property
     def stage(self) -> Stage: ...
@@ -344,10 +247,6 @@ impl PyBead {
     #[getter]
     fn id(&self) -> &str {
         self.0.id.as_str()
-    }
-    #[getter]
-    fn parent_id(&self) -> Option<&str> {
-        self.0.parent_id.as_ref().map(BeadId::as_str)
     }
     #[getter]
     fn status(&self) -> PyStatus {
@@ -417,7 +316,7 @@ pub(crate) struct PyPhaseFile(pub(crate) PhaseFile);
 pub(crate) const PHASE_FILE_STUB: &str = r#"@typing.final
 class PhaseFile:
     @property
-    def profile(self) -> str | None: ...
+    def profile(self) -> str: ...
     @property
     def lead(self) -> str: ...
     def template(self, which: Template) -> str: ...
@@ -425,13 +324,11 @@ class PhaseFile:
         r"""Another top-level string key: root, integration_branch, keys a policy param names."""
 "#;
 
-pub(crate) const OWNERSHIP_FUNCTION_STUB: &str = "def decide_ownership(parent_chain: list[str] | None, phase_path: str, profile: str | None, root: str | None, declared_profiles: list[str], task_id: str, failure: ReadFailure | None = None) -> OwnershipDecision: ...\n";
-
 #[pymethods]
 impl PyPhaseFile {
     #[getter]
-    fn profile(&self) -> Option<&str> {
-        self.0.profile.as_deref()
+    fn profile(&self) -> &str {
+        &self.0.profile
     }
     #[getter]
     fn lead(&self) -> &str {
@@ -755,7 +652,7 @@ impl PyHookReply {
 pub(crate) const PHASE_FILES_CLI_STUB: &str = "@typing.final
 class PhaseFilesCli(PhaseFiles):
     def __new__(cls) -> PhaseFilesCli: ...
-    def load(self, path: str) -> PhaseFile | Refusal: ...
+    def load(self, path: str, profile: str) -> PhaseFile | Refusal: ...
 ";
 
 pub(crate) const CACHE_STORE_STUB: &str = r#"@typing.final
@@ -776,40 +673,6 @@ class CacheStore(BeadStore):
 #[pyfunction]
 pub(crate) fn stack_of(bead: PyRef<'_, PyBead>) -> Option<PyStack> {
     bead.0.stack.clone().map(PyStack)
-}
-
-/// Pure shared ownership policy over already-read parent ids and phase fields.
-#[pyfunction]
-#[pyo3(signature = (parent_chain, phase_path, profile, root, declared_profiles, task_id, failure=None))]
-pub(crate) fn decide_ownership(
-    parent_chain: Option<Vec<String>>,
-    phase_path: String,
-    profile: Option<String>,
-    root: Option<String>,
-    declared_profiles: Vec<String>,
-    task_id: String,
-    failure: Option<PyReadFailure>,
-) -> PyOwnershipDecision {
-    let phase = crate::hook::PhaseOwnership {
-        path: phase_path,
-        profile,
-        root,
-    };
-    let declared = declared_profiles
-        .iter()
-        .map(String::as_str)
-        .collect::<Vec<_>>();
-    let chain = match (parent_chain.as_deref(), failure) {
-        (Some(chain), _) => Some(Ok(chain)),
-        (None, Some(failure)) => Some(Err(failure.0)),
-        (None, None) => None,
-    };
-    PyOwnershipDecision(crate::hook::decide_ownership(
-        chain,
-        Ok(&phase),
-        &declared,
-        &task_id,
-    ))
 }
 
 /// Encode typed close evidence at the framework's journal boundary.
@@ -867,7 +730,7 @@ pub(crate) fn _stack(layers: Vec<PyLayer>) -> PyStack {
 #[pyfunction]
 #[pyo3(name = "_phase_file", signature = (profile, lead, templates, keys))]
 pub(crate) fn phase_file(
-    profile: Option<String>,
+    profile: String,
     lead: String,
     templates: [(String, String, Vec<u8>); 5],
     keys: Vec<(String, String)>,
@@ -897,7 +760,6 @@ pub(crate) fn bead(
     let id = BeadId::new(id).ok_or_else(|| PyTypeError::new_err("empty bead id"))?;
     let mut bead = Bead {
         id,
-        parent_id: None,
         status: status.into(),
         stage: stage.into(),
         assignee,
@@ -919,10 +781,6 @@ pub(crate) fn bead(
                     .map(BeadId::new)
                     .collect::<Option<Vec<_>>>()
                     .ok_or_else(|| PyTypeError::new_err("empty blocker bead id"))?;
-            }
-            "parent_id" => {
-                bead.parent_id =
-                    optional_non_empty(value.extract()?, BeadId::new, "empty parent bead id")?
             }
             "blocks_ids" => {
                 bead.blocks_ids = value

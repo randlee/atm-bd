@@ -638,7 +638,6 @@ mod tests {
         let req = close_request(&format!("done\n```json\n{{\"merged\":\"{SHA}\"}}\n```"));
         let bead = Bead {
             id: BeadId::new("bo-3").unwrap(),
-            parent_id: None,
             status: Status::InProgress,
             stage: Stage::Land,
             assignee: Some("qa".into()),
