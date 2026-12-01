@@ -12,6 +12,16 @@ Intent: `docs/plans/atm-bd-shared-tool/intent.md`
 | ANC-004 | locked | A10a | 2026-11-30 |
 | ANC-005 | locked | A1b | 2026-11-30 |
 | ANC-006 | locked | A10b | 2026-11-30 |
+| ANC-007 | locked | A0 | 2026-11-30 |
+| ANC-008 | locked | A1a | 2026-11-30 |
+| ANC-009 | locked | A4a | 2026-11-30 |
+| ANC-010 | locked | A4b | 2026-11-30 |
+| ANC-011 | locked | A5 | 2026-11-30 |
+| ANC-012 | locked | A6 | 2026-11-30 |
+| ANC-013 | locked | A8 | 2026-11-30 |
+| ANC-014 | locked | A9 | 2026-11-30 |
+| ANC-015 | locked | A11a | 2026-11-30 |
+| ANC-016 | locked | A11b | 2026-11-30 |
 
 ## ANC-001
 
@@ -86,3 +96,125 @@ Said by Rand, rev3 A10b; Rand 18:22 "yes", via arch-ai, 2026-11-30. Status: lock
 Summary: A10b
 
 Scope: the atm-bd repository, the `verify` subcommand of the atm-bd tool and the validation code of the profiles atm-bd-lite, hexide-lite and hexide-swarm
+
+## ANC-007
+
+Anchor: Code must not be moved into the atm-bd repository before the REQ and ADR records for that code are in place in the atm-bd repository.
+
+> I don't want it 'moved' w/out getting records in place first.
+
+Said by Rand, owner-approved 2026-11-30 21:00 PT; rubric pending randlee/plan-anchor#177, 2026-11-30. Status: locked. Version 1.
+
+Summary: A0
+
+Scope: the atm-bd repository, every pull request that adds code under the atm-bd tool or the atm-bd-lite profile
+
+## ANC-008
+
+Anchor: The cron of an atm-bd profile must not exceed 100 lines.
+
+> start w/ 100 for cron, 100 for close hook.
+
+Said by Rand, owner-approved 2026-11-30 21:00 PT; rubric pending randlee/plan-anchor#177, 2026-11-30. Status: locked. Version 1.
+
+Summary: A1a
+
+Scope: the atm-bd repository, the cron script of atm-bd-lite
+
+Deterministic check to pair with the development gate: Count lines in the atm-bd-lite cron script; the count must be <= 100. Path: TBD by migration.
+
+## ANC-009
+
+Anchor: Supporting a profile in the atm-bd tool must not add configuration files to manage.
+
+> Avoid the temptation to write a bunch of additional config files/python to manage.
+
+Said by Rand, owner-approved 2026-11-30 21:00 PT; rubric pending randlee/plan-anchor#177, 2026-11-30. Status: locked. Version 1.
+
+Summary: A4a
+
+Scope: the atm-bd repository, the atm-bd tool when it supports the profiles atm-bd-lite, hexide-lite and hexide-swarm
+
+## ANC-010
+
+Anchor: The atm-bd tool must auto-discover the dependency graph (DAG) of a phase.
+
+> The software should auto-discover as much as possible (including DAG).
+
+Said by Rand, owner-approved 2026-11-30 21:00 PT; rubric pending randlee/plan-anchor#177, 2026-11-30. Status: locked. Version 1.
+
+Summary: A4b
+
+Scope: the atm-bd repository, the atm-bd tool's `queues` and `cron` subcommands
+
+## ANC-011
+
+Anchor: The atm-bd `queues`, `cron` and `console` subcommands must all work for a phase that runs a hexide profile.
+
+> Note:  atm-bd queries sub command shows state of project today (and for hexide).  queries, cron and console sub command all need to be supported in hexide.
+
+Said by Rand, owner-approved 2026-11-30 21:00 PT; rubric pending randlee/plan-anchor#177, 2026-11-30. Status: locked. Version 1.
+
+Summary: A5
+
+Scope: the atm-bd repository, the `queues`, `cron` and `console` subcommands of the atm-bd tool, run on a hexide-lite or hexide-swarm phase
+
+## ANC-012
+
+Anchor: Code from atm-bd-orchestration's queues, cron and console must not be copied into atm-bd without a prior architecture review of that code.
+
+> Do not copy the mess from atm-bd without an architecture review first
+
+Said by Rand, owner-approved 2026-11-30 21:00 PT; rubric pending randlee/plan-anchor#177, 2026-11-30. Status: locked. Version 1.
+
+Summary: A6
+
+Scope: the atm-bd repository, the `queues`, `cron` and `console` code of the atm-bd tool
+
+## ANC-013
+
+Anchor: A phase file must select its orchestration with a line of the form `profile = "<name>"`, for example `profile = "hexide-lite"` or `profile = "hexide-swarm"`.
+
+> `profile = "hexide-lite"` or `profile = "hexide-swarm"` <-- yes
+
+Said by Rand, owner-approved 2026-11-30 21:00 PT; rubric pending randlee/plan-anchor#177, 2026-11-30. Status: locked. Version 1.
+
+Summary: A8
+
+Scope: the atm-bd repository, the phase files `.atm-bd/phase-<x>.toml` read by the atm-bd tool
+
+## ANC-014
+
+Anchor: The pydantic models used for validation must first be ported to atm-bd as they are, with the same version as atm-bd.
+
+> I think the next this we will want to port to atm-bd is the pydantic models that are used for validation.  We should port these are they are first w/ the same version as atm-bd.
+
+Said by Rand, owner-approved 2026-11-30 21:00 PT; rubric pending randlee/plan-anchor#177, 2026-11-30. Status: locked. Version 1.
+
+Summary: A9
+
+Scope: the atm-bd repository, the pydantic bead validation models in `bead_schema.py`
+
+## ANC-015
+
+Anchor: Every ADR and REQ in the atm-bd repository must be created with the record template of the randlee/raptor repository.
+
+> Remember all adr/req created with raptor template and pass judge-jev quality from the start.
+
+Said by Rand, owner-approved 2026-11-30 21:00 PT; rubric pending randlee/plan-anchor#177, 2026-11-30. Status: locked. Version 1.
+
+Summary: A11a
+
+Scope: the atm-bd repository, every ADR and REQ record file under `docs/`
+
+## ANC-016
+
+Anchor: Every ADR and REQ in the atm-bd repository must pass the `quality` check of the judge-jev skill before the pull request that adds it is merged.
+
+> Remember all adr/req created with raptor template and pass judge-jev quality from the start.
+
+Said by Rand, owner-approved 2026-11-30 21:00 PT; rubric pending randlee/plan-anchor#177, 2026-11-30. Status: locked. Version 1.
+
+Summary: A11b
+
+Scope: the atm-bd repository, every ADR and REQ record file under `docs/`

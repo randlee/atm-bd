@@ -230,6 +230,396 @@
           "status": "locked"
         }
       ]
+    },
+    {
+      "id": "ANC-007",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "Code must not be moved into the atm-bd repository before the REQ and ADR records for that code are in place in the atm-bd repository.",
+      "quote": "I don't want it 'moved' w/out getting records in place first.",
+      "kind": "prohibition",
+      "stated_by": "Rand",
+      "stated_at": "2026-11-30",
+      "context": "owner-approved 2026-11-30 21:00 PT; rubric pending randlee/plan-anchor#177",
+      "summary": "A0",
+      "scope": "the atm-bd repository, every pull request that adds code under the atm-bd tool or the atm-bd-lite profile",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-01T05:01:30+00:00",
+          "event": "created",
+          "status": "locked"
+        },
+        {
+          "event": "owner_approval",
+          "at": "2026-12-01T05:00:00+00:00",
+          "approval": "Rand 2026-11-30 21:00 PT: yes, via arch-ai"
+        }
+      ]
+    },
+    {
+      "id": "ANC-008",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "The cron of an atm-bd profile must not exceed 100 lines.",
+      "quote": "start w/ 100 for cron, 100 for close hook.",
+      "kind": "structural",
+      "stated_by": "Rand",
+      "stated_at": "2026-11-30",
+      "context": "owner-approved 2026-11-30 21:00 PT; rubric pending randlee/plan-anchor#177",
+      "summary": "A1a",
+      "scope": "the atm-bd repository, the cron script of atm-bd-lite",
+      "deterministic_check": "Count lines in the atm-bd-lite cron script; the count must be <= 100. Path: TBD by migration.",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-01T05:01:44+00:00",
+          "event": "created",
+          "status": "locked"
+        },
+        {
+          "event": "owner_approval",
+          "at": "2026-12-01T05:00:00+00:00",
+          "approval": "Rand 2026-11-30 21:00 PT: yes, via arch-ai"
+        }
+      ]
+    },
+    {
+      "id": "ANC-009",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "Supporting a profile in the atm-bd tool must not add configuration files to manage.",
+      "quote": "Avoid the temptation to write a bunch of additional config files/python to manage.",
+      "kind": "prohibition",
+      "stated_by": "Rand",
+      "stated_at": "2026-11-30",
+      "context": "owner-approved 2026-11-30 21:00 PT; rubric pending randlee/plan-anchor#177",
+      "summary": "A4a",
+      "scope": "the atm-bd repository, the atm-bd tool when it supports the profiles atm-bd-lite, hexide-lite and hexide-swarm",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-01T05:01:44+00:00",
+          "event": "created",
+          "status": "locked"
+        },
+        {
+          "event": "owner_approval",
+          "at": "2026-12-01T05:00:00+00:00",
+          "approval": "Rand 2026-11-30 21:00 PT: yes, via arch-ai"
+        }
+      ]
+    },
+    {
+      "id": "ANC-010",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "The atm-bd tool must auto-discover the dependency graph (DAG) of a phase.",
+      "quote": "The software should auto-discover as much as possible (including DAG).",
+      "kind": "directive",
+      "stated_by": "Rand",
+      "stated_at": "2026-11-30",
+      "context": "owner-approved 2026-11-30 21:00 PT; rubric pending randlee/plan-anchor#177",
+      "summary": "A4b",
+      "scope": "the atm-bd repository, the atm-bd tool's `queues` and `cron` subcommands",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-01T05:01:44+00:00",
+          "event": "created",
+          "status": "locked"
+        },
+        {
+          "event": "owner_approval",
+          "at": "2026-12-01T05:00:00+00:00",
+          "approval": "Rand 2026-11-30 21:00 PT: yes, via arch-ai"
+        }
+      ]
+    },
+    {
+      "id": "ANC-011",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "The atm-bd `queues`, `cron` and `console` subcommands must all work for a phase that runs a hexide profile.",
+      "quote": "Note:  atm-bd queries sub command shows state of project today (and for hexide).  queries, cron and console sub command all need to be supported in hexide.",
+      "kind": "directive",
+      "stated_by": "Rand",
+      "stated_at": "2026-11-30",
+      "context": "owner-approved 2026-11-30 21:00 PT; rubric pending randlee/plan-anchor#177",
+      "summary": "A5",
+      "scope": "the atm-bd repository, the `queues`, `cron` and `console` subcommands of the atm-bd tool, run on a hexide-lite or hexide-swarm phase",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-01T05:01:44+00:00",
+          "event": "created",
+          "status": "locked"
+        },
+        {
+          "event": "owner_approval",
+          "at": "2026-12-01T05:00:00+00:00",
+          "approval": "Rand 2026-11-30 21:00 PT: yes, via arch-ai"
+        }
+      ]
+    },
+    {
+      "id": "ANC-012",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "Code from atm-bd-orchestration's queues, cron and console must not be copied into atm-bd without a prior architecture review of that code.",
+      "quote": "Do not copy the mess from atm-bd without an architecture review first",
+      "kind": "prohibition",
+      "stated_by": "Rand",
+      "stated_at": "2026-11-30",
+      "context": "owner-approved 2026-11-30 21:00 PT; rubric pending randlee/plan-anchor#177",
+      "summary": "A6",
+      "scope": "the atm-bd repository, the `queues`, `cron` and `console` code of the atm-bd tool",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-01T05:01:45+00:00",
+          "event": "created",
+          "status": "locked"
+        },
+        {
+          "event": "owner_approval",
+          "at": "2026-12-01T05:00:00+00:00",
+          "approval": "Rand 2026-11-30 21:00 PT: yes, via arch-ai"
+        }
+      ]
+    },
+    {
+      "id": "ANC-013",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "A phase file must select its orchestration with a line of the form `profile = \"<name>\"`, for example `profile = \"hexide-lite\"` or `profile = \"hexide-swarm\"`.",
+      "quote": "`profile = \"hexide-lite\"` or `profile = \"hexide-swarm\"` <-- yes",
+      "kind": "directive",
+      "stated_by": "Rand",
+      "stated_at": "2026-11-30",
+      "context": "owner-approved 2026-11-30 21:00 PT; rubric pending randlee/plan-anchor#177",
+      "summary": "A8",
+      "scope": "the atm-bd repository, the phase files `.atm-bd/phase-<x>.toml` read by the atm-bd tool",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-01T05:01:45+00:00",
+          "event": "created",
+          "status": "locked"
+        },
+        {
+          "event": "owner_approval",
+          "at": "2026-12-01T05:00:00+00:00",
+          "approval": "Rand 2026-11-30 21:00 PT: yes, via arch-ai"
+        }
+      ]
+    },
+    {
+      "id": "ANC-014",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "The pydantic models used for validation must first be ported to atm-bd as they are, with the same version as atm-bd.",
+      "quote": "I think the next this we will want to port to atm-bd is the pydantic models that are used for validation.  We should port these are they are first w/ the same version as atm-bd.",
+      "kind": "directive",
+      "stated_by": "Rand",
+      "stated_at": "2026-11-30",
+      "context": "owner-approved 2026-11-30 21:00 PT; rubric pending randlee/plan-anchor#177",
+      "summary": "A9",
+      "scope": "the atm-bd repository, the pydantic bead validation models in `bead_schema.py`",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-01T05:01:45+00:00",
+          "event": "created",
+          "status": "locked"
+        },
+        {
+          "event": "owner_approval",
+          "at": "2026-12-01T05:00:00+00:00",
+          "approval": "Rand 2026-11-30 21:00 PT: yes, via arch-ai"
+        }
+      ]
+    },
+    {
+      "id": "ANC-015",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "Every ADR and REQ in the atm-bd repository must be created with the record template of the randlee/raptor repository.",
+      "quote": "Remember all adr/req created with raptor template and pass judge-jev quality from the start.",
+      "kind": "directive",
+      "stated_by": "Rand",
+      "stated_at": "2026-11-30",
+      "context": "owner-approved 2026-11-30 21:00 PT; rubric pending randlee/plan-anchor#177",
+      "summary": "A11a",
+      "scope": "the atm-bd repository, every ADR and REQ record file under `docs/`",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-01T05:01:45+00:00",
+          "event": "created",
+          "status": "locked"
+        },
+        {
+          "event": "owner_approval",
+          "at": "2026-12-01T05:00:00+00:00",
+          "approval": "Rand 2026-11-30 21:00 PT: yes, via arch-ai"
+        }
+      ]
+    },
+    {
+      "id": "ANC-016",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "Every ADR and REQ in the atm-bd repository must pass the `quality` check of the judge-jev skill before the pull request that adds it is merged.",
+      "quote": "Remember all adr/req created with raptor template and pass judge-jev quality from the start.",
+      "kind": "directive",
+      "stated_by": "Rand",
+      "stated_at": "2026-11-30",
+      "context": "owner-approved 2026-11-30 21:00 PT; rubric pending randlee/plan-anchor#177",
+      "summary": "A11b",
+      "scope": "the atm-bd repository, every ADR and REQ record file under `docs/`",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-01T05:01:45+00:00",
+          "event": "created",
+          "status": "locked"
+        },
+        {
+          "event": "owner_approval",
+          "at": "2026-12-01T05:00:00+00:00",
+          "approval": "Rand 2026-11-30 21:00 PT: yes, via arch-ai"
+        }
+      ]
     }
   ]
 }
