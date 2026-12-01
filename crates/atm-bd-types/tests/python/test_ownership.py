@@ -39,7 +39,7 @@ def test_pyo3_decide_ownership_returns_typed_variants_and_precedence() -> None:
     assert foreign.not_applicable
     cycle = ReadFailure.parent_cycle("again")
     refused = decide_ownership(None, "phase.toml", "lite", "root", ["lite"], "task", cycle)
-    assert refused.failure is not None and refused.failure.refusal.id == ErrorId.CACHE_UNAVAILABLE
+    assert refused.failure is not None and refused.failure.refusal.id == ErrorId.PARENT_CYCLE
 
 
 def test_check_ownership_handles_missing_root_and_non_bead_task() -> None:
@@ -75,8 +75,9 @@ def test_cycle_uses_rust_read_failure_and_refuses_with_repeated_id() -> None:
     decision = decide_ownership(None, "phase.toml", "lite", "root", ["lite"], "a", result)
     assert decision.failure is not None
     failure = decision.failure
-    assert failure.refusal.id == ErrorId.CACHE_UNAVAILABLE
-    assert "bead=a" in repr(failure.refusal)
+    assert failure.refusal.id == ErrorId.PARENT_CYCLE
+    refusal = HookReply.refused(failure.refusal).to_json(Hook.TASK_CLOSE)
+    assert "fix the parent of a in bd so the chain ends at a root" in refusal
     assert store.reads == ["a", "b"]
 
 

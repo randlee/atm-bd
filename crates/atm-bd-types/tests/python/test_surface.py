@@ -139,7 +139,7 @@ def test_parent_chain_reads_each_bead_once_and_detects_cycles() -> None:
                     "b": _bead("b", S.OPEN, Stage.DEV, parent_id="a")})
     failure = read_parent_chain(cyclic, "a")
     assert isinstance(failure, ReadFailure)
-    assert failure.refusal.id == ErrorId.CACHE_UNAVAILABLE
+    assert failure.refusal.id == ErrorId.PARENT_CYCLE
     assert cyclic.reads == ["a", "b"]
 
 

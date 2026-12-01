@@ -141,7 +141,7 @@ error_ids! {
     CloseReportNotInline = "CLOSE_REPORT_NOT_INLINE", StackNotRecorded = "STACK_NOT_RECORDED",
     QaVerdict = "QA_VERDICT", QaNotOnStack = "QA_NOT_ON_STACK", QaNothingToReview = "QA_NOTHING_TO_REVIEW",
     FindingsNotPoured = "FINDINGS_NOT_POURED", PolicyBadParams = "POLICY_BAD_PARAMS", LandEvidence = "LAND_EVIDENCE",
-    BeadNotClosed = "BEAD_NOT_CLOSED", InboxNotClear = "INBOX_NOT_CLEAR",
+    BeadNotClosed = "BEAD_NOT_CLOSED", InboxNotClear = "INBOX_NOT_CLEAR", ParentCycle = "PARENT_CYCLE",
 }
 
 /// The ATM task hook a request came from (selects the fix table); a profile registers one script per hook.
@@ -191,6 +191,7 @@ pub fn fix(hook: Hook, id: ErrorId) -> Fix {
         (TaskClose, BeadNotReady) => row(Dev, &["<bead> is <status>; `atm task start` it first."]),
         (TaskClose, BeadNotClosed) => row(Dev, &["<bead> is not closed; close it first."]),
         (TaskClose, InboxNotClear) => row(Dev, &["Read and acknowledge your inbox, then close again."]),
+        (TaskClose, ParentCycle) => row(Lead, &["fix the parent of <repeated id> in bd so the chain ends at a root"]),
         (TaskClose, QaVerdict) => row(Qa, &["End the report with one fenced block {\"verdict\": PASS or FINDINGS, \"sha\": …, \"findings\": [{\"id\": …, \"blocking\": true or false}]}."]),
         (TaskClose, LandEvidence) => row(Lead, &["Include one fenced JSON block with merged and a 40-hex merge SHA."]),
         (TaskClose, QaNotOnStack) => row(Qa, &["Your verdict is for <sha>; <branch> is at <head>. Review <head>, then close again."]),
@@ -476,9 +477,9 @@ impl ReadFailure {
     pub fn refusal(&self) -> Refusal {
         match self {
             Self::Bead { refusal, .. } | Self::PhaseFile { refusal, .. } => refusal.clone(),
-            Self::ParentCycle { bead_id } => Refusal::new(ErrorId::CacheUnavailable)
-                .with("bead", Ctx::One(bead_id.clone()))
-                .with("reason", Ctx::One("parent cycle".to_owned())),
+            Self::ParentCycle { bead_id } => {
+                Refusal::new(ErrorId::ParentCycle).with("repeated id", Ctx::One(bead_id.clone()))
+            }
         }
     }
 }
@@ -641,7 +642,8 @@ mod ownership_tests {
         let cycle = ReadFailure::ParentCycle {
             bead_id: "parent".into(),
         };
-        assert_eq!(cycle.refusal().id, ErrorId::CacheUnavailable);
+        assert_eq!(cycle.refusal().id, ErrorId::ParentCycle);
+        assert_eq!(cycle.refusal().context[0].0, "repeated id");
         assert_eq!(cycle.refusal().context[0].1, Ctx::One("parent".into()));
     }
 
