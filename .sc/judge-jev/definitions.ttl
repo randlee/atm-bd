@@ -100,7 +100,7 @@ a:pass-through-4 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-000
 
 d:refused a jj:Definition ; jj:term "refused" ; jj:text "refused is the answer of a hook for its own phase's task that may not close, with what to fix." ;
     jj:source "docs/plans/atm-bd-shared-tool/anchors.json" ;
-    jj:attachedTo a:refused-2, a:refused-4, a:refused-6, a:refused-req-hxb-0002, a:refused-req-hxb-0003, a:refused-abl-0011, a:refused-abl-0012, a:refused-abt-0019 .
+    jj:attachedTo a:refused-2, a:refused-4, a:refused-6, a:refused-req-hxb-0002, a:refused-req-hxb-0003, a:refused-abl-0011, a:refused-abl-0012, a:refused-abt-0019, a:refused-abt-0020 .
 a:refused-2 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0002> .
 a:refused-4 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0004> .
 a:refused-6 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0006> .
@@ -109,6 +109,7 @@ a:refused-req-hxb-0003 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#RE
 a:refused-abl-0011 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0011> .
 a:refused-abl-0012 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0012> .
 a:refused-abt-0019 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0019> .
+a:refused-abt-0020 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0020> .
 
 d:handled a jj:Definition ; jj:term "handled" ; jj:text "handled is the answer of a hook for its own phase's task that gives the commands to run." ;
     jj:source "docs/plans/atm-bd-shared-tool/anchors.json" ;
@@ -137,15 +138,17 @@ a:ready-bead-hxb-0004 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ
 
 d:fix-of-a-refused-answer a jj:Definition ; jj:term "fix of a refused answer" ; jj:text "The fix of a refused answer is the text the refusal fix lookup returns for that refusal (REQ-ABT-0006)." ;
     jj:source "docs/atm-bd-types/requirements/REQ-ABT-0006.md" ;
-    jj:attachedTo a:fix-of-a-refused-answer-req-abl-0002, a:fix-of-a-refused-answer-req-abl-0006, a:fix-of-a-refused-answer-req-hxb-0002, a:fix-of-a-refused-answer-req-hxb-0003, a:fix-of-a-refused-answer-abt-0019 .
+    jj:attachedTo a:fix-of-a-refused-answer-req-abl-0002, a:fix-of-a-refused-answer-req-abl-0006, a:fix-of-a-refused-answer-req-hxb-0002, a:fix-of-a-refused-answer-req-hxb-0003, a:fix-of-a-refused-answer-abt-0019, a:fix-of-a-refused-answer-abt-0020 .
 a:fix-of-a-refused-answer-req-abl-0002 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0002> .
 a:fix-of-a-refused-answer-req-abl-0006 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0006> .
 a:fix-of-a-refused-answer-req-hxb-0002 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0002> .
 a:fix-of-a-refused-answer-req-hxb-0003 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0003> .
 a:fix-of-a-refused-answer-abt-0019 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0019> .
+a:fix-of-a-refused-answer-abt-0020 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0020> .
 
 d:agent a jj:Definition ; jj:term "agent" ; jj:text "An agent is a member of the ATM team: it is on the team roster and has an inbox." ;
     jj:source "docs/plans/atm-bd-shared-tool/anchors.json" ;
-    jj:attachedTo a:agent-req-hxb-0004, a:agent-req-hxb-0005 .
+    jj:attachedTo a:agent-req-hxb-0004, a:agent-req-hxb-0005, a:agent-abt-0020 .
 a:agent-req-hxb-0004 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0004> .
 a:agent-req-hxb-0005 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0005> .
+a:agent-abt-0020 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0020> .
