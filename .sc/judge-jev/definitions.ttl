@@ -106,3 +106,13 @@ d:task a jj:Definition ; jj:term "task" ; jj:text "A task is an ATM task, and ea
 a:task-3 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0003> .
 a:task-4 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0004> .
 a:task-req-hxb-0001 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0001> .
+
+d:belongs-to-a-phase a jj:Definition ; jj:term "belongs to a phase" ; jj:text "A bead belongs to a phase when its parent chain reaches the root named in that phase's phase file." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0003.md" ;
+    jj:attachedTo a:belongs-to-a-phase-hxb-0004 .
+a:belongs-to-a-phase-hxb-0004 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0004> .
+
+d:ready-bead a jj:Definition ; jj:term "ready bead" ; jj:text "A ready bead of a phase is a bead that bd ready reports and that belongs to that phase." ;
+    jj:source "docs/plans/atm-bd-shared-tool/anchors.json" ;
+    jj:attachedTo a:ready-bead-hxb-0004 .
+a:ready-bead-hxb-0004 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0004> .
