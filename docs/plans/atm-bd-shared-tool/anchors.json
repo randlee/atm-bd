@@ -162,6 +162,74 @@
           "approval": "Rand 2026-11-30 18:13: Yes to passing req, relayed by arch-ai"
         }
       ]
+    },
+    {
+      "id": "ANC-005",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "The close hook of an atm-bd profile must not exceed 100 lines.",
+      "quote": "start w/ 100 for cron, 100 for close hook.",
+      "kind": "structural",
+      "stated_by": "Rand",
+      "stated_at": "2026-11-30",
+      "context": "rev3 A1b; Rand 18:22 \"yes\", via arch-ai",
+      "summary": "A1b",
+      "scope": "the atm-bd repository, the task-close hook of atm-bd-lite",
+      "deterministic_check": "Count lines in the atm-bd-lite task-close hook source file once its migration path is established; the count must be <= 100. Path: TBD by migration.",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-01T02:23:48+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    },
+    {
+      "id": "ANC-006",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "The subcommand `atm-bd verify --phase <x>` must allow a profile plug-in to run its own validation code.",
+      "quote": "I think validation needs to move to a 'atm-bd verify --phase <x>' subcommand.  This would allow a 'plug-in' to call custom validation code.",
+      "kind": "directive",
+      "stated_by": "Rand",
+      "stated_at": "2026-11-30",
+      "context": "rev3 A10b; Rand 18:22 \"yes\", via arch-ai",
+      "summary": "A10b",
+      "scope": "the atm-bd repository, the `verify` subcommand of the atm-bd tool and the validation code of the profiles atm-bd-lite, hexide-lite and hexide-swarm",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-01T02:23:48+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
     }
   ]
 }

@@ -10,6 +10,8 @@ Intent: `docs/plans/atm-bd-shared-tool/intent.md`
 | ANC-002 | locked | A3 | 2026-11-30 |
 | ANC-003 | locked | A7 | 2026-11-30 |
 | ANC-004 | locked | A10a | 2026-11-30 |
+| ANC-005 | locked | A1b | 2026-11-30 |
+| ANC-006 | locked | A10b | 2026-11-30 |
 
 ## ANC-001
 
@@ -58,3 +60,29 @@ Said by Rand, rev3 candidate A10a, 2026-11-30. Status: locked. Version 1.
 Summary: A10a
 
 Scope: the atm-bd repository, plan validation
+
+## ANC-005
+
+Anchor: The close hook of an atm-bd profile must not exceed 100 lines.
+
+> start w/ 100 for cron, 100 for close hook.
+
+Said by Rand, rev3 A1b; Rand 18:22 "yes", via arch-ai, 2026-11-30. Status: locked. Version 1.
+
+Summary: A1b
+
+Scope: the atm-bd repository, the task-close hook of atm-bd-lite
+
+Deterministic check to pair with the development gate: Count lines in the atm-bd-lite task-close hook source file once its migration path is established; the count must be <= 100. Path: TBD by migration.
+
+## ANC-006
+
+Anchor: The subcommand `atm-bd verify --phase <x>` must allow a profile plug-in to run its own validation code.
+
+> I think validation needs to move to a 'atm-bd verify --phase <x>' subcommand.  This would allow a 'plug-in' to call custom validation code.
+
+Said by Rand, rev3 A10b; Rand 18:22 "yes", via arch-ai, 2026-11-30. Status: locked. Version 1.
+
+Summary: A10b
+
+Scope: the atm-bd repository, the `verify` subcommand of the atm-bd tool and the validation code of the profiles atm-bd-lite, hexide-lite and hexide-swarm
