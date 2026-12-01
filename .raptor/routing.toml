@@ -1,0 +1,7 @@
+schema_version = "1.0.0"
+[[routes]]
+source = "documentation"
+artifact_types = ["requirement", "architecture_decision"]
+[routes.profile]
+profile_id = "raptor"
+profile_version = "1.0.0"
