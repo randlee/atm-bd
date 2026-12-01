@@ -116,7 +116,7 @@ This JSON publishes crates.io and a GitHub Release carrying the `example` binary
 ## One-time repository setup
 
 - Enable immutable releases: Settings → General → Releases. `release.yml` fails closed without it, and every downstream channel is denied. Enable it before the first release. A release created mutable cannot be fixed; publish a new version instead.
-- Create each GitHub environment a destination below names (Settings → Environments). Release Preflight fails when one is missing.
+- Create each GitHub environment named below (Settings → Environments). Release Preflight fails when one is missing.
 - Use a `develop` and `main` branch model. `release-candidate.yml` tags `origin/develop` as `release-candidate-vX.Y.Z`. `release.yml` requires that tag to be an ancestor of `origin/main`, and builds and tags `vX.Y.Z` from `origin/main`. Merge the version bump to `main` before you publish. See [`release-state-strategy.md`](../.claude/skills/publishing/ref/release-state-strategy.md).
 
 ## Destinations
