@@ -225,3 +225,133 @@ d:pending-ack a jj:Definition ; jj:term "pending ack" ; jj:text "A pending ack i
     jj:source "hexide-bd docs/hexide-lite/requirements/REQ-HXB-0003.md" ;
     jj:attachedTo a:pending-ack-req-hxb-0003 .
 a:pending-ack-req-hxb-0003 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0003> .
+d:close-hook jj:attachedTo a:close-hook-abl-0013 .
+a:close-hook-abl-0013 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0013> .
+d:close-hook jj:attachedTo a:close-hook-abl-0014 .
+a:close-hook-abl-0014 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0014> .
+d:close-hook jj:attachedTo a:close-hook-abl-0015 .
+a:close-hook-abl-0015 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0015> .
+d:close-hook jj:attachedTo a:close-hook-abl-0016 .
+a:close-hook-abl-0016 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0016> .
+d:close-hook jj:attachedTo a:close-hook-abl-0017 .
+a:close-hook-abl-0017 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0017> .
+d:not-applicable jj:attachedTo a:not-applicable-abl-0013 .
+a:not-applicable-abl-0013 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0013> .
+d:task-close jj:attachedTo a:task-close-abl-0013 .
+a:task-close-abl-0013 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0013> .
+d:task-close jj:attachedTo a:task-close-abl-0014 .
+a:task-close-abl-0014 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0014> .
+d:task-close jj:attachedTo a:task-close-abl-0015 .
+a:task-close-abl-0015 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0015> .
+d:task-close jj:attachedTo a:task-close-abl-0016 .
+a:task-close-abl-0016 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0016> .
+d:task-close jj:attachedTo a:task-close-abl-0017 .
+a:task-close-abl-0017 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0017> .
+d:bead jj:attachedTo a:bead-abl-0013 .
+a:bead-abl-0013 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0013> .
+d:bead jj:attachedTo a:bead-abl-0014 .
+a:bead-abl-0014 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0014> .
+d:bead jj:attachedTo a:bead-abl-0015 .
+a:bead-abl-0015 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0015> .
+d:bead jj:attachedTo a:bead-abl-0017 .
+a:bead-abl-0017 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0017> .
+d:belongs-to-a-phase jj:attachedTo a:belongs-to-a-phase-abl-0013 .
+a:belongs-to-a-phase-abl-0013 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0013> .
+d:closing-agent jj:attachedTo a:closing-agent-abl-0014 .
+a:closing-agent-abl-0014 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0014> .
+d:closing-agent jj:attachedTo a:closing-agent-abl-0015 .
+a:closing-agent-abl-0015 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0015> .
+d:bead-of-a-task-close jj:attachedTo a:bead-of-a-task-close-abl-0014 .
+a:bead-of-a-task-close-abl-0014 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0014> .
+d:refused jj:attachedTo a:refused-abl-0014 .
+a:refused-abl-0014 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0014> .
+d:refused jj:attachedTo a:refused-abl-0015 .
+a:refused-abl-0015 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0015> .
+d:refused jj:attachedTo a:refused-abl-0016 .
+a:refused-abl-0016 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0016> .
+d:refused jj:attachedTo a:refused-abl-0017 .
+a:refused-abl-0017 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0017> .
+d:fix-of-a-refused-answer jj:attachedTo a:fix-of-a-refused-answer-abl-0015 .
+a:fix-of-a-refused-answer-abl-0015 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0015> .
+
+d:lite-stage a jj:Definition ; jj:term "lite stage" ; jj:text "A lite stage is one of the bead `stage:` label values dev, fix, qa or land; a bead with no `stage:` label, or another value, has no lite stage." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0013.md" ;
+    jj:attachedTo a:lite-stage-abl-0013 .
+a:lite-stage-abl-0013 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0013> .
+
+d:lite-phase a jj:Definition ; jj:term "lite phase" ; jj:text "A lite phase is a phase whose phase file's `profile` is a declared profile of the close hook." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0013.md" ;
+    jj:attachedTo a:lite-phase-abl-0013 .
+a:lite-phase-abl-0013 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0013> .
+
+d:assignee a jj:Definition ; jj:term "assignee" ; jj:text "The assignee of a bead is the agent the bead is assigned to." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0014.md" ;
+    jj:attachedTo a:assignee-abl-0014 .
+a:assignee-abl-0014 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0014> .
+
+d:warning a jj:Definition ; jj:term "warning" ; jj:text "A warning is text in a hook's answer that tells the closing agent about a problem without refusing the task close." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0014.md" ;
+    jj:attachedTo a:warning-abl-0014 .
+a:warning-abl-0014 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0014> .
+
+d:dev-or-fix-task-close a jj:Definition ; jj:term "dev or fix task close" ; jj:text "A dev or fix task close is a task close whose bead's `stage:` label is dev or fix." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0015.md" ;
+    jj:attachedTo a:dev-or-fix-task-close-abl-0015 .
+a:dev-or-fix-task-close-abl-0015 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0015> .
+
+d:base-branch a jj:Definition ; jj:term "base branch" ; jj:text "The base branch of a bead is the git branch the bead names as the minimum branch its work must contain." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0015.md" ;
+    jj:attachedTo a:base-branch-abl-0015 .
+a:base-branch-abl-0015 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0015> .
+
+d:work-branch a jj:Definition ; jj:term "work branch" ; jj:text "The work branch of a bead is the git branch the bead records as holding its work." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0015.md" ;
+    jj:attachedTo a:work-branch-abl-0015 .
+a:work-branch-abl-0015 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0015> .
+
+d:branch-missing-base a jj:Definition ; jj:term "BRANCH_MISSING_BASE" ; jj:text "BRANCH_MISSING_BASE is the error identifier of a refusal whose work branch does not contain the bead's base branch." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0015.md" ;
+    jj:attachedTo a:branch-missing-base-abl-0015 .
+a:branch-missing-base-abl-0015 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0015> .
+
+d:qa-task-close a jj:Definition ; jj:term "qa task close" ; jj:text "A qa task close is a task close whose bead's `stage:` label is qa." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0016.md" ;
+    jj:attachedTo a:qa-task-close-abl-0016, a:qa-task-close-abl-0017 .
+a:qa-task-close-abl-0016 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0016> .
+a:qa-task-close-abl-0017 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0017> .
+
+d:qa-verdict a jj:Definition ; jj:term "QA verdict" ; jj:text "A QA verdict is the PASS or FINDINGS result a qa task close carries, with the commit sha it was given for." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0016.md" ;
+    jj:attachedTo a:qa-verdict-abl-0016, a:qa-verdict-abl-0017 .
+a:qa-verdict-abl-0016 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0016> .
+a:qa-verdict-abl-0017 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0017> .
+
+d:qa-verdict-sha a jj:Definition ; jj:term "QA verdict sha" ; jj:text "The QA verdict sha is the commit sha a QA verdict was given for." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0016.md" ;
+    jj:attachedTo a:qa-verdict-sha-abl-0016 .
+a:qa-verdict-sha-abl-0016 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0016> .
+
+d:stack-layer-head a jj:Definition ; jj:term "stack layer head" ; jj:text "The stack layer head is the head commit sha recorded in the stack bead for the layer the qa task close checks." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0016.md" ;
+    jj:attachedTo a:stack-layer-head-abl-0016 .
+a:stack-layer-head-abl-0016 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0016> .
+
+d:qa-not-on-stack a jj:Definition ; jj:term "QA_NOT_ON_STACK" ; jj:text "QA_NOT_ON_STACK is the error identifier of a refusal whose QA verdict sha differs from the stack layer head." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0016.md" ;
+    jj:attachedTo a:qa-not-on-stack-abl-0016 .
+a:qa-not-on-stack-abl-0016 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0016> .
+
+d:finding a jj:Definition ; jj:term "finding" ; jj:text "A finding is one problem a FINDINGS QA verdict lists." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0017.md" ;
+    jj:attachedTo a:finding-abl-0017 .
+a:finding-abl-0017 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0017> .
+
+d:poured-finding-bead a jj:Definition ; jj:term "poured finding bead" ; jj:text "A poured finding bead of a finding is an existing bead for that finding that blocks the sprint bead when the finding is blocking, or the phase bead otherwise." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0017.md" ;
+    jj:attachedTo a:poured-finding-bead-abl-0017 .
+a:poured-finding-bead-abl-0017 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0017> .
+
+d:findings-not-poured a jj:Definition ; jj:term "FINDINGS_NOT_POURED" ; jj:text "FINDINGS_NOT_POURED is the error identifier of a refusal for a listed finding that has no poured finding bead." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0017.md" ;
+    jj:attachedTo a:findings-not-poured-abl-0017 .
+a:findings-not-poured-abl-0017 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0017> .
