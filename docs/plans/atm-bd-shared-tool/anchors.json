@@ -22,7 +22,7 @@
       },
       "question_overrides": {},
       "version": 1,
-      "status": "proposed",
+      "status": "locked",
       "promoted_to": null,
       "beads": {
         "anchor": null,
@@ -34,6 +34,12 @@
           "at": "2026-12-01T02:09:29+00:00",
           "event": "created",
           "status": "proposed"
+        },
+        {
+          "at": "2026-12-01T02:14:45+00:00",
+          "event": "locked",
+          "status": "locked",
+          "approval": "Rand 2026-11-30 18:13: Yes to passing req, relayed by arch-ai"
         }
       ]
     },
@@ -56,7 +62,7 @@
       },
       "question_overrides": {},
       "version": 1,
-      "status": "proposed",
+      "status": "locked",
       "promoted_to": null,
       "beads": {
         "anchor": null,
@@ -68,6 +74,12 @@
           "at": "2026-12-01T02:09:29+00:00",
           "event": "created",
           "status": "proposed"
+        },
+        {
+          "at": "2026-12-01T02:14:45+00:00",
+          "event": "locked",
+          "status": "locked",
+          "approval": "Rand 2026-11-30 18:13: Yes to passing req, relayed by arch-ai"
         }
       ]
     },
@@ -90,7 +102,7 @@
       },
       "question_overrides": {},
       "version": 1,
-      "status": "proposed",
+      "status": "locked",
       "promoted_to": null,
       "beads": {
         "anchor": null,
@@ -102,6 +114,12 @@
           "at": "2026-12-01T02:09:29+00:00",
           "event": "created",
           "status": "proposed"
+        },
+        {
+          "at": "2026-12-01T02:14:46+00:00",
+          "event": "locked",
+          "status": "locked",
+          "approval": "Rand 2026-11-30 18:13: Yes to passing req, relayed by arch-ai"
         }
       ]
     },
@@ -124,7 +142,7 @@
       },
       "question_overrides": {},
       "version": 1,
-      "status": "proposed",
+      "status": "locked",
       "promoted_to": null,
       "beads": {
         "anchor": null,
@@ -136,6 +154,12 @@
           "at": "2026-12-01T02:09:29+00:00",
           "event": "created",
           "status": "proposed"
+        },
+        {
+          "at": "2026-12-01T02:14:46+00:00",
+          "event": "locked",
+          "status": "locked",
+          "approval": "Rand 2026-11-30 18:13: Yes to passing req, relayed by arch-ai"
         }
       ]
     }

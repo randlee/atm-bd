@@ -6,10 +6,10 @@ Intent: `docs/plans/atm-bd-shared-tool/intent.md`
 
 | ID | Status | Summary | Stated |
 | --- | --- | --- | --- |
-| ANC-001 | proposed | A2 | 2026-11-30 |
-| ANC-002 | proposed | A3 | 2026-11-30 |
-| ANC-003 | proposed | A7 | 2026-11-30 |
-| ANC-004 | proposed | A10a | 2026-11-30 |
+| ANC-001 | locked | A2 | 2026-11-30 |
+| ANC-002 | locked | A3 | 2026-11-30 |
+| ANC-003 | locked | A7 | 2026-11-30 |
+| ANC-004 | locked | A10a | 2026-11-30 |
 
 ## ANC-001
 
@@ -17,7 +17,7 @@ Anchor: Each cron function and each ATM hook function of a profile must return i
 
 > atm hook/cron functions return atm command[] with atm commands.
 
-Said by Rand, rev3 candidate A2, 2026-11-30. Status: proposed. Version 1.
+Said by Rand, rev3 candidate A2, 2026-11-30. Status: locked. Version 1.
 
 Summary: A2
 
@@ -29,7 +29,7 @@ Anchor: The atm-bd tool must not write phase state or task state to a file.
 
 > Tracking state in files is a recipient for overcomplication.
 
-Said by Rand, rev3 candidate A3, 2026-11-30. Status: proposed. Version 1.
+Said by Rand, rev3 candidate A3, 2026-11-30. Status: locked. Version 1.
 
 Summary: A3
 
@@ -41,7 +41,7 @@ Anchor: A phase hook must check that the phase it is called for runs a profile t
 
 > the phase hook must identify that the current phase is running the profile(s) it is created for.
 
-Said by Rand, rev3 candidate A7, 2026-11-30. Status: proposed. Version 1.
+Said by Rand, rev3 candidate A7, 2026-11-30. Status: locked. Version 1.
 
 Summary: A7
 
@@ -53,7 +53,7 @@ Anchor: Plan validation must run through the subcommand `atm-bd verify --phase <
 
 > I think validation needs to move to a 'atm-bd verify --phase <x>' subcommand.  This would allow a 'plug-in' to call custom validation code.
 
-Said by Rand, rev3 candidate A10a, 2026-11-30. Status: proposed. Version 1.
+Said by Rand, rev3 candidate A10a, 2026-11-30. Status: locked. Version 1.
 
 Summary: A10a
 
