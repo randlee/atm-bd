@@ -11,8 +11,8 @@ use super::either;
 use super::enums::{PyErrorId, PyHook, PyPatchKind, PyStage, PyStatus, PyTemplate};
 use super::records::PyMerged;
 use crate::plugin::{
-    Bead, BeadId, BeadPatch, BranchName, CloseVars, Ctx, ErrorId, Evidence, Finding, HookAction,
-    HookReply, HookRequest, Layer, PhaseFile, QaFail, QaPass, Refusal, Stack, Template,
+    Bead, BeadId, BeadPatch, BranchName, CloseVars, Ctx, ErrorId, Evidence, Finding, FixEvidence,
+    HookAction, HookReply, HookRequest, Layer, PhaseFile, QaFail, QaPass, Refusal, Stack, Template,
     TemplateFile,
 };
 
@@ -176,6 +176,46 @@ impl PyQaPass {
     #[getter]
     fn sha(&self) -> &str {
         self.0.sha.as_str()
+    }
+    fn __repr__(&self) -> String {
+        format!("{:?}", self.0)
+    }
+}
+
+/// Evidence that a dev or fix bead's issue is fixed or could not be reproduced.
+#[pyclass(
+    eq,
+    frozen,
+    from_py_object,
+    name = "FixEvidence",
+    module = "atm_bd_types"
+)]
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct PyFixEvidence(pub(crate) FixEvidence);
+
+pub(crate) const FIX_EVIDENCE_STUB: &str = "@typing.final
+class FixEvidence:
+    @property
+    def sha(self) -> str | None: ...
+    @property
+    def not_reproducible(self) -> str | None: ...
+";
+
+#[pymethods]
+impl PyFixEvidence {
+    #[getter]
+    fn sha(&self) -> Option<&str> {
+        match &self.0 {
+            FixEvidence::Fixed(sha) => Some(sha.as_str()),
+            FixEvidence::NotReproducible(_) => None,
+        }
+    }
+    #[getter]
+    fn not_reproducible(&self) -> Option<&str> {
+        match &self.0 {
+            FixEvidence::Fixed(_) => None,
+            FixEvidence::NotReproducible(text) => Some(text),
+        }
     }
     fn __repr__(&self) -> String {
         format!("{:?}", self.0)
@@ -490,6 +530,7 @@ class HookRequest:
     def close_reason(self) -> str | None: ...
     def qa_pass(self) -> QaPass | Refusal: ...
     def qa_findings(self) -> QaFail | Refusal: ...
+    def fix_evidence(self) -> FixEvidence | Refusal: ...
     def merged(self) -> Merged | Refusal: ...
 ";
 
@@ -536,6 +577,9 @@ impl PyHookRequest {
     }
     fn qa_findings<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
         either(py, self.0.qa_findings().map(PyQaFail))
+    }
+    fn fix_evidence<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+        either(py, self.0.fix_evidence().map(PyFixEvidence))
     }
     fn merged<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
         either(py, self.0.merged().map(PyMerged))

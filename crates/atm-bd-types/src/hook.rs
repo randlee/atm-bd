@@ -139,7 +139,7 @@ error_ids! {
     BeadClosed = "BEAD_CLOSED", BeadRaced = "BEAD_RACED", AssignNotLead = "ASSIGN_NOT_LEAD",
     TaskNotAssignee = "TASK_NOT_ASSIGNEE", BranchMissingBase = "BRANCH_MISSING_BASE", CloseReasonEmpty = "CLOSE_REASON_EMPTY",
     CloseReportNotInline = "CLOSE_REPORT_NOT_INLINE", StackNotRecorded = "STACK_NOT_RECORDED",
-    QaVerdict = "QA_VERDICT", QaNotOnStack = "QA_NOT_ON_STACK", QaNothingToReview = "QA_NOTHING_TO_REVIEW",
+    QaVerdict = "QA_VERDICT", FixEvidence = "FIX_EVIDENCE", QaNotOnStack = "QA_NOT_ON_STACK", QaNothingToReview = "QA_NOTHING_TO_REVIEW",
     FindingsNotPoured = "FINDINGS_NOT_POURED", PolicyBadParams = "POLICY_BAD_PARAMS", LandEvidence = "LAND_EVIDENCE",
     BeadNotClosed = "BEAD_NOT_CLOSED", InboxNotClear = "INBOX_NOT_CLEAR",
 }
@@ -193,6 +193,7 @@ pub fn fix(hook: Hook, id: ErrorId) -> Fix {
         (TaskClose, BeadNotClosed) => row(Dev, &["<bead> is not closed; close it first."]),
         (TaskClose, InboxNotClear) => row(Dev, &["Read and acknowledge your inbox, then close again."]),
         (TaskClose, QaVerdict) => row(Qa, &["End the report with one fenced block {\"verdict\": PASS or FINDINGS, \"sha\": …, \"findings\": [{\"id\": …, \"blocking\": true or false}]}."]),
+        (TaskClose, FixEvidence) => row(Dev, &["Close with `atm task close <bead> completed --stdin` and one fenced JSON block: {\"fixed\": \"<40-hex sha>\"} or {\"not_reproducible\": \"<text>\"}."]),
         (TaskClose, LandEvidence) => row(Lead, &["Include one fenced JSON block with merged and a 40-hex merge SHA."]),
         (TaskClose, QaNotOnStack) => row(Qa, &["Your verdict is for <sha>; <branch> is at <head>. Review <head>, then close again."]),
         (TaskClose, FindingsNotPoured) => row(Qa, &["Findings <ids> are not poured or do not block <sprint>. Run the pour block, then close again."]),
@@ -284,7 +285,7 @@ impl std::error::Error for Refusal {}
 
 #[cfg(test)]
 mod refusal_error_tests {
-    use super::{Ctx, ErrorId, Refusal};
+    use super::{fix, Ctx, ErrorId, Hook, Owner, Refusal};
 
     #[test]
     fn refusal_implements_standard_error_and_displays_its_context() {
@@ -294,6 +295,14 @@ mod refusal_error_tests {
         let refusal =
             Refusal::new(ErrorId::RequestInvalid).with("field", Ctx::One("outcome".to_owned()));
         assert_eq!(refusal.to_string(), "REQUEST_INVALID: field=outcome");
+    }
+
+    #[test]
+    fn fix_evidence_has_a_task_close_fix_row() {
+        let row = fix(Hook::TaskClose, ErrorId::FixEvidence);
+        assert_eq!(row.owner, Owner::Dev);
+        assert!(row.text[0].contains("--stdin"));
+        assert!(row.text[0].contains("not_reproducible"));
     }
 }
 
@@ -350,6 +359,11 @@ pub struct Finding {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct QaPass {
     pub sha: Sha,
+}
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum FixEvidence {
+    Fixed(Sha),
+    NotReproducible(String),
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct QaFail {
