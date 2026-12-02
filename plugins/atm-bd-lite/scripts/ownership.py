@@ -2,11 +2,13 @@
 
 import json
 import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
 import atm_bd_types as types
 from atm_bd_types._stores import CacheStore, PhaseFilesCli
+from close_helpers import git_ancestor
 
 TIMEOUT_MS = 2500
 
@@ -95,42 +97,90 @@ def owned_phase(req, phases, root: Path, dep_tree):
     return None
 
 
-def git_ancestor(root: Path, branch: str, base: str, phase: str):
-    base_ref = f"origin/{base.removeprefix('origin/')}"
-    branch_ref = f"origin/{branch.removeprefix('origin/')}"
+def record_phase(root: Path, bead_id: str, phase_root: str) -> None:
     try:
-        fetch = subprocess.run(
-            [
-                "git",
-                "fetch",
-                "origin",
-                base_ref.removeprefix("origin/"),
-                branch_ref.removeprefix("origin/"),
-            ],
+        result = subprocess.run(
+            ["bd", "update", bead_id, "--set-metadata", f"phase_bead={phase_root}"],
             check=False,
             capture_output=True,
             text=True,
             cwd=root,
             timeout=TIMEOUT_MS / 1000,
         )
-        if fetch.returncode:
+        if result.returncode:
+            print(
+                f"warning: unable to record phase for {bead_id}: {result.stderr.strip()}",
+                file=sys.stderr,
+            )
+    except (OSError, subprocess.SubprocessError) as error:
+        print(
+            f"warning: unable to record phase for {bead_id}: {error}", file=sys.stderr
+        )
+
+
+def bead_base(root: Path, task_id: str, phase: str):
+    try:
+        result = subprocess.run(
+            ["bd", "show", task_id, "--json"],
+            check=False,
+            capture_output=True,
+            text=True,
+            cwd=root,
+            timeout=TIMEOUT_MS / 1000,
+        )
+        if result.returncode:
             return types.Refusal(
                 types.ErrorId.CACHE_UNAVAILABLE,
                 phase=phase,
-                reason=fetch.stderr.strip() or f"git fetch exited {fetch.returncode}",
+                reason=result.stderr.strip(),
             )
-        return subprocess.run(
-            ["git", "merge-base", "--is-ancestor", base_ref, branch_ref],
-            check=False,
-            capture_output=True,
-            text=True,
-            cwd=root,
-            timeout=TIMEOUT_MS / 1000,
-        ).returncode
-    except (OSError, subprocess.SubprocessError) as error:
+        rows = json.loads(result.stdout)
+        return rows[0].get("metadata", {}).get("base")
+    except (
+        OSError,
+        subprocess.SubprocessError,
+        json.JSONDecodeError,
+        IndexError,
+        KeyError,
+        TypeError,
+    ) as error:
         return types.Refusal(
             types.ErrorId.CACHE_UNAVAILABLE, phase=phase, reason=str(error)
         )
+
+
+def close_dispatch(
+    req, phases, root, cache_factory, function, ancestry, read_base=bead_base
+):
+    beads = cache_factory(req.phase)
+    if isinstance(beads, types.Refusal):
+        return types.HookReply.refused(beads)
+    bead = beads.show(req.task_id)
+    if isinstance(bead, types.Refusal):
+        return (
+            types.HookReply.not_applicable()
+            if bead.id == types.ErrorId.BEAD_NOT_FOUND
+            else types.HookReply.refused(bead)
+        )
+    if (
+        bead.stage
+        not in (types.Stage.DEV, types.Stage.FIX, types.Stage.QA, types.Stage.LAND)
+        or not bead.phase
+    ):
+        return types.HookReply.not_applicable()
+    for path in sorted((root / ".atm-bd").glob("phase-*.toml")):
+        phase = phases.load(str(path), "lite")
+        if isinstance(phase, types.Refusal) or phase.key("root") != bead.phase:
+            continue
+        name = path.stem.removeprefix("phase-")
+        beads = cache_factory(name)
+        if isinstance(beads, types.Refusal):
+            return types.HookReply.refused(beads)
+        base = read_base(root, req.task_id, name)
+        if isinstance(base, types.Refusal):
+            return types.HookReply.refused(base)
+        return function(req, beads, OwnedPhase(phase, name, root, base), ancestry)
+    return types.HookReply.not_applicable()
 
 
 def dispatch(req, phases, root, dep_tree, cache_factory, function, ancestry):
@@ -150,19 +200,14 @@ def run_hook(stdin: str, hook: types.Hook, function):
     if isinstance(request, types.Refusal):
         reply = types.HookReply.refused(request)
     elif (root := repo_root(Path.cwd())) is None:
-        reply = types.HookReply.refused(
-            types.Refusal(
-                types.ErrorId.CACHE_UNAVAILABLE,
-                phase=request.phase,
-                reason="no .beads directory",
-            )
-        )
+        reply = types.HookReply.not_applicable()
     else:
-        reply = dispatch(
-            request,
-            PhaseFilesCli(),
-            root,
-            lambda task_id: bd_dep_tree(root, task_id, request.phase),
+        router = close_dispatch if hook == types.Hook.TASK_CLOSE else dispatch
+        args = (request, PhaseFilesCli(), root)
+        if hook != types.Hook.TASK_CLOSE:
+            args += (lambda task_id: bd_dep_tree(root, task_id, request.phase),)
+        reply = router(
+            *args,
             CacheStore.for_phase,
             function,
             lambda branch, base: git_ancestor(root, branch, base, request.phase),

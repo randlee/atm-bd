@@ -333,7 +333,7 @@ def test_bead_without_base_never_calls_git(tmp_path: Path) -> None:
 def test_git_ancestry_fetches_and_checks_origin_refs_from_repo_root(
     tmp_path: Path, monkeypatch
 ) -> None:
-    ownership = load_script(SCRIPTS / "ownership.py")
+    ownership = load_script(SCRIPTS / "close_helpers.py")
     calls = []
 
     class Result:
@@ -388,17 +388,14 @@ def test_missing_work_branch_refuses_without_calling_git(tmp_path: Path) -> None
     assert "STACK_NOT_RECORDED" in reply.to_json(Hook.TASK_CLOSE)
 
 
-def test_non_assignee_warning_is_a_template_variable(tmp_path: Path) -> None:
+def test_non_assignee_can_close_without_warning(tmp_path: Path) -> None:
     module = load_script()
     beads = FakeBeads(assignee="dev-agent")
     reply = module.hook(request(), beads, owner(tmp_path), lambda *_args: 0)
     wire = json.loads(reply.to_json(Hook.TASK_CLOSE))
+    assert beads.writes == 1
     template = wire["atm-action"][0]["request"]["message_source"]["Template"]
-    assert (
-        template["explicit_values"]["warning"]
-        == "closing agent qa is not the assignee dev-agent"
-    )
-    assert b"Warning" not in bytes(template["raw_file_bytes"])
+    assert not template["explicit_values"].get("warning")
 
 
 def test_real_bd_dep_tree_shape_is_isolated_and_hang_guarded(tmp_path: Path) -> None:
@@ -466,3 +463,93 @@ def test_real_bd_dep_tree_shape_is_isolated_and_hang_guarded(tmp_path: Path) -> 
         ),
     )
     assert owner.name == "bo"
+
+
+def test_close_routes_by_bead_phase_without_walking(tmp_path: Path) -> None:
+    phase_files(tmp_path, "bo", "other")
+    phases = FakePhases(roots={"bo": "phase-root", "other": "other-root"})
+    beads = FakeBeads()
+    beads.bead = _bead("task", Status.IN_PROGRESS, Stage.DEV, "qa", phase="phase-root")
+    opens = []
+    seen = []
+    result = load_script(SCRIPTS / "ownership.py").close_dispatch(
+        request(phase="other"),
+        phases,
+        tmp_path,
+        lambda name: opens.append(name) or beads,
+        lambda _req, _beads, owned, _ancestry: seen.append(owned.name) or "selected",
+        lambda *_: 0,
+        lambda *_: None,
+    )
+    assert result == "selected"
+    assert opens == ["other", "bo"]
+    assert seen == ["bo"]
+
+
+def test_close_without_phase_or_matching_file_is_not_applicable(tmp_path: Path) -> None:
+    phase_files(tmp_path, "bo")
+    phases = FakePhases(roots={"bo": "phase-root"})
+    module = load_script(SCRIPTS / "ownership.py")
+    for phase in (None, "different-root"):
+        beads = FakeBeads()
+        beads.bead = _bead("task", Status.IN_PROGRESS, Stage.DEV, "qa", phase=phase)
+        reply = module.close_dispatch(
+            request(),
+            phases,
+            tmp_path,
+            lambda _, bead_store=beads: bead_store,
+            lambda *_: pytest.fail("must not handle"),
+            lambda *_: 0,
+            lambda *_: pytest.fail("must not read base"),
+        )
+        assert "not-applicable" in reply.to_json(Hook.TASK_CLOSE)
+
+
+def test_record_phase_warns_but_does_not_raise_on_failed_update(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    module = load_script(SCRIPTS / "ownership.py")
+    calls = []
+
+    class Result:
+        returncode = 1
+        stderr = "failed"
+
+    monkeypatch.setattr(
+        module.subprocess,
+        "run",
+        lambda args, **kw: calls.append((args, kw)) or Result(),
+    )
+    module.record_phase(tmp_path, "task", "phase-root")
+    assert calls[0][0] == [
+        "bd",
+        "update",
+        "task",
+        "--set-metadata",
+        "phase_bead=phase-root",
+    ]
+    assert "warning" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("assignee", ["dev", None])
+def test_assign_records_phase_after_success(
+    tmp_path: Path, monkeypatch, assignee
+) -> None:
+    module = load_script(SCRIPTS / "atm-bd-task-assign-hook.py")
+
+    class Request:
+        task_id = "task"
+        phase = "bo"
+        caller = "lead"
+        assignee = "dev"
+
+        def is_phase_task(self):
+            return True
+
+    beads = FakeBeads(status=Status.OPEN, assignee=assignee)
+    beads.update = lambda _patch, actor: None
+    calls = []
+    monkeypatch.setattr(module, "record_phase", lambda *args: calls.append(args))
+    reply = module.hook(Request(), beads, owner(tmp_path))
+    assert "pass-through" in reply.to_json(None)
+    assert calls == [(tmp_path, "task", "phase-root")]

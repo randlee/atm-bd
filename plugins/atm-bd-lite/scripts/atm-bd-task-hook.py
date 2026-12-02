@@ -3,37 +3,13 @@
 # requires-python = ">=3.11"
 # dependencies = ["atm-bd-types==0.4.0"]
 # ///
-"""task.close: validate lite ownership and close evidence before one guarded bead write."""
+"""task.close: validate lite phase and close evidence before one guarded bead write."""
 
 import sys
 
 import atm_bd_types as types
+from close_helpers import check_ancestry, qa_target
 from ownership import OwnedPhase, run_hook
-
-
-def qa_target(beads, bead, verdict):
-    if bead.checked_bead is None:
-        return types.Refusal(
-            types.ErrorId.QA_NOTHING_TO_REVIEW,
-            bead=bead.id,
-            reason="checked_bead missing",
-        )
-    checked = beads.show(bead.checked_bead)
-    if isinstance(checked, types.Refusal):
-        return checked
-    target = beads.target_layer(checked)
-    if isinstance(target, types.Refusal):
-        return target
-    if target.branch is None:
-        return types.Refusal(types.ErrorId.STACK_NOT_RECORDED, branch="")
-    if verdict.sha != target.head:
-        return types.Refusal(
-            types.ErrorId.QA_NOT_ON_STACK,
-            sha=verdict.sha,
-            branch=target.branch,
-            head=target.head,
-        )
-    return target
 
 
 def hook(
@@ -55,12 +31,9 @@ def hook(
         return types.HookReply.not_applicable()
 
     phase = owner.phase
-    warning = None
-    if bead.assignee != req.caller:
-        warning = f"closing agent {req.caller} is not the assignee {bead.assignee or 'unassigned'}"
 
     def close_action(template: str, vars):
-        return types.HookAction.close(req, phase, template, vars, warning=warning or "")
+        return types.HookAction.close(req, phase, template, vars)
 
     if bead.status not in (types.Status.IN_PROGRESS, types.Status.CLOSED):
         return types.HookReply.refused(
@@ -106,27 +79,9 @@ def hook(
                         types.ErrorId.STACK_NOT_RECORDED, branch=bead.branch or ""
                     )
                 )
-            base = owner.bead_base
-            if base:
-                result = git_ancestor(owner.repo_root, bead.branch, base)
-                if isinstance(result, types.Refusal):
-                    return types.HookReply.refused(result)
-                if result == 1:
-                    return types.HookReply.refused(
-                        types.Refusal(
-                            types.ErrorId.BRANCH_MISSING_BASE,
-                            branch=bead.branch,
-                            base=base,
-                        )
-                    )
-                if result != 0:
-                    return types.HookReply.refused(
-                        types.Refusal(
-                            types.ErrorId.CACHE_UNAVAILABLE,
-                            phase=req.phase,
-                            reason=f"git merge-base exited {result}",
-                        )
-                    )
+            failure = check_ancestry(req, bead, owner, git_ancestor)
+            if failure is not None:
+                return types.HookReply.refused(failure)
             patch, action = (
                 types.BeadPatch.close(bead, layer),
                 close_action(phase.template(types.Template.DEV_CLOSE), layer),
