@@ -590,7 +590,7 @@ impl PyHookAction {
             .iter()
             .find(|file| file.path == template)
             .ok_or_else(|| invalid("template"))
-            .and_then(|file| HookAction::close_with_warning(&request.0, file, vars, warning));
+            .and_then(|file| HookAction::close(&request.0, file, vars, warning.map(str::to_owned)));
         Ok(PyHookAction(action))
     }
     fn __repr__(&self) -> String {

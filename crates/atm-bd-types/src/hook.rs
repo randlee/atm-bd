@@ -387,7 +387,6 @@ pub enum StartTransition {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CloseTransition {
-    NotApplicable,
     GiveBack,
     WorkClose,
     QaPass,

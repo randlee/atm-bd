@@ -1,17 +1,19 @@
 # task.close — `atm-bd-task-hook.py`
 
-Closes an owned lite-stage bead with evidence, or gives it back. The hook reads the bead and stage first; any stage outside dev/fix/qa/land returns not-applicable before phase-file access or `bd`. One `bd dep tree <task> --max-depth 50 --json` call supplies the task's phase label and parent walk. The label selects its phase file; the file's root must lie on the bead's `parent-child` path. The hook ignores unrelated phase files and opens the cache for the matched phase, not the closing agent's session. A non-assignee close proceeds with a warning in the close message. At most one write. A completed re-close of an already closed bead revalidates the transition and returns only its close action, without a bead write; ATM checks that the task remains active. Reads: bead and stage, the labeled phase file, one ownership view, the ledger (stack bead), and poured finding beads; refreshes the finding beads first. Writes nothing to the ledger; assigns nothing; creates nothing.
+Closes an owned lite-stage bead with evidence, or gives it back. The hook reads all phase files first and returns not-applicable without calling `bd` when no lite phase exists. One `bd dep tree <task> --max-depth 50 --json` call supplies the parent-child path; the root in a lite phase file selects the owner when it lies on that path. Broken non-owner phase files are skipped. The hook opens one cache for the matched phase. A non-assignee close proceeds with a warning template variable. At most one write. A completed re-close of an already closed bead revalidates the transition and returns only its close action, without a bead write; ATM checks that the task remains active. Reads: phase files, one ownership view, the bead and stage, the ledger (stack bead), and poured finding beads; refreshes the finding beads first. Writes nothing to the ledger; assigns nothing; creates nothing.
 
 What the agent did before calling close is in its template's fenced blocks (dev: stack block; QA: pour block). The hook verifies the result of those blocks; it never performs them.
 
 ```mermaid
 flowchart TD
-    A([task.close]) --> B{bead stage is dev/fix/qa/land?}
-    B -- no --> NA[not-applicable]
-    B -- yes --> L{task row has a lite phase label and root matches parent walk?}
-    L -- no matching lite root / non-task --> NA
-    L -- bd error or labeled lite root missing --> ROWN[refused CACHE_UNAVAILABLE / PHASE_UNREADABLE]
-    L -- yes --> G{outcome valid?}
+    A([task.close]) --> P{lite phase file exists?}
+    P -- no --> NA[not-applicable]
+    P -- yes --> L{lite root lies on parent-child path?}
+    L -- no matching root / non-task / bead not found --> NA
+    L -- bd error or malformed path --> ROWN[refused CACHE_UNAVAILABLE]
+    L -- yes --> B{bead is a lite stage?}
+    B -- no --> NA
+    B -- yes --> G{outcome valid?}
     G -- no --> R1[refused BEAD_NOT_FOUND / REQUEST_INVALID]
     G -- yes --> O{caller is assignee?}
     O -- no --> W[add warning to close message]
@@ -42,7 +44,7 @@ flowchart TD
 | id | transition | outcome | stage | hook checks | write | returns |
 |---|---|---|---|---|---|---|
 | T-CLOSE-01 | GIVE_BACK | refused, cancelled | dev, fix, qa, land | reason present | reopen: open, assignee '' (guarded) | `atm task close --template <refuse> --vars reason` |
-| T-CLOSE-02 | WORK_CLOSE | completed | dev, fix | report present; ledger has a layer for `work.branch`; if the layer names a base, `work.branch` contains it | close, evidence = layer (branch, head, pr, base) | `atm task close --template <dev-close> --vars layer` |
+| T-CLOSE-02 | WORK_CLOSE | completed | dev, fix | report present; ledger has a layer for `work.branch`; if the bead names a base, else the layer base, `work.branch` contains it | close, evidence = layer (branch, head, pr, base) | `atm task close --template <dev-close> --vars layer` |
 | T-CLOSE-03 | QA_PASS | completed | qa, no findings | checked_bead present; verdict sha == target layer head | close, evidence = sha | `atm task close --template <qa-pass> --vars sha` |
 | T-CLOSE-04 | QA_FINDINGS | completed | qa, findings | checked_bead present; sha matches; each blocking finding's poured bead exists and blocks the sprint bead; each non-blocking one blocks the phase bead | close, evidence = sha + finding ids | `atm task close --template <qa-findings> --vars sha, ids` |
 | T-CLOSE-05 | LAND | completed | land | report contains one fenced JSON block with a 40-hex merged SHA | close, evidence = merge SHA | `atm task close --template <land-close> --vars sha` |
@@ -54,8 +56,8 @@ Target layer (T-CLOSE-03/04): the layer recorded for the bead named by the QA be
 ## Facts
 | fact | lookup |
 |---|---|
-| profile, templates, root | lite phase files; the root found on the bead's tree selects the phase |
-| task type, phase label, and parent-child ancestry | bead stage is read first; one `bd dep tree <task> --max-depth 50 --json`; the task's label selects the phase file; `blocks` edges do not establish ownership |
+| profile, templates, root | lite phase files are read first; the root on the bead's parent-child path selects the phase |
+| task type and parent-child ancestry | one `bd dep tree <task> --max-depth 50 --json` after a lite phase exists; `blocks` edges do not establish ownership |
 | bead status, assignee, stage, work.branch, stack_bead, blockers, checked_bead | cache.get(bead) |
 | ledger layers | cache.get(stack_bead) |
 | poured finding beads and their blocks | cache.refresh once (finding ids + sprint bead, + phase bead if any finding is non-blocking), then cache.get(id) per finding id in the report |
@@ -74,4 +76,6 @@ Target layer (T-CLOSE-03/04): the layer recorded for the bead named by the QA be
 | QA_NOT_ON_STACK | qa | "Your verdict is for <sha>; <branch> is at <head>. Review <head>, then close again." |
 | FINDINGS_NOT_POURED | qa | "Findings <ids> are not poured or do not block <sprint>. Run the pour block, then close again." |
 | PHASE_UNREADABLE | lead | "The phase file <path> is missing key <key> or could not be read." |
-| QA_NOTHING_TO_REVIEW, REQUEST_INVALID, BEAD_NOT_FOUND, BEAD_RACED, CACHE_UNAVAILABLE | lead | "Not yours to fix: <what failed>. The lead has it." |
+| QA_NOTHING_TO_REVIEW, REQUEST_INVALID, BEAD_RACED, CACHE_UNAVAILABLE | lead | "Not yours to fix: <what failed>. The lead has it." |
+
+A task id that is not a bead id returns not-applicable (`BEAD_NOT_FOUND`); it is not an error row.

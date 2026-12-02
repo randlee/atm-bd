@@ -124,7 +124,7 @@ py_enum! {
         "    @staticmethod\n    def select(req: HookRequest, bead: Bead) -> CloseTransition | Refusal:\n",
         "        r\"\"\"outcome x stage (x verdict kind for QA); REQUEST_INVALID / QA_VERDICT when they do not decode.\"\"\"\n",
     );
-    { NotApplicable = "NOT_APPLICABLE", GiveBack = "GIVE_BACK", WorkClose = "WORK_CLOSE", QaPass = "QA_PASS", QaFindings = "QA_FINDINGS", Land = "LAND" }
+    { GiveBack = "GIVE_BACK", WorkClose = "WORK_CLOSE", QaPass = "QA_PASS", QaFindings = "QA_FINDINGS", Land = "LAND" }
 
     /// `CloseTransition::select`: a transition, or the refusal when outcome or verdict do not decode.
     #[staticmethod]

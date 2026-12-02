@@ -4,8 +4,6 @@
 # dependencies = ["atm-bd-types==0.4.0"]
 # ///
 """task.start: hooks/task-start.md. One write: in_progress. Does not read the ledger."""
-TIMEOUT_MS = 2500
-
 import sys
 
 from atm_bd_types import (
@@ -15,24 +13,22 @@ from atm_bd_types import (
     Hook,
     HookReply,
     HookRequest,
-    PhaseFiles,
     Refusal,
+    Stage,
 )
 from atm_bd_types import StartTransition as Transition
-from atm_bd_types._stores import CacheStore, PhaseFilesCli
-from ownership import owned_phase
+from ownership import OwnedPhase, run_hook
 
 
-def hook(req: HookRequest, beads: BeadStore, phases: PhaseFiles) -> HookReply:
+def hook(req: HookRequest, beads: BeadStore, owner: OwnedPhase, _ancestry=None) -> HookReply:
     if not req.is_phase_task():
         return HookReply.not_applicable()
-    owned = owned_phase(req, phases)
-    if isinstance(owned, Refusal):
-        return HookReply.refused(owned)
-    if owned is None or owned[2] != req.phase:
-        return HookReply.not_applicable()
     if isinstance(bead := beads.show(req.task_id), Refusal):
+        if bead.id == ErrorId.BEAD_NOT_FOUND:
+            return HookReply.not_applicable()
         return HookReply.refused(bead)
+    if bead.stage not in (Stage.DEV, Stage.FIX, Stage.QA, Stage.LAND):
+        return HookReply.not_applicable()
     if bead.assignee != req.caller:
         return HookReply.refused(Refusal(ErrorId.TASK_NOT_ASSIGNEE, bead=bead.id, agent=bead.assignee or ""))
     if bead.open_blockers:
@@ -54,7 +50,4 @@ def hook(req: HookRequest, beads: BeadStore, phases: PhaseFiles) -> HookReply:
 
 
 if __name__ == "__main__":
-    request = HookRequest.parse(sys.stdin.read())
-    beads = CacheStore.for_phase(request.phase) if not isinstance(request, Refusal) else request
-    reply = HookReply.refused(beads) if isinstance(beads, Refusal) else hook(request, beads, PhaseFilesCli())
-    print(reply.to_json(Hook.TASK_START))
+    print(run_hook(sys.stdin.read(), Hook.TASK_START, hook))

@@ -25,11 +25,6 @@ class FakeStore:
         return _bead("non-lite-task", Status.OPEN, Stage.OTHER)
 
 
-class FakePhaseFiles:
-    def load(self, _path: str):
-        raise AssertionError("a non-phase request must not read phase files")
-
-
 def load_script(name: str):
     if str(SCRIPTS) not in sys.path:
         sys.path.insert(0, str(SCRIPTS))
@@ -51,7 +46,8 @@ def load_script(name: str):
 )
 def test_hooks_run_in_process_for_non_lite_stage(script: str) -> None:
     module = load_script(script)
-    reply = module.hook(FakeRequest(), FakeStore(), FakePhaseFiles())
+    reply = (module.hook(FakeRequest(), FakeStore(), None, lambda *_args: 0)
+             if script == "atm-bd-task-hook.py" else module.hook(FakeRequest(), FakeStore(), None))
     assert isinstance(reply, HookReply)
     assert "not-applicable" in reply.to_json(None)
 

@@ -4,14 +4,10 @@
 # dependencies = ["atm-bd-types==0.4.0"]
 # ///
 """task.close: validate lite ownership and close evidence before one guarded bead write."""
-import subprocess
 import sys
 
 import atm_bd_types as types
-from atm_bd_types._stores import CacheStore, PhaseFilesCli
-from ownership import owned_phase
-
-TIMEOUT_MS = 2500
+from ownership import OwnedPhase, run_hook
 
 
 def qa_target(beads, bead, verdict):
@@ -32,37 +28,26 @@ def qa_target(beads, bead, verdict):
     return target
 
 
-def hook(req: types.HookRequest, beads: types.BeadStore, phases: types.PhaseFiles) -> types.HookReply:
+def hook(req: types.HookRequest, beads: types.BeadStore, owner: OwnedPhase, git_ancestor) -> types.HookReply:
     bead = beads.show(req.task_id)
     if isinstance(bead, types.Refusal):
-        return types.HookReply.refused(bead)
+        return types.HookReply.not_applicable() if bead.id == types.ErrorId.BEAD_NOT_FOUND else types.HookReply.refused(bead)
     if bead.stage not in (types.Stage.DEV, types.Stage.FIX, types.Stage.QA, types.Stage.LAND):
         return types.HookReply.not_applicable()
 
-    owned = owned_phase(req, phases)
-    if isinstance(owned, types.Refusal):
-        return types.HookReply.refused(owned)
-    if owned is None:
-        return types.HookReply.not_applicable()
-    phase, repo_root, phase_name = owned
-
-    beads = CacheStore.for_phase(phase_name)
-    if isinstance(beads, types.Refusal):
-        return types.HookReply.refused(beads)
+    phase = owner.phase
     warning = None
     if bead.assignee != req.caller:
         warning = f"closing agent {req.caller} is not the assignee {bead.assignee or 'unassigned'}"
 
     def close_action(template: str, vars):
-        return types.HookAction.close(req, phase, template, vars, warning=warning)
+        return types.HookAction.close(req, phase, template, vars, warning=warning or "")
 
     if bead.status not in (types.Status.IN_PROGRESS, types.Status.CLOSED):
         return types.HookReply.refused(types.Refusal(types.ErrorId.BEAD_NOT_READY, bead=bead.id))
     transition = types.CloseTransition.select(req, bead)
     if isinstance(transition, types.Refusal):
         return types.HookReply.refused(transition)
-    if transition == types.CloseTransition.NOT_APPLICABLE:
-        return types.HookReply.not_applicable()
     if bead.status == types.Status.CLOSED and transition == types.CloseTransition.GIVE_BACK:
         return types.HookReply.refused(types.Refusal(types.ErrorId.BEAD_CLOSED, bead=bead.id))
 
@@ -76,6 +61,8 @@ def hook(req: types.HookRequest, beads: types.BeadStore, phases: types.PhaseFile
         case types.CloseTransition.WORK_CLOSE:  # T-CLOSE-02
             if not req.close_report:
                 return types.HookReply.refused(types.Refusal(types.ErrorId.CLOSE_REPORT_NOT_INLINE, bead=bead.id))
+            if bead.branch is None:
+                return types.HookReply.refused(types.Refusal(types.ErrorId.STACK_NOT_RECORDED, branch=""))
             stack = beads.show(bead.stack_bead)
             if isinstance(stack, types.Refusal):
                 return types.HookReply.refused(stack)
@@ -84,23 +71,18 @@ def hook(req: types.HookRequest, beads: types.BeadStore, phases: types.PhaseFile
                 return types.HookReply.refused(types.Refusal(
                     types.ErrorId.STACK_NOT_RECORDED, branch=bead.branch or ""
                 ))
-            if layer.base is not None:
-                try:
-                    contains_base = subprocess.run(
-                        ["git", "merge-base", "--is-ancestor", layer.base, bead.branch],
-                        cwd=repo_root,
-                        timeout=TIMEOUT_MS / 1000,
-                        check=False,
-                        capture_output=True,
-                        text=True,
-                    )
-                except (OSError, subprocess.TimeoutExpired) as error:
+            base = owner.bead_base or layer.base
+            if base:
+                result = git_ancestor(bead.branch, base)
+                if isinstance(result, types.Refusal):
+                    return types.HookReply.refused(result)
+                if result == 1:
                     return types.HookReply.refused(types.Refusal(
-                        types.ErrorId.CACHE_UNAVAILABLE, phase=req.phase, reason=str(error)
+                        types.ErrorId.BRANCH_MISSING_BASE, branch=bead.branch, base=base
                     ))
-                if contains_base.returncode != 0:
+                if result != 0:
                     return types.HookReply.refused(types.Refusal(
-                        types.ErrorId.BRANCH_MISSING_BASE, branch=bead.branch, base=layer.base
+                        types.ErrorId.CACHE_UNAVAILABLE, phase=req.phase, reason=f"git merge-base exited {result}"
                     ))
             patch, action = types.BeadPatch.close(bead, layer), close_action(
                 phase.template(types.Template.DEV_CLOSE), layer
@@ -147,12 +129,4 @@ def hook(req: types.HookRequest, beads: types.BeadStore, phases: types.PhaseFile
 
 
 if __name__ == "__main__":
-    request = types.HookRequest.parse(sys.stdin.read())
-    if isinstance(request, types.Refusal):
-        reply = types.HookReply.refused(request)
-    else:
-        beads = CacheStore.for_phase(request.phase)
-        reply = types.HookReply.refused(beads) if isinstance(beads, types.Refusal) else hook(
-            request, beads, PhaseFilesCli()
-        )
-    print(reply.to_json(types.Hook.TASK_CLOSE))
+    print(run_hook(sys.stdin.read(), types.Hook.TASK_CLOSE, hook))

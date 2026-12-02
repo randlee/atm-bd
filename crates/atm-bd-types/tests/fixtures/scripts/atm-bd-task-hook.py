@@ -4,8 +4,6 @@
 # dependencies = ["atm-bd-types==0.4.0"]
 # ///
 """task.close: hooks/task-close.md. One write, to the caller's own bead."""
-TIMEOUT_MS = 2500
-
 import sys
 from atm_bd_types import (Hook, BeadPatch, BeadStore, CacheStore, ErrorId, HookAction, HookReply, HookRequest, PhaseFiles,
                           PhaseFilesCli, Refusal, Status, Template)
@@ -25,8 +23,6 @@ def hook(req: HookRequest, beads: BeadStore, phases: PhaseFiles) -> HookReply:
         return HookReply.refused(Refusal(ErrorId.BEAD_NOT_READY, bead=bead.id))
     if isinstance(transition := Transition.select(req, bead), Refusal):
         return HookReply.refused(transition)
-    if transition == Transition.NOT_APPLICABLE:
-        return HookReply.not_applicable()
     if bead.status == Status.CLOSED and transition == Transition.GIVE_BACK:
         return HookReply.refused(Refusal(ErrorId.BEAD_CLOSED, bead=bead.id))
 

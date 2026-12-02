@@ -3,7 +3,7 @@ name: lite-refuse
 version: 1.0.0
 description: Refusal report for the atm-bd-lite profile.
 format: markdown
-required_variables: [reason]
+required_variables: [reason, warning]
 metadata:
   type: refuse
   tags: [stage:task, profile:lite]
@@ -11,3 +11,6 @@ metadata:
 # Task refused
 
 {{ reason }}
+{% if warning %}
+> Warning: {{ warning }}
+{% endif %}
