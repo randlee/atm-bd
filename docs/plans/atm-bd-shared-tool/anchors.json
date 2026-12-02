@@ -167,21 +167,21 @@
       "id": "ANC-005",
       "source_type": "ANC",
       "source_ref": null,
-      "statement": "The close hook of an atm-bd profile must not exceed 100 lines.",
+      "statement": "The close hook of an atm-bd profile must contain at most 150 lines.",
       "quote": "start w/ 100 for cron, 100 for close hook.",
       "kind": "structural",
       "stated_by": "Rand",
       "stated_at": "2026-11-30",
-      "context": "rev3 A1b; Rand 18:22 \"yes\", via arch-ai",
+      "context": "rev3 A1b; Rand 18:22 \"yes\", via arch-ai; amended by Rand, 1 Dec 16:22 PT, 2026-12-01: \"150 is fine\" (close hook limit 100 -> 150; cron limit unchanged)",
       "summary": "A1b",
       "scope": "the atm-bd repository, the task-close hook of atm-bd-lite",
-      "deterministic_check": "Count lines in the atm-bd-lite task-close hook source file once its migration path is established; the count must be <= 100. Path: TBD by migration.",
+      "deterministic_check": "Count lines in the atm-bd-lite task-close hook source file once its migration path is established; the count must be <= 150. Path: TBD by migration.",
       "fixtures": {
         "pass": [],
         "fail": []
       },
       "question_overrides": {},
-      "version": 1,
+      "version": 2,
       "status": "locked",
       "promoted_to": null,
       "beads": {
@@ -194,6 +194,14 @@
           "at": "2026-12-01T02:23:48+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-02T00:22:00+00:00",
+          "event": "amended",
+          "status": "locked",
+          "quote": "150 is fine",
+          "stated_by": "Rand",
+          "note": "close hook limit 100 -> at most 150 lines; original quote kept"
         }
       ]
     },
