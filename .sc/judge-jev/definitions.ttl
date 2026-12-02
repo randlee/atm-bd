@@ -387,3 +387,5 @@ d:missing-root-refusal a jj:Definition ; jj:term "missing-root refusal" ; jj:tex
     jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0011.md" ;
     jj:attachedTo a:missing-root-refusal-abl-0011 .
 a:missing-root-refusal-abl-0011 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0011> .
+d:owning-phase jj:attachedTo a:owning-phase-abl-0004 .
+a:owning-phase-abl-0004 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0004> .
