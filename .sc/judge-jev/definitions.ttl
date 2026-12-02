@@ -374,3 +374,16 @@ d:task-assign-hook a jj:Definition ; jj:term "task.assign hook" ; jj:text "The t
 a:task-assign-hook-abl-0003 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0003> .
 d:close-hook jj:attachedTo a:close-hook-abl-0003 .
 a:close-hook-abl-0003 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0003> .
+d:task-assign-hook jj:attachedTo a:task-assign-hook-abl-0004, a:task-assign-hook-abl-0011 .
+a:task-assign-hook-abl-0004 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0004> .
+a:task-assign-hook-abl-0011 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0011> .
+d:close-hook jj:attachedTo a:close-hook-abl-0004 .
+a:close-hook-abl-0004 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0004> .
+d:owning-phase-file a jj:Definition ; jj:term "owning phase file" ; jj:text "The owning phase file of a task is, for the task.assign hook, the phase file whose root bead the task's bead parent chain reaches; for the close hook, it is the phase file of the phase named by the task's bead's metadata key `phase`." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0004.md" ;
+    jj:attachedTo a:owning-phase-file-abl-0004 .
+a:owning-phase-file-abl-0004 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0004> .
+d:missing-root-refusal a jj:Definition ; jj:term "missing-root refusal" ; jj:text "A missing-root refusal is a refused answer that names the phase file's path and the missing `root` key." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0011.md" ;
+    jj:attachedTo a:missing-root-refusal-abl-0011 .
+a:missing-root-refusal-abl-0011 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0011> .
