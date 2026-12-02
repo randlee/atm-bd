@@ -1,0 +1,118 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d:  <urn:judge-jev:definition:> .
+@prefix a:  <urn:judge-jev:attachment:> .
+@prefix r:  <urn:raptor:repo:atm-bd#> .
+
+# Terms of the dev/fix task.close records (design locked by Rand Lee, 2 Dec 2026 14:52 PT;
+# share/atm-bd/task-close-hook-dev.html). Attachments to shared terms are at the end.
+
+d:dev-fix-close-handler a jj:Definition ; jj:term "dev/fix close handler" ;
+    jj:text "The dev/fix close handler is the function task_close of the atm_bd package that answers a task close whose bead role is dev or fix." ;
+    jj:source "share/atm-bd/task-close-hook-dev.html" ;
+    jj:attachedTo a:dfch-0009, a:dfch-0010, a:dfch-0011, a:dfch-0012, a:dfch-0013, a:dfch-0014, a:dfch-0015, a:dfch-0016, a:dfch-0017 .
+a:dfch-0009 a jj:Attachment ; jj:record r:REQ-ABD-0009 .
+a:dfch-0010 a jj:Attachment ; jj:record r:REQ-ABD-0010 .
+a:dfch-0011 a jj:Attachment ; jj:record r:REQ-ABD-0011 .
+a:dfch-0012 a jj:Attachment ; jj:record r:REQ-ABD-0012 .
+a:dfch-0013 a jj:Attachment ; jj:record r:REQ-ABD-0013 .
+a:dfch-0014 a jj:Attachment ; jj:record r:REQ-ABD-0014 .
+a:dfch-0015 a jj:Attachment ; jj:record r:REQ-ABD-0015 .
+a:dfch-0016 a jj:Attachment ; jj:record r:REQ-ABD-0016 .
+a:dfch-0017 a jj:Attachment ; jj:record r:REQ-ABD-0017 .
+
+d:bead-role a jj:Definition ; jj:term "bead role" ;
+    jj:text "The bead role of a task close is the role, such as dev, fix or qa, that atm_bd.hook.run reads from the task's template type or the closing agent's role." ;
+    jj:source "share/atm-bd/task-close-hook-dev.html" ; jj:attachedTo a:bead-role-0009 .
+a:bead-role-0009 a jj:Attachment ; jj:record r:REQ-ABD-0009 .
+
+d:close-handler a jj:Definition ; jj:term "close handler" ;
+    jj:text "A close handler is a function of the atm_bd package that answers the task closes of one bead role. The dev/fix close handler is the only close handler today." ;
+    jj:source "share/atm-bd/task-close-hook-dev.html" ; jj:attachedTo a:close-handler-0009 .
+a:close-handler-0009 a jj:Attachment ; jj:record r:REQ-ABD-0009 .
+
+d:completed-close a jj:Definition ; jj:term "completed close" ;
+    jj:text "A completed close is a task close whose request field task_op.outcome is completed." ;
+    jj:source "share/atm-bd/task-close-hook-dev.html" ;
+    jj:attachedTo a:cc-0010, a:cc-0011, a:cc-0012, a:cc-0013, a:cc-0014 .
+a:cc-0010 a jj:Attachment ; jj:record r:REQ-ABD-0010 .
+a:cc-0011 a jj:Attachment ; jj:record r:REQ-ABD-0011 .
+a:cc-0012 a jj:Attachment ; jj:record r:REQ-ABD-0012 .
+a:cc-0013 a jj:Attachment ; jj:record r:REQ-ABD-0013 .
+a:cc-0014 a jj:Attachment ; jj:record r:REQ-ABD-0014 .
+
+d:completed-close-check a jj:Definition ; jj:term "completed-close check" ;
+    jj:text "The completed-close checks are four checks of a completed close, in this order: (1) HookRequest::fix_evidence returns Fixed evidence; (2) verify_dev_evidence returns no refusal; (3) the bead is closed; (4) the closing agent's inbox holds no unread message and no pending ack. A check refuses when it fails." ;
+    jj:source "share/atm-bd/task-close-hook-dev.html" ; jj:attachedTo a:ccc-0010, a:ccc-0015 .
+a:ccc-0010 a jj:Attachment ; jj:record r:REQ-ABD-0010 .
+a:ccc-0015 a jj:Attachment ; jj:record r:REQ-ABD-0015 .
+
+d:refused-or-cancelled-close a jj:Definition ; jj:term "refused or cancelled close" ;
+    jj:text "A refused or cancelled close is a task close whose request field task_op.outcome is refused or cancelled." ;
+    jj:source "share/atm-bd/task-close-hook-dev.html" ; jj:attachedTo a:rcc-0016, a:rcc-0017 .
+a:rcc-0016 a jj:Attachment ; jj:record r:REQ-ABD-0016 .
+a:rcc-0017 a jj:Attachment ; jj:record r:REQ-ABD-0017 .
+
+d:holds-the-claim a jj:Definition ; jj:term "holds the claim" ;
+    jj:text "The closing agent holds the claim on a bead when the bead's assignee is the closing agent and the bead's bd status is in_progress or hooked." ;
+    jj:source "share/atm-bd/task-close-hook-dev.html" ; jj:attachedTo a:htc-0016, a:htc-0017 .
+a:htc-0016 a jj:Attachment ; jj:record r:REQ-ABD-0016 .
+a:htc-0017 a jj:Attachment ; jj:record r:REQ-ABD-0017 .
+
+d:verify-dev-evidence a jj:Definition ; jj:term "verify_dev_evidence" ;
+    jj:text "verify_dev_evidence(req, bead) is the PhaseProfile method in which a plugin checks a dev or fix close's evidence; it returns a refusal or None. hexide-bd checks the fix sha; atm-bd-lite checks the fix sha and the stack evidence." ;
+    jj:source "share/atm-bd/task-close-hook-dev.html" ; jj:attachedTo a:vde-0012 .
+a:vde-0012 a jj:Attachment ; jj:record r:REQ-ABD-0012 .
+
+d:not-reproducible a jj:Definition ; jj:term "NotReproducible" ;
+    jj:text "NotReproducible is the FixEvidence variant named by a fix block's \"not_reproducible\" key." ;
+    jj:source "crates/atm-bd-types/src/hook.rs" ; jj:attachedTo a:nr-0011 .
+a:nr-0011 a jj:Attachment ; jj:record r:REQ-ABD-0011 .
+
+d:bead-not-closed-id a jj:Definition ; jj:term "BEAD_NOT_CLOSED" ;
+    jj:text "BEAD_NOT_CLOSED is the error identifier of a task close refused because its bead is not closed." ;
+    jj:source "crates/atm-bd-types/src/hook.rs" ; jj:attachedTo a:bnc-0013 .
+a:bnc-0013 a jj:Attachment ; jj:record r:REQ-ABD-0013 .
+
+d:inbox-not-clear-id a jj:Definition ; jj:term "INBOX_NOT_CLEAR" ;
+    jj:text "INBOX_NOT_CLEAR is the error identifier of a task close refused because the closing agent's inbox holds an unread message or a pending ack." ;
+    jj:source "crates/atm-bd-types/src/hook.rs" ; jj:attachedTo a:inc-0014 .
+a:inc-0014 a jj:Attachment ; jj:record r:REQ-ABD-0014 .
+
+d:uncleared-inbox a jj:Definition ; jj:term "uncleared inbox" ;
+    jj:text "The closing agent has an uncleared inbox when its inbox holds at least one unread message or pending ack." ;
+    jj:source "share/atm-bd/task-close-hook-dev.html" ; jj:attachedTo a:ui-0014 .
+a:ui-0014 a jj:Attachment ; jj:record r:REQ-ABD-0014 .
+
+d:bead-still-claimed-id a jj:Definition ; jj:term "BEAD_STILL_CLAIMED" ;
+    jj:text "BEAD_STILL_CLAIMED is the error identifier of a refused or cancelled close refused because the closing agent still holds the claim on the bead." ;
+    jj:source "share/atm-bd/task-close-hook-dev.html" ; jj:attachedTo a:bsc-0016 .
+a:bsc-0016 a jj:Attachment ; jj:record r:REQ-ABD-0016 .
+
+<urn:judge-jev:attachment:abd-close-dev/hook-run-0009> a jj:Attachment ; jj:definition d:atm-bd-hook-run ; jj:record r:REQ-ABD-0009 .
+<urn:judge-jev:attachment:abd-close-dev/task-close-0009> a jj:Attachment ; jj:definition d:task-close ; jj:record r:REQ-ABD-0009 .
+<urn:judge-jev:attachment:abd-close-dev/na-0009> a jj:Attachment ; jj:definition d:not-applicable ; jj:record r:REQ-ABD-0009 .
+<urn:judge-jev:attachment:abd-close-dev/refused-0011> a jj:Attachment ; jj:definition d:refused ; jj:record r:REQ-ABD-0011 .
+<urn:judge-jev:attachment:abd-close-dev/refusal-0011> a jj:Attachment ; jj:definition d:refusal ; jj:record r:REQ-ABD-0011 .
+<urn:judge-jev:attachment:abd-close-dev/hrfe-0011> a jj:Attachment ; jj:definition d:hookrequest-fix-evidence ; jj:record r:REQ-ABD-0011 .
+<urn:judge-jev:attachment:abd-close-dev/fe-id-0011> a jj:Attachment ; jj:definition d:fix-evidence-id ; jj:record r:REQ-ABD-0011 .
+<urn:judge-jev:attachment:abd-close-dev/fixevidence-0011> a jj:Attachment ; jj:definition d:fixevidence ; jj:record r:REQ-ABD-0011 .
+<urn:judge-jev:attachment:abd-close-dev/refused-0012> a jj:Attachment ; jj:definition d:refused ; jj:record r:REQ-ABD-0012 .
+<urn:judge-jev:attachment:abd-close-dev/refusal-0012> a jj:Attachment ; jj:definition d:refusal ; jj:record r:REQ-ABD-0012 .
+<urn:judge-jev:attachment:abd-close-dev/ppp-0012> a jj:Attachment ; jj:definition d:phaseprofile-protocol ; jj:record r:REQ-ABD-0012 .
+<urn:judge-jev:attachment:abd-close-dev/refused-0013> a jj:Attachment ; jj:definition d:refused ; jj:record r:REQ-ABD-0013 .
+<urn:judge-jev:attachment:abd-close-dev/closed-0013> a jj:Attachment ; jj:definition d:closed-bead ; jj:record r:REQ-ABD-0013 .
+<urn:judge-jev:attachment:abd-close-dev/bead-0013> a jj:Attachment ; jj:definition d:bead ; jj:record r:REQ-ABD-0013 .
+<urn:judge-jev:attachment:abd-close-dev/refused-0014> a jj:Attachment ; jj:definition d:refused ; jj:record r:REQ-ABD-0014 .
+<urn:judge-jev:attachment:abd-close-dev/ca-0014> a jj:Attachment ; jj:definition d:closing-agent ; jj:record r:REQ-ABD-0014 .
+<urn:judge-jev:attachment:abd-close-dev/um-0014> a jj:Attachment ; jj:definition d:unread-message ; jj:record r:REQ-ABD-0014 .
+<urn:judge-jev:attachment:abd-close-dev/pa-0014> a jj:Attachment ; jj:definition d:pending-ack ; jj:record r:REQ-ABD-0014 .
+<urn:judge-jev:attachment:abd-close-dev/pt-0015> a jj:Attachment ; jj:definition d:pass-through ; jj:record r:REQ-ABD-0015 .
+<urn:judge-jev:attachment:abd-close-dev/nb-0015> a jj:Attachment ; jj:definition d:next-bead ; jj:record r:REQ-ABD-0015 .
+<urn:judge-jev:attachment:abd-close-dev/refused-0016> a jj:Attachment ; jj:definition d:refused ; jj:record r:REQ-ABD-0016 .
+<urn:judge-jev:attachment:abd-close-dev/ca-0016> a jj:Attachment ; jj:definition d:closing-agent ; jj:record r:REQ-ABD-0016 .
+<urn:judge-jev:attachment:abd-close-dev/fra-0016> a jj:Attachment ; jj:definition d:fix-of-a-refused-answer ; jj:record r:REQ-ABD-0016 .
+<urn:judge-jev:attachment:abd-close-dev/bead-0016> a jj:Attachment ; jj:definition d:bead ; jj:record r:REQ-ABD-0016 .
+<urn:judge-jev:attachment:abd-close-dev/pt-0017> a jj:Attachment ; jj:definition d:pass-through ; jj:record r:REQ-ABD-0017 .
+<urn:judge-jev:attachment:abd-close-dev/ca-0017> a jj:Attachment ; jj:definition d:closing-agent ; jj:record r:REQ-ABD-0017 .
+<urn:judge-jev:attachment:abd-close-dev/as-0017> a jj:Attachment ; jj:definition d:assignee ; jj:record r:REQ-ABD-0017 .
+<urn:judge-jev:attachment:abd-close-dev/bead-0017> a jj:Attachment ; jj:definition d:bead ; jj:record r:REQ-ABD-0017 .
