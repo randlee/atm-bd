@@ -1,14 +1,14 @@
-# Requirement: Dev and fix close requires the base branch
+# Requirement: Lite's verify_dev_evidence requires the base branch
 
 **Status:** Draft  
-**Version:** 0.1.0  
+**Version:** 0.2.0  
 **Created:** 2026-12-01  
-**Last Updated:** 2026-12-01  
+**Last Updated:** 2026-12-02  
 **Owner:** Rand Lee  
 
 ---
 
-## REQ-ABL-0015: Dev and fix close requires the base branch
+## REQ-ABL-0015: Lite's verify_dev_evidence requires the base branch
 
 **Status:** Draft  
 
@@ -16,12 +16,12 @@
 
 **MUST statements:**
 
-- For a dev or fix task close whose bead names a base branch, the close hook MUST answer refused with BRANCH_MISSING_BASE unless the work branch contains that base branch.
+- For a dev or fix task close whose bead names a base branch, lite's verify_dev_evidence MUST return a refusal with BRANCH_MISSING_BASE unless the work branch contains that base branch.
 - The fix of a refused answer with BRANCH_MISSING_BASE MUST tell the closing agent to rebase the work branch onto the base branch.
 
 ### Rationale
 
-Work that lacks its minimum branch would land without changes it depends on. Stack-layer recording for dev and fix closes is unchanged.
+Work that lacks its minimum branch would land without changes it depends on. The check is part of lite's verify_dev_evidence (ADR-ABD-0003), the plugin's evidence check in the shared close flow. Stack-layer recording for dev and fix closes is unchanged.
 
 ### Success Criteria
 
@@ -33,4 +33,4 @@ Work that lacks its minimum branch would land without changes it depends on. Sta
 
 ### Implementation Notes
 
-Source: owner ruling (Rand), relayed by the coordinator on 2026-12-01 for docs/abl-close-rand-rules. Error id BRANCH_MISSING_BASE approved by ab-lead.
+Source: owner ruling (Rand), relayed by the coordinator on 2026-12-01 for docs/abl-close-rand-rules. Error id BRANCH_MISSING_BASE approved by ab-lead. The check moved from the close hook to lite's verify_dev_evidence (arch-ai, 2 Dec 2026); only the subject changed.
