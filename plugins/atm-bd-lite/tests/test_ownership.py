@@ -439,8 +439,8 @@ def test_real_bd_dep_tree_shape_is_isolated_and_hang_guarded(tmp_path: Path) -> 
 def test_close_routes_by_bead_phase_without_walking(
     tmp_path: Path, monkeypatch
 ) -> None:
-    phase_files(tmp_path, "bo", "other")
-    phases = FakePhases(roots={"bo": "phase-root", "other": "other-root"})
+    phase_files(tmp_path, "bo")
+    phases = FakePhases(roots={"bo": "phase-root"})
     beads = FakeBeads()
     beads.bead = _bead("task", Status.IN_PROGRESS, Stage.DEV, "qa", phase="phase-root")
     opens = []
@@ -450,7 +450,12 @@ def test_close_routes_by_bead_phase_without_walking(
         module.subprocess,
         "run",
         lambda *_a, **_kw: type(
-            "Result", (), {"stdout": '[{"metadata":{"base":"main"}}]', "returncode": 0}
+            "Result",
+            (),
+            {
+                "stdout": '[{"metadata":{"base":"main","phase_bead":"phase-root"}}]',
+                "returncode": 0,
+            },
         )(),
     )
     result = module.dispatch(
@@ -466,28 +471,59 @@ def test_close_routes_by_bead_phase_without_walking(
         close=True,
     )
     assert result == "selected"
-    assert opens == ["other", "bo"]
+    assert opens == ["bo"]
     assert seen == [("bo", "main")]
 
 
-def test_close_without_phase_or_matching_file_is_not_applicable(tmp_path: Path) -> None:
+@pytest.mark.parametrize("phase_root", [None, "different-root"])
+def test_close_missing_task_phase_file_is_not_applicable(
+    tmp_path: Path, monkeypatch, phase_root
+) -> None:
     phase_files(tmp_path, "bo")
-    phases = FakePhases(roots={"bo": "phase-root"})
     module = load_script(SCRIPTS / "ownership.py")
-    for phase in (None, "different-root"):
-        beads = FakeBeads()
-        beads.bead = _bead("task", Status.IN_PROGRESS, Stage.DEV, "qa", phase=phase)
-        reply = module.dispatch(
-            request(),
-            phases,
-            tmp_path,
-            lambda *_: pytest.fail("must not walk"),
-            lambda _, bead_store=beads: bead_store,
-            lambda *_: pytest.fail("must not handle"),
-            lambda *_: 0,
-            close=True,
-        )
-        assert "not-applicable" in reply.to_json(Hook.TASK_CLOSE)
+    monkeypatch.setattr(
+        module,
+        "run_command",
+        lambda *_: type(
+            "Result",
+            (),
+            {
+                "returncode": 0,
+                "stdout": json.dumps([{"metadata": {"phase_bead": phase_root}}]),
+            },
+        )(),
+    )
+    reply = module.dispatch(
+        request(phase="missing"),
+        FakePhases(roots={"bo": "phase-root"}),
+        tmp_path,
+        lambda *_: pytest.fail("must not walk"),
+        lambda *_: pytest.fail("must not open cache"),
+        lambda *_: pytest.fail("must not handle"),
+        lambda *_: 0,
+        close=True,
+    )
+    assert "not-applicable" in reply.to_json(Hook.TASK_CLOSE)
+
+
+@pytest.mark.parametrize(
+    "script", ["atm-bd-task-assign-hook.py", "atm-bd-task-start-hook.py"]
+)
+def test_assign_start_without_request_phase_file_are_not_applicable(
+    tmp_path: Path, script: str
+) -> None:
+    phase_files(tmp_path, "bo")
+    module = load_script(SCRIPTS / "ownership.py")
+    reply = module.dispatch(
+        request(phase="missing"),
+        FakePhases(roots={"bo": "phase-root"}),
+        tmp_path,
+        lambda *_: rows_for(),
+        lambda *_: pytest.fail("must not open cache"),
+        load_script(SCRIPTS / script).hook,
+        lambda *_: 0,
+    )
+    assert "not-applicable" in reply.to_json(None)
 
 
 def test_record_phase_warns_but_does_not_raise_on_failed_update(
@@ -540,17 +576,20 @@ def test_assign_records_phase_after_success(
     assert calls == [(tmp_path, "task", "phase-root")]
 
 
-def test_close_with_no_lite_stage_does_not_read_base(
+def test_close_with_no_lite_stage_is_not_applicable(
     tmp_path: Path, monkeypatch
 ) -> None:
     phase_files(tmp_path, "bo")
     beads = FakeBeads(stage=Stage.OTHER)
-    beads.bead = _bead(
-        "task", Status.IN_PROGRESS, Stage.OTHER, "qa", phase="phase-root"
-    )
     module = load_script(SCRIPTS / "ownership.py")
     monkeypatch.setattr(
-        module.subprocess, "run", lambda *_a, **_kw: pytest.fail("unexpected bd read")
+        module,
+        "run_command",
+        lambda *_: type(
+            "Result",
+            (),
+            {"returncode": 0, "stdout": '[{"metadata":{"phase_bead":"phase-root"}}]'},
+        )(),
     )
     reply = module.dispatch(
         request(),
@@ -558,8 +597,33 @@ def test_close_with_no_lite_stage_does_not_read_base(
         tmp_path,
         lambda *_: pytest.fail("unexpected walk"),
         lambda _: beads,
-        lambda *_: pytest.fail("unexpected close"),
+        load_script().hook,
         lambda *_: 0,
         close=True,
     )
     assert "not-applicable" in reply.to_json(Hook.TASK_CLOSE)
+
+
+def test_close_without_phase_uses_request_phase(tmp_path: Path, monkeypatch) -> None:
+    phase_files(tmp_path, "bo")
+    module = load_script(SCRIPTS / "ownership.py")
+    monkeypatch.setattr(
+        module,
+        "run_command",
+        lambda *_: type(
+            "Result", (), {"returncode": 0, "stdout": '[{"metadata":{}}]'}
+        )(),
+    )
+    opens = []
+    result = module.dispatch(
+        request(),
+        FakePhases(roots={"bo": "phase-root"}),
+        tmp_path,
+        lambda *_: pytest.fail("unexpected walk"),
+        lambda name: opens.append(name) or FakeBeads(),
+        lambda *_: "handled",
+        lambda *_: 0,
+        close=True,
+    )
+    assert result == "handled"
+    assert opens == ["bo"]
