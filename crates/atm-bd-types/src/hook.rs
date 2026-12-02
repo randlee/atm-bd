@@ -352,7 +352,7 @@ mod refusal_error_tests {
     }
 
     #[test]
-    fn start_error_ids_have_command_keyed_fix_rows() {
+    fn start_error_ids_have_hook_fix_rows() {
         for id in [
             ErrorId::PhaseConfigInvalid,
             ErrorId::PhaseBeadsInvalid,
@@ -362,6 +362,8 @@ mod refusal_error_tests {
             let fix = fix(Hook::Start, id);
             assert!(!fix.text.is_empty());
         }
+        assert_eq!(Hook::Start.as_str(), "atm-bd.start");
+        assert_eq!(Hook::Stop.as_str(), "atm-bd.stop");
     }
 }
 
