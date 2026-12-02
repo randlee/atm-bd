@@ -16,7 +16,7 @@
 
 **MUST statements:**
 
-- A lite task hook MUST answer not-applicable for a task when its working directory has no file .atm-bd/phase-<phase>.toml for the request's phase.
+- A lite task hook MUST answer not-applicable for a task when its working directory has no file .atm-bd/phase-<phase>.toml for the task's phase.
 - A lite task hook MUST answer not-applicable for a task whose task id is not a bead in the bead database of its working directory.
 
 ### Rationale
@@ -27,7 +27,9 @@ Hooks are registered per team and phase, so a team that works in two repositorie
 
 **Acceptance Criteria:**
 
-- [ ] A lite task hook run in a directory with no .atm-bd/phase-<phase>.toml for the request's phase answers not-applicable.
+- [ ] A lite task hook run in a directory with no .atm-bd/phase-<phase>.toml for the task's phase answers not-applicable.
+- [ ] For a bead whose metadata `phase` is `a`, a task.close request with phase `b` is checked against .atm-bd/phase-a.toml.
+- [ ] For a bead with no metadata `phase`, a task.assign request with phase `b` is checked against .atm-bd/phase-b.toml.
 - [ ] For two repositories worked by one team, a task whose bead is in repository A yields not-applicable from the lite task hooks registered with repository B's root as cwd.
 
 ### Dependencies

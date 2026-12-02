@@ -59,3 +59,7 @@ a:read-refusal-0006 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-
 
 <urn:judge-jev:attachment:abl-team-hooks/bead-database-0006> a jj:Attachment ; jj:definition d:bead-database ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0006> .
 <urn:judge-jev:attachment:abl-team-hooks/working-directory-0006> a jj:Attachment ; jj:definition d:hook-working-directory ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0006> .
+
+d:tasks-phase a jj:Definition ; jj:term "task's phase" ; jj:text "The task's phase is the value of the metadata `phase` of the task's bead when that value is set, and the request's phase otherwise." ;
+    jj:source "bd:abd-vjw" ; jj:attachedTo a:tasks-phase-0020 .
+a:tasks-phase-0020 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0020> .
