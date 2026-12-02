@@ -232,7 +232,7 @@ pub fn fix_command(command: Command, id: ErrorId) -> Fix {
     match (command, id) {
         (Start, PhaseConfigInvalid) => row(
             Dev,
-            &["Invalid phase config (<cause>). Fix it, then run `atm-bd start --phase <phase>` again."],
+            &["Invalid phase config (<cause>). Fix it, then run `atm-bd start` again."],
         ),
         (Start, PhaseBeadsInvalid) => row(
             Dev,
@@ -323,11 +323,13 @@ impl Refusal {
         {
             let key = &rest[i + 1..j];
             out.push_str(&rest[..i]);
-            out.push_str(&if key == "what failed" {
-                failed.to_owned()
+            if key == "what failed" {
+                out.push_str(failed);
+            } else if let Some((_, value)) = self.context.iter().find(|(name, _)| name == key) {
+                out.push_str(&value.text());
             } else {
-                self.context.iter().find(|(k, _)| k == key)?.1.text()
-            });
+                out.push_str(&rest[i..=j]);
+            }
             rest = &rest[j + 1..];
         }
         out.push_str(rest);
@@ -355,6 +357,16 @@ mod refusal_error_tests {
         let refusal =
             Refusal::new(ErrorId::RequestInvalid).with("field", Ctx::One("outcome".to_owned()));
         assert_eq!(refusal.to_string(), "REQUEST_INVALID: field=outcome");
+    }
+
+    #[test]
+    fn refusal_fill_keeps_unavailable_placeholders_and_substitutes_available_ones() {
+        let refusal =
+            Refusal::new(ErrorId::RequestInvalid).with("field", Ctx::One("team".to_owned()));
+        assert_eq!(
+            refusal.fill("bad <field>; expected <expected>", ""),
+            Some("bad team; expected <expected>".to_owned())
+        );
     }
 
     #[test]

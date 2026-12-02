@@ -144,7 +144,7 @@ def test_fix_evidence_and_refusal_fix() -> None:
 
 
 def test_phase_config_parser_returns_typed_config_or_standard_refusal() -> None:
-    text = '''
+    text = """
 phase = "lite"
 team = "atm-bd"
 
@@ -164,7 +164,7 @@ profile = "atm_bd_lite:PhaseProfile"
 enabled = true
 tags = ["one", "two"]
 when = 2026-12-02T11:30:00Z
-'''
+"""
     config = parse_phase_config(text)
     assert isinstance(config, PhaseConfig)
     assert (config.phase, config.team) == ("lite", "atm-bd")

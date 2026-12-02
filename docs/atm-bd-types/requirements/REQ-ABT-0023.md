@@ -27,7 +27,7 @@ atm-bd validates the shared fields once, so plugins do not validate them. The [p
 
 **Acceptance Criteria:**
 
-- [ ] Parse a phase config with phase, team, plugin, hooks, cron and a [plugin] table and verify the result is a PhaseConfig holding the shared fields and a dict equal to the [plugin] table.
+- [ ] Parse a phase config with phase, team, plugin, hooks, cron and a [plugin] table and verify the result is a PhaseConfig holding the shared fields and a dict equal to the [plugin] table without its profile key.
 - [ ] Parse the same phase config with and without external_repo and verify both return a PhaseConfig.
 - [ ] Parse a phase config missing team, and one with a hook missing its timeout, and verify each returns an error with an ErrorId, message and remedy.
 

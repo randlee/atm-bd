@@ -197,6 +197,7 @@ count = 3
             let message = phase_config_error_message(&refusal);
             assert!(message.starts_with("PHASE_CONFIG_INVALID:"));
             assert!(message.contains("Invalid phase config"));
+            assert!(message.contains("team") || message.contains("timeout_ms"));
             assert!(message.contains("atm-bd start"));
         }
     }

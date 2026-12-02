@@ -31,12 +31,11 @@ from atm_bd_types._native import (
     Notify,
     Params,
     PatchKind,
+    PhaseConfig,
     PhaseFacts,
     PhaseFile,
-    PhaseConfig,
     PrBase,
     Profile,
-    parse_phase_config,
     QaFail,
     QaPass,
     Refusal,
@@ -53,6 +52,7 @@ from atm_bd_types._native import (
     TaskState,
     Template,
     TopChecks,
+    parse_phase_config,
 )
 from atm_bd_types._stores import CacheStore, PhaseFilesCli
 
@@ -102,10 +102,9 @@ __all__ = [
     "Notify",
     "Params",
     "PatchKind",
+    "PhaseConfig",
     "PhaseFacts",
     "PhaseFile",
-    "PhaseConfig",
-    "parse_phase_config",
     "PhaseFiles",
     "PhaseFilesCli",
     "PrBase",
@@ -127,4 +126,5 @@ __all__ = [
     "TaskState",
     "Template",
     "TopChecks",
+    "parse_phase_config",
 ]
