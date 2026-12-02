@@ -38,7 +38,7 @@ jq -ce '.[]' "$FINDINGS_FILE" | while IFS= read -r finding; do
   TITLE=$(printf '%s' "$finding" | jq -er '.title')
   DESCRIPTION=$(printf '%s' "$finding" | jq -er '.description')
   BLOCKING=$(printf '%s' "$finding" | jq -er '.blocking | if type == "boolean" then tostring else error("blocking must be boolean") end')
-  bd create "$TITLE" --id "$ID" --force --type bug --description "$DESCRIPTION" --labels "phase-$PHASE,stage:fix" \
+  bd create "$TITLE" --id "$ID" --force --type bug --parent "$ROOT" --description "$DESCRIPTION" --labels "phase-$PHASE,stage:fix" \
     --metadata "$(jq -cn --arg sprint "$SPRINT" --arg phase "$ROOT" --argjson blocking "$BLOCKING" '{sprint_bead:$sprint,phase_bead:$phase,blocking:$blocking}')"
   if [ "$BLOCKING" = true ]; then TARGET="$SPRINT"; else TARGET="$ROOT"; fi
   bd dep add "$TARGET" --blocked-by "$ID"

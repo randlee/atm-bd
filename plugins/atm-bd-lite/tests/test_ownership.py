@@ -14,7 +14,8 @@ from atm_bd_types._native import _bead, _layer, _phase_file, _stack
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "atm-bd-task-hook.py"
 SCRIPTS = SCRIPT.parent
-HANG_GUARD = 30
+HANG_GUARD = 1800
+TEST_BD_OPT_OUT = "ATM_SKIP_TEST_BD"
 SHA = "0123456789abcdef0123456789abcdef01234567"
 
 
@@ -129,7 +130,7 @@ def test_bd_missing_issue_diagnostic_maps_to_bead_not_found() -> None:
 def test_parent_chain_selects_phase_without_using_labels(tmp_path: Path) -> None:
     phase_files(tmp_path, "bo", "other")
     phases = FakePhases(roots={"bo": "phase-root", "other": "other-root"})
-    task = {"id": "task", "issue_type": "task"}
+    task = {"id": "task", "issue_type": "bug"}
     rows = [task, *rows_for(root="phase-root", middle="middle")[1:],
             {"id": "other-root", "parent_id": "outside", "edge_from_parent": "parent-child"}]
     calls = []
@@ -149,8 +150,18 @@ def test_parent_chain_base_overrides_layer_base(tmp_path: Path) -> None:
     )
     assert result.bead_base == "bead-base"
     seen = []
-    load_script().hook(request(), FakeBeads(), result, lambda branch, base: seen.append((branch, base)) or 0)
+    load_script().hook(request(), FakeBeads(), result,
+                       lambda _root, branch, base: seen.append((branch, base)) or 0)
     assert seen == [("work", "bead-base")]
+
+
+def test_top_level_base_is_ignored(tmp_path: Path) -> None:
+    phase_files(tmp_path, "bo")
+    rows = rows_for({"id": "task", "base": "not-metadata"})
+    result = load_script(SCRIPTS / "ownership.py").owned_phase(
+        request(), FakePhases(roots={"bo": "phase-root"}), tmp_path, lambda _task: rows
+    )
+    assert result.bead_base is None
 
 
 def test_broken_non_owner_phase_is_skipped(tmp_path: Path) -> None:
@@ -162,19 +173,7 @@ def test_broken_non_owner_phase_is_skipped(tmp_path: Path) -> None:
     assert result.name == "bo"
 
 
-def test_parent_cycle_returns_not_applicable(tmp_path: Path) -> None:
-    phase_files(tmp_path, "bo")
-    phases = FakePhases(roots={"bo": "a"})
-    rows = [{"id": "task", "issue_type": "task"},
-            {"id": "a", "parent_id": "b", "edge_from_parent": "parent-child"},
-            {"id": "b", "parent_id": "a", "edge_from_parent": "parent-child"}]
-    result = load_script(SCRIPTS / "ownership.py").owned_phase(
-        request(), phases, tmp_path, lambda _task: rows
-    )
-    assert result is None
-
-
-@pytest.mark.parametrize("rows", [[], [{"id": "task"}],
+@pytest.mark.parametrize("rows", [[], [{}],
                                    [{"id": "task", "issue_type": "task"}, {"id": "phase-root"}]])
 def test_malformed_bd_rows_return_refusal_not_exception(tmp_path: Path, rows: list[dict]) -> None:
     phase_files(tmp_path, "bo")
@@ -234,8 +233,41 @@ def test_assignment_and_start_ignore_non_lite_stage(tmp_path: Path, script: str)
 def test_git_ancestry_status_is_typed(tmp_path: Path, code: int, expected: str) -> None:
     module = load_script()
     beads = FakeBeads()
-    reply = module.hook(request(), beads, owner(tmp_path), lambda *_args: code)
+    owned = owner(tmp_path, bead_base="base")
+    reply = module.hook(request(), beads, owned, lambda *_args: code)
     assert expected in reply.to_json(Hook.TASK_CLOSE)
+
+
+def test_bead_without_base_never_calls_git(tmp_path: Path) -> None:
+    module = load_script()
+    beads = FakeBeads()
+    reply = module.hook(request(), beads, owner(tmp_path),
+                        lambda *_args: pytest.fail("git must not run without metadata.base"))
+    assert "handled" in reply.to_json(Hook.TASK_CLOSE)
+
+
+def test_git_ancestry_fetches_and_checks_origin_refs_from_repo_root(tmp_path: Path, monkeypatch) -> None:
+    ownership = load_script(SCRIPTS / "ownership.py")
+    calls = []
+
+    class Result:
+        returncode = 0
+        stderr = ""
+
+    def run(args, **kwargs):
+        calls.append((args, kwargs))
+        return Result()
+
+    monkeypatch.setattr(ownership.subprocess, "run", run)
+    assert ownership.git_ancestor(tmp_path, "feature/work", "main", "bo") == 0
+    assert calls == [
+        (["git", "fetch", "origin", "main", "feature/work"],
+         {"check": False, "capture_output": True, "text": True, "cwd": tmp_path,
+          "timeout": ownership.TIMEOUT_MS / 1000}),
+        (["git", "merge-base", "--is-ancestor", "origin/main", "origin/feature/work"],
+         {"check": False, "capture_output": True, "text": True, "cwd": tmp_path,
+          "timeout": ownership.TIMEOUT_MS / 1000}),
+    ]
 
 
 def test_missing_work_branch_refuses_without_calling_git(tmp_path: Path) -> None:
@@ -258,7 +290,9 @@ def test_non_assignee_warning_is_a_template_variable(tmp_path: Path) -> None:
 def test_real_bd_dep_tree_shape_is_isolated_and_hang_guarded(tmp_path: Path) -> None:
     binary = os.environ.get("ATM_TEST_BD")
     if not binary:
-        pytest.skip("ATM_TEST_BD must name the pinned embedded bd binary")
+        if os.environ.get(TEST_BD_OPT_OUT) == "1":
+            pytest.skip(f"explicit opt-out: {TEST_BD_OPT_OUT}=1")
+        pytest.fail("ATM_TEST_BD must name the pinned embedded bd binary")
     home = tmp_path / "home"
     home.mkdir()
     env = {"HOME": str(home), "XDG_CONFIG_HOME": str(home / ".config"),

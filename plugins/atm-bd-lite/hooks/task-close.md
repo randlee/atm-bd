@@ -26,7 +26,7 @@ flowchart TD
     RS -- yes --> W1[write reopen, guarded] --> H1[handled: close --template refuse --vars reason]
     T -- WORK_CLOSE --> RP{report present, ledger has layer for work.branch?}
     RP -- no --> R5[refused CLOSE_REPORT_NOT_INLINE / STACK_NOT_RECORDED]
-    RP -- yes --> B{work branch contains named base?}
+    RP -- yes --> B{pushed branch contains named base?}
     B -- no --> RBASE[refused BRANCH_MISSING_BASE]
     B -- yes --> W2[if in_progress write close with layer evidence] --> H2[handled: close --template dev-close --vars layer]
     T -- QA_PASS --> V1{verdict valid, sha == target head?}
@@ -44,7 +44,7 @@ flowchart TD
 | id | transition | outcome | stage | hook checks | write | returns |
 |---|---|---|---|---|---|---|
 | T-CLOSE-01 | GIVE_BACK | refused, cancelled | dev, fix, qa, land | reason present | reopen: open, assignee '' (guarded) | `atm task close --template <refuse> --vars reason` |
-| T-CLOSE-02 | WORK_CLOSE | completed | dev, fix | report present; ledger has a layer for `work.branch`; if the bead names a base, else the layer base, `work.branch` contains it | close, evidence = layer (branch, head, pr, base) | `atm task close --template <dev-close> --vars layer` |
+| T-CLOSE-02 | WORK_CLOSE | completed | dev, fix | report present; ledger has a layer for `work.branch`; if the bead names a base, `origin/work.branch` contains `origin/base` | close, evidence = layer (branch, head, pr, base) | `atm task close --template <dev-close> --vars layer` |
 | T-CLOSE-03 | QA_PASS | completed | qa, no findings | checked_bead present; verdict sha == target layer head | close, evidence = sha | `atm task close --template <qa-pass> --vars sha` |
 | T-CLOSE-04 | QA_FINDINGS | completed | qa, findings | checked_bead present; sha matches; each blocking finding's poured bead exists and blocks the sprint bead; each non-blocking one blocks the phase bead | close, evidence = sha + finding ids | `atm task close --template <qa-findings> --vars sha, ids` |
 | T-CLOSE-05 | LAND | completed | land | report contains one fenced JSON block with a 40-hex merged SHA | close, evidence = merge SHA | `atm task close --template <land-close> --vars sha` |

@@ -71,9 +71,9 @@ def hook(req: types.HookRequest, beads: types.BeadStore, owner: OwnedPhase, git_
                 return types.HookReply.refused(types.Refusal(
                     types.ErrorId.STACK_NOT_RECORDED, branch=bead.branch or ""
                 ))
-            base = owner.bead_base or layer.base
+            base = owner.bead_base
             if base:
-                result = git_ancestor(bead.branch, base)
+                result = git_ancestor(owner.repo_root, bead.branch, base)
                 if isinstance(result, types.Refusal):
                     return types.HookReply.refused(result)
                 if result == 1:

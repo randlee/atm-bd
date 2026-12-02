@@ -1,6 +1,5 @@
 """Resolve a task's lite phase from its parent-child path; keep CLI effects at the entry point."""
 import json
-import os
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -60,42 +59,36 @@ def owned_phase(req, phases, root: Path, dep_tree):
         return None if rows.id == types.ErrorId.BEAD_NOT_FOUND else rows
     try:
         task = rows[0]
-        if task["issue_type"] != "task":
-            return None
         rows_by_id = {row["id"]: row for row in rows}
-        bead_base = task.get("base") or task.get("metadata", {}).get("base")
+        bead_base = task.get("metadata", {}).get("base")
         for name, phase, phase_root in candidates:
             current = rows_by_id.get(phase_root)
-            visited = set()
             while current is not None:
-                current_id = current.get("id")
-                if current_id is None:
-                    raise KeyError("id")
+                current_id = current["id"]
                 if current_id == task["id"]:
                     return OwnedPhase(phase, name, root, bead_base)
-                if current_id in visited:
-                    break
-                visited.add(current_id)
-                edge = current.get("edge_from_parent")
-                if edge is None:
-                    raise KeyError("edge_from_parent")
+                edge = current["edge_from_parent"]
                 if edge != "parent-child":
                     break
-                parent_id = current.get("parent_id")
-                if parent_id is None:
-                    raise KeyError("parent_id")
+                parent_id = current["parent_id"]
                 current = rows_by_id.get(parent_id)
     except (KeyError, TypeError, IndexError) as error:
         return types.Refusal(types.ErrorId.CACHE_UNAVAILABLE, phase=req.phase, reason=str(error))
     return None
 
 
-def git_ancestor(task_id: str, branch: str, base: str, phase: str):
-    worktree = Path(os.environ.get("TMPDIR", "/tmp")) / f"lite-work-{task_id}"
-    base_ref = base if base.startswith("origin/") else f"origin/{base}"
+def git_ancestor(root: Path, branch: str, base: str, phase: str):
+    base_ref = f"origin/{base.removeprefix('origin/')}"
+    branch_ref = f"origin/{branch.removeprefix('origin/')}"
     try:
-        return subprocess.run(["git", "merge-base", "--is-ancestor", base_ref, branch],
-                              check=False, capture_output=True, text=True, cwd=worktree,
+        fetch = subprocess.run(["git", "fetch", "origin", base_ref.removeprefix("origin/"),
+                                branch_ref.removeprefix("origin/")], check=False,
+                               capture_output=True, text=True, cwd=root, timeout=TIMEOUT_MS / 1000)
+        if fetch.returncode:
+            return types.Refusal(types.ErrorId.CACHE_UNAVAILABLE, phase=phase,
+                                 reason=fetch.stderr.strip() or f"git fetch exited {fetch.returncode}")
+        return subprocess.run(["git", "merge-base", "--is-ancestor", base_ref, branch_ref],
+                              check=False, capture_output=True, text=True, cwd=root,
                               timeout=TIMEOUT_MS / 1000).returncode
     except (OSError, subprocess.SubprocessError) as error:
         return types.Refusal(types.ErrorId.CACHE_UNAVAILABLE, phase=phase, reason=str(error))
@@ -124,5 +117,5 @@ def run_hook(stdin: str, hook: types.Hook, function):
         reply = dispatch(request, PhaseFilesCli(), root,
                          lambda task_id: bd_dep_tree(root, task_id, request.phase),
                          CacheStore.for_phase, function,
-                         lambda branch, base: git_ancestor(request.task_id, branch, base, request.phase))
+                         lambda branch, base: git_ancestor(root, branch, base, request.phase))
     return reply.to_json(hook)
