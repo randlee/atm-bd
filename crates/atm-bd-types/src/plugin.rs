@@ -5,11 +5,12 @@ use std::collections::BTreeMap;
 use serde::Deserialize;
 
 pub use crate::hook::{
-    AssignTransition, Bead, BeadId, BeadPatch, BeadStore, BranchName, CloseTransition, Ctx,
-    ErrorId, Evidence, Finding, FixEvidence, Guard, Hook, Layer, Merged, PatchKind, PhaseFile,
-    PhaseFiles, QaFail, QaPass, Refusal, Sha, Stack, Stage, StartTransition, Status, Template,
-    TemplateFile,
+    fix_command, AssignTransition, Bead, BeadId, BeadPatch, BeadStore, BranchName, CloseTransition,
+    Command, Ctx, ErrorId, Evidence, Finding, FixEvidence, Guard, Hook, Layer, Merged, PatchKind,
+    PhaseFile, PhaseFiles, QaFail, QaPass, Refusal, Sha, Stack, Stage, StartTransition, Status,
+    Template, TemplateFile,
 };
+pub use crate::phase_config::{PhaseConfig, PhaseCron, PhaseHook, PluginEntryPoint};
 pub use crate::wire::{CloseVars, HookAction, HookReply, HookRequest, Outcome};
 
 /// A profile plug-in's manifest (`profile.toml`). Paths are relative to the manifest's directory.

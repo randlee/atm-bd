@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime
 import importlib.metadata
 
 import pytest
@@ -23,6 +24,7 @@ from atm_bd_types import (
     Notify,
     Params,
     PatchKind,
+    PhaseConfig,
     PhaseFacts,
     PhaseFilesCli,
     Profile,
@@ -35,6 +37,7 @@ from atm_bd_types import (
     StartTransition,
     Status,
     Template,
+    parse_phase_config,
 )
 from atm_bd_types._native import _bead, _layer, _phase_file
 from conftest import SHA, pass_report, request_json
@@ -138,6 +141,47 @@ def test_fix_evidence_and_refusal_fix() -> None:
         assert isinstance(refusal, Refusal) and refusal.id == ErrorId.FIX_EVIDENCE
     message = HookReply.refused(refusal).to_json(Hook.TASK_CLOSE)
     assert "FIX_EVIDENCE" in message and "--stdin" in message and "not_reproducible" in message
+
+
+def test_phase_config_parser_returns_typed_config_or_standard_refusal() -> None:
+    text = '''
+phase = "lite"
+team = "atm-bd"
+
+[[hooks]]
+name = "task.assign"
+module = "atm_bd_lite.hooks.assign"
+timeout_ms = 2500
+
+[[cron]]
+name = "lite"
+expression = "*/5 * * * *"
+module = "atm_bd_lite.cron"
+stop = "atm cron stop lite"
+
+[plugin]
+profile = "atm_bd_lite:PhaseProfile"
+enabled = true
+tags = ["one", "two"]
+when = 2026-12-02T11:30:00Z
+'''
+    config = parse_phase_config(text)
+    assert isinstance(config, PhaseConfig)
+    assert (config.phase, config.team) == ("lite", "atm-bd")
+    assert (config.profile_package, config.profile_class) == ("atm_bd_lite", "PhaseProfile")
+    assert config.external_repo is None
+    assert config.hooks == [{"name": "task.assign", "module": "atm_bd_lite.hooks.assign", "timeout_ms": 2500}]
+    assert config.cron[0]["stop"] == "atm cron stop lite"
+    assert config.plugin == {
+        "enabled": True,
+        "tags": ["one", "two"],
+        "when": datetime.datetime(2026, 12, 2, 11, 30, tzinfo=datetime.UTC),
+    }
+
+    invalid = parse_phase_config(text.replace('team = "atm-bd"\n', ""))
+    assert isinstance(invalid, Refusal)
+    assert invalid.id is ErrorId.PHASE_CONFIG_INVALID
+    assert "Invalid phase config" in invalid.message("atm-bd.start")
 
 
 def test_merged_sha_keeps_string_python_surface_and_validates_constructor() -> None:

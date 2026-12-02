@@ -131,6 +131,8 @@ macro_rules! error_ids {
             QaVerdict = "QA_VERDICT", FixEvidence = "FIX_EVIDENCE", QaNotOnStack = "QA_NOT_ON_STACK", QaNothingToReview = "QA_NOTHING_TO_REVIEW",
             FindingsNotPoured = "FINDINGS_NOT_POURED", PolicyBadParams = "POLICY_BAD_PARAMS", LandEvidence = "LAND_EVIDENCE",
             BeadNotClosed = "BEAD_NOT_CLOSED", InboxNotClear = "INBOX_NOT_CLEAR",
+            PhaseConfigInvalid = "PHASE_CONFIG_INVALID", PhaseBeadsInvalid = "PHASE_BEADS_INVALID",
+            PluginUnavailable = "PLUGIN_UNAVAILABLE", PluginFindings = "PLUGIN_FINDINGS",
         }
     };
 }
@@ -139,7 +141,7 @@ pub(crate) use error_ids;
 
 macro_rules! declare_error_ids {
     ($($id:ident = $code:literal),* $(,)?) => {
-        /// One id per failure, both surfaces. Hook rows: hooks/*.md Errors tables; POLICY_BAD_PARAMS: policy load.
+        /// One id per failure, both surfaces. Hook rows: hooks/*.md Errors tables; start/stop command rows: atm-bd.
         #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
         pub enum ErrorId { $($id),* }
         impl ErrorId {
@@ -149,6 +151,23 @@ macro_rules! declare_error_ids {
 }
 
 error_ids!(declare_error_ids);
+error_ids!(declare_error_ids);
+
+/// A command which selects a start/stop error-fix table.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Command {
+    Start,
+    Stop,
+}
+
+impl Command {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Start => "atm-bd.start",
+            Self::Stop => "atm-bd.stop",
+        }
+    }
+}
 
 /// The ATM task hook a request came from (selects the fix table); a profile registers one script per hook.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
@@ -207,6 +226,28 @@ pub fn fix(hook: Hook, id: ErrorId) -> Fix {
     }
 }
 
+/// The start/stop Errors-table rows. Stop rows are populated when stop failures are recorded.
+pub fn fix_command(command: Command, id: ErrorId) -> Fix {
+    use {Command::*, ErrorId::*, Owner::*};
+    match (command, id) {
+        (Start, PhaseConfigInvalid) => row(
+            Dev,
+            &["Invalid phase config (<cause>). Fix it, then run `atm-bd start --phase <phase>` again."],
+        ),
+        (Start, PhaseBeadsInvalid) => row(
+            Dev,
+            &["Fix the phase's beads and retry `atm-bd start --phase <phase>`."],
+        ),
+        (Start, PluginUnavailable) => row(
+            Dev,
+            &["Install the configured plug-in package, then retry start."],
+        ),
+        (Start, PluginFindings) => row(Dev, &["Resolve the plug-in findings, then retry start."]),
+        (Start, _) => row(Lead, &["Ask the lead to resolve this start failure."]),
+        (Stop, _) => row(Lead, &["Ask the lead to resolve this stop failure."]),
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Ctx {
     One(String),
@@ -244,6 +285,11 @@ impl Refusal {
 
     /// `<CODE>: <fix>` for a hook; `<CODE>: <what failed>` without one (request parse, monitor).
     pub fn message(&self, hook: Option<Hook>) -> String {
+        self.message_for(hook, None)
+    }
+
+    /// `<CODE>: <fix>` using either a hook or command error table.
+    pub fn message_for(&self, hook: Option<Hook>, command: Option<Command>) -> String {
         let failed = self
             .context
             .iter()
@@ -251,6 +297,14 @@ impl Refusal {
             .collect::<Vec<_>>()
             .join(", ");
         let Some(hook) = hook else {
+            if let Some(command) = command {
+                let alts = fix_command(command, self.id).text;
+                let text = alts
+                    .iter()
+                    .find_map(|t| self.fill(t, &failed))
+                    .unwrap_or_else(|| alts.last().map_or(String::new(), |t| (*t).to_owned()));
+                return format!("{}: {text}", self.id.code());
+            }
             return format!("{}: {}", self.id.code(), failed);
         };
         let alts = fix(hook, self.id).text;
@@ -291,7 +345,7 @@ impl std::error::Error for Refusal {}
 
 #[cfg(test)]
 mod refusal_error_tests {
-    use super::{fix, Ctx, ErrorId, Hook, Owner, Refusal};
+    use super::{fix, fix_command, Command, Ctx, ErrorId, Hook, Owner, Refusal};
 
     #[test]
     fn refusal_implements_standard_error_and_displays_its_context() {
@@ -309,6 +363,19 @@ mod refusal_error_tests {
         assert_eq!(row.owner, Owner::Dev);
         assert!(row.text[0].contains("--stdin"));
         assert!(row.text[0].contains("not_reproducible"));
+    }
+
+    #[test]
+    fn start_error_ids_have_command_keyed_fix_rows() {
+        for id in [
+            ErrorId::PhaseConfigInvalid,
+            ErrorId::PhaseBeadsInvalid,
+            ErrorId::PluginUnavailable,
+            ErrorId::PluginFindings,
+        ] {
+            let fix = fix_command(Command::Start, id);
+            assert!(!fix.text.is_empty());
+        }
     }
 }
 
