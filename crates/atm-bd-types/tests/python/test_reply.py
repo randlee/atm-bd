@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 
@@ -75,5 +76,10 @@ def test_reply_handled() -> None:
         '{"result":"handled","atm-action":[{"command":"task.close","request":{"home_dir":"/h","current_dir":"/r",'
         '"caller_identity":"qa","caller_team":"t","message_source":{"Template":{"canonical_template_path":'
         '"/r/t/qa-pass.md.j2","canonical_template_root":"/r/t","raw_file_bytes":[111,107],"input_defaults":{},'
-        f'"var_file_values":{{"sha":"{SHA}"}},"explicit_values":{{}},"environment_values":{{}}}}}},'
+        f'"var_file_values":{{"sha":"{SHA}"}},"explicit_values":{{"warning":""}},"environment_values":{{}}}}}},'
         '"requires_ack":false,"task_id":"bo-3","task_op":{"op":"close","outcome":"completed"},"dry_run":false}}]}')
+
+    action = HookAction.close(req, phase, phase.template(Template.QA_PASS), verdict, warning="lead closed for qa")
+    message = json.loads(HookReply.handled([action]).to_json(None))["atm-action"][0]["request"]["message_source"]["Template"]
+    assert message["explicit_values"]["warning"] == "lead closed for qa"
+    assert message["raw_file_bytes"] == list(b"ok")

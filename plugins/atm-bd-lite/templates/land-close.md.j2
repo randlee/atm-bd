@@ -1,0 +1,15 @@
+---
+name: lite-land-close
+version: 1.0.0
+description: Lite landing completion report.
+format: markdown
+required_variables: [sha, warning]
+metadata:
+  type: land-close
+---
+# Land complete
+
+Merged commit: `{{ sha }}`
+{% if warning %}
+> Warning: {{ warning }}
+{% endif %}

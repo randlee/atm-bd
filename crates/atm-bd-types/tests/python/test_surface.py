@@ -230,3 +230,8 @@ def test_records_construct_positionally_and_by_name() -> None:
 def test_wheel_is_abi3() -> None:
     wheel = importlib.metadata.distribution("atm-bd-types").read_text("WHEEL") or ""
     assert "-abi3-" in wheel, wheel
+
+
+def test_close_error_ids_are_available() -> None:
+    assert HookReply.refused(Refusal(ErrorId.BEAD_NOT_CLOSED, bead="bo-3")).to_json(Hook.TASK_CLOSE).find("not closed") > 0
+    assert HookReply.refused(Refusal(ErrorId.INBOX_NOT_CLEAR)).to_json(Hook.TASK_CLOSE).find("acknowledge") > 0

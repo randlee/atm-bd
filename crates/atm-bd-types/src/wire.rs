@@ -305,8 +305,13 @@ struct TemplateSource {
     raw_file_bytes: Vec<u8>,
     input_defaults: Empty,
     var_file_values: CloseVars,
-    explicit_values: Empty,
+    explicit_values: ExplicitValues,
     environment_values: Empty,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct ExplicitValues {
+    warning: String,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -342,6 +347,7 @@ impl HookAction {
         req: &HookRequest,
         template: &TemplateFile,
         vars: CloseVars,
+        warning: Option<String>,
     ) -> Result<Self, Refusal> {
         let outcome = req.outcome().ok_or_else(|| invalid("outcome"))?;
         let b = &req.body;
@@ -351,7 +357,9 @@ impl HookAction {
             raw_file_bytes: template.bytes.clone(),
             input_defaults: Empty {},
             var_file_values: vars,
-            explicit_values: Empty {},
+            explicit_values: ExplicitValues {
+                warning: warning.unwrap_or_default(),
+            },
             environment_values: Empty {},
         };
         Ok(HookAction {
@@ -558,6 +566,7 @@ mod tests {
             &req,
             &t,
             CloseVars::from(&Evidence::QaPass(pass)),
+            None,
         )
         .expect("close request has an outcome")]);
         assert_eq!(
@@ -567,7 +576,7 @@ mod tests {
                     r#"{{"result":"handled","atm-action":[{{"command":"task.close","request":{{"home_dir":"/h","current_dir":"/r","#,
                     r#""caller_identity":"qa","caller_team":"t","to":{{"agent":"lead","chat_id":"chat","team":"t","host":"host"}},"message_source":{{"Template":{{"canonical_template_path":"/r/t/qa-pass.md.j2","#,
                     r#""canonical_template_root":"/r/t","raw_file_bytes":[111,107],"input_defaults":{{}},"var_file_values":{{"sha":"{}"}},"#,
-                    r#""explicit_values":{{}},"environment_values":{{}}}}}},"requires_ack":false,"task_id":"bo-3","#,
+                    r#""explicit_values":{{"warning":""}},"environment_values":{{}}}}}},"requires_ack":false,"task_id":"bo-3","#,
                     r#""task_op":{{"op":"close","outcome":"completed"}},"dry_run":false}}}}]}}"#
                 ),
                 SHA
@@ -594,6 +603,7 @@ mod tests {
             CloseVars::Reason {
                 reason: "done".into(),
             },
+            None,
         )
         .expect("close request has an outcome");
         let body = serde_json::to_value(&action).unwrap()["request"].clone();
@@ -624,6 +634,7 @@ mod tests {
             CloseVars::Reason {
                 reason: "done".into(),
             },
+            None,
         )
         .expect_err("a missing outcome must not default to completed");
         assert_eq!(
@@ -665,7 +676,7 @@ mod tests {
         let vars = CloseVars::from(&Evidence::Merged(merged));
         assert!(matches!(&vars, CloseVars::Sha { sha } if sha.as_str() == SHA));
         let action =
-            HookAction::close(&req, &template, vars).expect("close request has an outcome");
+            HookAction::close(&req, &template, vars, None).expect("close request has an outcome");
         let body = serde_json::to_value(action).unwrap();
         assert_eq!(
             body["request"]["message_source"]["Template"]["var_file_values"]["sha"],
