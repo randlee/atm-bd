@@ -44,3 +44,5 @@ Hooks are registered per team and phase, so a team that works in two repositorie
 ### Implementation Notes
 
 Source: bead abd-vjw (2 Dec 2026): registration uses --cwd <repo root>, so the hook decides applicability from ./.atm-bd/phase-<phase>.toml relative to its cwd plus whether the task id is a bead in this repository's database; a same-team task from another repository must not be handled. ADR-068 D5 in atm-core.
+
+Diagram edges covered (ADR-ABD-0003, by decision and label): bead "not a bead in this repo's DB"; bead "bead"; route "no stage: label, or no phase file for metadata.phase".

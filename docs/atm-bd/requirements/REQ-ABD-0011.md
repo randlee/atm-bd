@@ -43,6 +43,8 @@ Evidence is a git sha or not_reproducible. A bug that will not reproduce is vali
 
 Source: Rand Lee locked the dev/fix task.close design at 14:52 PT on 2 Dec 2026 (share/atm-bd/task-close-hook-dev.html, flow diagram in ADR-ABD-0003). arch-ai relayed: "evidence = git sha for now; ONE shared hook in atm_bd; the plugin supplies only evidence verification; task.close dispatches by role through an outer switch in atm_bd.hook.run, dev/fix handler first." Correction (Rand Lee, 2 Dec 2026 15:01 PT, relayed by arch-ai): "not_reproducible IS valid dev/fix evidence. It closes the bead, the QA bead opens, and quality-mgr decides." The former statement refusing NotReproducible with FIX_EVIDENCE was replaced by that correction.
 
+Diagram edges covered (ADR-ABD-0003, by decision and label): evidence "no block"; evidence "block doesn't decode"; evidence "not_reproducible (valid; QA bead opens, quality-mgr decides)"; evidence "fixed sha".
+
 ### Related Documents
 
 **Architecture Decisions:**

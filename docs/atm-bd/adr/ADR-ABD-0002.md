@@ -1,6 +1,6 @@
 # Decision: One shared atm_bd Python package for hooks, cron and start/stop
 
-**Status:** Proposed  
+**Status:** Approved  
 **Version:** 0.1.0  
 **Created:** 2026-12-02  
 **Last Updated:** 2026-12-02  
@@ -11,7 +11,7 @@
 
 ## ADR-ABD-0002: One shared atm_bd Python package for hooks, cron and start/stop
 
-**Status:** Proposed  
+**Status:** Approved  
 
 ### Related Documents
 

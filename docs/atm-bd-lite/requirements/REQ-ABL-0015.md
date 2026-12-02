@@ -1,7 +1,7 @@
 # Requirement: Lite's verify_dev_evidence requires the base branch
 
-**Status:** Draft  
-**Version:** 0.2.0  
+**Status:** Deprecated  
+**Version:** 0.3.0  
 **Created:** 2026-12-01  
 **Last Updated:** 2026-12-02  
 **Owner:** Rand Lee  
@@ -10,9 +10,11 @@
 
 ## REQ-ABL-0015: Lite's verify_dev_evidence requires the base branch
 
-**Status:** Draft  
+**Status:** Deprecated  
 
 ### Requirement Statement
+
+Retired 2026-12-02: this record no longer binds. Stack evidence is required in a fixed format and not verified (REQ-ABL-0021), so lite's verify_dev_evidence makes no git ancestry check and BRANCH_MISSING_BASE is not returned. The statements below are kept for history only.
 
 **MUST statements:**
 
@@ -34,3 +36,5 @@ Work that lacks its minimum branch would land without changes it depends on. The
 ### Implementation Notes
 
 Source: owner ruling (Rand), relayed by the coordinator on 2026-12-01 for docs/abl-close-rand-rules. Error id BRANCH_MISSING_BASE approved by ab-lead. The check moved from the close hook to lite's verify_dev_evidence (arch-ai, 2 Dec 2026); only the subject changed.
+
+Retired by ruling (arch-ai, 2 Dec 2026, quoting Rand 15:01 PT): "stack evidence is required in a fixed format and NOT verified, so no git ancestry check in verify_dev_evidence."

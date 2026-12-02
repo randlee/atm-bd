@@ -41,6 +41,8 @@ One shared hook serves every plugin and every role; an outer switch on the role 
 
 Source: Rand Lee locked the dev/fix task.close design at 14:52 PT on 2 Dec 2026 (share/atm-bd/task-close-hook-dev.html, flow diagram in ADR-ABD-0003). arch-ai relayed: "evidence = git sha for now; ONE shared hook in atm_bd; the plugin supplies only evidence verification; task.close dispatches by role through an outer switch in atm_bd.hook.run, dev/fix handler first."
 
+Diagram edges covered (ADR-ABD-0003, by decision and label): route "stage:dev or stage:fix"; route "stage:qa".
+
 ### Related Documents
 
 **Architecture Decisions:**

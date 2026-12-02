@@ -8,8 +8,7 @@
 d:lite-verify-dev-evidence a jj:Definition ; jj:term "lite's verify_dev_evidence" ;
     jj:text "Lite's verify_dev_evidence is atm-bd-lite's implementation of the PhaseProfile method verify_dev_evidence(req, bead); it checks the evidence of a dev or fix close and returns a refusal or None." ;
     jj:source "docs/atm-bd/requirements/REQ-ABD-0012.md" ;
-    jj:attachedTo a:lvde-abl-0015, a:lvde-abl-0021 .
-a:lvde-abl-0015 a jj:Attachment ; jj:record r:REQ-ABL-0015 .
+    jj:attachedTo a:lvde-abl-0021 .
 a:lvde-abl-0021 a jj:Attachment ; jj:record r:REQ-ABL-0021 .
 
 d:layer-block a jj:Definition ; jj:term "layer block" ;
@@ -27,7 +26,6 @@ d:stack-bead a jj:Definition ; jj:term "stack bead" ;
     jj:source "plugins/atm-bd-lite/templates/dev.xml.j2" ; jj:attachedTo a:sb-abl-0021 .
 a:sb-abl-0021 a jj:Attachment ; jj:record r:REQ-ABL-0021 .
 
-<urn:judge-jev:attachment:abl-dev-evidence/refusal-0015> a jj:Attachment ; jj:definition d:refusal ; jj:record r:REQ-ABL-0015 .
 <urn:judge-jev:attachment:abl-dev-evidence/refusal-0021> a jj:Attachment ; jj:definition d:refusal ; jj:record r:REQ-ABL-0021 .
 <urn:judge-jev:attachment:abl-dev-evidence/icr-0021> a jj:Attachment ; jj:definition d:inline-close-report ; jj:record r:REQ-ABL-0021 .
 <urn:judge-jev:attachment:abl-dev-evidence/cc-0021> a jj:Attachment ; jj:definition d:completed-close ; jj:record r:REQ-ABL-0021 .

@@ -40,6 +40,10 @@ A failed bd read, such as dolt's "workspace gate busy", says nothing about wheth
 
 Source: design for atm-bd-orchestration #1029 (ab-lead, 2 Dec 2026, share/atm-bd/1029-shared-module-design.md), approved by arch-ai 2 Dec with changes (a) and (b). REQ-ABL-0006 holds the close hook's read refusal; this record applies one error id to every hook. The ErrorId name awaits ab-lead's approval.
 
+Diagram edges covered (ADR-ABD-0003, by decision and label): bead "read fails"; inbox "read fails".
+
+Ruling (hex-lead review of #39, accepted by ab-lead, 2 Dec): the inbox read a hook makes with atm read for its inbox check is a bd read, refused with CACHE_UNAVAILABLE naming the read.
+
 ### Related Documents
 
 **Architecture Decisions:**

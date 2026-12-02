@@ -39,6 +39,8 @@ A hook that crashes writes no reply, and ATM cannot tell the agent what failed. 
 
 Source: design for atm-bd-orchestration #1029 (ab-lead, 2 Dec 2026, share/atm-bd/1029-shared-module-design.md), approved by arch-ai 2 Dec with changes (a) and (b).
 
+Diagram edges covered (ADR-ABD-0003, by decision and label): request "no"; request "yes".
+
 ### Related Documents
 
 **Architecture Decisions:**
