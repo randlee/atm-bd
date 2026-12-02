@@ -258,8 +258,6 @@ d:bead jj:attachedTo a:bead-abl-0015 .
 a:bead-abl-0015 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0015> .
 d:bead jj:attachedTo a:bead-abl-0017 .
 a:bead-abl-0017 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0017> .
-d:belongs-to-a-phase jj:attachedTo a:belongs-to-a-phase-abl-0013 .
-a:belongs-to-a-phase-abl-0013 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0013> .
 d:closing-agent jj:attachedTo a:closing-agent-abl-0014 .
 a:closing-agent-abl-0014 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0014> .
 d:closing-agent jj:attachedTo a:closing-agent-abl-0015 .
@@ -359,6 +357,56 @@ d:findings-not-poured a jj:Definition ; jj:term "FINDINGS_NOT_POURED" ; jj:text 
     jj:attachedTo a:findings-not-poured-abl-0017 .
 a:findings-not-poured-abl-0017 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0017> .
 
+d:parent-chain a jj:Definition ; jj:term "parent chain" ; jj:text "A bead's parent chain is its parent bead, that bead's parent, and so on." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0003.md" ;
+    jj:attachedTo a:parent-chain-abl-0003, a:parent-chain-abl-0013 .
+a:parent-chain-abl-0003 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0003> .
+a:parent-chain-abl-0013 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0013> .
+d:bead-of-a-task-close jj:attachedTo a:bead-of-a-task-close-abl-0013 .
+a:bead-of-a-task-close-abl-0013 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0013> .
+d:owning-phase a jj:Definition ; jj:term "owning phase" ; jj:text "The owning phase of a task is the phase the task belongs to; it is taken from a source when that source decides which phase that is." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0003.md" ;
+    jj:attachedTo a:owning-phase-abl-0003 .
+a:owning-phase-abl-0003 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0003> .
+d:non-structural-source a jj:Definition ; jj:term "non-structural source" ; jj:text "A non-structural source is any source other than the bead parent chain, such as a task prefix, a `phase-<x>` label, or hook registration order." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0003.md" ;
+    jj:attachedTo a:non-structural-source-abl-0003 .
+a:non-structural-source-abl-0003 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0003> .
+d:task-assign-hook a jj:Definition ; jj:term "task.assign hook" ; jj:text "The task.assign hook is the hook of atm-bd-lite registered as task.assign, which runs when a task is assigned to an agent." ;
+    jj:source "plugins/atm-bd-lite/scripts/atm-bd-task-assign-hook.py" ;
+    jj:attachedTo a:task-assign-hook-abl-0003 .
+a:task-assign-hook-abl-0003 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0003> .
+d:close-hook jj:attachedTo a:close-hook-abl-0003 .
+a:close-hook-abl-0003 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0003> .
+d:task-assign-hook jj:attachedTo a:task-assign-hook-abl-0004, a:task-assign-hook-abl-0011 .
+a:task-assign-hook-abl-0004 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0004> .
+a:task-assign-hook-abl-0011 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0011> .
+d:close-hook jj:attachedTo a:close-hook-abl-0004 .
+a:close-hook-abl-0004 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0004> .
+d:owning-phase-file a jj:Definition ; jj:term "owning phase file" ; jj:text "The owning phase file of a task is, for the task.assign hook, the phase file whose root bead the task's bead parent chain reaches; for the close hook, it is the phase file of the phase named by the task's bead's metadata key `phase`." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0004.md" ;
+    jj:attachedTo a:owning-phase-file-abl-0004 .
+a:owning-phase-file-abl-0004 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0004> .
+d:missing-root-refusal a jj:Definition ; jj:term "missing-root refusal" ; jj:text "A missing-root refusal is a refused answer that names the phase file's path and the missing `root` key." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0011.md" ;
+    jj:attachedTo a:missing-root-refusal-abl-0011 .
+a:missing-root-refusal-abl-0011 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0011> .
+d:owning-phase jj:attachedTo a:owning-phase-abl-0004 .
+a:owning-phase-abl-0004 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0004> .
+d:task-start-hook a jj:Definition ; jj:term "task.start hook" ; jj:text "The task.start hook is the hook of atm-bd-lite registered as task.start, which runs when an agent starts a task." ;
+    jj:source "plugins/atm-bd-lite/scripts/atm-bd-task-start-hook.py" ;
+    jj:attachedTo a:task-start-hook-abl-0014 .
+a:task-start-hook-abl-0014 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0014> .
+d:callers-identity a jj:Definition ; jj:term "caller's identity" ; jj:text "The caller's identity is the agent identity of the agent that made the hook request (caller.identity); today BEADS_AGENT equals ATM_IDENTITY." ;
+    jj:source "Rand, 2 Dec 11:58" ;
+    jj:attachedTo a:callers-identity-abl-0014 .
+a:callers-identity-abl-0014 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0014> .
+d:task-not-assignee a jj:Definition ; jj:term "TASK_NOT_ASSIGNEE" ; jj:text "TASK_NOT_ASSIGNEE is the error identifier of a refusal whose caller is not the bead's assignee." ;
+    jj:source "plugins/atm-bd-lite/scripts/atm-bd-task-start-hook.py" ;
+    jj:attachedTo a:task-not-assignee-abl-0014 .
+a:task-not-assignee-abl-0014 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0014> .
+d:error-identifier jj:attachedTo a:error-identifier-abl-0014 .
+a:error-identifier-abl-0014 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0014> .
 d:fix-function a jj:Definition ; jj:term "fix function" ; jj:text "The fix function is the atm-bd-types function `fix(hook, id)` that returns the Fix for a hook and an error identifier." ;
     jj:source "docs/atm-bd-types/requirements/REQ-ABT-0006.md" ;
     jj:attachedTo a:fix-function-abt-0022 .
