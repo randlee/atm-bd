@@ -1,0 +1,50 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d:  <urn:judge-jev:definition:> .
+@prefix a:  <urn:judge-jev:attachment:> .
+
+d:phase-start a jj:Definition ; jj:term "Phase start" ; jj:text "Phase start is the atm-bd-lite installer run that begins the work of one phase." ;
+    jj:source "plugins/atm-bd-lite/SKILL.md" ; jj:attachedTo a:phase-start-0018 .
+a:phase-start-0018 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0018> .
+
+d:phase-end a jj:Definition ; jj:term "Phase end" ; jj:text "Phase end is the atm-bd-lite step that stops the work of one phase." ;
+    jj:source "bd:abd-vjw" ; jj:attachedTo a:phase-end-0019 .
+a:phase-end-0019 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0019> .
+
+d:team-that-works-the-phase a jj:Definition ; jj:term "team that works the phase" ; jj:text "A team that works the phase is an ATM team whose agents are given beads of that phase." ;
+    jj:source "bd:abd-vjw" ; jj:attachedTo a:team-works-0018, a:team-works-0019 .
+a:team-works-0018 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0018> .
+a:team-works-0019 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0019> .
+
+d:lite-task-hook a jj:Definition ; jj:term "lite task hook" ; jj:text "A lite task hook is one of the task.assign, task.start and task.close hooks of the atm-bd-lite profile." ;
+    jj:source "plugins/atm-bd-lite/profile.toml" ; jj:attachedTo a:lite-task-hook-0018, a:lite-task-hook-0019, a:lite-task-hook-0020 .
+a:lite-task-hook-0018 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0018> .
+a:lite-task-hook-0019 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0019> .
+a:lite-task-hook-0020 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0020> .
+
+d:lite-cron a jj:Definition ; jj:term "lite cron" ; jj:text "The lite cron is the periodic job of the atm-bd-lite profile, which ATM runs for one team and one phase." ;
+    jj:source "plugins/atm-bd-lite/profile.toml" ; jj:attachedTo a:lite-cron-0018, a:lite-cron-0019 .
+a:lite-cron-0018 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0018> .
+a:lite-cron-0019 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0019> .
+
+d:register-lite-task-hook a jj:Definition ; jj:term "register" ; jj:text "To register a lite task hook for a team is to run atm hook register for that team and the phase with --cwd set to the repository root." ;
+    jj:source "bd:abd-vjw" ; jj:attachedTo a:register-0018 .
+a:register-0018 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0018> .
+
+d:hook-working-directory a jj:Definition ; jj:term "working directory" ; jj:text "The working directory of a lite task hook is the directory ATM runs it in: the --cwd given when it was registered, which is the repository root." ;
+    jj:source "bd:abd-vjw" ; jj:attachedTo a:working-directory-0020 .
+a:working-directory-0020 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0020> .
+
+d:bead-database a jj:Definition ; jj:term "bead database" ; jj:text "The bead database of a directory is the bd database of the repository at that directory." ;
+    jj:source "bd:abd-vjw" ; jj:attachedTo a:bead-database-0020 .
+a:bead-database-0020 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0020> .
+
+d:requests-phase a jj:Definition ; jj:term "request's phase" ; jj:text "The request's phase is the phase field of the JSON request ATM sends to a hook." ;
+    jj:source "atm-core docs/adr/ADR-068-task-hooks-one-json-contract-daemon-runner.md" ; jj:attachedTo a:requests-phase-0020 .
+a:requests-phase-0020 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0020> .
+
+<urn:judge-jev:attachment:abl-team-hooks/task-0020> a jj:Attachment ; jj:definition d:task ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0020> .
+<urn:judge-jev:attachment:abl-team-hooks/bead-0020> a jj:Attachment ; jj:definition d:bead ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0020> .
+<urn:judge-jev:attachment:abl-team-hooks/not-applicable-0020> a jj:Attachment ; jj:definition d:not-applicable ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0020> .
+<urn:judge-jev:attachment:abl-team-hooks/phase-file-0020> a jj:Attachment ; jj:definition d:phase-file ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0020> .
+<urn:judge-jev:attachment:abl-team-hooks/hook-0018> a jj:Attachment ; jj:definition d:hook ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0018> .
+<urn:judge-jev:attachment:abl-team-hooks/agent-0018> a jj:Attachment ; jj:definition d:agent ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0018> .
