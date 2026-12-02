@@ -44,7 +44,7 @@ atm-bd validates the shared fields once, so plugins do not validate them. The [p
 
 ### Implementation Notes
 
-Source: bead abd-kof, design approved by Rand 2 Dec 2026 11:35 (atm-bd-start-stop-design-1135.md). Validation rules for external_repo beyond its being optional await abd-fht. The ErrorId names for validation failures are proposed to ab-lead (PHASE_CONFIG_INVALID); none is added by this record.
+Source: bead abd-kof, design approved by Rand 2 Dec 2026 11:35 (atm-bd-start-stop-design-1135.md). Validation rules for external_repo beyond its being optional await abd-fht. A validation failure is PHASE_CONFIG_INVALID (approved by ab-lead for PR #32).
 
 ### Related Documents
 
