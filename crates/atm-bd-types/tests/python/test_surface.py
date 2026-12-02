@@ -14,6 +14,7 @@ from atm_bd_types import (
     CloseTransition,
     ErrorId,
     FactKind,
+    FixEvidence,
     Hook,
     HookAction,
     HookReply,
@@ -115,6 +116,28 @@ def test_verdicts() -> None:
     assert closed.evidence == fail
     wrong = req.qa_pass()
     assert isinstance(wrong, Refusal) and wrong.id == ErrorId.QA_VERDICT
+
+
+def test_fix_evidence_and_refusal_fix() -> None:
+    completed = {"op": "close", "outcome": "completed"}
+    fixed = parse("task.close", f'```json\n{{"fixed":"{SHA}"}}\n```', completed).fix_evidence()
+    assert isinstance(fixed, FixEvidence) and fixed.sha == SHA and fixed.not_reproducible is None
+    unreproducible = parse(
+        "task.close", '```json\n{"not_reproducible":"could not reproduce"}\n```', completed
+    ).fix_evidence()
+    assert isinstance(unreproducible, FixEvidence)
+    assert unreproducible.sha is None and unreproducible.not_reproducible == "could not reproduce"
+
+    bad_reports = [
+        "no block",
+        f'```json\n{{"fixed":"{SHA}"}}\n```\n```json\n{{"fixed":"{SHA}"}}\n```',
+        f'```json\n{{"fixed":"{SHA}","extra":true}}\n```',
+    ]
+    for report in bad_reports:
+        refusal = parse("task.close", report, completed).fix_evidence()
+        assert isinstance(refusal, Refusal) and refusal.id == ErrorId.FIX_EVIDENCE
+    message = HookReply.refused(refusal).to_json(Hook.TASK_CLOSE)
+    assert "FIX_EVIDENCE" in message and "--stdin" in message and "not_reproducible" in message
 
 
 def test_merged_sha_keeps_string_python_surface_and_validates_constructor() -> None:

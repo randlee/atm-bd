@@ -85,6 +85,7 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyStack>()?;
     m.add_class::<PyFinding>()?;
     m.add_class::<PyQaPass>()?;
+    m.add_class::<PyFixEvidence>()?;
     m.add_class::<PyQaFail>()?;
     m.add_class::<PyBead>()?;
     m.add_class::<PyPhaseFile>()?;

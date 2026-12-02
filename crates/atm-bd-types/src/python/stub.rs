@@ -89,6 +89,7 @@ pub(crate) fn plugin() -> String {
         STACK_STUB.to_owned(),
         FINDING_STUB.to_owned(),
         QA_PASS_STUB.to_owned(),
+        FIX_EVIDENCE_STUB.to_owned(),
         QA_FAIL_STUB.to_owned(),
         BEAD_STUB.to_owned(),
         PHASE_FILE_STUB.to_owned(),

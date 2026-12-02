@@ -85,6 +85,9 @@ fn invalid(field: &str) -> Refusal {
 fn bad_verdict(cause: impl Into<String>) -> Refusal {
     Refusal::new(ErrorId::QaVerdict).with("cause", Ctx::One(cause.into()))
 }
+fn bad_fix(cause: impl Into<String>) -> Refusal {
+    Refusal::new(ErrorId::FixEvidence).with("cause", Ctx::One(cause.into()))
+}
 
 enum Verdict {
     Pass(QaPass),
@@ -98,6 +101,25 @@ struct RawVerdict {
     sha: String,
     #[serde(default)]
     findings: Vec<RawFinding>,
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum RawFix {
+    Fixed(RawFixed),
+    NotReproducible(RawNotReproducible),
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawFixed {
+    fixed: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawNotReproducible {
+    not_reproducible: String,
 }
 
 #[derive(Deserialize)]
@@ -224,6 +246,42 @@ impl HookRequest {
             _ => Err(bad_verdict(format!("unknown verdict {:?}", raw.verdict))),
         }
     }
+
+    pub fn fix_evidence(&self) -> Result<FixEvidence, Refusal> {
+        let report = self.close_report().unwrap_or("");
+        let mut errors = Vec::new();
+        let blocks: Vec<RawFix> = report
+            .split("```")
+            .skip(1)
+            .step_by(2)
+            .filter_map(|block| {
+                match serde_json::from_str(block.strip_prefix("json").unwrap_or(block).trim()) {
+                    Ok(fix) => Some(fix),
+                    Err(error) => {
+                        errors.push(error.to_string());
+                        None
+                    }
+                }
+            })
+            .collect();
+        let [raw] = blocks.as_slice() else {
+            let cause = match (blocks.len(), errors.first()) {
+                (0, Some(error)) => format!("no valid fix block: {error}"),
+                (0, None) => "no fenced fix block".to_owned(),
+                (count, _) => format!("expected one fix block, found {count}"),
+            };
+            return Err(bad_fix(cause));
+        };
+        match raw {
+            RawFix::Fixed(raw) => Sha::parse(&raw.fixed)
+                .map(FixEvidence::Fixed)
+                .ok_or_else(|| bad_fix("invalid fixed sha")),
+            RawFix::NotReproducible(raw) => {
+                Ok(FixEvidence::NotReproducible(raw.not_reproducible.clone()))
+            }
+        }
+    }
+
     pub fn qa_pass(&self) -> Result<QaPass, Refusal> {
         match self.verdict()? {
             Verdict::Pass(p) => Ok(p),
@@ -522,6 +580,31 @@ mod tests {
             cause(&close_request(&findings).qa_pass().unwrap_err()),
             "expected PASS, found FINDINGS"
         );
+    }
+
+    #[test]
+    fn fix_evidence_requires_one_known_fix_block() {
+        let fixed = format!("```json\n{{\"fixed\":\"{SHA}\"}}\n```");
+        assert_eq!(
+            close_request(&fixed).fix_evidence().unwrap(),
+            FixEvidence::Fixed(Sha::parse(SHA).unwrap())
+        );
+        let not_reproducible = "```json\n{\"not_reproducible\":\"could not reproduce\"}\n```";
+        assert_eq!(
+            close_request(not_reproducible).fix_evidence().unwrap(),
+            FixEvidence::NotReproducible("could not reproduce".into())
+        );
+
+        for report in [
+            "no block".to_owned(),
+            format!("{fixed}\n{fixed}"),
+            format!("```json\n{{\"fixed\":\"{SHA}\",\"extra\":true}}\n```"),
+        ] {
+            assert_eq!(
+                close_request(&report).fix_evidence().unwrap_err().id,
+                ErrorId::FixEvidence
+            );
+        }
     }
 
     #[test]
