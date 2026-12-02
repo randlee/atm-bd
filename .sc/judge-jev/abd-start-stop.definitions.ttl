@@ -116,3 +116,10 @@ d:beads-repo a jj:Definition ; jj:term "beads repo" ;
     jj:source "bd:abd-kof" ; jj:attachedTo a:beads-repo-abd-0004 .
 a:beads-repo-abd-0004 a jj:Attachment ; jj:record r:REQ-ABD-0004 .
 
+
+d:start-error a jj:Definition ; jj:term "start error" ;
+    jj:text "A start error is one of PHASE_CONFIG_INVALID, PHASE_BEADS_INVALID, PLUGIN_UNAVAILABLE and PLUGIN_FINDINGS: the failures atm-bd start reports." ;
+    jj:source "ab-lead ruling, PR #32" ; jj:attachedTo a:start-error-abt-0025 .
+a:start-error-abt-0025 a jj:Attachment ; jj:record r:REQ-ABT-0025 .
+
+<urn:judge-jev:attachment:abd-start-stop/error-identifier-0025> a jj:Attachment ; jj:definition d:error-identifier ; jj:record r:REQ-ABT-0025 .
