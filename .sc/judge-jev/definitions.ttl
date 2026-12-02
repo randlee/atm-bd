@@ -35,7 +35,8 @@ a:profile-abl-0012 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0
 
 d:hook a jj:Definition ; jj:term "hook" ; jj:text "A hook is an ATM task hook that a profile registers: task.assign, task.start or task.close." ;
     jj:source "docs/plans/atm-bd-shared-tool/anchors.json" ;
-    jj:attachedTo a:hook-1, a:hook-2, a:hook-4, a:hook-10, a:hook-3, a:hook-abl-0012 .
+    jj:attachedTo a:hook-1, a:hook-2, a:hook-4, a:hook-10, a:hook-3, a:hook-abl-0012, a:hook-abt-0022 .
+a:hook-abt-0022 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0022> .
 a:hook-1 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0001> .
 a:hook-2 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0002> .
 a:hook-4 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0004> .
@@ -151,7 +152,9 @@ a:closing-agent-req-hxb-0004 a jj:Attachment ; jj:record <urn:raptor:repo:hexide
 
 d:error-identifier a jj:Definition ; jj:term "error identifier" ; jj:text "An error identifier is an ErrorId variant." ;
     jj:source "docs/atm-bd-types/requirements/REQ-ABT-0006.md" ;
-    jj:attachedTo a:error-identifier-abt-0006, a:error-identifier-abt-0019, a:error-identifier-abt-0020, a:error-identifier-req-hxb-0003, a:error-identifier-req-hxb-0002 .
+    jj:attachedTo a:error-identifier-abt-0006, a:error-identifier-abt-0019, a:error-identifier-abt-0020, a:error-identifier-req-hxb-0003, a:error-identifier-req-hxb-0002, a:error-identifier-abt-0021, a:error-identifier-abt-0022 .
+a:error-identifier-abt-0022 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0022> .
+a:error-identifier-abt-0021 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0021> .
 a:error-identifier-req-hxb-0002 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0002> .
 a:error-identifier-req-hxb-0003 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0003> .
 a:error-identifier-abt-0006 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0006> .
@@ -160,7 +163,8 @@ a:error-identifier-abt-0020 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#
 
 d:fix a jj:Definition ; jj:term "Fix" ; jj:text "A Fix is a record containing an owner role and an ordered list of correction text strings." ;
     jj:source "docs/atm-bd-types/requirements/REQ-ABT-0006.md" ;
-    jj:attachedTo a:fix-abt-0006, a:fix-abt-0019, a:fix-abt-0020 .
+    jj:attachedTo a:fix-abt-0006, a:fix-abt-0019, a:fix-abt-0020, a:fix-abt-0022 .
+a:fix-abt-0022 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0022> .
 a:fix-abt-0006 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0006> .
 a:fix-abt-0019 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0019> .
 a:fix-abt-0020 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0020> .
@@ -254,8 +258,6 @@ d:bead jj:attachedTo a:bead-abl-0015 .
 a:bead-abl-0015 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0015> .
 d:bead jj:attachedTo a:bead-abl-0017 .
 a:bead-abl-0017 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0017> .
-d:belongs-to-a-phase jj:attachedTo a:belongs-to-a-phase-abl-0013 .
-a:belongs-to-a-phase-abl-0013 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0013> .
 d:closing-agent jj:attachedTo a:closing-agent-abl-0014 .
 a:closing-agent-abl-0014 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0014> .
 d:closing-agent jj:attachedTo a:closing-agent-abl-0015 .
@@ -354,3 +356,89 @@ d:findings-not-poured a jj:Definition ; jj:term "FINDINGS_NOT_POURED" ; jj:text 
     jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0017.md" ;
     jj:attachedTo a:findings-not-poured-abl-0017 .
 a:findings-not-poured-abl-0017 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0017> .
+
+d:parent-chain a jj:Definition ; jj:term "parent chain" ; jj:text "A bead's parent chain is its parent bead, that bead's parent, and so on." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0003.md" ;
+    jj:attachedTo a:parent-chain-abl-0003, a:parent-chain-abl-0013 .
+a:parent-chain-abl-0003 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0003> .
+a:parent-chain-abl-0013 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0013> .
+d:bead-of-a-task-close jj:attachedTo a:bead-of-a-task-close-abl-0013 .
+a:bead-of-a-task-close-abl-0013 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0013> .
+d:owning-phase a jj:Definition ; jj:term "owning phase" ; jj:text "The owning phase of a task is the phase the task belongs to; it is taken from a source when that source decides which phase that is." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0003.md" ;
+    jj:attachedTo a:owning-phase-abl-0003 .
+a:owning-phase-abl-0003 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0003> .
+d:non-structural-source a jj:Definition ; jj:term "non-structural source" ; jj:text "A non-structural source is any source other than the bead parent chain, such as a task prefix, a `phase-<x>` label, or hook registration order." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0003.md" ;
+    jj:attachedTo a:non-structural-source-abl-0003 .
+a:non-structural-source-abl-0003 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0003> .
+d:task-assign-hook a jj:Definition ; jj:term "task.assign hook" ; jj:text "The task.assign hook is the hook of atm-bd-lite registered as task.assign, which runs when a task is assigned to an agent." ;
+    jj:source "plugins/atm-bd-lite/scripts/atm-bd-task-assign-hook.py" ;
+    jj:attachedTo a:task-assign-hook-abl-0003 .
+a:task-assign-hook-abl-0003 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0003> .
+d:close-hook jj:attachedTo a:close-hook-abl-0003 .
+a:close-hook-abl-0003 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0003> .
+d:task-assign-hook jj:attachedTo a:task-assign-hook-abl-0004, a:task-assign-hook-abl-0011 .
+a:task-assign-hook-abl-0004 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0004> .
+a:task-assign-hook-abl-0011 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0011> .
+d:close-hook jj:attachedTo a:close-hook-abl-0004 .
+a:close-hook-abl-0004 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0004> .
+d:owning-phase-file a jj:Definition ; jj:term "owning phase file" ; jj:text "The owning phase file of a task is, for the task.assign hook, the phase file whose root bead the task's bead parent chain reaches; for the close hook, it is the phase file of the phase named by the task's bead's metadata key `phase`." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0004.md" ;
+    jj:attachedTo a:owning-phase-file-abl-0004 .
+a:owning-phase-file-abl-0004 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0004> .
+d:missing-root-refusal a jj:Definition ; jj:term "missing-root refusal" ; jj:text "A missing-root refusal is a refused answer that names the phase file's path and the missing `root` key." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0011.md" ;
+    jj:attachedTo a:missing-root-refusal-abl-0011 .
+a:missing-root-refusal-abl-0011 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0011> .
+d:owning-phase jj:attachedTo a:owning-phase-abl-0004 .
+a:owning-phase-abl-0004 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0004> .
+d:task-start-hook a jj:Definition ; jj:term "task.start hook" ; jj:text "The task.start hook is the hook of atm-bd-lite registered as task.start, which runs when an agent starts a task." ;
+    jj:source "plugins/atm-bd-lite/scripts/atm-bd-task-start-hook.py" ;
+    jj:attachedTo a:task-start-hook-abl-0014 .
+a:task-start-hook-abl-0014 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0014> .
+d:callers-identity a jj:Definition ; jj:term "caller's identity" ; jj:text "The caller's identity is the agent identity of the agent that made the hook request (caller.identity); today BEADS_AGENT equals ATM_IDENTITY." ;
+    jj:source "Rand, 2 Dec 11:58" ;
+    jj:attachedTo a:callers-identity-abl-0014 .
+a:callers-identity-abl-0014 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0014> .
+d:task-not-assignee a jj:Definition ; jj:term "TASK_NOT_ASSIGNEE" ; jj:text "TASK_NOT_ASSIGNEE is the error identifier of a refusal whose caller is not the bead's assignee." ;
+    jj:source "plugins/atm-bd-lite/scripts/atm-bd-task-start-hook.py" ;
+    jj:attachedTo a:task-not-assignee-abl-0014 .
+a:task-not-assignee-abl-0014 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0014> .
+d:error-identifier jj:attachedTo a:error-identifier-abl-0014 .
+a:error-identifier-abl-0014 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0014> .
+d:fix-function a jj:Definition ; jj:term "fix function" ; jj:text "The fix function is the atm-bd-types function `fix(hook, id)` that returns the Fix for a hook and an error identifier." ;
+    jj:source "docs/atm-bd-types/requirements/REQ-ABT-0006.md" ;
+    jj:attachedTo a:fix-function-abt-0022 .
+a:fix-function-abt-0022 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0022> .
+
+d:refusal a jj:Definition ; jj:term "refusal" ; jj:text "A refusal is a typed value containing an error ID and named context values." ;
+    jj:source "docs/atm-bd-types/requirements/REQ-ABT-0011.md" ;
+    jj:attachedTo a:refusal-abt-0021 .
+a:refusal-abt-0021 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0021> .
+
+d:inline-close-report a jj:Definition ; jj:term "inline close report" ; jj:text "The inline close report is the report text of a task close request whose message source is Inline (sent with `--stdin` or as the MESSAGE argument)." ;
+    jj:source "crates/atm-bd-types/src/wire.rs" ;
+    jj:attachedTo a:inline-close-report-abt-0021 .
+a:inline-close-report-abt-0021 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0021> .
+
+d:fix-block a jj:Definition ; jj:term "fix block" ; jj:text "A fix block is a fenced JSON block whose object is either {\"fixed\": \"<sha>\"} or {\"not_reproducible\": \"<text>\"}, with no other key." ;
+    jj:source "docs/atm-bd-types/requirements/REQ-ABT-0021.md" ;
+    jj:attachedTo a:fix-block-abt-0021 .
+a:fix-block-abt-0021 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0021> .
+
+d:fixevidence a jj:Definition ; jj:term "FixEvidence" ; jj:text "FixEvidence is the atm-bd-types enum with variants Fixed(Sha), named by a fix block's \"fixed\" key, and NotReproducible(String), named by its \"not_reproducible\" key; each variant holds the block's value." ;
+    jj:source "docs/atm-bd-types/requirements/REQ-ABT-0021.md" ;
+    jj:attachedTo a:fixevidence-abt-0021 .
+a:fixevidence-abt-0021 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0021> .
+
+d:hookrequest-fix-evidence a jj:Definition ; jj:term "HookRequest::fix_evidence" ; jj:text "HookRequest::fix_evidence is the HookRequest method that reads the inline close report and returns either a FixEvidence or a refusal." ;
+    jj:source "docs/atm-bd-types/requirements/REQ-ABT-0021.md" ;
+    jj:attachedTo a:hookrequest-fix-evidence-abt-0021 .
+a:hookrequest-fix-evidence-abt-0021 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0021> .
+
+d:fix-evidence-id a jj:Definition ; jj:term "FIX_EVIDENCE" ; jj:text "FIX_EVIDENCE is the error code of the error identifier ErrorId::FixEvidence." ;
+    jj:source "docs/atm-bd-types/requirements/REQ-ABT-0022.md" ;
+    jj:attachedTo a:fix-evidence-id-abt-0021, a:fix-evidence-id-abt-0022 .
+a:fix-evidence-id-abt-0021 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0021> .
+a:fix-evidence-id-abt-0022 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0022> .

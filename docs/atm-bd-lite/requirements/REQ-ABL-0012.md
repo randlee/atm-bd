@@ -1,9 +1,9 @@
 # Requirement: Close hook failure precedence
 
 **Status:** Draft  
-**Version:** 0.2.0  
+**Version:** 0.3.0  
 **Created:** 2026-12-01  
-**Last Updated:** 2026-12-01  
+**Last Updated:** 2026-12-02  
 **Owner:** Rand Lee  
 
 ---
@@ -14,7 +14,7 @@
 
 ### Requirement Statement
 
-Definitions: The close checks are four steps, in this order: (1) the phase-file read; (2) the profile check, which finds whether the phase file has a profile that is a declared profile of the close hook (REQ-ABL-0004); (3) the parent-chain walk, with its bead reads (REQ-ABL-0006, REQ-ABL-0007); (4) root membership, which finds whether the task belongs to the phase (REQ-ABL-0003). A close check decides when it gives an answer, and its result is that answer: the phase-file read gives refused when it fails; the profile check gives not-applicable when it fails; the parent-chain walk gives refused when a bead read fails; root membership gives REQ-ABL-0011's missing-root refusal when the phase file has no `root` key, and otherwise its membership answer. A close check that gives no answer does not decide.
+Definitions: The close checks are two steps, in this order: (1) the phase-file read; (2) the profile check, which finds whether the phase file has a profile that is a declared profile of the close hook (REQ-ABL-0004). A close check decides when it gives an answer, and its result is that answer: the phase-file read gives refused when it fails; the profile check gives not-applicable when it fails. A close check that gives no answer does not decide.
 
 **MUST statements:**
 
@@ -22,18 +22,15 @@ Definitions: The close checks are four steps, in this order: (1) the phase-file 
 
 ### Rationale
 
-A fixed order gives one answer when more than one failure is present. The profile check comes before the parent-chain walk, so a phase that does not run the close hook's profile is answered not-applicable without walking the parent chain.
+A fixed order gives one answer when more than one failure is present. The close hook does not walk the parent chain or decide root membership: the ownership check belongs to the task.assign hook (REQ-ABL-0003, REQ-ABL-0013).
 
 ### Success Criteria
 
 **Acceptance Criteria:**
 
-- [ ] Make the phase-file read fail for a task whose parent bead read would also fail, and verify the close hook returns refused naming the phase-file read.
-- [ ] Use a phase file with no `profile` key for a task whose parent bead read would fail, and verify the close hook returns not-applicable and reads no parent bead.
-- [ ] Use a phase file whose profile is not a declared profile of the close hook, and verify the close hook returns not-applicable and reads no parent bead.
-- [ ] Make a parent bead read fail with a declared profile, and verify the close hook returns refused before deciding root membership.
-- [ ] Use a phase file with an undeclared profile and no `root` key, and verify the close hook returns not-applicable; use a phase file with a declared profile and no `root` key, and verify the close hook returns a missing-root refusal.
-- [ ] With no failure, verify the answer follows root membership.
+- [ ] Make the phase-file read fail, and verify the close hook returns refused naming the phase-file read.
+- [ ] Use a phase file with no `profile` key, and verify the close hook returns not-applicable.
+- [ ] Use a phase file whose profile is not a declared profile of the close hook, and verify the close hook returns not-applicable.
 
 ### Dependencies
 
@@ -42,9 +39,8 @@ A fixed order gives one answer when more than one failure is present. The profil
 - REQ-ABL-0003
 - REQ-ABL-0004
 - REQ-ABL-0006
-- REQ-ABL-0007
-- REQ-ABL-0011
+- REQ-ABL-0013
 
 ### Implementation Notes
 
-Source: `~/.config/atm/share/atm-bd/ab-lead-step3-rulings.md`, ruling (d): "Failure precedence: agreed as proposed. Phase-file read failure → refused; profile absent or not declared → not-applicable, no chain walk; chain read failure or cycle → refused; then root membership. Record it as one statement." Anchor: none. Ruling (arch-ai, 1 Dec, "STOP and undo: parent-chain ownership"): bd refuses a cycle when a parent edge is written, so close check (3) has no cycle check; the two criteria that used a cycle now use a failing parent bead read.
+Source: `~/.config/atm/share/atm-bd/ab-lead-step3-rulings.md`, ruling (d): "Failure precedence: agreed as proposed. Phase-file read failure → refused; profile absent or not declared → not-applicable, no chain walk; chain read failure or cycle → refused; then root membership. Record it as one statement." Anchor: none. Ruling (arch-ai, 1 Dec, "STOP and undo: parent-chain ownership"): bd refuses a cycle when a parent edge is written, so close check (3) has no cycle check; the two criteria that used a cycle now use a failing parent bead read. Ruling (Rand, 2 Dec 11:20, relayed by arch-ai): "the assignee/ownership check belongs to task.assign only; remove the close-path ownership check." Close checks (3) parent-chain walk and (4) root membership were removed by that ruling.
