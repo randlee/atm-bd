@@ -277,7 +277,11 @@ impl HookRequest {
                 .map(FixEvidence::Fixed)
                 .ok_or_else(|| bad_fix("invalid fixed sha")),
             RawFix::NotReproducible(raw) => {
-                Ok(FixEvidence::NotReproducible(raw.not_reproducible.clone()))
+                if raw.not_reproducible.trim().is_empty() {
+                    Err(bad_fix("not_reproducible must be non-empty text"))
+                } else {
+                    Ok(FixEvidence::NotReproducible(raw.not_reproducible.clone()))
+                }
             }
         }
     }
@@ -599,6 +603,10 @@ mod tests {
             "no block".to_owned(),
             format!("{fixed}\n{fixed}"),
             format!("```json\n{{\"fixed\":\"{SHA}\",\"extra\":true}}\n```"),
+            r#"```json
+{"not_reproducible":"  "}
+```"#
+                .to_owned(),
         ] {
             assert_eq!(
                 close_request(&report).fix_evidence().unwrap_err().id,
