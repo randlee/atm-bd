@@ -44,7 +44,7 @@ A failed check leaves nothing to undo because nothing has changed yet: the plugi
 
 ### Implementation Notes
 
-Source: bead abd-kof, design approved by Rand 2 Dec 2026 11:35 (atm-bd-start-stop-design-1135.md). The roster check of the design is out of scope here: its scope is open with Rand.
+Source: bead abd-kof, design approved by Rand 2 Dec 2026 11:35 (atm-bd-start-stop-design-1135.md).
 
 ### Related Documents
 

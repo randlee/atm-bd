@@ -32,6 +32,11 @@ The plugin prepares its own state before the hooks and cron that depend on it be
 
 ### Dependencies
 
+**Requires:**
+
+- REQ-ABL-0018
+- REQ-ABL-0019
+
 **Related:**
 
 - REQ-ABD-0001
@@ -39,7 +44,7 @@ The plugin prepares its own state before the hooks and cron that depend on it be
 
 ### Implementation Notes
 
-Source: bead abd-kof, design approved by Rand 2 Dec 2026 11:35 (atm-bd-start-stop-design-1135.md). Phase registration is REQ-ABL-0018 and phase deregistration is REQ-ABL-0019, cited, not restated. Both are in open PR #30; add them to Requires once that merges.
+Source: bead abd-kof, design approved by Rand 2 Dec 2026 11:35 (atm-bd-start-stop-design-1135.md). Phase registration is REQ-ABL-0018 and phase deregistration is REQ-ABL-0019, cited, not restated.
 
 ### Related Documents
 

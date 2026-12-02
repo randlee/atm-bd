@@ -23,6 +23,8 @@
 - REQ-ABD-0002
 - REQ-ABD-0003
 - REQ-ABD-0004
+- REQ-ABL-0018
+- REQ-ABL-0019
 
 ### Context
 
@@ -526,4 +528,4 @@ The team picks its main branch (develop by practice, or an integration branch) a
 
 ### Implementation
 
-Out of scope: the roster check (scope open with Rand) and the rules for when external_repo applies (abd-fht). Beads: abd-kof (this design), abd-vjw (per-team registration, REQ-ABL-0018 and REQ-ABL-0019 in PR #30), abd-fht (cross-repo rules). atm-core ADR-068 D5 keys registrations by (team, phase, hook).
+Out of scope: the rules for when external_repo applies (abd-fht). Beads: abd-kof (this design), abd-vjw (per-team registration, REQ-ABL-0018 and REQ-ABL-0019), abd-fht (cross-repo rules). atm-core ADR-068 D5 keys registrations by (team, phase, hook).
