@@ -604,7 +604,7 @@ def test_close_with_no_lite_stage_is_not_applicable(
     assert "not-applicable" in reply.to_json(Hook.TASK_CLOSE)
 
 
-def test_close_without_phase_uses_request_phase(tmp_path: Path, monkeypatch) -> None:
+def test_close_without_phase_is_not_applicable(tmp_path: Path, monkeypatch) -> None:
     phase_files(tmp_path, "bo")
     module = load_script(SCRIPTS / "ownership.py")
     monkeypatch.setattr(
@@ -625,5 +625,5 @@ def test_close_without_phase_uses_request_phase(tmp_path: Path, monkeypatch) -> 
         lambda *_: 0,
         close=True,
     )
-    assert result == "handled"
-    assert opens == ["bo"]
+    assert "not-applicable" in result.to_json(Hook.TASK_CLOSE)
+    assert opens == []

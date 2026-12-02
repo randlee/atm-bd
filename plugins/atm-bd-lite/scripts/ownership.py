@@ -144,9 +144,9 @@ def dispatch(
                     phase, path.stem.removeprefix("phase-"), root, metadata.get("base")
                 )
                 for path in sorted((root / ".atm-bd").glob("phase-*.toml"))
-                if (phase_root or path.stem == f"phase-{req.phase}")
+                if phase_root
                 and not isinstance((phase := phases.load(str(path), "lite")), Refusal)
-                and (not phase_root or phase.key("root") == phase_root)
+                and phase.key("root") == phase_root
             ),
             None,
         )
