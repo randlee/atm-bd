@@ -1,0 +1,117 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d:  <urn:judge-jev:definition:> .
+@prefix a:  <urn:judge-jev:attachment:> .
+@prefix r:  <urn:raptor:repo:atm-bd#> .
+
+# Terms of the atm-bd start/stop records (bead abd-kof; design approved by Rand 2 Dec 11:35).
+
+d:phase-config a jj:Definition ; jj:term "phase config" ;
+    jj:text "A phase config is the TOML file .atm-bd/phase-<phase>.toml of one phase. It holds the shared fields and a [plugin] table." ;
+    jj:source "bd:abd-kof" ; jj:attachedTo a:phase-config-abt-0023, a:phase-config-abt-0024, a:phase-config-abd-0001, a:phase-config-abd-0004 .
+a:phase-config-abt-0023 a jj:Attachment ; jj:record r:REQ-ABT-0023 .
+a:phase-config-abt-0024 a jj:Attachment ; jj:record r:REQ-ABT-0024 .
+a:phase-config-abd-0001 a jj:Attachment ; jj:record r:REQ-ABD-0001 .
+a:phase-config-abd-0004 a jj:Attachment ; jj:record r:REQ-ABD-0004 .
+
+d:shared-fields a jj:Definition ; jj:term "shared fields" ;
+    jj:text "The shared fields of a phase config are phase, team, plugin, hooks, cron and the optional external_repo. atm-bd validates them; plugins do not." ;
+    jj:source "bd:abd-kof" ; jj:attachedTo a:shared-fields-abt-0023 .
+a:shared-fields-abt-0023 a jj:Attachment ; jj:record r:REQ-ABT-0023 .
+
+d:valid-shared-fields a jj:Definition ; jj:term "valid" ;
+    jj:text "The shared fields of a phase config are valid when phase, team, plugin, hooks and cron are present; plugin names a Python package and its PhaseProfile class; every hook gives a hook name, module and timeout; and every cron gives a name, expression, module and stop condition." ;
+    jj:source "bd:abd-kof" ; jj:attachedTo a:valid-abt-0023 .
+a:valid-abt-0023 a jj:Attachment ; jj:record r:REQ-ABT-0023 .
+
+d:phaseconfig a jj:Definition ; jj:term "PhaseConfig" ;
+    jj:text "PhaseConfig is the atm-bd-types type that holds the shared fields of one phase config." ;
+    jj:source "bd:abd-kof" ; jj:attachedTo a:phaseconfig-abt-0023 .
+
+d:parsed-phase-config a jj:Definition ; jj:term "parsed phase config" ;
+    jj:text "The parsed phase config is one value that holds the PhaseConfig and the plugin dict of a phase config." ;
+    jj:source "bd:abd-kof" ; jj:attachedTo a:parsed-abt-0023 .
+a:parsed-abt-0023 a jj:Attachment ; jj:record r:REQ-ABT-0023 .
+a:phaseconfig-abt-0023 a jj:Attachment ; jj:record r:REQ-ABT-0023 .
+
+d:plugin-dict a jj:Definition ; jj:term "plugin dict" ;
+    jj:text "The plugin dict is the [plugin] table of a phase config as a dict. atm-bd does not interpret it; it passes it to the plugin." ;
+    jj:source "bd:abd-kof" ; jj:attachedTo a:plugin-dict-abt-0023, a:plugin-dict-abd-0004 .
+a:plugin-dict-abt-0023 a jj:Attachment ; jj:record r:REQ-ABT-0023 .
+a:plugin-dict-abd-0004 a jj:Attachment ; jj:record r:REQ-ABD-0004 .
+
+d:standard-error a jj:Definition ; jj:term "standard error" ;
+    jj:text "The standard error is an error made of an ErrorId, its message and its remedy, as the atm-bd-types error table gives them." ;
+    jj:source "bd:abd-kof" ; jj:attachedTo a:standard-error-abt-0023, a:standard-error-abd-0001 .
+a:standard-error-abt-0023 a jj:Attachment ; jj:record r:REQ-ABT-0023 .
+a:standard-error-abd-0001 a jj:Attachment ; jj:record r:REQ-ABD-0001 .
+
+d:phase-config-parser a jj:Definition ; jj:term "phase config parser" ;
+    jj:text "The phase config parser is the atm-bd-types function that takes the text of a phase config and parses and validates its shared fields." ;
+    jj:source "bd:abd-kof" ; jj:attachedTo a:parser-abt-0023, a:parser-abt-0024 .
+a:parser-abt-0023 a jj:Attachment ; jj:record r:REQ-ABT-0023 .
+a:parser-abt-0024 a jj:Attachment ; jj:record r:REQ-ABT-0024 .
+
+d:atm-bd-start a jj:Definition ; jj:term "atm-bd start" ;
+    jj:text "atm-bd start is the command atm-bd start --phase <phase>, which starts the work of one phase." ;
+    jj:source "bd:abd-kof" ; jj:attachedTo a:start-abd-0001, a:start-abd-0003 .
+a:start-abd-0001 a jj:Attachment ; jj:record r:REQ-ABD-0001 .
+a:start-abd-0003 a jj:Attachment ; jj:record r:REQ-ABD-0003 .
+
+d:atm-bd-stop a jj:Definition ; jj:term "atm-bd stop" ;
+    jj:text "atm-bd stop is the command atm-bd stop --phase <phase>, which stops the work of one phase." ;
+    jj:source "bd:abd-kof" ; jj:attachedTo a:stop-abd-0002, a:stop-abd-0003 .
+a:stop-abd-0002 a jj:Attachment ; jj:record r:REQ-ABD-0002 .
+a:stop-abd-0003 a jj:Attachment ; jj:record r:REQ-ABD-0003 .
+
+d:start-check a jj:Definition ; jj:term "start check" ;
+    jj:text "A start check is one of the checks atm-bd start runs, in this order: parsing and validating the phase config, beads validation for the phase, and the plugin's validate." ;
+    jj:source "bd:abd-kof" ; jj:attachedTo a:start-check-abd-0001 .
+a:start-check-abd-0001 a jj:Attachment ; jj:record r:REQ-ABD-0001 .
+
+d:beads-validation a jj:Definition ; jj:term "beads validation" ;
+    jj:text "Beads validation is atm-bd's check of the beads of the phase, run before the phase starts." ;
+    jj:source "bd:abd-kof" ; jj:attachedTo a:beads-validation-abd-0001 .
+a:beads-validation-abd-0001 a jj:Attachment ; jj:record r:REQ-ABD-0001 .
+
+d:plugin-method a jj:Definition ; jj:term "the plugin's" ;
+    jj:text "The plugin's validate, start or stop is that method of the PhaseProfile class the phase config's plugin field names." ;
+    jj:source "bd:abd-kof" ; jj:attachedTo a:plugin-method-abd-0001, a:plugin-method-abd-0002 .
+a:plugin-method-abd-0001 a jj:Attachment ; jj:record r:REQ-ABD-0001 .
+a:plugin-method-abd-0002 a jj:Attachment ; jj:record r:REQ-ABD-0002 .
+
+d:phase-registration a jj:Definition ; jj:term "phase registration" ;
+    jj:text "Phase registration is registering the phase's hooks and starting its cron for each team, as REQ-ABL-0018 requires of phase start." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0018.md" ; jj:attachedTo a:phase-registration-abd-0002, a:phase-registration-abd-0003 .
+a:phase-registration-abd-0002 a jj:Attachment ; jj:record r:REQ-ABD-0002 .
+a:phase-registration-abd-0003 a jj:Attachment ; jj:record r:REQ-ABD-0003 .
+
+d:phase-deregistration a jj:Definition ; jj:term "phase deregistration" ;
+    jj:text "Phase deregistration is disabling the phase's hooks and then ending its cron for each team, as REQ-ABL-0019 requires of phase end." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0019.md" ; jj:attachedTo a:phase-deregistration-abd-0002, a:phase-deregistration-abd-0003 .
+a:phase-deregistration-abd-0002 a jj:Attachment ; jj:record r:REQ-ABD-0002 .
+a:phase-deregistration-abd-0003 a jj:Attachment ; jj:record r:REQ-ABD-0003 .
+
+d:phaseprofile-protocol a jj:Definition ; jj:term "PhaseProfile protocol" ;
+    jj:text "The PhaseProfile protocol is the Python Protocol with the methods validate(ctx) -> list[Finding], start(ctx) and stop(ctx)." ;
+    jj:source "bd:abd-kof" ; jj:attachedTo a:phaseprofile-abd-0004 .
+a:phaseprofile-abd-0004 a jj:Attachment ; jj:record r:REQ-ABD-0004 .
+
+d:plugin-package a jj:Definition ; jj:term "plugin package" ;
+    jj:text "A plugin package is the Python package a phase config's plugin field names." ;
+    jj:source "bd:abd-kof" ; jj:attachedTo a:plugin-package-abd-0004 .
+a:plugin-package-abd-0004 a jj:Attachment ; jj:record r:REQ-ABD-0004 .
+
+d:plugin-context a jj:Definition ; jj:term "plugin context" ;
+    jj:text "The plugin context is the ctx argument of a PhaseProfile method. It holds the phase config, the plugin dict, the team, the beads repo path and the main repo path." ;
+    jj:source "bd:abd-kof" ; jj:attachedTo a:plugin-context-abd-0004 .
+a:plugin-context-abd-0004 a jj:Attachment ; jj:record r:REQ-ABD-0004 .
+
+d:main-repo a jj:Definition ; jj:term "main repo" ;
+    jj:text "The main repo is the repo where the work of the phase happens: the phase config's external_repo if it is set, otherwise the repo that holds the phase config. atm-bd uses its primary checkout." ;
+    jj:source "bd:abd-kof" ; jj:attachedTo a:main-repo-abd-0004 .
+a:main-repo-abd-0004 a jj:Attachment ; jj:record r:REQ-ABD-0004 .
+
+d:beads-repo a jj:Definition ; jj:term "beads repo" ;
+    jj:text "The beads repo is the repo that holds the beads of the phase." ;
+    jj:source "bd:abd-kof" ; jj:attachedTo a:beads-repo-abd-0004 .
+a:beads-repo-abd-0004 a jj:Attachment ; jj:record r:REQ-ABD-0004 .
