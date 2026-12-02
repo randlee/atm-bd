@@ -73,17 +73,21 @@ Scope: the atm-bd repository, plan validation
 
 ## ANC-005
 
-Anchor: The close hook of an atm-bd profile must not exceed 100 lines.
+Anchor: The close hook of an atm-bd profile must contain at most 150 lines.
 
 > start w/ 100 for cron, 100 for close hook.
 
-Said by Rand, rev3 A1b; Rand 18:22 "yes", via arch-ai, 2026-11-30. Status: locked. Version 1.
+Said by Rand, rev3 A1b; Rand 18:22 "yes", via arch-ai, 2026-11-30. Status: locked. Version 2.
+
+Amendment (2026-12-01, Rand, 1 Dec 16:22 PT): close hook limit changed from 100 to at most 150 lines; cron limit unchanged.
+
+> 150 is fine
 
 Summary: A1b
 
 Scope: the atm-bd repository, the task-close hook of atm-bd-lite
 
-Deterministic check to pair with the development gate: Count lines in the atm-bd-lite task-close hook source file once its migration path is established; the count must be <= 100. Path: TBD by migration.
+Deterministic check to pair with the development gate: Count lines in the atm-bd-lite task-close hook source file once its migration path is established; the count must be <= 150. Path: TBD by migration.
 
 ## ANC-006
 
