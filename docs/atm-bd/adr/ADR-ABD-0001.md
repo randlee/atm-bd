@@ -1,6 +1,6 @@
 # Decision: atm-bd start and stop: commands, phase config and split of work
 
-**Status:** Proposed  
+**Status:** Approved  
 **Version:** 0.1.0  
 **Created:** 2026-12-02  
 **Last Updated:** 2026-12-02  
@@ -11,7 +11,7 @@
 
 ## ADR-ABD-0001: atm-bd start and stop: commands, phase config and split of work
 
-**Status:** Proposed  
+**Status:** Approved  
 
 ### Related Documents
 

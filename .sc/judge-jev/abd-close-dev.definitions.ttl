@@ -21,7 +21,7 @@ a:dfch-0016 a jj:Attachment ; jj:record r:REQ-ABD-0016 .
 a:dfch-0017 a jj:Attachment ; jj:record r:REQ-ABD-0017 .
 
 d:bead-role a jj:Definition ; jj:term "bead role" ;
-    jj:text "The bead role of a task close is the role, such as dev, fix or qa, that atm_bd.hook.run reads from the task's template type or the closing agent's role." ;
+    jj:text "The bead role of a task close is the value of its bead's `stage:` label: dev, fix or qa." ;
     jj:source "share/atm-bd/task-close-hook-dev.html" ; jj:attachedTo a:bead-role-0009 .
 a:bead-role-0009 a jj:Attachment ; jj:record r:REQ-ABD-0009 .
 
@@ -41,7 +41,7 @@ a:cc-0013 a jj:Attachment ; jj:record r:REQ-ABD-0013 .
 a:cc-0014 a jj:Attachment ; jj:record r:REQ-ABD-0014 .
 
 d:completed-close-check a jj:Definition ; jj:term "completed-close check" ;
-    jj:text "The completed-close checks are four checks of a completed close, in this order: (1) HookRequest::fix_evidence returns FixEvidence; (2) verify_dev_evidence returns no refusal; (3) the bead is closed; (4) the closing agent's inbox holds no unread message and no pending ack. A check refuses when it fails." ;
+    jj:text "The completed-close checks are four checks of a completed close, in this order: (1) HookRequest::fix_evidence returns FixEvidence (Fixed or NotReproducible); (2) verify_dev_evidence returns no refusal; (3) the bead is closed; (4) the closing agent's inbox holds no unread message and no pending ack. A check refuses when it fails." ;
     jj:source "share/atm-bd/task-close-hook-dev.html" ; jj:attachedTo a:ccc-0010, a:ccc-0015 .
 a:ccc-0010 a jj:Attachment ; jj:record r:REQ-ABD-0010 .
 a:ccc-0015 a jj:Attachment ; jj:record r:REQ-ABD-0015 .

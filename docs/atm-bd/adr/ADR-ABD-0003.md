@@ -1,6 +1,6 @@
 # Decision: Dev/fix task.close flow in the shared atm_bd hook
 
-**Status:** Proposed  
+**Status:** Approved  
 **Version:** 0.2.0  
 **Created:** 2026-12-02  
 **Last Updated:** 2026-12-02  
@@ -11,7 +11,7 @@
 
 ## ADR-ABD-0003: Dev/fix task.close flow in the shared atm_bd hook
 
-**Status:** Proposed  
+**Status:** Approved  
 
 ### Related Documents
 
@@ -36,10 +36,10 @@
 - REQ-ABL-0012
 - REQ-ABL-0013
 - REQ-ABL-0014
-- REQ-ABL-0015
 - REQ-ABL-0016
 - REQ-ABL-0017
 - REQ-ABL-0020
+- REQ-ABL-0021
 
 **Architecture Decisions:**
 
@@ -63,26 +63,68 @@ task.close dispatches by bead role through an outer switch in atm_bd.hook.run (R
 
 ```mermaid
 flowchart TD
-  req["Typed request, this phase's dev/fix bead"] --> match["Match task_op.outcome"]
-  match --> completed["completed"]
-  match --> returned["refused | cancelled"]
-  completed --> evidence["Evidence decodes?<br/>Typed, git sha"]
-  evidence --> plugin["Plugin verifies<br/>lite: + stack evidence"]
-  plugin --> closed["Bead closed?<br/>No: reject, remedy"]
-  closed --> inbox["Inbox clear?<br/>No: reject, nag"]
-  inbox --> accept1["Accept"]
-  returned --> claim["Caller still holds claim?<br/>Yes: reject, set bead open"]
-  claim --> accept2["Accept<br/>Assignee kept; lead may reassign"]
-  future["After atm-core 1.6.7+<br/>Accept adds cron.trigger"]
-  style plugin stroke-dasharray: 4 3
+  start(["task.close (dev/fix), shared atm_bd hook"]) --> request
+  request{"stdin deserializes to a typed close request?"}
+  bead{"read the bead"}
+  route{"this phase's dev/fix bead?"}
+  outcome{"task_op.outcome?"}
+  claim{"caller still holds the claim (in_progress or hooked, assignee = caller)?"}
+  evidence{"report carries one typed fix evidence block (fixed sha or not_reproducible)?"}
+  verify{"plugin verify_dev_evidence passes? (lite: fix sha plus layer block)"}
+  closed{"bead closed?"}
+  inbox{"caller's inbox clear?"}
+  accept["pass-through"]:::ok
+  accept-give-back["pass-through"]:::ok
+  denied-inbox["refused: INBOX_NOT_CLEAR"]:::refused
+  not-applicable["not-applicable"]:::na
+  refused-claimed["refused: BEAD_STILL_CLAIMED (new ErrorId)"]:::refused
+  refused-evidence["refused: FIX_EVIDENCE"]:::refused
+  refused-not-closed["refused: BEAD_NOT_CLOSED"]:::refused
+  refused-plugin["refused: plugin refusal (lite: STACK_NOT_RECORDED)"]:::refused
+  refused-read["refused: CACHE_UNAVAILABLE"]:::refused
+  refused-request["refused: REQUEST_INVALID"]:::refused
+  request -->|"no"| refused-request
+  request -->|"yes"| bead
+  bead -->|"not a bead in this repo's DB"| not-applicable
+  bead -->|"read fails"| refused-read
+  bead -->|"bead"| route
+  route -->|"no stage: label, or no phase file for metadata.phase"| not-applicable
+  route -->|"stage:qa"| not-applicable
+  route -->|"stage:dev or stage:fix"| outcome
+  outcome -->|"refused"| claim
+  outcome -->|"cancelled"| claim
+  outcome -->|"completed"| evidence
+  claim -->|"yes"| refused-claimed
+  claim -->|"yes, hooked"| refused-claimed
+  claim -->|"no"| accept-give-back
+  evidence -->|"no block"| refused-evidence
+  evidence -->|"block doesn't decode"| refused-evidence
+  evidence -->|"not_reproducible (valid; QA bead opens, quality-mgr decides)"| verify
+  evidence -->|"fixed sha"| verify
+  verify -->|"refusal"| refused-plugin
+  verify -->|"none"| closed
+  closed -->|"open"| refused-not-closed
+  closed -->|"in_progress"| refused-not-closed
+  closed -->|"hooked"| refused-not-closed
+  closed -->|"blocked"| refused-not-closed
+  closed -->|"deferred"| refused-not-closed
+  closed -->|"pinned"| refused-not-closed
+  closed -->|"closed"| inbox
+  inbox -->|"read fails"| refused-read
+  inbox -->|"unread"| denied-inbox
+  inbox -->|"pending ack"| denied-inbox
+  inbox -->|"clear"| accept
+  classDef refused fill:#fde2e1,stroke:#b42318
+  classDef ok fill:#dcfae6,stroke:#067647
+  classDef na fill:#eaecf0,stroke:#475467
 ```
 
-Not shown in the diagram: a request that fails to parse is refused (`REQUEST_INVALID`); a task that is not this phase's dev/fix bead is `not-applicable`; a QA bead goes to the QA close design.
+Edges are named by their label, prefixed with their decision (for example route "stage:qa"); each REQ-ABD-0009..0017 names the edges it covers. Not shown in the diagram: after atm-core 1.6.7+ the accept paths add a cron.trigger action. Adapted from hexide-bd's dev-fix-close.md (120efc3); differences kept for atm-bd's merged records: the verify node and the plugin refusal name lite's layer block and STACK_NOT_RECORDED (REQ-ABL-0021), and BEAD_STILL_CLAIMED is marked a new ErrorId instead of proposed.
 
 **Key Principles:**
 
-- One shared handler, task_close(req, bead, profile, inbox), lives in atm_bd; the plugin supplies only verify_dev_evidence(req, bead) (REQ-ABD-0012). hexide-bd verifies the fix sha; atm-bd-lite verifies the fix sha plus its stack evidence, in the shape of the atm-bd-types Layer.
-- A completed close runs four checks in order (REQ-ABD-0010): evidence decodes as a git sha (REQ-ABD-0011), the plugin verifies it (REQ-ABD-0012), the bead is closed (REQ-ABD-0013), the inbox is clear (REQ-ABD-0014); then it is accepted (REQ-ABD-0015).
+- One shared handler, task_close(req, bead, profile, inbox), lives in atm_bd; the plugin supplies only verify_dev_evidence(req, bead) (REQ-ABD-0012). hexide-bd verifies the fix sha; atm-bd-lite verifies the fix sha and checks only the format of its layer block, not its content (REQ-ABL-0021).
+- A completed close runs four checks in order (REQ-ABD-0010): evidence decodes as FixEvidence, a fixed sha or not_reproducible (REQ-ABD-0011), the plugin verifies it (REQ-ABD-0012), the bead is closed (REQ-ABD-0013), the inbox is clear (REQ-ABD-0014); then it is accepted (REQ-ABD-0015).
 - Evidence is a git sha or not_reproducible (REQ-ABT-0021). NotReproducible is accepted completion evidence in the dev/fix close flow: it closes the bead, the QA bead opens, and quality-mgr decides (REQ-ABD-0011; Rand's correction of 2 Dec 15:01).
 - A refused or cancelled close is refused only while the caller still holds the claim (REQ-ABD-0016); every other state is accepted with the assignee kept (REQ-ABD-0017).
 - The hook does not assign the next bead. After atm-core 1.6.7+ the accept paths add a cron.trigger action; that change needs its own record.

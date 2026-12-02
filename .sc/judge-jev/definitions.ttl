@@ -232,8 +232,6 @@ d:close-hook jj:attachedTo a:close-hook-abl-0013 .
 a:close-hook-abl-0013 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0013> .
 d:close-hook jj:attachedTo a:close-hook-abl-0014 .
 a:close-hook-abl-0014 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0014> .
-d:close-hook jj:attachedTo a:close-hook-abl-0015 .
-a:close-hook-abl-0015 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0015> .
 d:close-hook jj:attachedTo a:close-hook-abl-0016 .
 a:close-hook-abl-0016 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0016> .
 d:close-hook jj:attachedTo a:close-hook-abl-0017 .
@@ -244,8 +242,6 @@ d:task-close jj:attachedTo a:task-close-abl-0013 .
 a:task-close-abl-0013 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0013> .
 d:task-close jj:attachedTo a:task-close-abl-0014 .
 a:task-close-abl-0014 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0014> .
-d:task-close jj:attachedTo a:task-close-abl-0015 .
-a:task-close-abl-0015 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0015> .
 d:task-close jj:attachedTo a:task-close-abl-0016 .
 a:task-close-abl-0016 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0016> .
 d:task-close jj:attachedTo a:task-close-abl-0017 .
@@ -254,26 +250,18 @@ d:bead jj:attachedTo a:bead-abl-0013 .
 a:bead-abl-0013 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0013> .
 d:bead jj:attachedTo a:bead-abl-0014 .
 a:bead-abl-0014 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0014> .
-d:bead jj:attachedTo a:bead-abl-0015 .
-a:bead-abl-0015 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0015> .
 d:bead jj:attachedTo a:bead-abl-0017 .
 a:bead-abl-0017 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0017> .
 d:closing-agent jj:attachedTo a:closing-agent-abl-0014 .
 a:closing-agent-abl-0014 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0014> .
-d:closing-agent jj:attachedTo a:closing-agent-abl-0015 .
-a:closing-agent-abl-0015 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0015> .
 d:bead-of-a-task-close jj:attachedTo a:bead-of-a-task-close-abl-0014 .
 a:bead-of-a-task-close-abl-0014 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0014> .
 d:refused jj:attachedTo a:refused-abl-0014 .
 a:refused-abl-0014 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0014> .
-d:refused jj:attachedTo a:refused-abl-0015 .
-a:refused-abl-0015 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0015> .
 d:refused jj:attachedTo a:refused-abl-0016 .
 a:refused-abl-0016 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0016> .
 d:refused jj:attachedTo a:refused-abl-0017 .
 a:refused-abl-0017 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0017> .
-d:fix-of-a-refused-answer jj:attachedTo a:fix-of-a-refused-answer-abl-0015 .
-a:fix-of-a-refused-answer-abl-0015 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0015> .
 
 d:lite-stage a jj:Definition ; jj:term "lite stage" ; jj:text "A lite stage is one of the bead `stage:` label values dev, fix, qa or land; a bead with no `stage:` label, or another value, has no lite stage." ;
     jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0013.md" ;
@@ -294,26 +282,6 @@ d:warning a jj:Definition ; jj:term "warning" ; jj:text "A warning is text in a 
     jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0014.md" ;
     jj:attachedTo a:warning-abl-0014 .
 a:warning-abl-0014 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0014> .
-
-d:dev-or-fix-task-close a jj:Definition ; jj:term "dev or fix task close" ; jj:text "A dev or fix task close is a task close whose bead's `stage:` label is dev or fix." ;
-    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0015.md" ;
-    jj:attachedTo a:dev-or-fix-task-close-abl-0015 .
-a:dev-or-fix-task-close-abl-0015 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0015> .
-
-d:base-branch a jj:Definition ; jj:term "base branch" ; jj:text "The base branch of a bead is the git branch the bead names as the minimum branch its work must contain." ;
-    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0015.md" ;
-    jj:attachedTo a:base-branch-abl-0015 .
-a:base-branch-abl-0015 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0015> .
-
-d:work-branch a jj:Definition ; jj:term "work branch" ; jj:text "The work branch of a bead is the git branch the bead records as holding its work." ;
-    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0015.md" ;
-    jj:attachedTo a:work-branch-abl-0015 .
-a:work-branch-abl-0015 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0015> .
-
-d:branch-missing-base a jj:Definition ; jj:term "BRANCH_MISSING_BASE" ; jj:text "BRANCH_MISSING_BASE is the error identifier of a refusal whose work branch does not contain the bead's base branch." ;
-    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0015.md" ;
-    jj:attachedTo a:branch-missing-base-abl-0015 .
-a:branch-missing-base-abl-0015 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0015> .
 
 d:qa-task-close a jj:Definition ; jj:term "qa task close" ; jj:text "A qa task close is a task close whose bead's `stage:` label is qa." ;
     jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0016.md" ;

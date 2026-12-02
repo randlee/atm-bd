@@ -39,7 +39,6 @@ The dev or fix agent states the stack layer it recorded in a fixed format, next 
 **Related:**
 
 - REQ-ABD-0012
-- REQ-ABL-0015
 - REQ-ABT-0021
 
 ### Implementation Notes

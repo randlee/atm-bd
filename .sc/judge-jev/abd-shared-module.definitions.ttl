@@ -6,12 +6,12 @@
 # Terms of the shared atm_bd module records (atm-bd-orchestration #1029; design approved by arch-ai 2 Dec).
 
 d:bd-read a jj:Definition ; jj:term "bd read" ;
-    jj:text "A bd read is a call a hook makes through the BdCli adapter, which runs the live bd command, to read a bead or its dependency tree, inbox counts or metadata." ;
+    jj:text "A bd read is a call a hook makes through the BdCli adapter, which runs the live bd command, to read a bead or its dependency tree, inbox counts or metadata; the inbox read a hook makes with atm read for its inbox check is also a bd read." ;
     jj:source "share/atm-bd/1029-shared-module-design.md" ; jj:attachedTo a:bd-read-abd-0005 .
 a:bd-read-abd-0005 a jj:Attachment ; jj:record r:REQ-ABD-0005 .
 
 d:bd-read-error a jj:Definition ; jj:term "bd-read error" ;
-    jj:text "The bd-read error is the standard error whose ErrorId is CACHE_UNAVAILABLE and whose remedy tells the agent to retry. Every failed bd read gives this same ErrorId." ;
+    jj:text "The bd-read error is the standard error whose ErrorId is CACHE_UNAVAILABLE and whose message names the read that failed and whose remedy tells the agent to retry. Every failed bd read gives this same ErrorId." ;
     jj:source "share/atm-bd/1029-shared-module-design.md" ; jj:attachedTo a:bd-read-error-abd-0005 .
 a:bd-read-error-abd-0005 a jj:Attachment ; jj:record r:REQ-ABD-0005 .
 
