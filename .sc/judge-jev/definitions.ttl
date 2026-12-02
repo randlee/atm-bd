@@ -389,3 +389,17 @@ d:missing-root-refusal a jj:Definition ; jj:term "missing-root refusal" ; jj:tex
 a:missing-root-refusal-abl-0011 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0011> .
 d:owning-phase jj:attachedTo a:owning-phase-abl-0004 .
 a:owning-phase-abl-0004 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0004> .
+d:task-start-hook a jj:Definition ; jj:term "task.start hook" ; jj:text "The task.start hook is the hook of atm-bd-lite registered as task.start, which runs when an agent starts a task." ;
+    jj:source "plugins/atm-bd-lite/scripts/atm-bd-task-start-hook.py" ;
+    jj:attachedTo a:task-start-hook-abl-0014 .
+a:task-start-hook-abl-0014 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0014> .
+d:callers-identity a jj:Definition ; jj:term "caller's identity" ; jj:text "The caller's identity is the agent identity of the agent that made the hook request (caller.identity); today BEADS_AGENT equals ATM_IDENTITY." ;
+    jj:source "Rand, 2 Dec 11:58" ;
+    jj:attachedTo a:callers-identity-abl-0014 .
+a:callers-identity-abl-0014 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0014> .
+d:task-not-assignee a jj:Definition ; jj:term "TASK_NOT_ASSIGNEE" ; jj:text "TASK_NOT_ASSIGNEE is the error identifier of a refusal whose caller is not the bead's assignee." ;
+    jj:source "plugins/atm-bd-lite/scripts/atm-bd-task-start-hook.py" ;
+    jj:attachedTo a:task-not-assignee-abl-0014 .
+a:task-not-assignee-abl-0014 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0014> .
+d:error-identifier jj:attachedTo a:error-identifier-abl-0014 .
+a:error-identifier-abl-0014 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0014> .
