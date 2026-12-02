@@ -422,7 +422,7 @@ d:inline-close-report a jj:Definition ; jj:term "inline close report" ; jj:text 
     jj:attachedTo a:inline-close-report-abt-0021 .
 a:inline-close-report-abt-0021 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0021> .
 
-d:fix-block a jj:Definition ; jj:term "fix block" ; jj:text "A fix block is a fenced JSON block whose object is either {\"fixed\": \"<sha>\"} or {\"not_reproducible\": \"<text>\"}, with no other key." ;
+d:fix-block a jj:Definition ; jj:term "fix block" ; jj:text "A fix block is a fenced JSON block whose object is either {\"fixed\": \"<sha>\"} or {\"not_reproducible\": \"<text>\"}, where the not_reproducible value is non-empty text, with no other key." ;
     jj:source "docs/atm-bd-types/requirements/REQ-ABT-0021.md" ;
     jj:attachedTo a:fix-block-abt-0021 .
 a:fix-block-abt-0021 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0021> .
