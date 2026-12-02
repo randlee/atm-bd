@@ -42,11 +42,7 @@ from pathlib import Path, PureWindowsPath
 from typing import Iterator, List, Optional, Tuple
 
 SKILL_NAME = "judge-jev"
-HARNESS_DIRS = (
-    ".claude",
-    ".codex",
-    ".cursor",
-)  # the directories install.py writes (--target)
+HARNESS_DIRS = (".claude", ".codex", ".cursor")  # the directories install.py writes (--target)
 # User-wide harness directories: global, so never an install location. .agents (Codex's documented
 # user skill directory) is global here but is not a harness directory the installer writes.
 GLOBAL_HARNESS_DIRS = HARNESS_DIRS + (".agents",)
@@ -67,11 +63,7 @@ def reports_dir_problem(value) -> Optional[str]:
     """The shared installer/settings contract: a non-empty relative folder path."""
     if not isinstance(value, str) or not value.strip() or value != value.strip():
         return "must be a non-empty relative folder path without surrounding whitespace"
-    if (
-        any(ord(char) < 32 for char in value)
-        or PureWindowsPath(value).drive
-        or value.startswith(("/", "\\"))
-    ):
+    if any(ord(char) < 32 for char in value) or PureWindowsPath(value).drive or value.startswith(("/", "\\")):
         return "must be a relative folder path without control characters"
     return None
 
@@ -153,9 +145,7 @@ def ancestors(start: Path, home: Optional[Path] = None) -> Iterator[Path]:
         current = parent
 
 
-def find_installs(
-    start: Path, home: Optional[Path] = None
-) -> Optional[Tuple[Path, List[Path]]]:
+def find_installs(start: Path, home: Optional[Path] = None) -> Optional[Tuple[Path, List[Path]]]:
     """(install root, [jev_judge.py per harness dir]) for the nearest install above ``start``, or None."""
     for directory in ancestors(start, home):
         found = [directory / harness / SCRIPT_RELPATH for harness in HARNESS_DIRS]
@@ -183,29 +173,19 @@ def find_lock(start: Path, home: Optional[Path] = None) -> Optional[Path]:
     return _nearest(start, LOCK_RELPATH, home)
 
 
-def trusted_script(
-    script: Path, start: Path, home: Optional[Path] = None
-) -> Tuple[bool, str]:
+def trusted_script(script: Path, start: Path, home: Optional[Path] = None) -> Tuple[bool, str]:
     """Whether ``script`` is the jev_judge.py the trust rule selects from ``start``; (ok, reason)."""
     resolved = _resolve(script)
     why = global_location(resolved, home)
     if why is not None:
-        return (
-            False,
-            f"the script is in a global location ({why}); judge-jev is installed per folder",
-        )
+        return False, f"the script is in a global location ({why}); judge-jev is installed per folder"
     nearest = find_installs(start, home)
     if nearest is None:
-        return False, (
-            f"no {', '.join(HARNESS_DIRS)} install of {SKILL_NAME} at or above {_resolve(start)} "
-            "(the walk stops before the home directory)"
-        )
+        return False, (f"no {', '.join(HARNESS_DIRS)} install of {SKILL_NAME} at or above {_resolve(start)} "
+                       "(the walk stops before the home directory)")
     root, copies = nearest
     if resolved not in {_resolve(p) for p in copies}:
-        return (
-            False,
-            f"the nearest install is {root}; {resolved} is not one of its copies",
-        )
+        return False, f"the nearest install is {root}; {resolved} is not one of its copies"
     named, why = lock_names(root, resolved)
     if not named:
         return False, why
@@ -222,10 +202,8 @@ def lock_names(root: Path, script: Path) -> Tuple[bool, str]:
     try:
         data = json.loads(lock.read_text(encoding="utf-8"))
     except FileNotFoundError:
-        return False, (
-            f"{root} has no {LOCK_RELPATH}: the copy was not written by the judge-jev installer "
-            "(install.py --dest <folder>)"
-        )
+        return False, (f"{root} has no {LOCK_RELPATH}: the copy was not written by the judge-jev installer "
+                       "(install.py --dest <folder>)")
     except (OSError, UnicodeError, ValueError) as exc:
         return False, f"{lock} could not be read as JSON ({type(exc).__name__})"
     files = data.get("files") if isinstance(data, dict) else None
@@ -236,8 +214,5 @@ def lock_names(root: Path, script: Path) -> Tuple[bool, str]:
     except ValueError:
         return False, f"{script} is not inside the install root {root}"
     if key not in files:
-        return (
-            False,
-            f"{lock} does not list {key}: the copy was not written by the judge-jev installer",
-        )
+        return False, f"{lock} does not list {key}: the copy was not written by the judge-jev installer"
     return True, f"{lock} lists {key}"

@@ -106,9 +106,7 @@ class Selection:
     settings: Optional[Settings]
     beads: BeadsState
     cli_path: str
-    settings_file: Optional[Path] = (
-        None  # the nearest settings file that applies (None: no file)
-    )
+    settings_file: Optional[Path] = None  # the nearest settings file that applies (None: no file)
 
     def to_json(self) -> dict:
         own = settings_path(self.root)
@@ -131,40 +129,23 @@ def inspect_beads(root: Path) -> Result[BeadsState, ToolError]:
     if not beads.exists():
         return Ok(BeadsState(exists=False, metadata_present=False, backend=None))
     if not beads.is_dir():
-        return err(
-            "BEADS.NOT_DIRECTORY",
-            ".beads exists but is not a directory",
-            "Move the .beads file aside; it must be the tracker workspace directory.",
-        )
+        return err("BEADS.NOT_DIRECTORY", ".beads exists but is not a directory",
+                   "Move the .beads file aside; it must be the tracker workspace directory.")
     metadata = beads / "metadata.json"
     if not metadata.exists():
         return Ok(BeadsState(exists=True, metadata_present=False, backend=None))
-    fix = f'Repair {METADATA_RELPATH} (a JSON object; bd\'s Dolt workspaces carry "backend": "dolt").'
+    fix = f"Repair {METADATA_RELPATH} (a JSON object; bd's Dolt workspaces carry \"backend\": \"dolt\")."
     try:
         data: Any = json.loads(metadata.read_text(encoding="utf-8"))
     except (OSError, UnicodeError) as exc:
-        return err(
-            "BEADS.METADATA_INVALID",
-            f"{METADATA_RELPATH} could not be read: {type(exc).__name__}",
-            fix,
-        )
+        return err("BEADS.METADATA_INVALID", f"{METADATA_RELPATH} could not be read: {type(exc).__name__}", fix)
     except json.JSONDecodeError as exc:
-        return err(
-            "BEADS.METADATA_INVALID",
-            f"{METADATA_RELPATH} is not valid JSON: {exc.msg}",
-            fix,
-        )
+        return err("BEADS.METADATA_INVALID", f"{METADATA_RELPATH} is not valid JSON: {exc.msg}", fix)
     if not isinstance(data, dict):
-        return err(
-            "BEADS.METADATA_INVALID", f"{METADATA_RELPATH} must be a JSON object", fix
-        )
+        return err("BEADS.METADATA_INVALID", f"{METADATA_RELPATH} must be a JSON object", fix)
     backend = data.get("backend")
     if backend is not None and not isinstance(backend, str):
-        return err(
-            "BEADS.METADATA_INVALID",
-            f"{METADATA_RELPATH} backend must be a string, got {backend!r}",
-            fix,
-        )
+        return err("BEADS.METADATA_INVALID", f"{METADATA_RELPATH} backend must be a string, got {backend!r}", fix)
     return Ok(BeadsState(exists=True, metadata_present=True, backend=backend))
 
 
@@ -172,73 +153,50 @@ def detect(beads: BeadsState) -> str:
     return "bd"  # the tracker this install is rendered for; check_against_disk confirms .beads/ fits it
 
 
-def check_against_disk(
-    tracker: str, beads: BeadsState, origin: str
-) -> Result[None, ToolError]:
+def check_against_disk(tracker: str, beads: BeadsState, origin: str) -> Result[None, ToolError]:
     if tracker == "bd" and not beads.dolt:
-        found = (
-            "no .beads/"
-            if not beads.exists
-            else f".beads/ without a Dolt backend (backend {beads.backend!r})"
-        )
-        return err(
-            "TRACKER.DOLT_REQUIRED",
-            f"{origin} selects bd, but the repository has {found}. {DOLT_OUT_OF_SCOPE}",
-            "This install is rendered for bd: point the repository at an existing Dolt-backed .beads/ "
-            f"provisioned outside this skill, or {OTHER_TRACKER}.",
-            data={"evidence": beads.to_json()},
-        )
+        found = "no .beads/" if not beads.exists else f".beads/ without a Dolt backend (backend {beads.backend!r})"
+        return err("TRACKER.DOLT_REQUIRED",
+                   f"{origin} selects bd, but the repository has {found}. {DOLT_OUT_OF_SCOPE}",
+                   "This install is rendered for bd: point the repository at an existing Dolt-backed .beads/ "
+                   f"provisioned outside this skill, or {OTHER_TRACKER}.",
+                   data={"evidence": beads.to_json()})
     return Ok(None)
 
 
 def locate_cli(tracker: str, which: Which) -> Result[str, ToolError]:
     path = which(tracker)
     if not path:
-        return err(
-            "TRACKER.CLI_MISSING",
-            f"the selected anchor tracker {tracker!r} is not on PATH",
-            INSTALL_HINT[tracker],
-            data={"tracker": tracker},
-        )
+        return err("TRACKER.CLI_MISSING", f"the selected anchor tracker {tracker!r} is not on PATH",
+                   INSTALL_HINT[tracker], data={"tracker": tracker})
     # which() can answer relative to the working directory (a relative PATH
     # entry, or Windows searching the current directory first). Pin it to an
     # absolute path so a later run with another cwd starts the same file.
     return Ok(os.path.abspath(path))
 
 
-def _choose(
-    settings: Optional[Settings],
-    pinned: Optional[str],
-    beads: BeadsState,
-    shown: str = SETTINGS_RELPATH,
-) -> Result[tuple, ToolError]:
+def _choose(settings: Optional[Settings], pinned: Optional[str], beads: BeadsState,
+            shown: str = SETTINGS_RELPATH) -> Result[tuple, ToolError]:
     """(tracker, source) from the setting, an explicit pin, or detection; ``shown`` names the settings file in effect."""
     configured = settings.anchor_tracker if settings is not None else None
     if configured and pinned and configured != pinned:
-        return err(
-            "SETTINGS.CONFLICT",
-            f"{shown} already sets anchor_tracker: {configured}; refusing to change it to {pinned}",
-            f"Edit {shown} by hand if the tracker really changed.",
-        )
+        return err("SETTINGS.CONFLICT",
+                   f"{shown} already sets anchor_tracker: {configured}; refusing to change it to {pinned}",
+                   f"Edit {shown} by hand if the tracker really changed.")
     if configured:
         checked = check_against_disk(configured, beads, f"{shown} anchor_tracker")
         return checked if isinstance(checked, Err) else Ok((configured, "setting"))
     if pinned:
         if pinned not in TRACKERS:
-            return err(
-                "VALIDATION.INPUT",
-                f"--tracker {pinned!r}: this install is rendered for bd only",
-                f"Pin bd, or {OTHER_TRACKER}.",
-            )
+            return err("VALIDATION.INPUT", f"--tracker {pinned!r}: this install is rendered for bd only",
+                       f"Pin bd, or {OTHER_TRACKER}.")
         checked = check_against_disk(pinned, beads, "--tracker")
         return checked if isinstance(checked, Err) else Ok((pinned, "setting"))
     checked = check_against_disk(detect(beads), beads, "this install")
     return checked if isinstance(checked, Err) else Ok((detect(beads), "detected"))
 
 
-def resolve(
-    start: Path, *, which: Which = shutil.which, pinned: Optional[str] = None
-) -> Result[Selection, ToolError]:
+def resolve(start: Path, *, which: Which = shutil.which, pinned: Optional[str] = None) -> Result[Selection, ToolError]:
     root = find_repo_root(start)
     if isinstance(root, Err):
         return root
@@ -252,11 +210,7 @@ def resolve(
     if isinstance(beads, Err):
         return beads
     path = found.value.path
-    shown = (
-        SETTINGS_RELPATH
-        if path is None or path == settings_path(root.value)
-        else commit_path(path, root.value)
-    )
+    shown = SETTINGS_RELPATH if path is None or path == settings_path(root.value) else commit_path(path, root.value)
     chosen = _choose(settings.value, pinned, beads.value, shown)
     if isinstance(chosen, Err):
         return chosen
@@ -264,30 +218,15 @@ def resolve(
     cli = locate_cli(tracker, which)
     if isinstance(cli, Err):
         return cli
-    return Ok(
-        Selection(
-            tracker=tracker,
-            source=source,
-            root=root.value,
-            settings=settings.value,
-            beads=beads.value,
-            cli_path=cli.value,
-            settings_file=found.value.path,
-        )
-    )
+    return Ok(Selection(tracker=tracker, source=source, root=root.value, settings=settings.value,
+                        beads=beads.value, cli_path=cli.value, settings_file=found.value.path))
 
 
 _git_ignored = git_ignored  # shared with plan_anchor_settings.py set
 
 
-def write(
-    start: Path,
-    *,
-    pinned: Optional[str] = None,
-    init: bool = False,
-    which: Which = shutil.which,
-    run: Runner = subprocess.run,
-) -> Result[dict, ToolError]:
+def write(start: Path, *, pinned: Optional[str] = None, init: bool = False,
+          which: Which = shutil.which, run: Runner = subprocess.run) -> Result[dict, ToolError]:
     selected = resolve(start, which=which, pinned=pinned)
     if isinstance(selected, Err):
         return selected
@@ -300,21 +239,10 @@ def write(
     path = sel.settings_file if own else settings_path(sel.root)
     shown = commit_path(path, sel.root)
     if sel.settings is None or sel.settings.anchor_tracker is None:
-        kept = (
-            sel.settings
-            if sel.settings is not None
-            else Settings(schema_version=SCHEMA_VERSION, anchor_tracker=None)
-        )
-        saved = write_settings_file(
-            path,
-            Settings(
-                schema_version=SCHEMA_VERSION,
-                anchor_tracker=sel.tracker,
-                allow_remote_judge=kept.allow_remote_judge,
-                plan_dir=kept.plan_dir,
-                issue_url_template=kept.issue_url_template,
-            ),
-        )
+        kept = sel.settings if sel.settings is not None else Settings(schema_version=SCHEMA_VERSION, anchor_tracker=None)
+        saved = write_settings_file(path, Settings(schema_version=SCHEMA_VERSION, anchor_tracker=sel.tracker,
+                                                   allow_remote_judge=kept.allow_remote_judge, plan_dir=kept.plan_dir,
+                                                   issue_url_template=kept.issue_url_template))
         if isinstance(saved, Err):
             return saved
         written = True
@@ -327,30 +255,22 @@ def write(
     if written:
         actions.append(f"Commit {shown} so every clone selects {sel.tracker}.")
     if ignored:
-        actions.append(
-            f"{shown} is gitignored; un-ignore it so the selection is committed."
-        )
+        actions.append(f"{shown} is gitignored; un-ignore it so the selection is committed.")
     elif isinstance(checked, Err):
-        actions.append(
-            f"Could not check whether {shown} is gitignored ({checked.error}); "
-            "confirm with 'git check-ignore -v' before committing."
-        )
+        actions.append(f"Could not check whether {shown} is gitignored ({checked.error}); "
+                       "confirm with 'git check-ignore -v' before committing.")
     data = sel.to_json()
-    data.update(
-        {
-            "written": written,
-            "settings_present": True,
-            "beads_initialized": beads.exists,
-            "initialized_now": initialized,
-            "evidence": beads.to_json(),
-            "settings_ignored_by_git": ignored,
-            "settings_ignored_check_error": checked.error
-            if isinstance(checked, Err)
-            else None,
-            "commit_paths": commit,
-            "next_actions": actions,
-        }
-    )
+    data.update({
+        "written": written,
+        "settings_present": True,
+        "beads_initialized": beads.exists,
+        "initialized_now": initialized,
+        "evidence": beads.to_json(),
+        "settings_ignored_by_git": ignored,
+        "settings_ignored_check_error": checked.error if isinstance(checked, Err) else None,
+        "commit_paths": commit,
+        "next_actions": actions,
+    })
     return Ok(data)
 
 
@@ -376,52 +296,22 @@ class _JsonArgumentParser(argparse.ArgumentParser):
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = _JsonArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
-    )
-    sub = parser.add_subparsers(
-        dest="command", required=True, parser_class=_JsonArgumentParser
-    )
-    res = sub.add_parser(
-        "resolve", help="read-only: report the selected anchor tracker"
-    )
-    res.add_argument(
-        "--repository-root",
-        default=".",
-        help="any path inside the repository (default: .)",
-    )
+    parser = _JsonArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="command", required=True, parser_class=_JsonArgumentParser)
+    res = sub.add_parser("resolve", help="read-only: report the selected anchor tracker")
+    res.add_argument("--repository-root", default=".", help="any path inside the repository (default: .)")
     wr = sub.add_parser("write", help=f"persist the selection to {SETTINGS_RELPATH}")
-    wr.add_argument(
-        "--repository-root",
-        default=".",
-        help="any path inside the repository (default: .)",
-    )
-    wr.add_argument(
-        "--tracker",
-        choices=TRACKERS,
-        help="pin this tracker instead of detecting (checked against disk)",
-    )
+    wr.add_argument("--repository-root", default=".", help="any path inside the repository (default: .)")
+    wr.add_argument("--tracker", choices=TRACKERS, help="pin this tracker instead of detecting (checked against disk)")
     return parser
 
 
-def main(
-    argv: Optional[list] = None,
-    *,
-    which: Which = shutil.which,
-    run: Runner = subprocess.run,
-) -> int:
+def main(argv: Optional[list] = None, *, which: Which = shutil.which, run: Runner = subprocess.run) -> int:
     try:
         args = _parser().parse_args(argv)
     except _UsageError as exc:
-        envelope = {
-            "success": False,
-            "data": None,
-            "error": ToolError(
-                "VALIDATION.INPUT",
-                str(exc),
-                "Run 'anchor_tracker.py --help' for the accepted arguments.",
-            ).to_json(),
-        }
+        envelope = {"success": False, "data": None, "error": ToolError(
+            "VALIDATION.INPUT", str(exc), "Run 'anchor_tracker.py --help' for the accepted arguments.").to_json()}
         print(json.dumps(envelope, indent=2, sort_keys=True, ensure_ascii=False))
         return ERROR_EXIT
     try:
@@ -432,15 +322,9 @@ def main(
             outcome = write(start, pinned=args.tracker, which=which, run=run)
         envelope, code = _envelope(outcome)
     except Exception as exc:  # a bug, not an expected failure
-        envelope = {
-            "success": False,
-            "data": None,
-            "error": ToolError(
-                "SCRIPT.INTERNAL",
-                f"{type(exc).__name__}: {exc}",
-                "Report this with the command line that produced it.",
-            ).to_json(),
-        }
+        envelope = {"success": False, "data": None, "error": ToolError(
+            "SCRIPT.INTERNAL", f"{type(exc).__name__}: {exc}",
+            "Report this with the command line that produced it.").to_json()}
         code = ERROR_EXIT
     print(json.dumps(envelope, indent=2, sort_keys=True, ensure_ascii=False))
     return code

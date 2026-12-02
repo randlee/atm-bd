@@ -32,12 +32,7 @@ from typing import Optional
 DEFINITIONS_DIR = ".sc/judge-jev"
 DEFINITIONS_FILE = "definitions.ttl"
 DEFINITIONS_SUFFIX = ".definitions.ttl"
-SKIPPED_DIRS = (
-    "logs",
-    "anchor-runs",
-    "node_modules",
-    ".git",
-)  # never scanned for trees or definitions
+SKIPPED_DIRS = ("logs", "anchor-runs", "node_modules", ".git")  # never scanned for trees or definitions
 
 
 def is_definitions_file(name: str) -> bool:
@@ -46,12 +41,7 @@ def is_definitions_file(name: str) -> bool:
 
 def digest(term: str, text: str, source: str) -> str:
     """SHA-256 (lower-case hex) of the canonical JSON of ``{term, text, source}``."""
-    canonical = json.dumps(
-        {"term": term, "text": text, "source": source},
-        sort_keys=True,
-        separators=(",", ":"),
-        ensure_ascii=False,
-    )
+    canonical = json.dumps({"term": term, "text": text, "source": source}, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
@@ -76,10 +66,7 @@ class Definition:
 
     def reaches(self, record_iri: str, location: Optional[str]) -> bool:
         """Record-only attachment: every request about the record. Record and location: only a request at that location."""
-        return any(
-            record == record_iri and (at is None or at == location)
-            for record, at in self.attachments
-        )
+        return any(record == record_iri and (at is None or at == location) for record, at in self.attachments)
 
 
 @dataclass(frozen=True)
@@ -88,10 +75,7 @@ class DefinitionSet:
     files: tuple = ()
 
     def for_request(self, record_iri: str, location: Optional[str] = None) -> list:
-        return sorted(
-            (d for d in self.definitions if d.reaches(record_iri, location)),
-            key=lambda d: (d.term, d.iri),
-        )
+        return sorted((d for d in self.definitions if d.reaches(record_iri, location)), key=lambda d: (d.term, d.iri))
 
     def by_iri(self, iri: str) -> Optional[Definition]:
         return next((d for d in self.definitions if d.iri == iri), None)
@@ -118,50 +102,33 @@ def build_set(rows_by_file: list, attachments_by_file: Optional[list] = None) ->
     for file, rows in rows_by_file:
         for row in rows:
             if row["iri"] in seen:
-                return None, DefinitionProblem(
-                    "DEFINITIONS.INVALID",
-                    f"definition {row['iri']} is defined in both {seen[row['iri']]} and {file}; an IRI names one definition",
-                    file,
-                )
+                return None, DefinitionProblem("DEFINITIONS.INVALID",
+                    f"definition {row['iri']} is defined in both {seen[row['iri']]} and {file}; an IRI names one definition", file)
             seen[row["iri"]] = file
             bodies[row["iri"]] = row
-            bindings[row["iri"]] = {
-                (a["record"], a["location"]) for a in row["attachments"]
-            }
+            bindings[row["iri"]] = {(a["record"], a["location"]) for a in row["attachments"]}
     attachments_seen: dict = {}
     for file, rows in attachments_by_file or []:
         for row in rows:
             iri = row["iri"]
             if iri is not None:
                 if iri in attachments_seen:
-                    return None, DefinitionProblem(
-                        "DEFINITIONS.INVALID",
-                        f"attachment {iri} is declared in both {attachments_seen[iri]} and {file}; an attachment IRI is declared in one file only",
-                        file,
-                    )
+                    return None, DefinitionProblem("DEFINITIONS.INVALID",
+                        f"attachment {iri} is declared in both {attachments_seen[iri]} and {file}; an attachment IRI is declared in one file only", file)
                 attachments_seen[iri] = file
     for file, rows in attachments_by_file or []:
         for row in rows:
             for target in row["definitions"]:
                 if target not in bodies:
-                    return None, DefinitionProblem(
-                        "DEFINITIONS.NOT_FOUND",
+                    return None, DefinitionProblem("DEFINITIONS.NOT_FOUND",
                         f"definitions file {file}: attachment {row['id']} references definition {target}, which is absent from the loaded definitions files",
-                        file,
-                        "Load the provider file with --definitions, or correct the attachment's jj:definition IRI.",
-                    )
+                        file, "Load the provider file with --definitions, or correct the attachment's jj:definition IRI.")
                 bindings[target].add((row["record"], row["location"]))
     out = []
     for iri, row in bodies.items():
         attachments = tuple(sorted(bindings[iri], key=lambda a: (a[0], a[1] or "")))
-        out.append(
-            Definition(
-                iri, row["term"], row["text"], row["source"], attachments, seen[iri]
-            )
-        )
-    return DefinitionSet(
-        tuple(sorted(out, key=lambda d: d.iri)), tuple(f for f, _rows in rows_by_file)
-    ), None
+        out.append(Definition(iri, row["term"], row["text"], row["source"], attachments, seen[iri]))
+    return DefinitionSet(tuple(sorted(out, key=lambda d: d.iri)), tuple(f for f, _rows in rows_by_file)), None
 
 
 def state_entries(definitions: list) -> list:
@@ -176,11 +143,7 @@ def discover(repository_root) -> list:
     """The definitions files directly in ``<repository root>/.sc/judge-jev/``, sorted; none when the folder is absent."""
     folder = pathlib.Path(repository_root or ".") / DEFINITIONS_DIR
     try:
-        return sorted(
-            str(p)
-            for p in folder.iterdir()
-            if p.is_file() and is_definitions_file(p.name)
-        )
+        return sorted(str(p) for p in folder.iterdir() if p.is_file() and is_definitions_file(p.name))
     except OSError:
         return []
 
@@ -192,14 +155,10 @@ def scan(directory, recursive: bool = True) -> tuple:
     definitions, trees = [], []
     try:
         for current, dirs, files in os.walk(directory):
-            dirs[:] = (
-                sorted(d for d in dirs if d not in SKIPPED_DIRS) if recursive else []
-            )
+            dirs[:] = sorted(d for d in dirs if d not in SKIPPED_DIRS) if recursive else []
             for name in sorted(files):
                 if name.endswith(".ttl"):
-                    (definitions if is_definitions_file(name) else trees).append(
-                        str(pathlib.Path(current) / name)
-                    )
+                    (definitions if is_definitions_file(name) else trees).append(str(pathlib.Path(current) / name))
     except OSError:
         pass
     return sorted(definitions), sorted(trees)

@@ -53,12 +53,8 @@ class ToolError:
         }
 
 
-def err(
-    code: str,
-    message: str,
-    action: Optional[str] = None,
-    data: Optional[Mapping[str, Any]] = None,
-) -> Err[ToolError]:
+def err(code: str, message: str, action: Optional[str] = None,
+        data: Optional[Mapping[str, Any]] = None) -> Err[ToolError]:
     return Err(ToolError(code=code, message=message, action=action, data=data))
 
 
@@ -115,11 +111,7 @@ def run_main(main: Any) -> int:
         return main()
     except KeyboardInterrupt:
         try:
-            print(
-                json.dumps(
-                    canceled_envelope(), indent=2, sort_keys=True, ensure_ascii=False
-                )
-            )
+            print(json.dumps(canceled_envelope(), indent=2, sort_keys=True, ensure_ascii=False))
             sys.stdout.flush()
         except (OSError, ValueError):
             pass  # stdout is gone; the exit code still says canceled

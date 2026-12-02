@@ -96,10 +96,7 @@ def _git_toplevel(start: Path) -> Optional[Path]:
     try:
         proc = subprocess.run(
             ["git", "-C", str(start), "rev-parse", "--show-toplevel"],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            check=False,
+            capture_output=True, text=True, encoding="utf-8", check=False,
             stdin=subprocess.DEVNULL,
         )
     except OSError:
@@ -115,11 +112,8 @@ def find_repo_root(start: Path) -> Result[Path, ToolError]:
     try:
         start = start.resolve(strict=True)
     except OSError:
-        return err(
-            "REPO.NOT_FOUND",
-            f"repository root hint {str(start)!r} does not exist",
-            "Pass --repository-root inside the git repository.",
-        )
+        return err("REPO.NOT_FOUND", f"repository root hint {str(start)!r} does not exist",
+                   "Pass --repository-root inside the git repository.")
     if start.is_file():
         start = start.parent
     top = _git_toplevel(start)
@@ -128,11 +122,8 @@ def find_repo_root(start: Path) -> Result[Path, ToolError]:
     for candidate in (start, *start.parents):
         if (candidate / ".git").exists():
             return Ok(candidate)
-    return err(
-        "REPO.NOT_FOUND",
-        f"{str(start)!r} is not inside a git repository",
-        "Run from, or pass --repository-root inside, the repository that holds the plan.",
-    )
+    return err("REPO.NOT_FOUND", f"{str(start)!r} is not inside a git repository",
+               "Run from, or pass --repository-root inside, the repository that holds the plan.")
 
 
 def settings_path(root: Path) -> Path:
@@ -151,75 +142,46 @@ def _strict_loader(yaml: ModuleType) -> type:
                     break  # unhashable key: PyYAML reports it below
                 if duplicate:
                     raise yaml.constructor.ConstructorError(
-                        None, None, f"duplicate key {key!r}", key_node.start_mark
-                    )
+                        None, None, f"duplicate key {key!r}", key_node.start_mark)
                 seen.add(key)
             return super().construct_mapping(node, deep=deep)
 
     return StrictLoader
 
 
-def parse_settings(
-    text: str, yaml: ModuleType, *, path: str = SETTINGS_RELPATH
-) -> Result[Settings, ToolError]:
-    fix = (
-        f"Edit {path}: it must hold 'schema_version: {SCHEMA_VERSION}' and optionally "
-        "'allow_remote_judge: true' or 'allow_remote_judge: false'."
-    )
+def parse_settings(text: str, yaml: ModuleType, *, path: str = SETTINGS_RELPATH) -> Result[Settings, ToolError]:
+    fix = (f"Edit {path}: it must hold 'schema_version: {SCHEMA_VERSION}' and optionally "
+           "'allow_remote_judge: true' or 'allow_remote_judge: false'.")
     try:
-        data: Any = yaml.load(
-            text, Loader=_strict_loader(yaml)
-        )  # a SafeLoader subclass
+        data: Any = yaml.load(text, Loader=_strict_loader(yaml))  # a SafeLoader subclass
     except yaml.YAMLError as exc:
         return err("SETTINGS.MALFORMED", f"{path} is not valid YAML: {exc}", fix)
     if not isinstance(data, dict):
-        return err(
-            "SETTINGS.MALFORMED",
-            f"{path} must be a YAML mapping, got {type(data).__name__}",
-            fix,
-        )
+        return err("SETTINGS.MALFORMED", f"{path} must be a YAML mapping, got {type(data).__name__}", fix)
     unknown = sorted(str(k) for k in data if k not in ALLOWED_KEYS)
     if unknown:
-        return err(
-            "SETTINGS.UNKNOWN_KEY",
-            f"{path} has unknown key(s): {', '.join(unknown)}",
-            f"Remove them; supported keys are {', '.join(ALLOWED_KEYS)}.",
-            data={"unknown_keys": unknown},
-        )
+        return err("SETTINGS.UNKNOWN_KEY", f"{path} has unknown key(s): {', '.join(unknown)}",
+                   f"Remove them; supported keys are {', '.join(ALLOWED_KEYS)}.",
+                   data={"unknown_keys": unknown})
     version = data.get("schema_version")
     if type(version) is not int or version != SCHEMA_VERSION:
-        return err(
-            "SETTINGS.SCHEMA_VERSION",
-            f"{path} schema_version is {version!r}; this plugin reads schema_version {SCHEMA_VERSION}",
-            fix,
-            data={
-                "schema_version": version if isinstance(version, (int, str)) else None
-            },
-        )
+        return err("SETTINGS.SCHEMA_VERSION",
+                   f"{path} schema_version is {version!r}; this plugin reads schema_version {SCHEMA_VERSION}",
+                   fix, data={"schema_version": version if isinstance(version, (int, str)) else None})
     remote = data.get("allow_remote_judge")
     if "allow_remote_judge" in data and type(remote) is not bool:
-        return err(
-            "SETTINGS.INVALID_REMOTE_JUDGE",
-            f"{path} allow_remote_judge is {remote!r}; expected true or false",
-            fix,
-        )
+        return err("SETTINGS.INVALID_REMOTE_JUDGE",
+                   f"{path} allow_remote_judge is {remote!r}; expected true or false", fix)
     reports = data.get("reports_dir")
     if "reports_dir" in data:
         problem = reports_dir_problem(reports)
         if problem:
-            return err(
-                "SETTINGS.INVALID_REPORTS_DIR",
-                f"{path} reports_dir {problem}",
-                "Set reports_dir to a relative folder such as site/reports/judge-jev.",
-            )
-    return Ok(
-        Settings(schema_version=version, allow_remote_judge=remote, reports_dir=reports)
-    )
+            return err("SETTINGS.INVALID_REPORTS_DIR", f"{path} reports_dir {problem}",
+                       "Set reports_dir to a relative folder such as site/reports/judge-jev.")
+    return Ok(Settings(schema_version=version, allow_remote_judge=remote, reports_dir=reports))
 
 
-def read_settings_file(
-    path: Path, shown: Optional[str] = None
-) -> Result[Optional[Settings], ToolError]:
+def read_settings_file(path: Path, shown: Optional[str] = None) -> Result[Optional[Settings], ToolError]:
     """``Ok(None)`` when ``path`` is absent; the parsed settings, or a typed error.
 
     ``shown`` is how messages name the file (default: the path itself).
@@ -233,11 +195,8 @@ def read_settings_file(
     try:
         text = path.read_text(encoding="utf-8")
     except (OSError, UnicodeError) as exc:
-        return err(
-            "SETTINGS.UNREADABLE",
-            f"{shown} could not be read: {type(exc).__name__}",
-            f"Make {shown} a readable UTF-8 file.",
-        )
+        return err("SETTINGS.UNREADABLE", f"{shown} could not be read: {type(exc).__name__}",
+                   f"Make {shown} a readable UTF-8 file.")
     return parse_settings(text, loaded.value, path=shown)
 
 
@@ -249,24 +208,19 @@ def read_settings(root: Path) -> Result[Optional[Settings], ToolError]:
 @dataclass(frozen=True)
 class Effective:
     """The settings that apply at a location: the nearest file (``path`` None when there is none)."""
-
     settings: Optional[Settings]
     path: Optional[Path]
 
 
 def effective_settings(start: Path) -> Result[Effective, ToolError]:
     """The nearest settings file at or above ``start`` (stopping before the home directory), parsed."""
-    loaded = (
-        load_yaml()
-    )  # required even when no file exists: no silent fallback to defaults
+    loaded = load_yaml()  # required even when no file exists: no silent fallback to defaults
     if isinstance(loaded, Err):
         return loaded
     path = find_settings(start)
     if path is None:
         return Ok(Effective(None, None))
-    own = path == settings_path(Path(start).resolve()) or path == settings_path(
-        Path(start)
-    )
+    own = path == settings_path(Path(start).resolve()) or path == settings_path(Path(start))
     loaded = read_settings_file(path, SETTINGS_RELPATH if own else str(path))
     if isinstance(loaded, Err):
         return loaded
@@ -275,28 +229,17 @@ def effective_settings(start: Path) -> Result[Effective, ToolError]:
 
 def render_settings(settings: Settings) -> str:
     """The committed form: header comment, purpose line, one key per line (absent keys are omitted)."""
-    if (
-        settings.allow_remote_judge is not None
-        and type(settings.allow_remote_judge) is not bool
-    ):
-        raise ValueError(
-            f"render_settings got allow_remote_judge {settings.allow_remote_judge!r}"
-        )  # caller bug
+    if settings.allow_remote_judge is not None and type(settings.allow_remote_judge) is not bool:
+        raise ValueError(f"render_settings got allow_remote_judge {settings.allow_remote_judge!r}")  # caller bug
     text = SETTINGS_HEADER.format(schema_version=settings.schema_version)
     if settings.allow_remote_judge is not None:
-        text += REMOTE_JUDGE_LINES.format(
-            value="true" if settings.allow_remote_judge else "false"
-        )
+        text += REMOTE_JUDGE_LINES.format(value="true" if settings.allow_remote_judge else "false")
     if settings.reports_dir is not None:
         problem = reports_dir_problem(settings.reports_dir)
         if problem:
             raise ValueError(f"reports_dir {problem}")
         text += "# reports_dir: relative to the folder holding .sc/.\n"
-        text += (
-            "reports_dir: "
-            + json.dumps(settings.reports_dir, ensure_ascii=False)
-            + "\n"
-        )
+        text += "reports_dir: " + json.dumps(settings.reports_dir, ensure_ascii=False) + "\n"
     return text
 
 
@@ -313,9 +256,7 @@ def write_settings_file(path: Path, settings: Settings) -> Result[Path, ToolErro
     text = render_settings(settings)
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        fd, tmp = tempfile.mkstemp(
-            prefix=".settings.", suffix=".tmp", dir=str(path.parent)
-        )
+        fd, tmp = tempfile.mkstemp(prefix=".settings.", suffix=".tmp", dir=str(path.parent))
         try:
             with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
                 handle.write(text)
@@ -325,29 +266,19 @@ def write_settings_file(path: Path, settings: Settings) -> Result[Path, ToolErro
                 os.unlink(tmp)
             raise
     except OSError as exc:
-        return err(
-            "SETTINGS.WRITE_FAILED",
-            f"could not write {SETTINGS_RELPATH}: {type(exc).__name__}: {exc}",
-            f"Check permissions on {path.parent}.",
-        )
+        return err("SETTINGS.WRITE_FAILED", f"could not write {SETTINGS_RELPATH}: {type(exc).__name__}: {exc}",
+                   f"Check permissions on {path.parent}.")
     reread = parse_settings(text, loaded.value)
     if isinstance(reread, Err) or reread.value != settings:
-        raise AssertionError(
-            "rendered settings do not round-trip"
-        )  # bug, not an expected failure
+        raise AssertionError("rendered settings do not round-trip")  # bug, not an expected failure
     return Ok(path)
 
 
 def git_ignored(root: Path, rel: str) -> Result[bool, str]:
     """Whether git ignores ``rel``; ``Err(reason)`` when git cannot say (reported, not fatal)."""
     try:
-        proc = subprocess.run(
-            ["git", "-C", str(root), "check-ignore", "-q", "--", rel],
-            capture_output=True,
-            text=True,
-            check=False,
-            stdin=subprocess.DEVNULL,
-        )
+        proc = subprocess.run(["git", "-C", str(root), "check-ignore", "-q", "--", rel],
+                              capture_output=True, text=True, check=False, stdin=subprocess.DEVNULL)
     except OSError as exc:
         return Err(f"git could not start: {type(exc).__name__}: {exc}")
     if proc.returncode in (0, 1):
@@ -368,10 +299,7 @@ def remote_judge_consent(root: Path) -> Result[bool, ToolError]:
     PyYAML; a present one is parsed strictly (``DEPENDENCY.PYYAML`` when PyYAML
     is missing: never a silent default).
     """
-    unset = err(
-        "SETTINGS.REMOTE_JUDGE_UNSET",
-        f"{SETTINGS_RELPATH} does not set allow_remote_judge",
-    )
+    unset = err("SETTINGS.REMOTE_JUDGE_UNSET", f"{SETTINGS_RELPATH} does not set allow_remote_judge")
     if find_settings(root) is None:
         return unset
     loaded = effective_settings(root)
@@ -385,18 +313,11 @@ def remote_judge_consent(root: Path) -> Result[bool, ToolError]:
 def set_value(start: Path, key: str, value: Any) -> Result[dict, ToolError]:
     """Record ``key`` in the settings file, keeping every other key; read it back strictly."""
     if key not in SETTABLE_KEYS:
-        return err(
-            "VALIDATION.INPUT",
-            f"{key!r} cannot be set here; settable keys: {', '.join(SETTABLE_KEYS)}",
-        )
+        return err("VALIDATION.INPUT", f"{key!r} cannot be set here; settable keys: {', '.join(SETTABLE_KEYS)}")
     if key == "reports_dir":
         problem = reports_dir_problem(value)
         if problem:
-            return err(
-                "VALIDATION.INPUT",
-                f"reports_dir {problem}",
-                "Use a relative folder such as site/reports/judge-jev.",
-            )
+            return err("VALIDATION.INPUT", f"reports_dir {problem}", "Use a relative folder such as site/reports/judge-jev.")
     root = find_repo_root(start)
     if not root.ok:
         return root
@@ -407,11 +328,7 @@ def set_value(start: Path, key: str, value: Any) -> Result[dict, ToolError]:
     # else a new one at the repository root.
     path = effective.value.path or settings_path(root.value)
     current = Ok(effective.value.settings)
-    before = (
-        current.value
-        if current.value is not None
-        else Settings(schema_version=SCHEMA_VERSION)
-    )
+    before = current.value if current.value is not None else Settings(schema_version=SCHEMA_VERSION)
     previous = getattr(before, key)
     after = replace(before, **{key: value})
     written = current.value is None or after != current.value
@@ -420,40 +337,28 @@ def set_value(start: Path, key: str, value: Any) -> Result[dict, ToolError]:
         if not saved.ok:
             return saved
     shown = commit_path(path, root.value)
-    checked = git_ignored(
-        path.parent.parent.parent, SETTINGS_RELPATH
-    )  # relative to the folder holding the file
+    checked = git_ignored(path.parent.parent.parent, SETTINGS_RELPATH)  # relative to the folder holding the file
     ignored = checked.value if checked.ok else None
-    actions = (
-        [f"Commit {shown} so every clone and every agent uses this answer."]
-        if written
-        else []
-    )
+    actions = [f"Commit {shown} so every clone and every agent uses this answer."] if written else []
     if ignored:
-        actions.append(
-            f"{shown} is gitignored; un-ignore it so the answer is committed."
-        )
+        actions.append(f"{shown} is gitignored; un-ignore it so the answer is committed.")
     elif not checked.ok:
-        actions.append(
-            f"Could not check whether {shown} is gitignored ({checked.error}); "
-            "confirm with 'git check-ignore -v' before committing."
-        )
-    return Ok(
-        {
-            "key": key,
-            "value": value,
-            "previous": previous,
-            "written": written,
-            "repository_root": str(root.value),
-            "settings_path": str(path),
-            "settings_relpath": SETTINGS_RELPATH,
-            "settings_inherited": inherited(path, root.value),
-            "settings_ignored_by_git": ignored,
-            "settings_ignored_check_error": None if checked.ok else checked.error,
-            "commit_paths": [shown] if written else [],
-            "next_actions": actions,
-        }
-    )
+        actions.append(f"Could not check whether {shown} is gitignored ({checked.error}); "
+                       "confirm with 'git check-ignore -v' before committing.")
+    return Ok({
+        "key": key,
+        "value": value,
+        "previous": previous,
+        "written": written,
+        "repository_root": str(root.value),
+        "settings_path": str(path),
+        "settings_relpath": SETTINGS_RELPATH,
+        "settings_inherited": inherited(path, root.value),
+        "settings_ignored_by_git": ignored,
+        "settings_ignored_check_error": None if checked.ok else checked.error,
+        "commit_paths": [shown] if written else [],
+        "next_actions": actions,
+    })
 
 
 def inherited(path: Optional[Path], root: Path) -> bool:
@@ -463,9 +368,7 @@ def inherited(path: Optional[Path], root: Path) -> bool:
     """
     if path is None:
         return False
-    holder = (
-        Path(path).resolve().parent.parent.parent
-    )  # <dir>/.sc/judge-jev/settings.yaml
+    holder = Path(path).resolve().parent.parent.parent  # <dir>/.sc/judge-jev/settings.yaml
     return holder in Path(root).resolve().parents
 
 
@@ -486,22 +389,16 @@ def show(start: Path) -> Result[dict, ToolError]:
     if not current.ok:
         return current
     s, path = current.value.settings, current.value.path
-    return Ok(
-        {
-            "repository_root": str(root.value),
-            "settings_path": str(path)
-            if path is not None
-            else str(settings_path(root.value)),
-            "settings_relpath": SETTINGS_RELPATH,
-            "settings_present": s is not None,
-            "settings_inherited": inherited(path, root.value),
-            "schema_version": s.schema_version if s is not None else None,
-            "allow_remote_judge": s.allow_remote_judge if s is not None else None,
-            "reports_dir": s.reports_dir
-            if s is not None and s.reports_dir is not None
-            else REPORTS_DIR_DEFAULT,
-        }
-    )
+    return Ok({
+        "repository_root": str(root.value),
+        "settings_path": str(path) if path is not None else str(settings_path(root.value)),
+        "settings_relpath": SETTINGS_RELPATH,
+        "settings_present": s is not None,
+        "settings_inherited": inherited(path, root.value),
+        "schema_version": s.schema_version if s is not None else None,
+        "allow_remote_judge": s.allow_remote_judge if s is not None else None,
+        "reports_dir": s.reports_dir if s is not None and s.reports_dir is not None else REPORTS_DIR_DEFAULT,
+    })
 
 
 # ---------------------------------------------------------------- CLI
@@ -522,9 +419,7 @@ def _value(key: str, text: str) -> Any:
     """The typed value of ``set <key> <text>``; ``_UsageError`` when it is not one."""
     if key == "allow_remote_judge":
         if text not in ("true", "false"):
-            raise _UsageError(
-                f"judge_jev_settings.py set: argument value: expected true or false, got {text!r}"
-            )
+            raise _UsageError(f"judge_jev_settings.py set: argument value: expected true or false, got {text!r}")
         return text == "true"
     if key == "reports_dir":
         problem = reports_dir_problem(text)
@@ -534,32 +429,15 @@ def _value(key: str, text: str) -> Any:
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = _JsonArgumentParser(
-        prog="judge_jev_settings.py",
-        description=__doc__,
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-    )
-    sub = parser.add_subparsers(
-        dest="command", required=True, parser_class=_JsonArgumentParser
-    )
+    parser = _JsonArgumentParser(prog="judge_jev_settings.py", description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="command", required=True, parser_class=_JsonArgumentParser)
     sh = sub.add_parser("show", help="read-only: the parsed settings")
-    sh.add_argument(
-        "--repository-root",
-        default=".",
-        help="any path inside the repository (default: .)",
-    )
+    sh.add_argument("--repository-root", default=".", help="any path inside the repository (default: .)")
     st = sub.add_parser("set", help=f"record a value in {SETTINGS_RELPATH} (commit it)")
     st.add_argument("key", choices=SETTABLE_KEYS)
-    st.add_argument(
-        "value",
-        metavar="VALUE",
-        help="allow_remote_judge: true|false; reports_dir: relative folder",
-    )
-    st.add_argument(
-        "--repository-root",
-        default=".",
-        help="any path inside the repository (default: .)",
-    )
+    st.add_argument("value", metavar="VALUE", help="allow_remote_judge: true|false; reports_dir: relative folder")
+    st.add_argument("--repository-root", default=".", help="any path inside the repository (default: .)")
     return parser
 
 
@@ -573,45 +451,22 @@ def main(argv: Optional[list] = None) -> int:
         if args.command == "set":
             args.value = _value(args.key, args.value)
     except _UsageError as exc:
-        _print(
-            {
-                "success": False,
-                "data": None,
-                "error": ToolError(
-                    "VALIDATION.INPUT",
-                    str(exc),
-                    "Run 'judge_jev_settings.py --help' for the accepted arguments.",
-                ).to_json(),
-            }
-        )
+        _print({"success": False, "data": None, "error": ToolError(
+            "VALIDATION.INPUT", str(exc), "Run 'judge_jev_settings.py --help' for the accepted arguments.").to_json()})
         return ERROR_EXIT
     try:
         start = Path(args.repository_root)
-        outcome = (
-            show(start)
-            if args.command == "show"
-            else set_value(start, args.key, args.value)
-        )
+        outcome = show(start) if args.command == "show" else set_value(start, args.key, args.value)
         if outcome.ok:
             envelope, code = {"success": True, "data": outcome.value, "error": None}, 0
         else:
             e = outcome.error
-            envelope = {
-                "success": False,
-                "data": dict(e.data) if e.data is not None else None,
-                "error": e.to_json(),
-            }
+            envelope = {"success": False, "data": dict(e.data) if e.data is not None else None, "error": e.to_json()}
             code = ERROR_EXIT
     except Exception as exc:  # a bug, not an expected failure
-        envelope = {
-            "success": False,
-            "data": None,
-            "error": ToolError(
-                "SCRIPT.INTERNAL",
-                f"{type(exc).__name__}: {exc}",
-                "Report this with the command line that produced it.",
-            ).to_json(),
-        }
+        envelope = {"success": False, "data": None, "error": ToolError(
+            "SCRIPT.INTERNAL", f"{type(exc).__name__}: {exc}",
+            "Report this with the command line that produced it.").to_json()}
         code = ERROR_EXIT
     _print(envelope)
     return code

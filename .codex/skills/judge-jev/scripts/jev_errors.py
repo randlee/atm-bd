@@ -25,14 +25,7 @@ def redact_sensitive(value):
     if not isinstance(value, (dict, list, tuple)):
         return _redact_text(value)
     # a frame is [source container, iterator over its items, output container, key under which it joins its parent]
-    stack = [
-        [
-            value,
-            iter(value.items() if isinstance(value, dict) else value),
-            {} if isinstance(value, dict) else [],
-            None,
-        ]
-    ]
+    stack = [[value, iter(value.items() if isinstance(value, dict) else value), {} if isinstance(value, dict) else [], None]]
     while True:
         frame = stack[-1]
         source, items, out, key = frame
@@ -51,14 +44,7 @@ def redact_sensitive(value):
             continue
         child_key, child = item if isinstance(source, dict) else (None, item)
         if isinstance(child, (dict, list, tuple)):
-            stack.append(
-                [
-                    child,
-                    iter(child.items() if isinstance(child, dict) else child),
-                    {} if isinstance(child, dict) else [],
-                    child_key,
-                ]
-            )
+            stack.append([child, iter(child.items() if isinstance(child, dict) else child), {} if isinstance(child, dict) else [], child_key])
         elif isinstance(source, dict):
             out[child_key] = _redact_text(child)
         else:
