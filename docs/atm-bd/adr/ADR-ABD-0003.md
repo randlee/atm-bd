@@ -1,7 +1,7 @@
 # Decision: Dev/fix task.close flow in the shared atm_bd hook
 
 **Status:** Proposed  
-**Version:** 0.1.0  
+**Version:** 0.2.0  
 **Created:** 2026-12-02  
 **Last Updated:** 2026-12-02  
 **Owner:** Rand Lee  
@@ -83,7 +83,7 @@ Not shown in the diagram: a request that fails to parse is refused (`REQUEST_INV
 
 - One shared handler, task_close(req, bead, profile, inbox), lives in atm_bd; the plugin supplies only verify_dev_evidence(req, bead) (REQ-ABD-0012). hexide-bd verifies the fix sha; atm-bd-lite verifies the fix sha plus its stack evidence, in the shape of the atm-bd-types Layer.
 - A completed close runs four checks in order (REQ-ABD-0010): evidence decodes as a git sha (REQ-ABD-0011), the plugin verifies it (REQ-ABD-0012), the bead is closed (REQ-ABD-0013), the inbox is clear (REQ-ABD-0014); then it is accepted (REQ-ABD-0015).
-- Evidence is a git sha for now. FixEvidence keeps its NotReproducible variant in atm-bd-types (REQ-ABT-0021) for hexide-lite, but the dev/fix close flow does not accept it as completion evidence: a bug that will not reproduce closes as refused (REQ-ABD-0011).
+- Evidence is a git sha or not_reproducible (REQ-ABT-0021). NotReproducible is accepted completion evidence in the dev/fix close flow: it closes the bead, the QA bead opens, and quality-mgr decides (REQ-ABD-0011; Rand's correction of 2 Dec 15:01).
 - A refused or cancelled close is refused only while the caller still holds the claim (REQ-ABD-0016); every other state is accepted with the assignee kept (REQ-ABD-0017).
 - The hook does not assign the next bead. After atm-core 1.6.7+ the accept paths add a cron.trigger action; that change needs its own record.
 - Cited, not restated: applicability (REQ-ABL-0020), bd read failures (REQ-ABD-0005), no network calls (REQ-ABD-0006), refusal on any exception including REQUEST_INVALID (REQ-ABD-0007), the BEAD_NOT_CLOSED and INBOX_NOT_CLEAR fixes (REQ-ABT-0019, REQ-ABT-0020).
@@ -103,7 +103,7 @@ Rejecting only what the caller can fix keeps closes from stalling while still fo
 
 **Negative:**
 
-- A dev who cannot reproduce a bug can no longer complete the task with not_reproducible evidence; the task closes as refused and the lead must decide what follows.
+- A completed close with not_reproducible evidence carries no commit to verify; the QA bead and quality-mgr must decide what follows.
 - BEAD_STILL_CLAIMED is a new ErrorId, so atm-bd-types needs a release before the handler can ship.
 - Until atm-core 1.6.7+, an accepted close does not kick assignment of ready work; the phase's cron picks it up on its next tick.
 - The PhaseProfile protocol gains a method, so every plugin must implement verify_dev_evidence.
@@ -128,23 +128,23 @@ Each plugin keeps its own task.close flow.
 
 ADR-ABD-0002 puts the shared hook plumbing in atm_bd; only evidence verification differs.
 
-#### Alternative 2: Accept not_reproducible as completion evidence
+#### Alternative 2: Refuse not_reproducible as completion evidence
 
 **Description:**
 
-Keep FixEvidence::NotReproducible as a valid completed close.
+Refuse a completed close whose evidence is FixEvidence::NotReproducible, so a bug that will not reproduce closes as refused.
 
 **Pros:**
 
-- A dev can close a bug that will not reproduce as completed.
+- Every completed close carries a commit to verify.
 
 **Cons:**
 
-- A completed close would carry no commit to verify.
+- A dev who cannot reproduce a bug cannot complete the task, and the decision moves from quality-mgr to the lead.
 
 **Why Rejected:**
 
-Rand's lock of 2 Dec 14:52: evidence is a git sha for now; a bug that will not reproduce closes as refused.
+Rand's correction of 2 Dec 15:01: "not_reproducible IS valid dev/fix evidence. It closes the bead, the QA bead opens, and quality-mgr decides."
 
 #### Alternative 3: Refuse every unexpected state on a refused or cancelled close
 
@@ -184,4 +184,4 @@ Assignment belongs to the phase's cron, triggered by cron.trigger after atm-core
 
 ### Implementation
 
-Source: Rand Lee locked the dev/fix task.close design at 14:52 PT on 2 Dec 2026 (share/atm-bd/task-close-hook-dev.html, flow diagram in ADR-ABD-0003). arch-ai relayed: "evidence = git sha for now; ONE shared hook in atm_bd; the plugin supplies only evidence verification; task.close dispatches by role through an outer switch in atm_bd.hook.run, dev/fix handler first." Contradictions with atm-bd-lite records are listed in the PR, not edited here.
+Source: Rand Lee locked the dev/fix task.close design at 14:52 PT on 2 Dec 2026 (share/atm-bd/task-close-hook-dev.html, flow diagram in ADR-ABD-0003). arch-ai relayed: "evidence = git sha for now; ONE shared hook in atm_bd; the plugin supplies only evidence verification; task.close dispatches by role through an outer switch in atm_bd.hook.run, dev/fix handler first." Correction (Rand Lee, 2 Dec 2026 15:01 PT, relayed by arch-ai): "not_reproducible IS valid dev/fix evidence. It closes the bead, the QA bead opens, and quality-mgr decides." Contradictions with atm-bd-lite records are listed in the PR, not edited here.
