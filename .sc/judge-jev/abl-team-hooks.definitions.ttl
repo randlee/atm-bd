@@ -2,31 +2,19 @@
 @prefix d:  <urn:judge-jev:definition:> .
 @prefix a:  <urn:judge-jev:attachment:> .
 
-d:phase-start a jj:Definition ; jj:term "Phase start" ; jj:text "Phase start is the atm-bd-lite installer run that begins the work of one phase." ;
-    jj:source "plugins/atm-bd-lite/SKILL.md" ; jj:attachedTo a:phase-start-0018 .
+d:phase-start a jj:Definition ; jj:term "Phase start" ; jj:text "Phase start is a run of `atm-bd start --phase <x>`, which starts phase <x>." ;
+    jj:source "atm-bd-start-stop-design-1135.md" ; jj:attachedTo a:phase-start-0018 .
 a:phase-start-0018 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0018> .
 
-d:phase-end a jj:Definition ; jj:term "Phase end" ; jj:text "Phase end is the atm-bd-lite step that stops the work of one phase." ;
-    jj:source "bd:abd-vjw" ; jj:attachedTo a:phase-end-0019 .
+d:phase-end a jj:Definition ; jj:term "Phase end" ; jj:text "Phase end is a run of `atm-bd stop --phase <x>`, which stops phase <x>." ;
+    jj:source "atm-bd-start-stop-design-1135.md" ; jj:attachedTo a:phase-end-0019 .
 a:phase-end-0019 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0019> .
 
-d:team-that-works-the-phase a jj:Definition ; jj:term "team that works the phase" ; jj:text "A team that works the phase is an ATM team whose agents are given beads of that phase." ;
-    jj:source "bd:abd-vjw" ; jj:attachedTo a:team-works-0018, a:team-works-0019 .
-a:team-works-0018 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0018> .
-a:team-works-0019 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0019> .
-
 d:lite-task-hook a jj:Definition ; jj:term "lite task hook" ; jj:text "A lite task hook is one of the task.assign, task.start and task.close hooks of the atm-bd-lite profile." ;
-    jj:source "plugins/atm-bd-lite/profile.toml" ; jj:attachedTo a:lite-task-hook-0018, a:lite-task-hook-0019, a:lite-task-hook-0020 .
-a:lite-task-hook-0018 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0018> .
-a:lite-task-hook-0019 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0019> .
+    jj:source "plugins/atm-bd-lite/profile.toml" ; jj:attachedTo a:lite-task-hook-0020 .
 a:lite-task-hook-0020 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0020> .
 
-d:lite-cron a jj:Definition ; jj:term "lite cron" ; jj:text "The lite cron is the periodic job of the atm-bd-lite profile, which ATM runs for one team and one phase." ;
-    jj:source "plugins/atm-bd-lite/profile.toml" ; jj:attachedTo a:lite-cron-0018, a:lite-cron-0019 .
-a:lite-cron-0018 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0018> .
-a:lite-cron-0019 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0019> .
-
-d:register-lite-task-hook a jj:Definition ; jj:term "register" ; jj:text "To register a lite task hook for a team is to run atm hook register for that team and the phase with --cwd set to the repository root." ;
+d:register-lite-task-hook a jj:Definition ; jj:term "register" ; jj:text "To register a hook for a team is to run atm hook register for that team, the phase and the hook, with --cwd set to the repository root. ATM keys each registration by team, phase and hook." ;
     jj:source "bd:abd-vjw" ; jj:attachedTo a:register-0018 .
 a:register-0018 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0018> .
 
@@ -47,7 +35,6 @@ a:requests-phase-0020 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-AB
 <urn:judge-jev:attachment:abl-team-hooks/not-applicable-0020> a jj:Attachment ; jj:definition d:not-applicable ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0020> .
 <urn:judge-jev:attachment:abl-team-hooks/phase-file-0020> a jj:Attachment ; jj:definition d:phase-file ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0020> .
 <urn:judge-jev:attachment:abl-team-hooks/hook-0018> a jj:Attachment ; jj:definition d:hook ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0018> .
-<urn:judge-jev:attachment:abl-team-hooks/agent-0018> a jj:Attachment ; jj:definition d:agent ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0018> .
 
 d:read-failure a jj:Definition ; jj:term "read failure" ; jj:text "A read failure is a bead read that fails for a reason other than the task id not being a bead in the bead database, or a read of a phase file that exists but cannot be read or parsed. A missing phase file is not a read failure." ;
     jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0006.md" ; jj:attachedTo a:read-failure-0006 .
@@ -63,3 +50,22 @@ a:read-refusal-0006 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-
 d:tasks-phase a jj:Definition ; jj:term "task's phase" ; jj:text "The task's phase is the value of the metadata `phase` of the task's bead when that value is set, and the request's phase otherwise." ;
     jj:source "bd:abd-vjw" ; jj:attachedTo a:tasks-phase-0020 .
 a:tasks-phase-0020 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0020> .
+
+d:phases-hooks a jj:Definition ; jj:term "phase's hooks" ; jj:text "The phase's hooks are the hooks listed in the `hooks` field of the phase file of that phase." ;
+    jj:source "atm-bd-start-stop-design-1135.md" ; jj:attachedTo a:phases-hooks-0018, a:phases-hooks-0019 .
+a:phases-hooks-0018 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0018> .
+a:phases-hooks-0019 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0019> .
+
+d:phases-cron a jj:Definition ; jj:term "phase's cron" ; jj:text "The phase's cron is the cron jobs listed in the `cron` field of the phase file of that phase. ATM keys each cron job by team, phase and name." ;
+    jj:source "atm-bd-start-stop-design-1135.md" ; jj:attachedTo a:phases-cron-0018, a:phases-cron-0019 .
+a:phases-cron-0018 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0018> .
+a:phases-cron-0019 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0019> .
+
+d:phases-team a jj:Definition ; jj:term "phase's team" ; jj:text "The phase's team is the ATM team named in the `team` field of the phase file of that phase." ;
+    jj:source "atm-bd-start-stop-design-1135.md" ; jj:attachedTo a:phases-team-0018, a:phases-team-0019 .
+a:phases-team-0018 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0018> .
+a:phases-team-0019 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0019> .
+
+<urn:judge-jev:attachment:abl-team-hooks/phase-file-0018> a jj:Attachment ; jj:definition d:phase-file ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0018> .
+<urn:judge-jev:attachment:abl-team-hooks/phase-file-0019> a jj:Attachment ; jj:definition d:phase-file ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0019> .
+<urn:judge-jev:attachment:abl-team-hooks/hook-0019> a jj:Attachment ; jj:definition d:hook ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0019> .
