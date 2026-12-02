@@ -5,7 +5,6 @@
 //! checks those runtime surfaces against the generated `.pyi` files.
 use super::enums::*;
 use super::hook::*;
-use super::phase::PHASE_CONFIG_STUB;
 use super::records::*;
 
 const PLUGIN_HEADER: &str = r#"# atm-bd-types 0.4.0 plug-in surface: what a profile plug-in imports. The names the lite hooks use, read-only facts,
@@ -89,7 +88,11 @@ pub(crate) fn plugin() -> String {
         format!("{}\n", PyQaFail::stub()),
         format!("{}\n", PyBead::stub()),
         PHASE_FILE_STUB.to_owned(),
-        PHASE_CONFIG_STUB.to_owned(),
+        PyPhaseHook::stub(),
+        PyPhaseCron::stub(),
+        PyPluginEntryPoint::stub(),
+        PyPhaseConfig::stub(),
+        "def parse_phase_config(text: str) -> PhaseConfig | Refusal: ...\n".to_owned(),
         BEAD_PATCH_STUB.to_owned(),
         HOOK_REQUEST_STUB.to_owned(),
         HOOK_ACTION_STUB.to_owned(),

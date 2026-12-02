@@ -9,8 +9,12 @@ use crate::hook::{Ctx, ErrorId, Refusal};
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PluginEntryPoint {
     pub package: String,
-    pub class: String,
+    pub class_name: String,
 }
+
+/// The opaque remainder of the `[plugin]` table.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PluginSettings(pub BTreeMap<String, toml::Value>);
 
 /// One hook registration declared by the phase.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -41,7 +45,7 @@ pub struct PhaseConfig {
     pub cron: Vec<PhaseCron>,
     pub external_repo: Option<String>,
     /// The `[plugin]` table without its reserved `profile` entry.
-    pub plugin: BTreeMap<String, toml::Value>,
+    pub plugin: PluginSettings,
 }
 
 #[derive(Deserialize)]
@@ -62,8 +66,6 @@ impl PhaseConfig {
         let mut raw: RawPhaseConfig =
             toml::from_str(input).map_err(|error| invalid(error.to_string()))?;
 
-        validate_non_empty("phase", &raw.phase)?;
-        validate_non_empty("team", &raw.team)?;
         let profile = raw
             .plugin
             .remove("profile")
@@ -71,30 +73,12 @@ impl PhaseConfig {
             .ok_or_else(|| invalid("[plugin].profile must be \"package:Class\""))?;
         let (package, class) = profile
             .split_once(':')
-            .filter(|(package, class)| {
-                valid_package(package.trim()) && valid_identifier(class.trim())
-            })
+            .filter(|(package, class)| !package.is_empty() && !class.is_empty())
             .ok_or_else(|| invalid("[plugin].profile must be \"package:Class\""))?;
         let entry = PluginEntryPoint {
-            package: package.trim().to_owned(),
-            class: class.trim().to_owned(),
+            package: package.to_owned(),
+            class_name: class.to_owned(),
         };
-
-        for (index, hook) in raw.hooks.iter().enumerate() {
-            validate_non_empty(&format!("hooks[{index}].name"), &hook.name)?;
-            validate_non_empty(&format!("hooks[{index}].module"), &hook.module)?;
-            if hook.timeout_ms == 0 {
-                return Err(invalid(format!(
-                    "hooks[{index}].timeout_ms must be greater than zero"
-                )));
-            }
-        }
-        for (index, cron) in raw.cron.iter().enumerate() {
-            validate_non_empty(&format!("cron[{index}].name"), &cron.name)?;
-            validate_non_empty(&format!("cron[{index}].expression"), &cron.expression)?;
-            validate_non_empty(&format!("cron[{index}].module"), &cron.module)?;
-            validate_non_empty(&format!("cron[{index}].stop"), &cron.stop)?;
-        }
 
         Ok(Self {
             phase: raw.phase,
@@ -103,27 +87,9 @@ impl PhaseConfig {
             hooks: raw.hooks,
             cron: raw.cron,
             external_repo: raw.external_repo,
-            plugin: raw.plugin,
+            plugin: PluginSettings(raw.plugin),
         })
     }
-}
-
-fn validate_non_empty(field: &str, value: &str) -> Result<(), Refusal> {
-    if value.trim().is_empty() {
-        Err(invalid(format!("{field} must be non-empty")))
-    } else {
-        Ok(())
-    }
-}
-
-fn valid_package(package: &str) -> bool {
-    !package.is_empty() && package.split('.').all(valid_identifier)
-}
-
-fn valid_identifier(identifier: &str) -> bool {
-    let mut chars = identifier.chars();
-    matches!(chars.next(), Some('_' | 'a'..='z' | 'A'..='Z'))
-        && chars.all(|ch| matches!(ch, '_' | 'a'..='z' | 'A'..='Z' | '0'..='9'))
 }
 
 fn invalid(cause: impl Into<String>) -> Refusal {
@@ -133,7 +99,7 @@ fn invalid(cause: impl Into<String>) -> Refusal {
 /// Format a phase config error with the standard start-command fix row.
 #[cfg(test)]
 fn phase_config_error_message(refusal: &Refusal) -> String {
-    refusal.message_for(None, Some(crate::hook::Command::Start))
+    refusal.message(Some(crate::hook::Hook::Start))
 }
 
 #[cfg(test)]
@@ -168,16 +134,16 @@ count = 3
         assert_eq!(config.phase, "lite");
         assert_eq!(config.team, "atm-bd");
         assert_eq!(config.profile.package, "atm_bd_lite");
-        assert_eq!(config.profile.class, "PhaseProfile");
+        assert_eq!(config.profile.class_name, "PhaseProfile");
         assert_eq!(config.hooks[0].name, "task.assign");
         assert_eq!(config.cron[0].stop, "atm cron stop lite");
         assert_eq!(config.external_repo.as_deref(), Some("/work/main"));
         assert_eq!(
-            config.plugin["setting"].as_str(),
+            config.plugin.0["setting"].as_str(),
             Some("owned by the plugin")
         );
-        assert_eq!(config.plugin["count"].as_integer(), Some(3));
-        assert!(!config.plugin.contains_key("profile"));
+        assert_eq!(config.plugin.0["count"].as_integer(), Some(3));
+        assert!(!config.plugin.0.contains_key("profile"));
     }
 
     #[test]

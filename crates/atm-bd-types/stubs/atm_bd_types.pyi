@@ -105,7 +105,7 @@ class Refusal:
     def __new__(cls, id: ErrorId, **context: str | list[str]) -> Refusal: ...
     @property
     def id(self) -> ErrorId: ...
-    def message(self, command: str | None = None) -> str: ...
+    def message(self, hook: Hook | None = None) -> str: ...
 
 @_record
 class Layer:
@@ -174,27 +174,35 @@ class PhaseFile:
     def key(self, name: str) -> str | None:
         r"""Another top-level string key: root, integration_branch, keys a policy param names."""
 
-@typing.final
-class PhaseConfig:
-    @property
-    def phase(self) -> str: ...
-    @property
-    def team(self) -> str: ...
-    @property
-    def profile_package(self) -> str: ...
-    @property
-    def profile_class(self) -> str: ...
-    @property
-    def hooks(self) -> list[dict[str, str | int]]: ...
-    @property
-    def cron(self) -> list[dict[str, str]]: ...
-    @property
-    def external_repo(self) -> str | None: ...
-    @property
-    def plugin(self) -> dict[str, object]: ...
+@_record
+class PhaseHook:
+    name: str
+    module: str
+    timeout_ms: int
 
-def parse_phase_config(text: str) -> PhaseConfig | Refusal:
-    r"""Parse shared phase fields; invalid fields return PHASE_CONFIG_INVALID."""
+@_record
+class PhaseCron:
+    name: str
+    expression: str
+    module: str
+    stop: str
+
+@_record
+class PluginEntryPoint:
+    package: str
+    class_name: str
+
+@_record
+class PhaseConfig:
+    phase: str
+    team: str
+    profile: PluginEntryPoint
+    hooks: list[PhaseHook]
+    cron: list[PhaseCron]
+    external_repo: str | None
+    plugin: dict[str, object]
+
+def parse_phase_config(text: str) -> PhaseConfig | Refusal: ...
 
 @typing.final
 class BeadPatch:
@@ -304,6 +312,8 @@ class Hook(enum.Enum):
     TASK_ASSIGN = ...
     TASK_START = ...
     TASK_CLOSE = ...
+    START = ...
+    STOP = ...
 
 class FactKind(enum.Enum):
     TASKS = ...

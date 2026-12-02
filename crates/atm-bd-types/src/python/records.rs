@@ -13,6 +13,7 @@ use crate::framework::{
     ActionOutcome, CommandResult, Decision, PhaseView, Policy, TickResult, ViewAction, ViewRow,
     ViewSprint, ViewStep, ViewTask,
 };
+use crate::phase_config::{PhaseConfig, PhaseCron, PhaseHook, PluginEntryPoint, PluginSettings};
 use crate::plugin::{
     Action, Ancestry, Assign as ActionAssign, AssignVars, Bead, BeadId, BranchName, CollectError,
     Finding, Layer, Merged, Notify as ActionNotify, ParamValue, Params, PhaseFacts, PrBase,
@@ -254,6 +255,55 @@ record! {
 record! {
     PyRemoteBranch = RemoteBranch as "RemoteBranch" in "atm_bd_types", doc None;
     { name: String, head: crate::plugin::Sha }
+}
+
+impl Conv for PluginSettings {
+    type Py = Py<PyAny>;
+    fn py_type() -> String {
+        "dict[str, object]".to_owned()
+    }
+    fn to_py(&self) -> Self::Py {
+        Python::attach(|py| {
+            pythonize::pythonize(py, &self.0)
+                .expect("TOML plugin settings convert to Python")
+                .unbind()
+        })
+    }
+    fn from_py(value: Self::Py) -> PyResult<Self> {
+        Python::attach(|py| {
+            pythonize::depythonize(value.bind(py))
+                .map(PluginSettings)
+                .map_err(Into::into)
+        })
+    }
+}
+
+record! {
+    PyPhaseHook = PhaseHook as "PhaseHook" in "atm_bd_types", doc None;
+    { name: String, module: String, timeout_ms: u64 }
+}
+
+record! {
+    PyPhaseCron = PhaseCron as "PhaseCron" in "atm_bd_types", doc None;
+    { name: String, expression: String, module: String, stop: String }
+}
+
+record! {
+    PyPluginEntryPoint = PluginEntryPoint as "PluginEntryPoint" in "atm_bd_types", doc None;
+    { package: String, class_name: String }
+}
+
+record! {
+    PyPhaseConfig = PhaseConfig as "PhaseConfig" in "atm_bd_types", doc None;
+    {
+        phase: String,
+        team: String,
+        profile: PluginEntryPoint,
+        hooks: Vec<PhaseHook>,
+        cron: Vec<PhaseCron>,
+        external_repo: Option<String>,
+        plugin: PluginSettings => "dict[str, object]",
+    }
 }
 
 record! {

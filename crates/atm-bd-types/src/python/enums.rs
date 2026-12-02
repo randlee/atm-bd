@@ -155,7 +155,10 @@ error_ids!(declare_python_error_ids);
 
 py_enum! {
     PyHook = Hook as "Hook" in "atm_bd_types", doc Some("The ATM task hook a script is registered for."), stub "";
-    { Assign => TaskAssign = "TASK_ASSIGN", Start => TaskStart = "TASK_START", Close => TaskClose = "TASK_CLOSE" }
+    {
+        Assign => TaskAssign = "TASK_ASSIGN", Start => TaskStart = "TASK_START", Close => TaskClose = "TASK_CLOSE",
+        CommandStart => Start = "START", CommandStop => Stop = "STOP"
+    }
 }
 
 py_enum! {

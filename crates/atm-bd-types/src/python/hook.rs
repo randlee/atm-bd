@@ -1,7 +1,7 @@
 //! Python classes for the task-hook surface: refusals, beads, phase files, guarded writes, the ATM wire.
 //!
 //! Every method delegates to the contract type it wraps; each class carries its stub text beside it.
-use pyo3::exceptions::{PyTypeError, PyValueError};
+use pyo3::exceptions::PyTypeError;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 use pyo3::IntoPyObjectExt;
@@ -10,7 +10,6 @@ use super::conv::conv_wrapper;
 use super::either;
 use super::enums::{PyErrorId, PyHook, PyPatchKind, PyStatus, PyTemplate};
 use super::records::{PyBead, PyLayer, PyMerged, PyQaFail, PyQaPass, PyStack};
-use crate::hook::Command;
 use crate::plugin::{
     BeadPatch, CloseVars, Ctx, Evidence, FixEvidence, HookAction, HookReply, HookRequest,
     PhaseFile, Refusal, Template, TemplateFile,
@@ -32,7 +31,7 @@ class Refusal:
     def __new__(cls, id: ErrorId, **context: str | list[str]) -> Refusal: ...
     @property
     def id(self) -> ErrorId: ...
-    def message(self, command: str | None = None) -> str: ...
+    def message(self, hook: Hook | None = None) -> str: ...
 ";
 
 fn ctx(key: &str, value: &Bound<'_, PyAny>) -> PyResult<Ctx> {
@@ -63,15 +62,9 @@ impl PyRefusal {
         self.0.id.into()
     }
 
-    #[pyo3(signature = (command=None))]
-    fn message(&self, command: Option<&str>) -> PyResult<String> {
-        let command = match command {
-            None => None,
-            Some("atm-bd.start") => Some(Command::Start),
-            Some("atm-bd.stop") => Some(Command::Stop),
-            Some(other) => return Err(PyValueError::new_err(format!("unknown command {other:?}"))),
-        };
-        Ok(self.0.message_for(None, command))
+    #[pyo3(signature = (hook=None))]
+    fn message(&self, hook: Option<PyHook>) -> String {
+        self.0.message(hook.map(Into::into))
     }
 
     fn __repr__(&self) -> String {

@@ -7,6 +7,7 @@ name = "atm-bd-types"
 version = "0.22.0"
 dependencies = [
  "pyo3",
+ "pythonize",
  "serde",
  "serde_json",
  "toml",
@@ -134,6 +135,16 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn",
+]
+
+[[package]]
+name = "pythonize"
+version = "0.30.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "81dc750465ccfd42f746835ba6d9001f9fb780249d7e6acdb4f76244000045b2"
+dependencies = [
+ "pyo3",
+ "serde",
 ]
 
 [[package]]

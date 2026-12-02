@@ -153,23 +153,7 @@ macro_rules! declare_error_ids {
 error_ids!(declare_error_ids);
 error_ids!(declare_error_ids);
 
-/// A command which selects a start/stop error-fix table.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Command {
-    Start,
-    Stop,
-}
-
-impl Command {
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Start => "atm-bd.start",
-            Self::Stop => "atm-bd.stop",
-        }
-    }
-}
-
-/// The ATM task hook a request came from (selects the fix table); a profile registers one script per hook.
+/// A task hook or atm-bd command; selects the corresponding fix table.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 pub enum Hook {
     #[serde(rename = "task.assign")]
@@ -178,6 +162,22 @@ pub enum Hook {
     TaskStart,
     #[serde(rename = "task.close")]
     TaskClose,
+    #[serde(rename = "atm-bd.start")]
+    Start,
+    #[serde(rename = "atm-bd.stop")]
+    Stop,
+}
+
+impl Hook {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::TaskAssign => "task.assign",
+            Self::TaskStart => "task.start",
+            Self::TaskClose => "task.close",
+            Self::Start => "atm-bd.start",
+            Self::Stop => "atm-bd.stop",
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -198,7 +198,7 @@ const fn row(owner: Owner, text: &'static [&'static str]) -> Fix {
     Fix { owner, text }
 }
 
-/// The Errors tables of hooks/task-assign.md, task-start.md and task-close.md, verbatim.
+/// The Errors tables of task hooks and atm-bd start/stop commands.
 pub fn fix(hook: Hook, id: ErrorId) -> Fix {
     use {ErrorId::*, Hook::*, Owner::*};
     match (hook, id) {
@@ -223,25 +223,9 @@ pub fn fix(hook: Hook, id: ErrorId) -> Fix {
         (TaskClose, QaNotOnStack) => row(Qa, &["Your verdict is for <sha>; <branch> is at <head>. Review <head>, then close again."]),
         (TaskClose, FindingsNotPoured) => row(Qa, &["Findings <ids> are not poured or do not block <sprint>. Run the pour block, then close again."]),
         (TaskStart | TaskClose, _) => row(Lead, &["Not yours to fix: <what failed>. The lead has it."]),
-    }
-}
-
-/// The start/stop Errors-table rows. Stop rows are populated when stop failures are recorded.
-pub fn fix_command(command: Command, id: ErrorId) -> Fix {
-    use {Command::*, ErrorId::*, Owner::*};
-    match (command, id) {
-        (Start, PhaseConfigInvalid) => row(
-            Dev,
-            &["Invalid phase config (<cause>). Fix it, then run `atm-bd start` again."],
-        ),
-        (Start, PhaseBeadsInvalid) => row(
-            Dev,
-            &["Fix the phase's beads and retry `atm-bd start --phase <phase>`."],
-        ),
-        (Start, PluginUnavailable) => row(
-            Dev,
-            &["Install the configured plug-in package, then retry start."],
-        ),
+        (Start, PhaseConfigInvalid) => row(Dev, &["Invalid phase config (<cause>). Fix it, then run atm-bd start again."]),
+        (Start, PhaseBeadsInvalid) => row(Dev, &["Fix the phase's beads and retry atm-bd start --phase <phase>." ]),
+        (Start, PluginUnavailable) => row(Dev, &["Install the configured plug-in package, then retry start."]),
         (Start, PluginFindings) => row(Dev, &["Resolve the plug-in findings, then retry start."]),
         (Start, _) => row(Lead, &["Ask the lead to resolve this start failure."]),
         (Stop, _) => row(Lead, &["Ask the lead to resolve this stop failure."]),
@@ -283,13 +267,8 @@ impl Refusal {
         self
     }
 
-    /// `<CODE>: <fix>` for a hook; `<CODE>: <what failed>` without one (request parse, monitor).
+    /// `<CODE>: <fix>` for the hook or command; `<CODE>: <what failed>` without one.
     pub fn message(&self, hook: Option<Hook>) -> String {
-        self.message_for(hook, None)
-    }
-
-    /// `<CODE>: <fix>` using either a hook or command error table.
-    pub fn message_for(&self, hook: Option<Hook>, command: Option<Command>) -> String {
         let failed = self
             .context
             .iter()
@@ -297,25 +276,20 @@ impl Refusal {
             .collect::<Vec<_>>()
             .join(", ");
         let Some(hook) = hook else {
-            if let Some(command) = command {
-                let alts = fix_command(command, self.id).text;
-                let text = alts
-                    .iter()
-                    .find_map(|t| self.fill(t, &failed))
-                    .unwrap_or_else(|| alts.last().map_or(String::new(), |t| (*t).to_owned()));
-                return format!("{}: {text}", self.id.code());
-            }
             return format!("{}: {}", self.id.code(), failed);
         };
         let alts = fix(hook, self.id).text;
-        let text = alts
+        let filled: Vec<_> = alts.iter().map(|text| self.fill(text, &failed)).collect();
+        let text = filled
             .iter()
-            .find_map(|t| self.fill(t, &failed))
-            .unwrap_or_else(|| alts.last().map_or(String::new(), |t| (*t).to_owned()));
+            .find(|text| !text.contains('<'))
+            .or_else(|| filled.last())
+            .cloned()
+            .unwrap_or_default();
         format!("{}: {text}", self.id.code())
     }
 
-    fn fill(&self, text: &str, failed: &str) -> Option<String> {
+    fn fill(&self, text: &str, failed: &str) -> String {
         let (mut out, mut rest) = (String::new(), text);
         while let Some((i, j)) = rest
             .find('<')
@@ -333,7 +307,7 @@ impl Refusal {
             rest = &rest[j + 1..];
         }
         out.push_str(rest);
-        Some(out)
+        out
     }
 }
 
@@ -347,7 +321,7 @@ impl std::error::Error for Refusal {}
 
 #[cfg(test)]
 mod refusal_error_tests {
-    use super::{fix, fix_command, Command, Ctx, ErrorId, Hook, Owner, Refusal};
+    use super::{fix, Ctx, ErrorId, Hook, Owner, Refusal};
 
     #[test]
     fn refusal_implements_standard_error_and_displays_its_context() {
@@ -365,7 +339,7 @@ mod refusal_error_tests {
             Refusal::new(ErrorId::RequestInvalid).with("field", Ctx::One("team".to_owned()));
         assert_eq!(
             refusal.fill("bad <field>; expected <expected>", ""),
-            Some("bad team; expected <expected>".to_owned())
+            "bad team; expected <expected>"
         );
     }
 
@@ -385,7 +359,7 @@ mod refusal_error_tests {
             ErrorId::PluginUnavailable,
             ErrorId::PluginFindings,
         ] {
-            let fix = fix_command(Command::Start, id);
+            let fix = fix(Hook::Start, id);
             assert!(!fix.text.is_empty());
         }
     }
