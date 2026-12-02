@@ -75,3 +75,8 @@ jobs:
           uv run --frozen --no-sync pytest -q --ignore=tests/python/test_pyright.py tests/python ../../plugins/atm-bd-lite/tests
       - name: Ruff
         run: uv run --frozen --no-sync ruff check .
+      - name: Ruff format
+        working-directory: .
+        # Excluded generated/copied stubs: crates/atm-bd-types/stubs/{atm_bd_core,atm_bd_types}.pyi and
+        # crates/atm-bd-types/tests/fixtures/contract/{atm_bd_core,atm_bd_types}.pyi. All tracked .py files are checked.
+        run: git ls-files -z -- '*.py' | xargs -0 uv run --project crates/atm-bd-types --frozen --no-sync ruff format --check

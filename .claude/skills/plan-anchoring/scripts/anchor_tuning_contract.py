@@ -23,7 +23,11 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from result import Err, Ok, Result, ToolError, err, run_main  # noqa: E402
 
 
-FORBIDDEN_FIELDS = {"desired_verdict", "requested_disposition", "proposed_question_text"}
+FORBIDDEN_FIELDS = {
+    "desired_verdict",
+    "requested_disposition",
+    "proposed_question_text",
+}
 FORBIDDEN_QUESTION_META = (
     "confidence at least",
     "confidence threshold",
@@ -33,7 +37,13 @@ FORBIDDEN_QUESTION_META = (
     "select that category confidently",
 )
 ROLE_IDS = {
-    "testability": {"single_constraint", "observable", "faithful", "scoped", "self_contained"},
+    "testability": {
+        "single_constraint",
+        "observable",
+        "faithful",
+        "scoped",
+        "self_contained",
+    },
     "planning": {"relevant", "addressed", "contradicted"},
     "development": {"relevant", "implemented", "violated", "evidenced"},
 }
@@ -79,8 +89,13 @@ def validate_history(history: dict) -> Check:
         expected = None if index == 1 else sha256(events[index - 2])
         if event.get("previous_event_sha256") != expected:
             return err("HISTORY.CHAIN", "previous_event_sha256 mismatch")
-        if (index > 1 or event.get("event") == "protocol_re_evaluated") and not isinstance(event.get("supersedes"), dict):
-            return err("HISTORY.PREDECESSOR", "migrations and later events require a supersedes object")
+        if (
+            index > 1 or event.get("event") == "protocol_re_evaluated"
+        ) and not isinstance(event.get("supersedes"), dict):
+            return err(
+                "HISTORY.PREDECESSOR",
+                "migrations and later events require a supersedes object",
+            )
         checked = reject_forbidden(event, f"$.events[{index - 1}]")
         if isinstance(checked, Err):
             return checked
@@ -92,9 +107,16 @@ def validate_request(request: dict) -> Check:
     if isinstance(checked, Err):
         return checked
     runtime = request["runtime"]
-    expected_model = {"claude": "opus", "codex": "sol", "cursor": "grok[effort=high]"}.get(runtime["harness"])
+    expected_model = {
+        "claude": "opus",
+        "codex": "sol",
+        "cursor": "grok[effort=high]",
+    }.get(runtime["harness"])
     if runtime["model"] != expected_model:
-        return err("VALIDATION.MODEL", f"{runtime['harness']} anchor-tuning requires {expected_model}")
+        return err(
+            "VALIDATION.MODEL",
+            f"{runtime['harness']} anchor-tuning requires {expected_model}",
+        )
     operation = request.get("operation")
     if operation in ("testability", "tune"):
         if request.get("acceptance_threshold") is not None:
@@ -103,20 +125,36 @@ def validate_request(request: dict) -> Check:
             return err("VALIDATION.CONFIDENCE_REFERENCE", "expected 0.8")
         records = request["authority"]["anchors"]["records"]
         if operation == "tune" and not records:
-            return err("VALIDATION.AUTHORITY", "tune requires at least one locked anchor")
+            return err(
+                "VALIDATION.AUTHORITY", "tune requires at least one locked anchor"
+            )
         if operation == "testability":
             if request.get("gate") != "testability":
-                return err("VALIDATION.GATE", "testability operation requires testability gate")
+                return err(
+                    "VALIDATION.GATE", "testability operation requires testability gate"
+                )
             questions = request.get("current_questions")
-            if not isinstance(questions, dict) or set(questions) != ROLE_IDS["testability"]:
-                return err("TOURNAMENT.ROLE_SET", "testability rubric requires five calibrated questions")
+            if (
+                not isinstance(questions, dict)
+                or set(questions) != ROLE_IDS["testability"]
+            ):
+                return err(
+                    "TOURNAMENT.ROLE_SET",
+                    "testability rubric requires five calibrated questions",
+                )
             rendered = json.dumps(questions, sort_keys=True).lower()
             for phrase in FORBIDDEN_QUESTION_META:
                 if phrase in rendered:
-                    return err("TOURNAMENT.QUESTION_META", f"rubric question contains {phrase!r}")
+                    return err(
+                        "TOURNAMENT.QUESTION_META",
+                        f"rubric question contains {phrase!r}",
+                    )
             corpus = request["calibration_corpus"]
             if not corpus.get("frozen_before_live"):
-                return err("TOURNAMENT.ORACLE", "calibration corpus was not frozen before live calls")
+                return err(
+                    "TOURNAMENT.ORACLE",
+                    "calibration corpus was not frozen before live calls",
+                )
         else:
             return validate_history(request["tuning_history"])
     elif operation == "triage":
@@ -139,7 +177,9 @@ def validate_questions(gate: str, sealed: dict) -> Check:
     rendered = json.dumps(questions, sort_keys=True).lower()
     for phrase in FORBIDDEN_QUESTION_META:
         if phrase in rendered:
-            return err("TOURNAMENT.QUESTION_META", f"production question contains {phrase!r}")
+            return err(
+                "TOURNAMENT.QUESTION_META", f"production question contains {phrase!r}"
+            )
     return OK
 
 
@@ -148,17 +188,34 @@ def validate_testability_triage(request: dict) -> Check:
     authority = request["authority"]
     records = authority["anchors"]["records"]
     if not records:
-        return err("VALIDATION.AUTHORITY", "testability triage requires an approved locked anchor")
+        return err(
+            "VALIDATION.AUTHORITY",
+            "testability triage requires an approved locked anchor",
+        )
     for record in records:
         fixtures = record.get("fixtures")
-        if record.get("state") != "locked" or not isinstance(fixtures, dict) or any(
-            not isinstance(fixtures.get(kind), list) or not fixtures[kind]
-            or any(not isinstance(text, str) or not text.strip() for text in fixtures[kind])
-            for kind in ("pass", "fail")
+        if (
+            record.get("state") != "locked"
+            or not isinstance(fixtures, dict)
+            or any(
+                not isinstance(fixtures.get(kind), list)
+                or not fixtures[kind]
+                or any(
+                    not isinstance(text, str) or not text.strip()
+                    for text in fixtures[kind]
+                )
+                for kind in ("pass", "fail")
+            )
         ):
-            return err("VALIDATION.FIXTURES", "testability triage requires locked pass/fail fixture pairs")
+            return err(
+                "VALIDATION.FIXTURES",
+                "testability triage requires locked pass/fail fixture pairs",
+            )
     intent = authority["intent"]
-    if intent["sha256"] != hashlib.sha256(intent["content"].encode("utf-8")).hexdigest():
+    if (
+        intent["sha256"]
+        != hashlib.sha256(intent["content"].encode("utf-8")).hexdigest()
+    ):
         return err("TRIAGE.AUTHORITY_DIGEST", "intent text digest mismatch")
     if authority["anchors"]["sha256"] != sha256(records):
         return err("TRIAGE.AUTHORITY_DIGEST", "anchor records digest mismatch")
@@ -167,53 +224,103 @@ def validate_testability_triage(request: dict) -> Check:
         return err("VALIDATION.ROLE", "testability triage requires a rubric role")
     canonical = review["canonical_request"]
     if canonical.get("questions") != request["sealed_question_set"]["questions"]:
-        return err("TRIAGE.REQUEST_QUESTIONS", "review request differs from sealed rubric")
+        return err(
+            "TRIAGE.REQUEST_QUESTIONS", "review request differs from sealed rubric"
+        )
     state = canonical.get("state")
     if isinstance(state, dict) and "intent" in state:
         checked = validate_intent_descriptor(state["intent"])
         if isinstance(checked, Err):
             return checked
         if canonical_bytes(state["intent"]) != canonical_bytes(intent):
-            return err("TRIAGE.INTENT_AUTHORITY", "request intent differs from approved authority")
+            return err(
+                "TRIAGE.INTENT_AUTHORITY",
+                "request intent differs from approved authority",
+            )
     source = state.get("anchor") if isinstance(state, dict) else None
-    if not isinstance(source, dict) or set(source) != {"statement", "quote", "scope"} or any(
-        not isinstance(source.get(key), str) or not source[key].strip()
-        for key in ("statement", "quote", "scope")
+    if (
+        not isinstance(source, dict)
+        or set(source) != {"statement", "quote", "scope"}
+        or any(
+            not isinstance(source.get(key), str) or not source[key].strip()
+            for key in ("statement", "quote", "scope")
+        )
     ):
-        return err("TRIAGE.SOURCE", "canonical request must contain the complete source anchor")
+        return err(
+            "TRIAGE.SOURCE", "canonical request must contain the complete source anchor"
+        )
     if review["source_digest"] != sha256(source):
         return err("TRIAGE.SOURCE_DIGEST", "source anchor digest mismatch")
-    if not any(all(source[key] == record.get(key) for key in ("statement", "quote", "scope")) for record in records):
-        return err("TRIAGE.SOURCE_AUTHORITY", "source anchor is not in the approved authority")
+    if not any(
+        all(source[key] == record.get(key) for key in ("statement", "quote", "scope"))
+        for record in records
+    ):
+        return err(
+            "TRIAGE.SOURCE_AUTHORITY", "source anchor is not in the approved authority"
+        )
     answers = review["raw_response"].get("answers")
     if not isinstance(answers, dict) or set(answers) != ROLE_IDS["testability"]:
-        return err("TRIAGE.RESPONSE", "raw response must contain all five rubric answers")
+        return err(
+            "TRIAGE.RESPONSE", "raw response must contain all five rubric answers"
+        )
     for answer in answers.values():
-        if not isinstance(answer, dict) or answer.get("type", "choice") != "choice" or answer.get("choice") not in ("yes", "no", "unclear"):
+        if (
+            not isinstance(answer, dict)
+            or answer.get("type", "choice") != "choice"
+            or answer.get("choice") not in ("yes", "no", "unclear")
+        ):
             return err("TRIAGE.RESPONSE", "raw response has an invalid choice answer")
         confidence = answer.get("confidence")
         probabilities = answer.get("probabilities")
-        if isinstance(confidence, bool) or not isinstance(confidence, (int, float)) or not 0 <= confidence <= 1:
-            return err("TRIAGE.RESPONSE", "raw response confidence must be a probability")
-        if not isinstance(probabilities, dict) or set(probabilities) != {"yes", "no", "unclear"} or any(
-            isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 1
-            for value in probabilities.values()
-        ) or abs(sum(probabilities.values()) - 1) > 0.01 * len(probabilities):
+        if (
+            isinstance(confidence, bool)
+            or not isinstance(confidence, (int, float))
+            or not 0 <= confidence <= 1
+        ):
+            return err(
+                "TRIAGE.RESPONSE", "raw response confidence must be a probability"
+            )
+        if (
+            not isinstance(probabilities, dict)
+            or set(probabilities) != {"yes", "no", "unclear"}
+            or any(
+                isinstance(value, bool)
+                or not isinstance(value, (int, float))
+                or not 0 <= value <= 1
+                for value in probabilities.values()
+            )
+            or abs(sum(probabilities.values()) - 1) > 0.01 * len(probabilities)
+        ):
             return err("TRIAGE.RESPONSE", "raw response probabilities are invalid")
     return OK
 
 
 def validate_intent_descriptor(intent: object) -> Check:
     """Integrity of an explicitly selected intent; approval is external authority."""
-    if not isinstance(intent, dict) or set(intent) != {"id", "version", "sha256", "content"}:
-        return err("RUBRIC.INTENT", "intent requires exactly id, version, sha256 and content")
-    if any(not isinstance(intent[key], str) or not intent[key].strip() for key in ("id", "content")):
+    if not isinstance(intent, dict) or set(intent) != {
+        "id",
+        "version",
+        "sha256",
+        "content",
+    }:
+        return err(
+            "RUBRIC.INTENT", "intent requires exactly id, version, sha256 and content"
+        )
+    if any(
+        not isinstance(intent[key], str) or not intent[key].strip()
+        for key in ("id", "content")
+    ):
         return err("RUBRIC.INTENT", "intent id and content must be nonblank strings")
     version = intent["version"]
     integer = type(version) is int or (type(version) is float and version.is_integer())
     if not integer and (not isinstance(version, str) or not version.strip()):
-        return err("RUBRIC.INTENT", "intent version must be an integer or nonblank string")
-    if intent["sha256"] != hashlib.sha256(intent["content"].encode("utf-8")).hexdigest():
+        return err(
+            "RUBRIC.INTENT", "intent version must be an integer or nonblank string"
+        )
+    if (
+        intent["sha256"]
+        != hashlib.sha256(intent["content"].encode("utf-8")).hexdigest()
+    ):
         return err("RUBRIC.INTENT_DIGEST", "intent content digest mismatch")
     return OK
 
@@ -247,7 +354,11 @@ def validate_tune_result(data: dict) -> Check:
         return checked
     if sha256(history) != data["tuning_history_after_sha256"]:
         return err("HISTORY.DIGEST", "history_after digest mismatch")
-    before = {"schema": history["schema"], "history_id": history["history_id"], "events": history["events"][:-1]}
+    before = {
+        "schema": history["schema"],
+        "history_id": history["history_id"],
+        "events": history["events"][:-1],
+    }
     if sha256(before) != data["tuning_history_before_sha256"]:
         return err("HISTORY.DIGEST", "history_before digest mismatch")
     last = history["events"][-1]
@@ -258,7 +369,9 @@ def validate_tune_result(data: dict) -> Check:
 
     if data["accepted"]:
         if not exact:
-            return err("TOURNAMENT.SEMANTIC_REJECTED", "accepted score is not exact and stable")
+            return err(
+                "TOURNAMENT.SEMANTIC_REJECTED", "accepted score is not exact and stable"
+            )
         sealed = data["sealed_question_set"]
         checked = validate_questions(data["gate"], sealed)
         if isinstance(checked, Err):
@@ -270,7 +383,10 @@ def validate_tune_result(data: dict) -> Check:
         if last["decision"]["question_set_sha256"] != sealed["digest"]:
             return err("HISTORY.DECISION", "history question digest mismatch")
     else:
-        if data["sealed_question_set"] is not None or data["sealed_question_set_digest_after"] is not None:
+        if (
+            data["sealed_question_set"] is not None
+            or data["sealed_question_set_digest_after"] is not None
+        ):
             return err("TOURNAMENT.UNSEALED", "rejected result contains a seal")
         if last["decision"]["status"] == "sealed":
             return err("HISTORY.DECISION", "rejected result carries a sealed decision")
@@ -285,7 +401,9 @@ def validate_testability_result(data: dict) -> Check:
     dedupe = data["dedupe_score"]
     expected_semantic_cells = data["corpus_case_count"] * len(ROLE_IDS["testability"])
     if semantic["total_cells"] != expected_semantic_cells:
-        return err("RUBRIC.SCORE", "semantic total does not match corpus cases and roles")
+        return err(
+            "RUBRIC.SCORE", "semantic total does not match corpus cases and roles"
+        )
     if dedupe["total_cells"] != data["dedupe_case_count"]:
         return err("RUBRIC.SCORE", "dedupe total does not match dedupe case count")
     for label, score in (("semantic", semantic), ("dedupe", dedupe)):
@@ -298,14 +416,25 @@ def validate_testability_result(data: dict) -> Check:
         return err("RUBRIC.REQUEST_DRIFT", "repeated requests were not byte-identical")
     if data["accepted"]:
         if summary["inconclusive_cells"] or summary["unstable_cells"]:
-            return err("RUBRIC.UNSEALED", "accepted rubric has inconclusive or unstable cells")
+            return err(
+                "RUBRIC.UNSEALED", "accepted rubric has inconclusive or unstable cells"
+            )
         for label, score in (("semantic", semantic), ("dedupe", dedupe)):
-            if any(score[field] != score["total_cells"] for field in ("exact_cells", "confident_cells", "stable_cells")):
-                return err("RUBRIC.UNSEALED", f"accepted {label} score is not exact, confident, and stable")
+            if any(
+                score[field] != score["total_cells"]
+                for field in ("exact_cells", "confident_cells", "stable_cells")
+            ):
+                return err(
+                    "RUBRIC.UNSEALED",
+                    f"accepted {label} score is not exact, confident, and stable",
+                )
         sealed = data["rubric_question_set"]
         questions = sealed.get("questions") if isinstance(sealed, dict) else None
         if not isinstance(questions, dict) or set(questions) != ROLE_IDS["testability"]:
-            return err("RUBRIC.QUESTION_SET", "accepted rubric lacks the five calibrated questions")
+            return err(
+                "RUBRIC.QUESTION_SET",
+                "accepted rubric lacks the five calibrated questions",
+            )
         if sealed.get("digest") != sha256({"questions": questions}):
             return err("RUBRIC.QUESTION_DIGEST", "rubric digest mismatch")
         rendered = json.dumps(questions, sort_keys=True).lower()
@@ -330,21 +459,44 @@ def validate_result(result: dict) -> Check:
     elif operation == "tune":
         return validate_tune_result(data)
     elif operation == "triage":
-        checked = validate_questions(data.get("gate", "planning"), data["sealed_question_set"])
+        checked = validate_questions(
+            data.get("gate", "planning"), data["sealed_question_set"]
+        )
         if isinstance(checked, Err):
             return checked
         gate = data.get("gate", "planning")
-        allowed = {"anchor_defect", "question_defect"} if gate == "testability" else {"plan_violation", "question_defect"}
+        allowed = (
+            {"anchor_defect", "question_defect"}
+            if gate == "testability"
+            else {"plan_violation", "question_defect"}
+        )
         if data["disposition"] not in allowed:
             return err("TRIAGE.DISPOSITION", "disposition does not apply to this gate")
-        expected_action = "reopen_affected_tournament" if data["disposition"] == "question_defect" else "unchanged"
+        expected_action = (
+            "reopen_affected_tournament"
+            if data["disposition"] == "question_defect"
+            else "unchanged"
+        )
         if data["question_action"] != expected_action:
-            return err("TRIAGE.QUESTION_ACTION", "question action does not match disposition")
+            return err(
+                "TRIAGE.QUESTION_ACTION", "question action does not match disposition"
+            )
         if gate == "testability":
-            if data["sealed_question_set_digest_before"] != data["sealed_question_set"]["digest"]:
-                return err("TRIAGE.QUESTION_DIGEST", "triage must cite the actual rubric seal")
-            if data["sealed_question_set_digest_after"] != data["sealed_question_set_digest_before"]:
-                return err("TRIAGE.DIGEST_CHANGED", "testability triage diagnoses; a separate tournament changes questions")
+            if (
+                data["sealed_question_set_digest_before"]
+                != data["sealed_question_set"]["digest"]
+            ):
+                return err(
+                    "TRIAGE.QUESTION_DIGEST", "triage must cite the actual rubric seal"
+                )
+            if (
+                data["sealed_question_set_digest_after"]
+                != data["sealed_question_set_digest_before"]
+            ):
+                return err(
+                    "TRIAGE.DIGEST_CHANGED",
+                    "testability triage diagnoses; a separate tournament changes questions",
+                )
         if data["disposition"] in ("plan_violation", "anchor_defect") and (
             data["sealed_question_set_digest_before"]
             != data["sealed_question_set_digest_after"]
@@ -368,7 +520,9 @@ def _emit(value: dict) -> None:
 def _invalid(error: ToolError) -> Result[dict, ToolError]:
     """A completed check that found a violation: Ok with data.valid false, exit 0."""
 
-    return Ok({"valid": False, "violation": {"code": error.code, "message": error.message}})
+    return Ok(
+        {"valid": False, "violation": {"code": error.code, "message": error.message}}
+    )
 
 
 def _check_file(kind: str, path: pathlib.Path) -> Result[dict, ToolError]:
@@ -394,7 +548,9 @@ def _check_text(kind: str, text: str) -> Result[dict, ToolError]:
     try:
         checked = (validate_request if kind == "request" else validate_result)(value)
     except KeyError as exc:
-        return err("VALIDATION.MISSING_FIELD", f"required field is missing: {exc.args[0]}")
+        return err(
+            "VALIDATION.MISSING_FIELD", f"required field is missing: {exc.args[0]}"
+        )
     if isinstance(checked, Err):
         return checked
     return Ok({"valid": True, "sha256": sha256(value)})
@@ -418,14 +574,26 @@ def main(argv: list[str] | None = None) -> int:
     try:
         args = parser.parse_args(argv)
     except _UsageError as exc:
-        _emit({"success": False, "data": None, "error": ToolError(
-            "VALIDATION.INPUT", str(exc), "Run 'anchor_tuning_contract.py --help' for the accepted arguments.").to_json()})
+        _emit(
+            {
+                "success": False,
+                "data": None,
+                "error": ToolError(
+                    "VALIDATION.INPUT",
+                    str(exc),
+                    "Run 'anchor_tuning_contract.py --help' for the accepted arguments.",
+                ).to_json(),
+            }
+        )
         return 2
     try:
         outcome = _check_file(args.kind, args.path)
     except Exception as exc:  # noqa: BLE001 - the CLI boundary: a JSON error object beats a traceback
-        outcome = err("SCRIPT.INTERNAL", f"{type(exc).__name__}: {exc}",
-                      action="Validate the object against its JSON schema first, then report this with the input.")
+        outcome = err(
+            "SCRIPT.INTERNAL",
+            f"{type(exc).__name__}: {exc}",
+            action="Validate the object against its JSON schema first, then report this with the input.",
+        )
     if isinstance(outcome, Err):
         _emit({"success": False, "data": None, "error": outcome.error.to_json()})
         return 2

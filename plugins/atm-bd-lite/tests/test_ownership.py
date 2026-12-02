@@ -1,4 +1,5 @@
 """Ownership, composition, and close checks use controlled files and CLI ports."""
+
 from __future__ import annotations
 
 import importlib.util
@@ -22,7 +23,9 @@ SHA = "0123456789abcdef0123456789abcdef01234567"
 def load_script(path: Path = SCRIPT):
     if str(SCRIPTS) not in sys.path:
         sys.path.insert(0, str(SCRIPTS))
-    spec = importlib.util.spec_from_file_location(f"lite_{path.stem.replace('-', '_')}", path)
+    spec = importlib.util.spec_from_file_location(
+        f"lite_{path.stem.replace('-', '_')}", path
+    )
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -30,8 +33,13 @@ def load_script(path: Path = SCRIPT):
 
 
 class FakePhases:
-    def __init__(self, *, roots: dict[str, str] | None = None, broken: set[str] | None = None,
-                 mismatched: set[str] | None = None):
+    def __init__(
+        self,
+        *,
+        roots: dict[str, str] | None = None,
+        broken: set[str] | None = None,
+        mismatched: set[str] | None = None,
+    ):
         self.roots = roots or {}
         self.broken = broken or set()
         self.mismatched = mismatched or set()
@@ -46,36 +54,62 @@ class FakePhases:
         if name in self.mismatched:
             return Refusal(ErrorId.PROFILE_MISMATCH, path=path, profile="lite")
         root = self.roots.get(name)
-        return _phase_file("lite", "lead", TEMPLATES, [] if root is None else [("root", root)])
+        return _phase_file(
+            "lite", "lead", TEMPLATES, [] if root is None else [("root", root)]
+        )
 
 
-TEMPLATES = [(f"/r/t/{name}.j2", "/r/t", b"ok") for name in (
-    "refuse", "dev-close", "qa-pass", "qa-findings", "land-close"
-)]
+TEMPLATES = [
+    (f"/r/t/{name}.j2", "/r/t", b"ok")
+    for name in ("refuse", "dev-close", "qa-pass", "qa-findings", "land-close")
+]
 
 
 def phase_files(root: Path, *names: str) -> None:
     config = root / ".atm-bd"
     config.mkdir(exist_ok=True)
     for name in names:
-        (config / f"phase-{name}.toml").write_text('profile = "lite"\n', encoding="utf-8")
+        (config / f"phase-{name}.toml").write_text(
+            'profile = "lite"\n', encoding="utf-8"
+        )
 
 
-def rows_for(task: dict | None = None, *, root="phase-root", middle="middle") -> list[dict]:
-    return [task or {"id": "task", "issue_type": "task"},
-            {"id": root, "parent_id": middle, "edge_from_parent": "parent-child"},
-            {"id": middle, "parent_id": "task", "edge_from_parent": "parent-child"}]
+def rows_for(
+    task: dict | None = None, *, root="phase-root", middle="middle"
+) -> list[dict]:
+    return [
+        task or {"id": "task", "issue_type": "task"},
+        {"id": root, "parent_id": middle, "edge_from_parent": "parent-child"},
+        {"id": middle, "parent_id": "task", "edge_from_parent": "parent-child"},
+    ]
 
 
-def request(*, outcome: str = "completed", report: str = "done", phase: str = "bo",
-            task_id: str = "task") -> HookRequest:
+def request(
+    *,
+    outcome: str = "completed",
+    report: str = "done",
+    phase: str = "bo",
+    task_id: str = "task",
+) -> HookRequest:
     body = {
-        "schema_version": "1.0.0", "hook": "task.close", "team": "t", "phase": phase,
-        "caller": {"identity": "qa", "team": "t", "host": None}, "custom": {},
-        "request": {"home_dir": "/h", "current_dir": "/r", "caller_identity": "qa",
-                    "caller_team": "t", "to": {"agent": "lead", "chat_id": "c", "team": "t", "host": None},
-                    "message_source": {"Inline": report}, "requires_ack": False, "task_id": task_id,
-                    "task_op": {"op": "close", "outcome": outcome}, "dry_run": False},
+        "schema_version": "1.0.0",
+        "hook": "task.close",
+        "team": "t",
+        "phase": phase,
+        "caller": {"identity": "qa", "team": "t", "host": None},
+        "custom": {},
+        "request": {
+            "home_dir": "/h",
+            "current_dir": "/r",
+            "caller_identity": "qa",
+            "caller_team": "t",
+            "to": {"agent": "lead", "chat_id": "c", "team": "t", "host": None},
+            "message_source": {"Inline": report},
+            "requires_ack": False,
+            "task_id": task_id,
+            "task_op": {"op": "close", "outcome": outcome},
+            "dry_run": False,
+        },
     }
     parsed = HookRequest.parse(json.dumps(body))
     assert isinstance(parsed, HookRequest)
@@ -83,12 +117,24 @@ def request(*, outcome: str = "completed", report: str = "done", phase: str = "b
 
 
 class FakeBeads:
-    def __init__(self, *, stage: Stage = Stage.DEV, status: Status = Status.IN_PROGRESS,
-                 assignee: str | None = "qa", branch: str | None = "work"):
-        self.bead = _bead("task", status, stage, assignee, branch=branch, stack_bead="stack")
-        self.stack = _bead("stack", Status.OPEN, Stage.STACK, "lead", stack=_stack([
-            _layer("work", SHA, 1, "base")
-        ]))
+    def __init__(
+        self,
+        *,
+        stage: Stage = Stage.DEV,
+        status: Status = Status.IN_PROGRESS,
+        assignee: str | None = "qa",
+        branch: str | None = "work",
+    ):
+        self.bead = _bead(
+            "task", status, stage, assignee, branch=branch, stack_bead="stack"
+        )
+        self.stack = _bead(
+            "stack",
+            Status.OPEN,
+            Stage.STACK,
+            "lead",
+            stack=_stack([_layer("work", SHA, 1, "base")]),
+        )
         self.calls: list[str] = []
         self.writes = 0
 
@@ -106,11 +152,17 @@ class FakeBeads:
 
 
 def owner(root: Path, *, name: str = "bo", bead_base: str | None = None):
-    return load_script().OwnedPhase(_phase_file("lite", "lead", TEMPLATES, [("root", "phase-root")]),
-                                    name, root, bead_base)
+    return load_script().OwnedPhase(
+        _phase_file("lite", "lead", TEMPLATES, [("root", "phase-root")]),
+        name,
+        root,
+        bead_base,
+    )
 
 
-def test_phase_files_are_read_before_bd_and_no_lite_profile_skips_bd(tmp_path: Path) -> None:
+def test_phase_files_are_read_before_bd_and_no_lite_profile_skips_bd(
+    tmp_path: Path,
+) -> None:
     phase_files(tmp_path, "other")
     phases = FakePhases(mismatched={"other"})
     called = []
@@ -131,8 +183,15 @@ def test_parent_chain_selects_phase_without_using_labels(tmp_path: Path) -> None
     phase_files(tmp_path, "bo", "other")
     phases = FakePhases(roots={"bo": "phase-root", "other": "other-root"})
     task = {"id": "task", "issue_type": "bug"}
-    rows = [task, *rows_for(root="phase-root", middle="middle")[1:],
-            {"id": "other-root", "parent_id": "outside", "edge_from_parent": "parent-child"}]
+    rows = [
+        task,
+        *rows_for(root="phase-root", middle="middle")[1:],
+        {
+            "id": "other-root",
+            "parent_id": "outside",
+            "edge_from_parent": "parent-child",
+        },
+    ]
     calls = []
     result = load_script(SCRIPTS / "ownership.py").owned_phase(
         request(), phases, tmp_path, lambda task_id: calls.append(task_id) or rows
@@ -143,15 +202,21 @@ def test_parent_chain_selects_phase_without_using_labels(tmp_path: Path) -> None
 
 def test_parent_chain_base_overrides_layer_base(tmp_path: Path) -> None:
     phase_files(tmp_path, "bo")
-    rows = rows_for({"id": "task", "issue_type": "task", "metadata": {"base": "bead-base"}})
+    rows = rows_for(
+        {"id": "task", "issue_type": "task", "metadata": {"base": "bead-base"}}
+    )
     phases = FakePhases(roots={"bo": "phase-root"})
     result = load_script(SCRIPTS / "ownership.py").owned_phase(
         request(), phases, tmp_path, lambda _task: rows
     )
     assert result.bead_base == "bead-base"
     seen = []
-    load_script().hook(request(), FakeBeads(), result,
-                       lambda _root, branch, base: seen.append((branch, base)) or 0)
+    load_script().hook(
+        request(),
+        FakeBeads(),
+        result,
+        lambda _root, branch, base: seen.append((branch, base)) or 0,
+    )
     assert seen == [("work", "bead-base")]
 
 
@@ -173,9 +238,12 @@ def test_broken_non_owner_phase_is_skipped(tmp_path: Path) -> None:
     assert result.name == "bo"
 
 
-@pytest.mark.parametrize("rows", [[], [{}],
-                                   [{"id": "task", "issue_type": "task"}, {"id": "phase-root"}]])
-def test_malformed_bd_rows_return_refusal_not_exception(tmp_path: Path, rows: list[dict]) -> None:
+@pytest.mark.parametrize(
+    "rows", [[], [{}], [{"id": "task", "issue_type": "task"}, {"id": "phase-root"}]]
+)
+def test_malformed_bd_rows_return_refusal_not_exception(
+    tmp_path: Path, rows: list[dict]
+) -> None:
     phase_files(tmp_path, "bo")
     phases = FakePhases(roots={"bo": "phase-root"})
     result = load_script(SCRIPTS / "ownership.py").owned_phase(
@@ -192,8 +260,13 @@ def test_dispatch_opens_one_owner_cache_and_uses_that_store(tmp_path: Path) -> N
     opens = []
     module = load_script()
     reply = load_script(SCRIPTS / "ownership.py").dispatch(
-        request(), phases, tmp_path, lambda _task: rows_for(),
-        lambda name: opens.append(name) or beads, module.hook, lambda *_args: 0
+        request(),
+        phases,
+        tmp_path,
+        lambda _task: rows_for(),
+        lambda name: opens.append(name) or beads,
+        module.hook,
+        lambda *_args: 0,
     )
     assert opens == ["bo"]
     assert beads.calls == ["task", "stack"]
@@ -213,8 +286,12 @@ def test_non_bead_and_non_lite_stage_are_not_applicable(tmp_path: Path) -> None:
     ).to_json(None)
 
 
-@pytest.mark.parametrize("script", ["atm-bd-task-assign-hook.py", "atm-bd-task-start-hook.py"])
-def test_assignment_and_start_ignore_non_lite_stage(tmp_path: Path, script: str) -> None:
+@pytest.mark.parametrize(
+    "script", ["atm-bd-task-assign-hook.py", "atm-bd-task-start-hook.py"]
+)
+def test_assignment_and_start_ignore_non_lite_stage(
+    tmp_path: Path, script: str
+) -> None:
     class Request:
         task_id = "task"
         phase = "bo"
@@ -224,12 +301,15 @@ def test_assignment_and_start_ignore_non_lite_stage(tmp_path: Path, script: str)
         def is_phase_task(self):
             return True
 
-    reply = load_script(SCRIPTS / script).hook(Request(), FakeBeads(stage=Stage.OTHER), owner(tmp_path))
+    reply = load_script(SCRIPTS / script).hook(
+        Request(), FakeBeads(stage=Stage.OTHER), owner(tmp_path)
+    )
     assert "not-applicable" in reply.to_json(None)
 
 
-@pytest.mark.parametrize(("code", "expected"), [(1, "BRANCH_MISSING_BASE"),
-                                                    (2, "CACHE_UNAVAILABLE")])
+@pytest.mark.parametrize(
+    ("code", "expected"), [(1, "BRANCH_MISSING_BASE"), (2, "CACHE_UNAVAILABLE")]
+)
 def test_git_ancestry_status_is_typed(tmp_path: Path, code: int, expected: str) -> None:
     module = load_script()
     beads = FakeBeads()
@@ -241,12 +321,18 @@ def test_git_ancestry_status_is_typed(tmp_path: Path, code: int, expected: str) 
 def test_bead_without_base_never_calls_git(tmp_path: Path) -> None:
     module = load_script()
     beads = FakeBeads()
-    reply = module.hook(request(), beads, owner(tmp_path),
-                        lambda *_args: pytest.fail("git must not run without metadata.base"))
+    reply = module.hook(
+        request(),
+        beads,
+        owner(tmp_path),
+        lambda *_args: pytest.fail("git must not run without metadata.base"),
+    )
     assert "handled" in reply.to_json(Hook.TASK_CLOSE)
 
 
-def test_git_ancestry_fetches_and_checks_origin_refs_from_repo_root(tmp_path: Path, monkeypatch) -> None:
+def test_git_ancestry_fetches_and_checks_origin_refs_from_repo_root(
+    tmp_path: Path, monkeypatch
+) -> None:
     ownership = load_script(SCRIPTS / "ownership.py")
     calls = []
 
@@ -261,19 +347,44 @@ def test_git_ancestry_fetches_and_checks_origin_refs_from_repo_root(tmp_path: Pa
     monkeypatch.setattr(ownership.subprocess, "run", run)
     assert ownership.git_ancestor(tmp_path, "feature/work", "main", "bo") == 0
     assert calls == [
-        (["git", "fetch", "origin", "main", "feature/work"],
-         {"check": False, "capture_output": True, "text": True, "cwd": tmp_path,
-          "timeout": ownership.TIMEOUT_MS / 1000}),
-        (["git", "merge-base", "--is-ancestor", "origin/main", "origin/feature/work"],
-         {"check": False, "capture_output": True, "text": True, "cwd": tmp_path,
-          "timeout": ownership.TIMEOUT_MS / 1000}),
+        (
+            ["git", "fetch", "origin", "main", "feature/work"],
+            {
+                "check": False,
+                "capture_output": True,
+                "text": True,
+                "cwd": tmp_path,
+                "timeout": ownership.TIMEOUT_MS / 1000,
+            },
+        ),
+        (
+            [
+                "git",
+                "merge-base",
+                "--is-ancestor",
+                "origin/main",
+                "origin/feature/work",
+            ],
+            {
+                "check": False,
+                "capture_output": True,
+                "text": True,
+                "cwd": tmp_path,
+                "timeout": ownership.TIMEOUT_MS / 1000,
+            },
+        ),
     ]
 
 
 def test_missing_work_branch_refuses_without_calling_git(tmp_path: Path) -> None:
     module = load_script()
     beads = FakeBeads(branch=None)
-    reply = module.hook(request(), beads, owner(tmp_path), lambda *_args: pytest.fail("git must not run"))
+    reply = module.hook(
+        request(),
+        beads,
+        owner(tmp_path),
+        lambda *_args: pytest.fail("git must not run"),
+    )
     assert "STACK_NOT_RECORDED" in reply.to_json(Hook.TASK_CLOSE)
 
 
@@ -283,7 +394,10 @@ def test_non_assignee_warning_is_a_template_variable(tmp_path: Path) -> None:
     reply = module.hook(request(), beads, owner(tmp_path), lambda *_args: 0)
     wire = json.loads(reply.to_json(Hook.TASK_CLOSE))
     template = wire["atm-action"][0]["request"]["message_source"]["Template"]
-    assert template["explicit_values"]["warning"] == "closing agent qa is not the assignee dev-agent"
+    assert (
+        template["explicit_values"]["warning"]
+        == "closing agent qa is not the assignee dev-agent"
+    )
     assert b"Warning" not in bytes(template["raw_file_bytes"])
 
 
@@ -295,18 +409,44 @@ def test_real_bd_dep_tree_shape_is_isolated_and_hang_guarded(tmp_path: Path) -> 
         pytest.fail("ATM_TEST_BD must name the pinned embedded bd binary")
     home = tmp_path / "home"
     home.mkdir()
-    env = {"HOME": str(home), "XDG_CONFIG_HOME": str(home / ".config"),
-           "PATH": os.environ.get("PATH", "/usr/bin:/bin")}
+    env = {
+        "HOME": str(home),
+        "XDG_CONFIG_HOME": str(home / ".config"),
+        "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+    }
 
     def bd(*args: str) -> str:
-        return subprocess.run([binary, *args], cwd=tmp_path, env=env, check=True, capture_output=True,
-                              text=True, timeout=HANG_GUARD, stdin=subprocess.DEVNULL).stdout
+        return subprocess.run(
+            [binary, *args],
+            cwd=tmp_path,
+            env=env,
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=HANG_GUARD,
+            stdin=subprocess.DEVNULL,
+        ).stdout
 
     bd("init", "--prefix", "tst", "--non-interactive", "--quiet")
     bd("create", "root", "--id", "tst-root", "--type", "epic", "--quiet")
-    middle = json.loads(bd("create", "middle", "--parent", "tst-root", "--type", "epic", "--quiet", "--json"))["id"]
-    task = json.loads(bd("create", "task", "--parent", middle, "--type", "task", "--quiet", "--json"))["id"]
-    child = json.loads(bd("create", "child", "--parent", task, "--type", "task", "--quiet", "--json"))["id"]
+    middle = json.loads(
+        bd(
+            "create",
+            "middle",
+            "--parent",
+            "tst-root",
+            "--type",
+            "epic",
+            "--quiet",
+            "--json",
+        )
+    )["id"]
+    task = json.loads(
+        bd("create", "task", "--parent", middle, "--type", "task", "--quiet", "--json")
+    )["id"]
+    child = json.loads(
+        bd("create", "child", "--parent", task, "--type", "task", "--quiet", "--json")
+    )["id"]
     bd("create", "blocker", "--id", "tst-blocker", "--type", "task", "--quiet")
     bd("dep", "add", task, "tst-blocker", "--type", "blocks", "--quiet")
     rows = json.loads(bd("dep", "tree", task, "--max-depth", "50", "--json"))
@@ -318,7 +458,11 @@ def test_real_bd_dep_tree_shape_is_isolated_and_hang_guarded(tmp_path: Path) -> 
     phase_files(tmp_path, "bo")
     phases = FakePhases(roots={"bo": "tst-root"})
     owner = load_script(SCRIPTS / "ownership.py").owned_phase(
-        request(task_id=task), phases, tmp_path,
-        lambda task_id: json.loads(bd("dep", "tree", task_id, "--max-depth", "50", "--json")),
+        request(task_id=task),
+        phases,
+        tmp_path,
+        lambda task_id: json.loads(
+            bd("dep", "tree", task_id, "--max-depth", "50", "--json")
+        ),
     )
     assert owner.name == "bo"

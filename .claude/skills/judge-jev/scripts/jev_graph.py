@@ -55,11 +55,15 @@ JJS = "urn:judge-jev:shapes#"
 TREE_SCHEMA = "judge-jev/quality-tree/1"
 SHAPES_DEFINITIONS_PATH = HERE.parent / "assets" / "shapes" / "definitions.shacl.ttl"
 MAX_LISTED_VIOLATIONS = 25
-MAX_TREE_BYTES = 128 * 1024  # a tree file over 128 KiB is refused before it is parsed: shipped trees are 4 KiB, and shape checking grows with the square of a wave's questions (a 900 KiB wave took 155 s)
+MAX_TREE_BYTES = (
+    128 * 1024
+)  # a tree file over 128 KiB is refused before it is parsed: shipped trees are 4 KiB, and shape checking grows with the square of a wave's questions (a 900 KiB wave took 155 s)
 MAX_DEFINITIONS_BYTES = MAX_TREE_BYTES  # a definitions file takes the tree limit and is refused before it is parsed
 
 
-def _fail(code: str, message: str, action: str = "", data: Optional[dict] = None) -> Err[ClientError]:
+def _fail(
+    code: str, message: str, action: str = "", data: Optional[dict] = None
+) -> Err[ClientError]:
     error = ClientError(code, message, action=action)
     error.data = data
     return Err(error)
@@ -89,32 +93,56 @@ def _jj(name: str) -> ox.NamedNode:
     return ox.NamedNode(JJ + name)
 
 
-def _load_ttl(path: Any, what: str, limit: int, size_code: str, action_file: str) -> Result[TreeGraph, ClientError]:
+def _load_ttl(
+    path: Any, what: str, limit: int, size_code: str, action_file: str
+) -> Result[TreeGraph, ClientError]:
     """The shared loader of a tree file and a definitions file: size, then UTF-8, then Turtle; every failure typed."""
     if not isinstance(path, (str, os.PathLike)):
-        return _fail("INPUT.MISSING", f"{what} path must be a str or a path, got {type(path).__name__}",
-                     f"Pass the path of an existing {action_file}.")
+        return _fail(
+            "INPUT.MISSING",
+            f"{what} path must be a str or a path, got {type(path).__name__}",
+            f"Pass the path of an existing {action_file}.",
+        )
     try:
         p = pathlib.Path(path)
         found = bool(str(path).strip()) and p.is_file()
     except (OSError, ValueError):
         found = False
     if not found:
-        return _fail("INPUT.MISSING", f"{what} not found: {str(path)!r}", f"Pass the path of an existing {action_file}.")
+        return _fail(
+            "INPUT.MISSING",
+            f"{what} not found: {str(path)!r}",
+            f"Pass the path of an existing {action_file}.",
+        )
     try:
         with open(p, "rb") as handle:
             raw = handle.read(limit + 1)
     except OSError as exc:
-        return _fail("INPUT.MALFORMED", f"{what} {path} is not readable: {type(exc).__name__}: {exc}", f"Check {path}.")
+        return _fail(
+            "INPUT.MALFORMED",
+            f"{what} {path} is not readable: {type(exc).__name__}: {exc}",
+            f"Check {path}.",
+        )
     if len(raw) > limit:
-        return _fail(size_code, f"{what} {path} is larger than the {limit} byte limit",
-                     f"Split the file; a {action_file} is at most {limit} bytes.")
+        return _fail(
+            size_code,
+            f"{what} {path} is larger than the {limit} byte limit",
+            f"Split the file; a {action_file} is at most {limit} bytes.",
+        )
     try:
         store = ox.Store()
         store.load(input=raw.decode("utf-8"), format=ox.RdfFormat.TURTLE)
-    except (OSError, ValueError, SyntaxError, RecursionError) as exc:  # UnicodeDecodeError is a ValueError
-        return _fail("INPUT.MALFORMED", f"{what} {path} is not readable Turtle: {type(exc).__name__}: {exc}",
-                     f"Fix the Turtle in {path}.")
+    except (
+        OSError,
+        ValueError,
+        SyntaxError,
+        RecursionError,
+    ) as exc:  # UnicodeDecodeError is a ValueError
+        return _fail(
+            "INPUT.MALFORMED",
+            f"{what} {path} is not readable Turtle: {type(exc).__name__}: {exc}",
+            f"Fix the Turtle in {path}.",
+        )
     return Ok(TreeGraph(store, str(path)))
 
 
@@ -131,7 +159,13 @@ def load_definitions(path: Any) -> Result[TreeGraph, ClientError]:
     """Parse the definitions file at ``path`` into a TreeGraph (its own store, never a tree's). Same rules as ``load_tree``:
     ``INPUT.MISSING`` for a missing path, ``INPUT.MALFORMED`` for non-UTF-8 or unparsable Turtle, and ``DEFINITIONS.INVALID``
     for a file over ``MAX_DEFINITIONS_BYTES``, refused before it is parsed."""
-    return _load_ttl(path, "definitions file", MAX_DEFINITIONS_BYTES, "DEFINITIONS.INVALID", "definitions file")
+    return _load_ttl(
+        path,
+        "definitions file",
+        MAX_DEFINITIONS_BYTES,
+        "DEFINITIONS.INVALID",
+        "definitions file",
+    )
 
 
 @contextlib.contextmanager
@@ -157,7 +191,9 @@ def _rdflib_log():
         logger.propagate = False
         logger.setLevel(logging.WARNING)
     try:
-        with warnings.catch_warnings(record=True) as caught:  # rdflib also warns, e.g. "Parsing weird boolean"
+        with warnings.catch_warnings(
+            record=True
+        ) as caught:  # rdflib also warns, e.g. "Parsing weird boolean"
             warnings.simplefilter("always")
             yield records
             records.extend(f"{w.category.__name__}: {w.message}" for w in caught)
@@ -172,7 +208,12 @@ def _rdflib_log():
 # reading the graph
 # --------------------------------------------------------------------------- #
 def _objects(tree: TreeGraph, subject, name: str) -> list:
-    return [q.object for q in tree.store.quads_for_pattern(subject, _jj(name), None, ox.DefaultGraph())]
+    return [
+        q.object
+        for q in tree.store.quads_for_pattern(
+            subject, _jj(name), None, ox.DefaultGraph()
+        )
+    ]
 
 
 def _value(term):
@@ -197,22 +238,43 @@ def _by_rank(tree: TreeGraph, terms: list) -> list:
 
 def _trees(tree: TreeGraph) -> list:
     rdf_type = ox.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type")
-    return sorted((q.subject for q in tree.store.quads_for_pattern(None, rdf_type, _jj("Tree"), ox.DefaultGraph())), key=str)
+    return sorted(
+        (
+            q.subject
+            for q in tree.store.quads_for_pattern(
+                None, rdf_type, _jj("Tree"), ox.DefaultGraph()
+            )
+        ),
+        key=str,
+    )
 
 
 def _is_a(tree: TreeGraph, subject, cls: str) -> bool:
     rdf_type = ox.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type")
-    return any(True for _ in tree.store.quads_for_pattern(subject, rdf_type, _jj(cls), ox.DefaultGraph()))
+    return any(
+        True
+        for _ in tree.store.quads_for_pattern(
+            subject, rdf_type, _jj(cls), ox.DefaultGraph()
+        )
+    )
 
 
 def _question_json(tree: TreeGraph, question) -> dict:
     options = _by_rank(tree, _objects(tree, question, "option"))
-    return {"type": "choice", "instructions": _one(tree, question, "instructions"),
-            "criteria": {_one(tree, o, "label"): _one(tree, o, "criterion") for o in options}}
+    return {
+        "type": "choice",
+        "instructions": _one(tree, question, "instructions"),
+        "criteria": {
+            _one(tree, o, "label"): _one(tree, o, "criterion") for o in options
+        },
+    }
 
 
 def _questions_json(tree: TreeGraph, wave) -> dict:
-    return {_one(tree, q, "id"): _question_json(tree, q) for q in _by_rank(tree, _objects(tree, wave, "asks"))}
+    return {
+        _one(tree, q, "id"): _question_json(tree, q)
+        for q in _by_rank(tree, _objects(tree, wave, "asks"))
+    }
 
 
 def _conditions_json(tree: TreeGraph, rule, prop: str, intersect: bool) -> dict:
@@ -222,10 +284,16 @@ def _conditions_json(tree: TreeGraph, rule, prop: str, intersect: bool) -> dict:
     for condition in _objects(tree, rule, prop):
         question = _objects(tree, condition, "question")[0]
         choices = set(_objects(tree, condition, "choice"))
-        merged[question] = merged[question] & choices if intersect and question in merged else merged.get(question, set()) | choices
+        merged[question] = (
+            merged[question] & choices
+            if intersect and question in merged
+            else merged.get(question, set()) | choices
+        )
     out = {}
     for question in _by_rank(tree, list(merged)):
-        labels = [_one(tree, o, "label") for o in _by_rank(tree, list(merged[question]))]
+        labels = [
+            _one(tree, o, "label") for o in _by_rank(tree, list(merged[question]))
+        ]
         out[_one(tree, question, "id")] = labels[0] if len(labels) == 1 else labels
     return out
 
@@ -245,7 +313,10 @@ def _rules_json(tree: TreeGraph, wave) -> tuple:
     out = []
     for rule in rules:
         item = {}
-        for key, prop, intersect in (("any", "whenAny", False), ("all", "whenAll", True)):
+        for key, prop, intersect in (
+            ("any", "whenAny", False),
+            ("all", "whenAll", True),
+        ):
             conditions = _conditions_json(tree, rule, prop, intersect)
             if conditions:
                 item[key] = conditions
@@ -295,7 +366,10 @@ def tree_to_quality_json(tree: TreeGraph) -> dict:
             out[key] = found
     out["start"] = _one(tree, _objects(tree, root, "start")[0], "id")
     nodes = _objects(tree, root, "node")
-    out["nodes"] = {_one(tree, n, "id"): _node_json(tree, n) for n in sorted(nodes, key=lambda n: _one(tree, n, "id"))}
+    out["nodes"] = {
+        _one(tree, n, "id"): _node_json(tree, n)
+        for n in sorted(nodes, key=lambda n: _one(tree, n, "id"))
+    }
     return out
 
 
@@ -328,13 +402,17 @@ class GraphIris:
         for node in _objects(tree, root, "node"):
             node_id = _one(tree, node, "id")
             self._nodes[node_id] = node.value
-            for position, rule in enumerate(_by_rank(tree, _objects(tree, node, "rule")), 1):
+            for position, rule in enumerate(
+                _by_rank(tree, _objects(tree, node, "rule")), 1
+            ):
                 self._rules[(node_id, position)] = rule.value
             for question in _objects(tree, node, "asks"):
                 qid = _one(tree, question, "id")
                 self._questions[(node_id, qid)] = question.value
                 for option in _objects(tree, question, "option"):
-                    self._options[(node_id, qid, _one(tree, option, "label"))] = option.value
+                    self._options[(node_id, qid, _one(tree, option, "label"))] = (
+                        option.value
+                    )
 
     def tree(self) -> str:
         return self._tree
@@ -381,9 +459,17 @@ def tree_digest(tree: TreeGraph) -> Result[str, ClientError]:
     checked = validate_tree(tree) if not tree.state.get("valid") else Ok(None)
     if isinstance(checked, Err):
         return checked
-    dataset = ox.Dataset(tree.store.quads_for_pattern(None, None, None, ox.DefaultGraph()))  # the tree's own graph: a named graph (definitions) never changes the digest
+    dataset = ox.Dataset(
+        tree.store.quads_for_pattern(None, None, None, ox.DefaultGraph())
+    )  # the tree's own graph: a named graph (definitions) never changes the digest
     dataset.canonicalize(ox.CanonicalizationAlgorithm.RDFC_1_0)
-    lines = sorted(line for line in ox.serialize(dataset, format=ox.RdfFormat.N_QUADS).decode("utf-8").splitlines() if line)
+    lines = sorted(
+        line
+        for line in ox.serialize(dataset, format=ox.RdfFormat.N_QUADS)
+        .decode("utf-8")
+        .splitlines()
+        if line
+    )
     return Ok(hashlib.sha256(("\n".join(lines) + "\n").encode("utf-8")).hexdigest())
 
 
@@ -409,7 +495,10 @@ def _describe(graph, term, depth: int = 0) -> str:
         return _short(term)
     if depth > 3:
         return "blank node"
-    parents = sorted(f"{_short(p)} of {_describe(graph, s, depth + 1)}" for s, p, _o in graph.triples((None, None, term)))
+    parents = sorted(
+        f"{_short(p)} of {_describe(graph, s, depth + 1)}"
+        for s, p, _o in graph.triples((None, None, term))
+    )
     return f"blank node ({parents[0]})" if parents else "blank node"
 
 
@@ -433,25 +522,54 @@ def _violations(report, data, with_severity: bool = False) -> list:
     out = []
     for result in report.subjects(RDF.type, SH.ValidationResult):
         message = report.value(result, SH.resultMessage)
-        focus_term, value_term = report.value(result, SH.focusNode), report.value(result, SH.value)
-        shape_term, constraint_term = report.value(result, SH.sourceShape), report.value(result, SH.sourceConstraint)
+        focus_term, value_term = (
+            report.value(result, SH.focusNode),
+            report.value(result, SH.value),
+        )
+        shape_term, constraint_term = (
+            report.value(result, SH.sourceShape),
+            report.value(result, SH.sourceConstraint),
+        )
         text = str(message) if message is not None else ""
         for term in (focus_term, value_term):
             if isinstance(term, BNode):
                 text = text.replace(str(term), _describe(data, term))
         severity = report.value(result, SH.resultSeverity)
-        out.append({
-            **({"severity": _short(severity).rsplit("#", 1)[-1].lower()} if with_severity else {}),
-            "focus": _describe(data, focus_term),
-            "path": _path_text(report, report.value(result, SH.resultPath)),
-            "shape": "" if shape_term is None or isinstance(shape_term, BNode) else _short(shape_term),
-            "constraint": "" if constraint_term is None or isinstance(constraint_term, BNode) else _short(constraint_term),
-            "component": _short(report.value(result, SH.sourceConstraintComponent)).rsplit("#", 1)[-1],
-            "value": _describe(data, value_term),
-            "message": BNODE_TEXT.sub("blank node", text),
-        })
-    return sorted(out, key=lambda v: (v["focus"], v["path"], v["component"], v["constraint"], v["shape"], v["value"], v["message"],
-                                      v.get("severity", "")))
+        out.append(
+            {
+                **(
+                    {"severity": _short(severity).rsplit("#", 1)[-1].lower()}
+                    if with_severity
+                    else {}
+                ),
+                "focus": _describe(data, focus_term),
+                "path": _path_text(report, report.value(result, SH.resultPath)),
+                "shape": ""
+                if shape_term is None or isinstance(shape_term, BNode)
+                else _short(shape_term),
+                "constraint": ""
+                if constraint_term is None or isinstance(constraint_term, BNode)
+                else _short(constraint_term),
+                "component": _short(
+                    report.value(result, SH.sourceConstraintComponent)
+                ).rsplit("#", 1)[-1],
+                "value": _describe(data, value_term),
+                "message": BNODE_TEXT.sub("blank node", text),
+            }
+        )
+    return sorted(
+        out,
+        key=lambda v: (
+            v["focus"],
+            v["path"],
+            v["component"],
+            v["constraint"],
+            v["shape"],
+            v["value"],
+            v["message"],
+            v.get("severity", ""),
+        ),
+    )
 
 
 def _violation_text(v: dict) -> str:
@@ -460,17 +578,31 @@ def _violation_text(v: dict) -> str:
     return f"{v['focus']}{where} [{source}]: {v['message']}".strip()
 
 
-SHAPED_CLASSES = ("Tree", "Wave", "Leaf", "Question", "Option", "BranchRule", "VerdictRule", "Condition")
+SHAPED_CLASSES = (
+    "Tree",
+    "Wave",
+    "Leaf",
+    "Question",
+    "Option",
+    "BranchRule",
+    "VerdictRule",
+    "Condition",
+)
 DEFINITION_CLASSES = ("Definition", "Attachment")
 
 
 def _unshaped_query(classes: tuple) -> str:
-    return ("PREFIX jj: <%s> SELECT DISTINCT ?s WHERE { ?s ?p ?o . FILTER NOT EXISTS { ?s a ?c . FILTER (?c IN (%s)) } }"
-            % (JJ, ", ".join("jj:" + c for c in classes)))
+    return (
+        "PREFIX jj: <%s> SELECT DISTINCT ?s WHERE { ?s ?p ?o . FILTER NOT EXISTS { ?s a ?c . FILTER (?c IN (%s)) } }"
+        % (JJ, ", ".join("jj:" + c for c in classes))
+    )
 
 
 def _stray_type_query(classes: tuple) -> str:
-    return "PREFIX jj: <%s> SELECT DISTINCT ?c WHERE { ?s a ?c . FILTER (?c NOT IN (%s)) }" % (JJ, ", ".join("jj:" + c for c in classes))
+    return (
+        "PREFIX jj: <%s> SELECT DISTINCT ?c WHERE { ?s a ?c . FILTER (?c NOT IN (%s)) }"
+        % (JJ, ", ".join("jj:" + c for c in classes))
+    )
 
 
 UNSHAPED_QUERY = _unshaped_query(SHAPED_CLASSES)
@@ -483,8 +615,10 @@ def _describe_ox(store: ox.Store, term, depth: int = 0) -> str:
         return _short(term.value)
     if depth > 3:
         return "blank node"
-    parents = sorted(f"{_short(q.predicate.value)} of {_describe_ox(store, q.subject, depth + 1)}"
-                     for q in store.quads_for_pattern(None, None, term, ox.DefaultGraph()))
+    parents = sorted(
+        f"{_short(q.predicate.value)} of {_describe_ox(store, q.subject, depth + 1)}"
+        for q in store.quads_for_pattern(None, None, term, ox.DefaultGraph())
+    )
     return f"blank node ({parents[0]})" if parents else "blank node"
 
 
@@ -503,7 +637,9 @@ def _stray_types(tree: TreeGraph, classes: tuple = SHAPED_CLASSES) -> list:
     """Descriptions (sorted) of the ``rdf:type`` objects that are none of the shaped ``jj:`` classes: the
     ``jjs:TypesAreShapedClasses`` rule. Closed shapes ignore ``rdf:type``, so without it a chain of valid conditions linked
     through their type triples (``_:i a jj:Condition, _:i+1``) would pass and make RDFC-1.0 canonicalization superlinear."""
-    query = STRAY_TYPE_QUERY if classes == SHAPED_CLASSES else _stray_type_query(classes)
+    query = (
+        STRAY_TYPE_QUERY if classes == SHAPED_CLASSES else _stray_type_query(classes)
+    )
     return sorted(_describe_ox(tree.store, row["c"]) for row in tree.store.query(query))
 
 
@@ -516,46 +652,105 @@ def validate_tree(tree: TreeGraph) -> Result[None, ClientError]:
     action = "Fix the tree's Turtle; see assets/questions/quality-adr.ttl for the shape and assets/shapes/quality-tree.shacl.ttl for the rules."
     trees = _trees(tree)
     if len(trees) != 1:
-        return _fail("QUALITY.TREE", f"quality tree {tree.path}: the file must define exactly one jj:Tree, it defines {len(trees)}", action)
-    subject_message = ("is a subject of the graph but not a jj:Tree, Wave, Leaf, Question, Option, BranchRule, VerdictRule or "
-                       "Condition; a tree file holds nothing else")
-    type_message = ("is an rdf:type object but not jj:Tree, Wave, Leaf, Question, Option, BranchRule, VerdictRule or "
-                    "Condition; a tree file types its nodes with those classes only")
-    violations = [{"focus": name, "path": "", "shape": "jjs:TreeShape", "constraint": constraint,
-                   "component": "SPARQLConstraintComponent", "value": name, "message": f"{name} {message}"}
-                  for constraint, message, names in (("jjs:AllSubjectsShaped", subject_message, _unshaped_subjects(tree)),
-                                                     ("jjs:TypesAreShapedClasses", type_message, _stray_types(tree)))
-                  for name in names]
+        return _fail(
+            "QUALITY.TREE",
+            f"quality tree {tree.path}: the file must define exactly one jj:Tree, it defines {len(trees)}",
+            action,
+        )
+    subject_message = (
+        "is a subject of the graph but not a jj:Tree, Wave, Leaf, Question, Option, BranchRule, VerdictRule or "
+        "Condition; a tree file holds nothing else"
+    )
+    type_message = (
+        "is an rdf:type object but not jj:Tree, Wave, Leaf, Question, Option, BranchRule, VerdictRule or "
+        "Condition; a tree file types its nodes with those classes only"
+    )
+    violations = [
+        {
+            "focus": name,
+            "path": "",
+            "shape": "jjs:TreeShape",
+            "constraint": constraint,
+            "component": "SPARQLConstraintComponent",
+            "value": name,
+            "message": f"{name} {message}",
+        }
+        for constraint, message, names in (
+            ("jjs:AllSubjectsShaped", subject_message, _unshaped_subjects(tree)),
+            ("jjs:TypesAreShapedClasses", type_message, _stray_types(tree)),
+        )
+        for name in names
+    ]
     if violations:
-        listed = "; ".join(f"{v['focus']} [{v['constraint']}]: {v['message']}" for v in violations[:MAX_LISTED_VIOLATIONS])
-        more = f"; and {len(violations) - MAX_LISTED_VIOLATIONS} more" if len(violations) > MAX_LISTED_VIOLATIONS else ""
-        return _fail("QUALITY.TREE", f"quality tree {tree.path}: {len(violations)} SHACL violation(s): {listed}{more}", action,
-                     {"violations": violations, "log": []})
+        listed = "; ".join(
+            f"{v['focus']} [{v['constraint']}]: {v['message']}"
+            for v in violations[:MAX_LISTED_VIOLATIONS]
+        )
+        more = (
+            f"; and {len(violations) - MAX_LISTED_VIOLATIONS} more"
+            if len(violations) > MAX_LISTED_VIOLATIONS
+            else ""
+        )
+        return _fail(
+            "QUALITY.TREE",
+            f"quality tree {tree.path}: {len(violations)} SHACL violation(s): {listed}{more}",
+            action,
+            {"violations": violations, "log": []},
+        )
     try:
         import pyshacl
         from rdflib import Graph
     except ImportError as exc:
-        return _fail("DEPENDENCY.MISSING", f"validating a tree needs pyshacl: {exc}", "Install pyshacl (pip install 'pyshacl>=0.30,<1').")
+        return _fail(
+            "DEPENDENCY.MISSING",
+            f"validating a tree needs pyshacl: {exc}",
+            "Install pyshacl (pip install 'pyshacl>=0.30,<1').",
+        )
     with _rdflib_log() as logged:
         data = Graph()
-        data.parse(data=tree.store.dump(format=ox.RdfFormat.N_TRIPLES, from_graph=ox.DefaultGraph()), format="nt")
+        data.parse(
+            data=tree.store.dump(
+                format=ox.RdfFormat.N_TRIPLES, from_graph=ox.DefaultGraph()
+            ),
+            format="nt",
+        )
         shapes = Graph()
         shapes.parse(str(SHAPES_PATH), format="turtle")
-        conforms, report, _text = pyshacl.validate(data, shacl_graph=shapes, inference="none", abort_on_first=False,
-                                                   allow_infos=False, allow_warnings=False, meta_shacl=False)
-        if not conforms and not hasattr(report, "subjects"):  # pyshacl returns (not raises) a ValidationFailure for a shapes problem
-            return _fail("SCRIPT.INTERNAL", f"the SHACL shapes could not be applied: {getattr(report, 'message', report)}",
-                         "Report this: assets/shapes/quality-tree.shacl.ttl is broken.")
+        conforms, report, _text = pyshacl.validate(
+            data,
+            shacl_graph=shapes,
+            inference="none",
+            abort_on_first=False,
+            allow_infos=False,
+            allow_warnings=False,
+            meta_shacl=False,
+        )
+        if not conforms and not hasattr(
+            report, "subjects"
+        ):  # pyshacl returns (not raises) a ValidationFailure for a shapes problem
+            return _fail(
+                "SCRIPT.INTERNAL",
+                f"the SHACL shapes could not be applied: {getattr(report, 'message', report)}",
+                "Report this: assets/shapes/quality-tree.shacl.ttl is broken.",
+            )
         violations = [] if conforms else _violations(report, data)
     if conforms:
         tree.state["valid"] = True
         return Ok(None)
     listed = "; ".join(_violation_text(v) for v in violations[:MAX_LISTED_VIOLATIONS])
-    more = f"; and {len(violations) - MAX_LISTED_VIOLATIONS} more" if len(violations) > MAX_LISTED_VIOLATIONS else ""
+    more = (
+        f"; and {len(violations) - MAX_LISTED_VIOLATIONS} more"
+        if len(violations) > MAX_LISTED_VIOLATIONS
+        else ""
+    )
     log = sorted(set(logged))
     noted = f" (rdflib reported: {'; '.join(log)})" if log else ""
-    return _fail("QUALITY.TREE", f"quality tree {tree.path}: {len(violations)} SHACL violation(s): {listed}{more}{noted}", action,
-                 {"violations": violations, "log": log})
+    return _fail(
+        "QUALITY.TREE",
+        f"quality tree {tree.path}: {len(violations)} SHACL violation(s): {listed}{more}{noted}",
+        action,
+        {"violations": violations, "log": log},
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -575,28 +770,67 @@ def validate_definitions(defs: TreeGraph) -> Result[list, ClientError]:
     action = "Fix the definitions file; see assets/shapes/definitions.shacl.ttl for the rules."
     subject_message = "is a subject of the graph but not a jj:Definition or jj:Attachment; a definitions file holds nothing else"
     type_message = "is an rdf:type object but not jj:Definition or jj:Attachment; a definitions file types its nodes with those classes only"
-    violations = [{"severity": "violation", "focus": name, "path": "", "shape": "jjs:DefinitionShape", "constraint": constraint,
-                   "component": "SPARQLConstraintComponent", "value": name, "message": f"{name} {message}"}
-                  for constraint, message, names in (("jjs:AllSubjectsShaped", subject_message, _unshaped_subjects(defs, DEFINITION_CLASSES)),
-                                                     ("jjs:TypesAreShapedClasses", type_message, _stray_types(defs, DEFINITION_CLASSES)))
-                  for name in names]
+    violations = [
+        {
+            "severity": "violation",
+            "focus": name,
+            "path": "",
+            "shape": "jjs:DefinitionShape",
+            "constraint": constraint,
+            "component": "SPARQLConstraintComponent",
+            "value": name,
+            "message": f"{name} {message}",
+        }
+        for constraint, message, names in (
+            (
+                "jjs:AllSubjectsShaped",
+                subject_message,
+                _unshaped_subjects(defs, DEFINITION_CLASSES),
+            ),
+            (
+                "jjs:TypesAreShapedClasses",
+                type_message,
+                _stray_types(defs, DEFINITION_CLASSES),
+            ),
+        )
+        for name in names
+    ]
     if violations:
         return _definitions_error(defs, violations, action, [])
     try:
         import pyshacl
         from rdflib import Graph
     except ImportError as exc:
-        return _fail("DEPENDENCY.MISSING", f"validating definitions needs pyshacl: {exc}", "Install pyshacl (pip install 'pyshacl>=0.30,<1').")
+        return _fail(
+            "DEPENDENCY.MISSING",
+            f"validating definitions needs pyshacl: {exc}",
+            "Install pyshacl (pip install 'pyshacl>=0.30,<1').",
+        )
     with _rdflib_log() as logged:
         data = Graph()
-        data.parse(data=defs.store.dump(format=ox.RdfFormat.N_TRIPLES, from_graph=ox.DefaultGraph()), format="nt")
+        data.parse(
+            data=defs.store.dump(
+                format=ox.RdfFormat.N_TRIPLES, from_graph=ox.DefaultGraph()
+            ),
+            format="nt",
+        )
         shapes = Graph()
         shapes.parse(str(SHAPES_DEFINITIONS_PATH), format="turtle")
-        conforms, report, _text = pyshacl.validate(data, shacl_graph=shapes, inference="none", abort_on_first=False,
-                                                   allow_infos=True, allow_warnings=True, meta_shacl=False)
+        conforms, report, _text = pyshacl.validate(
+            data,
+            shacl_graph=shapes,
+            inference="none",
+            abort_on_first=False,
+            allow_infos=True,
+            allow_warnings=True,
+            meta_shacl=False,
+        )
         if not conforms and not hasattr(report, "subjects"):
-            return _fail("SCRIPT.INTERNAL", f"the SHACL shapes could not be applied: {getattr(report, 'message', report)}",
-                         "Report this: assets/shapes/definitions.shacl.ttl is broken.")
+            return _fail(
+                "SCRIPT.INTERNAL",
+                f"the SHACL shapes could not be applied: {getattr(report, 'message', report)}",
+                "Report this: assets/shapes/definitions.shacl.ttl is broken.",
+            )
         found = _violations(report, data, with_severity=True)
     errors = [v for v in found if v["severity"] != "warning"]
     if errors:
@@ -605,12 +839,22 @@ def validate_definitions(defs: TreeGraph) -> Result[list, ClientError]:
     return Ok([v for v in found if v["severity"] == "warning"])
 
 
-def _definitions_error(defs: TreeGraph, violations: list, action: str, log: list) -> Err[ClientError]:
+def _definitions_error(
+    defs: TreeGraph, violations: list, action: str, log: list
+) -> Err[ClientError]:
     listed = "; ".join(_violation_text(v) for v in violations[:MAX_LISTED_VIOLATIONS])
-    more = f"; and {len(violations) - MAX_LISTED_VIOLATIONS} more" if len(violations) > MAX_LISTED_VIOLATIONS else ""
+    more = (
+        f"; and {len(violations) - MAX_LISTED_VIOLATIONS} more"
+        if len(violations) > MAX_LISTED_VIOLATIONS
+        else ""
+    )
     noted = f" (rdflib reported: {'; '.join(log)})" if log else ""
-    return _fail("DEFINITIONS.INVALID", f"definitions file {defs.path}: {len(violations)} SHACL violation(s): {listed}{more}{noted}", action,
-                 {"violations": violations, "log": log})
+    return _fail(
+        "DEFINITIONS.INVALID",
+        f"definitions file {defs.path}: {len(violations)} SHACL violation(s): {listed}{more}{noted}",
+        action,
+        {"violations": violations, "log": log},
+    )
 
 
 def definition_rows(defs: TreeGraph) -> list:
@@ -621,17 +865,39 @@ def definition_rows(defs: TreeGraph) -> list:
     graph = ox.DefaultGraph()
 
     def one(subject, name):
-        found = [q.object for q in defs.store.quads_for_pattern(subject, _jj(name), None, graph)]
+        found = [
+            q.object
+            for q in defs.store.quads_for_pattern(subject, _jj(name), None, graph)
+        ]
         return found[0].value if found else None
 
     rows = []
-    for quad in sorted(defs.store.quads_for_pattern(None, rdf_type, _jj("Definition"), graph), key=lambda q: str(q.subject)):
+    for quad in sorted(
+        defs.store.quads_for_pattern(None, rdf_type, _jj("Definition"), graph),
+        key=lambda q: str(q.subject),
+    ):
         node = quad.subject
-        attachments = sorted(({"record": one(a.object, "record"), "location": one(a.object, "location")}
-                              for a in defs.store.quads_for_pattern(node, _jj("attachedTo"), None, graph)),
-                             key=lambda a: (a["record"] or "", a["location"] or ""))
-        rows.append({"iri": node.value, "term": one(node, "term"), "text": one(node, "text"), "source": one(node, "source"),
-                     "attachments": attachments})
+        attachments = sorted(
+            (
+                {
+                    "record": one(a.object, "record"),
+                    "location": one(a.object, "location"),
+                }
+                for a in defs.store.quads_for_pattern(
+                    node, _jj("attachedTo"), None, graph
+                )
+            ),
+            key=lambda a: (a["record"] or "", a["location"] or ""),
+        )
+        rows.append(
+            {
+                "iri": node.value,
+                "term": one(node, "term"),
+                "text": one(node, "text"),
+                "source": one(node, "source"),
+                "attachments": attachments,
+            }
+        )
     return rows
 
 
@@ -646,16 +912,38 @@ def attachment_rows(defs: TreeGraph) -> list:
     graph = ox.DefaultGraph()
 
     def one(subject, name):
-        value = next((q.object for q in defs.store.quads_for_pattern(subject, _jj(name), None, graph)), None)
+        value = next(
+            (
+                q.object
+                for q in defs.store.quads_for_pattern(subject, _jj(name), None, graph)
+            ),
+            None,
+        )
         return value.value if isinstance(value, (ox.NamedNode, ox.Literal)) else None
 
     rows = []
-    for quad in sorted(defs.store.quads_for_pattern(None, rdf_type, _jj("Attachment"), graph), key=lambda q: str(q.subject)):
+    for quad in sorted(
+        defs.store.quads_for_pattern(None, rdf_type, _jj("Attachment"), graph),
+        key=lambda q: str(q.subject),
+    ):
         node = quad.subject
-        targets = {q.subject.value for q in defs.store.quads_for_pattern(None, _jj("attachedTo"), node, graph)
-                   if isinstance(q.subject, ox.NamedNode)}
-        targets.update(q.object.value for q in defs.store.quads_for_pattern(node, _jj("definition"), None, graph)
-                       if isinstance(q.object, ox.NamedNode))
-        rows.append({"id": str(node), "iri": node.value if isinstance(node, ox.NamedNode) else None,
-                     "record": one(node, "record"), "location": one(node, "location"), "definitions": sorted(targets)})
+        targets = {
+            q.subject.value
+            for q in defs.store.quads_for_pattern(None, _jj("attachedTo"), node, graph)
+            if isinstance(q.subject, ox.NamedNode)
+        }
+        targets.update(
+            q.object.value
+            for q in defs.store.quads_for_pattern(node, _jj("definition"), None, graph)
+            if isinstance(q.object, ox.NamedNode)
+        )
+        rows.append(
+            {
+                "id": str(node),
+                "iri": node.value if isinstance(node, ox.NamedNode) else None,
+                "record": one(node, "record"),
+                "location": one(node, "location"),
+                "definitions": sorted(targets),
+            }
+        )
     return rows

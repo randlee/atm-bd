@@ -45,8 +45,16 @@ class Parser(argparse.ArgumentParser):
 
 
 def failure(code: str, message: str, action: str) -> int:
-    envelope = {"success": False, "data": None,
-                "error": {"code": code, "message": message, "recoverable": False, "suggested_action": action}}
+    envelope = {
+        "success": False,
+        "data": None,
+        "error": {
+            "code": code,
+            "message": message,
+            "recoverable": False,
+            "suggested_action": action,
+        },
+    }
     print(json.dumps(envelope, indent=2, sort_keys=True, ensure_ascii=False))
     return 2
 
@@ -62,9 +70,18 @@ def gate_answers(result: dict) -> dict:
                 for answer in reason["answers"]:
                     if not str(answer["id"]).startswith("d_"):
                         found[(statement.get("index"), answer["id"])] = (
-                            answer["choice"], float(answer["confidence"]), statement.get("text"), answer)
+                            answer["choice"],
+                            float(answer["confidence"]),
+                            statement.get("text"),
+                            answer,
+                        )
             elif "id" in reason and not str(reason["id"]).startswith("d_"):
-                found[(0, reason["id"])] = (reason["choice"], float(reason["confidence"]), None, reason)
+                found[(0, reason["id"])] = (
+                    reason["choice"],
+                    float(reason["confidence"]),
+                    None,
+                    reason,
+                )
     return found
 
 
@@ -75,14 +92,26 @@ def runner_up(entries: list, choice: str):
     if not tables or not all(isinstance(table, dict) and table for table in tables):
         return None
     options = sorted(set().union(*(set(table) for table in tables)) - {choice})
-    medians = {option: round(statistics.median(float(table.get(option, 0.0)) for table in tables), 4) for option in options}
+    medians = {
+        option: round(
+            statistics.median(float(table.get(option, 0.0)) for table in tables), 4
+        )
+        for option in options
+    }
     if not medians:
         return None
     best = min(medians, key=lambda option: (-medians[option], option))
     if medians[best] <= 0:
         return None
-    criterion = next((entry["runner_up"].get("criterion") for entry in entries
-                      if isinstance(entry.get("runner_up"), dict) and entry["runner_up"].get("choice") == best), None)
+    criterion = next(
+        (
+            entry["runner_up"].get("criterion")
+            for entry in entries
+            if isinstance(entry.get("runner_up"), dict)
+            and entry["runner_up"].get("choice") == best
+        ),
+        None,
+    )
     return {"choice": best, "probability": medians[best], "criterion": criterion}
 
 
@@ -98,27 +127,56 @@ def gate(runs: list, threshold: float) -> dict:
         keys = set().union(*(set(found) for found in answers))
         # comparable: every run present, and every answer any two runs share judged the same statement text
         comparable = len(present) == len(runs) and all(
-            len({found[key][2] for found in answers if key in found}) == 1 for key in keys)
+            len({found[key][2] for found in answers if key in found}) == 1
+            for key in keys
+        )
         low, all_answers, lowest = [], [], None
         for key in sorted(keys, key=lambda k: (k[0] or 0, k[1])) if comparable else []:
-            asking = [found for found in answers if key in found]  # a later wave may ask a key in some runs only
+            asking = [
+                found for found in answers if key in found
+            ]  # a later wave may ask a key in some runs only
             gating = len(asking) * 2 > len(runs)
             confidences = [found[key][1] for found in asking]
             median = round(statistics.median(confidences), 4)
             choice = Counter(found[key][0] for found in asking).most_common(1)[0][0]
             originals = [found[key][3] for found in asking]
-            criterion = next((item.get("criterion") for item in originals
-                              if item.get("choice") == choice and item.get("criterion") is not None), None)
+            criterion = next(
+                (
+                    item.get("criterion")
+                    for item in originals
+                    if item.get("choice") == choice
+                    and item.get("criterion") is not None
+                ),
+                None,
+            )
             per_run = []
             for item in originals:
                 alternative = item.get("runner_up")
-                per_run.append({"choice": item.get("choice"), "criterion": item.get("criterion"),
-                                "confidence": item.get("confidence"),
-                                "runner_up": {key: alternative.get(key) for key in ("choice", "probability", "criterion")}
-                                if isinstance(alternative, dict) else None})
-            entry = {"statement": key[0] or None, "question": key[1], "choice": choice, "criterion": criterion,
-                     "median": median, "confidences": confidences, "runs": per_run,
-                     "runner_up": runner_up(originals, choice), "asked": len(asking), "gating": gating}
+                per_run.append(
+                    {
+                        "choice": item.get("choice"),
+                        "criterion": item.get("criterion"),
+                        "confidence": item.get("confidence"),
+                        "runner_up": {
+                            key: alternative.get(key)
+                            for key in ("choice", "probability", "criterion")
+                        }
+                        if isinstance(alternative, dict)
+                        else None,
+                    }
+                )
+            entry = {
+                "statement": key[0] or None,
+                "question": key[1],
+                "choice": choice,
+                "criterion": criterion,
+                "median": median,
+                "confidences": confidences,
+                "runs": per_run,
+                "runner_up": runner_up(originals, choice),
+                "asked": len(asking),
+                "gating": gating,
+            }
             all_answers.append(entry)
             if not gating:
                 continue
@@ -128,12 +186,25 @@ def gate(runs: list, threshold: float) -> dict:
                 low.append(entry)
         yes = sum(1 for verdict in verdicts if verdict == "yes")
         passed = comparable and yes * 2 > len(runs) and not low
-        records.append({"id": record_id, "kind": kind, "pass": passed, "comparable": comparable,
-                        "verdicts": verdicts, "lowest": lowest, "low": low, "answers": all_answers})
-    return {"threshold": threshold, "runs": len(runs),
-            "passed": sum(1 for record in records if record["pass"]),
-            "failed": sum(1 for record in records if not record["pass"]),
-            "records": records}
+        records.append(
+            {
+                "id": record_id,
+                "kind": kind,
+                "pass": passed,
+                "comparable": comparable,
+                "verdicts": verdicts,
+                "lowest": lowest,
+                "low": low,
+                "answers": all_answers,
+            }
+        )
+    return {
+        "threshold": threshold,
+        "runs": len(runs),
+        "passed": sum(1 for record in records if record["pass"]),
+        "failed": sum(1 for record in records if not record["pass"]),
+        "records": records,
+    }
 
 
 def load(path: str):
@@ -144,10 +215,20 @@ def load(path: str):
     except OSError as exc:
         return ("INPUT.RUN_UNREADABLE", f"{path}: {exc.strerror or exc}")
     except json.JSONDecodeError as exc:
-        return ("INPUT.RUN_NOT_JSON", f"{path}: not JSON ({exc.msg} at line {exc.lineno})")
+        return (
+            "INPUT.RUN_NOT_JSON",
+            f"{path}: not JSON ({exc.msg} at line {exc.lineno})",
+        )
     if not isinstance(envelope, dict) or not envelope.get("success"):
-        code = ((envelope.get("error") or {}).get("code") if isinstance(envelope, dict) else None) or "unknown"
-        return ("INPUT.RUN_FAILED", f"{path}: the run did not succeed ({code}); a failed call is not a verdict")
+        code = (
+            (envelope.get("error") or {}).get("code")
+            if isinstance(envelope, dict)
+            else None
+        ) or "unknown"
+        return (
+            "INPUT.RUN_FAILED",
+            f"{path}: the run did not succeed ({code}); a failed call is not a verdict",
+        )
     results = (envelope.get("data") or {}).get("results")
     if not isinstance(results, list) or not results:
         return ("INPUT.RUN_EMPTY", f"{path}: no results in data.results")
@@ -155,24 +236,52 @@ def load(path: str):
 
 
 def main() -> int:
-    parser = Parser(prog=SCRIPT, description="Median confidence gate over repeated quality runs of identical text.")
-    parser.add_argument("runs", nargs="+", metavar="RUN.json", help="result files of quality runs of the same records")
-    parser.add_argument("--threshold", type=float, default=DEFAULT_THRESHOLD,
-                        help=f"lowest passing median confidence (default {DEFAULT_THRESHOLD})")
+    parser = Parser(
+        prog=SCRIPT,
+        description="Median confidence gate over repeated quality runs of identical text.",
+    )
+    parser.add_argument(
+        "runs",
+        nargs="+",
+        metavar="RUN.json",
+        help="result files of quality runs of the same records",
+    )
+    parser.add_argument(
+        "--threshold",
+        type=float,
+        default=DEFAULT_THRESHOLD,
+        help=f"lowest passing median confidence (default {DEFAULT_THRESHOLD})",
+    )
     try:
         args = parser.parse_args()
     except Usage as exc:
-        return failure("VALIDATION.INPUT", f"{SCRIPT}: {exc}", f"Run '{SCRIPT} --help'.")
+        return failure(
+            "VALIDATION.INPUT", f"{SCRIPT}: {exc}", f"Run '{SCRIPT} --help'."
+        )
     if not 0.0 <= args.threshold <= 1.0:
-        return failure("VALIDATION.INPUT", f"{SCRIPT}: --threshold must be between 0 and 1", f"Run '{SCRIPT} --help'.")
+        return failure(
+            "VALIDATION.INPUT",
+            f"{SCRIPT}: --threshold must be between 0 and 1",
+            f"Run '{SCRIPT} --help'.",
+        )
     runs = []
     for path in args.runs:
         loaded = load(path)
         if isinstance(loaded, tuple):
-            return failure(loaded[0], loaded[1], "Rerun that quality call once, then pass its result file again.")
+            return failure(
+                loaded[0],
+                loaded[1],
+                "Rerun that quality call once, then pass its result file again.",
+            )
         runs.append(loaded)
-    print(json.dumps({"success": True, "data": gate(runs, args.threshold), "error": None},
-                     indent=2, sort_keys=True, ensure_ascii=False))
+    print(
+        json.dumps(
+            {"success": True, "data": gate(runs, args.threshold), "error": None},
+            indent=2,
+            sort_keys=True,
+            ensure_ascii=False,
+        )
+    )
     return 0
 
 

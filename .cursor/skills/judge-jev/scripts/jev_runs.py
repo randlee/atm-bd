@@ -102,6 +102,7 @@ def _quality_json(tree: Any) -> dict:
     if isinstance(tree, dict):
         return tree
     import jev_graph
+
     return jev_graph.tree_to_quality_json(tree)
 
 
@@ -109,6 +110,7 @@ def _digest(tree: Any, run: dict) -> str:
     if isinstance(tree, dict):
         return run["tree_sha256"]
     import jev_graph
+
     digest = jev_graph.tree_digest(tree)
     if isinstance(digest, Err):
         raise jev_graph.TreeInvalid(digest.error)
@@ -129,6 +131,7 @@ def _iris(tree: Any, quality: dict):
     if isinstance(tree, dict):
         return _JsonNamer(quality)
     import jev_graph
+
     return jev_graph.iri_index(tree)
 
 
@@ -151,7 +154,11 @@ def _choice(ans: dict) -> tuple:
 
 
 def _got(choices: dict, qid: str, wanted) -> bool:
-    return choices.get(qid) in wanted if isinstance(wanted, list) else choices.get(qid) == wanted
+    return (
+        choices.get(qid) in wanted
+        if isinstance(wanted, list)
+        else choices.get(qid) == wanted
+    )
 
 
 def _matches(rule: dict, choices: dict) -> bool:
@@ -159,14 +166,18 @@ def _matches(rule: dict, choices: dict) -> bool:
     if "when" in rule:
         return all(_got(choices, q, c) for q, c in rule["when"].items())
     anyof, allof = rule.get("any") or {}, rule.get("all") or {}
-    return (not anyof or any(_got(choices, q, c) for q, c in anyof.items())) and all(_got(choices, q, c) for q, c in allof.items())
+    return (not anyof or any(_got(choices, q, c) for q, c in anyof.items())) and all(
+        _got(choices, q, c) for q, c in allof.items()
+    )
 
 
 def fired_rule(node: dict, per_choices: list) -> tuple:
     """(position, indexes): the 1-based position, in rank order, of the first rule of the wave that matches any request's
     choices, and the indexes (into ``per_choices``) it matched; (None, []) when no rule does. The position is the rule's
     rank only in a JSON tree; ``_rule_rank`` gives a TTL tree's own ``jj:rank``."""
-    for position, rule in enumerate(node.get("next") or node.get("verdict_rules") or [], 1):
+    for position, rule in enumerate(
+        node.get("next") or node.get("verdict_rules") or [], 1
+    ):
         hit = [i for i, choices in enumerate(per_choices) if _matches(rule, choices)]
         if hit:
             return position, hit
@@ -179,6 +190,7 @@ def _rule_ranks(tree: Any) -> dict:
     if isinstance(tree, dict):
         return {}
     import jev_graph
+
     return jev_graph.rule_ranks(tree)
 
 
@@ -193,8 +205,10 @@ def run_triples(tree: Any, run: dict, result_lines: list, walk: dict) -> list:
     (``node``, ``request_id`` or, per statement, ``request_ids`` and ``reason`` = [{statement, ...}]).
     """
     import pyoxigraph as ox
+
     # Durable graph projection reads the shared JSON record form, including historical logs.
     import decidr_client
+
     result_lines = decidr_client.json_answers(result_lines)
     quality = _quality_json(tree)
     iris = _iris(tree, quality)
@@ -204,7 +218,11 @@ def run_triples(tree: Any, run: dict, result_lines: list, walk: dict) -> list:
     quads: set = set()
 
     def add(s, p, o):
-        quads.add(ox.Quad(s, ox.NamedNode(p if p == RDF_TYPE else JJ + p), o, ox.DefaultGraph()))
+        quads.add(
+            ox.Quad(
+                s, ox.NamedNode(p if p == RDF_TYPE else JJ + p), o, ox.DefaultGraph()
+            )
+        )
 
     def literal(value) -> Any:
         return ox.Literal(repr(float(value)), datatype=ox.NamedNode(XSD_DOUBLE))
@@ -214,7 +232,9 @@ def run_triples(tree: Any, run: dict, result_lines: list, walk: dict) -> list:
     add(run_node, "treeDigest", ox.Literal(_digest(tree, run)))
     add(run_node, "record", rec)
     add(run_node, "verdictValue", ox.Literal(walk["verdict"]))
-    for definition in run.get("definitions") or ():  # ADR-JEV-0008: the definitions the run's requests carried
+    for definition in (
+        run.get("definitions") or ()
+    ):  # ADR-JEV-0008: the definitions the run's requests carried
         add(run_node, "carriedDefinition", ox.NamedNode(definition))
     for wave in walk["waves"]:
         node_id = wave["node"]
@@ -223,9 +243,15 @@ def run_triples(tree: Any, run: dict, result_lines: list, walk: dict) -> list:
         ids = wave["request_ids"] if per else [wave["request_id"]]
         statements = [r["statement"] for r in wave["reason"]] if per else [None]
         lines = [by_request[i] for i in ids]
-        per_choices = [{qid: _choice(a)[0] for qid, a in line["answers"].items()} for line in lines]
+        per_choices = [
+            {qid: _choice(a)[0] for qid, a in line["answers"].items()} for line in lines
+        ]
         position, hit = fired_rule(node, per_choices)
-        rank = None if position is None else (ranks[node_id][position - 1] if node_id in ranks else position)
+        rank = (
+            None
+            if position is None
+            else (ranks[node_id][position - 1] if node_id in ranks else position)
+        )
         for i, (request_id, line, statement) in enumerate(zip(ids, lines, statements)):
             wave_run = ox.NamedNode(f"urn:judge-jev:waverun:{run['name']}:{request_id}")
             add(wave_run, RDF_TYPE, ox.NamedNode(JJ + "WaveRun"))
@@ -237,10 +263,16 @@ def run_triples(tree: Any, run: dict, result_lines: list, walk: dict) -> list:
             if position is not None and i in hit:
                 rule_node = ox.NamedNode(iris.rule(node_id, position))
                 add(wave_run, "fired", rule_node)
-                add(rule_node, "rank", ox.Literal(str(rank), datatype=ox.NamedNode(XSD_INTEGER)))  # the tree's own jj:rank of the rule
+                add(
+                    rule_node,
+                    "rank",
+                    ox.Literal(str(rank), datatype=ox.NamedNode(XSD_INTEGER)),
+                )  # the tree's own jj:rank of the rule
             for qid, ans in line["answers"].items():
                 choice, confidence = _choice(ans)
-                answer = ox.NamedNode(f"urn:judge-jev:answer:{run['name']}:{request_id}:{qid}")
+                answer = ox.NamedNode(
+                    f"urn:judge-jev:answer:{run['name']}:{request_id}:{qid}"
+                )
                 add(answer, RDF_TYPE, ox.NamedNode(JJ + "Answer"))
                 add(answer, "ofWaveRun", wave_run)
                 add(answer, "toQuestion", ox.NamedNode(iris.question(node_id, qid)))
@@ -255,29 +287,56 @@ def run_triples(tree: Any, run: dict, result_lines: list, walk: dict) -> list:
     return sorted(quads, key=str)
 
 
-def read_run_events(run_name: str, log_file: Optional[pathlib.Path] = None) -> Result[dict, Any]:
+def read_run_events(
+    run_name: str, log_file: Optional[pathlib.Path] = None
+) -> Result[dict, Any]:
     """The run's result, statement, wave and verdict fields from the supplied JSONL file, oldest first."""
-    source = pathlib.Path(log_file) if log_file is not None else pathlib.Path.home() / ".sc-agent/logs/judge-jev.log.jsonl"
+    source = (
+        pathlib.Path(log_file)
+        if log_file is not None
+        else pathlib.Path.home() / ".sc-agent/logs/judge-jev.log.jsonl"
+    )
     out = {action: [] for action in ("result", "statement", "wave", "verdict")}
     try:
         with source.open(encoding="utf-8") as stream:
             for line in stream:
                 event = json.loads(line)
                 fields = event["fields"]
-                if event["service"] == LOG_SERVICE and event["action"] in out and fields.get("run") == run_name:
+                if (
+                    event["service"] == LOG_SERVICE
+                    and event["action"] in out
+                    and fields.get("run") == run_name
+                ):
                     out[event["action"]].append(fields)
-    except (OSError, UnicodeError, ValueError, KeyError, TypeError, AttributeError) as exc:
+    except (
+        OSError,
+        UnicodeError,
+        ValueError,
+        KeyError,
+        TypeError,
+        AttributeError,
+    ) as exc:
         return _log_error(f"could not read {source}: {type(exc).__name__}: {exc}")
     return Ok(out)
 
 
 def _log_error(message: str) -> Err:
     from decidr_client import ClientError
-    return Err(ClientError("LOG.READ", message, action="Pass the --run-name of a finished quality run."))
+
+    return Err(
+        ClientError(
+            "LOG.READ", message, action="Pass the --run-name of a finished quality run."
+        )
+    )
 
 
-def rebuild_from_log(run_name: str, tree: Any, repository: Optional[str] = None, *,
-                     log_file: Optional[pathlib.Path] = None) -> Result[list, Any]:
+def rebuild_from_log(
+    run_name: str,
+    tree: Any,
+    repository: Optional[str] = None,
+    *,
+    log_file: Optional[pathlib.Path] = None,
+) -> Result[list, Any]:
     """The run's triples (every record under the run name) rebuilt from the sc-observability log alone: its ``result``
     events are the result lines, its ``statement`` and ``wave`` events the walk, its ``verdict`` event the verdict.
     ``repository`` is the Raptor repository URN when the log does not carry it (it does not today)."""
@@ -287,14 +346,21 @@ def rebuild_from_log(run_name: str, tree: Any, repository: Optional[str] = None,
     records: dict = {}
 
     def record(fields):
-        return records.setdefault(fields.get("record_id"), {"lines": [], "statements": {}, "waves": [], "verdict": None, "run": {}})
+        return records.setdefault(
+            fields.get("record_id"),
+            {"lines": [], "statements": {}, "waves": [], "verdict": None, "run": {}},
+        )
 
     for fields in events.value["result"]:
         rec = record(fields)
         rec["lines"].append(fields)
-        rec["run"] = {"name": run_name, "tree_sha256": fields.get("tree_sha256"), "record_id": fields.get("record_id"),
-                      "repository": fields.get("repository") or repository,
-                      "definitions": sorted(d["iri"] for d in fields.get("definitions") or ())}
+        rec["run"] = {
+            "name": run_name,
+            "tree_sha256": fields.get("tree_sha256"),
+            "record_id": fields.get("record_id"),
+            "repository": fields.get("repository") or repository,
+            "definitions": sorted(d["iri"] for d in fields.get("definitions") or ()),
+        }
     try:
         for fields in events.value["statement"]:
             record(fields)["statements"][fields["request_id"]] = fields["statement"]
@@ -303,7 +369,9 @@ def rebuild_from_log(run_name: str, tree: Any, repository: Optional[str] = None,
         for fields in events.value["verdict"]:
             record(fields)["verdict"] = fields["verdict"]
     except (KeyError, TypeError) as exc:
-        return _log_error(f"run {run_name}: a log event lacks a field: {type(exc).__name__}: {exc}")
+        return _log_error(
+            f"run {run_name}: a log event lacks a field: {type(exc).__name__}: {exc}"
+        )
     quads: list = []
     for record_id, rec in records.items():
         if record_id is None or rec["verdict"] is None:
@@ -312,12 +380,28 @@ def rebuild_from_log(run_name: str, tree: Any, repository: Optional[str] = None,
             waves = []
             for w in rec["waves"]:
                 if w.get("per") == "statement":
-                    waves.append({"node": w["node"], "per": "statement", "request_ids": w["request_ids"],
-                                  "reason": [{"statement": rec["statements"][i]} for i in w["request_ids"]]})
+                    waves.append(
+                        {
+                            "node": w["node"],
+                            "per": "statement",
+                            "request_ids": w["request_ids"],
+                            "reason": [
+                                {"statement": rec["statements"][i]}
+                                for i in w["request_ids"]
+                            ],
+                        }
+                    )
                 else:
                     waves.append({"node": w["node"], "request_id": w["request_id"]})
-            quads += run_triples(tree, rec["run"], rec["lines"], {"verdict": rec["verdict"], "waves": waves})
+            quads += run_triples(
+                tree,
+                rec["run"],
+                rec["lines"],
+                {"verdict": rec["verdict"], "waves": waves},
+            )
         except Exception as exc:  # a log line missing a field, or the log and the tree disagree: a typed error, never a crash
-            return _log_error(f"run {run_name} record {record_id}: the log does not match the tree or lacks a field: "
-                              f"{type(exc).__name__}: {exc}")
+            return _log_error(
+                f"run {run_name} record {record_id}: the log does not match the tree or lacks a field: "
+                f"{type(exc).__name__}: {exc}"
+            )
     return Ok(sorted(set(quads), key=str))

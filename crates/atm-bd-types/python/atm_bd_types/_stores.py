@@ -1,4 +1,5 @@
 """Lazy composition of framework stores without a types-to-core dependency."""
+
 from __future__ import annotations
 
 from importlib import import_module

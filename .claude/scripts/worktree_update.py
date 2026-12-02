@@ -52,14 +52,22 @@ except ImportError:
 class UpdateInput(BaseModel):
     """Input schema for worktree update."""
 
-    protected_branches: Optional[List[str]] = Field(None, description="List of protected branch names (auto-detected if omitted)")
-    branch: Optional[str] = Field(None, description="Specific branch to update (or all if omitted)")
+    protected_branches: Optional[List[str]] = Field(
+        None, description="List of protected branch names (auto-detected if omitted)"
+    )
+    branch: Optional[str] = Field(
+        None, description="Specific branch to update (or all if omitted)"
+    )
     path: Optional[str] = Field(None, description="Worktree path")
     repo_root: Optional[str] = Field(None, description="Repo root directory")
     tracking_enabled: bool = Field(True, description="Whether to update tracking doc")
     tracking_path: Optional[str] = Field(None, description="Path to tracking document")
-    worktree_base: Optional[str] = Field(None, description="Base directory for worktrees")
-    cache_protected_branches: bool = Field(True, description="Cache protected branches to shared settings")
+    worktree_base: Optional[str] = Field(
+        None, description="Base directory for worktrees"
+    )
+    cache_protected_branches: bool = Field(
+        True, description="Cache protected branches to shared settings"
+    )
 
     @field_validator("protected_branches")
     @classmethod
@@ -96,8 +104,12 @@ def pull_branch(branch: str, cwd: Path) -> tuple[bool, str, List[str]]:
     # Check for merge conflicts
     if "CONFLICT" in result.stdout or "Automatic merge failed" in result.stdout:
         # Get conflicted files
-        conflict_result = run_git(["diff", "--name-only", "--diff-filter=U"], cwd=cwd, check=False)
-        conflicted_files = [f.strip() for f in conflict_result.stdout.strip().split("\n") if f.strip()]
+        conflict_result = run_git(
+            ["diff", "--name-only", "--diff-filter=U"], cwd=cwd, check=False
+        )
+        conflicted_files = [
+            f.strip() for f in conflict_result.stdout.strip().split("\n") if f.strip()
+        ]
         return False, "merge conflicts detected", conflicted_files
 
     return False, result.stderr or result.stdout, []
@@ -107,13 +119,13 @@ def count_commits_between(old_commit: str, new_commit: str, cwd: Path) -> int:
     """Count commits between two refs."""
     if old_commit == new_commit:
         return 0
-    result = run_git(["rev-list", "--count", f"{old_commit}..{new_commit}"], cwd=cwd, check=False)
+    result = run_git(
+        ["rev-list", "--count", f"{old_commit}..{new_commit}"], cwd=cwd, check=False
+    )
     try:
         return int(result.stdout.strip())
     except ValueError:
         return 0
-
-
 
 
 # =============================================================================
@@ -215,7 +227,9 @@ def update_single_branch(
     if commits_pulled == 0:
         result["message"] = "already up to date"
     else:
-        result["message"] = f"pulled {commits_pulled} commits ({old_commit}..{new_commit})"
+        result["message"] = (
+            f"pulled {commits_pulled} commits ({old_commit}..{new_commit})"
+        )
 
     # Update tracking (JSONL)
     if tracking_path and tracking_path.exists():
@@ -254,7 +268,9 @@ def update_worktree_main(input_data: UpdateInput) -> Envelope:
                 repo_root,
                 user_provided=input_data.protected_branches,
                 cache_shared=input_data.cache_protected_branches,
-                log_fn=lambda msg: transcript.step_ok(step="protected branches", message=msg),
+                log_fn=lambda msg: transcript.step_ok(
+                    step="protected branches", message=msg
+                ),
             )
         except ValueError as e:
             transcript.step_failed(
@@ -303,8 +319,7 @@ def update_worktree_main(input_data: UpdateInput) -> Envelope:
         else:
             # Update all protected branches that have worktrees
             target_branches = [
-                b for b in protected_branches
-                if (worktree_base / b).exists()
+                b for b in protected_branches if (worktree_base / b).exists()
             ]
 
         if not target_branches:
@@ -331,7 +346,9 @@ def update_worktree_main(input_data: UpdateInput) -> Envelope:
             else:
                 worktree_path = worktree_base / branch
 
-            result = update_single_branch(branch, worktree_path, repo_root, tracking_path, transcript)
+            result = update_single_branch(
+                branch, worktree_path, repo_root, tracking_path, transcript
+            )
             results[branch] = result
 
             if not result["success"]:
@@ -372,7 +389,9 @@ def update_worktree_main(input_data: UpdateInput) -> Envelope:
                 return Envelope.error_response(
                     code=result.get("error_code", ErrorCodes.GIT_ERROR),
                     message=result["message"],
-                    recoverable=bool(result.get("conflicted_files") or result.get("dirty_files")),
+                    recoverable=bool(
+                        result.get("conflicted_files") or result.get("dirty_files")
+                    ),
                     suggested_action="Resolve conflicts or commit/stash changes, then retry",
                     data=error_data,
                     transcript=transcript,
@@ -387,7 +406,9 @@ def update_worktree_main(input_data: UpdateInput) -> Envelope:
                         "results": {
                             b: {
                                 "commits_pulled": r["commits_pulled"],
-                                "status": "updated" if r["commits_pulled"] > 0 else "up_to_date",
+                                "status": "updated"
+                                if r["commits_pulled"] > 0
+                                else "up_to_date",
                             }
                             for b, r in results.items()
                         },
