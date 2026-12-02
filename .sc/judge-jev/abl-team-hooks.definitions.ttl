@@ -48,3 +48,14 @@ a:requests-phase-0020 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-AB
 <urn:judge-jev:attachment:abl-team-hooks/phase-file-0020> a jj:Attachment ; jj:definition d:phase-file ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0020> .
 <urn:judge-jev:attachment:abl-team-hooks/hook-0018> a jj:Attachment ; jj:definition d:hook ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0018> .
 <urn:judge-jev:attachment:abl-team-hooks/agent-0018> a jj:Attachment ; jj:definition d:agent ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0018> .
+
+d:read-failure a jj:Definition ; jj:term "read failure" ; jj:text "A read failure is a bead read that fails for a reason other than the task id not being a bead in the bead database, or a read of a phase file that exists but cannot be read or parsed. A missing phase file is not a read failure." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0006.md" ; jj:attachedTo a:read-failure-0006 .
+a:read-failure-0006 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0006> .
+
+d:read-refusal a jj:Definition ; jj:term "read refusal" ; jj:text "A read refusal is a refused answer that names the read that failed." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0006.md" ; jj:attachedTo a:read-refusal-0006 .
+a:read-refusal-0006 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0006> .
+
+<urn:judge-jev:attachment:abl-team-hooks/bead-database-0006> a jj:Attachment ; jj:definition d:bead-database ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0006> .
+<urn:judge-jev:attachment:abl-team-hooks/working-directory-0006> a jj:Attachment ; jj:definition d:hook-working-directory ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0006> .
