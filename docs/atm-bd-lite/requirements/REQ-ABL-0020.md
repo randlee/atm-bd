@@ -21,7 +21,7 @@
 
 ### Rationale
 
-Hooks are registered per team and phase, so a team that works in two repositories sends a task from either repository to the hooks of both. Only the repository that holds the task's bead may handle it. Ownership by the parent-chain walk (REQ-ABL-0003, REQ-ABL-0013) is decided after these checks.
+Hooks are registered per team and phase, so a team that works in two repositories sends a task from either repository to the hooks of both. Only the repository that holds the task's bead may handle it. The close hook takes the phase from the bead's metadata `phase`, written by task.assign (REQ-ABL-0003, REQ-ABL-0004).
 
 ### Success Criteria
 
