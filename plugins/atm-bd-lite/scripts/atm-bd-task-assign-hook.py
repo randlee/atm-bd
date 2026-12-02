@@ -18,7 +18,7 @@ from atm_bd_types import (
     Refusal,
     Stage,
 )
-from ownership import OwnedPhase, run_hook
+from ownership import OwnedPhase, record_phase, run_hook
 
 
 def hook(
@@ -44,7 +44,7 @@ def hook(
 
     match Transition.select(bead.status, bead.assignee, agent):
         case Transition.ASSIGN_SAME:  # T-ASSIGN-01
-            return HookReply.pass_through()
+            patch = None
         case Transition.ASSIGN:  # T-ASSIGN-02
             patch = BeadPatch.assign(bead, agent)
         case Transition.ASSIGN_CLOSED:  # T-ASSIGN-03
@@ -54,8 +54,10 @@ def hook(
                 Refusal(ErrorId.BEAD_NOT_READY, bead=bead.id, status=bead.status.name)
             )
 
-    if (failed := beads.update(patch, actor=req.caller)) is not None:
+    if patch and (failed := beads.update(patch, actor=req.caller)) is not None:
         return HookReply.refused(failed)
+    if bead.phase is None:
+        record_phase(owner.repo_root, bead.id, phase.key("root"))
     return HookReply.pass_through()
 
 
