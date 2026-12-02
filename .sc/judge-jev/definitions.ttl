@@ -383,7 +383,7 @@ a:task-assign-hook-abl-0004 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#
 a:task-assign-hook-abl-0011 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0011> .
 d:close-hook jj:attachedTo a:close-hook-abl-0004 .
 a:close-hook-abl-0004 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0004> .
-d:owning-phase-file a jj:Definition ; jj:term "owning phase file" ; jj:text "The owning phase file of a task is, for the task.assign hook, the phase file whose root bead the task's bead parent chain reaches; for the close hook, it is the phase file of the phase named by the task's bead's metadata key `phase`." ;
+d:owning-phase-file a jj:Definition ; jj:term "owning phase file" ; jj:text "The owning phase file of a task is, for the task.assign hook, the phase file whose root bead the task's bead parent chain reaches; for the close hook, it is the lite phase file whose `root` equals the task's bead's metadata key `phase_bead`." ;
     jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0004.md" ;
     jj:attachedTo a:owning-phase-file-abl-0004 .
 a:owning-phase-file-abl-0004 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0004> .

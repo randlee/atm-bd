@@ -1,7 +1,7 @@
 # Requirement: A lite task hook applies only to tasks of its own repository
 
 **Status:** Draft  
-**Version:** 0.1.0  
+**Version:** 0.2.0  
 **Created:** 2026-12-02  
 **Last Updated:** 2026-12-02  
 **Owner:** Rand Lee  
@@ -21,15 +21,15 @@
 
 ### Rationale
 
-Hooks are registered per team and phase, so a team that works in two repositories sends a task from either repository to the hooks of both. Only the repository that holds the task's bead may handle it. The close hook takes the phase from the bead's metadata `phase`, written by task.assign (REQ-ABL-0003, REQ-ABL-0004).
+Hooks are registered per team and phase, so a team that works in two repositories sends a task from either repository to the hooks of both. Only the repository that holds the task's bead may handle it. The close hook takes the phase from the bead's metadata `phase_bead` (the phase's root bead id), written by task.assign (REQ-ABL-0003, REQ-ABL-0004).
 
 ### Success Criteria
 
 **Acceptance Criteria:**
 
 - [ ] A lite task hook run in a directory with no .atm-bd/phase-<phase>.toml for the task's phase answers not-applicable.
-- [ ] For a bead whose metadata `phase` is `a`, a task.close request with phase `b` is checked against .atm-bd/phase-a.toml.
-- [ ] For a bead with no metadata `phase`, a task.assign request with phase `b` is checked against .atm-bd/phase-b.toml.
+- [ ] For a bead whose metadata `phase_bead` equals the `root` of .atm-bd/phase-a.toml, a task.close request with phase `b` is checked against .atm-bd/phase-a.toml.
+- [ ] For a bead with no metadata `phase_bead`, a task.assign request with phase `b` is checked against .atm-bd/phase-b.toml.
 - [ ] For two repositories worked by one team, a task whose bead is in repository A yields not-applicable from the lite task hooks registered with repository B's root as cwd.
 
 ### Dependencies
