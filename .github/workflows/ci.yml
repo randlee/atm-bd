@@ -75,3 +75,16 @@ jobs:
           uv run --frozen --no-sync pytest -q --ignore=tests/python/test_pyright.py tests/python ../../plugins/atm-bd-lite/tests
       - name: Ruff
         run: uv run --frozen --no-sync ruff check .
+      - name: Ruff format
+        working-directory: .
+        # Excluded generated/copied stubs: crates/atm-bd-types/stubs/{atm_bd_core,atm_bd_types}.pyi and
+        # crates/atm-bd-types/tests/fixtures/contract/{atm_bd_core,atm_bd_types}.pyi.
+        # Excluded installer-managed copies are hash-locked in these manifests:
+        # .sc/judge-jev/install-lock.json and .sc/plan-anchor/install-lock.json.
+        # Root install.py is maintained source for sc-publish, so it stays included.
+        run: |
+          git ls-files -z -- '*.py' \
+            ':!.claude/skills/judge-jev/**' ':!.claude/skills/plan-anchoring/**' \
+            ':!.codex/skills/judge-jev/**' ':!.codex/skills/plan-anchoring/**' \
+            ':!.cursor/skills/judge-jev/**' ':!.cursor/skills/plan-anchoring/**' \
+            | xargs -0 uv run --project crates/atm-bd-types --frozen --no-sync ruff format --check

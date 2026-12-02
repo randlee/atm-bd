@@ -80,7 +80,9 @@ class CreateInput(BaseModel):
     owner: str = Field(..., description="Agent name or user handle")
     repo_root: Optional[str] = Field(None, description="Repo root directory")
     tracking_enabled: bool = Field(True, description="Whether to update tracking doc")
-    worktree_base: Optional[str] = Field(None, description="Base directory for worktrees")
+    worktree_base: Optional[str] = Field(
+        None, description="Base directory for worktrees"
+    )
     tracking_path: Optional[str] = Field(None, description="Path to tracking document")
 
     @field_validator("branch")
@@ -103,8 +105,6 @@ class CreateInput(BaseModel):
         if not v or not v.strip():
             raise ValueError("base branch cannot be empty")
         return v.strip()
-
-
 
 
 # =============================================================================
@@ -183,11 +183,17 @@ def create_worktree_main(input_data: CreateInput) -> Envelope:
             run_git(["fetch", "--all", "--prune"], cwd=repo_root)
 
         # Check if base branch exists (local)
-        base_local_result = run_git(["branch", "--list", input_data.base], cwd=repo_root, check=False)
+        base_local_result = run_git(
+            ["branch", "--list", input_data.base], cwd=repo_root, check=False
+        )
         base_exists_local = bool(base_local_result.stdout.strip())
 
         # Check if base branch exists (remote)
-        base_remote_result = run_git(["branch", "-r", "--list", f"origin/{input_data.base}"], cwd=repo_root, check=False)
+        base_remote_result = run_git(
+            ["branch", "-r", "--list", f"origin/{input_data.base}"],
+            cwd=repo_root,
+            check=False,
+        )
         base_exists_remote = bool(base_remote_result.stdout.strip())
 
         if not base_exists_local and not base_exists_remote:
@@ -226,10 +232,16 @@ def create_worktree_main(input_data: CreateInput) -> Envelope:
             )
 
         # Check if branch exists (local or remote)
-        branch_local_result = run_git(["branch", "--list", input_data.branch], cwd=repo_root, check=False)
+        branch_local_result = run_git(
+            ["branch", "--list", input_data.branch], cwd=repo_root, check=False
+        )
         branch_exists_local = bool(branch_local_result.stdout.strip())
 
-        branch_remote_result = run_git(["branch", "-r", "--list", f"origin/{input_data.branch}"], cwd=repo_root, check=False)
+        branch_remote_result = run_git(
+            ["branch", "-r", "--list", f"origin/{input_data.branch}"],
+            cwd=repo_root,
+            check=False,
+        )
         branch_exists_remote = bool(branch_remote_result.stdout.strip())
 
         transcript.step_ok(
@@ -242,7 +254,10 @@ def create_worktree_main(input_data: CreateInput) -> Envelope:
             # Branch exists locally, just add worktree
             git_cmd = f"git worktree add {worktree_path} {input_data.branch}"
             with transcript.timed_step(git_cmd) as t:
-                run_git(["worktree", "add", str(worktree_path), input_data.branch], cwd=repo_root)
+                run_git(
+                    ["worktree", "add", str(worktree_path), input_data.branch],
+                    cwd=repo_root,
+                )
                 t.message = f"Preparing worktree ({worktree_path})"
             needs_new_branch = False
         elif branch_exists_remote:
@@ -259,7 +274,10 @@ def create_worktree_main(input_data: CreateInput) -> Envelope:
                 )
             git_cmd = f"git worktree add {worktree_path} {input_data.branch}"
             with transcript.timed_step(git_cmd) as t:
-                run_git(["worktree", "add", str(worktree_path), input_data.branch], cwd=repo_root)
+                run_git(
+                    ["worktree", "add", str(worktree_path), input_data.branch],
+                    cwd=repo_root,
+                )
                 t.message = f"Preparing worktree ({worktree_path})"
             needs_new_branch = False
         else:
@@ -277,9 +295,21 @@ def create_worktree_main(input_data: CreateInput) -> Envelope:
                 # Neither local nor remote base exists - error handled earlier
                 base_ref = input_data.base
 
-            git_cmd = f"git worktree add -b {input_data.branch} {worktree_path} {base_ref}"
+            git_cmd = (
+                f"git worktree add -b {input_data.branch} {worktree_path} {base_ref}"
+            )
             with transcript.timed_step(git_cmd) as t:
-                run_git(["worktree", "add", "-b", input_data.branch, str(worktree_path), base_ref], cwd=repo_root)
+                run_git(
+                    [
+                        "worktree",
+                        "add",
+                        "-b",
+                        input_data.branch,
+                        str(worktree_path),
+                        base_ref,
+                    ],
+                    cwd=repo_root,
+                )
                 t.message = f"Preparing worktree ({worktree_path})"
             needs_new_branch = True
 

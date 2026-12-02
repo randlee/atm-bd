@@ -4,9 +4,20 @@
 # dependencies = ["atm-bd-types==0.4.0"]
 # ///
 """task.assign: hooks/task-assign.md. One write: the assignee."""
+
 import sys
-from atm_bd_types import (Hook, BeadPatch, BeadStore, CacheStore, ErrorId, HookReply, HookRequest, PhaseFiles, PhaseFilesCli,
-                          Refusal)
+from atm_bd_types import (
+    Hook,
+    BeadPatch,
+    BeadStore,
+    CacheStore,
+    ErrorId,
+    HookReply,
+    HookRequest,
+    PhaseFiles,
+    PhaseFilesCli,
+    Refusal,
+)
 from atm_bd_types import AssignTransition as Transition
 
 

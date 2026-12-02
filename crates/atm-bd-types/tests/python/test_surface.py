@@ -39,7 +39,9 @@ from atm_bd_types._native import _bead, _layer, _phase_file
 from conftest import SHA, pass_report, request_json
 
 S = Status
-TEMPLATES = [(f"/r/t/{n}.md.j2", "/r/t", b"ok") for n in ("refuse", "dev-close", "qa-pass", "qa-findings", "land-close")]
+TEMPLATES = [
+    (f"/r/t/{n}.md.j2", "/r/t", b"ok") for n in ("refuse", "dev-close", "qa-pass", "qa-findings", "land-close")
+]
 
 
 def parse(hook: str, report: str = "", op: dict[str, str] | None = None, to: str | None = None) -> HookRequest:
@@ -48,18 +50,28 @@ def parse(hook: str, report: str = "", op: dict[str, str] | None = None, to: str
     return req
 
 
-@pytest.mark.parametrize(("status", "assignee", "expected"), [
-    (S.OPEN, "dev", AssignTransition.ASSIGN_SAME), (S.IN_PROGRESS, None, AssignTransition.ASSIGN),
-    (S.CLOSED, "dev", AssignTransition.ASSIGN_CLOSED), (S.DEFERRED, None, AssignTransition.ASSIGN_NOT_READY),
-])
+@pytest.mark.parametrize(
+    ("status", "assignee", "expected"),
+    [
+        (S.OPEN, "dev", AssignTransition.ASSIGN_SAME),
+        (S.IN_PROGRESS, None, AssignTransition.ASSIGN),
+        (S.CLOSED, "dev", AssignTransition.ASSIGN_CLOSED),
+        (S.DEFERRED, None, AssignTransition.ASSIGN_NOT_READY),
+    ],
+)
 def test_assign_select(status: Status, assignee: str | None, expected: AssignTransition) -> None:
     assert AssignTransition.select(status, assignee, "dev") == expected
 
 
-@pytest.mark.parametrize(("status", "expected"), [
-    (S.OPEN, StartTransition.START), (S.IN_PROGRESS, StartTransition.START_AGAIN),
-    (S.CLOSED, StartTransition.START_CLOSED), (S.BLOCKED, StartTransition.START_NOT_READY),
-])
+@pytest.mark.parametrize(
+    ("status", "expected"),
+    [
+        (S.OPEN, StartTransition.START),
+        (S.IN_PROGRESS, StartTransition.START_AGAIN),
+        (S.CLOSED, StartTransition.START_CLOSED),
+        (S.BLOCKED, StartTransition.START_NOT_READY),
+    ],
+)
 def test_start_select(status: Status, expected: StartTransition) -> None:
     assert StartTransition.select(status) == expected
 
@@ -67,8 +79,10 @@ def test_start_select(status: Status, expected: StartTransition) -> None:
 def test_close_select_by_outcome_stage_and_verdict() -> None:
     qa, dev = _bead("q", S.IN_PROGRESS, Stage.QA), _bead("d", S.IN_PROGRESS, Stage.DEV)
     completed = {"op": "close", "outcome": "completed"}
-    assert CloseTransition.select(parse("task.close", "", {"op": "close", "outcome": "refused"}), qa) \
+    assert (
+        CloseTransition.select(parse("task.close", "", {"op": "close", "outcome": "refused"}), qa)
         == CloseTransition.GIVE_BACK
+    )
     assert CloseTransition.select(parse("task.close", "done", completed), dev) == CloseTransition.WORK_CLOSE
     assert CloseTransition.select(parse("task.close", pass_report(), completed), qa) == CloseTransition.QA_PASS
     no_verdict = CloseTransition.select(parse("task.close", "no block", completed), qa)
@@ -79,7 +93,12 @@ def test_close_select_by_outcome_stage_and_verdict() -> None:
 def test_request_fields_and_bad_stdin() -> None:
     req = parse("task.assign", "hi", to="dev")
     assert (req.phase, req.phase_config_path, req.caller, req.task_id, req.assignee) == (
-        "bo", ".atm-bd/phase-bo.toml", "qa", "bo-3", "dev")
+        "bo",
+        ".atm-bd/phase-bo.toml",
+        "qa",
+        "bo-3",
+        "dev",
+    )
     assert req.is_phase_task() and req.close_report == "hi" and req.close_reason == "hi"
     bad = HookRequest.parse("{")
     assert isinstance(bad, Refusal) and bad.id == ErrorId.REQUEST_INVALID
@@ -107,8 +126,9 @@ def test_merged_sha_keeps_string_python_surface_and_validates_constructor() -> N
 
 def test_bead_patch_guards_the_snapshot() -> None:
     bead = _bead("b", S.OPEN, Stage.DEV, "dev")
-    assert "Assign { guard: Guard { bead_id: BeadId(\"b\"), status: Open, assignee: Some(\"dev\") }, agent: \"qa\" }" \
-        == repr(BeadPatch.assign(bead, "qa"))
+    assert 'Assign { guard: Guard { bead_id: BeadId("b"), status: Open, assignee: Some("dev") }, agent: "qa" }' == repr(
+        BeadPatch.assign(bead, "qa")
+    )
     assert BeadPatch.start(bead) == BeadPatch.start(bead) != BeadPatch.reopen(bead)
     verdict = parse("task.close", pass_report(), {"op": "close", "outcome": "completed"}).qa_pass()
     assert isinstance(verdict, QaPass)
@@ -117,20 +137,32 @@ def test_bead_patch_guards_the_snapshot() -> None:
         BeadPatch.close(bead, "not evidence")  # type: ignore[arg-type]
 
 
-
-@pytest.mark.parametrize(("status", "text"), [
-    (Status.OPEN, "open"), (Status.IN_PROGRESS, "in_progress"), (Status.BLOCKED, "blocked"),
-    (Status.DEFERRED, "deferred"), (Status.CLOSED, "closed"),
-])
+@pytest.mark.parametrize(
+    ("status", "text"),
+    [
+        (Status.OPEN, "open"),
+        (Status.IN_PROGRESS, "in_progress"),
+        (Status.BLOCKED, "blocked"),
+        (Status.DEFERRED, "deferred"),
+        (Status.CLOSED, "closed"),
+    ],
+)
 def test_status_roundtrip(status: Status, text: str) -> None:
     assert status.as_str() == text and Status.parse(text) == status
     assert Status.parse("unknown") is None
 
 
-@pytest.mark.parametrize(("stage", "text"), [
-    (Stage.DEV, "dev"), (Stage.FIX, "fix"), (Stage.QA, "qa"), (Stage.LAND, "land"),
-    (Stage.STACK, "stack"), (Stage.OTHER, "other"),
-])
+@pytest.mark.parametrize(
+    ("stage", "text"),
+    [
+        (Stage.DEV, "dev"),
+        (Stage.FIX, "fix"),
+        (Stage.QA, "qa"),
+        (Stage.LAND, "land"),
+        (Stage.STACK, "stack"),
+        (Stage.OTHER, "other"),
+    ],
+)
 def test_stage_roundtrip(stage: Stage, text: str) -> None:
     assert stage.as_str() == text and Stage.parse(text) == stage
     assert Stage.parse("unknown") == Stage.OTHER
@@ -140,7 +172,12 @@ def test_patch_exposes_typed_snapshot_operation_and_evidence() -> None:
     bead = _bead("b", S.IN_PROGRESS, Stage.DEV, "dev")
     assigned = BeadPatch.assign(bead, "qa")
     assert (assigned.kind, assigned.bead_id, assigned.expected_status, assigned.expected_assignee, assigned.agent) == (
-        PatchKind.ASSIGN, "b", S.IN_PROGRESS, "dev", "qa")
+        PatchKind.ASSIGN,
+        "b",
+        S.IN_PROGRESS,
+        "dev",
+        "qa",
+    )
     assert assigned.evidence is None
     assert BeadPatch.start(bead).kind == PatchKind.START
     assert BeadPatch.reopen(bead).kind == PatchKind.REOPEN
@@ -148,6 +185,7 @@ def test_patch_exposes_typed_snapshot_operation_and_evidence() -> None:
     assert isinstance(verdict, QaPass)
     closed = BeadPatch.close(bead, verdict)
     assert closed.kind == PatchKind.CLOSE and closed.evidence == verdict and closed.agent is None
+
 
 def test_bead_blocks_accepts_an_unset_id() -> None:
     bead = _bead("b", S.OPEN, Stage.DEV, blocks_ids=["blocked"])
@@ -157,8 +195,7 @@ def test_bead_blocks_accepts_an_unset_id() -> None:
 
 def test_bead_unset_scope_is_none_and_ids_are_nonempty() -> None:
     bead = _bead("b", S.OPEN, Stage.DEV)
-    assert (bead.branch, bead.stack_bead, bead.sprint, bead.phase, bead.checked_bead) == (
-        None, None, None, None, None)
+    assert (bead.branch, bead.stack_bead, bead.sprint, bead.phase, bead.checked_bead) == (None, None, None, None, None)
     assert bead.layer_for(None) is None
     layer = _layer("", SHA, 7, None)
     assert layer.branch is None and layer.base is None
@@ -173,7 +210,8 @@ def test_bead_unset_scope_is_none_and_ids_are_nonempty() -> None:
 def test_refused_message_uses_the_parsed_hooks_fix_table() -> None:
     parse("task.assign")
     assert HookReply.refused(Refusal(ErrorId.ASSIGN_NOT_LEAD, lead="fenix")).to_json(Hook.TASK_ASSIGN) == (
-        '{"result":"refused","message":"ASSIGN_NOT_LEAD: Only the lead (fenix) assigns. Ask the lead."}')
+        '{"result":"refused","message":"ASSIGN_NOT_LEAD: Only the lead (fenix) assigns. Ask the lead."}'
+    )
 
 
 def test_give_back_reason_and_unknown_template() -> None:
@@ -184,7 +222,8 @@ def test_give_back_reason_and_unknown_template() -> None:
     assert '"var_file_values":{"reason":"blocked"}' in reply and '"outcome":"refused"' in reply
     unknown = HookReply.handled([HookAction.close(req, phase, "/elsewhere.j2", "blocked")]).to_json(Hook.TASK_CLOSE)
     assert unknown == (
-        '{"result":"refused","message":"REQUEST_INVALID: Not yours to fix: field=template. The lead has it."}')
+        '{"result":"refused","message":"REQUEST_INVALID: Not yours to fix: field=template. The lead has it."}'
+    )
 
 
 def test_stores_refuse_without_framework(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -205,7 +244,11 @@ def test_stores_refuse_without_framework(monkeypatch: pytest.MonkeyPatch) -> Non
 def test_params_delegate() -> None:
     params = Params([("qa_agent", "qa"), ("max", 3)])
     assert (params.text("qa_agent"), params.int("max"), params.int("qa_agent"), params.text("none")) == (
-        "qa", 3, None, None)
+        "qa",
+        3,
+        None,
+        None,
+    )
     with pytest.raises(TypeError):
         Params([("bad", 1.5)])  # type: ignore[list-item]
 
@@ -233,5 +276,7 @@ def test_wheel_is_abi3() -> None:
 
 
 def test_close_error_ids_are_available() -> None:
-    assert HookReply.refused(Refusal(ErrorId.BEAD_NOT_CLOSED, bead="bo-3")).to_json(Hook.TASK_CLOSE).find("not closed") > 0
+    assert (
+        HookReply.refused(Refusal(ErrorId.BEAD_NOT_CLOSED, bead="bo-3")).to_json(Hook.TASK_CLOSE).find("not closed") > 0
+    )
     assert HookReply.refused(Refusal(ErrorId.INBOX_NOT_CLEAR)).to_json(Hook.TASK_CLOSE).find("acknowledge") > 0

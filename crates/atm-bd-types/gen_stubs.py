@@ -34,14 +34,18 @@ def stub_text(name: str) -> str:
 def _stub_parameters(args: ast.arguments, *, drop_first: bool = False) -> list[tuple[str, str, bool]]:
     positional = [*args.posonlyargs, *args.args]
     defaults = [False] * (len(positional) - len(args.defaults)) + [True] * len(args.defaults)
-    result = [(item.arg, "posonly" if index < len(args.posonlyargs) else "poskw", defaults[index])
-              for index, item in enumerate(positional)]
+    result = [
+        (item.arg, "posonly" if index < len(args.posonlyargs) else "poskw", defaults[index])
+        for index, item in enumerate(positional)
+    ]
     if drop_first and result:
         result.pop(0)
     if args.vararg:
         result.append((args.vararg.arg, "varpos", False))
-    result.extend((item.arg, "kwonly", default is not None)
-                  for item, default in zip(args.kwonlyargs, args.kw_defaults, strict=True))
+    result.extend(
+        (item.arg, "kwonly", default is not None)
+        for item, default in zip(args.kwonlyargs, args.kw_defaults, strict=True)
+    )
     if args.kwarg:
         result.append((args.kwarg.arg, "varkw", False))
     return result
@@ -52,11 +56,14 @@ def _signature_mismatch(label: str, expected: list[tuple[str, str, bool]], targe
         signature = inspect.signature(target)
     except (TypeError, ValueError) as error:
         return [f"{label}: runtime signature unavailable: {error}"]
-    kinds = {inspect.Parameter.POSITIONAL_ONLY: "posonly", inspect.Parameter.POSITIONAL_OR_KEYWORD: "poskw",
-             inspect.Parameter.VAR_POSITIONAL: "varpos", inspect.Parameter.KEYWORD_ONLY: "kwonly",
-             inspect.Parameter.VAR_KEYWORD: "varkw"}
-    actual = [(p.name, kinds[p.kind], p.default is not inspect.Parameter.empty)
-              for p in signature.parameters.values()]
+    kinds = {
+        inspect.Parameter.POSITIONAL_ONLY: "posonly",
+        inspect.Parameter.POSITIONAL_OR_KEYWORD: "poskw",
+        inspect.Parameter.VAR_POSITIONAL: "varpos",
+        inspect.Parameter.KEYWORD_ONLY: "kwonly",
+        inspect.Parameter.VAR_KEYWORD: "varkw",
+    }
+    actual = [(p.name, kinds[p.kind], p.default is not inspect.Parameter.empty) for p in signature.parameters.values()]
     if expected and actual and expected[0][0] in ("self", "cls") and actual[0][0] == expected[0][0]:
         actual[0] = (actual[0][0], expected[0][1], actual[0][2])
     if expected != actual:
@@ -64,8 +71,7 @@ def _signature_mismatch(label: str, expected: list[tuple[str, str, bool]], targe
     return []
 
 
-def _class_mismatches(node: ast.ClassDef, cls: type, module: ModuleType,
-                      classes: dict[str, ast.ClassDef]) -> list[str]:
+def _class_mismatches(node: ast.ClassDef, cls: type, module: ModuleType, classes: dict[str, ast.ClassDef]) -> list[str]:
     out: list[str] = []
     declared: list[str] = []
     enum_members: list[str] = []
@@ -99,8 +105,11 @@ def _class_mismatches(node: ast.ClassDef, cls: type, module: ModuleType,
         if constructor:
             expected = _stub_parameters(constructor.args, drop_first=True)
         elif record:
-            expected = [(stmt.target.id, "poskw", stmt.value is not None) for stmt in node.body
-                        if isinstance(stmt, ast.AnnAssign) and isinstance(stmt.target, ast.Name)]
+            expected = [
+                (stmt.target.id, "poskw", stmt.value is not None)
+                for stmt in node.body
+                if isinstance(stmt, ast.AnnAssign) and isinstance(stmt.target, ast.Name)
+            ]
         else:
             expected = []
         out += _signature_mismatch(f"{node.name} constructor", expected, cls)
@@ -123,13 +132,17 @@ def _class_mismatches(node: ast.ClassDef, cls: type, module: ModuleType,
                 if not hasattr(cls, method.name):
                     out.append(f"{node.name}: missing protocol member {name}.{method.name}")
                 else:
-                    out += _signature_mismatch(f"{node.name}.{method.name} (protocol {name})",
-                                               _stub_parameters(method.args), getattr(cls, method.name))
+                    out += _signature_mismatch(
+                        f"{node.name}.{method.name} (protocol {name})",
+                        _stub_parameters(method.args),
+                        getattr(cls, method.name),
+                    )
         elif base_cls not in cls.__bases__:
             out.append(f"{node.name}: runtime does not inherit {name}")
     allowed_bases = {getattr(module, ast.unparse(base), None) for base in node.bases}
     if any(ast.unparse(base) == "typing.Protocol" for base in node.bases):
         import typing
+
         allowed_bases.add(typing.Protocol)
     for base in cls.__bases__:
         if base is not object and base not in allowed_bases:
@@ -181,8 +194,11 @@ def surface_mismatches(text: str, module: ModuleType) -> list[str]:
 def generate() -> dict[str, str]:
     """Stub name -> text; raises SystemExit naming every stub/binding mismatch."""
     stubs = {name: stub_text(name) for name in SURFACES}
-    problems = [f"{name}.pyi: {p}" for name, mod in MODULES.items()
-                for p in surface_mismatches(stubs[name], importlib.import_module(mod))]
+    problems = [
+        f"{name}.pyi: {p}"
+        for name, mod in MODULES.items()
+        for p in surface_mismatches(stubs[name], importlib.import_module(mod))
+    ]
     if problems:
         raise SystemExit("stub and bindings disagree:\n  " + "\n  ".join(problems))
     return stubs

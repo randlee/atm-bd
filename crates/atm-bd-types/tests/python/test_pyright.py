@@ -15,22 +15,31 @@ SCRIPTS = CRATE / "tests" / "fixtures" / "scripts"
 
 def _run_pyright():
     try:
-        result = subprocess.run([sys.executable, "-m", "pyright", "--outputjson", "-p", str(CONFIG)],
-                                capture_output=True, text=True, check=False, timeout=120)
+        result = subprocess.run(
+            [sys.executable, "-m", "pyright", "--outputjson", "-p", str(CONFIG)],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=120,
+        )
     except subprocess.TimeoutExpired as exc:
         pytest.fail(f"pyright timed out; stdout: {exc.stdout!r}; stderr: {exc.stderr!r}", pytrace=False)
     try:
         report = json.loads(result.stdout)
     except json.JSONDecodeError as exc:
-        pytest.fail(f"pyright returned invalid JSON: {exc}; stdout: {result.stdout!r}; stderr: {result.stderr!r}",
-                    pytrace=False)
+        pytest.fail(
+            f"pyright returned invalid JSON: {exc}; stdout: {result.stdout!r}; stderr: {result.stderr!r}", pytrace=False
+        )
     return result, report
 
 
 def test_lite_scripts_type_check_strict_against_generated_stub() -> None:
     result, report = _run_pyright()
-    errors = [f"{d['file']}:{d['range']['start']['line'] + 1}: {d['message']}"
-              for d in report["generalDiagnostics"] if d["severity"] == "error"]
+    errors = [
+        f"{d['file']}:{d['range']['start']['line'] + 1}: {d['message']}"
+        for d in report["generalDiagnostics"]
+        if d["severity"] == "error"
+    ]
     assert errors == [], "\n".join(errors) + result.stderr
     assert report["summary"]["filesAnalyzed"] == len(list(SCRIPTS.glob("*.py"))) == 4
     assert result.returncode == 0, result.stderr

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Consumer-declared verification of each staged CLI archive."""
+
 from __future__ import annotations
 
 import argparse
@@ -15,13 +16,18 @@ def configuration(manifest):
     if "archive_verification" not in manifest:
         return None
     argv = manifest["archive_verification"]
-    if (not isinstance(argv, list) or not argv or
-            any(not isinstance(arg, str) or not arg or "\0" in arg for arg in argv)):
+    if (
+        not isinstance(argv, list)
+        or not argv
+        or any(not isinstance(arg, str) or not arg or "\0" in arg for arg in argv)
+    ):
         raise ValueError("archive_verification must be a nonempty argv array")
     for arg in argv:
         for _, field, spec, conversion in Formatter().parse(arg):
             if field is not None and (field not in FIELDS or spec or conversion):
-                raise ValueError("archive_verification supports only {stage_dir}, {target} and {manifest}")
+                raise ValueError(
+                    "archive_verification supports only {stage_dir}, {target} and {manifest}"
+                )
     return argv
 
 
@@ -33,26 +39,32 @@ def verify(manifest_path, stage_dir, target):
     stage_dir = Path(stage_dir).resolve()
     if not stage_dir.is_dir():
         raise ValueError("archive verification requires an existing staged directory")
-    values = {"stage_dir": str(stage_dir), "target": target, "manifest": str(manifest_path)}
+    values = {
+        "stage_dir": str(stage_dir),
+        "target": target,
+        "manifest": str(manifest_path),
+    }
     subprocess.run([arg.format_map(values) for arg in argv], check=True, timeout=900)
 
 
-CALL = '''          import sys
+CALL = """          import sys
           subprocess.run(
               [sys.executable, ".github/scripts/archive_verification.py",
                "--manifest", os.environ["RELEASE_ARTIFACT_MANIFEST"],
                "--stage-dir", str(stage), "--target", target_name],
               check=True,
           )
-'''
+"""
 
 
 def extend_workflow(text, manifest):
     if configuration(manifest) is None:
         return text
-    marker = '          archive = Path(f"{stage}.{target[\'archive\']}")\n'
+    marker = "          archive = Path(f\"{stage}.{target['archive']}\")\n"
     if text.count(marker) != 1:
-        raise ValueError("cannot locate the staged archive verification extension point")
+        raise ValueError(
+            "cannot locate the staged archive verification extension point"
+        )
     return text.replace(marker, CALL + marker, 1)
 
 

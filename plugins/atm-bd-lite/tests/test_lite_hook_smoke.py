@@ -1,4 +1,5 @@
 """In-process entry-point smokes with controlled request and store fakes."""
+
 from __future__ import annotations
 
 import importlib.util
@@ -29,7 +30,9 @@ def load_script(name: str):
     if str(SCRIPTS) not in sys.path:
         sys.path.insert(0, str(SCRIPTS))
     path = SCRIPTS / name
-    spec = importlib.util.spec_from_file_location(f"lite_smoke_{name.replace('-', '_')}", path)
+    spec = importlib.util.spec_from_file_location(
+        f"lite_smoke_{name.replace('-', '_')}", path
+    )
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -46,8 +49,11 @@ def load_script(name: str):
 )
 def test_hooks_run_in_process_for_non_lite_stage(script: str) -> None:
     module = load_script(script)
-    reply = (module.hook(FakeRequest(), FakeStore(), None, lambda *_args: 0)
-             if script == "atm-bd-task-hook.py" else module.hook(FakeRequest(), FakeStore(), None))
+    reply = (
+        module.hook(FakeRequest(), FakeStore(), None, lambda *_args: 0)
+        if script == "atm-bd-task-hook.py"
+        else module.hook(FakeRequest(), FakeStore(), None)
+    )
     assert isinstance(reply, HookReply)
     assert "not-applicable" in reply.to_json(None)
 

@@ -28,9 +28,7 @@ refusal = Refusal(ErrorId.BEAD_NOT_READY, bead="bo-1", ids=["bo-2", "bo-3"])
 print(HookReply.refused(refusal).to_json(None))
 """
     result = subprocess.run([sys.executable, "-c", script], check=True, capture_output=True, text=True)
-    assert result.stdout == (
-        '{"result":"refused","message":"BEAD_NOT_READY: bead=bo-1, ids=bo-2, bo-3"}\n'
-    )
+    assert result.stdout == ('{"result":"refused","message":"BEAD_NOT_READY: bead=bo-1, ids=bo-2, bo-3"}\n')
 
 
 def test_interleaved_requests_and_phases_keep_their_own_context() -> None:
@@ -61,7 +59,8 @@ def test_reply_refused() -> None:
     assert isinstance(HookRequest.parse(request_json("task.start")), HookRequest)  # task.start selects the fix table
     refusal = Refusal(ErrorId.BEAD_NOT_READY, bead="bo-1", ids=["bo-2", "bo-3"])
     assert HookReply.refused(refusal).to_json(Hook.TASK_START) == (
-        '{"result":"refused","message":"BEAD_NOT_READY: bo-1 is blocked by bo-2, bo-3. Wait for the lead."}')
+        '{"result":"refused","message":"BEAD_NOT_READY: bo-1 is blocked by bo-2, bo-3. Wait for the lead."}'
+    )
 
 
 def test_reply_handled() -> None:
@@ -69,7 +68,9 @@ def test_reply_handled() -> None:
     assert isinstance(req, HookRequest)
     verdict = req.qa_pass()
     assert isinstance(verdict, QaPass)
-    templates = [(f"/r/t/{n}.md.j2", "/r/t", b"ok") for n in ("refuse", "dev-close", "qa-pass", "qa-findings", "land-close")]
+    templates = [
+        (f"/r/t/{n}.md.j2", "/r/t", b"ok") for n in ("refuse", "dev-close", "qa-pass", "qa-findings", "land-close")
+    ]
     phase = _phase_file("lite", "lead", templates, [])
     reply = HookReply.handled([HookAction.close(req, phase, phase.template(Template.QA_PASS), verdict)])
     assert reply.to_json(None) == (
@@ -77,9 +78,12 @@ def test_reply_handled() -> None:
         '"caller_identity":"qa","caller_team":"t","message_source":{"Template":{"canonical_template_path":'
         '"/r/t/qa-pass.md.j2","canonical_template_root":"/r/t","raw_file_bytes":[111,107],"input_defaults":{},'
         f'"var_file_values":{{"sha":"{SHA}"}},"explicit_values":{{"warning":""}},"environment_values":{{}}}}}},'
-        '"requires_ack":false,"task_id":"bo-3","task_op":{"op":"close","outcome":"completed"},"dry_run":false}}]}')
+        '"requires_ack":false,"task_id":"bo-3","task_op":{"op":"close","outcome":"completed"},"dry_run":false}}]}'
+    )
 
     action = HookAction.close(req, phase, phase.template(Template.QA_PASS), verdict, warning="lead closed for qa")
-    message = json.loads(HookReply.handled([action]).to_json(None))["atm-action"][0]["request"]["message_source"]["Template"]
+    message = json.loads(HookReply.handled([action]).to_json(None))["atm-action"][0]["request"]["message_source"][
+        "Template"
+    ]
     assert message["explicit_values"]["warning"] == "lead closed for qa"
     assert message["raw_file_bytes"] == list(b"ok")

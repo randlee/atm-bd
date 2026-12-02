@@ -4,6 +4,7 @@
 # dependencies = ["atm-bd-types==0.4.0"]
 # ///
 """task.assign: hooks/task-assign.md. One write: the assignee."""
+
 import sys
 
 from atm_bd_types import AssignTransition as Transition
@@ -20,7 +21,9 @@ from atm_bd_types import (
 from ownership import OwnedPhase, run_hook
 
 
-def hook(req: HookRequest, beads: BeadStore, owner: OwnedPhase, _ancestry=None) -> HookReply:
+def hook(
+    req: HookRequest, beads: BeadStore, owner: OwnedPhase, _ancestry=None
+) -> HookReply:
     if not req.is_phase_task():
         return HookReply.not_applicable()
     phase = owner.phase
@@ -35,7 +38,9 @@ def hook(req: HookRequest, beads: BeadStore, owner: OwnedPhase, _ancestry=None) 
     if req.caller != phase.lead:
         return HookReply.refused(Refusal(ErrorId.ASSIGN_NOT_LEAD, lead=phase.lead))
     if bead.open_blockers:
-        return HookReply.refused(Refusal(ErrorId.BEAD_NOT_READY, bead=bead.id, ids=bead.open_blockers))
+        return HookReply.refused(
+            Refusal(ErrorId.BEAD_NOT_READY, bead=bead.id, ids=bead.open_blockers)
+        )
 
     match Transition.select(bead.status, bead.assignee, agent):
         case Transition.ASSIGN_SAME:  # T-ASSIGN-01
@@ -45,7 +50,9 @@ def hook(req: HookRequest, beads: BeadStore, owner: OwnedPhase, _ancestry=None) 
         case Transition.ASSIGN_CLOSED:  # T-ASSIGN-03
             return HookReply.refused(Refusal(ErrorId.BEAD_CLOSED, bead=bead.id))
         case Transition.ASSIGN_NOT_READY:  # T-ASSIGN-04
-            return HookReply.refused(Refusal(ErrorId.BEAD_NOT_READY, bead=bead.id, status=bead.status.name))
+            return HookReply.refused(
+                Refusal(ErrorId.BEAD_NOT_READY, bead=bead.id, status=bead.status.name)
+            )
 
     if (failed := beads.update(patch, actor=req.caller)) is not None:
         return HookReply.refused(failed)
