@@ -14,25 +14,23 @@
 
 ### Requirement Statement
 
-Definitions: A bead read is the close hook's read of the bead whose id is the task id. A phase-file read is the close hook's read of the task's phase file. A read failure is a bead read that fails for a reason other than the task id not being a bead id, or a phase-file read that fails. A read refusal is a refused answer that names the failed read.
-
 **MUST statements:**
 
-- When the task id is not a bead id, the close hook MUST return not-applicable.
+- When the task id is not a bead in the bead database of its working directory, the close hook MUST return not-applicable.
 - When a read failure occurs, the close hook MUST return a read refusal.
 
 ### Rationale
 
-Not-applicable is reserved for tasks that are not beads; every other read failure is reported to the caller as refused so the failed read is visible.
+Not-applicable is reserved for tasks that are not beads of this repository and for phases with no phase file here (REQ-ABL-0020); every other read failure is reported to the caller as refused so the failed read is visible.
 
 ### Success Criteria
 
 **Acceptance Criteria:**
 
-- [ ] Close a task whose id is not a bead id and verify the close hook returns not-applicable.
+- [ ] Close a task whose id is not a bead in the repository's bead database, including a bead of another repository, and verify the close hook returns not-applicable.
 - [ ] Make a bead read fail for a task whose id is a bead id and verify the close hook returns refused, naming the bead read.
-- [ ] Make a phase-file read fail and verify the close hook returns refused, naming the phase-file read.
+- [ ] With a phase file that exists but cannot be parsed, verify the close hook returns refused, naming the phase-file read.
 
 ### Implementation Notes
 
-Source: arch-ai ruling, relayed by ab-lead in task-ab-quality-close-hook-records.md. Anchor: none.
+Source: arch-ai ruling, relayed by ab-lead in task-ab-quality-close-hook-records.md. Anchor: none. Amended 2026-12-02 by ab-lead ruling (bead abd-vjw), citing Rand on 1 Dec: "if the bead is not recognized as part of the stage, blocking close is not allowed". A missing phase file is not-applicable (REQ-ABL-0020), not a read failure.
