@@ -3,114 +3,118 @@
 # requires-python = ">=3.11"
 # dependencies = ["atm-bd-types==0.4.0"]
 # ///
-"""task.close: validate lite phase and close evidence before one guarded bead write."""
+"""task.close: validate lite ownership and close evidence before one guarded bead write."""
 
 import sys
 
 import atm_bd_types as types
-from close_helpers import check_ancestry, qa_target
+from atm_bd_types import CloseTransition as Transition
+from atm_bd_types import ErrorId as E
+from atm_bd_types import HookReply as Reply
+from atm_bd_types import Refusal, Stage, Status
 from ownership import OwnedPhase, run_hook
+
+
+def qa_target(beads, bead, verdict):
+    if bead.checked_bead is None:
+        return Refusal(
+            E.QA_NOTHING_TO_REVIEW, bead=bead.id, reason="checked_bead missing"
+        )
+    checked = beads.show(bead.checked_bead)
+    if isinstance(checked, Refusal):
+        return checked
+    target = beads.target_layer(checked)
+    if isinstance(target, Refusal):
+        return target
+    if target.branch is None:
+        return Refusal(E.STACK_NOT_RECORDED, branch="")
+    if verdict.sha != target.head:
+        return Refusal(
+            E.QA_NOT_ON_STACK, sha=verdict.sha, branch=target.branch, head=target.head
+        )
+    return target
 
 
 def hook(
     req: types.HookRequest, beads: types.BeadStore, owner: OwnedPhase, git_ancestor
-) -> types.HookReply:
+) -> Reply:
+    refuse = Reply.refused
     bead = beads.show(req.task_id)
-    if isinstance(bead, types.Refusal):
-        return (
-            types.HookReply.not_applicable()
-            if bead.id == types.ErrorId.BEAD_NOT_FOUND
-            else types.HookReply.refused(bead)
-        )
-    if bead.stage not in (
-        types.Stage.DEV,
-        types.Stage.FIX,
-        types.Stage.QA,
-        types.Stage.LAND,
-    ):
-        return types.HookReply.not_applicable()
+    if isinstance(bead, Refusal):
+        return Reply.not_applicable() if bead.id == E.BEAD_NOT_FOUND else refuse(bead)
+    if bead.stage not in (Stage.DEV, Stage.FIX, Stage.QA, Stage.LAND):
+        return Reply.not_applicable()
 
     phase = owner.phase
 
-    def close_action(template: str, vars):
-        return types.HookAction.close(req, phase, template, vars)
-
-    if bead.status not in (types.Status.IN_PROGRESS, types.Status.CLOSED):
-        return types.HookReply.refused(
-            types.Refusal(types.ErrorId.BEAD_NOT_READY, bead=bead.id)
-        )
-    transition = types.CloseTransition.select(req, bead)
-    if isinstance(transition, types.Refusal):
-        return types.HookReply.refused(transition)
-    if (
-        bead.status == types.Status.CLOSED
-        and transition == types.CloseTransition.GIVE_BACK
-    ):
-        return types.HookReply.refused(
-            types.Refusal(types.ErrorId.BEAD_CLOSED, bead=bead.id)
-        )
+    if bead.status not in (Status.IN_PROGRESS, Status.CLOSED):
+        return refuse(Refusal(E.BEAD_NOT_READY, bead=bead.id))
+    transition = Transition.select(req, bead)
+    if isinstance(transition, Refusal):
+        return refuse(transition)
+    if bead.status == Status.CLOSED and transition == Transition.GIVE_BACK:
+        return refuse(Refusal(E.BEAD_CLOSED, bead=bead.id))
 
     match transition:
-        case types.CloseTransition.GIVE_BACK:  # T-CLOSE-01
+        case Transition.GIVE_BACK:  # T-CLOSE-01
             if not (reason := req.close_reason):
-                return types.HookReply.refused(
-                    types.Refusal(types.ErrorId.CLOSE_REASON_EMPTY, bead=bead.id)
-                )
-            patch, action = (
-                types.BeadPatch.reopen(bead),
-                close_action(phase.template(types.Template.REFUSE), reason),
-            )
-        case types.CloseTransition.WORK_CLOSE:  # T-CLOSE-02
+                return refuse(Refusal(E.CLOSE_REASON_EMPTY, bead=bead.id))
+            patch = types.BeadPatch.reopen(bead)
+            template, evidence = types.Template.REFUSE, reason
+        case Transition.WORK_CLOSE:  # T-CLOSE-02
             if not req.close_report:
-                return types.HookReply.refused(
-                    types.Refusal(types.ErrorId.CLOSE_REPORT_NOT_INLINE, bead=bead.id)
-                )
+                return refuse(Refusal(E.CLOSE_REPORT_NOT_INLINE, bead=bead.id))
             if bead.branch is None:
-                return types.HookReply.refused(
-                    types.Refusal(types.ErrorId.STACK_NOT_RECORDED, branch="")
-                )
+                return refuse(Refusal(E.STACK_NOT_RECORDED, branch=""))
             stack = beads.show(bead.stack_bead)
-            if isinstance(stack, types.Refusal):
-                return types.HookReply.refused(stack)
+            if isinstance(stack, Refusal):
+                return refuse(stack)
             layer = stack.layer_for(bead.branch)
             if layer is None:
-                return types.HookReply.refused(
-                    types.Refusal(
-                        types.ErrorId.STACK_NOT_RECORDED, branch=bead.branch or ""
+                return refuse(Refusal(E.STACK_NOT_RECORDED, branch=bead.branch or ""))
+            base = owner.bead_base
+            if base:
+                result = git_ancestor(owner.repo_root, bead.branch, base)
+                if isinstance(result, Refusal):
+                    return refuse(result)
+                if result == 1:
+                    return refuse(
+                        Refusal(E.BRANCH_MISSING_BASE, branch=bead.branch, base=base)
                     )
-                )
-            failure = check_ancestry(req, bead, owner, git_ancestor)
-            if failure is not None:
-                return types.HookReply.refused(failure)
-            patch, action = (
-                types.BeadPatch.close(bead, layer),
-                close_action(phase.template(types.Template.DEV_CLOSE), layer),
-            )
-        case types.CloseTransition.QA_PASS | types.CloseTransition.QA_FINDINGS:
-            findings = transition == types.CloseTransition.QA_FINDINGS
+                if result != 0:
+                    return refuse(
+                        Refusal(
+                            E.CACHE_UNAVAILABLE,
+                            phase=req.phase,
+                            reason=f"git merge-base exited {result}",
+                        )
+                    )
+            template, evidence = types.Template.DEV_CLOSE, layer
+        case Transition.QA_PASS | Transition.QA_FINDINGS:
+            findings = transition == Transition.QA_FINDINGS
             verdict = req.qa_findings() if findings else req.qa_pass()
-            if isinstance(verdict, types.Refusal):
-                return types.HookReply.refused(verdict)
+            if isinstance(verdict, Refusal):
+                return refuse(verdict)
             target = qa_target(beads, bead, verdict)
-            if isinstance(target, types.Refusal):
-                return types.HookReply.refused(target)
+            if isinstance(target, Refusal):
+                return refuse(target)
             if findings:
                 ids = [finding.id for finding in verdict.findings] + [bead.sprint]
                 if any(not finding.blocking for finding in verdict.findings):
                     ids.append(bead.phase)
                 failed = beads.refresh(list(dict.fromkeys(ids)))
                 if failed is not None:
-                    return types.HookReply.refused(failed)
+                    return refuse(failed)
                 for finding in verdict.findings:
                     poured = beads.show(finding.id)
-                    if isinstance(poured, types.Refusal):
-                        return types.HookReply.refused(poured)
+                    if isinstance(poured, Refusal):
+                        return refuse(poured)
                     if not poured.blocks(
                         bead.sprint if finding.blocking else bead.phase
                     ):
-                        return types.HookReply.refused(
-                            types.Refusal(
-                                types.ErrorId.FINDINGS_NOT_POURED,
+                        return refuse(
+                            Refusal(
+                                E.FINDINGS_NOT_POURED,
                                 ids=[finding.id],
                                 sprint=bead.sprint or "",
                             )
@@ -118,25 +122,22 @@ def hook(
             template = (
                 types.Template.QA_FINDINGS if findings else types.Template.QA_PASS
             )
-            patch, action = (
-                types.BeadPatch.close(bead, verdict),
-                close_action(phase.template(template), verdict),
-            )
-        case types.CloseTransition.LAND:
+            evidence = verdict
+        case Transition.LAND:
             merged = req.merged()
-            if isinstance(merged, types.Refusal):
-                return types.HookReply.refused(merged)
-            patch, action = (
-                types.BeadPatch.close(bead, merged),
-                close_action(phase.template(types.Template.LAND_CLOSE), merged),
-            )
+            if isinstance(merged, Refusal):
+                return refuse(merged)
+            template, evidence = types.Template.LAND_CLOSE, merged
 
-    if bead.status == types.Status.CLOSED:
-        return types.HookReply.handled([action])
-    failed = beads.update(patch, actor=req.caller)
-    if failed is not None:
-        return types.HookReply.refused(failed)
-    return types.HookReply.handled([action])
+    action = types.HookAction.close(req, phase, phase.template(template), evidence)
+    if transition != Transition.GIVE_BACK:
+        patch = types.BeadPatch.close(bead, evidence)
+    if (
+        bead.status != Status.CLOSED
+        and (failed := beads.update(patch, actor=req.caller)) is not None
+    ):
+        return refuse(failed)
+    return Reply.handled([action])
 
 
 if __name__ == "__main__":

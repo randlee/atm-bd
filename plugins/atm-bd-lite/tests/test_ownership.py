@@ -200,35 +200,6 @@ def test_parent_chain_selects_phase_without_using_labels(tmp_path: Path) -> None
     assert calls == ["task"]
 
 
-def test_parent_chain_base_overrides_layer_base(tmp_path: Path) -> None:
-    phase_files(tmp_path, "bo")
-    rows = rows_for(
-        {"id": "task", "issue_type": "task", "metadata": {"base": "bead-base"}}
-    )
-    phases = FakePhases(roots={"bo": "phase-root"})
-    result = load_script(SCRIPTS / "ownership.py").owned_phase(
-        request(), phases, tmp_path, lambda _task: rows
-    )
-    assert result.bead_base == "bead-base"
-    seen = []
-    load_script().hook(
-        request(),
-        FakeBeads(),
-        result,
-        lambda _root, branch, base: seen.append((branch, base)) or 0,
-    )
-    assert seen == [("work", "bead-base")]
-
-
-def test_top_level_base_is_ignored(tmp_path: Path) -> None:
-    phase_files(tmp_path, "bo")
-    rows = rows_for({"id": "task", "base": "not-metadata"})
-    result = load_script(SCRIPTS / "ownership.py").owned_phase(
-        request(), FakePhases(roots={"bo": "phase-root"}), tmp_path, lambda _task: rows
-    )
-    assert result.bead_base is None
-
-
 def test_broken_non_owner_phase_is_skipped(tmp_path: Path) -> None:
     phase_files(tmp_path, "broken", "bo")
     phases = FakePhases(roots={"bo": "phase-root"}, broken={"broken"})
@@ -333,7 +304,7 @@ def test_bead_without_base_never_calls_git(tmp_path: Path) -> None:
 def test_git_ancestry_fetches_and_checks_origin_refs_from_repo_root(
     tmp_path: Path, monkeypatch
 ) -> None:
-    ownership = load_script(SCRIPTS / "close_helpers.py")
+    ownership = load_script(SCRIPTS / "ownership.py")
     calls = []
 
     class Result:
@@ -465,25 +436,38 @@ def test_real_bd_dep_tree_shape_is_isolated_and_hang_guarded(tmp_path: Path) -> 
     assert owner.name == "bo"
 
 
-def test_close_routes_by_bead_phase_without_walking(tmp_path: Path) -> None:
+def test_close_routes_by_bead_phase_without_walking(
+    tmp_path: Path, monkeypatch
+) -> None:
     phase_files(tmp_path, "bo", "other")
     phases = FakePhases(roots={"bo": "phase-root", "other": "other-root"})
     beads = FakeBeads()
     beads.bead = _bead("task", Status.IN_PROGRESS, Stage.DEV, "qa", phase="phase-root")
     opens = []
     seen = []
-    result = load_script(SCRIPTS / "ownership.py").close_dispatch(
+    module = load_script(SCRIPTS / "ownership.py")
+    monkeypatch.setattr(
+        module.subprocess,
+        "run",
+        lambda *_a, **_kw: type(
+            "Result", (), {"stdout": '[{"metadata":{"base":"main"}}]', "returncode": 0}
+        )(),
+    )
+    result = module.dispatch(
         request(phase="other"),
         phases,
         tmp_path,
+        lambda *_: pytest.fail("must not walk"),
         lambda name: opens.append(name) or beads,
-        lambda _req, _beads, owned, _ancestry: seen.append(owned.name) or "selected",
+        lambda _req, _beads, owned, _ancestry: (
+            seen.append((owned.name, owned.bead_base)) or "selected"
+        ),
         lambda *_: 0,
-        lambda *_: None,
+        close=True,
     )
     assert result == "selected"
     assert opens == ["other", "bo"]
-    assert seen == ["bo"]
+    assert seen == [("bo", "main")]
 
 
 def test_close_without_phase_or_matching_file_is_not_applicable(tmp_path: Path) -> None:
@@ -493,14 +477,15 @@ def test_close_without_phase_or_matching_file_is_not_applicable(tmp_path: Path) 
     for phase in (None, "different-root"):
         beads = FakeBeads()
         beads.bead = _bead("task", Status.IN_PROGRESS, Stage.DEV, "qa", phase=phase)
-        reply = module.close_dispatch(
+        reply = module.dispatch(
             request(),
             phases,
             tmp_path,
+            lambda *_: pytest.fail("must not walk"),
             lambda _, bead_store=beads: bead_store,
             lambda *_: pytest.fail("must not handle"),
             lambda *_: 0,
-            lambda *_: pytest.fail("must not read base"),
+            close=True,
         )
         assert "not-applicable" in reply.to_json(Hook.TASK_CLOSE)
 
@@ -553,3 +538,28 @@ def test_assign_records_phase_after_success(
     reply = module.hook(Request(), beads, owner(tmp_path))
     assert "pass-through" in reply.to_json(None)
     assert calls == [(tmp_path, "task", "phase-root")]
+
+
+def test_close_with_no_lite_stage_does_not_read_base(
+    tmp_path: Path, monkeypatch
+) -> None:
+    phase_files(tmp_path, "bo")
+    beads = FakeBeads(stage=Stage.OTHER)
+    beads.bead = _bead(
+        "task", Status.IN_PROGRESS, Stage.OTHER, "qa", phase="phase-root"
+    )
+    module = load_script(SCRIPTS / "ownership.py")
+    monkeypatch.setattr(
+        module.subprocess, "run", lambda *_a, **_kw: pytest.fail("unexpected bd read")
+    )
+    reply = module.dispatch(
+        request(),
+        FakePhases(roots={"bo": "phase-root"}),
+        tmp_path,
+        lambda *_: pytest.fail("unexpected walk"),
+        lambda _: beads,
+        lambda *_: pytest.fail("unexpected close"),
+        lambda *_: 0,
+        close=True,
+    )
+    assert "not-applicable" in reply.to_json(Hook.TASK_CLOSE)
