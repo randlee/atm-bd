@@ -254,8 +254,6 @@ d:bead jj:attachedTo a:bead-abl-0015 .
 a:bead-abl-0015 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0015> .
 d:bead jj:attachedTo a:bead-abl-0017 .
 a:bead-abl-0017 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0017> .
-d:belongs-to-a-phase jj:attachedTo a:belongs-to-a-phase-abl-0013 .
-a:belongs-to-a-phase-abl-0013 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0013> .
 d:closing-agent jj:attachedTo a:closing-agent-abl-0014 .
 a:closing-agent-abl-0014 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0014> .
 d:closing-agent jj:attachedTo a:closing-agent-abl-0015 .
@@ -354,3 +352,25 @@ d:findings-not-poured a jj:Definition ; jj:term "FINDINGS_NOT_POURED" ; jj:text 
     jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0017.md" ;
     jj:attachedTo a:findings-not-poured-abl-0017 .
 a:findings-not-poured-abl-0017 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0017> .
+
+d:parent-chain a jj:Definition ; jj:term "parent chain" ; jj:text "A bead's parent chain is its parent bead, that bead's parent, and so on." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0003.md" ;
+    jj:attachedTo a:parent-chain-abl-0003, a:parent-chain-abl-0013 .
+a:parent-chain-abl-0003 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0003> .
+a:parent-chain-abl-0013 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0013> .
+d:bead-of-a-task-close jj:attachedTo a:bead-of-a-task-close-abl-0013 .
+a:bead-of-a-task-close-abl-0013 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0013> .
+d:owning-phase a jj:Definition ; jj:term "owning phase" ; jj:text "The owning phase of a task is the phase the task belongs to; it is taken from a source when that source decides which phase that is." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0003.md" ;
+    jj:attachedTo a:owning-phase-abl-0003 .
+a:owning-phase-abl-0003 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0003> .
+d:non-structural-source a jj:Definition ; jj:term "non-structural source" ; jj:text "A non-structural source is any source other than the bead parent chain, such as a task prefix, a `phase-<x>` label, or hook registration order." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0003.md" ;
+    jj:attachedTo a:non-structural-source-abl-0003 .
+a:non-structural-source-abl-0003 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0003> .
+d:task-assign-hook a jj:Definition ; jj:term "task.assign hook" ; jj:text "The task.assign hook is the hook of atm-bd-lite registered as task.assign, which runs when a task is assigned to an agent." ;
+    jj:source "plugins/atm-bd-lite/scripts/atm-bd-task-assign-hook.py" ;
+    jj:attachedTo a:task-assign-hook-abl-0003 .
+a:task-assign-hook-abl-0003 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0003> .
+d:close-hook jj:attachedTo a:close-hook-abl-0003 .
+a:close-hook-abl-0003 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0003> .
