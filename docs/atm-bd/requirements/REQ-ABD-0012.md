@@ -1,0 +1,48 @@
+# Requirement: The plugin verifies dev/fix evidence
+
+**Status:** Draft  
+**Version:** 0.1.0  
+**Created:** 2026-12-02  
+**Last Updated:** 2026-12-02  
+**Owner:** Rand Lee  
+
+---
+
+## REQ-ABD-0012: The plugin verifies dev/fix evidence
+
+**Status:** Draft  
+
+### Requirement Statement
+
+**MUST statements:**
+
+- When verify_dev_evidence returns a refusal for a completed close, the dev/fix close handler MUST answer refused with that refusal.
+- The PhaseProfile protocol MUST declare the method verify_dev_evidence.
+
+### Rationale
+
+The plugin supplies only evidence verification; everything else in the close flow is shared in atm_bd. hexide-bd checks the fix sha; atm-bd-lite checks the fix sha and its stack evidence in the shape of the atm-bd-types Layer.
+
+### Success Criteria
+
+**Acceptance Criteria:**
+
+- [ ] With a PhaseProfile whose verify_dev_evidence returns a refusal, send a completed close with valid sha evidence and verify the reply is refused with that refusal's ErrorId.
+- [ ] Verify the PhaseProfile protocol in atm_bd.profile declares verify_dev_evidence(req, bead) returning a refusal or None.
+
+### Dependencies
+
+**Related:**
+
+- REQ-ABD-0004
+- REQ-ABD-0010
+
+### Implementation Notes
+
+Source: Rand Lee locked the dev/fix task.close design at 14:52 PT on 2 Dec 2026 (share/atm-bd/task-close-hook-dev.html, flow diagram in ADR-ABD-0003). arch-ai relayed: "evidence = git sha for now; ONE shared hook in atm_bd; the plugin supplies only evidence verification; task.close dispatches by role through an outer switch in atm_bd.hook.run, dev/fix handler first."
+
+### Related Documents
+
+**Architecture Decisions:**
+
+- ADR-ABD-0003
