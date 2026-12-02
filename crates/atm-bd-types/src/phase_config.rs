@@ -1,7 +1,9 @@
 //! Pure parser and validator for the shared fields of `.atm-bd/phase-<phase>.toml`.
 use std::collections::BTreeMap;
+use std::path::Path;
 
 use serde::Deserialize;
+use serde_json::Value;
 
 use crate::hook::{Ctx, ErrorId, Refusal};
 
@@ -14,7 +16,7 @@ pub struct PluginEntryPoint {
 
 /// The opaque remainder of the `[plugin]` table.
 #[derive(Clone, Debug, PartialEq)]
-pub struct PluginSettings(pub BTreeMap<String, toml::Value>);
+pub struct PluginSettings(pub BTreeMap<String, Value>);
 
 /// One hook registration declared by the phase.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -53,7 +55,7 @@ pub struct PhaseConfig {
 struct RawPhaseConfig {
     phase: String,
     team: String,
-    plugin: BTreeMap<String, toml::Value>,
+    plugin: BTreeMap<String, Value>,
     hooks: Vec<PhaseHook>,
     cron: Vec<PhaseCron>,
     #[serde(default)]
@@ -62,9 +64,9 @@ struct RawPhaseConfig {
 
 impl PhaseConfig {
     /// Parse and validate shared fields. No filesystem or process access occurs.
-    pub fn parse(input: &str) -> Result<Self, Refusal> {
+    pub fn parse(input: Value) -> Result<Self, Refusal> {
         let mut raw: RawPhaseConfig =
-            toml::from_str(input).map_err(|error| invalid(error.to_string()))?;
+            serde_json::from_value(input).map_err(|error| invalid(error.to_string()))?;
 
         let profile = raw
             .plugin
@@ -92,6 +94,15 @@ impl PhaseConfig {
     }
 }
 
+/// Load a TOML phase file through sc-config, then validate its shared fields.
+pub fn load_phase_config(path: impl AsRef<Path>) -> Result<PhaseConfig, Refusal> {
+    let value: Value = sc_config::Layers::new()
+        .push(sc_config::FileSource::new(path.as_ref()))
+        .load()
+        .map_err(|error| invalid(error.to_string()))?;
+    PhaseConfig::parse(value)
+}
+
 fn invalid(cause: impl Into<String>) -> Refusal {
     Refusal::new(ErrorId::PhaseConfigInvalid).with("cause", Ctx::One(cause.into()))
 }
@@ -106,31 +117,20 @@ fn phase_config_error_message(refusal: &Refusal) -> String {
 mod tests {
     use super::*;
 
-    const CONFIG: &str = r#"
-phase = "lite"
-team = "atm-bd"
-external_repo = "/work/main"
-
-[[hooks]]
-name = "task.assign"
-module = "atm_bd_lite.hooks.assign"
-timeout_ms = 2500
-
-[[cron]]
-name = "lite"
-expression = "*/5 * * * *"
-module = "atm_bd_lite.cron"
-stop = "atm cron stop lite"
-
-[plugin]
-profile = "atm_bd_lite:PhaseProfile"
-setting = "owned by the plugin"
-count = 3
-"#;
+    fn config_value() -> Value {
+        serde_json::json!({
+            "phase": "lite",
+            "team": "atm-bd",
+            "external_repo": "/work/main",
+            "hooks": [{"name": "task.assign", "module": "atm_bd_lite.hooks.assign", "timeout_ms": 2500}],
+            "cron": [{"name": "lite", "expression": "*/5 * * * *", "module": "atm_bd_lite.cron", "stop": "atm cron stop lite"}],
+            "plugin": {"profile": "atm_bd_lite:PhaseProfile", "setting": "owned by the plugin", "count": 3}
+        })
+    }
 
     #[test]
     fn parses_shared_fields_and_preserves_plugin_table_without_profile() {
-        let config = PhaseConfig::parse(CONFIG).unwrap();
+        let config = PhaseConfig::parse(config_value()).unwrap();
         assert_eq!(config.phase, "lite");
         assert_eq!(config.team, "atm-bd");
         assert_eq!(config.profile.package, "atm_bd_lite");
@@ -142,23 +142,28 @@ count = 3
             config.plugin.0["setting"].as_str(),
             Some("owned by the plugin")
         );
-        assert_eq!(config.plugin.0["count"].as_integer(), Some(3));
+        assert_eq!(config.plugin.0["count"].as_i64(), Some(3));
         assert!(!config.plugin.0.contains_key("profile"));
     }
 
     #[test]
     fn external_repo_is_optional() {
-        let without = CONFIG.replace("external_repo = \"/work/main\"\n", "");
-        assert_eq!(PhaseConfig::parse(&without).unwrap().external_repo, None);
+        let mut without = config_value();
+        without.as_object_mut().unwrap().remove("external_repo");
+        assert_eq!(PhaseConfig::parse(without).unwrap().external_repo, None);
     }
 
     #[test]
     fn missing_team_and_hook_timeout_are_standard_config_refusals() {
-        for input in [
-            CONFIG.replace("team = \"atm-bd\"\n", ""),
-            CONFIG.replace("timeout_ms = 2500\n", ""),
-        ] {
-            let refusal = PhaseConfig::parse(&input).unwrap_err();
+        let mut missing_team = config_value();
+        missing_team.as_object_mut().unwrap().remove("team");
+        let mut missing_timeout = config_value();
+        missing_timeout["hooks"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove("timeout_ms");
+        for input in [missing_team, missing_timeout] {
+            let refusal = PhaseConfig::parse(input).unwrap_err();
             assert_eq!(refusal.id, ErrorId::PhaseConfigInvalid);
             let message = phase_config_error_message(&refusal);
             assert!(message.starts_with("PHASE_CONFIG_INVALID:"));
@@ -170,10 +175,40 @@ count = 3
 
     #[test]
     fn malformed_profile_is_rejected() {
-        let input = CONFIG.replace("atm_bd_lite:PhaseProfile", "not-an-entry-point");
+        let mut input = config_value();
+        input["plugin"]["profile"] = Value::String("not-an-entry-point".to_owned());
         assert_eq!(
-            PhaseConfig::parse(&input).unwrap_err().id,
+            PhaseConfig::parse(input).unwrap_err().id,
             ErrorId::PhaseConfigInvalid
         );
+    }
+
+    #[test]
+    fn loads_toml_through_sc_config() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("phase.toml");
+        std::fs::write(
+            &path,
+            r#"
+phase = "lite"
+team = "atm-bd"
+[[hooks]]
+name = "task.assign"
+module = "atm_bd_lite.hooks.assign"
+timeout_ms = 2500
+[[cron]]
+name = "lite"
+expression = "*/5 * * * *"
+module = "atm_bd_lite.cron"
+stop = "atm cron stop lite"
+[plugin]
+profile = "atm_bd_lite:PhaseProfile"
+setting = "opaque"
+"#,
+        )
+        .unwrap();
+        let config = load_phase_config(&path).unwrap();
+        assert_eq!(config.profile.package, "atm_bd_lite");
+        assert_eq!(config.plugin.0["setting"], "opaque");
     }
 }

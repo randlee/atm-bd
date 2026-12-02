@@ -148,7 +148,7 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("_stack", m.getattr("Stack")?)?;
     m.add("_bead", m.getattr("Bead")?)?;
     m.add_function(wrap_pyfunction!(phase_file, m)?)?;
-    m.add_function(wrap_pyfunction!(parse_phase_config, m)?)?;
+    m.add_function(wrap_pyfunction!(load_phase_config_py, m)?)?;
     m.add_function(wrap_pyfunction!(stub_text, m)?)?;
     Ok(())
 }

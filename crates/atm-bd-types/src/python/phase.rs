@@ -1,11 +1,14 @@
-//! Python entry point for the pure phase config parser.
+//! Python entry point for loading and validating a phase config.
 use pyo3::prelude::*;
 
 use super::either;
 use super::records::PyPhaseConfig;
-use crate::plugin::PhaseConfig;
+use crate::plugin::load_phase_config;
 
-#[pyfunction]
-pub(crate) fn parse_phase_config<'py>(py: Python<'py>, text: &str) -> PyResult<Bound<'py, PyAny>> {
-    either(py, PhaseConfig::parse(text).map(PyPhaseConfig))
+#[pyfunction(name = "load_phase_config")]
+pub(crate) fn load_phase_config_py<'py>(
+    py: Python<'py>,
+    path: &str,
+) -> PyResult<Bound<'py, PyAny>> {
+    either(py, load_phase_config(path).map(PyPhaseConfig))
 }

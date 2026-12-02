@@ -202,7 +202,7 @@ class PhaseConfig:
     external_repo: str | None
     plugin: dict[str, object]
 
-def parse_phase_config(text: str) -> PhaseConfig | Refusal: ...
+def load_phase_config(path: str) -> PhaseConfig | Refusal: ...
 
 @typing.final
 class BeadPatch:

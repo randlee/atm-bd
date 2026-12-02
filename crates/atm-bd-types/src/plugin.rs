@@ -11,7 +11,7 @@ pub use crate::hook::{
     TemplateFile,
 };
 pub use crate::phase_config::{
-    PhaseConfig, PhaseCron, PhaseHook, PluginEntryPoint, PluginSettings,
+    load_phase_config, PhaseConfig, PhaseCron, PhaseHook, PluginEntryPoint, PluginSettings,
 };
 pub use crate::wire::{CloseVars, HookAction, HookReply, HookRequest, Outcome};
 
@@ -226,8 +226,10 @@ mod tests {
     #[test]
     fn lite_profile_parses_and_its_scripts_exist() {
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/profile.toml");
-        let text = std::fs::read_to_string(&path).expect("profile.toml readable");
-        let profile: Profile = toml::from_str(&text).expect("profile.toml parses");
+        let profile: Profile = sc_config::Layers::new()
+            .push(sc_config::FileSource::new(&path))
+            .load()
+            .expect("profile.toml parses");
         let dir = path.parent().expect("profile dir");
         assert_eq!(profile.hooks.len(), 3, "one script per ATM task hook");
         let cron = profile.cron.as_ref().expect("profile names a cron script");

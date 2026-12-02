@@ -36,7 +36,7 @@ from atm_bd_types import (
     StartTransition,
     Status,
     Template,
-    parse_phase_config,
+    load_phase_config,
 )
 from atm_bd_types._native import _bead, _layer, _phase_file
 from conftest import SHA, pass_report, request_json
@@ -142,7 +142,7 @@ def test_fix_evidence_and_refusal_fix() -> None:
     assert "FIX_EVIDENCE" in message and "--stdin" in message and "not_reproducible" in message
 
 
-def test_phase_config_parser_returns_typed_config_or_standard_refusal() -> None:
+def test_phase_config_parser_returns_typed_config_or_standard_refusal(tmp_path) -> None:
     text = """
 phase = "lite"
 team = "atm-bd"
@@ -164,7 +164,9 @@ enabled = true
 tags = ["one", "two"]
 when = 2026-12-02T11:30:00Z
 """
-    config = parse_phase_config(text)
+    path = tmp_path / "phase.toml"
+    path.write_text(text)
+    config = load_phase_config(str(path))
     assert isinstance(config, PhaseConfig)
     assert (config.phase, config.team) == ("lite", "atm-bd")
     assert (config.profile.package, config.profile.class_name) == ("atm_bd_lite", "PhaseProfile")
@@ -176,10 +178,11 @@ when = 2026-12-02T11:30:00Z
     assert config.plugin == {
         "enabled": True,
         "tags": ["one", "two"],
-        "when": {"$__toml_private_datetime": "2026-12-02T11:30:00Z"},
+        "when": "2026-12-02T11:30:00Z",
     }
 
-    invalid = parse_phase_config(text.replace('team = "atm-bd"\n', ""))
+    path.write_text(text.replace('team = "atm-bd"\n', ""))
+    invalid = load_phase_config(str(path))
     assert isinstance(invalid, Refusal)
     assert invalid.id is ErrorId.PHASE_CONFIG_INVALID
     assert "Invalid phase config" in invalid.message(Hook.START)

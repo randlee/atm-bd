@@ -55,7 +55,7 @@ from atm_bd_types._native import (
     TaskState,
     Template,
     TopChecks,
-    parse_phase_config,
+    load_phase_config,
 )
 from atm_bd_types._stores import CacheStore, PhaseFilesCli
 
@@ -132,5 +132,5 @@ __all__ = [
     "TaskState",
     "Template",
     "TopChecks",
-    "parse_phase_config",
+    "load_phase_config",
 ]
