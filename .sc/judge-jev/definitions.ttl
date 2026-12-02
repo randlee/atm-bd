@@ -4,7 +4,7 @@
 
 d:bead a jj:Definition ; jj:term "bead" ; jj:text "A bead is a tracked work item." ;
     jj:source "docs/atm-bd-types/requirements/REQ-ABT-0008.md" ;
-    jj:attachedTo a:bead-3, a:bead-6, a:bead-7, a:bead-4, a:bead-req-hxb-0001, a:bead-req-hxb-0002, a:bead-req-hxb-0004, a:bead-abl-0011, a:bead-abl-0012, a:bead-abt-0018 .
+    jj:attachedTo a:bead-3, a:bead-6, a:bead-7, a:bead-4, a:bead-req-hxb-0001, a:bead-req-hxb-0002, a:bead-req-hxb-0004, a:bead-abl-0011, a:bead-abl-0012 .
 a:bead-3 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0003> .
 a:bead-6 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0006> .
 a:bead-7 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0007> .
@@ -14,7 +14,6 @@ a:bead-req-hxb-0002 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-H
 a:bead-req-hxb-0004 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0004> .
 a:bead-abl-0011 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0011> .
 a:bead-abl-0012 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0012> .
-a:bead-abt-0018 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0018> .
 
 d:phase-file a jj:Definition ; jj:term "phase file" ; jj:text "A phase file is the TOML file of one phase. Its `root` key names the root bead of that phase, and it may contain a `profile` key." ;
     jj:source "docs/plans/atm-bd-shared-tool/anchors.json" ;
