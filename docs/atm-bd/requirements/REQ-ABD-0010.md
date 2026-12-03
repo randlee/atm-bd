@@ -1,9 +1,9 @@
 # Requirement: Dev/fix completed-close checks run in order
 
 **Status:** Draft  
-**Version:** 0.1.0  
+**Version:** 0.2.0  
 **Created:** 2026-12-02  
-**Last Updated:** 2026-12-02  
+**Last Updated:** 2026-12-03  
 **Owner:** Rand Lee  
 
 ---
@@ -17,17 +17,21 @@
 **MUST statements:**
 
 - For a completed close, the dev/fix close handler MUST answer with the refusal of the first completed-close check, in order, that refuses.
+- When the fixed sha of a completed close is not a commit in the local repository, the dev/fix close handler MUST answer refused with FIX_EVIDENCE.
 
 ### Rationale
 
-The diagram runs evidence, plugin verification, bead state and inbox in that order; a fixed order gives one answer when more than one check fails, and the cheapest remedy the caller can act on comes first.
+The diagram runs evidence, the fix-sha check, plugin verification, bead state and inbox in that order; a fixed order gives one answer when more than one check fails, and the cheapest remedy the caller can act on comes first. Every plugin needs the fix-sha check, so the shared flow runs it once, with `git rev-parse --verify <sha>^{commit}` in the main repository, and plugins no longer verify the sha. A git failure there is refused with CACHE_UNAVAILABLE, as for other local reads.
 
 ### Success Criteria
 
 **Acceptance Criteria:**
 
 - [ ] Send a completed close that fails every completed-close check and verify the reply is the FIX_EVIDENCE refusal.
-- [ ] Repeat with each earlier check made to pass in turn and verify the reply is the refusal of the next failing check: the plugin's refusal, then BEAD_NOT_CLOSED, then INBOX_NOT_CLEAR.
+- [ ] Repeat with each earlier check made to pass in turn and verify the reply is the refusal of the next failing check: FIX_EVIDENCE for a fixed sha that is not a commit, then the plugin's refusal, then BEAD_NOT_CLOSED, then INBOX_NOT_CLEAR.
+- [ ] Send a completed close whose fixed sha is 40 hex characters that name no commit in the local repository and verify the reply is refused with FIX_EVIDENCE and verify_dev_evidence is not called.
+- [ ] Send a completed close whose fixed sha names a commit in the local repository and verify the fix-sha check runs `git rev-parse --verify --quiet <sha>^{commit}` and does not refuse.
+- [ ] Send a completed close with not_reproducible evidence and verify no git command runs.
 
 ### Dependencies
 
@@ -41,9 +45,9 @@ The diagram runs evidence, plugin verification, bead state and inbox in that ord
 
 ### Implementation Notes
 
-Source: Rand Lee locked the dev/fix task.close design at 14:52 PT on 2 Dec 2026 (share/atm-bd/task-close-hook-dev.html, flow diagram in ADR-ABD-0003). arch-ai relayed: "evidence = git sha for now; ONE shared hook in atm_bd; the plugin supplies only evidence verification; task.close dispatches by role through an outer switch in atm_bd.hook.run, dev/fix handler first."
+Source: Rand Lee locked the dev/fix task.close design at 14:52 PT on 2 Dec 2026 (share/atm-bd/task-close-hook-dev.html, flow diagram in ADR-ABD-0003). arch-ai relayed: "evidence = git sha for now; ONE shared hook in atm_bd; the plugin supplies only evidence verification; task.close dispatches by role through an outer switch in atm_bd.hook.run, dev/fix handler first." Ruling (Rand Lee, 3 Dec 2026 15:42, Q29): the fix-sha git check moves into the shared close flow, as its own step after the evidence decodes and before the plugin's verify_dev_evidence.
 
-Diagram edges covered (ADR-ABD-0003, by decision and label): outcome "completed"; evidence "fixed sha"; evidence "not_reproducible (valid; QA bead opens, quality-mgr decides)"; verify "none"; closed "closed".
+Diagram edges covered (ADR-ABD-0003, by decision and label): outcome "completed"; evidence "fixed sha"; sha "no"; sha "git fails"; sha "yes"; evidence "not_reproducible (valid; QA bead opens, quality-mgr decides)"; verify "none"; closed "closed".
 
 ### Related Documents
 
