@@ -215,9 +215,7 @@ def main(argv: list[str]) -> int:
     args = parser.parse_args(argv)
     stubs = generate()
     if args.check:
-        stale = [
-            n for n, text in stubs.items() if (args.stubs_dir / f"{n}.pyi").read_text(encoding="utf-8") != text
-        ]
+        stale = [n for n, text in stubs.items() if (args.stubs_dir / f"{n}.pyi").read_text(encoding="utf-8") != text]
         if stale:
             print(
                 "stale stubs: "
