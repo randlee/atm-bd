@@ -28,7 +28,7 @@ An exact pin makes pip install atm-bd and the extension together at matching ver
 **Acceptance Criteria:**
 
 - [ ] Inspect the Requires-Dist metadata of each built extension wheel and verify it lists `atm-bd==X.Y.Z` with no other atm-bd requirement.
-- [ ] Run the extension's release CI with a pin one version below the newest atm-bd on PyPI and verify the job fails; run it with the newest version and verify the pin check passes.
+- [ ] Run the extension's release CI with a pin one version below the newest atm-bd version on PyPI and verify the job fails; run it with the newest atm-bd version and verify the pin check passes; publish a newer prerelease and verify the pin check still passes with the newest non-prerelease version.
 
 ### Dependencies
 

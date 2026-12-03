@@ -41,7 +41,7 @@ How does an extension guarantee it is installed with the newest atm-bd, and how 
 
 ### Decision
 
-Each extension wheel pins atm-bd exactly as `atm-bd==X.Y.Z`; the extension's release CI writes the pin and fails unless X.Y.Z is the newest atm-bd on PyPI at build time. `atm-bd install <ext>` writes `atm_bd: X.Y.Z` into each installed SKILL.md frontmatter (field name provisional, pending Rand Lee). Every hook, cron and skill entry point of an extension calls `atm_bd.require()` with that declared version, which refuses with ErrorId ATM_BD_VERSION_MISMATCH and remedy `atm-bd upgrade` when the installed `atm_bd.__version__` differs, with no network call. atm-bd-lite makes no check.
+Each extension wheel pins atm-bd exactly as `atm-bd==X.Y.Z`; the extension's release CI writes the pin and fails unless X.Y.Z is the newest non-prerelease atm-bd on PyPI at build time (prereleases do not count). `atm-bd install <ext>` writes `atm_bd: X.Y.Z` into each installed SKILL.md frontmatter (field name provisional, pending Rand Lee). Every hook, cron and skill entry point of an extension calls `atm_bd.require()` with that declared version, which refuses with ErrorId ATM_BD_VERSION_MISMATCH and remedy `atm-bd upgrade` when the installed `atm_bd.__version__` differs, with no network call. atm-bd-lite makes no check.
 
 ### Rationale
 

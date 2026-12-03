@@ -23,7 +23,7 @@ d:release-ci a jj:Definition ; jj:term "release CI" ;
 a:release-ci-0018 a jj:Attachment ; jj:record r:REQ-ABD-0018 .
 
 d:newest-atm-bd-version a jj:Definition ; jj:term "newest atm-bd version" ;
-    jj:text "The newest atm-bd version is the newest version of the atm-bd package published on PyPI at the time the release CI runs." ;
+    jj:text "The newest atm-bd version is the newest non-prerelease version of the atm-bd package published on PyPI at the time the release CI runs; prerelease versions do not count." ;
     jj:source "share/atm-bd/atm-bd-version-check.md" ; jj:attachedTo a:newest-0018 .
 a:newest-0018 a jj:Attachment ; jj:record r:REQ-ABD-0018 .
 
