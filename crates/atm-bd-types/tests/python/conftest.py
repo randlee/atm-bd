@@ -3,11 +3,9 @@
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
 
 CRATE = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(CRATE))  # gen_stubs
 
 SHA = "0123456789abcdef0123456789abcdef01234567"
 
