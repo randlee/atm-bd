@@ -203,14 +203,13 @@ def generate() -> dict[str, str]:
     return stubs
 
 
-def main(argv: list[str], *, stubs_dir: Path | None = None) -> int:
+def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description="Generate or check atm-bd Python type stubs")
     parser.add_argument("--check", action="store_true", help="fail if the checked-in stubs are stale")
     parser.add_argument(
         "--stubs-dir",
         type=Path,
-        default=stubs_dir,
-        required=stubs_dir is None,
+        required=True,
         help="repository directory containing the checked-in stub files",
     )
     args = parser.parse_args(argv)
