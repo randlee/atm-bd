@@ -41,7 +41,7 @@ a:cc-0013 a jj:Attachment ; jj:record r:REQ-ABD-0013 .
 a:cc-0014 a jj:Attachment ; jj:record r:REQ-ABD-0014 .
 
 d:completed-close-check a jj:Definition ; jj:term "completed-close check" ;
-    jj:text "The completed-close checks are four checks of a completed close, in this order: (1) HookRequest::fix_evidence returns FixEvidence (Fixed or NotReproducible); (2) verify_dev_evidence returns no refusal; (3) the bead is closed; (4) the closing agent's inbox holds no unread message and no pending ack. A check refuses when it fails." ;
+    jj:text "The completed-close checks are five checks of a completed close, in this order: (1) HookRequest::fix_evidence returns FixEvidence (Fixed or NotReproducible); (2) a fixed sha is a commit in the local repository; (3) verify_dev_evidence returns no refusal; (4) the bead is closed; (5) the closing agent's inbox holds no unread message and no pending ack. A check refuses when it fails." ;
     jj:source "share/atm-bd/task-close-hook-dev.html" ; jj:attachedTo a:ccc-0010, a:ccc-0015 .
 a:ccc-0010 a jj:Attachment ; jj:record r:REQ-ABD-0010 .
 a:ccc-0015 a jj:Attachment ; jj:record r:REQ-ABD-0015 .
@@ -59,7 +59,7 @@ a:htc-0016 a jj:Attachment ; jj:record r:REQ-ABD-0016 .
 a:htc-0017 a jj:Attachment ; jj:record r:REQ-ABD-0017 .
 
 d:verify-dev-evidence a jj:Definition ; jj:term "verify_dev_evidence" ;
-    jj:text "verify_dev_evidence(req, bead) is the PhaseProfile method in which a plugin checks a dev or fix close's evidence; it returns a refusal or None. hexide-bd checks the fix sha; atm-bd-lite checks the fix sha and the stack evidence." ;
+    jj:text "verify_dev_evidence(req, bead) is the PhaseProfile method in which a plugin checks a dev or fix close's evidence; it returns a refusal or None. The shared close flow, not the plugin, checks the fix sha; atm-bd-lite checks only the format of its layer block." ;
     jj:source "share/atm-bd/task-close-hook-dev.html" ; jj:attachedTo a:vde-0012 .
 a:vde-0012 a jj:Attachment ; jj:record r:REQ-ABD-0012 .
 
@@ -116,3 +116,27 @@ a:bsc-0016 a jj:Attachment ; jj:record r:REQ-ABD-0016 .
 <urn:judge-jev:attachment:abd-close-dev/ca-0017> a jj:Attachment ; jj:definition d:closing-agent ; jj:record r:REQ-ABD-0017 .
 <urn:judge-jev:attachment:abd-close-dev/as-0017> a jj:Attachment ; jj:definition d:assignee ; jj:record r:REQ-ABD-0017 .
 <urn:judge-jev:attachment:abd-close-dev/bead-0017> a jj:Attachment ; jj:definition d:bead ; jj:record r:REQ-ABD-0017 .
+
+# Q29 (Rand Lee, 3 Dec 2026 15:42): the fix-sha check is a shared step.
+d:fixed-sha a jj:Definition ; jj:term "fixed sha" ;
+    jj:text "The fixed sha of a completed close is the git commit sha that its FixEvidence names as the fix." ;
+    jj:source "docs/atm-bd-types/requirements/REQ-ABT-0021.md" ; jj:attachedTo a:fsha-0010 .
+a:fsha-0010 a jj:Attachment ; jj:record r:REQ-ABD-0010 .
+d:local-repository a jj:Definition ; jj:term "local repository" ;
+    jj:text "The local repository of a phase is the git checkout on this host that the phase works in: the phase file's external_repo when set, otherwise the directory ATM registered the hook from." ;
+    jj:source "crates/atm-bd-types/python/atm_bd/phase.py" ; jj:attachedTo a:lrepo-0010 .
+a:lrepo-0010 a jj:Attachment ; jj:record r:REQ-ABD-0010 .
+<urn:judge-jev:attachment:abd-close-dev/fe-id-0010> a jj:Attachment ; jj:definition d:fix-evidence-id ; jj:record r:REQ-ABD-0010 .
+<urn:judge-jev:attachment:abd-close-dev/refused-0010> a jj:Attachment ; jj:definition d:refused ; jj:record r:REQ-ABD-0010 .
+d:git-failure a jj:Definition ; jj:term "git failure" ;
+    jj:text "A git failure is a git command that cannot start, exits with a code other than 0 or 1, or does not finish within its timeout." ;
+    jj:source "crates/atm-bd-types/python/atm_bd/git.py" ; jj:attachedTo a:gf-0010 .
+a:gf-0010 a jj:Attachment ; jj:record r:REQ-ABD-0010 .
+d:fix-sha-check a jj:Definition ; jj:term "fix-sha check" ;
+    jj:text "The fix-sha check is the completed-close check that runs `git rev-parse --verify --quiet <sha>^{commit}` in the local repository for the fixed sha." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0003.md" ; jj:attachedTo a:fsc-0010 .
+a:fsc-0010 a jj:Attachment ; jj:record r:REQ-ABD-0010 .
+d:git-unavailable-id a jj:Definition ; jj:term "GIT_UNAVAILABLE" ;
+    jj:text "GIT_UNAVAILABLE is the error code a hook refuses with when a git failure stops a check; approved by ab-lead." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0003.md" ; jj:attachedTo a:gu-0010 .
+a:gu-0010 a jj:Attachment ; jj:record r:REQ-ABD-0010 .

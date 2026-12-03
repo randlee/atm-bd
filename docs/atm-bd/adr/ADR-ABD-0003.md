@@ -1,9 +1,9 @@
 # Decision: Dev/fix task.close flow in the shared atm_bd hook
 
 **Status:** Approved  
-**Version:** 0.2.0  
+**Version:** 0.3.0  
 **Created:** 2026-12-02  
-**Last Updated:** 2026-12-02  
+**Last Updated:** 2026-12-03  
 **Owner:** Rand Lee  
 **Decision Date:** 2026-12-02  
 
@@ -70,7 +70,8 @@ flowchart TD
   outcome{"task_op.outcome?"}
   claim{"caller still holds the claim (in_progress or hooked, assignee = caller)?"}
   evidence{"report carries one typed fix evidence block (fixed sha or not_reproducible)?"}
-  verify{"plugin verify_dev_evidence passes? (lite: fix sha plus layer block)"}
+  sha{"fixed sha is a commit in the local repository? (git rev-parse --verify --quiet <sha>^{commit})"}
+  verify{"plugin verify_dev_evidence passes? (lite: layer block format)"}
   closed{"bead closed?"}
   inbox{"caller's inbox clear?"}
   accept["pass-through"]:::ok
@@ -82,6 +83,7 @@ flowchart TD
   refused-not-closed["refused: BEAD_NOT_CLOSED"]:::refused
   refused-plugin["refused: plugin refusal (lite: STACK_NOT_RECORDED)"]:::refused
   refused-read["refused: CACHE_UNAVAILABLE"]:::refused
+  refused-git["refused: GIT_UNAVAILABLE (new ErrorId)"]:::refused
   refused-request["refused: REQUEST_INVALID"]:::refused
   request -->|"no"| refused-request
   request -->|"yes"| bead
@@ -100,7 +102,10 @@ flowchart TD
   evidence -->|"no block"| refused-evidence
   evidence -->|"block doesn't decode"| refused-evidence
   evidence -->|"not_reproducible (valid; QA bead opens, quality-mgr decides)"| verify
-  evidence -->|"fixed sha"| verify
+  evidence -->|"fixed sha"| sha
+  sha -->|"no"| refused-evidence
+  sha -->|"git fails"| refused-git
+  sha -->|"yes"| verify
   verify -->|"refusal"| refused-plugin
   verify -->|"none"| closed
   closed -->|"open"| refused-not-closed
@@ -119,12 +124,12 @@ flowchart TD
   classDef na fill:#eaecf0,stroke:#475467
 ```
 
-Edges are named by their label, prefixed with their decision (for example route "stage:qa"); each REQ-ABD-0009..0017 names the edges it covers. Not shown in the diagram: after atm-core 1.6.7+ the accept paths add a cron.trigger action. Adapted from hexide-bd's dev-fix-close.md (120efc3); differences kept for atm-bd's merged records: the verify node and the plugin refusal name lite's layer block and STACK_NOT_RECORDED (REQ-ABL-0021), and BEAD_STILL_CLAIMED is marked a new ErrorId instead of proposed.
+Edges are named by their label, prefixed with their decision (for example route "stage:qa"); each REQ-ABD-0009..0017 names the edges it covers. The sha node is a shared step in atm_bd, run after the evidence decodes and before the plugin's verify_dev_evidence; a not_reproducible close has no sha and skips it. Not shown in the diagram: after atm-core 1.6.7+ the accept paths add a cron.trigger action. Adapted from hexide-bd's dev-fix-close.md (120efc3); differences kept for atm-bd's merged records: the verify node and the plugin refusal name lite's layer block and STACK_NOT_RECORDED (REQ-ABL-0021), and BEAD_STILL_CLAIMED is marked a new ErrorId instead of proposed.
 
 **Key Principles:**
 
-- One shared handler, task_close(req, bead, profile, inbox), lives in atm_bd; the plugin supplies only verify_dev_evidence(req, bead) (REQ-ABD-0012). hexide-bd verifies the fix sha; atm-bd-lite verifies the fix sha and checks only the format of its layer block, not its content (REQ-ABL-0021).
-- A completed close runs four checks in order (REQ-ABD-0010): evidence decodes as FixEvidence, a fixed sha or not_reproducible (REQ-ABD-0011), the plugin verifies it (REQ-ABD-0012), the bead is closed (REQ-ABD-0013), the inbox is clear (REQ-ABD-0014); then it is accepted (REQ-ABD-0015).
+- One shared handler, task_close(req, bead, profile, inbox), lives in atm_bd; the plugin supplies only verify_dev_evidence(req, bead) (REQ-ABD-0012). The shared handler, not the plugin, checks that a fixed sha is a commit in the local repository, with `git rev-parse --verify --quiet <sha>^{commit}` (REQ-ABD-0010). atm-bd-lite checks only the format of its layer block, not its content (REQ-ABL-0021); hexide-bd adds any further checks it needs.
+- A completed close runs five checks in order (REQ-ABD-0010): evidence decodes as FixEvidence, a fixed sha or not_reproducible (REQ-ABD-0011), a fixed sha is a commit in the local repository (REQ-ABD-0010), the plugin verifies it (REQ-ABD-0012), the bead is closed (REQ-ABD-0013), the inbox is clear (REQ-ABD-0014); then it is accepted (REQ-ABD-0015).
 - Evidence is a git sha or not_reproducible (REQ-ABT-0021). NotReproducible is accepted completion evidence in the dev/fix close flow: it closes the bead, the QA bead opens, and quality-mgr decides (REQ-ABD-0011; Rand's correction of 2 Dec 15:01).
 - A refused or cancelled close is refused only while the caller still holds the claim (REQ-ABD-0016); every other state is accepted with the assignee kept (REQ-ABD-0017).
 - The hook does not assign the next bead. After atm-core 1.6.7+ the accept paths add a cron.trigger action; that change needs its own record.
@@ -133,7 +138,7 @@ Edges are named by their label, prefixed with their decision (for example route 
 
 ### Rationale
 
-Rejecting only what the caller can fix keeps closes from stalling while still forcing the evidence, the bead state and the inbox on the happy path. A role switch in the shared hook lets the QA handler be added later without touching the dev/fix handler. Keeping only evidence verification in the plugin removes three drifting copies of the flow.
+Rejecting only what the caller can fix keeps closes from stalling while still forcing the evidence, the bead state and the inbox on the happy path. A role switch in the shared hook lets the QA handler be added later without touching the dev/fix handler. Keeping only evidence verification in the plugin removes three drifting copies of the flow. Every plugin needs the same fix-sha check, so it runs once in the shared flow instead of in each plugin.
 
 ### Consequences
 
@@ -149,6 +154,7 @@ Rejecting only what the caller can fix keeps closes from stalling while still fo
 - BEAD_STILL_CLAIMED is a new ErrorId, so atm-bd-types needs a release before the handler can ship.
 - Until atm-core 1.6.7+, an accepted close does not kick assignment of ready work; the phase's cron picks it up on its next tick.
 - The PhaseProfile protocol gains a method, so every plugin must implement verify_dev_evidence.
+- The shared flow runs git in the local repository on every fixed-sha close, so a git failure there refuses the close with GIT_UNAVAILABLE for every plugin; GIT_UNAVAILABLE is a new ErrorId (approved by ab-lead), so atm-bd-types needs a release before the code follows (bead abd-16d).
 
 ### Alternatives Considered
 
@@ -226,4 +232,4 @@ Assignment belongs to the phase's cron, triggered by cron.trigger after atm-core
 
 ### Implementation
 
-Source: Rand Lee locked the dev/fix task.close design at 14:52 PT on 2 Dec 2026 (share/atm-bd/task-close-hook-dev.html, flow diagram in ADR-ABD-0003). arch-ai relayed: "evidence = git sha for now; ONE shared hook in atm_bd; the plugin supplies only evidence verification; task.close dispatches by role through an outer switch in atm_bd.hook.run, dev/fix handler first." Correction (Rand Lee, 2 Dec 2026 15:01 PT, relayed by arch-ai): "not_reproducible IS valid dev/fix evidence. It closes the bead, the QA bead opens, and quality-mgr decides." Contradictions with atm-bd-lite records are listed in the PR, not edited here.
+Source: Rand Lee locked the dev/fix task.close design at 14:52 PT on 2 Dec 2026 (share/atm-bd/task-close-hook-dev.html, flow diagram in ADR-ABD-0003). arch-ai relayed: "evidence = git sha for now; ONE shared hook in atm_bd; the plugin supplies only evidence verification; task.close dispatches by role through an outer switch in atm_bd.hook.run, dev/fix handler first." Correction (Rand Lee, 2 Dec 2026 15:01 PT, relayed by arch-ai): "not_reproducible IS valid dev/fix evidence. It closes the bead, the QA bead opens, and quality-mgr decides." Contradictions with atm-bd-lite records are listed in the PR, not edited here. Ruling (Rand Lee, 3 Dec 2026 15:42, Q29): "the fix-sha git check moves into the shared close flow"; it runs as its own step after the evidence decodes and before the plugin's verify_dev_evidence, and plugins no longer verify the sha.

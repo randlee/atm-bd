@@ -151,3 +151,34 @@ a:fc-0028 a jj:Attachment ; jj:record r:REQ-ABL-0028 .
 a:lc-0028 a jj:Attachment ; jj:definition d:lite-cron ; jj:record r:REQ-ABL-0028 .
 a:cp-0028 a jj:Attachment ; jj:definition d:cron-pass ; jj:record r:REQ-ABL-0028 .
 
+
+# Q32 (Rand Lee, 3 Dec 2026 15:42): lite cron assignment and work bound.
+d:assignable-bead a jj:Definition ; jj:term "assignable bead" ;
+    jj:text "An assignable bead of a lite phase is an open bead of that phase whose blockers are all closed and that has no ATM task." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0004.md" ; jj:attachedTo a:ab-0029 .
+a:ab-0029 a jj:Attachment ; jj:record r:REQ-ABL-0029 .
+d:queued-task a jj:Definition ; jj:term "queued tasks" ;
+    jj:text "The queued tasks of an agent are the ATM tasks assigned to that agent that are not closed." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0004.md" ; jj:attachedTo a:qt-0029 .
+a:qt-0029 a jj:Attachment ; jj:record r:REQ-ABL-0029 .
+d:bead-priority-order a jj:Definition ; jj:term "bead priority order" ;
+    jj:text "Bead priority order is the order of the beads' bd priority field, from priority 0, the most urgent, to priority 4." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0004.md" ; jj:attachedTo a:bpo-0029 .
+a:bpo-0029 a jj:Attachment ; jj:record r:REQ-ABL-0029 .
+d:land-bead a jj:Definition ; jj:term "land bead" ;
+    jj:text "A land bead is a bead whose `stage:` label is land; its task merges the sprint's stack." ;
+    jj:source "plugins/atm-bd-lite/templates/land.xml.j2" ; jj:attachedTo a:lb-0031 .
+a:lb-0031 a jj:Attachment ; jj:record r:REQ-ABL-0031 .
+d:top-stack-layer a jj:Definition ; jj:term "top stack layer" ;
+    jj:text "The top stack layer of a lite phase is the last entry of its stack bead's layers; its head is that entry's head commit sha." ;
+    jj:source "plugins/atm-bd-lite/scripts/atm-bd-cron.py" ; jj:attachedTo a:tsl-0031 .
+a:tsl-0031 a jj:Attachment ; jj:record r:REQ-ABL-0031 .
+d:ci-checks-pass a jj:Definition ; jj:term "CI checks" ;
+    jj:text "The CI checks of a commit are the GitHub status checks reported for it; they pass when at least one exists and each one concluded as success, neutral or skipped." ;
+    jj:source "plugins/atm-bd-lite/templates/land.xml.j2" ; jj:attachedTo a:ci-0031 .
+a:ci-0031 a jj:Attachment ; jj:record r:REQ-ABL-0031 .
+a:lc-0031 a jj:Attachment ; jj:definition d:lite-cron ; jj:record r:REQ-ABL-0031 .
+a:cp-0031 a jj:Attachment ; jj:definition d:cron-pass ; jj:record r:REQ-ABL-0031 .
+a:assignee-0029 a jj:Attachment ; jj:definition d:assignee ; jj:record r:REQ-ABL-0029 .
+a:agent-0029 a jj:Attachment ; jj:definition d:agent ; jj:record r:REQ-ABL-0029 .
+a:cache-adapter-0028 a jj:Attachment ; jj:definition d:cache-adapter ; jj:record r:REQ-ABL-0028 .
