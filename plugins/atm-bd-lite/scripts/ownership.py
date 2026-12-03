@@ -20,12 +20,13 @@ class OwnedPhase:
     phase: types.PhaseFile
     name: str
     repo_root: Path
-    bead_base: str | None
     task_phase: str | None = None
 
 
 def repo_root(start: Path) -> Path | None:
-    return next((path for path in (start, *start.parents) if (path / ".beads").is_dir()), None)
+    return next(
+        (path for path in (start, *start.parents) if (path / ".beads").is_dir()), None
+    )
 
 
 def _not_found(message: str) -> bool:
@@ -46,7 +47,9 @@ def run_command(args, root):
 
 def bd_dep_tree(root: Path, task_id: str, phase: str):
     try:
-        result = run_command(["bd", "dep", "tree", task_id, "--max-depth", "50", "--json"], root)
+        result = run_command(
+            ["bd", "dep", "tree", task_id, "--max-depth", "50", "--json"], root
+        )
         if result.returncode:
             if _not_found(f"{result.stderr}\n{result.stdout}"):
                 return Refusal(E.BEAD_NOT_FOUND, bead=task_id)
@@ -68,7 +71,9 @@ def owned_phase(req, phases, root: Path, dep_tree):
     for path in sorted((root / ".atm-bd").glob("phase-*.toml")):
         phase = phases.load(str(path), "lite")
         if not isinstance(phase, Refusal) and phase.key("root"):
-            candidates.append((path.stem.removeprefix("phase-"), phase, phase.key("root")))
+            candidates.append(
+                (path.stem.removeprefix("phase-"), phase, phase.key("root"))
+            )
     if not candidates:
         return None
     rows = dep_tree(req.task_id)
@@ -85,8 +90,7 @@ def owned_phase(req, phases, root: Path, dep_tree):
                         phase,
                         name,
                         root,
-                        None,
-                        (task.get("metadata") or {}).get("phase_bead"),
+                        task_phase=(task.get("metadata") or {}).get("phase_bead"),
                     )
                 if current["edge_from_parent"] != "parent-child":
                     break
@@ -105,7 +109,9 @@ def record_phase(root: Path, bead_id: str, phase_root: str) -> None:
         if result.returncode:
             raise ValueError(result.stderr.strip())
     except (OSError, subprocess.SubprocessError, ValueError) as error:
-        print(f"warning: unable to record phase for {bead_id}: {error}", file=sys.stderr)
+        print(
+            f"warning: unable to record phase for {bead_id}: {error}", file=sys.stderr
+        )
 
 
 def dispatch(req, phases, root, dep_tree, cache_factory, function):
@@ -117,7 +123,8 @@ def dispatch(req, phases, root, dep_tree, cache_factory, function):
     if owner.task_phase:
         paths = (root / ".atm-bd").glob("phase-*.toml")
         if not any(
-            not isinstance((phase := phases.load(str(path), "lite")), Refusal) and phase.key("root") == owner.task_phase
+            not isinstance((phase := phases.load(str(path), "lite")), Refusal)
+            and phase.key("root") == owner.task_phase
             for path in paths
         ):
             return Reply.not_applicable()

@@ -23,7 +23,9 @@ SHA = "0123456789abcdef0123456789abcdef01234567"
 def load_script(path: Path = SCRIPT):
     if str(SCRIPTS) not in sys.path:
         sys.path.insert(0, str(SCRIPTS))
-    spec = importlib.util.spec_from_file_location(f"lite_{path.stem.replace('-', '_')}", path)
+    spec = importlib.util.spec_from_file_location(
+        f"lite_{path.stem.replace('-', '_')}", path
+    )
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -52,11 +54,14 @@ class FakePhases:
         if name in self.mismatched:
             return Refusal(ErrorId.PROFILE_MISMATCH, path=path, profile="lite")
         root = self.roots.get(name)
-        return _phase_file("lite", "lead", TEMPLATES, [] if root is None else [("root", root)])
+        return _phase_file(
+            "lite", "lead", TEMPLATES, [] if root is None else [("root", root)]
+        )
 
 
 TEMPLATES = [
-    (f"/r/t/{name}.j2", "/r/t", b"ok") for name in ("refuse", "dev-close", "qa-pass", "qa-findings", "land-close")
+    (f"/r/t/{name}.j2", "/r/t", b"ok")
+    for name in ("refuse", "dev-close", "qa-pass", "qa-findings", "land-close")
 ]
 
 
@@ -64,10 +69,14 @@ def phase_files(root: Path, *names: str) -> None:
     config = root / ".atm-bd"
     config.mkdir(exist_ok=True)
     for name in names:
-        (config / f"phase-{name}.toml").write_text('profile = "lite"\n', encoding="utf-8")
+        (config / f"phase-{name}.toml").write_text(
+            'profile = "lite"\n', encoding="utf-8"
+        )
 
 
-def rows_for(task: dict | None = None, *, root="phase-root", middle="middle") -> list[dict]:
+def rows_for(
+    task: dict | None = None, *, root="phase-root", middle="middle"
+) -> list[dict]:
     return [
         task or {"id": "task", "issue_type": "task"},
         {"id": root, "parent_id": middle, "edge_from_parent": "parent-child"},
@@ -116,7 +125,9 @@ class FakeBeads:
         assignee: str | None = "qa",
         branch: str | None = "work",
     ):
-        self.bead = _bead("task", status, stage, assignee, branch=branch, stack_bead="stack")
+        self.bead = _bead(
+            "task", status, stage, assignee, branch=branch, stack_bead="stack"
+        )
         self.stack = _bead(
             "stack",
             Status.OPEN,
@@ -140,12 +151,11 @@ class FakeBeads:
         self.writes += 1
 
 
-def owner(root: Path, *, name: str = "bo", bead_base: str | None = None):
+def owner(root: Path, *, name: str = "bo"):
     return load_script(SCRIPTS / "ownership.py").OwnedPhase(
         _phase_file("lite", "lead", TEMPLATES, [("root", "phase-root")]),
         name,
         root,
-        bead_base,
     )
 
 
@@ -192,21 +202,33 @@ def test_parent_chain_selects_phase_without_using_labels(tmp_path: Path) -> None
 def test_broken_non_owner_phase_is_skipped(tmp_path: Path) -> None:
     phase_files(tmp_path, "broken", "bo")
     phases = FakePhases(roots={"bo": "phase-root"}, broken={"broken"})
-    result = load_script(SCRIPTS / "ownership.py").owned_phase(request(), phases, tmp_path, lambda _task: rows_for())
+    result = load_script(SCRIPTS / "ownership.py").owned_phase(
+        request(), phases, tmp_path, lambda _task: rows_for()
+    )
     assert result.name == "bo"
 
 
-@pytest.mark.parametrize("rows", [[], [{}], [{"id": "task", "issue_type": "task"}, {"id": "phase-root"}]])
-def test_malformed_bd_rows_return_refusal_not_exception(tmp_path: Path, rows: list[dict]) -> None:
+@pytest.mark.parametrize(
+    "rows", [[], [{}], [{"id": "task", "issue_type": "task"}, {"id": "phase-root"}]]
+)
+def test_malformed_bd_rows_return_refusal_not_exception(
+    tmp_path: Path, rows: list[dict]
+) -> None:
     phase_files(tmp_path, "bo")
     phases = FakePhases(roots={"bo": "phase-root"})
-    result = load_script(SCRIPTS / "ownership.py").owned_phase(request(), phases, tmp_path, lambda _task: rows)
+    result = load_script(SCRIPTS / "ownership.py").owned_phase(
+        request(), phases, tmp_path, lambda _task: rows
+    )
     assert isinstance(result, Refusal)
     assert result.id == ErrorId.CACHE_UNAVAILABLE
 
 
-@pytest.mark.parametrize("script", ["atm-bd-task-assign-hook.py", "atm-bd-task-start-hook.py"])
-def test_assignment_and_start_ignore_non_lite_stage(tmp_path: Path, script: str) -> None:
+@pytest.mark.parametrize(
+    "script", ["atm-bd-task-assign-hook.py", "atm-bd-task-start-hook.py"]
+)
+def test_assignment_and_start_ignore_non_lite_stage(
+    tmp_path: Path, script: str
+) -> None:
     class Request:
         task_id = "task"
         phase = "bo"
@@ -216,7 +238,9 @@ def test_assignment_and_start_ignore_non_lite_stage(tmp_path: Path, script: str)
         def is_phase_task(self):
             return True
 
-    reply = load_script(SCRIPTS / script).hook(Request(), FakeBeads(stage=Stage.OTHER), owner(tmp_path))
+    reply = load_script(SCRIPTS / script).hook(
+        Request(), FakeBeads(stage=Stage.OTHER), owner(tmp_path)
+    )
     assert "not-applicable" in reply.to_json(None)
 
 
@@ -260,8 +284,12 @@ def test_real_bd_dep_tree_shape_is_isolated_and_hang_guarded(tmp_path: Path) -> 
             "--json",
         )
     )["id"]
-    task = json.loads(bd("create", "task", "--parent", middle, "--type", "task", "--quiet", "--json"))["id"]
-    child = json.loads(bd("create", "child", "--parent", task, "--type", "task", "--quiet", "--json"))["id"]
+    task = json.loads(
+        bd("create", "task", "--parent", middle, "--type", "task", "--quiet", "--json")
+    )["id"]
+    child = json.loads(
+        bd("create", "child", "--parent", task, "--type", "task", "--quiet", "--json")
+    )["id"]
     bd("create", "blocker", "--id", "tst-blocker", "--type", "task", "--quiet")
     bd("dep", "add", task, "tst-blocker", "--type", "blocks", "--quiet")
     rows = json.loads(bd("dep", "tree", task, "--max-depth", "50", "--json"))
@@ -276,13 +304,19 @@ def test_real_bd_dep_tree_shape_is_isolated_and_hang_guarded(tmp_path: Path) -> 
         request(task_id=task),
         phases,
         tmp_path,
-        lambda task_id: json.loads(bd("dep", "tree", task_id, "--max-depth", "50", "--json")),
+        lambda task_id: json.loads(
+            bd("dep", "tree", task_id, "--max-depth", "50", "--json")
+        ),
     )
     assert owner.name == "bo"
 
 
-@pytest.mark.parametrize("script", ["atm-bd-task-assign-hook.py", "atm-bd-task-start-hook.py"])
-def test_assign_start_without_request_phase_file_are_not_applicable(tmp_path: Path, script: str) -> None:
+@pytest.mark.parametrize(
+    "script", ["atm-bd-task-assign-hook.py", "atm-bd-task-start-hook.py"]
+)
+def test_assign_start_without_request_phase_file_are_not_applicable(
+    tmp_path: Path, script: str
+) -> None:
     phase_files(tmp_path, "bo")
     module = load_script(SCRIPTS / "ownership.py")
     reply = module.dispatch(
@@ -296,7 +330,9 @@ def test_assign_start_without_request_phase_file_are_not_applicable(tmp_path: Pa
     assert "not-applicable" in reply.to_json(None)
 
 
-def test_record_phase_warns_but_does_not_raise_on_failed_update(tmp_path: Path, monkeypatch, capsys) -> None:
+def test_record_phase_warns_but_does_not_raise_on_failed_update(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
     module = load_script(SCRIPTS / "ownership.py")
     calls = []
 
@@ -321,7 +357,9 @@ def test_record_phase_warns_but_does_not_raise_on_failed_update(tmp_path: Path, 
 
 
 @pytest.mark.parametrize("assignee", ["dev", None])
-def test_assign_records_phase_after_success(tmp_path: Path, monkeypatch, assignee) -> None:
+def test_assign_records_phase_after_success(
+    tmp_path: Path, monkeypatch, assignee
+) -> None:
     module = load_script(SCRIPTS / "atm-bd-task-assign-hook.py")
 
     class Request:

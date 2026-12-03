@@ -1,18 +1,22 @@
-"""Phase config and repository selection used by hooks."""
+"""Phase selection and main repository path helpers."""
 
 from __future__ import annotations
 
-import subprocess
+import tomllib
 from pathlib import Path
 from typing import Any
 
-from atm_bd_types import Refusal, load_phase_config
 
-
-def load(path: Path) -> Any | Refusal:
-    """Load and validate one phase config through the Rust-backed parser."""
-    config = load_phase_config(str(path))
-    return config
+def root_hint(path: Path) -> str | None:
+    """Read a phase root even when another shared config field is invalid."""
+    try:
+        with path.open("rb") as stream:
+            value = tomllib.load(stream)
+    except (OSError, tomllib.TOMLDecodeError):
+        return None
+    plugin = value.get("plugin")
+    root = plugin.get("root") if isinstance(plugin, dict) else None
+    return root if isinstance(root, str) else None
 
 
 def task_phase(bead: Any, request: Any, phases: dict[str, Any]) -> str:
@@ -26,26 +30,10 @@ def task_phase(bead: Any, request: Any, phases: dict[str, Any]) -> str:
     return request.phase
 
 
-def main_repo(config: Any, cwd: Path) -> Path:
-    """Resolve external_repo relative to the hook cwd, or use the local repo."""
+def main_repo(config: Any, registration_cwd: Path) -> Path:
+    """Use external_repo when set; otherwise use ATM's registration cwd."""
     value = config.external_repo
-    if value:
-        path = Path(value).expanduser()
-        return (cwd / path).resolve() if not path.is_absolute() else path.resolve()
-    try:
-        result = subprocess.run(
-            ["git", "rev-parse", "--git-common-dir"],
-            cwd=cwd,
-            capture_output=True,
-            text=True,
-            timeout=2.5,
-            check=False,
-        )
-        if result.returncode == 0:
-            common = Path(result.stdout.strip())
-            if not common.is_absolute():
-                common = cwd / common
-            return common.resolve().parent
-    except (OSError, subprocess.SubprocessError):
-        pass
-    return cwd
+    if not value:
+        return registration_cwd
+    path = Path(value).expanduser()
+    return (registration_cwd / path).resolve() if not path.is_absolute() else path.resolve()

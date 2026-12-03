@@ -30,7 +30,9 @@ def load_script(name: str):
     if str(SCRIPTS) not in sys.path:
         sys.path.insert(0, str(SCRIPTS))
     path = SCRIPTS / name
-    spec = importlib.util.spec_from_file_location(f"lite_smoke_{name.replace('-', '_')}", path)
+    spec = importlib.util.spec_from_file_location(
+        f"lite_smoke_{name.replace('-', '_')}", path
+    )
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
