@@ -3,7 +3,7 @@ use pyo3::prelude::*;
 
 use super::either;
 use super::records::PyPhaseConfig;
-use crate::plugin::load_phase_config;
+use crate::phase_config::load_phase_config;
 
 #[pyfunction(name = "load_phase_config")]
 pub(crate) fn load_phase_config_py<'py>(

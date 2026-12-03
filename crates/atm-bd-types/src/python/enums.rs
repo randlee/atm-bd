@@ -48,7 +48,7 @@ macro_rules! py_enum {
         impl Conv for $rust {
             type Py = $py;
             fn py_type() -> String { $name.to_owned() }
-            fn to_py(&self) -> $py { (*self).into() }
+            fn to_py(&self) -> PyResult<$py> { Ok((*self).into()) }
             fn from_py(value: $py) -> PyResult<Self> { Ok(value.into()) }
         }
 

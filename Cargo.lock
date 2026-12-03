@@ -224,7 +224,7 @@ dependencies = [
 [[package]]
 name = "sc-config"
 version = "0.4.0"
-source = "git+https://github.com/randlee/sc-runtime?branch=develop#d88ab96b937e8196cc18a2e6064c15308b1c69d2"
+source = "git+https://github.com/randlee/sc-runtime?tag=sc-config-v0.4.0-rc.1#01af0eddf8b4aae400702ef32d8aacf38638324f"
 dependencies = [
  "serde",
  "serde_json",

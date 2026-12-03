@@ -168,18 +168,6 @@ pub enum Hook {
     Stop,
 }
 
-impl Hook {
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::TaskAssign => "task.assign",
-            Self::TaskStart => "task.start",
-            Self::TaskClose => "task.close",
-            Self::Start => "atm-bd.start",
-            Self::Stop => "atm-bd.stop",
-        }
-    }
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Owner {
     Dev,
@@ -279,17 +267,14 @@ impl Refusal {
             return format!("{}: {}", self.id.code(), failed);
         };
         let alts = fix(hook, self.id).text;
-        let filled: Vec<_> = alts.iter().map(|text| self.fill(text, &failed)).collect();
-        let text = filled
+        let text = alts
             .iter()
-            .find(|text| !text.contains('<'))
-            .or_else(|| filled.last())
-            .cloned()
-            .unwrap_or_default();
+            .find_map(|text| self.fill(text, &failed))
+            .unwrap_or_else(|| alts.last().map_or(String::new(), |text| (*text).to_owned()));
         format!("{}: {text}", self.id.code())
     }
 
-    fn fill(&self, text: &str, failed: &str) -> String {
+    fn fill(&self, text: &str, failed: &str) -> Option<String> {
         let (mut out, mut rest) = (String::new(), text);
         while let Some((i, j)) = rest
             .find('<')
@@ -297,17 +282,15 @@ impl Refusal {
         {
             let key = &rest[i + 1..j];
             out.push_str(&rest[..i]);
-            if key == "what failed" {
-                out.push_str(failed);
-            } else if let Some((_, value)) = self.context.iter().find(|(name, _)| name == key) {
-                out.push_str(&value.text());
+            out.push_str(&if key == "what failed" {
+                failed.to_owned()
             } else {
-                out.push_str(&rest[i..=j]);
-            }
+                self.context.iter().find(|(name, _)| name == key)?.1.text()
+            });
             rest = &rest[j + 1..];
         }
         out.push_str(rest);
-        out
+        Some(out)
     }
 }
 
@@ -334,16 +317,6 @@ mod refusal_error_tests {
     }
 
     #[test]
-    fn refusal_fill_keeps_unavailable_placeholders_and_substitutes_available_ones() {
-        let refusal =
-            Refusal::new(ErrorId::RequestInvalid).with("field", Ctx::One("team".to_owned()));
-        assert_eq!(
-            refusal.fill("bad <field>; expected <expected>", ""),
-            "bad team; expected <expected>"
-        );
-    }
-
-    #[test]
     fn fix_evidence_has_a_task_close_fix_row() {
         let row = fix(Hook::TaskClose, ErrorId::FixEvidence);
         assert_eq!(row.owner, Owner::Dev);
@@ -362,8 +335,6 @@ mod refusal_error_tests {
             let fix = fix(Hook::Start, id);
             assert!(!fix.text.is_empty());
         }
-        assert_eq!(Hook::Start.as_str(), "atm-bd.start");
-        assert_eq!(Hook::Stop.as_str(), "atm-bd.stop");
     }
 }
 

@@ -1,5 +1,4 @@
 //! Pure parser and validator for the shared fields of `.atm-bd/phase-<phase>.toml`.
-use std::collections::BTreeMap;
 use std::path::Path;
 
 use serde::Deserialize;
@@ -8,15 +7,39 @@ use serde_json::Value;
 use crate::hook::{Ctx, ErrorId, Refusal};
 
 /// The plug-in package and class, written as `package:Class` in `[plugin].profile`.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(try_from = "String")]
 pub struct PluginEntryPoint {
     pub package: String,
     pub class_name: String,
 }
 
+impl TryFrom<String> for PluginEntryPoint {
+    type Error = String;
+
+    fn try_from(profile: String) -> Result<Self, Self::Error> {
+        let (package, class_name) = profile
+            .split_once(':')
+            .filter(|(package, class)| !package.is_empty() && !class.is_empty())
+            .ok_or_else(|| "[plugin].profile must be \"package:Class\"".to_owned())?;
+        Ok(Self {
+            package: package.to_owned(),
+            class_name: class_name.to_owned(),
+        })
+    }
+}
+
 /// The opaque remainder of the `[plugin]` table.
 #[derive(Clone, Debug, PartialEq)]
-pub struct PluginSettings(pub BTreeMap<String, Value>);
+pub struct PluginSettings(pub std::collections::BTreeMap<String, Value>);
+
+/// The `[plugin]` table, separating its framework-owned entry point from plug-in settings.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct Plugin {
+    pub profile: PluginEntryPoint,
+    #[serde(flatten)]
+    pub settings: std::collections::BTreeMap<String, Value>,
+}
 
 /// One hook registration declared by the phase.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -38,59 +61,22 @@ pub struct PhaseCron {
 }
 
 /// Validated atm-bd-owned fields plus opaque plug-in settings.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct PhaseConfig {
     pub phase: String,
     pub team: String,
-    pub profile: PluginEntryPoint,
     pub hooks: Vec<PhaseHook>,
     pub cron: Vec<PhaseCron>,
-    pub external_repo: Option<String>,
-    /// The `[plugin]` table without its reserved `profile` entry.
-    pub plugin: PluginSettings,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct RawPhaseConfig {
-    phase: String,
-    team: String,
-    plugin: BTreeMap<String, Value>,
-    hooks: Vec<PhaseHook>,
-    cron: Vec<PhaseCron>,
     #[serde(default)]
-    external_repo: Option<String>,
+    pub external_repo: Option<String>,
+    pub plugin: Plugin,
 }
 
 impl PhaseConfig {
     /// Parse and validate shared fields. No filesystem or process access occurs.
     pub fn parse(input: Value) -> Result<Self, Refusal> {
-        let mut raw: RawPhaseConfig =
-            serde_json::from_value(input).map_err(|error| invalid(error.to_string()))?;
-
-        let profile = raw
-            .plugin
-            .remove("profile")
-            .and_then(|value| value.as_str().map(str::to_owned))
-            .ok_or_else(|| invalid("[plugin].profile must be \"package:Class\""))?;
-        let (package, class) = profile
-            .split_once(':')
-            .filter(|(package, class)| !package.is_empty() && !class.is_empty())
-            .ok_or_else(|| invalid("[plugin].profile must be \"package:Class\""))?;
-        let entry = PluginEntryPoint {
-            package: package.to_owned(),
-            class_name: class.to_owned(),
-        };
-
-        Ok(Self {
-            phase: raw.phase,
-            team: raw.team,
-            profile: entry,
-            hooks: raw.hooks,
-            cron: raw.cron,
-            external_repo: raw.external_repo,
-            plugin: PluginSettings(raw.plugin),
-        })
+        serde_json::from_value(input).map_err(|error| invalid(error.to_string()))
     }
 }
 
@@ -105,12 +91,6 @@ pub fn load_phase_config(path: impl AsRef<Path>) -> Result<PhaseConfig, Refusal>
 
 fn invalid(cause: impl Into<String>) -> Refusal {
     Refusal::new(ErrorId::PhaseConfigInvalid).with("cause", Ctx::One(cause.into()))
-}
-
-/// Format a phase config error with the standard start-command fix row.
-#[cfg(test)]
-fn phase_config_error_message(refusal: &Refusal) -> String {
-    refusal.message(Some(crate::hook::Hook::Start))
 }
 
 #[cfg(test)]
@@ -133,17 +113,16 @@ mod tests {
         let config = PhaseConfig::parse(config_value()).unwrap();
         assert_eq!(config.phase, "lite");
         assert_eq!(config.team, "atm-bd");
-        assert_eq!(config.profile.package, "atm_bd_lite");
-        assert_eq!(config.profile.class_name, "PhaseProfile");
+        assert_eq!(config.plugin.profile.package, "atm_bd_lite");
+        assert_eq!(config.plugin.profile.class_name, "PhaseProfile");
         assert_eq!(config.hooks[0].name, "task.assign");
         assert_eq!(config.cron[0].stop, "atm cron stop lite");
         assert_eq!(config.external_repo.as_deref(), Some("/work/main"));
         assert_eq!(
-            config.plugin.0["setting"].as_str(),
+            config.plugin.settings["setting"].as_str(),
             Some("owned by the plugin")
         );
-        assert_eq!(config.plugin.0["count"].as_i64(), Some(3));
-        assert!(!config.plugin.0.contains_key("profile"));
+        assert_eq!(config.plugin.settings["count"].as_i64(), Some(3));
     }
 
     #[test]
@@ -165,7 +144,7 @@ mod tests {
         for input in [missing_team, missing_timeout] {
             let refusal = PhaseConfig::parse(input).unwrap_err();
             assert_eq!(refusal.id, ErrorId::PhaseConfigInvalid);
-            let message = phase_config_error_message(&refusal);
+            let message = refusal.message(Some(crate::hook::Hook::Start));
             assert!(message.starts_with("PHASE_CONFIG_INVALID:"));
             assert!(message.contains("Invalid phase config"));
             assert!(message.contains("team") || message.contains("timeout_ms"));
@@ -208,7 +187,7 @@ setting = "opaque"
         )
         .unwrap();
         let config = load_phase_config(&path).unwrap();
-        assert_eq!(config.profile.package, "atm_bd_lite");
-        assert_eq!(config.plugin.0["setting"], "opaque");
+        assert_eq!(config.plugin.profile.package, "atm_bd_lite");
+        assert_eq!(config.plugin.settings["setting"], "opaque");
     }
 }
