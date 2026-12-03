@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use serde::Deserialize;
 
 pub use crate::hook::{
-    fix, AssignTransition, Bead, BeadId, BeadPatch, BeadStore, BranchName, CloseTransition, Ctx,
+    AssignTransition, Bead, BeadId, BeadPatch, BeadStore, BranchName, CloseTransition, Ctx,
     ErrorId, Evidence, Finding, FixEvidence, Guard, Hook, Layer, Merged, PatchKind, PhaseFile,
     PhaseFiles, QaFail, QaPass, Refusal, Sha, Stack, Stage, StartTransition, Status, Template,
     TemplateFile,

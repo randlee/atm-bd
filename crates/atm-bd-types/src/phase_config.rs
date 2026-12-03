@@ -47,9 +47,20 @@ pub struct Plugin {
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PhaseHook {
+    #[serde(deserialize_with = "deserialize_task_hook")]
     pub name: Hook,
     pub module: String,
     pub timeout_ms: u64,
+}
+
+fn deserialize_task_hook<'de, D>(deserializer: D) -> Result<Hook, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let hook = Hook::deserialize(deserializer)?;
+    matches!(hook, Hook::TaskAssign | Hook::TaskStart | Hook::TaskClose)
+        .then_some(hook)
+        .ok_or_else(|| serde::de::Error::custom("phase hook name must be a task hook"))
 }
 
 /// The phase cron registration.
@@ -165,14 +176,14 @@ mod tests {
     }
 
     #[test]
-    fn unknown_hook_name_is_rejected() {
+    fn command_hook_name_is_rejected() {
         let mut input = config_value();
-        input["hooks"][0]["name"] = Value::String("task.assgin".to_owned());
+        input["hooks"][0]["name"] = Value::String("atm-bd.start".to_owned());
         let refusal = PhaseConfig::parse(input).unwrap_err();
         assert_eq!(refusal.id, ErrorId::PhaseConfigInvalid);
         assert!(refusal
             .message(Some(crate::hook::Hook::Start))
-            .contains("task.assgin"));
+            .contains("task hook"));
     }
 
     #[test]
