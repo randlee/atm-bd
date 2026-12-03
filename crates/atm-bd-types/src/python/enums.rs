@@ -73,7 +73,7 @@ macro_rules! py_enum {
 py_enum! {
     PyStatus = Status as "Status" in "atm_bd_types", doc None,
     stub "    @staticmethod\n    def parse(value: str) -> Status | None: ...\n    def as_str(self) -> str: ...\n";
-    { Open = "OPEN", InProgress = "IN_PROGRESS", Blocked = "BLOCKED", Deferred = "DEFERRED", Closed = "CLOSED" }
+    { Open = "OPEN", InProgress = "IN_PROGRESS", Hooked = "HOOKED", Blocked = "BLOCKED", Deferred = "DEFERRED", Pinned = "PINNED", Closed = "CLOSED" }
     #[staticmethod]
     fn parse(value: &str) -> Option<Self> { Status::parse(value).map(Into::into) }
     fn as_str(&self) -> &'static str { Status::from(*self).as_str() }
@@ -165,7 +165,7 @@ py_enum! {
     PyFactKind = FactKind as "FactKind" in "atm_bd_types", doc None, stub "";
     {
         Tasks = "TASKS", TaskEvents = "TASK_EVENTS", ReportedKeys = "REPORTED_KEYS", RemoteBranches = "REMOTE_BRANCHES",
-        Ancestry = "ANCESTRY", Beads = "BEADS", Ready = "READY", Stack = "STACK", TopChecks = "TOP_CHECKS",
+        Beads = "BEADS", Ready = "READY", Stack = "STACK", TopChecks = "TOP_CHECKS",
         PrBases = "PR_BASES",
     }
 }

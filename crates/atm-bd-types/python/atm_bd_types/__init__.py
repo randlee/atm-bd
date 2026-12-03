@@ -9,7 +9,6 @@ import builtins
 import typing
 
 from atm_bd_types._native import (
-    Ancestry,
     Assign,
     AssignTransition,
     AssignVars,
@@ -81,7 +80,6 @@ class Cron(typing.Protocol):
 
 __all__ = [
     "Action",
-    "Ancestry",
     "Assign",
     "AssignTransition",
     "AssignVars",

@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --quiet --script
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["atm-bd-types==0.4.0"]
+# dependencies = ["atm-bd==0.22.0"]
 # ///
 """task.start: hooks/task-start.md. One write: in_progress. Does not read the ledger."""
 
@@ -21,9 +21,7 @@ from atm_bd_types import StartTransition as Transition
 from ownership import OwnedPhase, run_hook
 
 
-def hook(
-    req: HookRequest, beads: BeadStore, owner: OwnedPhase, _ancestry=None
-) -> HookReply:
+def hook(req: HookRequest, beads: BeadStore, owner: OwnedPhase) -> HookReply:
     if not req.is_phase_task():
         return HookReply.not_applicable()
     if isinstance(bead := beads.show(req.task_id), Refusal):
@@ -33,13 +31,9 @@ def hook(
     if bead.stage not in (Stage.DEV, Stage.FIX, Stage.QA, Stage.LAND):
         return HookReply.not_applicable()
     if bead.assignee != req.caller:
-        return HookReply.refused(
-            Refusal(ErrorId.TASK_NOT_ASSIGNEE, bead=bead.id, agent=bead.assignee or "")
-        )
+        return HookReply.refused(Refusal(ErrorId.TASK_NOT_ASSIGNEE, bead=bead.id, agent=bead.assignee or ""))
     if bead.open_blockers:
-        return HookReply.refused(
-            Refusal(ErrorId.BEAD_NOT_READY, bead=bead.id, ids=bead.open_blockers)
-        )
+        return HookReply.refused(Refusal(ErrorId.BEAD_NOT_READY, bead=bead.id, ids=bead.open_blockers))
 
     match Transition.select(bead.status):
         case Transition.START:  # T-START-01
@@ -49,9 +43,7 @@ def hook(
         case Transition.START_CLOSED:  # T-START-03
             return HookReply.refused(Refusal(ErrorId.BEAD_CLOSED, bead=bead.id))
         case Transition.START_NOT_READY:  # T-START-04
-            return HookReply.refused(
-                Refusal(ErrorId.BEAD_NOT_READY, bead=bead.id, status=bead.status.name)
-            )
+            return HookReply.refused(Refusal(ErrorId.BEAD_NOT_READY, bead=bead.id, status=bead.status.name))
 
     if (failed := beads.update(patch, actor=req.caller)) is not None:
         return HookReply.refused(failed)

@@ -42,7 +42,6 @@ pub enum FactKind {
     TaskEvents,
     ReportedKeys,
     RemoteBranches,
-    Ancestry,
     Beads,
     Ready,
     Stack,
@@ -75,12 +74,6 @@ pub struct TaskEvents {
 pub struct RemoteBranch {
     pub name: String,
     pub head: Sha,
-}
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Ancestry {
-    pub below: String,
-    pub above: String,
-    pub is_ancestor: bool,
 }
 /// The stage:stack bead, its ledger, trunk, and since when its assignee holds it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -127,7 +120,6 @@ pub struct PhaseFacts {
     pub task_events: Option<Vec<TaskEvents>>,
     pub reported_keys: Option<Vec<String>>,
     pub remote_branches: Option<Vec<RemoteBranch>>,
-    pub ancestry: Option<Vec<Ancestry>>,
     pub beads: Option<Vec<Bead>>,
     pub ready: Option<Vec<Bead>>,
     pub stack: Option<StackFact>,

@@ -43,8 +43,10 @@ string_id!(
 pub enum Status {
     Open,
     InProgress,
+    Hooked,
     Blocked,
     Deferred,
+    Pinned,
     Closed,
 }
 
@@ -80,8 +82,8 @@ macro_rules! wire_names {
     };
 }
 
-wire_names!(Status { Open => "open", InProgress => "in_progress", Blocked => "blocked",
-                     Deferred => "deferred", Closed => "closed" });
+wire_names!(Status { Open => "open", InProgress => "in_progress", Hooked => "hooked", Blocked => "blocked",
+                     Deferred => "deferred", Pinned => "pinned", Closed => "closed" });
 wire_names!(Stage { Dev => "dev", Fix => "fix", Qa => "qa", Land => "land", Stack => "stack", Other => "other" });
 
 impl Status {
@@ -126,7 +128,7 @@ macro_rules! error_ids {
             RequestInvalid = "REQUEST_INVALID", PhaseUnreadable = "PHASE_UNREADABLE", ProfileMismatch = "PROFILE_MISMATCH",
             CacheUnavailable = "CACHE_UNAVAILABLE", BeadNotFound = "BEAD_NOT_FOUND", BeadNotReady = "BEAD_NOT_READY",
             BeadClosed = "BEAD_CLOSED", BeadRaced = "BEAD_RACED", AssignNotLead = "ASSIGN_NOT_LEAD",
-            TaskNotAssignee = "TASK_NOT_ASSIGNEE", BranchMissingBase = "BRANCH_MISSING_BASE", CloseReasonEmpty = "CLOSE_REASON_EMPTY",
+            TaskNotAssignee = "TASK_NOT_ASSIGNEE", BeadStillClaimed = "BEAD_STILL_CLAIMED", CloseReasonEmpty = "CLOSE_REASON_EMPTY",
             CloseReportNotInline = "CLOSE_REPORT_NOT_INLINE", StackNotRecorded = "STACK_NOT_RECORDED",
             QaVerdict = "QA_VERDICT", FixEvidence = "FIX_EVIDENCE", QaNotOnStack = "QA_NOT_ON_STACK", QaNothingToReview = "QA_NOTHING_TO_REVIEW",
             FindingsNotPoured = "FINDINGS_NOT_POURED", PolicyBadParams = "POLICY_BAD_PARAMS", LandEvidence = "LAND_EVIDENCE",
@@ -197,9 +199,10 @@ pub fn fix(hook: Hook, id: ErrorId) -> Fix {
         (TaskStart, BeadNotReady) => row(Dev, &["<bead> is blocked by <ids>. Wait for the lead.", "<bead> is <status>. Wait for the lead."]),
         (TaskStart, BeadClosed) => row(Dev, &["<bead> is closed. Nothing to start."]),
         (TaskClose, StackNotRecorded) => row(Dev, &["<branch> is not on the ledger. Run the stack block in your task, then close again."]),
+        (TaskClose, CacheUnavailable) => row(Dev, &["<phase> data is unavailable (<reason>). Retry the close hook."]),
         (TaskClose, CloseReportNotInline | CloseReasonEmpty) => row(Dev, &["Run `atm task close <bead> <outcome> --stdin` with the report (or reason)."]),
         (TaskClose, TaskNotAssignee) => row(Dev, &["<bead> is assigned to <agent>, not you."]),
-        (TaskClose, BranchMissingBase) => row(Dev, &["Rebase <branch> onto <base>, then close again."]),
+        (TaskClose, BeadStillClaimed) => row(Dev, &["Return <bead> to open with `bd update <bead> --status open`, then close again."]),
         (TaskClose, BeadClosed) => row(Dev, &["<bead> is already closed."]),
         (TaskClose, BeadNotReady) => row(Dev, &["<bead> is <status>; `atm task start` it first."]),
         (TaskClose, BeadNotClosed) => row(Dev, &["<bead> is not closed; close it first."]),
@@ -444,9 +447,11 @@ impl AssignTransition {
     pub fn select(status: Status, assignee: Option<&str>, wanted: &str) -> Self {
         match status {
             Status::Closed => Self::AssignClosed,
-            Status::Blocked | Status::Deferred => Self::AssignNotReady,
-            Status::Open | Status::InProgress if assignee == Some(wanted) => Self::AssignSame,
-            Status::Open | Status::InProgress => Self::Assign,
+            Status::Blocked | Status::Deferred | Status::Pinned => Self::AssignNotReady,
+            Status::Open | Status::InProgress | Status::Hooked if assignee == Some(wanted) => {
+                Self::AssignSame
+            }
+            Status::Open | Status::InProgress | Status::Hooked => Self::Assign,
         }
     }
 }
@@ -455,9 +460,9 @@ impl StartTransition {
     pub fn select(status: Status) -> Self {
         match status {
             Status::Open => Self::Start,
-            Status::InProgress => Self::StartAgain,
+            Status::InProgress | Status::Hooked => Self::StartAgain,
             Status::Closed => Self::StartClosed,
-            Status::Blocked | Status::Deferred => Self::StartNotReady,
+            Status::Blocked | Status::Deferred | Status::Pinned => Self::StartNotReady,
         }
     }
 }

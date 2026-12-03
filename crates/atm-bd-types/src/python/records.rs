@@ -17,10 +17,10 @@ use crate::phase_config::{
     PhaseConfig, PhaseCron, PhaseHook, Plugin, PluginEntryPoint, PluginSettings,
 };
 use crate::plugin::{
-    Action, Ancestry, Assign as ActionAssign, AssignVars, Bead, BeadId, BranchName, CollectError,
-    Finding, Layer, Merged, Notify as ActionNotify, ParamValue, Params, PhaseFacts, PrBase,
-    Profile, QaFail, QaPass, RemoteBranch, Report as ActionReport, ReviewTarget, Sha, Stack,
-    StackFact, TaskEvents, TaskFact, TopChecks,
+    Action, Assign as ActionAssign, AssignVars, Bead, BeadId, BranchName, CollectError, Finding,
+    Layer, Merged, Notify as ActionNotify, ParamValue, Params, PhaseFacts, PrBase, Profile, QaFail,
+    QaPass, RemoteBranch, Report as ActionReport, ReviewTarget, Sha, Stack, StackFact, TaskEvents,
+    TaskFact, TopChecks,
 };
 
 /// A record constructor's arguments, matched to its fields by position, then by name.
@@ -313,11 +313,6 @@ record! {
 }
 
 record! {
-    PyAncestry = Ancestry as "Ancestry" in "atm_bd_types", doc None;
-    { below: String, above: String, is_ancestor: bool }
-}
-
-record! {
     PyStackFact = StackFact as "StackFact" in "atm_bd_types", doc None;
     { bead: crate::plugin::Bead, stack: crate::plugin::Stack, trunk: String, since: Option<i64> }
 }
@@ -348,7 +343,6 @@ record! {
         task_events: Option<Vec<TaskEvents>> = None => "None",
         reported_keys: Option<Vec<String>> = None => "None",
         remote_branches: Option<Vec<RemoteBranch>> = None => "None",
-        ancestry: Option<Vec<Ancestry>> = None => "None",
         beads: Option<Vec<crate::plugin::Bead>> = None => "None",
         ready: Option<Vec<crate::plugin::Bead>> = None => "None",
         stack: Option<StackFact> = None => "None",
