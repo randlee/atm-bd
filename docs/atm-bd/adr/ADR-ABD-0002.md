@@ -91,7 +91,7 @@ One package removes three drifting copies, so a fix lands once. One wheel means 
 - During the interim two wheels must be released and kept compatible, and the stub generator moves from `atm_bd_types.stubgen` to `atm_bd.stubgen` at the merge.
 - At the merge, code that runs `import atm_bd_types` (orchestration and hexide) breaks until it moves to `atm_bd`.
 - A busy bd database (dolt's workspace gate) blocks a hook until the agent retries.
-- A local merge-base sees only commits present in the main repo's objects, so an unpushed or unfetched branch is refused.
+- A local sha check sees only commits present in the local repository's objects, so an unpushed or unfetched commit is refused with FIX_EVIDENCE.
 
 ### Alternatives Considered
 
