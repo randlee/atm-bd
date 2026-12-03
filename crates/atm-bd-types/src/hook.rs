@@ -63,10 +63,16 @@ pub enum Stage {
 macro_rules! wire_names {
     ($kind:ident { $($variant:ident => $text:literal),+ $(,)? }) => {
         impl $kind {
-            #[allow(dead_code)]
             fn parse_name(value: &str) -> Option<Self> {
                 match value { $($text => Some(Self::$variant),)+ _ => None }
             }
+            pub const fn as_str(self) -> &'static str {
+                match self { $(Self::$variant => $text,)+ }
+            }
+        }
+    };
+    ($kind:ident, as_str { $($variant:ident => $text:literal),+ $(,)? }) => {
+        impl $kind {
             pub const fn as_str(self) -> &'static str {
                 match self { $(Self::$variant => $text,)+ }
             }
@@ -97,7 +103,7 @@ pub enum PatchKind {
     Reopen,
     Close,
 }
-wire_names!(PatchKind { Assign => "assign", Start => "start", Reopen => "reopen", Close => "close" });
+wire_names!(PatchKind, as_str { Assign => "assign", Start => "start", Reopen => "reopen", Close => "close" });
 
 /// A 40-hex commit id.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -128,6 +134,7 @@ macro_rules! error_ids {
         }
     };
 }
+#[cfg(feature = "python")]
 pub(crate) use error_ids;
 
 macro_rules! declare_error_ids {
