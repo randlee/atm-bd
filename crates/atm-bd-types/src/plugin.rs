@@ -11,7 +11,7 @@ pub use crate::hook::{
     TemplateFile,
 };
 pub use crate::phase_config::{
-    PhaseConfig, PhaseCron, PhaseHook, PluginEntryPoint, PluginSettings,
+    load_phase_config, PhaseConfig, PhaseCron, PhaseHook, Plugin, PluginEntryPoint, PluginSettings,
 };
 pub use crate::wire::{CloseVars, HookAction, HookReply, HookRequest, Outcome};
 

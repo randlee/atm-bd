@@ -91,6 +91,7 @@ pub(crate) fn plugin() -> String {
         PyPhaseHook::stub(),
         PyPhaseCron::stub(),
         PyPluginEntryPoint::stub(),
+        PyPlugin::stub(),
         PyPhaseConfig::stub(),
         "def load_phase_config(path: str) -> PhaseConfig | Refusal: ...\n".to_owned(),
         BEAD_PATCH_STUB.to_owned(),

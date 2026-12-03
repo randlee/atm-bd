@@ -1,10 +1,11 @@
-//! Pure parser and validator for the shared fields of `.atm-bd/phase-<phase>.toml`.
+//! Phase config loader and validator for the shared fields of `.atm-bd/phase-<phase>.toml`.
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::hook::{Ctx, ErrorId, Refusal};
+use crate::hook::{Ctx, ErrorId, Hook, Refusal};
 
 /// The plug-in package and class, written as `package:Class` in `[plugin].profile`.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -30,22 +31,23 @@ impl TryFrom<String> for PluginEntryPoint {
 }
 
 /// The opaque remainder of the `[plugin]` table.
-#[derive(Clone, Debug, PartialEq)]
-pub struct PluginSettings(pub std::collections::BTreeMap<String, Value>);
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(transparent)]
+pub struct PluginSettings(pub BTreeMap<String, Value>);
 
 /// The `[plugin]` table, separating its framework-owned entry point from plug-in settings.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct Plugin {
     pub profile: PluginEntryPoint,
     #[serde(flatten)]
-    pub settings: std::collections::BTreeMap<String, Value>,
+    pub settings: PluginSettings,
 }
 
 /// One hook registration declared by the phase.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PhaseHook {
-    pub name: String,
+    pub name: Hook,
     pub module: String,
     pub timeout_ms: u64,
 }
@@ -115,14 +117,14 @@ mod tests {
         assert_eq!(config.team, "atm-bd");
         assert_eq!(config.plugin.profile.package, "atm_bd_lite");
         assert_eq!(config.plugin.profile.class_name, "PhaseProfile");
-        assert_eq!(config.hooks[0].name, "task.assign");
+        assert_eq!(config.hooks[0].name, Hook::TaskAssign);
         assert_eq!(config.cron[0].stop, "atm cron stop lite");
         assert_eq!(config.external_repo.as_deref(), Some("/work/main"));
         assert_eq!(
-            config.plugin.settings["setting"].as_str(),
+            config.plugin.settings.0["setting"].as_str(),
             Some("owned by the plugin")
         );
-        assert_eq!(config.plugin.settings["count"].as_i64(), Some(3));
+        assert_eq!(config.plugin.settings.0["count"].as_i64(), Some(3));
     }
 
     #[test]
@@ -163,6 +165,17 @@ mod tests {
     }
 
     #[test]
+    fn unknown_hook_name_is_rejected() {
+        let mut input = config_value();
+        input["hooks"][0]["name"] = Value::String("task.assgin".to_owned());
+        let refusal = PhaseConfig::parse(input).unwrap_err();
+        assert_eq!(refusal.id, ErrorId::PhaseConfigInvalid);
+        assert!(refusal
+            .message(Some(crate::hook::Hook::Start))
+            .contains("task.assgin"));
+    }
+
+    #[test]
     fn loads_toml_through_sc_config() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("phase.toml");
@@ -188,6 +201,6 @@ setting = "opaque"
         .unwrap();
         let config = load_phase_config(&path).unwrap();
         assert_eq!(config.plugin.profile.package, "atm_bd_lite");
-        assert_eq!(config.plugin.settings["setting"], "opaque");
+        assert_eq!(config.plugin.settings.0["setting"], "opaque");
     }
 }

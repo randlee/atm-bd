@@ -169,13 +169,13 @@ when = 2026-12-02T11:30:00Z
     config = load_phase_config(str(path))
     assert isinstance(config, PhaseConfig)
     assert (config.phase, config.team) == ("lite", "atm-bd")
-    assert (config.profile.package, config.profile.class_name) == ("atm_bd_lite", "PhaseProfile")
+    assert (config.plugin.profile.package, config.plugin.profile.class_name) == ("atm_bd_lite", "PhaseProfile")
     assert config.external_repo is None
     assert [(hook.name, hook.module, hook.timeout_ms) for hook in config.hooks] == [
-        ("task.assign", "atm_bd_lite.hooks.assign", 2500)
+        (Hook.TASK_ASSIGN, "atm_bd_lite.hooks.assign", 2500)
     ]
     assert config.cron[0].stop == "atm cron stop lite"
-    assert config.plugin == {
+    assert config.plugin.settings == {
         "enabled": True,
         "tags": ["one", "two"],
         "when": "2026-12-02T11:30:00Z",

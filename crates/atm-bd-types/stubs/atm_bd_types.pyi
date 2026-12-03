@@ -176,7 +176,7 @@ class PhaseFile:
 
 @_record
 class PhaseHook:
-    name: str
+    name: Hook
     module: str
     timeout_ms: int
 
@@ -193,14 +193,18 @@ class PluginEntryPoint:
     class_name: str
 
 @_record
+class Plugin:
+    profile: PluginEntryPoint
+    settings: dict[str, object]
+
+@_record
 class PhaseConfig:
     phase: str
     team: str
-    profile: PluginEntryPoint
     hooks: list[PhaseHook]
     cron: list[PhaseCron]
     external_repo: str | None
-    plugin: dict[str, object]
+    plugin: Plugin
 
 def load_phase_config(path: str) -> PhaseConfig | Refusal: ...
 

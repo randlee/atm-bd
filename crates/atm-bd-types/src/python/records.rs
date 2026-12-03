@@ -282,7 +282,7 @@ impl Conv for PluginSettings {
 
 record! {
     PyPhaseHook = PhaseHook as "PhaseHook" in "atm_bd_types", doc None;
-    { name: String, module: String, timeout_ms: u64 }
+    { name: crate::plugin::Hook, module: String, timeout_ms: u64 }
 }
 
 record! {
@@ -295,113 +295,20 @@ record! {
     { package: String, class_name: String }
 }
 
-#[pyclass(
-    eq,
-    frozen,
-    from_py_object,
-    name = "PhaseConfig",
-    module = "atm_bd_types"
-)]
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) struct PyPhaseConfig(pub(crate) PhaseConfig);
-
-impl PyPhaseConfig {
-    pub(crate) fn stub() -> String {
-        record_stub(
-            "PhaseConfig",
-            None,
-            &[
-                ("phase", String::py_type(), None),
-                ("team", String::py_type(), None),
-                ("profile", "PluginEntryPoint".to_owned(), None),
-                ("hooks", Vec::<PhaseHook>::py_type(), None),
-                ("cron", Vec::<PhaseCron>::py_type(), None),
-                ("external_repo", Option::<String>::py_type(), None),
-                ("plugin", "dict[str, object]".to_owned(), None),
-            ],
-        )
-    }
+record! {
+    PyPlugin = Plugin as "Plugin" in "atm_bd_types", doc None;
+    { profile: PluginEntryPoint, settings: PluginSettings => "dict[str, object]" }
 }
 
-#[pymethods]
-impl PyPhaseConfig {
-    #[classattr]
-    fn __signature__(py: Python<'_>) -> PyResult<Py<PyAny>> {
-        let expression =
-            CString::new("lambda phase, team, profile, hooks, cron, external_repo, plugin: None")
-                .map_err(|error| PyTypeError::new_err(error.to_string()))?;
-        let function = py.eval(expression.as_c_str(), None, None)?;
-        Ok(py
-            .import("inspect")?
-            .getattr("signature")?
-            .call1((function,))?
-            .unbind())
-    }
-
-    #[new]
-    #[pyo3(signature = (phase, team, profile, hooks, cron, external_repo, plugin))]
-    fn new(
+record! {
+    PyPhaseConfig = PhaseConfig as "PhaseConfig" in "atm_bd_types", doc None;
+    {
         phase: String,
         team: String,
-        profile: PyPluginEntryPoint,
-        hooks: Vec<PyPhaseHook>,
-        cron: Vec<PyPhaseCron>,
+        hooks: Vec<PhaseHook>,
+        cron: Vec<PhaseCron>,
         external_repo: Option<String>,
-        plugin: Py<PyAny>,
-    ) -> PyResult<Self> {
-        let hooks = Vec::<PhaseHook>::from_py(hooks)?;
-        let cron = Vec::<PhaseCron>::from_py(cron)?;
-        let plugin = PluginSettings::from_py(plugin)?;
-        Ok(Self(PhaseConfig {
-            phase,
-            team,
-            hooks,
-            cron,
-            external_repo,
-            plugin: Plugin {
-                profile: profile.0,
-                settings: plugin.0,
-            },
-        }))
-    }
-
-    #[getter]
-    fn phase(&self) -> PyResult<String> {
-        self.0.phase.to_py()
-    }
-
-    #[getter]
-    fn team(&self) -> PyResult<String> {
-        self.0.team.to_py()
-    }
-
-    #[getter]
-    fn profile(&self) -> PyPluginEntryPoint {
-        PyPluginEntryPoint(self.0.plugin.profile.clone())
-    }
-
-    #[getter]
-    fn hooks(&self) -> PyResult<Vec<PyPhaseHook>> {
-        self.0.hooks.to_py()
-    }
-
-    #[getter]
-    fn cron(&self) -> PyResult<Vec<PyPhaseCron>> {
-        self.0.cron.to_py()
-    }
-
-    #[getter]
-    fn external_repo(&self) -> PyResult<Option<String>> {
-        self.0.external_repo.to_py()
-    }
-
-    #[getter]
-    fn plugin(&self) -> PyResult<Py<PyAny>> {
-        PluginSettings(self.0.plugin.settings.clone()).to_py()
-    }
-
-    fn __repr__(&self) -> String {
-        format!("{:?}", self.0)
+        plugin: Plugin,
     }
 }
 
