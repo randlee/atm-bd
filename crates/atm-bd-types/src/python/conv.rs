@@ -99,8 +99,8 @@ macro_rules! conv_string_id {
             fn py_type() -> String {
                 $name.to_owned()
             }
-            fn to_py(&self) -> String {
-                self.as_str().to_owned()
+            fn to_py(&self) -> PyResult<String> {
+                Ok(self.as_str().to_owned())
             }
             fn from_py(value: String) -> PyResult<Self> {
                 <$ty>::new(value).ok_or_else(|| PyTypeError::new_err($empty))
