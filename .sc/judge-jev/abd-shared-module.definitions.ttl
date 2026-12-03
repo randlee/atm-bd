@@ -16,7 +16,7 @@ d:bd-read-error a jj:Definition ; jj:term "bd-read error" ;
 a:bd-read-error-abd-0005 a jj:Attachment ; jj:record r:REQ-ABD-0005 .
 
 d:network-call a jj:Definition ; jj:term "network call" ;
-    jj:text "A network call is any command or connection that reaches another host, including git fetch, git pull, git ls-remote and git push. git merge-base and git cat-file run on the local object database and are not network calls." ;
+    jj:text "A network call is any command or connection that reaches another host, including git fetch, git pull, git ls-remote and git push. git rev-parse and git cat-file run on the local object database and are not network calls." ;
     jj:source "share/atm-bd/1029-shared-module-design.md" ; jj:attachedTo a:network-call-abd-0006 .
 a:network-call-abd-0006 a jj:Attachment ; jj:record r:REQ-ABD-0006 .
 

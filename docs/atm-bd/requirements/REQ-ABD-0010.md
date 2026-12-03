@@ -18,10 +18,11 @@
 
 - For a completed close, the dev/fix close handler MUST answer with the refusal of the first completed-close check, in order, that refuses.
 - When the fixed sha of a completed close is not a commit in the local repository, the dev/fix close handler MUST answer refused with FIX_EVIDENCE.
+- When a git failure ends the fix-sha check of a completed close, the dev/fix close handler MUST answer refused with GIT_UNAVAILABLE.
 
 ### Rationale
 
-The diagram runs evidence, the fix-sha check, plugin verification, bead state and inbox in that order; a fixed order gives one answer when more than one check fails, and the cheapest remedy the caller can act on comes first. Every plugin needs the fix-sha check, so the shared flow runs it once, with `git rev-parse --verify <sha>^{commit}` in the main repository, and plugins no longer verify the sha. A git failure there is refused with GIT_UNAVAILABLE, a new ErrorId approved by ab-lead (code follows in bead abd-16d).
+The diagram runs evidence, the fix-sha check, plugin verification, bead state and inbox in that order; a fixed order gives one answer when more than one check fails, and the cheapest remedy the caller can act on comes first. Every plugin needs the fix-sha check, so the shared flow runs it once, with `git rev-parse --verify --quiet <sha>^{commit}` in the local repository, and plugins no longer verify the sha. Exit 1 means the commit is absent, which the caller can fix, so it stays FIX_EVIDENCE; a git failure (git cannot start, exits with another error, or times out) is not the caller's evidence, so it is refused with GIT_UNAVAILABLE, a new ErrorId approved by ab-lead, and no plugin call is made.
 
 ### Success Criteria
 
@@ -32,6 +33,7 @@ The diagram runs evidence, the fix-sha check, plugin verification, bead state an
 - [ ] Send a completed close whose fixed sha is 40 hex characters that name no commit in the local repository and verify the reply is refused with FIX_EVIDENCE and verify_dev_evidence is not called.
 - [ ] Send a completed close whose fixed sha names a commit in the local repository and verify the fix-sha check runs `git rev-parse --verify --quiet <sha>^{commit}` and does not refuse.
 - [ ] Send a completed close with not_reproducible evidence and verify no git command runs.
+- [ ] Send a completed close with a fixed sha while the fix-sha check's git exits 128, and again while it times out, and verify each reply is refused with GIT_UNAVAILABLE and verify_dev_evidence is not called. This pins the target behaviour: the code merged in #52 maps a git failure to CACHE_UNAVAILABLE, and bead abd-16d changes it.
 
 ### Dependencies
 

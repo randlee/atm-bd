@@ -64,7 +64,7 @@ atm-bd is the installer and the CLI. atm-bd-orchestration and hexide are extensi
 - `atm_bd.hook.run(policy)` reads the request, runs the applicability check (REQ-ABL-0020), calls the policy and writes the reply; any exception becomes a refusal carrying the standard error (REQ-ABD-0007).
 - `atm_bd.phase` loads the phase config through the Rust parser (REQ-ABT-0023) and gives the task's phase and the main repo; `atm_bd.applies` holds the one applicability rule (REQ-ABL-0020).
 - `atm_bd.beads` defines the read port `BeadReader` with two adapters: hooks read through the live `BdCli` under the 2.5 s timeout, and cron reads through `Cache` (REQ-ABD-0008), which moves from orchestration into `atm_bd.beads` now because the lite cron needs it. A bd read failure is refused with one error id and a retry remedy, never not-applicable (REQ-ABD-0005).
-- `atm_bd.git` runs `sha_exists` and `merge-base` locally in the main repo; no hook fetches (REQ-ABD-0006).
+- `atm_bd.git` runs `sha_exists` locally in the main repo; no hook fetches (REQ-ABD-0006).
 - `atm_bd.cron` holds the lite cron: close bottom-up, then assign (ADR-ABD-0004).
 - `atm_bd.owner` holds the parent-chain walk, called only by task.assign; `atm_bd.atm` registers and disables hooks and cron per (team, phase, hook) (REQ-ABL-0018, REQ-ABL-0019); `atm_bd.profile` holds the PhaseProfile protocol (REQ-ABD-0004); `atm_bd.cli` provides `atm-bd start` and `atm-bd stop` (REQ-ABD-0001..0003).
 - Out of the package: the roster role check, dev-level and difficulty checks, and per-plugin policy.

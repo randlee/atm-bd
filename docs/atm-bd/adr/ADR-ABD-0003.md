@@ -70,7 +70,7 @@ flowchart TD
   outcome{"task_op.outcome?"}
   claim{"caller still holds the claim (in_progress or hooked, assignee = caller)?"}
   evidence{"report carries one typed fix evidence block (fixed sha or not_reproducible)?"}
-  sha{"fixed sha is a commit in the local repo? (git rev-parse --verify <sha>^{commit})"}
+  sha{"fixed sha is a commit in the local repository? (git rev-parse --verify --quiet <sha>^{commit})"}
   verify{"plugin verify_dev_evidence passes? (lite: layer block format)"}
   closed{"bead closed?"}
   inbox{"caller's inbox clear?"}
@@ -128,7 +128,7 @@ Edges are named by their label, prefixed with their decision (for example route 
 
 **Key Principles:**
 
-- One shared handler, task_close(req, bead, profile, inbox), lives in atm_bd; the plugin supplies only verify_dev_evidence(req, bead) (REQ-ABD-0012). The shared handler, not the plugin, checks that a fixed sha is a commit in the local repository, with `git rev-parse --verify <sha>^{commit}` (REQ-ABD-0010). atm-bd-lite checks only the format of its layer block, not its content (REQ-ABL-0021); hexide-bd adds any further checks it needs.
+- One shared handler, task_close(req, bead, profile, inbox), lives in atm_bd; the plugin supplies only verify_dev_evidence(req, bead) (REQ-ABD-0012). The shared handler, not the plugin, checks that a fixed sha is a commit in the local repository, with `git rev-parse --verify --quiet <sha>^{commit}` (REQ-ABD-0010). atm-bd-lite checks only the format of its layer block, not its content (REQ-ABL-0021); hexide-bd adds any further checks it needs.
 - A completed close runs five checks in order (REQ-ABD-0010): evidence decodes as FixEvidence, a fixed sha or not_reproducible (REQ-ABD-0011), a fixed sha is a commit in the local repository (REQ-ABD-0010), the plugin verifies it (REQ-ABD-0012), the bead is closed (REQ-ABD-0013), the inbox is clear (REQ-ABD-0014); then it is accepted (REQ-ABD-0015).
 - Evidence is a git sha or not_reproducible (REQ-ABT-0021). NotReproducible is accepted completion evidence in the dev/fix close flow: it closes the bead, the QA bead opens, and quality-mgr decides (REQ-ABD-0011; Rand's correction of 2 Dec 15:01).
 - A refused or cancelled close is refused only while the caller still holds the claim (REQ-ABD-0016); every other state is accepted with the assignee kept (REQ-ABD-0017).
@@ -154,7 +154,7 @@ Rejecting only what the caller can fix keeps closes from stalling while still fo
 - BEAD_STILL_CLAIMED is a new ErrorId, so atm-bd-types needs a release before the handler can ship.
 - Until atm-core 1.6.7+, an accepted close does not kick assignment of ready work; the phase's cron picks it up on its next tick.
 - The PhaseProfile protocol gains a method, so every plugin must implement verify_dev_evidence.
-- The shared flow runs git in the main repository on every fixed-sha close, so a git failure there refuses the close with GIT_UNAVAILABLE for every plugin; GIT_UNAVAILABLE is a new ErrorId (approved by ab-lead), so atm-bd-types needs a release before the code follows (bead abd-16d).
+- The shared flow runs git in the local repository on every fixed-sha close, so a git failure there refuses the close with GIT_UNAVAILABLE for every plugin; GIT_UNAVAILABLE is a new ErrorId (approved by ab-lead), so atm-bd-types needs a release before the code follows (bead abd-16d).
 
 ### Alternatives Considered
 

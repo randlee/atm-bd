@@ -20,7 +20,7 @@
 
 ### Rationale
 
-Worktrees share the main repo's object database and the agent pushes before closing, so `sha_exists` and `merge-base` can run locally; a fetch would put the network inside the hook's 2.5 s timeout.
+Worktrees share the main repo's object database and the agent pushes before closing, so `sha_exists` can run locally; a fetch would put the network inside the hook's 2.5 s timeout.
 
 ### Success Criteria
 
