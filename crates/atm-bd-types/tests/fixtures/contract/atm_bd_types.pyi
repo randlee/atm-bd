@@ -95,12 +95,17 @@ class ErrorId(enum.Enum):
     LAND_EVIDENCE = ...
     BEAD_NOT_CLOSED = ...
     INBOX_NOT_CLEAR = ...
+    PHASE_CONFIG_INVALID = ...
+    PHASE_BEADS_INVALID = ...
+    PLUGIN_UNAVAILABLE = ...
+    PLUGIN_FINDINGS = ...
 
 @typing.final
 class Refusal:
     def __new__(cls, id: ErrorId, **context: str | list[str]) -> Refusal: ...
     @property
     def id(self) -> ErrorId: ...
+    def message(self, hook: Hook | None = None) -> str: ...
 
 @_record
 class Layer:
@@ -168,6 +173,40 @@ class PhaseFile:
     def template(self, which: Template) -> str: ...
     def key(self, name: str) -> str | None:
         r"""Another top-level string key: root, integration_branch, keys a policy param names."""
+
+@_record
+class PhaseHook:
+    name: Hook
+    module: str
+    timeout_ms: int
+
+@_record
+class PhaseCron:
+    name: str
+    expression: str
+    module: str
+    stop: str
+
+@_record
+class PluginEntryPoint:
+    package: str
+    class_name: str
+
+@_record
+class Plugin:
+    profile: PluginEntryPoint
+    settings: dict[str, object]
+
+@_record
+class PhaseConfig:
+    phase: str
+    team: str
+    hooks: list[PhaseHook]
+    cron: list[PhaseCron]
+    external_repo: str | None
+    plugin: Plugin
+
+def load_phase_config(path: str) -> PhaseConfig | Refusal: ...
 
 @typing.final
 class BeadPatch:
@@ -277,6 +316,8 @@ class Hook(enum.Enum):
     TASK_ASSIGN = ...
     TASK_START = ...
     TASK_CLOSE = ...
+    START = ...
+    STOP = ...
 
 class FactKind(enum.Enum):
     TASKS = ...

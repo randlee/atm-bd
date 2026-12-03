@@ -14,7 +14,7 @@ pub(crate) trait Conv: Sized {
     type Py;
     /// The annotation the generated stub shows for this type.
     fn py_type() -> String;
-    fn to_py(&self) -> Self::Py;
+    fn to_py(&self) -> PyResult<Self::Py>;
     fn from_py(value: Self::Py) -> PyResult<Self>;
 }
 
@@ -23,7 +23,7 @@ macro_rules! conv_identity {
         $(impl Conv for $ty {
             type Py = $ty;
             fn py_type() -> String { $name.to_owned() }
-            fn to_py(&self) -> $ty { self.clone() }
+            fn to_py(&self) -> PyResult<$ty> { Ok(self.clone()) }
             fn from_py(value: $ty) -> PyResult<Self> { Ok(value) }
         })*
     };
@@ -36,8 +36,8 @@ impl<T: Conv> Conv for Option<T> {
     fn py_type() -> String {
         format!("{} | None", T::py_type())
     }
-    fn to_py(&self) -> Self::Py {
-        self.as_ref().map(T::to_py)
+    fn to_py(&self) -> PyResult<Self::Py> {
+        self.as_ref().map(T::to_py).transpose()
     }
     fn from_py(value: Self::Py) -> PyResult<Self> {
         value.map(T::from_py).transpose()
@@ -49,7 +49,7 @@ impl<T: Conv> Conv for Vec<T> {
     fn py_type() -> String {
         format!("list[{}]", T::py_type())
     }
-    fn to_py(&self) -> Self::Py {
+    fn to_py(&self) -> PyResult<Self::Py> {
         self.iter().map(T::to_py).collect()
     }
     fn from_py(value: Self::Py) -> PyResult<Self> {
@@ -65,8 +65,10 @@ where
     fn py_type() -> String {
         format!("dict[{}, {}]", K::py_type(), V::py_type())
     }
-    fn to_py(&self) -> Self::Py {
-        self.iter().map(|(k, v)| (k.to_py(), v.to_py())).collect()
+    fn to_py(&self) -> PyResult<Self::Py> {
+        self.iter()
+            .map(|(k, v)| Ok((k.to_py()?, v.to_py()?)))
+            .collect()
     }
     fn from_py(value: Self::Py) -> PyResult<Self> {
         value
@@ -81,8 +83,8 @@ impl Conv for Sha {
     fn py_type() -> String {
         "Sha".to_owned()
     }
-    fn to_py(&self) -> String {
-        self.as_str().to_owned()
+    fn to_py(&self) -> PyResult<String> {
+        Ok(self.as_str().to_owned())
     }
     fn from_py(value: String) -> PyResult<Self> {
         Sha::parse(&value)
@@ -97,8 +99,8 @@ macro_rules! conv_string_id {
             fn py_type() -> String {
                 $name.to_owned()
             }
-            fn to_py(&self) -> String {
-                self.as_str().to_owned()
+            fn to_py(&self) -> PyResult<String> {
+                Ok(self.as_str().to_owned())
             }
             fn from_py(value: String) -> PyResult<Self> {
                 <$ty>::new(value).ok_or_else(|| PyTypeError::new_err($empty))
@@ -116,7 +118,7 @@ macro_rules! conv_wrapper {
         $(impl $crate::python::conv::Conv for $rust {
             type Py = $py;
             fn py_type() -> String { $name.to_owned() }
-            fn to_py(&self) -> $py { $py(self.clone()) }
+            fn to_py(&self) -> PyResult<$py> { Ok($py(self.clone())) }
             fn from_py(value: $py) -> pyo3::PyResult<Self> { Ok(value.0) }
         })*
     };

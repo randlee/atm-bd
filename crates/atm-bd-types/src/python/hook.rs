@@ -31,6 +31,7 @@ class Refusal:
     def __new__(cls, id: ErrorId, **context: str | list[str]) -> Refusal: ...
     @property
     def id(self) -> ErrorId: ...
+    def message(self, hook: Hook | None = None) -> str: ...
 ";
 
 fn ctx(key: &str, value: &Bound<'_, PyAny>) -> PyResult<Ctx> {
@@ -59,6 +60,11 @@ impl PyRefusal {
     #[getter]
     fn id(&self) -> PyErrorId {
         self.0.id.into()
+    }
+
+    #[pyo3(signature = (hook=None))]
+    fn message(&self, hook: Option<PyHook>) -> String {
+        self.0.message(hook.map(Into::into))
     }
 
     fn __repr__(&self) -> String {

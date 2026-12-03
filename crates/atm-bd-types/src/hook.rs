@@ -131,6 +131,8 @@ macro_rules! error_ids {
             QaVerdict = "QA_VERDICT", FixEvidence = "FIX_EVIDENCE", QaNotOnStack = "QA_NOT_ON_STACK", QaNothingToReview = "QA_NOTHING_TO_REVIEW",
             FindingsNotPoured = "FINDINGS_NOT_POURED", PolicyBadParams = "POLICY_BAD_PARAMS", LandEvidence = "LAND_EVIDENCE",
             BeadNotClosed = "BEAD_NOT_CLOSED", InboxNotClear = "INBOX_NOT_CLEAR",
+            PhaseConfigInvalid = "PHASE_CONFIG_INVALID", PhaseBeadsInvalid = "PHASE_BEADS_INVALID",
+            PluginUnavailable = "PLUGIN_UNAVAILABLE", PluginFindings = "PLUGIN_FINDINGS",
         }
     };
 }
@@ -139,7 +141,7 @@ pub(crate) use error_ids;
 
 macro_rules! declare_error_ids {
     ($($id:ident = $code:literal),* $(,)?) => {
-        /// One id per failure, both surfaces. Hook rows: hooks/*.md Errors tables; POLICY_BAD_PARAMS: policy load.
+        /// One id per failure, both surfaces. Hook rows: hooks/*.md Errors tables; start/stop command rows: atm-bd.
         #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
         pub enum ErrorId { $($id),* }
         impl ErrorId {
@@ -150,7 +152,7 @@ macro_rules! declare_error_ids {
 
 error_ids!(declare_error_ids);
 
-/// The ATM task hook a request came from (selects the fix table); a profile registers one script per hook.
+/// A task hook or atm-bd command; selects the corresponding fix table.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 pub enum Hook {
     #[serde(rename = "task.assign")]
@@ -159,6 +161,10 @@ pub enum Hook {
     TaskStart,
     #[serde(rename = "task.close")]
     TaskClose,
+    #[serde(rename = "atm-bd.start")]
+    Start,
+    #[serde(rename = "atm-bd.stop")]
+    Stop,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -179,7 +185,7 @@ const fn row(owner: Owner, text: &'static [&'static str]) -> Fix {
     Fix { owner, text }
 }
 
-/// The Errors tables of hooks/task-assign.md, task-start.md and task-close.md, verbatim.
+/// The Errors tables of task hooks and atm-bd start/stop commands.
 pub fn fix(hook: Hook, id: ErrorId) -> Fix {
     use {ErrorId::*, Hook::*, Owner::*};
     match (hook, id) {
@@ -204,6 +210,12 @@ pub fn fix(hook: Hook, id: ErrorId) -> Fix {
         (TaskClose, QaNotOnStack) => row(Qa, &["Your verdict is for <sha>; <branch> is at <head>. Review <head>, then close again."]),
         (TaskClose, FindingsNotPoured) => row(Qa, &["Findings <ids> are not poured or do not block <sprint>. Run the pour block, then close again."]),
         (TaskStart | TaskClose, _) => row(Lead, &["Not yours to fix: <what failed>. The lead has it."]),
+        (Start, PhaseConfigInvalid) => row(Dev, &["Invalid phase config (<cause>). Fix it, then run atm-bd start again."]),
+        (Start, PhaseBeadsInvalid) => row(Dev, &["Fix the phase's beads and retry atm-bd start --phase <phase>." ]),
+        (Start, PluginUnavailable) => row(Dev, &["Install the configured plug-in package, then retry start."]),
+        (Start, PluginFindings) => row(Dev, &["Resolve the plug-in findings, then retry start."]),
+        (Start, _) => row(Lead, &["Ask the lead to resolve this start failure."]),
+        (Stop, _) => row(Lead, &["Ask the lead to resolve this stop failure."]),
     }
 }
 
@@ -242,7 +254,7 @@ impl Refusal {
         self
     }
 
-    /// `<CODE>: <fix>` for a hook; `<CODE>: <what failed>` without one (request parse, monitor).
+    /// `<CODE>: <fix>` for the hook or command; `<CODE>: <what failed>` without one.
     pub fn message(&self, hook: Option<Hook>) -> String {
         let failed = self
             .context
@@ -256,8 +268,8 @@ impl Refusal {
         let alts = fix(hook, self.id).text;
         let text = alts
             .iter()
-            .find_map(|t| self.fill(t, &failed))
-            .unwrap_or_else(|| alts.last().map_or(String::new(), |t| (*t).to_owned()));
+            .find_map(|text| self.fill(text, &failed))
+            .unwrap_or_else(|| alts.last().map_or(String::new(), |text| (*text).to_owned()));
         format!("{}: {text}", self.id.code())
     }
 
@@ -272,7 +284,7 @@ impl Refusal {
             out.push_str(&if key == "what failed" {
                 failed.to_owned()
             } else {
-                self.context.iter().find(|(k, _)| k == key)?.1.text()
+                self.context.iter().find(|(name, _)| name == key)?.1.text()
             });
             rest = &rest[j + 1..];
         }
@@ -309,6 +321,19 @@ mod refusal_error_tests {
         assert_eq!(row.owner, Owner::Dev);
         assert!(row.text[0].contains("--stdin"));
         assert!(row.text[0].contains("not_reproducible"));
+    }
+
+    #[test]
+    fn start_error_ids_have_hook_fix_rows() {
+        for id in [
+            ErrorId::PhaseConfigInvalid,
+            ErrorId::PhaseBeadsInvalid,
+            ErrorId::PluginUnavailable,
+            ErrorId::PluginFindings,
+        ] {
+            let fix = fix(Hook::Start, id);
+            assert!(!fix.text.is_empty());
+        }
     }
 }
 

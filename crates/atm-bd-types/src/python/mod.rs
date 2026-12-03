@@ -6,6 +6,7 @@
 mod conv;
 mod enums;
 mod hook;
+mod phase;
 mod records;
 mod stub;
 
@@ -76,6 +77,7 @@ fn stub_text(module: &str) -> PyResult<String> {
 fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     use enums::*;
     use hook::*;
+    use phase::*;
     use records::*;
 
     m.add_class::<PyStatus>()?;
@@ -95,6 +97,11 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyQaFail>()?;
     m.add_class::<PyBead>()?;
     m.add_class::<PyPhaseFile>()?;
+    m.add_class::<PyPhaseConfig>()?;
+    m.add_class::<PyPhaseHook>()?;
+    m.add_class::<PyPhaseCron>()?;
+    m.add_class::<PyPlugin>()?;
+    m.add_class::<PyPluginEntryPoint>()?;
     m.add_class::<PyBeadPatch>()?;
     m.add_class::<PyHookRequest>()?;
     m.add_class::<PyHookAction>()?;
@@ -142,6 +149,7 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("_stack", m.getattr("Stack")?)?;
     m.add("_bead", m.getattr("Bead")?)?;
     m.add_function(wrap_pyfunction!(phase_file, m)?)?;
+    m.add_function(wrap_pyfunction!(load_phase_config_py, m)?)?;
     m.add_function(wrap_pyfunction!(stub_text, m)?)?;
     Ok(())
 }
