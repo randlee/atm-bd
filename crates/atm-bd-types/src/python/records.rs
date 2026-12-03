@@ -14,9 +14,10 @@ use crate::framework::{
     ViewSprint, ViewStep, ViewTask,
 };
 use crate::plugin::{
-    Action, Ancestry, Assign as ActionAssign, AssignVars, CollectError, Merged,
-    Notify as ActionNotify, ParamValue, Params, PhaseFacts, PrBase, Profile, RemoteBranch,
-    Report as ActionReport, ReviewTarget, Sha, StackFact, TaskEvents, TaskFact, TopChecks,
+    Action, Ancestry, Assign as ActionAssign, AssignVars, Bead, BeadId, BranchName, CollectError,
+    Finding, Layer, Merged, Notify as ActionNotify, ParamValue, Params, PhaseFacts, PrBase,
+    Profile, QaFail, QaPass, RemoteBranch, Report as ActionReport, ReviewTarget, Sha, Stack,
+    StackFact, TaskEvents, TaskFact, TopChecks,
 };
 
 /// A record constructor's arguments, matched to its fields by position, then by name.
@@ -91,6 +92,7 @@ macro_rules! record {
     (
         $py:ident = $rust:ident as $name:literal in $module:literal, doc $doc:expr;
         { $($field:ident : $ty:ty $(=> $stub_type:literal)? $(= $default:expr => $stub_default:literal)?),+ $(,)? }
+        $(; stub $extra:expr; methods { $($methods:tt)* })?
     ) => {
         #[pyclass(eq, frozen, from_py_object, name = $name, module = $module)]
         #[derive(Clone, Debug, PartialEq)]
@@ -101,7 +103,7 @@ macro_rules! record {
         impl $py {
             /// This record's stub text.
             pub(crate) fn stub() -> String {
-                record_stub($name, $doc, &[$((stringify!($field), record_field_py_type!($ty $(, $stub_type)?), None $(.or(Some($stub_default)))?)),+])
+                record_stub($name, $doc, &[$((stringify!($field), record_field_py_type!($ty $(, $stub_type)?), None $(.or(Some($stub_default)))?)),+], record_extra!($($extra)?))
             }
         }
 
@@ -122,10 +124,12 @@ macro_rules! record {
             #[pyo3(signature = (*args, **kwargs))]
             fn new(args: &Bound<'_, PyTuple>, kwargs: Option<&Bound<'_, PyDict>>) -> PyResult<Self> {
                 let mut fields = RecordArgs::new($name, &[$(stringify!($field)),+], args, kwargs)?;
-                Ok($py($rust { $($field: {
+                let value = $rust { $($field: {
                     let fallback: Option<<$ty as Conv>::Py> = None $(.or(Some($default)))?;
                     <$ty as Conv>::from_py(fields.take(stringify!($field), fallback)?)?
-                }),+ }))
+                }),+ };
+                record_validate!($rust, value);
+                Ok($py(value))
             }
 
             $(
@@ -134,8 +138,31 @@ macro_rules! record {
             )+
 
             fn __repr__(&self) -> String { format!("{:?}", self.0) }
+
+            $($($methods)*)?
         }
     };
+}
+
+macro_rules! record_extra {
+    () => {
+        ""
+    };
+    ($extra:expr) => {
+        $extra
+    };
+}
+
+macro_rules! record_validate {
+    (Bead, $value:ident) => {
+        if $value.sprint.as_ref().is_some_and(String::is_empty) {
+            return Err(PyTypeError::new_err("empty sprint id"));
+        }
+        if $value.phase.as_ref().is_some_and(String::is_empty) {
+            return Err(PyTypeError::new_err("empty phase id"));
+        }
+    };
+    ($rust:ident, $value:ident) => {};
 }
 
 macro_rules! record_signature_default {
@@ -154,6 +181,89 @@ macro_rules! record_field_py_type {
     ($ty:ty, $stub_type:literal) => {
         $stub_type.to_owned()
     };
+}
+
+record! {
+    PyLayer = Layer as "Layer" in "atm_bd_types", doc None;
+    { branch: Option<BranchName>, head: Sha, pr: u64, base: Option<BranchName> }
+}
+
+impl PyLayer {
+    pub(crate) fn from_legacy(
+        branch: String,
+        head: &str,
+        pr: u64,
+        base: Option<String>,
+    ) -> PyResult<Self> {
+        let head = Sha::parse(head).ok_or_else(|| PyTypeError::new_err("invalid layer head"))?;
+        let branch = if branch.is_empty() {
+            None
+        } else {
+            Some(
+                BranchName::new(branch)
+                    .ok_or_else(|| PyTypeError::new_err("empty layer branch"))?,
+            )
+        };
+        let base = base
+            .map(|base| {
+                BranchName::new(base).ok_or_else(|| PyTypeError::new_err("empty layer base"))
+            })
+            .transpose()?;
+        Ok(Self(Layer {
+            branch,
+            head,
+            pr,
+            base,
+        }))
+    }
+}
+
+record! {
+    PyStack = Stack as "Stack" in "atm_bd_types", doc None;
+    { layers: Vec<Layer> }
+}
+
+record! {
+    PyFinding = Finding as "Finding" in "atm_bd_types", doc None;
+    { id: BeadId, blocking: bool }
+}
+
+record! {
+    PyQaPass = QaPass as "QaPass" in "atm_bd_types", doc None;
+    { sha: Sha => "str" }
+}
+
+record! {
+    PyQaFail = QaFail as "QaFail" in "atm_bd_types", doc None;
+    { sha: Sha => "str", findings: Vec<Finding> }
+}
+
+record! {
+    PyBead = Bead as "Bead" in "atm_bd_types",
+    doc Some("A bead as the hooks read it.");
+    {
+        id: BeadId,
+        status: crate::plugin::Status,
+        stage: crate::plugin::Stage,
+        assignee: Option<String> = None => "None",
+        open_blockers: Vec<BeadId> = Vec::new() => "...",
+        blocks_ids: Vec<BeadId> = Vec::new() => "...",
+        branch: Option<BranchName> = None => "None",
+        stack_bead: Option<BeadId> = None => "None",
+        sprint: Option<String> = None => "None",
+        phase: Option<String> = None => "None",
+        checked_bead: Option<BeadId> = None => "None",
+        stack: Option<Stack> = None => "None",
+    }
+    ; stub "    def blocks(self, bead_id: str | None) -> bool: ...\n    def layer_for(self, branch: str | None) -> Layer | None:\n        r\"\"\"On a stack bead: its ledger layer for `branch`.\"\"\"\n"; methods {
+        fn blocks(&self, bead_id: Option<String>) -> bool {
+            bead_id.as_deref().and_then(BeadId::new).as_ref().is_some_and(|id| self.0.blocks(Some(id)))
+        }
+        fn layer_for(&self, branch: Option<String>) -> Option<PyLayer> {
+            let branch = BranchName::new(branch?)?;
+            self.0.layer_for(&branch).cloned().map(PyLayer)
+        }
+    }
 }
 
 record! {
@@ -451,6 +561,7 @@ impl PyPorts {
                 ("runner", "CommandRunner".to_owned(), None),
                 ("cache", "BeadsCache".to_owned(), None),
             ],
+            "",
         )
     }
 }

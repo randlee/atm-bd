@@ -2,7 +2,8 @@
 use pyo3::prelude::*;
 
 use super::conv::Conv;
-use super::hook::{PyBead, PyHookRequest};
+use super::hook::PyHookRequest;
+use super::records::PyBead;
 use super::{either, enum_stub};
 use crate::framework::{ActionKind, OutcomeKind};
 use crate::hook::error_ids;

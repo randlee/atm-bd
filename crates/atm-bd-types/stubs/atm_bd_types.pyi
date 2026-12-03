@@ -102,33 +102,29 @@ class Refusal:
     @property
     def id(self) -> ErrorId: ...
 
-@typing.final
+@_record
 class Layer:
-    @property
-    def branch(self) -> str | None: ...
-    @property
-    def head(self) -> Sha: ...
-    @property
-    def pr(self) -> int: ...
-    @property
-    def base(self) -> str | None: ...
+    branch: str | None
+    head: Sha
+    pr: int
+    base: str | None
 
-@typing.final
+
+@_record
 class Stack:
-    @property
-    def layers(self) -> list[Layer]: ...
+    layers: list[Layer]
 
-@typing.final
+
+@_record
 class Finding:
-    @property
-    def id(self) -> str: ...
-    @property
-    def blocking(self) -> bool: ...
+    id: str
+    blocking: bool
 
-@typing.final
+
+@_record
 class QaPass:
-    @property
-    def sha(self) -> str: ...
+    sha: str
+
 
 @typing.final
 class FixEvidence:
@@ -137,38 +133,31 @@ class FixEvidence:
     @property
     def not_reproducible(self) -> str | None: ...
 
-@typing.final
+@_record
 class QaFail:
-    @property
-    def sha(self) -> str: ...
-    @property
-    def findings(self) -> list[Finding]: ...
+    sha: str
+    findings: list[Finding]
 
-@typing.final
+
+@_record
 class Bead:
-    @property
-    def id(self) -> str: ...
-    @property
-    def status(self) -> Status: ...
-    @property
-    def stage(self) -> Stage: ...
-    @property
-    def assignee(self) -> str | None: ...
-    @property
-    def open_blockers(self) -> list[str]: ...
-    @property
-    def branch(self) -> str | None: ...
-    @property
-    def stack_bead(self) -> str | None: ...
-    @property
-    def sprint(self) -> str | None: ...
-    @property
-    def phase(self) -> str | None: ...
-    @property
-    def checked_bead(self) -> str | None: ...
+    r"""A bead as the hooks read it."""
+    id: str
+    status: Status
+    stage: Stage
+    assignee: str | None = None
+    open_blockers: list[str] = ...
+    blocks_ids: list[str] = ...
+    branch: str | None = None
+    stack_bead: str | None = None
+    sprint: str | None = None
+    phase: str | None = None
+    checked_bead: str | None = None
+    stack: Stack | None = None
     def blocks(self, bead_id: str | None) -> bool: ...
     def layer_for(self, branch: str | None) -> Layer | None:
         r"""On a stack bead: its ledger layer for `branch`."""
+
 
 @typing.final
 class PhaseFile:

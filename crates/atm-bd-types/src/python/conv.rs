@@ -3,10 +3,10 @@
 //! The record stubs are generated from these annotations, so a field's stub type always follows its Rust type.
 use std::collections::BTreeMap;
 
-use pyo3::exceptions::PyValueError;
+use pyo3::exceptions::{PyTypeError, PyValueError};
 use pyo3::prelude::*;
 
-use crate::plugin::Sha;
+use crate::plugin::{BeadId, BranchName, Sha};
 
 /// A contract type with a Python-side value: `to_py` for getters, `from_py` for constructors.
 pub(crate) trait Conv: Sized {
@@ -89,6 +89,26 @@ impl Conv for Sha {
             .ok_or_else(|| PyValueError::new_err(format!("not a 40-hex commit id: {value:?}")))
     }
 }
+
+macro_rules! conv_string_id {
+    ($ty:ty, $name:literal, $empty:literal) => {
+        impl Conv for $ty {
+            type Py = String;
+            fn py_type() -> String {
+                $name.to_owned()
+            }
+            fn to_py(&self) -> String {
+                self.as_str().to_owned()
+            }
+            fn from_py(value: String) -> PyResult<Self> {
+                <$ty>::new(value).ok_or_else(|| PyTypeError::new_err($empty))
+            }
+        }
+    };
+}
+
+conv_string_id!(BeadId, "str", "empty bead id");
+conv_string_id!(BranchName, "str", "empty branch name");
 
 /// Implements `Conv` for a newtype pyclass wrapper `$py($rust)` whose Python annotation is `$name`.
 macro_rules! conv_wrapper {
