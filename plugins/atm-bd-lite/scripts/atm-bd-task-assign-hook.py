@@ -21,9 +21,7 @@ from atm_bd_types import (
 from ownership import OwnedPhase, record_phase, run_hook
 
 
-def hook(
-    req: HookRequest, beads: BeadStore, owner: OwnedPhase, _ancestry=None
-) -> HookReply:
+def hook(req: HookRequest, beads: BeadStore, owner: OwnedPhase) -> HookReply:
     if not req.is_phase_task():
         return HookReply.not_applicable()
     phase = owner.phase

@@ -7,12 +7,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import atm_bd_types as types
+from atm_bd import COMMAND_TIMEOUT_SECONDS
+from atm_bd.beads import _not_found
 from atm_bd_types import ErrorId as E
 from atm_bd_types import HookReply as Reply
 from atm_bd_types import Refusal
 from atm_bd_types._stores import CacheStore, PhaseFilesCli
-
-TIMEOUT_MS = 2500
 
 
 @dataclass(frozen=True)
@@ -20,7 +20,6 @@ class OwnedPhase:
     phase: types.PhaseFile
     name: str
     repo_root: Path
-    bead_base: str | None
     task_phase: str | None = None
 
 
@@ -30,11 +29,6 @@ def repo_root(start: Path) -> Path | None:
     )
 
 
-def _not_found(message: str) -> bool:
-    message = message.lower()
-    return "no issue found matching" in message or "no issues found" in message
-
-
 def run_command(args, root):
     return subprocess.run(
         args,
@@ -42,7 +36,7 @@ def run_command(args, root):
         capture_output=True,
         text=True,
         cwd=root,
-        timeout=TIMEOUT_MS / 1000,
+        timeout=COMMAND_TIMEOUT_SECONDS,
     )
 
 
@@ -91,8 +85,7 @@ def owned_phase(req, phases, root: Path, dep_tree):
                         phase,
                         name,
                         root,
-                        None,
-                        (task.get("metadata") or {}).get("phase_bead"),
+                        task_phase=(task.get("metadata") or {}).get("phase_bead"),
                     )
                 if current["edge_from_parent"] != "parent-child":
                     break
@@ -116,88 +109,26 @@ def record_phase(root: Path, bead_id: str, phase_root: str) -> None:
         )
 
 
-def dispatch(
-    req, phases, root, dep_tree, cache_factory, function, ancestry, close=False
-):
-    if close:
-        try:
-            result = run_command(["bd", "show", req.task_id, "--json"], root)
-            if result.returncode:
-                if _not_found(f"{result.stderr}\n{result.stdout}"):
-                    return Reply.not_applicable()
-                raise ValueError(result.stderr.strip())
-            metadata = json.loads(result.stdout)[0].get("metadata") or {}
-        except (
-            OSError,
-            subprocess.SubprocessError,
-            ValueError,
-            IndexError,
-            TypeError,
-        ) as error:
-            return Reply.refused(
-                Refusal(E.CACHE_UNAVAILABLE, phase=req.phase, reason=str(error))
-            )
-        phase_root = metadata.get("phase_bead")
-        owner = next(
-            (
-                OwnedPhase(
-                    phase, path.stem.removeprefix("phase-"), root, metadata.get("base")
-                )
-                for path in sorted((root / ".atm-bd").glob("phase-*.toml"))
-                if phase_root
-                and not isinstance((phase := phases.load(str(path), "lite")), Refusal)
-                and phase.key("root") == phase_root
-            ),
-            None,
-        )
-    else:
-        owner = owned_phase(req, phases, root, dep_tree)
+def dispatch(req, phases, root, dep_tree, cache_factory, function):
+    owner = owned_phase(req, phases, root, dep_tree)
     if isinstance(owner, Refusal):
         return Reply.refused(owner)
     if owner is None:
         return Reply.not_applicable()
-    if not close:
-        if owner.task_phase:
-            paths = (root / ".atm-bd").glob("phase-*.toml")
-            if not any(
-                not isinstance((phase := phases.load(str(path), "lite")), Refusal)
-                and phase.key("root") == owner.task_phase
-                for path in paths
-            ):
-                return Reply.not_applicable()
-        elif not (root / ".atm-bd" / f"phase-{req.phase}.toml").is_file():
+    if owner.task_phase:
+        paths = (root / ".atm-bd").glob("phase-*.toml")
+        if not any(
+            not isinstance((phase := phases.load(str(path), "lite")), Refusal)
+            and phase.key("root") == owner.task_phase
+            for path in paths
+        ):
             return Reply.not_applicable()
+    elif not (root / ".atm-bd" / f"phase-{req.phase}.toml").is_file():
+        return Reply.not_applicable()
     beads = cache_factory(owner.name)
     if isinstance(beads, Refusal):
         return Reply.refused(beads)
-    return function(req, beads, owner, ancestry)
-
-
-def git_ancestor(root: Path, branch: str, base: str, phase: str):
-    base_ref = f"origin/{base.removeprefix('origin/')}"
-    branch_ref = f"origin/{branch.removeprefix('origin/')}"
-    try:
-        fetch = run_command(
-            [
-                "git",
-                "fetch",
-                "origin",
-                base_ref.removeprefix("origin/"),
-                branch_ref.removeprefix("origin/"),
-            ],
-            root,
-        )
-        if fetch.returncode:
-            return Refusal(
-                E.CACHE_UNAVAILABLE,
-                phase=phase,
-                reason=fetch.stderr.strip() or f"git fetch exited {fetch.returncode}",
-            )
-        return run_command(
-            ["git", "merge-base", "--is-ancestor", base_ref, branch_ref], root
-        ).returncode
-    except (OSError, subprocess.SubprocessError) as error:
-        return Refusal(E.CACHE_UNAVAILABLE, phase=phase, reason=str(error))
+    return function(req, beads, owner)
 
 
 def run_hook(stdin: str, hook: types.Hook, function):
@@ -214,7 +145,5 @@ def run_hook(stdin: str, hook: types.Hook, function):
             lambda task_id: bd_dep_tree(root, task_id, request.phase),
             CacheStore.for_phase,
             function,
-            lambda branch, base: git_ancestor(root, branch, base, request.phase),
-            close=hook == types.Hook.TASK_CLOSE,
         )
     return reply.to_json(hook)

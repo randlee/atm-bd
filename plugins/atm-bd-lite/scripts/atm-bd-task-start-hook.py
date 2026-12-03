@@ -21,9 +21,7 @@ from atm_bd_types import StartTransition as Transition
 from ownership import OwnedPhase, run_hook
 
 
-def hook(
-    req: HookRequest, beads: BeadStore, owner: OwnedPhase, _ancestry=None
-) -> HookReply:
+def hook(req: HookRequest, beads: BeadStore, owner: OwnedPhase) -> HookReply:
     if not req.is_phase_task():
         return HookReply.not_applicable()
     if isinstance(bead := beads.show(req.task_id), Refusal):

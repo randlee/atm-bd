@@ -44,16 +44,11 @@ def load_script(name: str):
     [
         "atm-bd-task-assign-hook.py",
         "atm-bd-task-start-hook.py",
-        "atm-bd-task-hook.py",
     ],
 )
 def test_hooks_run_in_process_for_non_lite_stage(script: str) -> None:
     module = load_script(script)
-    reply = (
-        module.hook(FakeRequest(), FakeStore(), None, lambda *_args: 0)
-        if script == "atm-bd-task-hook.py"
-        else module.hook(FakeRequest(), FakeStore(), None)
-    )
+    reply = module.hook(FakeRequest(), FakeStore(), None)
     assert isinstance(reply, HookReply)
     assert "not-applicable" in reply.to_json(None)
 

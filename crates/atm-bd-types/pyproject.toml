@@ -23,6 +23,7 @@ manifest-path = "Cargo.toml"
 features = ["python"]
 module-name = "atm_bd_types._native"
 python-source = "python"
+python-packages = ["atm_bd_types", "atm_bd"]
 
 [tool.uv]
 # Rebuild the wheel when the Rust or the Python package changes, not only pyproject.toml.

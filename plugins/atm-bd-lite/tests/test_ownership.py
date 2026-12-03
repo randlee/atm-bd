@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from atm_bd_types import ErrorId, Hook, HookRequest, Refusal, Stage, Status
+from atm_bd_types import ErrorId, HookRequest, Refusal, Stage, Status
 from atm_bd_types._native import _bead, _layer, _phase_file, _stack
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "atm-bd-task-hook.py"
@@ -151,12 +151,11 @@ class FakeBeads:
         self.writes += 1
 
 
-def owner(root: Path, *, name: str = "bo", bead_base: str | None = None):
-    return load_script().OwnedPhase(
+def owner(root: Path, *, name: str = "bo"):
+    return load_script(SCRIPTS / "ownership.py").OwnedPhase(
         _phase_file("lite", "lead", TEMPLATES, [("root", "phase-root")]),
         name,
         root,
-        bead_base,
     )
 
 
@@ -224,39 +223,6 @@ def test_malformed_bd_rows_return_refusal_not_exception(
     assert result.id == ErrorId.CACHE_UNAVAILABLE
 
 
-def test_dispatch_opens_one_owner_cache_and_uses_that_store(tmp_path: Path) -> None:
-    phase_files(tmp_path, "bo")
-    phases = FakePhases(roots={"bo": "phase-root"})
-    beads = FakeBeads()
-    opens = []
-    module = load_script()
-    reply = load_script(SCRIPTS / "ownership.py").dispatch(
-        request(),
-        phases,
-        tmp_path,
-        lambda _task: rows_for(),
-        lambda name: opens.append(name) or beads,
-        module.hook,
-        lambda *_args: 0,
-    )
-    assert opens == ["bo"]
-    assert beads.calls == ["task", "stack"]
-    assert beads.writes == 1
-    assert "handled" in reply.to_json(Hook.TASK_CLOSE)
-
-
-def test_non_bead_and_non_lite_stage_are_not_applicable(tmp_path: Path) -> None:
-    module = load_script()
-    assert "not-applicable" in module.hook(
-        request(), FakeBeads(stage=Stage.OTHER), owner(tmp_path), lambda *_args: 0
-    ).to_json(None)
-    missing = FakeBeads()
-    missing.show = lambda _id: Refusal(ErrorId.BEAD_NOT_FOUND, bead="task")
-    assert "not-applicable" in module.hook(
-        request(), missing, owner(tmp_path), lambda *_args: 0
-    ).to_json(None)
-
-
 @pytest.mark.parametrize(
     "script", ["atm-bd-task-assign-hook.py", "atm-bd-task-start-hook.py"]
 )
@@ -276,97 +242,6 @@ def test_assignment_and_start_ignore_non_lite_stage(
         Request(), FakeBeads(stage=Stage.OTHER), owner(tmp_path)
     )
     assert "not-applicable" in reply.to_json(None)
-
-
-@pytest.mark.parametrize(
-    ("code", "expected"), [(1, "BRANCH_MISSING_BASE"), (2, "CACHE_UNAVAILABLE")]
-)
-def test_git_ancestry_status_is_typed(tmp_path: Path, code: int, expected: str) -> None:
-    module = load_script()
-    beads = FakeBeads()
-    owned = owner(tmp_path, bead_base="base")
-    reply = module.hook(request(), beads, owned, lambda *_args: code)
-    assert expected in reply.to_json(Hook.TASK_CLOSE)
-
-
-def test_bead_without_base_never_calls_git(tmp_path: Path) -> None:
-    module = load_script()
-    beads = FakeBeads()
-    reply = module.hook(
-        request(),
-        beads,
-        owner(tmp_path),
-        lambda *_args: pytest.fail("git must not run without metadata.base"),
-    )
-    assert "handled" in reply.to_json(Hook.TASK_CLOSE)
-
-
-def test_git_ancestry_fetches_and_checks_origin_refs_from_repo_root(
-    tmp_path: Path, monkeypatch
-) -> None:
-    ownership = load_script(SCRIPTS / "ownership.py")
-    calls = []
-
-    class Result:
-        returncode = 0
-        stderr = ""
-
-    def run(args, **kwargs):
-        calls.append((args, kwargs))
-        return Result()
-
-    monkeypatch.setattr(ownership.subprocess, "run", run)
-    assert ownership.git_ancestor(tmp_path, "feature/work", "main", "bo") == 0
-    assert calls == [
-        (
-            ["git", "fetch", "origin", "main", "feature/work"],
-            {
-                "check": False,
-                "capture_output": True,
-                "text": True,
-                "cwd": tmp_path,
-                "timeout": ownership.TIMEOUT_MS / 1000,
-            },
-        ),
-        (
-            [
-                "git",
-                "merge-base",
-                "--is-ancestor",
-                "origin/main",
-                "origin/feature/work",
-            ],
-            {
-                "check": False,
-                "capture_output": True,
-                "text": True,
-                "cwd": tmp_path,
-                "timeout": ownership.TIMEOUT_MS / 1000,
-            },
-        ),
-    ]
-
-
-def test_missing_work_branch_refuses_without_calling_git(tmp_path: Path) -> None:
-    module = load_script()
-    beads = FakeBeads(branch=None)
-    reply = module.hook(
-        request(),
-        beads,
-        owner(tmp_path),
-        lambda *_args: pytest.fail("git must not run"),
-    )
-    assert "STACK_NOT_RECORDED" in reply.to_json(Hook.TASK_CLOSE)
-
-
-def test_non_assignee_can_close_without_warning(tmp_path: Path) -> None:
-    module = load_script()
-    beads = FakeBeads(assignee="dev-agent")
-    reply = module.hook(request(), beads, owner(tmp_path), lambda *_args: 0)
-    wire = json.loads(reply.to_json(Hook.TASK_CLOSE))
-    assert beads.writes == 1
-    template = wire["atm-action"][0]["request"]["message_source"]["Template"]
-    assert not template["explicit_values"].get("warning")
 
 
 def test_real_bd_dep_tree_shape_is_isolated_and_hang_guarded(tmp_path: Path) -> None:
@@ -436,76 +311,6 @@ def test_real_bd_dep_tree_shape_is_isolated_and_hang_guarded(tmp_path: Path) -> 
     assert owner.name == "bo"
 
 
-def test_close_routes_by_bead_phase_without_walking(
-    tmp_path: Path, monkeypatch
-) -> None:
-    phase_files(tmp_path, "bo")
-    phases = FakePhases(roots={"bo": "phase-root"})
-    beads = FakeBeads()
-    beads.bead = _bead("task", Status.IN_PROGRESS, Stage.DEV, "qa", phase="phase-root")
-    opens = []
-    seen = []
-    module = load_script(SCRIPTS / "ownership.py")
-    monkeypatch.setattr(
-        module.subprocess,
-        "run",
-        lambda *_a, **_kw: type(
-            "Result",
-            (),
-            {
-                "stdout": '[{"metadata":{"base":"main","phase_bead":"phase-root"}}]',
-                "returncode": 0,
-            },
-        )(),
-    )
-    result = module.dispatch(
-        request(phase="other"),
-        phases,
-        tmp_path,
-        lambda *_: pytest.fail("must not walk"),
-        lambda name: opens.append(name) or beads,
-        lambda _req, _beads, owned, _ancestry: (
-            seen.append((owned.name, owned.bead_base)) or "selected"
-        ),
-        lambda *_: 0,
-        close=True,
-    )
-    assert result == "selected"
-    assert opens == ["bo"]
-    assert seen == [("bo", "main")]
-
-
-@pytest.mark.parametrize("phase_root", [None, "different-root"])
-def test_close_missing_task_phase_file_is_not_applicable(
-    tmp_path: Path, monkeypatch, phase_root
-) -> None:
-    phase_files(tmp_path, "bo")
-    module = load_script(SCRIPTS / "ownership.py")
-    monkeypatch.setattr(
-        module,
-        "run_command",
-        lambda *_: type(
-            "Result",
-            (),
-            {
-                "returncode": 0,
-                "stdout": json.dumps([{"metadata": {"phase_bead": phase_root}}]),
-            },
-        )(),
-    )
-    reply = module.dispatch(
-        request(phase="missing"),
-        FakePhases(roots={"bo": "phase-root"}),
-        tmp_path,
-        lambda *_: pytest.fail("must not walk"),
-        lambda *_: pytest.fail("must not open cache"),
-        lambda *_: pytest.fail("must not handle"),
-        lambda *_: 0,
-        close=True,
-    )
-    assert "not-applicable" in reply.to_json(Hook.TASK_CLOSE)
-
-
 @pytest.mark.parametrize(
     "script", ["atm-bd-task-assign-hook.py", "atm-bd-task-start-hook.py"]
 )
@@ -521,7 +326,6 @@ def test_assign_start_without_request_phase_file_are_not_applicable(
         lambda *_: rows_for(),
         lambda *_: pytest.fail("must not open cache"),
         load_script(SCRIPTS / script).hook,
-        lambda *_: 0,
     )
     assert "not-applicable" in reply.to_json(None)
 
@@ -574,56 +378,3 @@ def test_assign_records_phase_after_success(
     reply = module.hook(Request(), beads, owner(tmp_path))
     assert "pass-through" in reply.to_json(None)
     assert calls == [(tmp_path, "task", "phase-root")]
-
-
-def test_close_with_no_lite_stage_is_not_applicable(
-    tmp_path: Path, monkeypatch
-) -> None:
-    phase_files(tmp_path, "bo")
-    beads = FakeBeads(stage=Stage.OTHER)
-    module = load_script(SCRIPTS / "ownership.py")
-    monkeypatch.setattr(
-        module,
-        "run_command",
-        lambda *_: type(
-            "Result",
-            (),
-            {"returncode": 0, "stdout": '[{"metadata":{"phase_bead":"phase-root"}}]'},
-        )(),
-    )
-    reply = module.dispatch(
-        request(),
-        FakePhases(roots={"bo": "phase-root"}),
-        tmp_path,
-        lambda *_: pytest.fail("unexpected walk"),
-        lambda _: beads,
-        load_script().hook,
-        lambda *_: 0,
-        close=True,
-    )
-    assert "not-applicable" in reply.to_json(Hook.TASK_CLOSE)
-
-
-def test_close_without_phase_is_not_applicable(tmp_path: Path, monkeypatch) -> None:
-    phase_files(tmp_path, "bo")
-    module = load_script(SCRIPTS / "ownership.py")
-    monkeypatch.setattr(
-        module,
-        "run_command",
-        lambda *_: type(
-            "Result", (), {"returncode": 0, "stdout": '[{"metadata":{}}]'}
-        )(),
-    )
-    opens = []
-    result = module.dispatch(
-        request(),
-        FakePhases(roots={"bo": "phase-root"}),
-        tmp_path,
-        lambda *_: pytest.fail("unexpected walk"),
-        lambda name: opens.append(name) or FakeBeads(),
-        lambda *_: "handled",
-        lambda *_: 0,
-        close=True,
-    )
-    assert "not-applicable" in result.to_json(Hook.TASK_CLOSE)
-    assert opens == []
