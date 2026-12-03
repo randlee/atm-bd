@@ -497,7 +497,12 @@ pub(crate) fn _layer(
     pr: u64,
     base: Option<String>,
 ) -> PyResult<PyLayer> {
-    PyLayer::from_legacy(branch, head, pr, base)
+    PyLayer::from_values(
+        (!branch.is_empty()).then_some(branch),
+        head.to_owned(),
+        pr,
+        base,
+    )
 }
 
 /// Framework-side constructor for a `PhaseFile` (not on the plug-in surface): templates in `Template` order.

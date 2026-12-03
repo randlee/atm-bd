@@ -101,6 +101,13 @@ macro_rules! record {
         conv_wrapper! { $rust => $py as $name }
 
         impl $py {
+            #[allow(clippy::too_many_arguments)]
+            pub(crate) fn from_values($($field: <$ty as Conv>::Py),+) -> PyResult<Self> {
+                let value = $rust { $($field: <$ty as Conv>::from_py($field)?),+ };
+                record_validate!($rust, value);
+                Ok($py(value))
+            }
+
             /// This record's stub text.
             pub(crate) fn stub() -> String {
                 record_stub($name, $doc, &[$((stringify!($field), record_field_py_type!($ty $(, $stub_type)?), None $(.or(Some($stub_default)))?)),+], record_extra!($($extra)?))
@@ -124,12 +131,10 @@ macro_rules! record {
             #[pyo3(signature = (*args, **kwargs))]
             fn new(args: &Bound<'_, PyTuple>, kwargs: Option<&Bound<'_, PyDict>>) -> PyResult<Self> {
                 let mut fields = RecordArgs::new($name, &[$(stringify!($field)),+], args, kwargs)?;
-                let value = $rust { $($field: {
+                Self::from_values($({
                     let fallback: Option<<$ty as Conv>::Py> = None $(.or(Some($default)))?;
-                    <$ty as Conv>::from_py(fields.take(stringify!($field), fallback)?)?
-                }),+ };
-                record_validate!($rust, value);
-                Ok($py(value))
+                    fields.take(stringify!($field), fallback)?
+                }),+)
             }
 
             $(
@@ -186,36 +191,6 @@ macro_rules! record_field_py_type {
 record! {
     PyLayer = Layer as "Layer" in "atm_bd_types", doc None;
     { branch: Option<BranchName>, head: Sha, pr: u64, base: Option<BranchName> }
-}
-
-impl PyLayer {
-    pub(crate) fn from_legacy(
-        branch: String,
-        head: &str,
-        pr: u64,
-        base: Option<String>,
-    ) -> PyResult<Self> {
-        let head = Sha::parse(head).ok_or_else(|| PyTypeError::new_err("invalid layer head"))?;
-        let branch = if branch.is_empty() {
-            None
-        } else {
-            Some(
-                BranchName::new(branch)
-                    .ok_or_else(|| PyTypeError::new_err("empty layer branch"))?,
-            )
-        };
-        let base = base
-            .map(|base| {
-                BranchName::new(base).ok_or_else(|| PyTypeError::new_err("empty layer base"))
-            })
-            .transpose()?;
-        Ok(Self(Layer {
-            branch,
-            head,
-            pr,
-            base,
-        }))
-    }
 }
 
 record! {
