@@ -10,6 +10,9 @@ pub use crate::hook::{
     PhaseFiles, QaFail, QaPass, Refusal, Sha, Stack, Stage, StartTransition, Status, Template,
     TemplateFile,
 };
+pub use crate::phase_config::{
+    load_phase_config, PhaseConfig, PhaseCron, PhaseHook, Plugin, PluginEntryPoint, PluginSettings,
+};
 pub use crate::wire::{CloseVars, HookAction, HookReply, HookRequest, Outcome};
 
 /// A profile plug-in's manifest (`profile.toml`). Paths are relative to the manifest's directory.
@@ -149,26 +152,35 @@ pub struct AssignVars {
     pub review: Option<ReviewTarget>,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Assign {
+    pub key: String,
+    pub to: String,
+    pub bead_id: String,
+    pub template: String,
+    pub vars: AssignVars,
+}
+
 /// `key` dedupes: a Report whose key is in REPORTED_KEYS stays a view row only.
 #[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Report {
+    pub key: String,
+    pub queue: String,
+    pub bead_id: Option<String>,
+    pub text: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Notify {
+    pub to: String,
+    pub keys: Vec<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Action {
-    Assign {
-        key: String,
-        to: String,
-        bead_id: String,
-        template: String,
-        vars: AssignVars,
-    },
-    Report {
-        key: String,
-        queue: String,
-        bead_id: Option<String>,
-        text: String,
-    },
-    Notify {
-        to: String,
-        keys: Vec<String>,
-    },
+    Assign(Assign),
+    Report(Report),
+    Notify(Notify),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -214,8 +226,10 @@ mod tests {
     #[test]
     fn lite_profile_parses_and_its_scripts_exist() {
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/profile.toml");
-        let text = std::fs::read_to_string(&path).expect("profile.toml readable");
-        let profile: Profile = toml::from_str(&text).expect("profile.toml parses");
+        let profile: Profile = sc_config::Layers::new()
+            .push(sc_config::FileSource::new(&path))
+            .load()
+            .expect("profile.toml parses");
         let dir = path.parent().expect("profile dir");
         assert_eq!(profile.hooks.len(), 3, "one script per ATM task hook");
         let cron = profile.cron.as_ref().expect("profile names a cron script");

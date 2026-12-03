@@ -1,5 +1,5 @@
 //! ATM's task-hook wire: atm-core `hook/request.rs` HookRequest in, `hook/reply.rs` HookReply::parse out.
-use serde::de::IgnoredAny;
+use serde::de::{DeserializeOwned, IgnoredAny};
 use serde::{Deserialize, Serialize};
 
 use crate::hook::*;
@@ -79,7 +79,7 @@ pub struct HookRequest {
     body: Body,
 }
 
-fn invalid(field: &str) -> Refusal {
+pub(crate) fn invalid(field: &str) -> Refusal {
     Refusal::new(ErrorId::RequestInvalid).with("field", Ctx::One(field.to_owned()))
 }
 fn bad_verdict(cause: impl Into<String>) -> Refusal {
@@ -134,6 +134,32 @@ struct RawFinding {
     blocking: bool,
 }
 
+fn fenced_json<T: DeserializeOwned>(report: &str, label: &str) -> Result<T, String> {
+    let mut errors = Vec::new();
+    let mut blocks: Vec<T> = report
+        .split("```")
+        .skip(1)
+        .step_by(2)
+        .filter_map(|block| {
+            match serde_json::from_str(block.strip_prefix("json").unwrap_or(block).trim()) {
+                Ok(value) => Some(value),
+                Err(error) => {
+                    errors.push(error.to_string());
+                    None
+                }
+            }
+        })
+        .collect();
+    if blocks.len() != 1 {
+        return Err(match (blocks.len(), errors.first()) {
+            (0, Some(error)) => format!("no valid {label} block: {error}"),
+            (0, None) => format!("no fenced {label} block"),
+            (count, _) => format!("expected one {label} block, found {count}"),
+        });
+    }
+    Ok(blocks.remove(0))
+}
+
 impl HookRequest {
     pub fn parse(stdin: &str) -> Result<Self, Refusal> {
         let env: Envelope = serde_json::from_str(stdin)
@@ -185,14 +211,11 @@ impl HookRequest {
             _ => None,
         }
     }
-    fn inline(&self) -> Option<&str> {
+    pub fn inline(&self) -> Option<&str> {
         match &self.body.message_source {
             Source::Inline(t) if !t.trim().is_empty() => Some(t),
             _ => None,
         }
-    }
-    pub fn close_report(&self) -> Option<&str> {
-        self.inline()
     }
     pub fn close_reason(&self) -> Option<&str> {
         match &self.body.task_op {
@@ -204,30 +227,8 @@ impl HookRequest {
     }
 
     fn verdict(&self) -> Result<Verdict, Refusal> {
-        let report = self.close_report().unwrap_or("");
-        let mut errors = Vec::new();
-        let blocks: Vec<RawVerdict> = report
-            .split("```")
-            .skip(1)
-            .step_by(2)
-            .filter_map(|block| {
-                match serde_json::from_str(block.strip_prefix("json").unwrap_or(block).trim()) {
-                    Ok(verdict) => Some(verdict),
-                    Err(error) => {
-                        errors.push(error.to_string());
-                        None
-                    }
-                }
-            })
-            .collect();
-        let [raw] = blocks.as_slice() else {
-            let cause = match (blocks.len(), errors.first()) {
-                (0, Some(error)) => format!("no valid verdict block: {error}"),
-                (0, None) => "no fenced verdict block".to_owned(),
-                (count, _) => format!("expected one verdict block, found {count}"),
-            };
-            return Err(bad_verdict(cause));
-        };
+        let report = self.inline().unwrap_or("");
+        let raw: RawVerdict = fenced_json(report, "verdict").map_err(bad_verdict)?;
         let sha = Sha::parse(&raw.sha).ok_or_else(|| bad_verdict("invalid verdict sha"))?;
         let findings = raw
             .findings
@@ -248,30 +249,8 @@ impl HookRequest {
     }
 
     pub fn fix_evidence(&self) -> Result<FixEvidence, Refusal> {
-        let report = self.close_report().unwrap_or("");
-        let mut errors = Vec::new();
-        let blocks: Vec<RawFix> = report
-            .split("```")
-            .skip(1)
-            .step_by(2)
-            .filter_map(|block| {
-                match serde_json::from_str(block.strip_prefix("json").unwrap_or(block).trim()) {
-                    Ok(fix) => Some(fix),
-                    Err(error) => {
-                        errors.push(error.to_string());
-                        None
-                    }
-                }
-            })
-            .collect();
-        let [raw] = blocks.as_slice() else {
-            let cause = match (blocks.len(), errors.first()) {
-                (0, Some(error)) => format!("no valid fix block: {error}"),
-                (0, None) => "no fenced fix block".to_owned(),
-                (count, _) => format!("expected one fix block, found {count}"),
-            };
-            return Err(bad_fix(cause));
-        };
+        let report = self.inline().unwrap_or("");
+        let raw: RawFix = fenced_json(report, "fix").map_err(bad_fix)?;
         match raw {
             RawFix::Fixed(raw) => Sha::parse(&raw.fixed)
                 .map(FixEvidence::Fixed)
@@ -300,19 +279,13 @@ impl HookRequest {
     }
 
     pub fn merged(&self) -> Result<Merged, Refusal> {
-        let invalid = || Refusal::new(ErrorId::LandEvidence);
-        let blocks: Vec<RawMerged> = self
-            .close_report()
-            .unwrap_or("")
-            .split("```")
-            .skip(1)
-            .step_by(2)
-            .filter_map(|b| serde_json::from_str(b.strip_prefix("json").unwrap_or(b).trim()).ok())
-            .collect();
-        let [raw] = blocks.as_slice() else {
-            return Err(invalid());
-        };
-        let sha = Sha::parse(&raw.merged).ok_or_else(invalid)?;
+        let report = self.inline().unwrap_or("");
+        let raw: RawMerged = fenced_json(report, "merged")
+            .map_err(|cause| Refusal::new(ErrorId::LandEvidence).with("cause", Ctx::One(cause)))?;
+        let sha = Sha::parse(&raw.merged).ok_or_else(|| {
+            Refusal::new(ErrorId::LandEvidence)
+                .with("cause", Ctx::One("invalid merged sha".to_owned()))
+        })?;
         Ok(Merged { sha })
     }
 }
@@ -471,19 +444,6 @@ enum Wire<'a> {
 }
 
 impl HookReply {
-    pub fn not_applicable() -> Self {
-        Self::NotApplicable
-    }
-    pub fn pass_through() -> Self {
-        Self::PassThrough
-    }
-    pub fn refused(refusal: Refusal) -> Self {
-        Self::Refused(refusal)
-    }
-    pub fn handled(actions: Vec<HookAction>) -> Self {
-        Self::Handled(actions)
-    }
-
     /// Exactly one of the four objects `HookReply::parse` accepts; `hook` selects the fix table.
     pub fn to_json(&self, hook: Option<Hook>) -> String {
         let wire = match self {
@@ -618,7 +578,7 @@ mod tests {
     #[test]
     fn reply_pass_through() {
         assert_eq!(
-            HookReply::pass_through().to_json(None),
+            HookReply::PassThrough.to_json(None),
             r#"{"result":"pass-through"}"#
         );
     }
@@ -626,7 +586,7 @@ mod tests {
     #[test]
     fn reply_not_applicable() {
         assert_eq!(
-            HookReply::not_applicable().to_json(None),
+            HookReply::NotApplicable.to_json(None),
             r#"{"result":"not-applicable"}"#
         );
     }
@@ -637,7 +597,7 @@ mod tests {
             .with("bead", Ctx::One("bo-1".into()))
             .with("ids", Ctx::Many(vec!["bo-2".into(), "bo-3".into()]));
         assert_eq!(
-            HookReply::refused(r).to_json(Some(Hook::TaskStart)),
+            HookReply::Refused(r).to_json(Some(Hook::TaskStart)),
             r#"{"result":"refused","message":"BEAD_NOT_READY: bo-1 is blocked by bo-2, bo-3. Wait for the lead."}"#
         );
     }
@@ -653,7 +613,7 @@ mod tests {
             root: "/r/t".into(),
             bytes: b"ok".to_vec(),
         };
-        let reply = HookReply::handled(vec![HookAction::close(
+        let reply = HookReply::Handled(vec![HookAction::close(
             &req,
             &t,
             CloseVars::from(&Evidence::QaPass(pass)),
@@ -773,6 +733,9 @@ mod tests {
             body["request"]["message_source"]["Template"]["var_file_values"]["sha"],
             SHA
         );
+        let cause = close_request("missing").merged().unwrap_err();
+        assert_eq!(cause.id, ErrorId::LandEvidence);
+        assert!(cause.to_string().contains("cause=no fenced merged block"));
         for report in [
             "missing",
             "```json\n{\"merged\":\"bad\"}\n```",

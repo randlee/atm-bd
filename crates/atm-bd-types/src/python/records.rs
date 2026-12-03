@@ -13,9 +13,14 @@ use crate::framework::{
     ActionOutcome, CommandResult, Decision, PhaseView, Policy, TickResult, ViewAction, ViewRow,
     ViewSprint, ViewStep, ViewTask,
 };
+use crate::phase_config::{
+    PhaseConfig, PhaseCron, PhaseHook, Plugin, PluginEntryPoint, PluginSettings,
+};
 use crate::plugin::{
-    Action, Ancestry, AssignVars, CollectError, Merged, ParamValue, Params, PhaseFacts, PrBase,
-    Profile, RemoteBranch, ReviewTarget, Sha, StackFact, TaskEvents, TaskFact, TopChecks,
+    Action, Ancestry, Assign as ActionAssign, AssignVars, Bead, BeadId, BranchName, CollectError,
+    Finding, Layer, Merged, Notify as ActionNotify, ParamValue, Params, PhaseFacts, PrBase,
+    Profile, QaFail, QaPass, RemoteBranch, Report as ActionReport, ReviewTarget, Sha, Stack,
+    StackFact, TaskEvents, TaskFact, TopChecks,
 };
 
 /// A record constructor's arguments, matched to its fields by position, then by name.
@@ -90,6 +95,7 @@ macro_rules! record {
     (
         $py:ident = $rust:ident as $name:literal in $module:literal, doc $doc:expr;
         { $($field:ident : $ty:ty $(=> $stub_type:literal)? $(= $default:expr => $stub_default:literal)?),+ $(,)? }
+        $(; stub $extra:expr; methods { $($methods:tt)* })?
     ) => {
         #[pyclass(eq, frozen, from_py_object, name = $name, module = $module)]
         #[derive(Clone, Debug, PartialEq)]
@@ -98,9 +104,16 @@ macro_rules! record {
         conv_wrapper! { $rust => $py as $name }
 
         impl $py {
+            #[allow(clippy::too_many_arguments)]
+            pub(crate) fn from_values($($field: <$ty as Conv>::Py),+) -> PyResult<Self> {
+                let value = $rust { $($field: <$ty as Conv>::from_py($field)?),+ };
+                record_validate!($rust, value);
+                Ok($py(value))
+            }
+
             /// This record's stub text.
             pub(crate) fn stub() -> String {
-                record_stub($name, $doc, &[$((stringify!($field), record_field_py_type!($ty $(, $stub_type)?), None $(.or(Some($stub_default)))?)),+])
+                record_stub($name, $doc, &[$((stringify!($field), record_field_py_type!($ty $(, $stub_type)?), None $(.or(Some($stub_default)))?)),+], record_extra!($($extra)?))
             }
         }
 
@@ -121,20 +134,43 @@ macro_rules! record {
             #[pyo3(signature = (*args, **kwargs))]
             fn new(args: &Bound<'_, PyTuple>, kwargs: Option<&Bound<'_, PyDict>>) -> PyResult<Self> {
                 let mut fields = RecordArgs::new($name, &[$(stringify!($field)),+], args, kwargs)?;
-                Ok($py($rust { $($field: {
+                Self::from_values($({
                     let fallback: Option<<$ty as Conv>::Py> = None $(.or(Some($default)))?;
-                    <$ty as Conv>::from_py(fields.take(stringify!($field), fallback)?)?
-                }),+ }))
+                    fields.take(stringify!($field), fallback)?
+                }),+)
             }
 
             $(
                 #[getter]
-                fn $field(&self) -> <$ty as Conv>::Py { Conv::to_py(&self.0.$field) }
+                fn $field(&self) -> PyResult<<$ty as Conv>::Py> { Conv::to_py(&self.0.$field) }
             )+
 
             fn __repr__(&self) -> String { format!("{:?}", self.0) }
+
+            $($($methods)*)?
         }
     };
+}
+
+macro_rules! record_extra {
+    () => {
+        ""
+    };
+    ($extra:expr) => {
+        $extra
+    };
+}
+
+macro_rules! record_validate {
+    (Bead, $value:ident) => {
+        if $value.sprint.as_ref().is_some_and(String::is_empty) {
+            return Err(PyTypeError::new_err("empty sprint id"));
+        }
+        if $value.phase.as_ref().is_some_and(String::is_empty) {
+            return Err(PyTypeError::new_err("empty phase id"));
+        }
+    };
+    ($rust:ident, $value:ident) => {};
 }
 
 macro_rules! record_signature_default {
@@ -156,6 +192,59 @@ macro_rules! record_field_py_type {
 }
 
 record! {
+    PyLayer = Layer as "Layer" in "atm_bd_types", doc None;
+    { branch: Option<BranchName>, head: Sha, pr: u64, base: Option<BranchName> }
+}
+
+record! {
+    PyStack = Stack as "Stack" in "atm_bd_types", doc None;
+    { layers: Vec<Layer> }
+}
+
+record! {
+    PyFinding = Finding as "Finding" in "atm_bd_types", doc None;
+    { id: BeadId, blocking: bool }
+}
+
+record! {
+    PyQaPass = QaPass as "QaPass" in "atm_bd_types", doc None;
+    { sha: Sha => "str" }
+}
+
+record! {
+    PyQaFail = QaFail as "QaFail" in "atm_bd_types", doc None;
+    { sha: Sha => "str", findings: Vec<Finding> }
+}
+
+record! {
+    PyBead = Bead as "Bead" in "atm_bd_types",
+    doc Some("A bead as the hooks read it.");
+    {
+        id: BeadId,
+        status: crate::plugin::Status,
+        stage: crate::plugin::Stage,
+        assignee: Option<String> = None => "None",
+        open_blockers: Vec<BeadId> = Vec::new() => "...",
+        blocks_ids: Vec<BeadId> = Vec::new() => "...",
+        branch: Option<BranchName> = None => "None",
+        stack_bead: Option<BeadId> = None => "None",
+        sprint: Option<String> = None => "None",
+        phase: Option<String> = None => "None",
+        checked_bead: Option<BeadId> = None => "None",
+        stack: Option<Stack> = None => "None",
+    }
+    ; stub "    def blocks(self, bead_id: str | None) -> bool: ...\n    def layer_for(self, branch: str | None) -> Layer | None:\n        r\"\"\"On a stack bead: its ledger layer for `branch`.\"\"\"\n"; methods {
+        fn blocks(&self, bead_id: Option<String>) -> bool {
+            bead_id.as_deref().and_then(BeadId::new).as_ref().is_some_and(|id| self.0.blocks(Some(id)))
+        }
+        fn layer_for(&self, branch: Option<String>) -> Option<PyLayer> {
+            let branch = BranchName::new(branch?)?;
+            self.0.layer_for(&branch).cloned().map(PyLayer)
+        }
+    }
+}
+
+record! {
     PyTaskFact = TaskFact as "TaskFact" in "atm_bd_types", doc None;
     { task_id: String, assignee: String, state: crate::plugin::TaskState, bead_id: Option<String> }
 }
@@ -168,6 +257,59 @@ record! {
 record! {
     PyRemoteBranch = RemoteBranch as "RemoteBranch" in "atm_bd_types", doc None;
     { name: String, head: crate::plugin::Sha }
+}
+
+impl Conv for PluginSettings {
+    type Py = Py<PyAny>;
+    fn py_type() -> String {
+        "dict[str, object]".to_owned()
+    }
+    fn to_py(&self) -> PyResult<Self::Py> {
+        Python::attach(|py| {
+            pythonize::pythonize(py, &self.0)
+                .map(Bound::unbind)
+                .map_err(Into::into)
+        })
+    }
+    fn from_py(value: Self::Py) -> PyResult<Self> {
+        Python::attach(|py| {
+            pythonize::depythonize(value.bind(py))
+                .map(PluginSettings)
+                .map_err(Into::into)
+        })
+    }
+}
+
+record! {
+    PyPhaseHook = PhaseHook as "PhaseHook" in "atm_bd_types", doc None;
+    { name: crate::plugin::Hook, module: String, timeout_ms: u64 }
+}
+
+record! {
+    PyPhaseCron = PhaseCron as "PhaseCron" in "atm_bd_types", doc None;
+    { name: String, expression: String, module: String, stop: String }
+}
+
+record! {
+    PyPluginEntryPoint = PluginEntryPoint as "PluginEntryPoint" in "atm_bd_types", doc None;
+    { package: String, class_name: String }
+}
+
+record! {
+    PyPlugin = Plugin as "Plugin" in "atm_bd_types", doc None;
+    { profile: PluginEntryPoint, settings: PluginSettings => "dict[str, object]" }
+}
+
+record! {
+    PyPhaseConfig = PhaseConfig as "PhaseConfig" in "atm_bd_types", doc None;
+    {
+        phase: String,
+        team: String,
+        hooks: Vec<PhaseHook>,
+        cron: Vec<PhaseCron>,
+        external_repo: Option<String>,
+        plugin: Plugin,
+    }
 }
 
 record! {
@@ -231,45 +373,19 @@ record! {
     { task_id: String, phase: String, profile: String, review: Option<ReviewTarget> = None => "None" }
 }
 
-/// `Action::Assign`'s fields, as the `Assign` record.
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) struct AssignFields {
-    key: String,
-    to: String,
-    bead_id: String,
-    template: String,
-    vars: AssignVars,
-}
-
-/// `Action::Report`'s fields, as the `Report` record.
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) struct ReportFields {
-    key: String,
-    queue: String,
-    bead_id: Option<String>,
-    text: String,
-}
-
-/// `Action::Notify`'s fields, as the `Notify` record.
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) struct NotifyFields {
-    to: String,
-    keys: Vec<String>,
-}
-
 record! {
-    PyAssign = AssignFields as "Assign" in "atm_bd_types", doc None;
+    PyAssign = ActionAssign as "Assign" in "atm_bd_types", doc None;
     { key: String, to: String, bead_id: String, template: String, vars: AssignVars }
 }
 
 record! {
-    PyReport = ReportFields as "Report" in "atm_bd_types",
+    PyReport = ActionReport as "Report" in "atm_bd_types",
     doc Some("A Report whose key is already in REPORTED_KEYS stays a view row only.");
     { key: String, queue: String, bead_id: Option<String>, text: String }
 }
 
 record! {
-    PyNotify = NotifyFields as "Notify" in "atm_bd_types", doc None;
+    PyNotify = ActionNotify as "Notify" in "atm_bd_types", doc None;
     { to: String, keys: Vec<String> }
 }
 
@@ -286,62 +402,18 @@ impl Conv for Action {
     fn py_type() -> String {
         "Action".to_owned()
     }
-    fn to_py(&self) -> PyAction {
-        match self.clone() {
-            Action::Assign {
-                key,
-                to,
-                bead_id,
-                template,
-                vars,
-            } => PyAction::Assign(PyAssign(AssignFields {
-                key,
-                to,
-                bead_id,
-                template,
-                vars,
-            })),
-            Action::Report {
-                key,
-                queue,
-                bead_id,
-                text,
-            } => PyAction::Report(PyReport(ReportFields {
-                key,
-                queue,
-                bead_id,
-                text,
-            })),
-            Action::Notify { to, keys } => PyAction::Notify(PyNotify(NotifyFields { to, keys })),
-        }
+    fn to_py(&self) -> PyResult<PyAction> {
+        Ok(match self {
+            Action::Assign(action) => PyAction::Assign(PyAssign(action.clone())),
+            Action::Report(action) => PyAction::Report(PyReport(action.clone())),
+            Action::Notify(action) => PyAction::Notify(PyNotify(action.clone())),
+        })
     }
     fn from_py(value: PyAction) -> PyResult<Self> {
         Ok(match value {
-            PyAction::Assign(PyAssign(AssignFields {
-                key,
-                to,
-                bead_id,
-                template,
-                vars,
-            })) => Action::Assign {
-                key,
-                to,
-                bead_id,
-                template,
-                vars,
-            },
-            PyAction::Report(PyReport(ReportFields {
-                key,
-                queue,
-                bead_id,
-                text,
-            })) => Action::Report {
-                key,
-                queue,
-                bead_id,
-                text,
-            },
-            PyAction::Notify(PyNotify(NotifyFields { to, keys })) => Action::Notify { to, keys },
+            PyAction::Assign(PyAssign(action)) => Action::Assign(action),
+            PyAction::Report(PyReport(action)) => Action::Report(action),
+            PyAction::Notify(PyNotify(action)) => Action::Notify(action),
         })
     }
 }
@@ -520,6 +592,7 @@ impl PyPorts {
                 ("runner", "CommandRunner".to_owned(), None),
                 ("cache", "BeadsCache".to_owned(), None),
             ],
+            "",
         )
     }
 }
