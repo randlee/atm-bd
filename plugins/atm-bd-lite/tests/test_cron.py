@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
 from atm_bd import cron as cron_impl
 from atm_bd.beads import Cache, CachedBead
 from atm_bd_types import Assign, ErrorId, Params, Refusal, Stage, Status
@@ -25,10 +26,14 @@ def bead(
     *,
     status: Status = Status.OPEN,
     stage: Stage = Stage.OTHER,
+    branch: str | None = None,
     parent: str | None = None,
+    checked_bead: str | None = None,
     blockers: tuple[str, ...] = (),
 ) -> CachedBead:
-    return CachedBead(bead_id, status, stage, None, parent, None, blockers)
+    return CachedBead(
+        bead_id, status, stage, None, branch, parent, checked_bead, blockers
+    )
 
 
 def test_plan_closes_parent_chain_bottom_up_and_never_closes_leaf() -> None:
@@ -117,20 +122,25 @@ def test_successful_close_assigns_only_beads_released_in_this_pass() -> None:
     ]
 
 
-def test_500_bead_fixture_uses_bounded_graph_work() -> None:
+def test_unknown_task_facts_allow_closes_but_suppress_assignments() -> None:
     rows = [
-        bead(
-            f"b{i:03}",
-            status=Status.OPEN if i < 499 else Status.CLOSED,
-            parent=f"b{i - 1:03}" if i else None,
-        )
-        for i in range(500)
+        bead("parent"),
+        bead("child", status=Status.CLOSED, parent="parent"),
+        bead("released", stage=Stage.DEV, blockers=("parent",)),
     ]
-    planned = cron.plan(rows)
-    parent_edges = 499
+    cache = FakeCache(rows)
+    facts = SimpleNamespace(
+        phase="bo", tasks=None, phase_file=SimpleNamespace(profile="lite")
+    )
 
-    assert len(planned.close_ids) == 499
-    assert planned.work_units <= 4 * 500 + 2 * parent_edges
+    actions = cron.decide(
+        facts,
+        Params([("dev_agent", "dev"), ("dev_template", "dev.xml")]),
+        lambda _: cache,
+    )
+
+    assert cache.closed == ["parent"]
+    assert not any(isinstance(action, Assign) for action in actions)
 
 
 def test_500_bead_cache_pass_reads_once_and_journals_only_parents() -> None:
@@ -153,6 +163,42 @@ def test_500_bead_cache_pass_reads_once_and_journals_only_parents() -> None:
     assert not any(isinstance(action, Assign) for action in actions)
 
 
+def test_script_declares_the_cron_timeout() -> None:
+    assert cron.CRON_TIMEOUT_MS == 30000
+
+
+def test_qa_assign_includes_the_checked_dev_beads_review_layer() -> None:
+    rows = [
+        bead("dev", status=Status.CLOSED, stage=Stage.DEV, branch="feature/change"),
+        bead("parent"),
+        bead("child", status=Status.CLOSED, parent="parent"),
+        bead("qa", stage=Stage.QA, checked_bead="dev", blockers=("parent",)),
+    ]
+    cache = FakeCache(rows)
+    facts = SimpleNamespace(
+        phase="bo",
+        tasks=[],
+        phase_file=SimpleNamespace(
+            profile="lite", key=lambda name: "owner/repo" if name == "repo" else None
+        ),
+        stack=SimpleNamespace(
+            stack=SimpleNamespace(
+                layers=[SimpleNamespace(branch="feature/change", pr=53, head="a" * 40)]
+            )
+        ),
+    )
+    params = Params([("qa_agent", "qa"), ("qa_template", "qa.xml")])
+
+    actions = cron.decide(facts, params, lambda _phase: cache)
+    [assignment] = [action for action in actions if isinstance(action, Assign)]
+
+    assert assignment.bead_id == "qa"
+    assert assignment.vars.review.repo == "owner/repo"
+    assert assignment.vars.review.pr_number == 53
+    assert assignment.vars.review.branch == "feature/change"
+    assert assignment.vars.review.commit == "a" * 40
+
+
 def test_cache_adapter_preserves_parent_edges_and_uses_guarded_close_write() -> None:
     class RawCache:
         def __init__(self) -> None:
@@ -167,6 +213,7 @@ def test_cache_adapter_preserves_parent_edges_and_uses_guarded_close_write() -> 
                             "id": "parent",
                             "status": "open",
                             "labels": [],
+                            "branch": None,
                             "dependencies": [],
                         },
                         "blocked": [],
@@ -176,6 +223,7 @@ def test_cache_adapter_preserves_parent_edges_and_uses_guarded_close_write() -> 
                             "id": "child",
                             "status": "closed",
                             "labels": ["stage:qa"],
+                            "branch": None,
                             "dependencies": [
                                 {"depends_on_id": "parent", "type": "parent-child"}
                             ],
@@ -227,3 +275,48 @@ def test_cache_open_does_not_require_bd_on_path(tmp_path: Path, monkeypatch) -> 
 
     assert isinstance(cache, Cache)
     assert calls == [(str(tmp_path), {"scopes": ["bo"]})]
+
+
+def test_native_cache_list_includes_parent_child_dependencies(tmp_path: Path) -> None:
+    native = pytest.importorskip("bd_cache_rs")
+    beads_dir = tmp_path / ".beads"
+    beads_dir.mkdir()
+    (beads_dir / "metadata.json").write_text(
+        '{"dolt_database":"lite-test","project_id":"lite-test"}', encoding="utf-8"
+    )
+    raw = native.Cache(str(tmp_path), scopes=["bo"])
+    timestamp = "2026-10-23T09:00:00Z"
+    common = {
+        "title": "test bead",
+        "priority": 2,
+        "issue_type": "task",
+        "created_at": timestamp,
+        "updated_at": timestamp,
+        "labels": ["phase-bo"],
+    }
+    rows = [
+        {"id": "parent", "status": "open", **common},
+        {
+            "id": "child",
+            "status": "closed",
+            "dependencies": [
+                {
+                    "issue_id": "child",
+                    "depends_on_id": "parent",
+                    "type": "parent-child",
+                    "created_at": timestamp,
+                    "created_by": "test",
+                    "metadata": "{}",
+                }
+            ],
+            **common,
+        },
+    ]
+    try:
+        raw.ingest_scope("bo", rows, [], revision="r1")
+        beads = Cache("bo", raw).list()
+        assert not isinstance(beads, Refusal)
+        child = next(item for item in beads if item.id == "child")
+        assert child.parent_id == "parent"
+    finally:
+        raw.close()

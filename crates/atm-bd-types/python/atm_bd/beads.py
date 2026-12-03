@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import subprocess
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from importlib import import_module
 from pathlib import Path
@@ -26,6 +26,13 @@ def _not_found(message: str) -> bool:
     return "no issue found matching" in message or "no issues found" in message
 
 
+def _stage(labels: Iterable[object]) -> Stage:
+    for label in labels:
+        if isinstance(label, str) and label.startswith("stage:"):
+            return Stage.parse(label.removeprefix("stage:"))
+    return Stage.OTHER
+
+
 class BeadReader(Protocol):
     def show(self, bead_id: str) -> Bead | Refusal: ...
     def inbox_counts(self, caller: str) -> tuple[int, int] | Refusal: ...
@@ -42,8 +49,13 @@ class BdCli:
     def _run(self, args: list[str]) -> subprocess.CompletedProcess[str] | Refusal:
         try:
             return self.runner(
-                args, cwd=self.repo, capture_output=True, text=True, timeout=COMMAND_TIMEOUT_SECONDS, check=False
-            )
+                args,
+                cwd=self.repo,
+                capture_output=True,
+                text=True,
+                timeout=COMMAND_TIMEOUT_SECONDS,
+                check=False,
+            )  # fmt: skip
         except (OSError, subprocess.SubprocessError) as error:
             return unavailable(str(error), self.phase)
 
@@ -52,7 +64,7 @@ class BdCli:
         if isinstance(result, Refusal):
             return result
         if result.returncode:
-            message = f"{result.stderr}\n{result.stdout}"
+            message = f"{result.stderr}\n{result.stdout}".lower()
             if _not_found(message):
                 return Refusal(ErrorId.BEAD_NOT_FOUND, bead=bead_id)
             return unavailable(result.stderr.strip(), self.phase)
@@ -65,14 +77,7 @@ class BdCli:
             status = Status.parse(str(row.get("status", "")))
             if status is None:
                 return unavailable(f"bd show returned unknown status {row.get('status')!r}", self.phase)
-            stage = next(
-                (
-                    Stage.parse(label.removeprefix("stage:"))
-                    for label in row.get("labels", [])
-                    if isinstance(label, str) and label.startswith("stage:")
-                ),
-                Stage.OTHER,
-            )
+            stage = _stage(row.get("labels", []))
             return Bead(
                 id=str(row["id"]),
                 status=status,
@@ -114,6 +119,7 @@ class CachedBead:
     status: Status
     stage: Stage
     assignee: str | None
+    branch: str | None
     parent_id: str | None
     checked_bead: str | None
     open_blockers: tuple[str, ...]
@@ -165,14 +171,7 @@ class Cache:
                 labels = row.get("labels") or []
                 if not isinstance(labels, list):
                     raise TypeError(f"cached labels for {bead_id} must be a list")
-                stage = next(
-                    (
-                        Stage.parse(label.removeprefix("stage:"))
-                        for label in labels
-                        if isinstance(label, str) and label.startswith("stage:")
-                    ),
-                    Stage.OTHER,
-                )
+                stage = _stage(labels)
                 parent_ids = [
                     edge["depends_on_id"] for edge in row.get("dependencies", []) if edge.get("type") == "parent-child"
                 ]
@@ -185,6 +184,7 @@ class Cache:
                     status,
                     stage,
                     row.get("assignee") or None,
+                    row.get("branch"),
                     parent,
                     metadata.get("checked_bead"),
                     tuple(view["blocked"]),
