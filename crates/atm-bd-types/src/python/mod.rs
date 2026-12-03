@@ -39,7 +39,12 @@ fn enum_stub(name: &str, doc: Option<&str>, members: &[&str], extra: &str) -> St
 }
 
 /// `@_record class <name>:` with one annotated field per `(name, annotation, default)`.
-fn record_stub(name: &str, doc: Option<&str>, fields: &[(&str, String, Option<&str>)]) -> String {
+fn record_stub(
+    name: &str,
+    doc: Option<&str>,
+    fields: &[(&str, String, Option<&str>)],
+    extra: &str,
+) -> String {
     let mut out = format!("@_record\nclass {name}:\n");
     if let Some(doc) = doc {
         out.push_str(&format!("    r\"\"\"{doc}\"\"\"\n"));
@@ -50,6 +55,7 @@ fn record_stub(name: &str, doc: Option<&str>, fields: &[(&str, String, Option<&s
             None => out.push_str(&format!("    {field}: {annotation}\n")),
         }
     }
+    out.push_str(extra);
     out
 }
 
@@ -133,9 +139,9 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(stack_of, m)?)?;
     m.add_function(wrap_pyfunction!(encode_evidence, m)?)?;
     m.add_function(wrap_pyfunction!(_layer, m)?)?;
-    m.add_function(wrap_pyfunction!(_stack, m)?)?;
+    m.add("_stack", m.getattr("Stack")?)?;
+    m.add("_bead", m.getattr("Bead")?)?;
     m.add_function(wrap_pyfunction!(phase_file, m)?)?;
-    m.add_function(wrap_pyfunction!(bead, m)?)?;
     m.add_function(wrap_pyfunction!(stub_text, m)?)?;
     Ok(())
 }

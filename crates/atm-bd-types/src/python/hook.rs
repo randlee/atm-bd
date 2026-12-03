@@ -8,21 +8,16 @@ use pyo3::IntoPyObjectExt;
 
 use super::conv::conv_wrapper;
 use super::either;
-use super::enums::{PyErrorId, PyHook, PyPatchKind, PyStage, PyStatus, PyTemplate};
-use super::records::PyMerged;
+use super::enums::{PyErrorId, PyHook, PyPatchKind, PyStatus, PyTemplate};
+use super::records::{PyBead, PyLayer, PyMerged, PyQaFail, PyQaPass, PyStack};
 use crate::plugin::{
-    Bead, BeadId, BeadPatch, BranchName, CloseVars, Ctx, Evidence, Finding, FixEvidence,
-    HookAction, HookReply, HookRequest, Layer, PhaseFile, QaFail, QaPass, Refusal, Stack, Template,
-    TemplateFile,
+    BeadPatch, CloseVars, Ctx, Evidence, FixEvidence, HookAction, HookReply, HookRequest,
+    PhaseFile, Refusal, Template, TemplateFile,
 };
 use crate::wire::invalid;
 
 conv_wrapper! {
     Refusal => PyRefusal as "Refusal",
-    Layer => PyLayer as "Layer",
-    Stack => PyStack as "Stack",
-    Finding => PyFinding as "Finding",
-    Bead => PyBead as "Bead",
     PhaseFile => PyPhaseFile as "PhaseFile",
 }
 
@@ -71,118 +66,6 @@ impl PyRefusal {
     }
 }
 
-/// One stack ledger layer.
-#[pyclass(eq, frozen, from_py_object, name = "Layer", module = "atm_bd_types")]
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) struct PyLayer(pub(crate) Layer);
-
-pub(crate) const LAYER_STUB: &str = "@typing.final
-class Layer:
-    @property
-    def branch(self) -> str | None: ...
-    @property
-    def head(self) -> Sha: ...
-    @property
-    def pr(self) -> int: ...
-    @property
-    def base(self) -> str | None: ...
-";
-
-#[pymethods]
-impl PyLayer {
-    #[getter]
-    fn branch(&self) -> Option<&str> {
-        self.0.branch.as_ref().map(BranchName::as_str)
-    }
-    #[getter]
-    fn head(&self) -> &str {
-        self.0.head.as_str()
-    }
-    #[getter]
-    fn pr(&self) -> u64 {
-        self.0.pr
-    }
-    #[getter]
-    fn base(&self) -> Option<&str> {
-        self.0.base.as_ref().map(BranchName::as_str)
-    }
-    fn __repr__(&self) -> String {
-        format!("{:?}", self.0)
-    }
-}
-
-/// The stage:stack bead's ledger.
-#[pyclass(eq, frozen, from_py_object, name = "Stack", module = "atm_bd_types")]
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) struct PyStack(pub(crate) Stack);
-
-pub(crate) const STACK_STUB: &str = "@typing.final
-class Stack:
-    @property
-    def layers(self) -> list[Layer]: ...
-";
-
-#[pymethods]
-impl PyStack {
-    #[getter]
-    fn layers(&self) -> Vec<PyLayer> {
-        self.0.layers.iter().cloned().map(PyLayer).collect()
-    }
-    fn __repr__(&self) -> String {
-        format!("{:?}", self.0)
-    }
-}
-
-/// One QA finding.
-#[pyclass(eq, frozen, from_py_object, name = "Finding", module = "atm_bd_types")]
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) struct PyFinding(pub(crate) Finding);
-
-pub(crate) const FINDING_STUB: &str = "@typing.final
-class Finding:
-    @property
-    def id(self) -> str: ...
-    @property
-    def blocking(self) -> bool: ...
-";
-
-#[pymethods]
-impl PyFinding {
-    #[getter]
-    fn id(&self) -> &str {
-        self.0.id.as_str()
-    }
-    #[getter]
-    fn blocking(&self) -> bool {
-        self.0.blocking
-    }
-    fn __repr__(&self) -> String {
-        format!("{:?}", self.0)
-    }
-}
-
-/// A QA PASS verdict.
-#[pyclass(eq, frozen, from_py_object, name = "QaPass", module = "atm_bd_types")]
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) struct PyQaPass(pub(crate) QaPass);
-
-pub(crate) const QA_PASS_STUB: &str = "@typing.final
-class QaPass:
-    @property
-    def sha(self) -> str: ...
-";
-
-#[pymethods]
-impl PyQaPass {
-    #[getter]
-    fn sha(&self) -> &str {
-        self.0.sha.as_str()
-    }
-    fn __repr__(&self) -> String {
-        format!("{:?}", self.0)
-    }
-}
-
 /// Evidence that a dev or fix bead's issue is fixed or could not be reproduced.
 #[pyclass(
     eq,
@@ -217,126 +100,6 @@ impl PyFixEvidence {
             FixEvidence::Fixed(_) => None,
             FixEvidence::NotReproducible(text) => Some(text),
         }
-    }
-    fn __repr__(&self) -> String {
-        format!("{:?}", self.0)
-    }
-}
-
-/// A QA FINDINGS verdict.
-#[pyclass(eq, frozen, from_py_object, name = "QaFail", module = "atm_bd_types")]
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) struct PyQaFail(pub(crate) QaFail);
-
-pub(crate) const QA_FAIL_STUB: &str = "@typing.final
-class QaFail:
-    @property
-    def sha(self) -> str: ...
-    @property
-    def findings(self) -> list[Finding]: ...
-";
-
-#[pymethods]
-impl PyQaFail {
-    #[getter]
-    fn sha(&self) -> &str {
-        self.0.sha.as_str()
-    }
-    #[getter]
-    fn findings(&self) -> Vec<PyFinding> {
-        self.0.findings.iter().cloned().map(PyFinding).collect()
-    }
-    fn __repr__(&self) -> String {
-        format!("{:?}", self.0)
-    }
-}
-
-/// A bead as the hooks read it.
-#[pyclass(eq, frozen, from_py_object, name = "Bead", module = "atm_bd_types")]
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) struct PyBead(pub(crate) Bead);
-
-pub(crate) const BEAD_STUB: &str = r#"@typing.final
-class Bead:
-    @property
-    def id(self) -> str: ...
-    @property
-    def status(self) -> Status: ...
-    @property
-    def stage(self) -> Stage: ...
-    @property
-    def assignee(self) -> str | None: ...
-    @property
-    def open_blockers(self) -> list[str]: ...
-    @property
-    def branch(self) -> str | None: ...
-    @property
-    def stack_bead(self) -> str | None: ...
-    @property
-    def sprint(self) -> str | None: ...
-    @property
-    def phase(self) -> str | None: ...
-    @property
-    def checked_bead(self) -> str | None: ...
-    def blocks(self, bead_id: str | None) -> bool: ...
-    def layer_for(self, branch: str | None) -> Layer | None:
-        r"""On a stack bead: its ledger layer for `branch`."""
-"#;
-
-#[pymethods]
-impl PyBead {
-    #[getter]
-    fn id(&self) -> &str {
-        self.0.id.as_str()
-    }
-    #[getter]
-    fn status(&self) -> PyStatus {
-        self.0.status.into()
-    }
-    #[getter]
-    fn stage(&self) -> PyStage {
-        self.0.stage.into()
-    }
-    #[getter]
-    fn assignee(&self) -> Option<&str> {
-        self.0.assignee.as_deref()
-    }
-    #[getter]
-    fn open_blockers(&self) -> Vec<String> {
-        self.0
-            .open_blockers
-            .iter()
-            .map(ToString::to_string)
-            .collect()
-    }
-    #[getter]
-    fn branch(&self) -> Option<&str> {
-        self.0.branch.as_ref().map(BranchName::as_str)
-    }
-    #[getter]
-    fn stack_bead(&self) -> Option<&str> {
-        self.0.stack_bead.as_ref().map(BeadId::as_str)
-    }
-    #[getter]
-    fn sprint(&self) -> Option<&str> {
-        self.0.sprint.as_deref()
-    }
-    #[getter]
-    fn phase(&self) -> Option<&str> {
-        self.0.phase.as_deref()
-    }
-    #[getter]
-    fn checked_bead(&self) -> Option<&str> {
-        self.0.checked_bead.as_ref().map(BeadId::as_str)
-    }
-    fn blocks(&self, bead_id: Option<&str>) -> bool {
-        bead_id
-            .and_then(BeadId::new)
-            .is_some_and(|bead_id| self.0.blocks(Some(&bead_id)))
-    }
-    fn layer_for(&self, branch: Option<&str>) -> Option<PyLayer> {
-        let branch = BranchName::new(branch?)?;
-        self.0.layer_for(&branch).cloned().map(PyLayer)
     }
     fn __repr__(&self) -> String {
         format!("{:?}", self.0)
@@ -734,39 +497,12 @@ pub(crate) fn _layer(
     pr: u64,
     base: Option<String>,
 ) -> PyResult<PyLayer> {
-    let head = crate::plugin::Sha::parse(head)
-        .ok_or_else(|| PyTypeError::new_err("invalid layer head"))?;
-    Ok(PyLayer(Layer {
-        branch: optional_non_empty(
-            (!branch.is_empty()).then_some(branch),
-            BranchName::new,
-            "empty layer branch",
-        )?,
-        head,
+    PyLayer::from_values(
+        (!branch.is_empty()).then_some(branch),
+        head.to_owned(),
         pr,
-        base: optional_non_empty(base, BranchName::new, "empty layer base")?,
-    }))
-}
-
-fn non_empty_string(value: String) -> Option<String> {
-    (!value.is_empty()).then_some(value)
-}
-
-fn optional_non_empty<T>(
-    value: Option<String>,
-    wrap: fn(String) -> Option<T>,
-    error: &'static str,
-) -> PyResult<Option<T>> {
-    value
-        .map(|value| wrap(value).ok_or_else(|| PyTypeError::new_err(error)))
-        .transpose()
-}
-
-#[pyfunction]
-pub(crate) fn _stack(layers: Vec<PyLayer>) -> PyStack {
-    PyStack(Stack {
-        layers: layers.into_iter().map(|layer| layer.0).collect(),
-    })
+        base,
+    )
 }
 
 /// Framework-side constructor for a `PhaseFile` (not on the plug-in surface): templates in `Template` order.
@@ -785,80 +521,4 @@ pub(crate) fn phase_file(
         templates,
         keys,
     })
-}
-
-/// Framework-side constructor for a `Bead` (not on the plug-in surface).
-///
-/// `fields` sets the rest by name: `open_blockers` and `blocks_ids` take `list[str]`; `branch`, `stack_bead`,
-/// `sprint`, `phase`, `checked_bead` take `str | None`; `stack` takes `Stack | None`.
-#[pyfunction]
-#[pyo3(name = "_bead", signature = (id, status, stage, assignee=None, **fields))]
-pub(crate) fn bead(
-    id: String,
-    status: PyStatus,
-    stage: PyStage,
-    assignee: Option<String>,
-    fields: Option<&Bound<'_, PyDict>>,
-) -> PyResult<PyBead> {
-    let id = BeadId::new(id).ok_or_else(|| PyTypeError::new_err("empty bead id"))?;
-    let mut bead = Bead {
-        id,
-        status: status.into(),
-        stage: stage.into(),
-        assignee,
-        open_blockers: Vec::new(),
-        blocks_ids: Vec::new(),
-        branch: None,
-        stack_bead: None,
-        sprint: None,
-        phase: None,
-        checked_bead: None,
-        stack: None,
-    };
-    for (key, value) in fields.into_iter().flat_map(|f| f.iter()) {
-        match key.extract::<String>()?.as_str() {
-            "open_blockers" => {
-                bead.open_blockers = value
-                    .extract::<Vec<String>>()?
-                    .into_iter()
-                    .map(BeadId::new)
-                    .collect::<Option<Vec<_>>>()
-                    .ok_or_else(|| PyTypeError::new_err("empty blocker bead id"))?;
-            }
-            "blocks_ids" => {
-                bead.blocks_ids = value
-                    .extract::<Vec<String>>()?
-                    .into_iter()
-                    .map(BeadId::new)
-                    .collect::<Option<Vec<_>>>()
-                    .ok_or_else(|| PyTypeError::new_err("empty blocked bead id"))?;
-            }
-            "branch" => {
-                bead.branch = optional_non_empty(value.extract()?, BranchName::new, "empty branch")?
-            }
-            "stack_bead" => {
-                bead.stack_bead =
-                    optional_non_empty(value.extract()?, BeadId::new, "empty stack bead id")?
-            }
-            "sprint" => {
-                bead.sprint =
-                    optional_non_empty(value.extract()?, non_empty_string, "empty sprint id")?
-            }
-            "phase" => {
-                bead.phase =
-                    optional_non_empty(value.extract()?, non_empty_string, "empty phase id")?
-            }
-            "checked_bead" => {
-                bead.checked_bead =
-                    optional_non_empty(value.extract()?, BeadId::new, "empty checked bead id")?
-            }
-            "stack" => bead.stack = value.extract::<Option<PyStack>>()?.map(|s| s.0),
-            other => {
-                return Err(PyTypeError::new_err(format!(
-                    "_bead() got an unexpected field {other:?}"
-                )))
-            }
-        }
-    }
-    Ok(PyBead(bead))
 }
