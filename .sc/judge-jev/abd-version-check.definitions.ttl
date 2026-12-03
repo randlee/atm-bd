@@ -33,16 +33,18 @@ a:entry-0020 a jj:Attachment ; jj:record r:REQ-ABD-0020 .
 
 d:atm-bd-require a jj:Definition ; jj:term "atm_bd.require()" ;
     jj:text "atm_bd.require() is the function of the atm_bd package that takes an atm-bd floor and compares it with the installed atm_bd.__version__." ;
-    jj:source "share/atm-bd/atm-bd-version-check.md" ; jj:attachedTo a:require-0020, a:require-0021, a:require-0022 .
+    jj:source "share/atm-bd/atm-bd-version-check.md" ; jj:attachedTo a:require-0020, a:require-0021, a:require-0022, a:require-0023 .
 a:require-0020 a jj:Attachment ; jj:record r:REQ-ABD-0020 .
 a:require-0021 a jj:Attachment ; jj:record r:REQ-ABD-0021 .
 a:require-0022 a jj:Attachment ; jj:record r:REQ-ABD-0022 .
+a:require-0023 a jj:Attachment ; jj:record r:REQ-ABD-0023 .
 
 d:atm-bd-floor a jj:Definition ; jj:term "atm-bd floor" ;
     jj:text "The atm-bd floor of an extension is the X.Y.Z of the atm-bd>=X.Y.Z requirement in its extension wheel: the newest non-prerelease atm-bd version on PyPI when that extension release was created." ;
-    jj:source "docs/atm-bd/adr/ADR-ABD-0005.md" ; jj:attachedTo a:floor-0020, a:floor-0021 .
+    jj:source "docs/atm-bd/adr/ADR-ABD-0005.md" ; jj:attachedTo a:floor-0020, a:floor-0021, a:floor-0023 .
 a:floor-0020 a jj:Attachment ; jj:record r:REQ-ABD-0020 .
 a:floor-0021 a jj:Attachment ; jj:record r:REQ-ABD-0021 .
+a:floor-0023 a jj:Attachment ; jj:record r:REQ-ABD-0023 .
 
 d:floor a jj:Definition ; jj:term "floor" ;
     jj:text "A floor is a dependency of the form atm-bd>=X.Y.Z: any atm-bd version equal to or newer than X.Y.Z satisfies it, and there is no upper bound." ;

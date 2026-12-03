@@ -21,6 +21,7 @@
 - REQ-ABD-0020
 - REQ-ABD-0021
 - REQ-ABD-0022
+- REQ-ABD-0023
 
 **Architecture Decisions:**
 
