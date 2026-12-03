@@ -151,7 +151,6 @@ macro_rules! declare_error_ids {
 }
 
 error_ids!(declare_error_ids);
-error_ids!(declare_error_ids);
 
 /// A task hook or atm-bd command; selects the corresponding fix table.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]

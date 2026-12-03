@@ -402,12 +402,12 @@ impl Conv for Action {
     fn py_type() -> String {
         "Action".to_owned()
     }
-    fn to_py(&self) -> PyAction {
-        match self {
+    fn to_py(&self) -> PyResult<PyAction> {
+        Ok(match self {
             Action::Assign(action) => PyAction::Assign(PyAssign(action.clone())),
             Action::Report(action) => PyAction::Report(PyReport(action.clone())),
             Action::Notify(action) => PyAction::Notify(PyNotify(action.clone())),
-        }
+        })
     }
     fn from_py(value: PyAction) -> PyResult<Self> {
         Ok(match value {
