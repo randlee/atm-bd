@@ -26,9 +26,7 @@ LAYER = f'```json\n{{"layer":1,"base":"main","head":"{SHA}"}}\n```'
 
 
 def request(outcome: str = "completed", report: str = FIX) -> types.HookRequest:
-    parsed = types.HookRequest.parse(
-        request_json("task.close", report, {"op": "close", "outcome": outcome})
-    )
+    parsed = types.HookRequest.parse(request_json("task.close", report, {"op": "close", "outcome": outcome}))
     assert isinstance(parsed, types.HookRequest)
     return parsed
 
@@ -197,9 +195,7 @@ def test_not_reproducible_is_valid_and_completed_close_passes_through(
 def test_plugin_refusal_precedes_bead_state_and_inbox(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setattr("atm_bd.hook.git.sha_exists", lambda *_: True)
     policy = FakeProfile(Refusal(ErrorId.STACK_NOT_RECORDED, branch="feature/work"))
-    reply, reader, _ = accepted_handle(
-        tmp_path, bead(status=Status.OPEN), policy=policy, inbox=(1, 0)
-    )
+    reply, reader, _ = accepted_handle(tmp_path, bead(status=Status.OPEN), policy=policy, inbox=(1, 0))
     assert code(reply) == ErrorId.STACK_NOT_RECORDED.name
     assert reader.calls == ["show:bo-3"]
 
@@ -243,9 +239,7 @@ def test_phase_bead_selects_phase_and_invalid_matching_config_is_refused(
     assert code(loaded) == "pass-through"
 
     bad = Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="missing team")
-    (tmp_path / ".atm-bd" / "phase-a.toml").write_text(
-        "[plugin]\nroot = 'root-a'\n", encoding="utf-8"
-    )
+    (tmp_path / ".atm-bd" / "phase-a.toml").write_text("[plugin]\nroot = 'root-a'\n", encoding="utf-8")
     reply = handle(
         req,
         FakeProfile(),
@@ -264,9 +258,7 @@ def test_phase_config_invalid_for_request_phase_is_refused(tmp_path: Path) -> No
     assert code(reply) == ErrorId.PHASE_CONFIG_INVALID.name
 
 
-def test_request_parse_exception_is_a_request_invalid_refusal(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
+def test_request_parse_exception_is_a_request_invalid_refusal(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     class BrokenInput:
         def read(self) -> str:
             raise OSError("input unavailable")
@@ -310,9 +302,19 @@ def test_bd_read_failure_and_inbox_failure_are_cache_unavailable(tmp_path: Path)
     assert reader.inbox_counts("qa").id == ErrorId.CACHE_UNAVAILABLE
 
 
-def test_sha_exists_uses_rev_parse_exit_one_for_absent_commit(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
+@pytest.mark.parametrize("stdout", ["[]", "null", '"bad response"', "7"])
+def test_bd_cli_rejects_non_object_inbox_json_with_context(tmp_path: Path, stdout: str) -> None:
+    def runner(args, **kwargs):
+        return subprocess.CompletedProcess(args, 0, stdout, "")
+
+    refusal = BdCli(tmp_path, "bo", runner=runner).inbox_counts("qa")
+    assert isinstance(refusal, Refusal)
+    assert refusal.id == ErrorId.CACHE_UNAVAILABLE
+    wire = json.loads(HookReply.refused(refusal).to_json(Hook.TASK_CLOSE))
+    assert "atm list returned non-object JSON" in wire["message"]
+
+
+def test_sha_exists_uses_rev_parse_exit_one_for_absent_commit(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     calls = []
 
     def runner(args, **kwargs):

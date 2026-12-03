@@ -7,12 +7,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import atm_bd_types as types
+from atm_bd import COMMAND_TIMEOUT_SECONDS
+from atm_bd.beads import _not_found
 from atm_bd_types import ErrorId as E
 from atm_bd_types import HookReply as Reply
 from atm_bd_types import Refusal
 from atm_bd_types._stores import CacheStore, PhaseFilesCli
-
-TIMEOUT_MS = 2500
 
 
 @dataclass(frozen=True)
@@ -29,11 +29,6 @@ def repo_root(start: Path) -> Path | None:
     )
 
 
-def _not_found(message: str) -> bool:
-    message = message.lower()
-    return "no issue found matching" in message or "no issues found" in message
-
-
 def run_command(args, root):
     return subprocess.run(
         args,
@@ -41,7 +36,7 @@ def run_command(args, root):
         capture_output=True,
         text=True,
         cwd=root,
-        timeout=TIMEOUT_MS / 1000,
+        timeout=COMMAND_TIMEOUT_SECONDS,
     )
 
 

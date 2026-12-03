@@ -7,6 +7,8 @@ from pathlib import Path
 
 from atm_bd_types import ErrorId, Refusal
 
+from . import COMMAND_TIMEOUT_SECONDS
+
 
 def sha_exists(repo: Path, sha: str, phase: str) -> bool | Refusal:
     try:
@@ -15,7 +17,7 @@ def sha_exists(repo: Path, sha: str, phase: str) -> bool | Refusal:
             cwd=repo,
             capture_output=True,
             text=True,
-            timeout=2.5,
+            timeout=COMMAND_TIMEOUT_SECONDS,
             check=False,
         )
         if result.returncode == 0:
