@@ -5,6 +5,7 @@ use super::conv::Conv;
 use super::hook::{PyBead, PyHookRequest};
 use super::{either, enum_stub};
 use crate::framework::{ActionKind, OutcomeKind};
+use crate::hook::error_ids;
 use crate::plugin::{
     AssignTransition, CheckState, CloseTransition, ErrorId, FactKind, Hook, PatchKind, Stage,
     StartTransition, Status, TaskState, Template,
@@ -140,19 +141,16 @@ py_enum! {
     { Refuse = "REFUSE", DevClose = "DEV_CLOSE", QaPass = "QA_PASS", QaFindings = "QA_FINDINGS", LandClose = "LAND_CLOSE" }
 }
 
-py_enum! {
-    PyErrorId = ErrorId as "ErrorId" in "atm_bd_types", doc None, stub "";
-    {
-        RequestInvalid = "REQUEST_INVALID", PhaseUnreadable = "PHASE_UNREADABLE", ProfileMismatch = "PROFILE_MISMATCH",
-        CacheUnavailable = "CACHE_UNAVAILABLE", BeadNotFound = "BEAD_NOT_FOUND", BeadNotReady = "BEAD_NOT_READY",
-        BeadClosed = "BEAD_CLOSED", BeadRaced = "BEAD_RACED", AssignNotLead = "ASSIGN_NOT_LEAD",
-        TaskNotAssignee = "TASK_NOT_ASSIGNEE", BranchMissingBase = "BRANCH_MISSING_BASE", CloseReasonEmpty = "CLOSE_REASON_EMPTY",
-        CloseReportNotInline = "CLOSE_REPORT_NOT_INLINE", StackNotRecorded = "STACK_NOT_RECORDED",
-        QaVerdict = "QA_VERDICT", FixEvidence = "FIX_EVIDENCE", QaNotOnStack = "QA_NOT_ON_STACK", QaNothingToReview = "QA_NOTHING_TO_REVIEW",
-        FindingsNotPoured = "FINDINGS_NOT_POURED", PolicyBadParams = "POLICY_BAD_PARAMS", LandEvidence = "LAND_EVIDENCE",
-        BeadNotClosed = "BEAD_NOT_CLOSED", InboxNotClear = "INBOX_NOT_CLEAR",
-    }
+macro_rules! declare_python_error_ids {
+    ($($id:ident = $code:literal),* $(,)?) => {
+        py_enum! {
+            PyErrorId = ErrorId as "ErrorId" in "atm_bd_types", doc None, stub "";
+            { $($id = $code),* }
+        }
+    };
 }
+
+error_ids!(declare_python_error_ids);
 
 py_enum! {
     PyHook = Hook as "Hook" in "atm_bd_types", doc Some("The ATM task hook a script is registered for."), stub "";

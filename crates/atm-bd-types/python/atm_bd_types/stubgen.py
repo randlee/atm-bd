@@ -78,6 +78,7 @@ def _class_mismatches(node: ast.ClassDef, cls: type, module: ModuleType, classes
     record = any(isinstance(d, ast.Name) and d.id == "_record" for d in node.decorator_list)
     protocol = any(ast.unparse(base) == "typing.Protocol" for base in node.bases)
     enum_stub = any(ast.unparse(base) == "enum.Enum" for base in node.bases)
+    delegated = getattr(cls, "__delegated__", ())
     for stmt in node.body:
         if isinstance(stmt, ast.FunctionDef):
             methods[stmt.name] = stmt
@@ -92,7 +93,11 @@ def _class_mismatches(node: ast.ClassDef, cls: type, module: ModuleType, classes
             declared.append(stmt.target.id)
             if isinstance(stmt.annotation, ast.Subscript) and ast.unparse(stmt.annotation.value) == "typing.ClassVar":
                 enum_members.append(stmt.target.id)
-    out += [f"{node.name}.{name}: in the stub, not on the binding" for name in declared if not hasattr(cls, name)]
+    out += [
+        f"{node.name}.{name}: in the stub, not on the binding"
+        for name in declared
+        if not hasattr(cls, name) and name not in delegated
+    ]
     for name, method in methods.items():
         if name in ("__new__", "__init__") or not hasattr(cls, name):
             continue
@@ -129,7 +134,8 @@ def _class_mismatches(node: ast.ClassDef, cls: type, module: ModuleType, classes
         elif getattr(base_cls, "_is_protocol", False) and base_stub:
             for method in (x for x in base_stub.body if isinstance(x, ast.FunctionDef)):
                 if not hasattr(cls, method.name):
-                    out.append(f"{node.name}: missing protocol member {name}.{method.name}")
+                    if method.name not in delegated:
+                        out.append(f"{node.name}: missing protocol member {name}.{method.name}")
                 else:
                     out += _signature_mismatch(
                         f"{node.name}.{method.name} (protocol {name})",

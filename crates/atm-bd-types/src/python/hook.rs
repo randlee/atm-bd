@@ -11,10 +11,11 @@ use super::either;
 use super::enums::{PyErrorId, PyHook, PyPatchKind, PyStage, PyStatus, PyTemplate};
 use super::records::PyMerged;
 use crate::plugin::{
-    Bead, BeadId, BeadPatch, BranchName, CloseVars, Ctx, ErrorId, Evidence, Finding, FixEvidence,
+    Bead, BeadId, BeadPatch, BranchName, CloseVars, Ctx, Evidence, Finding, FixEvidence,
     HookAction, HookReply, HookRequest, Layer, PhaseFile, QaFail, QaPass, Refusal, Stack, Template,
     TemplateFile,
 };
+use crate::wire::invalid;
 
 conv_wrapper! {
     Refusal => PyRefusal as "Refusal",
@@ -566,7 +567,7 @@ impl PyHookRequest {
     }
     #[getter]
     fn close_report(&self) -> Option<&str> {
-        self.0.close_report()
+        self.0.inline()
     }
     #[getter]
     fn close_reason(&self) -> Option<&str> {
@@ -605,10 +606,6 @@ class HookAction:
     def close(request: HookRequest, phase: PhaseFile, template: str, vars: Layer | QaPass | QaFail | Merged | str, warning: str | None = None) -> HookAction:
         r"""atm task close --template <template> --vars <vars>; str is the give-back reason."""
 "#;
-
-fn invalid(field: &str) -> Refusal {
-    Refusal::new(ErrorId::RequestInvalid).with("field", Ctx::One(field.to_owned()))
-}
 
 #[pymethods]
 impl PyHookAction {
@@ -664,15 +661,15 @@ class HookReply:
 impl PyHookReply {
     #[staticmethod]
     fn not_applicable() -> Self {
-        PyHookReply(HookReply::not_applicable())
+        PyHookReply(HookReply::NotApplicable)
     }
     #[staticmethod]
     fn pass_through() -> Self {
-        PyHookReply(HookReply::pass_through())
+        PyHookReply(HookReply::PassThrough)
     }
     #[staticmethod]
     fn refused(refusal: PyRefusal) -> Self {
-        PyHookReply(HookReply::refused(refusal.0))
+        PyHookReply(HookReply::Refused(refusal.0))
     }
     /// `HookReply::handled`; an action that could not be built refuses the whole reply with its refusal.
     #[staticmethod]
@@ -682,8 +679,8 @@ impl PyHookReply {
             .map(|a| a.0)
             .collect::<Result<Vec<_>, _>>()
         {
-            Ok(actions) => PyHookReply(HookReply::handled(actions)),
-            Err(refusal) => PyHookReply(HookReply::refused(refusal)),
+            Ok(actions) => PyHookReply(HookReply::Handled(actions)),
+            Err(refusal) => PyHookReply(HookReply::Refused(refusal)),
         }
     }
     /// Serialize with the explicitly selected hook fix table.

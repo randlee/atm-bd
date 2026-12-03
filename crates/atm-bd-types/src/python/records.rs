@@ -14,8 +14,9 @@ use crate::framework::{
     ViewSprint, ViewStep, ViewTask,
 };
 use crate::plugin::{
-    Action, Ancestry, AssignVars, CollectError, Merged, ParamValue, Params, PhaseFacts, PrBase,
-    Profile, RemoteBranch, ReviewTarget, Sha, StackFact, TaskEvents, TaskFact, TopChecks,
+    Action, Ancestry, Assign as ActionAssign, AssignVars, CollectError, Merged,
+    Notify as ActionNotify, ParamValue, Params, PhaseFacts, PrBase, Profile, RemoteBranch,
+    Report as ActionReport, ReviewTarget, Sha, StackFact, TaskEvents, TaskFact, TopChecks,
 };
 
 /// A record constructor's arguments, matched to its fields by position, then by name.
@@ -231,45 +232,19 @@ record! {
     { task_id: String, phase: String, profile: String, review: Option<ReviewTarget> = None => "None" }
 }
 
-/// `Action::Assign`'s fields, as the `Assign` record.
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) struct AssignFields {
-    key: String,
-    to: String,
-    bead_id: String,
-    template: String,
-    vars: AssignVars,
-}
-
-/// `Action::Report`'s fields, as the `Report` record.
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) struct ReportFields {
-    key: String,
-    queue: String,
-    bead_id: Option<String>,
-    text: String,
-}
-
-/// `Action::Notify`'s fields, as the `Notify` record.
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) struct NotifyFields {
-    to: String,
-    keys: Vec<String>,
-}
-
 record! {
-    PyAssign = AssignFields as "Assign" in "atm_bd_types", doc None;
+    PyAssign = ActionAssign as "Assign" in "atm_bd_types", doc None;
     { key: String, to: String, bead_id: String, template: String, vars: AssignVars }
 }
 
 record! {
-    PyReport = ReportFields as "Report" in "atm_bd_types",
+    PyReport = ActionReport as "Report" in "atm_bd_types",
     doc Some("A Report whose key is already in REPORTED_KEYS stays a view row only.");
     { key: String, queue: String, bead_id: Option<String>, text: String }
 }
 
 record! {
-    PyNotify = NotifyFields as "Notify" in "atm_bd_types", doc None;
+    PyNotify = ActionNotify as "Notify" in "atm_bd_types", doc None;
     { to: String, keys: Vec<String> }
 }
 
@@ -287,61 +262,17 @@ impl Conv for Action {
         "Action".to_owned()
     }
     fn to_py(&self) -> PyAction {
-        match self.clone() {
-            Action::Assign {
-                key,
-                to,
-                bead_id,
-                template,
-                vars,
-            } => PyAction::Assign(PyAssign(AssignFields {
-                key,
-                to,
-                bead_id,
-                template,
-                vars,
-            })),
-            Action::Report {
-                key,
-                queue,
-                bead_id,
-                text,
-            } => PyAction::Report(PyReport(ReportFields {
-                key,
-                queue,
-                bead_id,
-                text,
-            })),
-            Action::Notify { to, keys } => PyAction::Notify(PyNotify(NotifyFields { to, keys })),
+        match self {
+            Action::Assign(action) => PyAction::Assign(PyAssign(action.clone())),
+            Action::Report(action) => PyAction::Report(PyReport(action.clone())),
+            Action::Notify(action) => PyAction::Notify(PyNotify(action.clone())),
         }
     }
     fn from_py(value: PyAction) -> PyResult<Self> {
         Ok(match value {
-            PyAction::Assign(PyAssign(AssignFields {
-                key,
-                to,
-                bead_id,
-                template,
-                vars,
-            })) => Action::Assign {
-                key,
-                to,
-                bead_id,
-                template,
-                vars,
-            },
-            PyAction::Report(PyReport(ReportFields {
-                key,
-                queue,
-                bead_id,
-                text,
-            })) => Action::Report {
-                key,
-                queue,
-                bead_id,
-                text,
-            },
-            PyAction::Notify(PyNotify(NotifyFields { to, keys })) => Action::Notify { to, keys },
+            PyAction::Assign(PyAssign(action)) => Action::Assign(action),
+            PyAction::Report(PyReport(action)) => Action::Report(action),
+            PyAction::Notify(PyNotify(action)) => Action::Notify(action),
         })
     }
 }

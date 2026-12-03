@@ -149,26 +149,35 @@ pub struct AssignVars {
     pub review: Option<ReviewTarget>,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Assign {
+    pub key: String,
+    pub to: String,
+    pub bead_id: String,
+    pub template: String,
+    pub vars: AssignVars,
+}
+
 /// `key` dedupes: a Report whose key is in REPORTED_KEYS stays a view row only.
 #[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Report {
+    pub key: String,
+    pub queue: String,
+    pub bead_id: Option<String>,
+    pub text: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Notify {
+    pub to: String,
+    pub keys: Vec<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Action {
-    Assign {
-        key: String,
-        to: String,
-        bead_id: String,
-        template: String,
-        vars: AssignVars,
-    },
-    Report {
-        key: String,
-        queue: String,
-        bead_id: Option<String>,
-        text: String,
-    },
-    Notify {
-        to: String,
-        keys: Vec<String>,
-    },
+    Assign(Assign),
+    Report(Report),
+    Notify(Notify),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
