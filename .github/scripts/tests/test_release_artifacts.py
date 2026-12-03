@@ -4560,3 +4560,27 @@ def test_staging_paths_use_the_runner_temporary_directory(tmp_path):
         f"RELEASE_DOWNLOAD_DIR={runner_temp}/release-artifacts",
         f"RELEASE_ASSET_DIR={runner_temp}/release-assets",
     ]
+
+
+def test_testpypi_upload_is_gated_on_a_publishable_manifest_package(
+    tmp_path: Path,
+) -> None:
+    _, manifest = write_repo_fixture(tmp_path, manifest_wheels=["ubuntu-latest"])
+    result = run_fixture_command(tmp_path, "build-plan", manifest=manifest)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)["has_pypi_publish"] is True
+
+    manifest.write_text(
+        manifest.read_text(encoding="utf-8").replace(
+            'publish = "pypi"', "publish = false", 1
+        ),
+        encoding="utf-8",
+    )
+    result = run_fixture_command(tmp_path, "build-plan", manifest=manifest)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)["has_pypi_publish"] is False
+
+    release_text = (repo_root() / ".github" / "workflows" / "release.yml").read_text(
+        encoding="utf-8"
+    )
+    assert "needs.release-plan.outputs.has_pypi_publish == 'true'" in release_text

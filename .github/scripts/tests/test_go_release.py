@@ -404,6 +404,7 @@ def test_non_go_workflow_conditions_admit_normal_publication():
         "needs.build-go-modules.result": "skipped",
         "needs.go-verified.result": "success",
         "needs.release-plan.outputs.has_crates": "true",
+        "needs.release-plan.outputs.has_pypi_publish": "true",
         "needs.gate-and-tag.outputs.crates_already_published": "false",
         "needs.build.result": "skipped",
         "needs.build-python-wheels.result": "success",
