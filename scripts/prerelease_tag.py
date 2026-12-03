@@ -58,8 +58,21 @@ def main():
         raise SystemExit("A clean, attached, non-protected branch is required")
     run("git", "fetch", "origin", "--tags")
     major, minor, patch = map(int, match.groups())
+    # The atm-bd wheel version (pyproject) differs from the crate version (Cargo.toml);
+    # both advance by the same patch step.
+    wheel_match = re.search(
+        r'(?m)^version = "(\d+)\.(\d+)\.(\d+)"$', pyproject.read_text()
+    )
+    if not wheel_match:
+        raise SystemExit("Python version not found")
+    old_wheel_version = ".".join(wheel_match.groups())
+    wheel_major, wheel_minor, wheel_patch = map(int, wheel_match.groups())
+    start_patch = patch
     while True:
         version = f"{major}.{minor}.{patch}"
+        wheel_version = (
+            f"{wheel_major}.{wheel_minor}.{wheel_patch + patch - start_patch}"
+        )
         tags = run(
             "git",
             "ls-remote",
@@ -77,7 +90,7 @@ def main():
             and not registry_has(
                 f"https://crates.io/api/v1/crates/atm-bd-types/{version}"
             )
-            and not registry_has(f"https://pypi.org/pypi/atm-bd-types/{version}/json")
+            and not registry_has(f"https://pypi.org/pypi/atm-bd/{wheel_version}/json")
         ):
             break
         patch += 1
@@ -87,10 +100,10 @@ def main():
             cargo_text[: match.start(1)] + version + cargo_text[match.end(3) :]
         )
         text = pyproject.read_text()
-        pattern = r'(?m)^version = "' + re.escape(old_version) + r'"$'
-        text, count = re.subn(pattern, f'version = "{version}"', text)
+        pattern = r'(?m)^version = "' + re.escape(old_wheel_version) + r'"$'
+        text, count = re.subn(pattern, f'version = "{wheel_version}"', text)
         if count != 1:
-            raise SystemExit("Python version does not match workspace")
+            raise SystemExit("Python version not found")
         pyproject.write_text(text)
         run("cargo", "generate-lockfile", "--offline")
         run("git", "add", "Cargo.toml", "Cargo.lock", str(pyproject))

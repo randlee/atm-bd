@@ -535,6 +535,11 @@ def cmd_build_plan(args: argparse.Namespace) -> int:
         "has_release_binaries": bool(manifest["release_binaries"]),
         "has_python_wheels": any(entry["wheels"] for entry in entries),
         "has_python_sdists": any(entry["sdist"] for entry in entries),
+        # Any PyPI/TestPyPI upload needs a [channels.pypi] entry and a publishable package.
+        "has_pypi_publish": "pypi" in manifest["channels"]
+        and any(
+            package["publish"] is not False for package in manifest["python_packages"]
+        ),
         "python_upload_tool": manifest_python_upload_tool(manifest),
         "workspace_toml": manifest_workspace_toml(manifest),
         "rust_toolchain": manifest_rust_toolchain(manifest),

@@ -23,6 +23,7 @@ from atm_bd_types import (
     Notify,
     Params,
     PatchKind,
+    PhaseConfig,
     PhaseFacts,
     PhaseFilesCli,
     Profile,
@@ -35,6 +36,7 @@ from atm_bd_types import (
     StartTransition,
     Status,
     Template,
+    load_phase_config,
 )
 from atm_bd_types._native import _bead, _layer, _phase_file
 from conftest import SHA, pass_report, request_json
@@ -138,6 +140,53 @@ def test_fix_evidence_and_refusal_fix() -> None:
         assert isinstance(refusal, Refusal) and refusal.id == ErrorId.FIX_EVIDENCE
     message = HookReply.refused(refusal).to_json(Hook.TASK_CLOSE)
     assert "FIX_EVIDENCE" in message and "--stdin" in message and "not_reproducible" in message
+
+
+def test_phase_config_parser_returns_typed_config_or_standard_refusal(tmp_path) -> None:
+    text = """
+phase = "lite"
+team = "atm-bd"
+
+[[hooks]]
+name = "task.assign"
+module = "atm_bd_lite.hooks.assign"
+timeout_ms = 2500
+
+[[cron]]
+name = "lite"
+expression = "*/5 * * * *"
+module = "atm_bd_lite.cron"
+stop = "atm cron stop lite"
+
+[plugin]
+profile = "atm_bd_lite:PhaseProfile"
+enabled = true
+tags = ["one", "two"]
+when = 2026-12-02T11:30:00Z
+"""
+    path = tmp_path / "phase.toml"
+    path.write_text(text)
+    config = load_phase_config(str(path))
+    assert isinstance(config, PhaseConfig)
+    assert (config.phase, config.team) == ("lite", "atm-bd")
+    assert (config.plugin.profile.package, config.plugin.profile.class_name) == ("atm_bd_lite", "PhaseProfile")
+    assert config.external_repo is None
+    assert [(hook.name, hook.module, hook.timeout_ms) for hook in config.hooks] == [
+        (Hook.TASK_ASSIGN, "atm_bd_lite.hooks.assign", 2500)
+    ]
+    assert config.cron[0].stop == "atm cron stop lite"
+    assert config.plugin.settings == {
+        "enabled": True,
+        "tags": ["one", "two"],
+        "when": "2026-12-02T11:30:00Z",
+    }
+
+    path.write_text(text.replace('team = "atm-bd"\n', ""))
+    invalid = load_phase_config(str(path))
+    assert isinstance(invalid, Refusal)
+    assert invalid.id is ErrorId.PHASE_CONFIG_INVALID
+    assert "Invalid phase config" in invalid.message(Hook.START)
+    assert "team" in invalid.message(Hook.START)
 
 
 def test_merged_sha_keeps_string_python_surface_and_validates_constructor() -> None:
@@ -294,7 +343,7 @@ def test_records_construct_positionally_and_by_name() -> None:
 
 
 def test_wheel_is_abi3() -> None:
-    wheel = importlib.metadata.distribution("atm-bd-types").read_text("WHEEL") or ""
+    wheel = importlib.metadata.distribution("atm-bd").read_text("WHEEL") or ""
     assert "-abi3-" in wheel, wheel
 
 

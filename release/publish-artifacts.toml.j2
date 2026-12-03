@@ -151,6 +151,7 @@ bundled_paths = {{ binary.bundled_paths }}
 
 {% for package in python_packages %}
 [[python_packages]]
+# not published until fenix confirms atm-bd-orchestration runs on it (Rand 18:06)
 artifact = {{ package.artifact }}
 package = {{ package.package }}
 manifest = {{ package.manifest }}

@@ -7,11 +7,11 @@ import importlib
 from pathlib import Path
 
 import pytest
+from atm_bd_types import stubgen as gen_stubs
 from conftest import CRATE
 
-import gen_stubs
-
 CONTRACT = CRATE / "tests" / "fixtures" / "contract"  # documented approved-contract snapshots; see README.md
+STUBS = CRATE / "stubs"
 
 
 def framework_matches_contract(contract: str, generated: str) -> bool:
@@ -23,8 +23,8 @@ def framework_matches_contract(contract: str, generated: str) -> bool:
 
 @pytest.mark.parametrize("name", sorted(gen_stubs.SURFACES))
 def test_checked_in_stub_is_generated_from_the_rust(name: str) -> None:
-    assert (gen_stubs.STUBS / f"{name}.pyi").read_text(encoding="utf-8") == gen_stubs.stub_text(name), (
-        "stale; run: uv run --frozen --no-editable python gen_stubs.py"
+    assert (STUBS / f"{name}.pyi").read_text(encoding="utf-8") == gen_stubs.stub_text(name), (
+        "stale; run: python -m atm_bd_types.stubgen --stubs-dir crates/atm-bd-types/stubs"
     )
 
 
@@ -35,18 +35,18 @@ def test_stub_names_exactly_the_runtime_surface(name: str) -> None:
 
 
 def test_plugin_stub_equals_contract_exactly() -> None:
-    assert (gen_stubs.STUBS / "atm_bd_types.pyi").read_bytes() == (CONTRACT / "atm_bd_types.pyi").read_bytes()
+    assert (STUBS / "atm_bd_types.pyi").read_bytes() == (CONTRACT / "atm_bd_types.pyi").read_bytes()
 
 
 def test_framework_stub_equals_contract() -> None:
     contract = (CONTRACT / "atm_bd_core.pyi").read_text(encoding="utf-8")
-    generated = (gen_stubs.STUBS / "atm_bd_core.pyi").read_text(encoding="utf-8")
+    generated = (STUBS / "atm_bd_core.pyi").read_text(encoding="utf-8")
     assert framework_matches_contract(contract, generated)
 
 
 def test_framework_comparison_rejects_contract_changes_and_unapproved_additions() -> None:
     contract = (CONTRACT / "atm_bd_core.pyi").read_text(encoding="utf-8")
-    generated = (gen_stubs.STUBS / "atm_bd_core.pyi").read_text(encoding="utf-8")
+    generated = (STUBS / "atm_bd_core.pyi").read_text(encoding="utf-8")
     assert not framework_matches_contract(contract, generated.replace("class Ports:", "class ChangedPorts:"))
     assert not framework_matches_contract(contract, generated + "\ndef unexpected() -> None: ...\n")
     assert not framework_matches_contract(contract, generated.replace("framework surface", "other surface", 1))

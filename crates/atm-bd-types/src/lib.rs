@@ -4,6 +4,7 @@
 //! `framework`: the same for every profile: policy loading, the decision record, the view, executor outcomes,
 //! ports, the hook Errors tables. The framework executes decisions; it never makes one. This crate names no profile.
 mod hook;
+mod phase_config;
 mod wire;
 
 pub mod framework;
