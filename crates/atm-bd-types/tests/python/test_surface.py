@@ -343,7 +343,7 @@ def test_records_construct_positionally_and_by_name() -> None:
 
 
 def test_wheel_is_abi3() -> None:
-    wheel = importlib.metadata.distribution("atm-bd-types").read_text("WHEEL") or ""
+    wheel = importlib.metadata.distribution("atm-bd").read_text("WHEEL") or ""
     assert "-abi3-" in wheel, wheel
 
 

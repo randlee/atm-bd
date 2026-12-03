@@ -30,16 +30,16 @@
   "release_binaries": [],
   "python_packages": [
     {
-      "artifact": "atm-bd-types-wheel",
-      "package": "atm-bd-types",
+      "artifact": "atm-bd-wheel",
+      "package": "atm-bd",
       "manifest": "crates/atm-bd-types/pyproject.toml",
       "module": "atm_bd_types",
-      "publish": "pypi"
+      "publish": false
     }
   ],
   "python_distributions": [
     {
-      "name": "atm-bd-types",
+      "name": "atm-bd",
       "source": "crates/atm-bd-types",
       "cargo_manifest": "crates/atm-bd-types/Cargo.toml",
       "module_path": "crates/atm-bd-types/python/atm_bd_types",
@@ -52,19 +52,6 @@
     }
   ],
   "npm_packages": [],
-  "channels": {
-    "pypi": {
-      "workflow": "pypi-publish.yml",
-      "dispatch_inputs": {
-        "target": "production"
-      },
-      "credential_rehearsal_inputs": {
-        "target": "testpypi"
-      },
-      "test_repository": "testpypi",
-      "production_repository": "pypi"
-    }
-  },
   "prerelease": {
     "tag_prefix": "prerelease/v",
     "tag_script": "scripts/prerelease_tag.py",
@@ -76,7 +63,7 @@
       "windows": "%LOCALAPPDATA%\\atm-bd\\prerelease-selectors"
     },
     "post_install": "{python} -m pip install --force-reinstall {wheels}",
-    "verify": "{python} -m pip show atm-bd-types",
+    "verify": "{python} -m pip show atm-bd",
     "protected_branches": [
       "develop",
       "main"
