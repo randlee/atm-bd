@@ -138,3 +138,16 @@ d:round-bead a jj:Definition ; jj:term "round bead" ;
     jj:text "A round bead of a finding is a fix rN bead or a qa rN bead of that finding." ;
     jj:source "docs/atm-bd/adr/ADR-ABD-0004.md" ; jj:attachedTo a:rbd-0025 .
 a:rbd-0025 a jj:Attachment ; jj:record r:REQ-ABL-0025 .
+
+d:cron-timeout-ms a jj:Definition ; jj:term "CRON_TIMEOUT_MS" ;
+    jj:text "CRON_TIMEOUT_MS is the constant in which a cron declares to ATM, in milliseconds, how long one cron pass may run before ATM kills it." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0028.md" ; jj:attachedTo a:ctm-0028 .
+a:ctm-0028 a jj:Attachment ; jj:record r:REQ-ABL-0028 .
+
+d:fixture-cache a jj:Definition ; jj:term "fixture cache" ;
+    jj:text "The fixture cache is a test copy of the bd cache that holds 500 beads of one lite phase." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0028.md" ; jj:attachedTo a:fc-0028 .
+a:fc-0028 a jj:Attachment ; jj:record r:REQ-ABL-0028 .
+a:lc-0028 a jj:Attachment ; jj:definition d:lite-cron ; jj:record r:REQ-ABL-0028 .
+a:cp-0028 a jj:Attachment ; jj:definition d:cron-pass ; jj:record r:REQ-ABL-0028 .
+
