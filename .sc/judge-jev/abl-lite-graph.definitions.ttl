@@ -1,0 +1,153 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d:  <urn:judge-jev:definition:> .
+@prefix a:  <urn:judge-jev:attachment:> .
+@prefix r:  <urn:raptor:repo:atm-bd#> .
+
+# Terms of the atm-bd-lite graph and cron records (Rand Lee, 2 Dec 2026 16:08 PT, locked).
+
+d:phase-bead a jj:Definition ; jj:term "phase bead" ;
+    jj:text "The phase bead of a lite phase is the bead that its phase file's `root` key names." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0004.md" ;
+    jj:attachedTo a:pb-0022, a:pb-0023 .
+a:pb-0022 a jj:Attachment ; jj:record r:REQ-ABL-0022 .
+a:pb-0023 a jj:Attachment ; jj:record r:REQ-ABL-0023 .
+
+d:sprint-bead a jj:Definition ; jj:term "sprint bead" ;
+    jj:text "A sprint bead is the bead of a lite phase that stands for one sprint of that phase." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0017.md" ;
+    jj:attachedTo a:sb-0022, a:sb-0024 .
+a:sb-0022 a jj:Attachment ; jj:record r:REQ-ABL-0022 .
+a:sb-0024 a jj:Attachment ; jj:record r:REQ-ABL-0024 .
+
+d:previous-sprint-bead a jj:Definition ; jj:term "previous sprint bead" ;
+    jj:text "The previous sprint bead of a sprint bead is the sprint bead of the sprint just before it in the same lite phase." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0004.md" ; jj:attachedTo a:psb-0024 .
+a:psb-0024 a jj:Attachment ; jj:record r:REQ-ABL-0024 .
+
+d:finding-bead a jj:Definition ; jj:term "finding bead" ;
+    jj:text "A finding bead is the bead that stands for one finding." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0004.md" ;
+    jj:attachedTo a:fb-0022, a:fb-0023, a:fb-0025, a:fb-0026 .
+a:fb-0022 a jj:Attachment ; jj:record r:REQ-ABL-0022 .
+a:fb-0023 a jj:Attachment ; jj:record r:REQ-ABL-0023 .
+a:fb-0025 a jj:Attachment ; jj:record r:REQ-ABL-0025 .
+a:fb-0026 a jj:Attachment ; jj:record r:REQ-ABL-0026 .
+
+d:blocking-finding a jj:Definition ; jj:term "blocking finding" ;
+    jj:text "A blocking finding is a finding that its QA verdict lists as blocking." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0017.md" ; jj:attachedTo a:bf-0022 .
+a:bf-0022 a jj:Attachment ; jj:record r:REQ-ABL-0022 .
+
+d:non-blocking-finding a jj:Definition ; jj:term "non-blocking finding" ;
+    jj:text "A non-blocking finding is a finding that its QA verdict does not list as blocking." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0017.md" ; jj:attachedTo a:nbf-0023 .
+a:nbf-0023 a jj:Attachment ; jj:record r:REQ-ABL-0023 .
+
+d:child a jj:Definition ; jj:term "child" ;
+    jj:text "A child of a bead is a bead whose bd parent is that bead." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0004.md" ;
+    jj:attachedTo a:ch-0022, a:ch-0025 .
+a:ch-0022 a jj:Attachment ; jj:record r:REQ-ABL-0022 .
+a:ch-0025 a jj:Attachment ; jj:record r:REQ-ABL-0025 .
+
+d:blocked-by a jj:Definition ; jj:term "blocked by" ;
+    jj:text "A bead is blocked by another bead when bd records a blocks dependency from the other bead to it." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0004.md" ;
+    jj:attachedTo a:bb-0022, a:bb-0023, a:bb-0024, a:bb-0025 .
+a:bb-0022 a jj:Attachment ; jj:record r:REQ-ABL-0022 .
+a:bb-0023 a jj:Attachment ; jj:record r:REQ-ABL-0023 .
+a:bb-0024 a jj:Attachment ; jj:record r:REQ-ABL-0024 .
+a:bb-0025 a jj:Attachment ; jj:record r:REQ-ABL-0025 .
+
+d:round a jj:Definition ; jj:term "round" ;
+    jj:text "Round N of a finding is the pair of beads fix rN and qa rN for that finding; rounds are numbered from 1." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0004.md" ; jj:attachedTo a:rd-0025, a:rd-0026 .
+a:rd-0025 a jj:Attachment ; jj:record r:REQ-ABL-0025 .
+a:rd-0026 a jj:Attachment ; jj:record r:REQ-ABL-0026 .
+
+d:fix-rn a jj:Definition ; jj:term "fix rN" ;
+    jj:text "fix rN is the bead in which a fix agent fixes a finding in round N." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0004.md" ; jj:attachedTo a:fr-0025, a:fr-0026 .
+a:fr-0025 a jj:Attachment ; jj:record r:REQ-ABL-0025 .
+a:fr-0026 a jj:Attachment ; jj:record r:REQ-ABL-0026 .
+
+d:qa-rn a jj:Definition ; jj:term "qa rN" ;
+    jj:text "qa rN is the bead in which a QA agent checks the fix of round N of a finding." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0004.md" ; jj:attachedTo a:qr-0025, a:qr-0026 .
+a:qr-0025 a jj:Attachment ; jj:record r:REQ-ABL-0025 .
+a:qr-0026 a jj:Attachment ; jj:record r:REQ-ABL-0026 .
+
+d:failed-fix a jj:Definition ; jj:term "failed fix" ;
+    jj:text "A failed fix is a round whose qa rN bead closes with a FINDINGS QA verdict for that finding." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0004.md" ; jj:attachedTo a:ff-0026 .
+a:ff-0026 a jj:Attachment ; jj:record r:REQ-ABL-0026 .
+
+d:lite-cron a jj:Definition ; jj:term "lite cron" ;
+    jj:text "The lite cron is the periodic job of atm-bd-lite that phase start registers for a lite phase." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0018.md" ;
+    jj:attachedTo a:lc-0027, a:lc-0029 .
+a:lc-0027 a jj:Attachment ; jj:record r:REQ-ABL-0027 .
+a:lc-0029 a jj:Attachment ; jj:record r:REQ-ABL-0029 .
+
+d:cron-pass a jj:Definition ; jj:term "cron pass" ;
+    jj:text "A cron pass is one run of the lite cron." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0004.md" ;
+    jj:attachedTo a:cp-0027, a:cp-0029 .
+a:cp-0027 a jj:Attachment ; jj:record r:REQ-ABL-0027 .
+a:cp-0029 a jj:Attachment ; jj:record r:REQ-ABL-0029 .
+
+d:open-child a jj:Definition ; jj:term "open child" ;
+    jj:text "An open child of a bead is a child of that bead that is not closed." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0004.md" ; jj:attachedTo a:oc-0027 .
+a:oc-0027 a jj:Attachment ; jj:record r:REQ-ABL-0027 .
+
+d:parent-bead a jj:Definition ; jj:term "parent bead" ;
+    jj:text "A parent bead is a bead that has at least one child, a child being a bead whose bd parent is that bead." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0004.md" ; jj:attachedTo a:pab-0027 .
+a:pab-0027 a jj:Attachment ; jj:record r:REQ-ABL-0027 .
+
+
+d:released-bead a jj:Definition ; jj:term "released bead" ;
+    jj:text "A released bead of a cron pass is a bead that was blocked by a bead the cron pass closed and is no longer blocked by any open bead." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0004.md" ; jj:attachedTo a:rb-0029 .
+a:rb-0029 a jj:Attachment ; jj:record r:REQ-ABL-0029 .
+
+d:qa-agent a jj:Definition ; jj:term "QA agent" ;
+    jj:text "A QA agent is an agent assigned a bead whose `stage:` label is qa." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0004.md" ; jj:attachedTo a:qaa-0030 .
+a:qaa-0030 a jj:Attachment ; jj:record r:REQ-ABL-0030 .
+
+d:own-qa-bead a jj:Definition ; jj:term "own qa bead" ;
+    jj:text "A QA agent's own qa bead is the bead with `stage:` label qa whose assignee is that QA agent." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0004.md" ; jj:attachedTo a:oqb-0030 .
+a:oqb-0030 a jj:Attachment ; jj:record r:REQ-ABL-0030 .
+
+# Shared terms attached from this file.
+a:lite-graph-finding-0022 a jj:Attachment ; jj:definition d:finding ; jj:record r:REQ-ABL-0022 .
+a:lite-graph-finding-0023 a jj:Attachment ; jj:definition d:finding ; jj:record r:REQ-ABL-0023 .
+a:lite-graph-finding-0025 a jj:Attachment ; jj:definition d:finding ; jj:record r:REQ-ABL-0025 .
+a:lite-graph-finding-0026 a jj:Attachment ; jj:definition d:finding ; jj:record r:REQ-ABL-0026 .
+a:lite-graph-qa-verdict-0026 a jj:Attachment ; jj:definition d:qa-verdict ; jj:record r:REQ-ABL-0026 .
+a:lite-graph-bead-0027 a jj:Attachment ; jj:definition d:bead ; jj:record r:REQ-ABL-0027 .
+a:lite-graph-closed-0027 a jj:Attachment ; jj:definition d:closed-bead ; jj:record r:REQ-ABL-0027 .
+a:lite-graph-closed-0024 a jj:Attachment ; jj:definition d:closed-bead ; jj:record r:REQ-ABL-0024 .
+a:lite-graph-agent-0030 a jj:Attachment ; jj:definition d:agent ; jj:record r:REQ-ABL-0030 .
+a:lite-graph-lite-phase-0022 a jj:Attachment ; jj:definition d:lite-phase ; jj:record r:REQ-ABL-0022 .
+
+d:round-bead a jj:Definition ; jj:term "round bead" ;
+    jj:text "A round bead of a finding is a fix rN bead or a qa rN bead of that finding." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0004.md" ; jj:attachedTo a:rbd-0025 .
+a:rbd-0025 a jj:Attachment ; jj:record r:REQ-ABL-0025 .
+
+d:cron-timeout-ms a jj:Definition ; jj:term "CRON_TIMEOUT_MS" ;
+    jj:text "CRON_TIMEOUT_MS is the constant in which a cron declares to ATM, in milliseconds, how long one cron pass may run before ATM kills it." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0028.md" ; jj:attachedTo a:ctm-0028 .
+a:ctm-0028 a jj:Attachment ; jj:record r:REQ-ABL-0028 .
+
+d:fixture-cache a jj:Definition ; jj:term "fixture cache" ;
+    jj:text "The fixture cache is a test copy of the bd cache that holds 500 beads of one lite phase." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0028.md" ; jj:attachedTo a:fc-0028 .
+a:fc-0028 a jj:Attachment ; jj:record r:REQ-ABL-0028 .
+a:lc-0028 a jj:Attachment ; jj:definition d:lite-cron ; jj:record r:REQ-ABL-0028 .
+a:cp-0028 a jj:Attachment ; jj:definition d:cron-pass ; jj:record r:REQ-ABL-0028 .
+

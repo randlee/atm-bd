@@ -1,7 +1,7 @@
 # Decision: One shared atm_bd Python package for hooks, cron and start/stop
 
 **Status:** Approved  
-**Version:** 0.1.0  
+**Version:** 0.1.1  
 **Created:** 2026-12-02  
 **Last Updated:** 2026-12-02  
 **Owner:** Rand Lee  
@@ -29,6 +29,7 @@
 - REQ-ABL-0018
 - REQ-ABL-0019
 - REQ-ABL-0020
+- REQ-ABL-0028
 
 **Architecture Decisions:**
 
@@ -40,7 +41,7 @@ Three implementations of the same ATM hook and cron plumbing (atm-bd-orchestrati
 
 **Background:**
 
-Forces: atm-bd-types already supplies the typed HookRequest and HookReply and pure validation through its Rust wheel, but a Python fix must not need a Rust rebuild. A hook acts on one bead under a 2.5 s timeout; cron has a budget of about 2 s and reads many beads. The bd cache can lag the journal by up to 60 s. Beads and code can live in different repos (abd-fht), and worktrees share the main repo's object database. abd-dwb and hxd-b39 found no identical functions across the repos, only shared responsibilities.
+Forces: atm-bd-types already supplies the typed HookRequest and HookReply and pure validation through its Rust wheel, but a Python fix must not need a Rust rebuild. A hook acts on one bead under a 2.5 s timeout; cron reads many beads and must complete within the CRON_TIMEOUT_MS it declares (30000 ms for the lite cron, REQ-ABL-0028), which ATM enforces. The bd cache can lag the journal by up to 60 s. Beads and code can live in different repos (abd-fht), and worktrees share the main repo's object database. abd-dwb and hxd-b39 found no identical functions across the repos, only shared responsibilities.
 
 **Problem Statement:**
 
