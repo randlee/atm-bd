@@ -25,23 +25,27 @@ fn ascii_json(value: &serde_json::Value) -> String {
     result
 }
 
-/// Encode close evidence for the beads journal; the guarded patch itself stays typed.
-fn evidence_json(evidence: &Evidence) -> serde_json::Value {
-    match evidence {
-        Evidence::Layer(layer) => serde_json::json!({"kind": "layer", "branch": layer.branch,
-            "head": layer.head.as_str(), "pr": layer.pr, "base": layer.base}),
-        Evidence::QaPass(pass) => serde_json::json!({"kind": "qa_pass", "sha": pass.sha.as_str()}),
-        Evidence::QaFail(fail) => serde_json::json!({"kind": "qa_fail", "sha": fail.sha.as_str(),
-            "findings": fail.findings.iter().map(|f| serde_json::json!({"id": f.id, "blocking": f.blocking})).collect::<Vec<_>>()}),
-        Evidence::Merged(merged) => {
-            serde_json::json!({"kind": "merged", "sha": merged.sha.as_str()})
-        }
-    }
-}
-
 /// Encode typed close evidence at the journal boundary in the established canonical form.
 pub fn encode_evidence(evidence: &Evidence) -> String {
-    ascii_json(&evidence_json(evidence))
+    ascii_json(&serde_json::to_value(evidence).expect("typed evidence serializes"))
+}
+
+#[cfg(test)]
+mod evidence_tests {
+    use super::encode_evidence;
+    use crate::plugin::{Evidence, Merged, Sha};
+
+    #[test]
+    fn evidence_uses_the_tagged_journal_shape() {
+        let sha = "0123456789abcdef0123456789abcdef01234567";
+        let evidence = Evidence::Merged(Merged {
+            sha: Sha::parse(sha).unwrap(),
+        });
+        assert_eq!(
+            encode_evidence(&evidence),
+            format!(r#"{{"kind":"merged","sha":"{sha}"}}"#)
+        );
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

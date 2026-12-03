@@ -30,6 +30,8 @@ class PhaseFilesCli:
 
 
 class CacheStore:
+    __delegated__ = frozenset({"refresh", "show", "target_layer", "update", "list", "ready"})
+
     def __init__(self, store: Any) -> None:
         self._store = store
 
@@ -41,20 +43,7 @@ class CacheStore:
         result = core.CacheStore.for_phase(phase)
         return result if isinstance(result, Refusal) else CacheStore(result)
 
-    def refresh(self, bead_ids: list[str | None]) -> Any:
-        return self._store.refresh(bead_ids)
-
-    def show(self, bead_id: str | None) -> Any:
-        return self._store.show(bead_id)
-
-    def target_layer(self, checked_bead: Any) -> Any:
-        return self._store.target_layer(checked_bead)
-
-    def update(self, patch: Any, actor: str) -> Any:
-        return self._store.update(patch, actor)
-
-    def list(self, phase: str) -> Any:
-        return self._store.list(phase)
-
-    def ready(self, phase: str) -> Any:
-        return self._store.ready(phase)
+    def __getattr__(self, name: str) -> Any:
+        if name not in self.__delegated__:
+            raise AttributeError(name)
+        return getattr(self._store, name)

@@ -63,6 +63,7 @@ pub enum Stage {
 macro_rules! wire_names {
     ($kind:ident { $($variant:ident => $text:literal),+ $(,)? }) => {
         impl $kind {
+            #[allow(dead_code)]
             fn parse_name(value: &str) -> Option<Self> {
                 match value { $($text => Some(Self::$variant),)+ _ => None }
             }
@@ -96,16 +97,7 @@ pub enum PatchKind {
     Reopen,
     Close,
 }
-impl PatchKind {
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Assign => "assign",
-            Self::Start => "start",
-            Self::Reopen => "reopen",
-            Self::Close => "close",
-        }
-    }
-}
+wire_names!(PatchKind { Assign => "assign", Start => "start", Reopen => "reopen", Close => "close" });
 
 /// A 40-hex commit id.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -123,6 +115,22 @@ impl Sha {
 }
 
 macro_rules! error_ids {
+    ($callback:ident) => {
+        $callback! {
+            RequestInvalid = "REQUEST_INVALID", PhaseUnreadable = "PHASE_UNREADABLE", ProfileMismatch = "PROFILE_MISMATCH",
+            CacheUnavailable = "CACHE_UNAVAILABLE", BeadNotFound = "BEAD_NOT_FOUND", BeadNotReady = "BEAD_NOT_READY",
+            BeadClosed = "BEAD_CLOSED", BeadRaced = "BEAD_RACED", AssignNotLead = "ASSIGN_NOT_LEAD",
+            TaskNotAssignee = "TASK_NOT_ASSIGNEE", BranchMissingBase = "BRANCH_MISSING_BASE", CloseReasonEmpty = "CLOSE_REASON_EMPTY",
+            CloseReportNotInline = "CLOSE_REPORT_NOT_INLINE", StackNotRecorded = "STACK_NOT_RECORDED",
+            QaVerdict = "QA_VERDICT", FixEvidence = "FIX_EVIDENCE", QaNotOnStack = "QA_NOT_ON_STACK", QaNothingToReview = "QA_NOTHING_TO_REVIEW",
+            FindingsNotPoured = "FINDINGS_NOT_POURED", PolicyBadParams = "POLICY_BAD_PARAMS", LandEvidence = "LAND_EVIDENCE",
+            BeadNotClosed = "BEAD_NOT_CLOSED", InboxNotClear = "INBOX_NOT_CLEAR",
+        }
+    };
+}
+pub(crate) use error_ids;
+
+macro_rules! declare_error_ids {
     ($($id:ident = $code:literal),* $(,)?) => {
         /// One id per failure, both surfaces. Hook rows: hooks/*.md Errors tables; POLICY_BAD_PARAMS: policy load.
         #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -133,16 +141,7 @@ macro_rules! error_ids {
     };
 }
 
-error_ids! {
-    RequestInvalid = "REQUEST_INVALID", PhaseUnreadable = "PHASE_UNREADABLE", ProfileMismatch = "PROFILE_MISMATCH",
-    CacheUnavailable = "CACHE_UNAVAILABLE", BeadNotFound = "BEAD_NOT_FOUND", BeadNotReady = "BEAD_NOT_READY",
-    BeadClosed = "BEAD_CLOSED", BeadRaced = "BEAD_RACED", AssignNotLead = "ASSIGN_NOT_LEAD",
-    TaskNotAssignee = "TASK_NOT_ASSIGNEE", BranchMissingBase = "BRANCH_MISSING_BASE", CloseReasonEmpty = "CLOSE_REASON_EMPTY",
-    CloseReportNotInline = "CLOSE_REPORT_NOT_INLINE", StackNotRecorded = "STACK_NOT_RECORDED",
-    QaVerdict = "QA_VERDICT", FixEvidence = "FIX_EVIDENCE", QaNotOnStack = "QA_NOT_ON_STACK", QaNothingToReview = "QA_NOTHING_TO_REVIEW",
-    FindingsNotPoured = "FINDINGS_NOT_POURED", PolicyBadParams = "POLICY_BAD_PARAMS", LandEvidence = "LAND_EVIDENCE",
-    BeadNotClosed = "BEAD_NOT_CLOSED", InboxNotClear = "INBOX_NOT_CLEAR",
-}
+error_ids!(declare_error_ids);
 
 /// The ATM task hook a request came from (selects the fix table); a profile registers one script per hook.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
@@ -351,12 +350,12 @@ impl Bead {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Finding {
     pub id: BeadId,
     pub blocking: bool,
 }
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct QaPass {
     pub sha: Sha,
 }
@@ -365,19 +364,20 @@ pub enum FixEvidence {
     Fixed(Sha),
     NotReproducible(String),
 }
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct QaFail {
     pub sha: Sha,
     pub findings: Vec<Finding>,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Merged {
     pub sha: Sha,
 }
 
 /// What a close records on the bead (T-CLOSE-02..04).
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Evidence {
     Layer(Layer),
     QaPass(QaPass),

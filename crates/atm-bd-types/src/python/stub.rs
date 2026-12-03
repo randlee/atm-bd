@@ -29,9 +29,10 @@ const PHASE_FILES: &str = "class PhaseFiles(typing.Protocol):
     def load(self, path: str, profile: str) -> PhaseFile | Refusal: ...
 ";
 
-const RECORD_DECORATOR: &str = r#"# ---- Cron: PhaseFacts -> decide -> Action. Times: unix seconds.
+const PLUGIN_RECORD_HEADER: &str =
+    "# ---- Cron: PhaseFacts -> decide -> Action. Times: unix seconds.\n\n";
 
-_T = typing.TypeVar("_T")
+const RECORD_DECORATOR: &str = r#"_T = typing.TypeVar("_T")
 
 @typing.dataclass_transform(frozen_default=True)
 def _record(cls: type[_T]) -> type[_T]:
@@ -53,12 +54,6 @@ import typing
 
 from atm_bd_types import (Action, Bead, BeadStore, CheckState, CollectError, Layer, Merged, Params, PhaseFacts, QaFail, QaPass, Refusal, Stack, Stage, Status,
                           TaskState)
-
-_T = typing.TypeVar("_T")
-
-@typing.dataclass_transform(frozen_default=True)
-def _record(cls: type[_T]) -> type[_T]:
-    r"""Stub-only: a frozen Rust record whose constructor takes every field in order."""
 "#;
 
 const COMMAND_RUNNER: &str = r#"class CommandRunner(typing.Protocol):
@@ -101,7 +96,7 @@ pub(crate) fn plugin() -> String {
         PHASE_FILES.to_owned(),
         PHASE_FILES_CLI_STUB.to_owned(),
         CACHE_STORE_STUB.to_owned(),
-        format!("{RECORD_DECORATOR}\n"),
+        format!("{PLUGIN_RECORD_HEADER}{RECORD_DECORATOR}\n"),
         PyHook::stub(),
         PyFactKind::stub(),
         PyTaskState::stub(),
@@ -133,6 +128,7 @@ pub(crate) fn plugin() -> String {
 pub(crate) fn framework() -> String {
     [
         FRAMEWORK_HEADER.to_owned(),
+        RECORD_DECORATOR.to_owned(),
         PyActionKind::stub(),
         PyOutcomeKind::stub(),
         PyPolicy::stub(),
