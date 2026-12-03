@@ -21,6 +21,7 @@
 - REQ-ABD-0025
 - REQ-ABD-0026
 - REQ-ABD-0021
+- REQ-ABD-0023
 
 **Architecture Decisions:**
 
@@ -41,18 +42,18 @@ How does each repo learn that its installed atm-bd files are behind the machine'
 
 ### Decision
 
-Each repo records what atm-bd installed in it in `.atm-bd/installed.toml` (proposed name): the atm-bd version and the version of each extension, rewritten whenever atm-bd writes installed files. `atm-bd start` compares the recorded atm-bd version with the machine's `atm_bd.__version__`: a different major version refuses with ErrorId ATM_BD_VERSION_MISMATCH and remedy `atm-bd upgrade`, the same error and remedy as ADR-ABD-0005; the same major version but behind prints a warning and runs. `atm-bd upgrade` (proposed name) upgrades the current repo to the machine's atm-bd and extensions, the latest on that machine, and backs up each installed file the user modified before replacing it. After a machine upgrade atm-bd recommends upgrading every repo; there is no all-repos subcommand. On Rand Lee's machines the fleet-wide run is coordinated with alpha-prime@hermes, which knows every repo on rand-m5 and rand-m4, and each team's lead upgrades its own repo and lands it under that team's PR rules.
+Each repo records what atm-bd installed in it in `.atm-bd/installed.toml` (proposed name): the atm-bd version and the version of each extension, rewritten whenever atm-bd writes installed files. `atm-bd start` compares the recorded atm-bd version with the machine's `atm_bd.__version__`: a lower recorded major version refuses with ErrorId ATM_BD_VERSION_MISMATCH and remedy `atm-bd upgrade`, the same error and remedy as ADR-ABD-0005; an atm-bd version behind within the same major prints a warning and runs; a record newer than the machine is open question 4. `atm-bd upgrade` (proposed name) upgrades the current repo to the machine's atm-bd and extensions, the latest on that machine, and backs up each installed file the user modified before replacing it. After a machine upgrade atm-bd recommends upgrading every repo; there is no all-repos subcommand. On Rand Lee's machines the fleet-wide run is coordinated with alpha-prime@hermes, which knows every repo on rand-m5 and rand-m4, and each team's lead upgrades its own repo and lands it under that team's PR rules.
 
 ### Rationale
 
-A record in the repo is the only offline way to know what a repo was installed with, because the machine's atm-bd knows only its own version. Refusing on a different major version follows from semver: a breaking change to installed files means the repo's files may not work with the machine's atm-bd, and it matches the refusal of ADR-ABD-0005 so one error and one remedy cover both. Within a major version nothing breaking changed, so a warning reports the gap without an artificial failure (Q11). Upgrading per repo through each team's lead keeps every change under that repo's PR rules, as Rand Lee ruled out a subcommand that upgrades every repo.
+A record in the repo is the only offline way to know what a repo was installed with, because the machine's atm-bd knows only its own version. Refusing on a lower recorded major version follows from semver: a breaking change to installed files means the repo's files may not work with the machine's atm-bd, and it matches the refusal of ADR-ABD-0005 so one error and one remedy cover both. Within a major version nothing breaking changed, so a warning reports the gap without an artificial failure (Q11). Upgrading per repo through each team's lead keeps every change under that repo's PR rules, as Rand Lee ruled out a subcommand that upgrades every repo.
 
 ### Consequences
 
 **Positive:**
 
 - Every repo can tell, offline, which atm-bd and extension versions it was installed with.
-- A repo whose installed files are of another major version than the machine's atm-bd is refused at start, with the same error id and remedy as an extension outside its range.
+- A repo whose installed files are of a lower major version than the machine's atm-bd is refused at start, with the same error id and remedy as an extension outside its range.
 - A user's edits to an installed file survive an upgrade as a backup.
 - Each repo's upgrade lands under its own team's PR rules.
 
@@ -123,7 +124,7 @@ It cannot tell that a repo needs an upgrade, which the Q28 ruling requires.
 
 **Description:**
 
-`atm-bd start` refuses on any version gap, not only a different major version.
+`atm-bd start` refuses on any version gap, not only a lower major version.
 
 **Pros:**
 

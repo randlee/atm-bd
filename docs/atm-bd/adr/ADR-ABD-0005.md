@@ -18,6 +18,7 @@
 **Requirements:**
 
 - REQ-ABD-0018
+- REQ-ABD-0019 (retired)
 - REQ-ABD-0020
 - REQ-ABD-0021
 - REQ-ABD-0022

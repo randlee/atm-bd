@@ -1,9 +1,9 @@
 # Requirement: Every extension entry point calls atm_bd.require()
 
 **Status:** Draft  
-**Version:** 0.2.0  
+**Version:** 0.3.0  
 **Created:** 2026-12-02  
-**Last Updated:** 2026-12-02  
+**Last Updated:** 2026-12-03  
 **Owner:** Rand Lee  
 
 ---
@@ -20,13 +20,13 @@
 
 ### Rationale
 
-Checking at every hook, cron and skill entry point means an extension found beside an atm-bd older than its floor is refused at the next hook, while a newer atm-bd is never refused.
+Checking at every hook, cron and skill entry point means an extension found beside an atm-bd older than its floor is refused at the next hook, while a newer atm-bd of the same major version is never refused.
 
 ### Success Criteria
 
 **Acceptance Criteria:**
 
-- [ ] For each hook, cron and skill entry point of each extension, run it with a stubbed `atm_bd.require()` that records its argument and verify it was called with the X.Y.Z of the extension wheel's `atm-bd>=X.Y.Z` requirement.
+- [ ] For each hook, cron and skill entry point of each extension, run it with a stubbed `atm_bd.require()` that records its argument and verify it was called with the X.Y.Z of the extension wheel's `atm-bd>=X.Y.Z,<N.0.0` requirement, as in REQ-ABD-0018.
 
 ### Dependencies
 

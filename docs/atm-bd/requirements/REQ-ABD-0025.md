@@ -16,12 +16,12 @@
 
 **MUST statements:**
 
-- atm-bd start MUST refuse with the version mismatch error when the major version in the installed record differs from the major version of the machine atm-bd.
-- atm-bd start MUST print a warning and continue when the installed record holds a lower atm-bd version of the same major version as the machine atm-bd.
+- atm-bd start MUST refuse with the version mismatch error when the atm-bd major version in the installed record is lower than the major version of the machine atm-bd.
+- atm-bd start MUST print a warning and continue when only the atm-bd version in the installed record is lower than the machine atm-bd within the same major version.
 
 ### Rationale
 
-By semver (Rand Lee, Q28) a different major version means the repo's installed files may not work with the machine's atm-bd, so start refuses with the same error and remedy as REQ-ABD-0021. Within a major version nothing breaking changed, so a warning reports the gap without an artificial failure (Rand Lee, Q11).
+By semver (Rand Lee, Q28) a lower major version means the repo's installed files may not work with the machine's atm-bd, so start refuses with the same error and remedy as REQ-ABD-0021. Within a major version nothing breaking changed, so a warning reports the gap without an artificial failure (Rand Lee, Q11). The warning concerns the atm-bd version only; extension versions are ADR-ABD-0006 open question 5. A record newer than the machine atm-bd, of any higher major version or a higher version within the same major, is not covered here (ADR-ABD-0006 open question 4).
 
 ### Success Criteria
 
