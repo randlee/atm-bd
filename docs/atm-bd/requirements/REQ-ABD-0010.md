@@ -21,7 +21,7 @@
 
 ### Rationale
 
-The diagram runs evidence, the fix-sha check, plugin verification, bead state and inbox in that order; a fixed order gives one answer when more than one check fails, and the cheapest remedy the caller can act on comes first. Every plugin needs the fix-sha check, so the shared flow runs it once, with `git rev-parse --verify <sha>^{commit}` in the main repository, and plugins no longer verify the sha. A git failure there is refused with CACHE_UNAVAILABLE, as for other local reads.
+The diagram runs evidence, the fix-sha check, plugin verification, bead state and inbox in that order; a fixed order gives one answer when more than one check fails, and the cheapest remedy the caller can act on comes first. Every plugin needs the fix-sha check, so the shared flow runs it once, with `git rev-parse --verify <sha>^{commit}` in the main repository, and plugins no longer verify the sha. A git failure there is refused with GIT_UNAVAILABLE, a new ErrorId approved by ab-lead (code follows in bead abd-16d).
 
 ### Success Criteria
 

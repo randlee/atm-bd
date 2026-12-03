@@ -83,6 +83,7 @@ flowchart TD
   refused-not-closed["refused: BEAD_NOT_CLOSED"]:::refused
   refused-plugin["refused: plugin refusal (lite: STACK_NOT_RECORDED)"]:::refused
   refused-read["refused: CACHE_UNAVAILABLE"]:::refused
+  refused-git["refused: GIT_UNAVAILABLE (new ErrorId)"]:::refused
   refused-request["refused: REQUEST_INVALID"]:::refused
   request -->|"no"| refused-request
   request -->|"yes"| bead
@@ -103,7 +104,7 @@ flowchart TD
   evidence -->|"not_reproducible (valid; QA bead opens, quality-mgr decides)"| verify
   evidence -->|"fixed sha"| sha
   sha -->|"no"| refused-evidence
-  sha -->|"git fails"| refused-read
+  sha -->|"git fails"| refused-git
   sha -->|"yes"| verify
   verify -->|"refusal"| refused-plugin
   verify -->|"none"| closed
@@ -153,7 +154,7 @@ Rejecting only what the caller can fix keeps closes from stalling while still fo
 - BEAD_STILL_CLAIMED is a new ErrorId, so atm-bd-types needs a release before the handler can ship.
 - Until atm-core 1.6.7+, an accepted close does not kick assignment of ready work; the phase's cron picks it up on its next tick.
 - The PhaseProfile protocol gains a method, so every plugin must implement verify_dev_evidence.
-- The shared flow runs git in the main repository on every fixed-sha close, so a git failure there refuses the close with CACHE_UNAVAILABLE for every plugin.
+- The shared flow runs git in the main repository on every fixed-sha close, so a git failure there refuses the close with GIT_UNAVAILABLE for every plugin; GIT_UNAVAILABLE is a new ErrorId (approved by ab-lead), so atm-bd-types needs a release before the code follows (bead abd-16d).
 
 ### Alternatives Considered
 
