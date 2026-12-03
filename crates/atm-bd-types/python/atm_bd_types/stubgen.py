@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Generate stubs/atm_bd_types.pyi and stubs/atm_bd_core.pyi from the Rust bindings, through the built wheel.
 
-    uv run --frozen --no-editable python gen_stubs.py          # rewrite both stubs
-    uv run --frozen --no-editable python gen_stubs.py --check  # exit 1 if a checked-in stub is stale
+    python -m atm_bd_types.stubgen --stubs-dir crates/atm-bd-types/stubs
+    python -m atm_bd_types.stubgen --check --stubs-dir crates/atm-bd-types/stubs
 
 The text comes from `atm_bd_types._native._stub(module)`: enum and record stubs are rendered from the Rust
 declarations, method signatures from the text each binding carries. Before anything is written, every name a stub
@@ -12,6 +12,7 @@ runtime surface against the core stub without introducing a core dependency into
 
 from __future__ import annotations
 
+import argparse
 import ast
 import importlib
 import inspect
@@ -19,8 +20,6 @@ import sys
 from pathlib import Path
 from types import ModuleType
 
-HERE = Path(__file__).resolve().parent
-STUBS = HERE / "stubs"
 # Both stubs come from Rust; only the types runtime is installed in this package.
 SURFACES = ("atm_bd_types", "atm_bd_core")
 MODULES = {"atm_bd_types": "atm_bd_types"}
@@ -204,19 +203,35 @@ def generate() -> dict[str, str]:
     return stubs
 
 
-def main(argv: list[str]) -> int:
+def main(argv: list[str], *, stubs_dir: Path | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Generate or check atm-bd Python type stubs")
+    parser.add_argument("--check", action="store_true", help="fail if the checked-in stubs are stale")
+    parser.add_argument(
+        "--stubs-dir",
+        type=Path,
+        default=stubs_dir,
+        required=stubs_dir is None,
+        help="repository directory containing the checked-in stub files",
+    )
+    args = parser.parse_args(argv)
     stubs = generate()
-    if "--check" in argv:
-        stale = [n for n, text in stubs.items() if (STUBS / f"{n}.pyi").read_text(encoding="utf-8") != text]
+    if args.check:
+        stale = [
+            n for n, text in stubs.items() if (args.stubs_dir / f"{n}.pyi").read_text(encoding="utf-8") != text
+        ]
         if stale:
-            print("stale stubs: " + ", ".join(stale) + "; run: uv run --frozen --no-editable python gen_stubs.py")
+            print(
+                "stale stubs: "
+                + ", ".join(stale)
+                + f"; run: python -m atm_bd_types.stubgen --stubs-dir {args.stubs_dir}"
+            )
             return 1
         return 0
-    STUBS.mkdir(exist_ok=True)
+    args.stubs_dir.mkdir(parents=True, exist_ok=True)
     for name, text in stubs.items():
-        (STUBS / f"{name}.pyi").write_text(text, encoding="utf-8")
+        (args.stubs_dir / f"{name}.pyi").write_text(text, encoding="utf-8")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    raise SystemExit(main(sys.argv[1:]))
