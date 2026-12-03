@@ -7,9 +7,8 @@
 
 d:extension a jj:Definition ; jj:term "extension" ;
     jj:text "An extension is a package built on the atm-bd wheel and installed with atm-bd install, such as atm-bd-orchestration or hexide." ;
-    jj:source "docs/atm-bd/adr/ADR-ABD-0002.md" ; jj:attachedTo a:extension-0018, a:extension-0019, a:extension-0020 .
+    jj:source "docs/atm-bd/adr/ADR-ABD-0002.md" ; jj:attachedTo a:extension-0018, a:extension-0020 .
 a:extension-0018 a jj:Attachment ; jj:record r:REQ-ABD-0018 .
-a:extension-0019 a jj:Attachment ; jj:record r:REQ-ABD-0019 .
 a:extension-0020 a jj:Attachment ; jj:record r:REQ-ABD-0020 .
 
 d:extension-wheel a jj:Definition ; jj:term "extension wheel" ;
@@ -27,33 +26,33 @@ d:newest-atm-bd-version a jj:Definition ; jj:term "newest atm-bd version" ;
     jj:source "share/atm-bd/atm-bd-version-check.md" ; jj:attachedTo a:newest-0018 .
 a:newest-0018 a jj:Attachment ; jj:record r:REQ-ABD-0018 .
 
-d:atm-bd-install a jj:Definition ; jj:term "atm-bd install <ext>" ;
-    jj:text "atm-bd install <ext> is the atm-bd CLI command that installs the extension named <ext> with pip and installs its skills." ;
-    jj:source "share/atm-bd/atm-bd-version-check.md" ; jj:attachedTo a:install-0019 .
-a:install-0019 a jj:Attachment ; jj:record r:REQ-ABD-0019 .
-
-d:installed-skill-md a jj:Definition ; jj:term "installed SKILL.md" ;
-    jj:text "An installed SKILL.md is the SKILL.md file of one skill as installed on the user's machine, not the copy in the extension's source." ;
-    jj:source "share/atm-bd/atm-bd-version-check.md" ; jj:attachedTo a:skill-md-0019 .
-a:skill-md-0019 a jj:Attachment ; jj:record r:REQ-ABD-0019 .
-
 d:extension-entry-point a jj:Definition ; jj:term "extension entry point" ;
     jj:text "An extension entry point is any hook, cron or skill entry point of an extension: the code ATM or the agent runs first when that hook, cron or skill starts." ;
     jj:source "share/atm-bd/atm-bd-version-check.md" ; jj:attachedTo a:entry-0020 .
 a:entry-0020 a jj:Attachment ; jj:record r:REQ-ABD-0020 .
 
 d:atm-bd-require a jj:Definition ; jj:term "atm_bd.require()" ;
-    jj:text "atm_bd.require() is the function of the atm_bd package that takes a declared version and compares it with the installed atm_bd.__version__." ;
+    jj:text "atm_bd.require() is the function of the atm_bd package that takes an atm-bd floor and compares it with the installed atm_bd.__version__." ;
     jj:source "share/atm-bd/atm-bd-version-check.md" ; jj:attachedTo a:require-0020, a:require-0021, a:require-0022 .
 a:require-0020 a jj:Attachment ; jj:record r:REQ-ABD-0020 .
 a:require-0021 a jj:Attachment ; jj:record r:REQ-ABD-0021 .
 a:require-0022 a jj:Attachment ; jj:record r:REQ-ABD-0022 .
 
-d:declared-version a jj:Definition ; jj:term "declared version" ;
-    jj:text "The declared version is the X.Y.Z of the atm_bd: X.Y.Z field in the frontmatter of the extension's installed SKILL.md, which equals the version of its atm-bd pin." ;
-    jj:source "share/atm-bd/atm-bd-version-check.md" ; jj:attachedTo a:declared-0020, a:declared-0021 .
-a:declared-0020 a jj:Attachment ; jj:record r:REQ-ABD-0020 .
-a:declared-0021 a jj:Attachment ; jj:record r:REQ-ABD-0021 .
+d:atm-bd-floor a jj:Definition ; jj:term "atm-bd floor" ;
+    jj:text "The atm-bd floor of an extension is the X.Y.Z of the atm-bd>=X.Y.Z requirement in its extension wheel: the newest non-prerelease atm-bd version on PyPI when that extension release was created." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0005.md" ; jj:attachedTo a:floor-0020, a:floor-0021 .
+a:floor-0020 a jj:Attachment ; jj:record r:REQ-ABD-0020 .
+a:floor-0021 a jj:Attachment ; jj:record r:REQ-ABD-0021 .
+
+d:floor a jj:Definition ; jj:term "floor" ;
+    jj:text "A floor is a dependency of the form atm-bd>=X.Y.Z: any atm-bd version equal to or newer than X.Y.Z satisfies it, and there is no upper bound." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0005.md" ; jj:attachedTo a:floor-term-0018 .
+a:floor-term-0018 a jj:Attachment ; jj:record r:REQ-ABD-0018 .
+
+d:pep-440-ordering a jj:Definition ; jj:term "PEP 440 ordering" ;
+    jj:text "PEP 440 ordering is the Python packaging version order, as implemented by packaging.version.Version, in which 1.10.0 is newer than 1.9.0." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0005.md" ; jj:attachedTo a:pep440-0021 .
+a:pep440-0021 a jj:Attachment ; jj:record r:REQ-ABD-0021 .
 
 d:version-mismatch-error a jj:Definition ; jj:term "version mismatch error" ;
     jj:text "The version mismatch error is the standard error whose ErrorId is ATM_BD_VERSION_MISMATCH and whose remedy is to run atm-bd upgrade." ;

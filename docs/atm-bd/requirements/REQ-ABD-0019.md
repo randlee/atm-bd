@@ -1,7 +1,7 @@
 # Requirement: Install records the atm-bd version in the installed SKILL.md
 
-**Status:** Draft  
-**Version:** 0.1.0  
+**Status:** Deprecated  
+**Version:** 0.2.0  
 **Created:** 2026-12-02  
 **Last Updated:** 2026-12-02  
 **Owner:** Rand Lee  
@@ -10,9 +10,11 @@
 
 ## REQ-ABD-0019: Install records the atm-bd version in the installed SKILL.md
 
-**Status:** Draft  
+**Status:** Deprecated  
 
 ### Requirement Statement
+
+Retired 2026-12-02: this record no longer binds. Under the floor model (ADR-ABD-0005 version 0.2.0) each extension passes its atm-bd floor to `atm_bd.require()` directly, so `atm-bd install <ext>` writes no `atm_bd` field into any SKILL.md. The statement below is kept for history only.
 
 **MUST statements:**
 
@@ -37,6 +39,8 @@ The installed SKILL.md carries the declared version that `atm_bd.require()` comp
 ### Implementation Notes
 
 Source: proposal 'no mixed versions of atm-bd and its extensions' (ab-lead, 2 Dec 2026, share/atm-bd/atm-bd-version-check.md), approved by arch-ai; Rand Lee 17:43 PT on 2 Dec 2026: install must require the latest atm-bd, and every skill must detect an out-of-date atm-bd and refuse until it is upgraded. The frontmatter field name `atm_bd` is PROVISIONAL, pending Rand Lee's approval; if it changes, this record and the definition of declared version change with it.
+
+Retired by ruling (Rand Lee, Q11, 2 Dec 2026): "hexide must be upgraded. don't create artificial failures. b) hexide should have a floor based on when it was created." The SKILL.md field is dropped.
 
 ### Related Documents
 
