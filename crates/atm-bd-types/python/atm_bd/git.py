@@ -11,7 +11,7 @@ from atm_bd_types import ErrorId, Refusal, Report
 
 from . import COMMAND_TIMEOUT_SECONDS
 
-FETCH_TIMEOUT_SECONDS = 60
+FETCH_TIMEOUT_SECONDS = 10
 GitRunner = Callable[..., subprocess.CompletedProcess[str]]
 
 
@@ -47,11 +47,11 @@ def _run_dispatch_gate_git(
             check=False,
         )
     except (OSError, subprocess.SubprocessError) as error:
-        return Refusal(ErrorId.CACHE_UNAVAILABLE, phase=phase, reason=str(error))
+        return Refusal(ErrorId.GIT_UNAVAILABLE, phase=phase, reason=str(error))
     if result.returncode in ok_codes:
         return result
     return Refusal(
-        ErrorId.CACHE_UNAVAILABLE,
+        ErrorId.GIT_UNAVAILABLE,
         phase=phase,
         reason=result.stderr.strip() or f"git {' '.join(args)} exited {result.returncode}",
     )
@@ -109,29 +109,25 @@ def _conflict_output(stdout: str) -> tuple[tuple[str, ...], tuple[str, ...]]:
 
 
 def dispatch_gate_merge_tree(
-    repo: Path, branch: str, target: str, *, phase: str, run: GitRunner = subprocess.run
+    repo: Path, branch: str, target: str, base: str, *, phase: str, run: GitRunner = subprocess.run
 ) -> DispatchGateMerge | Refusal:
-    """Return the copied origin-ref and merge-tree checks as facts."""
-    refs: dict[str, bool] = {}
-    for name in (target, branch):
-        ref = f"origin/{name}"
-        found = _run_dispatch_gate_git(
-            repo,
-            "rev-parse",
-            "--verify",
-            "--quiet",
-            f"{ref}^{{commit}}",
-            phase=phase,
-            run=run,
-            ok_codes=(0, 1),
-        )
-        if isinstance(found, Refusal):
-            return found
-        refs[name] = found.returncode == 0
-    base_exists = refs[target]
-    branch_exists = refs[branch]
-    if not base_exists or not branch_exists:
-        return DispatchGateMerge(branch_exists, base_exists, ())
+    """Check the bead base after origin/worktree checks, then run merge-tree."""
+    if not base:
+        return DispatchGateMerge(True, False, ())
+    found = _run_dispatch_gate_git(
+        repo,
+        "rev-parse",
+        "--verify",
+        "--quiet",
+        f"origin/{base}^{{commit}}",
+        phase=phase,
+        run=run,
+        ok_codes=(0, 1),
+    )
+    if isinstance(found, Refusal):
+        return found
+    if found.returncode != 0:
+        return DispatchGateMerge(True, False, ())
     result = _run_dispatch_gate_git(
         repo,
         "merge-tree",
@@ -152,7 +148,7 @@ def dispatch_gate_merge_tree(
         files, _messages = _conflict_output(result.stdout)
     except (IndexError, ValueError) as error:
         return Refusal(
-            ErrorId.CACHE_UNAVAILABLE,
+            ErrorId.GIT_UNAVAILABLE,
             phase=phase,
             reason=f"git merge-tree returned malformed conflict output: {error}",
         )
@@ -169,12 +165,13 @@ class DispatchGateFacts:
     base_branch_exists: bool
 
     def blocked_reason(self, target: str) -> str | None:
-        if not self.base_branch_exists:
-            return "base branch missing"
+        # Pending record: preserve the dispatch gate failure priority (origin, worktree, base, merge).
         if not self.branch_on_origin:
             return "branch not on origin"
         if not self.worktree_exists:
             return "worktree missing"
+        if not self.base_branch_exists:
+            return "base branch missing"
         if self.conflicting_files:
             files = ", ".join(self.conflicting_files)
             return f"merge conflict with {target} ({files})"
@@ -185,25 +182,37 @@ def dispatch_gate_facts(
     repo: Path,
     branch: str,
     target: str,
-    worktree: Path,
+    base: str,
+    rows: Collection[DispatchGateWorktree],
     *,
     phase: str,
     run: GitRunner = subprocess.run,
 ) -> DispatchGateFacts | Refusal:
-    """Fetch origin and combine copied Git checks into facts for a pure builder."""
-    refusal = dispatch_gate_fetch(repo, phase=phase, run=run)
-    if refusal is not None:
-        return refusal
-    rows = dispatch_gate_worktrees(repo, phase=phase, run=run)
-    if isinstance(rows, Refusal):
-        return rows
-    merge = dispatch_gate_merge_tree(repo, branch, target, phase=phase, run=run)
+    """Build one branch's facts from the local refs after the tick's single fetch."""
+    if branch:
+        branch_ref = _run_dispatch_gate_git(
+            repo,
+            "rev-parse",
+            "--verify",
+            "--quiet",
+            f"origin/{branch}^{{commit}}",
+            phase=phase,
+            run=run,
+            ok_codes=(0, 1),
+        )
+        if isinstance(branch_ref, Refusal):
+            return branch_ref
+        branch_on_origin = branch_ref.returncode == 0
+    else:
+        branch_on_origin = False
+    exists = any(row.branch == branch for row in rows)
+    if not branch_on_origin or not exists:
+        return DispatchGateFacts(branch_on_origin, exists, (), True)
+    merge = dispatch_gate_merge_tree(repo, branch, target, base, phase=phase, run=run)
     if isinstance(merge, Refusal):
         return merge
-    resolved_worktree = worktree.resolve()
-    exists = any(Path(row.path).resolve() == resolved_worktree and row.branch == branch for row in rows)
     return DispatchGateFacts(
-        branch_on_origin=merge.branch_on_origin,
+        branch_on_origin=True,
         worktree_exists=exists,
         conflicting_files=merge.conflicting_files,
         base_branch_exists=merge.base_branch_exists,
@@ -215,6 +224,8 @@ def dispatch_gate_report(
     *,
     bead_kind: str,
     gated_kinds: Collection[str],
+    bead_id: str,
+    phase: str,
     wave: str,
     target: str,
     phase_lead: str,
@@ -229,10 +240,10 @@ def dispatch_gate_report(
     if reason is None:
         return None
     return Report(
-        f"dispatch-gate:{wave}:{tick}",
+        f"dispatch-gate:{bead_id}:{tick}",
         phase_lead,
-        None,
-        f"Problem: wave-{wave} blocked due to {reason}\n{fix_instructions}\n{dispatched}",
+        bead_id,
+        f"{phase}: Problem: wave-{wave} blocked due to {reason}\n{fix_instructions}\n{dispatched}",
     )
 
 

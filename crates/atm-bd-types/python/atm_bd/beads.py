@@ -121,6 +121,7 @@ class CachedBead:
     parent_id: str | None
     checked_bead: str | None
     open_blockers: tuple[str, ...]
+    base: str | None = None
 
 
 class Cache:
@@ -190,6 +191,7 @@ class Cache:
                     parent,
                     metadata.get("checked_bead"),
                     tuple(view["blocked"]),
+                    row.get("base") or metadata.get("base"),
                 )
                 if bead_id in beads:
                     raise ValueError(f"duplicate cached bead {bead_id}")

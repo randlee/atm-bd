@@ -11,6 +11,7 @@ from types import SimpleNamespace
 import pytest
 from atm_bd import cron as cron_impl
 from atm_bd.beads import Cache, CachedBead
+from atm_bd.git import DispatchGateFacts
 from atm_bd_types import (
     Assign,
     AssignVars,
@@ -36,6 +37,26 @@ assert cron.assign_pass is cron_impl.assign_pass
 assert cron.close_pass is cron_impl.close_pass
 
 
+@pytest.fixture(autouse=True)
+def mock_tick_external_reads(monkeypatch):
+    monkeypatch.setattr(
+        cron.shared_atm,
+        "read_team_roles",
+        lambda *_args: {"ab-quality": "qa", "qa-something": "dev"},
+    )
+    monkeypatch.setattr(
+        cron.shared_git, "dispatch_gate_fetch", lambda *_args, **_kwargs: None
+    )
+    monkeypatch.setattr(
+        cron.shared_git, "dispatch_gate_worktrees", lambda *_args, **_kwargs: ()
+    )
+    monkeypatch.setattr(
+        cron.shared_git,
+        "dispatch_gate_facts",
+        lambda *_args, **_kwargs: DispatchGateFacts(True, True, (), True),
+    )
+
+
 def bead(
     bead_id: str,
     *,
@@ -47,6 +68,7 @@ def bead(
     parent: str | None = None,
     checked_bead: str | None = None,
     blockers: tuple[str, ...] = (),
+    base: str | None = None,
 ) -> CachedBead:
     return CachedBead(
         bead_id,
@@ -58,6 +80,7 @@ def bead(
         parent,
         checked_bead,
         blockers,
+        base,
     )
 
 
@@ -218,9 +241,12 @@ def test_assignment_cap_counts_active_and_assigned_tasks() -> None:
         bead("one-low", stage=Stage.FIX, assignee="one", priority=3),
         bead("one-high", stage=Stage.FIX, assignee="one", priority=1),
         bead("full", stage=Stage.DEV, assignee="full", priority=0),
-        bead("qa-low", stage=Stage.DEV, assignee="qa", priority=0),
-        bead("qa-mid", stage=Stage.DEV, assignee="qa", priority=1),
-        bead("qa-high", stage=Stage.DEV, assignee="qa", priority=2),
+        bead("qa-low", stage=Stage.DEV, assignee="ab-quality", priority=0),
+        bead("qa-mid", stage=Stage.DEV, assignee="ab-quality", priority=1),
+        bead("qa-high", stage=Stage.DEV, assignee="ab-quality", priority=2),
+        bead("qa-name-low", stage=Stage.DEV, assignee="qa-something", priority=0),
+        bead("qa-name-mid", stage=Stage.DEV, assignee="qa-something", priority=1),
+        bead("qa-name-high", stage=Stage.DEV, assignee="qa-something", priority=2),
         bead("already", stage=Stage.DEV, assignee="dev", priority=0),
         bead(
             "blocked",
@@ -240,8 +266,10 @@ def test_assignment_cap_counts_active_and_assigned_tasks() -> None:
             TaskFact("dev-active", "dev", TaskState.ACTIVE, None),
             TaskFact("full-a", "full", TaskState.ASSIGNED, None),
             TaskFact("full-b", "full", TaskState.ASSIGNED, None),
-            TaskFact("qa-a", "qa", TaskState.ASSIGNED, None),
-            TaskFact("qa-b", "qa", TaskState.ACTIVE, None),
+            TaskFact("qa-a", "ab-quality", TaskState.ASSIGNED, None),
+            TaskFact("qa-b", "ab-quality", TaskState.ACTIVE, None),
+            TaskFact("qa-name-a", "qa-something", TaskState.ASSIGNED, None),
+            TaskFact("qa-name-b", "qa-something", TaskState.ACTIVE, None),
         ],
         phase_file=SimpleNamespace(profile="lite"),
     )
@@ -250,10 +278,10 @@ def test_assignment_cap_counts_active_and_assigned_tasks() -> None:
     assigned = [action for action in actions if isinstance(action, Assign)]
 
     assert [(action.to, action.bead_id) for action in assigned] == [
+        ("ab-quality", "qa-low"),
+        ("ab-quality", "qa-mid"),
+        ("ab-quality", "qa-high"),
         ("dev", "already"),
-        ("qa", "qa-low"),
-        ("qa", "qa-mid"),
-        ("qa", "qa-high"),
     ]
 
 
@@ -272,7 +300,7 @@ def test_shared_assign_pass_uses_builder_reports_skips_and_reads_once(
     cache = FakeCache(rows)
     monkeypatch.setenv("PATH", "")
 
-    def build_assign(item):
+    def build_assign(item, _context):
         if item.id == "report":
             return Report(
                 "profile:report", "config", item.id, "profile declined with report"
@@ -302,6 +330,166 @@ def test_shared_assign_pass_uses_builder_reports_skips_and_reads_once(
     assert cache.list_calls == 1
 
 
+def test_assign_builder_receives_open_tasks_and_assignments_so_far() -> None:
+    cache = FakeCache(
+        [bead("first", assignee="dev"), bead("second", assignee="dev", priority=3)]
+    )
+    seen = []
+
+    def build(item, context):
+        seen.append((item.id, context))
+        target = "dev" if item.id == "first" else "other-agent"
+        return Assign(
+            f"assign:{item.id}",
+            target,
+            item.id,
+            "t-test",
+            AssignVars(item.id, "bo", "test"),
+        )
+
+    actions = cron.assign_pass(
+        cache,
+        [
+            TaskFact("existing", "qa", TaskState.ACTIVE, "already-open"),
+            TaskFact("finished", "qa", TaskState.COMPLETE, "finished-bead"),
+        ],
+        build,
+        agent_roles={"dev": "dev"},
+    )
+
+    assert [item for item, _ in seen] == ["first", "second"]
+    assert seen[0][1].open_tasks == (
+        TaskFact("existing", "qa", TaskState.ACTIVE, "already-open"),
+    )
+    assert seen[0][1].assigned_beads == ()
+    assert seen[1][1].assigned_beads == (cache.rows[0],)
+    assert [action.key for action in actions] == [
+        "assign:first",
+        "cron:assign-mismatch:second",
+    ]
+    assert isinstance(actions[1], Report)
+
+
+def test_lite_dispatch_gate_holds_unpublished_dev_bead_and_reports_per_bead(
+    monkeypatch,
+) -> None:
+    rows = [
+        bead(
+            "dev-a", stage=Stage.DEV, assignee="dev", branch="feature/a", base="develop"
+        ),
+        bead(
+            "dev-b", stage=Stage.DEV, assignee="dev", branch="feature/b", base="develop"
+        ),
+    ]
+    cache = FakeCache(rows)
+    fetched = []
+    checked = []
+
+    def phase_key(name):
+        return {"repo": "/repo", "integration_branch": "main"}.get(name)
+
+    monkeypatch.setattr(
+        cron.shared_git,
+        "dispatch_gate_fetch",
+        lambda *_args, **_kwargs: fetched.append(True),
+    )
+    monkeypatch.setattr(
+        cron.shared_git, "dispatch_gate_worktrees", lambda *_args, **_kwargs: ()
+    )
+
+    def gate_facts(repo, branch, target, base, worktrees, **_kwargs):
+        checked.append((repo, branch, target, base, worktrees))
+        return DispatchGateFacts(False, True, (), True)
+
+    monkeypatch.setattr(cron.shared_git, "dispatch_gate_facts", gate_facts)
+    facts = SimpleNamespace(
+        phase="g",
+        now=123,
+        tasks=[],
+        stack=None,
+        phase_file=SimpleNamespace(profile="lite", key=phase_key, lead="lead"),
+    )
+
+    actions = cron.decide(facts, Params([("dev_template", "dev.xml")]), lambda _: cache)
+    reports = [action for action in actions if isinstance(action, Report)]
+
+    assert fetched == [True]
+    assert checked == [
+        (Path("/repo").resolve(), "feature/a", "main", "develop", ()),
+        (Path("/repo").resolve(), "feature/b", "main", "develop", ()),
+    ]
+    assert [report.key for report in reports] == [
+        "dispatch-gate:dev-a:123",
+        "dispatch-gate:dev-b:123",
+    ]
+    assert [report.bead_id for report in reports] == ["dev-a", "dev-b"]
+    assert all(
+        report.text.startswith("g: Problem: wave-G blocked due to branch not on origin")
+        for report in reports
+    )
+
+
+def test_unreadable_roster_reports_atm_unavailable_and_assigns_nothing(
+    monkeypatch,
+) -> None:
+    cache = FakeCache([bead("ready", stage=Stage.DEV, assignee="ab-quality")])
+    monkeypatch.setattr(
+        cron.shared_atm,
+        "read_team_roles",
+        lambda *_args: Refusal(ErrorId.ATM_UNAVAILABLE, reason="roster timed out"),
+    )
+    facts = SimpleNamespace(
+        phase="g",
+        tasks=[],
+        phase_file=SimpleNamespace(profile="lite"),
+    )
+
+    actions = cron.decide(facts, Params([("dev_template", "dev.xml")]), lambda _: cache)
+
+    assert len(actions) == 1
+    assert isinstance(actions[0], Report)
+    assert actions[0].key == "cron:roster"
+    assert actions[0].text == "g: ATM_UNAVAILABLE: reason=roster timed out"
+
+
+def test_dispatch_gate_fetch_failure_reports_git_unavailable(monkeypatch) -> None:
+    cache = FakeCache(
+        [
+            bead(
+                "ready",
+                stage=Stage.DEV,
+                assignee="dev",
+                branch="feature",
+                base="develop",
+            )
+        ]
+    )
+    monkeypatch.setattr(
+        cron.shared_git,
+        "dispatch_gate_fetch",
+        lambda *_args, **_kwargs: Refusal(
+            ErrorId.GIT_UNAVAILABLE, phase="g", reason="timed out"
+        ),
+    )
+    facts = SimpleNamespace(
+        phase="g",
+        now=123,
+        tasks=[],
+        stack=None,
+        phase_file=SimpleNamespace(
+            profile="lite",
+            key=lambda key: {"repo": "/repo", "integration_branch": "main"}.get(key),
+            lead="lead",
+        ),
+    )
+
+    actions = cron.decide(facts, Params([("dev_template", "dev.xml")]), lambda _: cache)
+
+    [report] = [action for action in actions if isinstance(action, Report)]
+    assert report.key == "dispatch-gate:ready:123"
+    assert report.text == "g: GIT_UNAVAILABLE: phase=g, reason=timed out"
+
+
 def test_shared_close_and_assign_pass_use_one_snapshot_and_only_successful_closes() -> (
     None
 ):
@@ -317,7 +505,7 @@ def test_shared_close_and_assign_pass_use_one_snapshot_and_only_successful_close
     actions = cron.assign_pass(
         cache,
         [],
-        lambda item: (
+        lambda item, _context: (
             None
             if item.assignee is None
             else Assign(
@@ -540,7 +728,7 @@ def test_shared_assign_pass_uses_native_cache_without_bd_cli(
         actions = cron.assign_pass(
             cache,
             [],
-            lambda item: Assign(
+            lambda item, _context: Assign(
                 f"assign:{item.id}",
                 item.assignee,
                 item.id,

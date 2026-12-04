@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import heapq
-from collections.abc import Callable, Collection, Iterable
+from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Protocol, cast
 
 from atm_bd_types import Action, Assign, Refusal, Report, Status, TaskFact, TaskState
 
@@ -21,6 +21,13 @@ class Plan:
     children: dict[str, list[str]]
 
 
+@dataclass(frozen=True)
+class AssignContext:
+    open_tasks: tuple[TaskFact, ...]
+    assigned_beads: tuple[CachedBead, ...]
+    agent_roles: Mapping[str, str]
+
+
 class PassCache(Protocol):
     """Cache operations used by one complete cron pass."""
 
@@ -29,7 +36,7 @@ class PassCache(Protocol):
     def close_handle(self) -> None: ...
 
 
-AssignBuilder = Callable[[CachedBead], Assign | Report | None]
+AssignBuilder = Callable[[CachedBead, AssignContext], Assign | Report | None]
 
 
 def plan(beads: Iterable[CachedBead]) -> Plan:
@@ -89,7 +96,9 @@ def close_pass(cache: PassCache, beads: Iterable[CachedBead]) -> tuple[list[Acti
             continue
         refusal = cache.close(bead)
         if refusal is not None:
-            actions.append(Report(f"cron:close:{bead_id}", "cache", bead_id, refusal.message()))
+            phase = getattr(cache, "phase", None)
+            text = refusal.message()
+            actions.append(Report(f"cron:close:{bead_id}", "cache", bead_id, f"{phase}: {text}" if phase else text))
             failed.add(bead_id)
         else:
             closed.add(bead_id)
@@ -104,6 +113,7 @@ def assign_pass(
     beads: Iterable[CachedBead] | None = None,
     closed_ids: set[str] | None = None,
     uncapped_roles: Collection[str] = (),
+    agent_roles: Mapping[str, str] | None = None,
 ) -> list[Action]:
     """Assign ready work through a profile builder.
 
@@ -113,14 +123,16 @@ def assign_pass(
     if beads is None:
         beads = cache.list()
         if isinstance(beads, Refusal):
-            return [Report("cron:read", "cache", None, beads.message())]
+            phase = getattr(cache, "phase", None)
+            text = cast(Refusal, beads).message()
+            return [Report("cron:read", "cache", None, f"{phase}: {text}" if phase else text)]
     rows = tuple(beads)
     if tasks is None:
         return []
-    tasks = tuple(tasks)
+    tasks = tuple(task for task in tasks if task.state != TaskState.COMPLETE)
     closed_after = {bead.id for bead in rows if bead.status == Status.CLOSED}
     closed_after.update(closed_ids or ())
-    tasked_beads = {task.bead_id for task in tasks if task.bead_id is not None and task.state != TaskState.COMPLETE}
+    tasked_beads = {task.bead_id for task in tasks if task.bead_id is not None}
     ready = [
         bead
         for bead in rows
@@ -135,18 +147,33 @@ def assign_pass(
             queued[task.assignee] = queued.get(task.assignee, 0) + 1
     ready.sort(key=lambda bead: (bead.assignee or "", bead.priority, bead.id))
     actions: list[Action] = []
+    assigned_beads: list[CachedBead] = []
+    roles = agent_roles or {}
     for bead in ready:
         if not bead.assignee:
-            if build_assign(bead) is not None:
+            context = AssignContext(tasks, tuple(assigned_beads), roles)
+            if build_assign(bead, context) is not None:
                 actions.append(Report(f"cron:params:{bead.id}", "config", bead.id, "bead has no assignee"))
             continue
         agent = bead.assignee
-        if agent not in uncapped_roles and queued.get(agent, 0) >= 2:
+        if roles.get(agent) not in uncapped_roles and queued.get(agent, 0) >= 2:
             continue
-        action = build_assign(bead)
+        context = AssignContext(tasks, tuple(assigned_beads), roles)
+        action = build_assign(bead, context)
         if action is None:
+            continue
+        if isinstance(action, Assign) and action.to != bead.assignee:
+            actions.append(
+                Report(
+                    f"cron:assign-mismatch:{bead.id}",
+                    "config",
+                    bead.id,
+                    f"builder assigned {action.to}, but bead assignee is {bead.assignee}",
+                )
+            )
             continue
         actions.append(action)
         if isinstance(action, Assign):
             queued[agent] = queued.get(agent, 0) + 1
+            assigned_beads.append(bead)
     return actions

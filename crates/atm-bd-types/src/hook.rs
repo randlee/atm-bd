@@ -136,6 +136,7 @@ macro_rules! error_ids {
             PhaseConfigInvalid = "PHASE_CONFIG_INVALID", PhaseBeadsInvalid = "PHASE_BEADS_INVALID",
             PluginUnavailable = "PLUGIN_UNAVAILABLE", PluginFindings = "PLUGIN_FINDINGS",
             AtmBdVersionMismatch = "ATM_BD_VERSION_MISMATCH", AtmUnavailable = "ATM_UNAVAILABLE",
+            GitUnavailable = "GIT_UNAVAILABLE",
         }
     };
 }
@@ -210,6 +211,7 @@ pub fn fix(hook: Hook, id: ErrorId) -> Fix {
         (TaskStart, BeadClosed) => row(Dev, &["<bead> is closed. Nothing to start."]),
         (TaskClose, StackNotRecorded) => row(Dev, &["<branch> is not on the ledger. Run the stack block in your task, then close again."]),
         (TaskClose, CacheUnavailable) => row(Dev, &["<phase> data is unavailable (<reason>). Retry the close hook."]),
+        (TaskClose, GitUnavailable) => row(Dev, &["Git data is unavailable (<reason>). Retry the close hook."]),
         (TaskClose, CloseReportNotInline | CloseReasonEmpty) => row(Dev, &["Run `atm task close <bead> <outcome> --stdin` with the report (or reason)."]),
         (TaskClose, TaskNotAssignee) => row(Dev, &["<bead> is assigned to <agent>, not you."]),
         (TaskClose, BeadStillClaimed) => row(Dev, &["Return <bead> to open with `bd update <bead> --status open`, then close again."]),
@@ -351,6 +353,13 @@ mod refusal_error_tests {
             let fix = fix(Hook::Start, id);
             assert!(!fix.text.is_empty());
         }
+    }
+
+    #[test]
+    fn git_unavailable_has_a_task_close_fix_row() {
+        let row = fix(Hook::TaskClose, ErrorId::GitUnavailable);
+        assert_eq!(row.owner, Owner::Dev);
+        assert!(row.text[0].contains("Git data is unavailable"));
     }
 }
 

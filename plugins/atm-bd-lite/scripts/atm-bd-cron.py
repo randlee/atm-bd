@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable
+from pathlib import Path
 from typing import cast
 
+from atm_bd import atm as shared_atm
 from atm_bd import cron as shared_cron
+from atm_bd import git as shared_git
 from atm_bd.beads import Cache, CachedBead
 from atm_bd_types import (
     Action,
@@ -44,20 +48,121 @@ def decide(
 ) -> list[Action]:
     cache = cache_factory(facts.phase)
     if isinstance(cache, Refusal):
-        return [Report("cron:read", "cache", None, cache.message())]
+        return [Report("cron:read", "cache", None, f"{facts.phase}: {cache.message()}")]
     try:
         beads = cache.list()
         if isinstance(beads, Refusal):
-            return [Report("cron:read", "cache", None, beads.message())]
+            return [
+                Report("cron:read", "cache", None, f"{facts.phase}: {beads.message()}")
+            ]
         close_actions, closed_ids = shared_cron.close_pass(cache, beads)
         by_id = {bead.id: bead for bead in beads}
+        roles = shared_atm.read_team_roles(
+            os.environ.get("ATM_TEAM"), facts.phase, Path.cwd()
+        )
+        if isinstance(roles, Refusal):
+            return [
+                *close_actions,
+                Report("cron:roster", "atm", None, f"{facts.phase}: {roles.message()}"),
+            ]
+
+        phase_key = getattr(facts.phase_file, "key", None)
+        repo_value = phase_key("repo") if phase_key is not None else None
+        repo = (
+            Path(repo_value).expanduser().resolve()
+            if repo_value
+            else Path.cwd().resolve()
+        )
+        gate_loaded = False
+        gate_rows = None
+        gate_error: Refusal | None = None
+
+        def build_assign(
+            bead: CachedBead, context: shared_cron.AssignContext
+        ) -> Assign | Report | None:
+            nonlocal gate_loaded, gate_rows, gate_error
+            action = _build_assign(bead, by_id, facts, params, context)
+            if (
+                not isinstance(action, Assign)
+                or bead.stage.as_str() not in GATED_KINDS
+                or not bead.branch
+            ):
+                return action
+            if not gate_loaded:
+                gate_loaded = True
+                gate_error = shared_git.dispatch_gate_fetch(repo, phase=facts.phase)
+                if gate_error is None:
+                    rows = shared_git.dispatch_gate_worktrees(repo, phase=facts.phase)
+                    if isinstance(rows, Refusal):
+                        gate_error = rows
+                    else:
+                        gate_rows = rows
+            if gate_error is not None:
+                return Report(
+                    f"dispatch-gate:{bead.id}:{getattr(facts, 'now', 0)}",
+                    "git",
+                    bead.id,
+                    f"{facts.phase}: {gate_error.message()}",
+                )
+            target = (
+                phase_key("integration_branch") if phase_key is not None else None
+            ) or (
+                facts.stack.trunk if getattr(facts, "stack", None) is not None else ""
+            )
+            if not target:
+                return Report(
+                    f"cron:params:{bead.id}",
+                    "config",
+                    bead.id,
+                    f"{facts.phase}: integration_branch is required for the dispatch gate.",
+                )
+            gate_facts = shared_git.dispatch_gate_facts(
+                repo,
+                bead.branch or "",
+                target,
+                bead.base or "",
+                gate_rows or (),
+                phase=facts.phase,
+            )
+            if isinstance(gate_facts, Refusal):
+                return Report(
+                    f"dispatch-gate:{bead.id}:{getattr(facts, 'now', 0)}",
+                    "git",
+                    bead.id,
+                    f"{facts.phase}: {gate_facts.message()}",
+                )
+            dispatched = [
+                f"{task.assignee} / {task.task_id}" for task in context.open_tasks
+            ] + [
+                f"{assigned.assignee} / {assigned.id}"
+                for assigned in context.assigned_beads
+            ]
+            return (
+                shared_git.dispatch_gate_report(
+                    gate_facts,
+                    bead_kind=bead.stage.as_str(),
+                    gated_kinds=GATED_KINDS,
+                    bead_id=bead.id,
+                    phase=facts.phase,
+                    wave=facts.phase.upper(),
+                    target=target,
+                    phase_lead=getattr(facts.phase_file, "lead", "phase-lead"),
+                    tick=getattr(facts, "now", 0),
+                    fix_instructions=f"Push the branch to origin and resolve conflicts with {target}.",
+                    dispatched="Agents and tasks: "
+                    + (", ".join(dispatched) or "none."),
+                )
+                or action
+            )
+
         assignment_actions = shared_cron.assign_pass(
             cache,
             facts.tasks,
-            lambda bead: _build_assign(bead, by_id, facts, params),
+            build_assign,
             beads=beads,
             closed_ids=closed_ids,
             uncapped_roles=UNCAPPED_ROLES,
+            agent_roles=roles,
         )
         return [*close_actions, *assignment_actions]
     finally:
@@ -69,7 +174,9 @@ def _build_assign(
     by_id: dict[str, CachedBead],
     facts: PhaseFacts,
     params: Params,
+    context: shared_cron.AssignContext,
 ) -> Assign | Report | None:
+    del context
     template_key = TEMPLATE_BY_STAGE.get(bead.stage)
     if template_key is None:
         return None

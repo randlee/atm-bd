@@ -50,8 +50,8 @@ def test_dispatch_gate_fetches_origin_lists_worktrees_and_checks_merge() -> None
         ("/repo", "main"),
         ("/worktrees/phase", "feature"),
     ]
-    result = dispatch_gate_merge_tree(repo, "feature", "main", phase="wave-g", run=run)
+    result = dispatch_gate_merge_tree(repo, "feature", "main", "main", phase="wave-g", run=run)
     assert result.branch_on_origin is True
     assert result.base_branch_exists is True
     assert result.conflicting_files == ()
-    assert [call[1] for call in calls] == ["fetch", "worktree", "rev-parse", "rev-parse", "merge-tree"]
+    assert [call[1] for call in calls] == ["fetch", "worktree", "rev-parse", "merge-tree"]

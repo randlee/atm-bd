@@ -12,7 +12,8 @@ from typing import Any
 
 from atm_bd_types import ErrorId, Refusal
 
-from . import START_STOP_COMMAND_TIMEOUT_SECONDS
+from . import COMMAND_TIMEOUT_SECONDS, START_STOP_COMMAND_TIMEOUT_SECONDS
+from .command import CommandRunner
 from .command import run as run_command
 
 
@@ -48,6 +49,53 @@ def _rows(kind: str, phase: str, team: str, cwd: Path) -> list[dict[str, Any]] |
         return value
     except (json.JSONDecodeError, TypeError) as error:
         return Refusal(ErrorId.ATM_UNAVAILABLE, reason=f"atm {kind} list: {error}")
+
+
+def read_team_roles(
+    team: str | None,
+    phase: str,
+    cwd: Path,
+    runner: CommandRunner | None = None,
+) -> dict[str, str] | Refusal:
+    """Read name and alias to agent-type mappings with one bounded ATM call."""
+    args = ["atm", "members"]
+    if team:
+        args.extend(("--team", team))
+    args.append("--json")
+    result = run_command(
+        args,
+        cwd=cwd,
+        phase=phase,
+        error_id=ErrorId.ATM_UNAVAILABLE,
+        timeout=COMMAND_TIMEOUT_SECONDS,
+        runner=runner,
+        env={**os.environ, **({"ATM_TEAM": team} if team else {})},
+    )
+    if isinstance(result, Refusal):
+        return result
+    if result.returncode:
+        return _command_failure(args, result)
+    try:
+        value = json.loads(result.stdout)
+        members = value["members"]
+        if not isinstance(members, list):
+            raise TypeError("atm members did not return a members array")
+        roles: dict[str, str] = {}
+        for member in members:
+            if not isinstance(member, dict):
+                raise TypeError("atm members returned a non-object member")
+            role = member.get("agent_type")
+            if not isinstance(role, str) or not role:
+                raise TypeError("atm members returned a member without agent_type")
+            for key in ("name", "alias"):
+                name = member.get(key)
+                if name is not None:
+                    if not isinstance(name, str) or not name:
+                        raise TypeError(f"atm members returned an invalid {key}")
+                    roles[name] = role
+        return roles
+    except (KeyError, json.JSONDecodeError, TypeError) as error:
+        return Refusal(ErrorId.ATM_UNAVAILABLE, reason=f"atm members: {error}")
 
 
 def _already_registered(kind: str, team: str, phase: str, cwd: Path, expected: dict[str, Any]) -> bool | Refusal:
