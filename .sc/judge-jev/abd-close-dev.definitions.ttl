@@ -41,7 +41,7 @@ a:cc-0013 a jj:Attachment ; jj:record r:REQ-ABD-0013 .
 a:cc-0014 a jj:Attachment ; jj:record r:REQ-ABD-0014 .
 
 d:completed-close-check a jj:Definition ; jj:term "completed-close check" ;
-    jj:text "The completed-close checks are five checks of a completed close, in this order: (1) HookRequest::fix_evidence returns FixEvidence (Fixed or NotReproducible); (2) a fixed sha is a commit in the local repository; (3) verify_dev_evidence returns no refusal; (4) the bead is closed; (5) the closing agent's inbox holds no unread message and no pending ack. A check refuses when it fails." ;
+    jj:text "The completed-close checks are six checks of a completed close, in this order: (1) HookRequest::fix_evidence returns FixEvidence (Fixed or NotReproducible); (2) a fixed sha is a commit in the local repository; (3) the hot-path step passes; (4) verify_dev_evidence returns no refusal; (5) the bead is closed; (6) the closing agent's inbox holds no unread message and no pending ack. A check refuses when it fails. A NotReproducible close has no fixed sha and skips checks (2) and (3)." ;
     jj:source "share/atm-bd/task-close-hook-dev.html" ; jj:attachedTo a:ccc-0010, a:ccc-0015 .
 a:ccc-0010 a jj:Attachment ; jj:record r:REQ-ABD-0010 .
 a:ccc-0015 a jj:Attachment ; jj:record r:REQ-ABD-0015 .
