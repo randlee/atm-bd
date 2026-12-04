@@ -54,7 +54,7 @@ The range makes pip install an atm-bd at least as new as the newest one when the
 **Positive:**
 
 - An extension never runs on an atm-bd older than its floor or of a newer major version: such a run is refused at the next hook with one error id and one remedy.
-- An atm-bd release does not require a new release of each extension, and an atm-bd upgrade within a major version never makes an extension refuse.
+- An atm-bd release does not require a new release of each extension, and an atm-bd upgrade within a major version never makes an extension refuse; `atm-bd start` still blocks each repo until it is upgraded or started with `--override` (ADR-ABD-0006).
 - Installing an extension brings an atm-bd at least as new as its floor.
 - No hook, cron or skill entry point makes a network call for the check, and no SKILL.md field must be written at install.
 
@@ -159,4 +159,4 @@ Rand Lee (Q28): "we should use semver for breaking changes"; a new major version
 
 ### Implementation
 
-Source: proposal 'no mixed versions of atm-bd and its extensions' (ab-lead, 2 Dec 2026, share/atm-bd/atm-bd-version-check.md), approved by arch-ai and Rand Lee at 17:43 PT on 2 Dec 2026; revised to the floor model by Rand Lee's Q11 ruling (2 Dec 2026). The error id ATM_BD_VERSION_MISMATCH is approved. REQ-ABD-0019 (SKILL.md `atm_bd` field) is retired. Revised to the supported range by Rand Lee's Q28 ruling (3 Dec 2026, 15:26 and 15:51). Upgrading each repo when the machine upgrades is decided in ADR-ABD-0006. Whether atm-bd 0.x minor releases count as breaking under semver does not matter, because `atm-bd start` blocks any repo behind the machine's atm-bd (Rand Lee, Q28, 16:10; ADR-ABD-0006); no extra rule is added for 0.x.
+Source: proposal 'no mixed versions of atm-bd and its extensions' (ab-lead, 2 Dec 2026, share/atm-bd/atm-bd-version-check.md), approved by arch-ai and Rand Lee at 17:43 PT on 2 Dec 2026; revised to the floor model by Rand Lee's Q11 ruling (2 Dec 2026). The error id ATM_BD_VERSION_MISMATCH is approved. REQ-ABD-0019 (SKILL.md `atm_bd` field) is retired. Revised to the supported range by Rand Lee's Q28 ruling (3 Dec 2026, 15:26 and 15:51). Upgrading each repo when the machine upgrades is decided in ADR-ABD-0006. For the installed-file check, whether atm-bd 0.x minor releases count as breaking under semver does not matter, because `atm-bd start` blocks any repo behind the machine's atm-bd (Rand Lee, Q28, 16:10; ADR-ABD-0006); no extra rule is added for 0.x. For `atm_bd.require()`, a 0.x floor such as 0.22.0 gives the range `atm-bd>=0.22.0,<1.0.0`, so an atm-bd 0.23 passes `atm_bd.require()`; this is accepted, and the start gate of ADR-ABD-0006 covers that repo.
