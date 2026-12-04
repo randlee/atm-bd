@@ -1,7 +1,7 @@
 # Requirement: atm-bd upgrade brings one repo to the machine atm-bd and backs up modified files
 
 **Status:** Draft  
-**Version:** 0.1.0  
+**Version:** 0.2.0  
 **Created:** 2026-12-03  
 **Last Updated:** 2026-12-03  
 **Owner:** Rand Lee  
@@ -29,6 +29,7 @@ Rand Lee (Q28) requires every repo to be upgraded to the most recent version whe
 
 - [ ] In a repo installed with atm-bd 1.4.0, upgrade the machine to atm-bd 1.6.0, run `atm-bd upgrade`, and verify each installed file equals the file atm-bd 1.6.0 installs into a fresh repo.
 - [ ] Edit one installed file, run `atm-bd upgrade`, and verify a backup copy holding the edited content exists in the repo after the upgrade; verify no backup is made of an unedited installed file.
+- [ ] In a repo with no `.atm-bd/installed.toml`, run `atm-bd upgrade` and verify it writes `.atm-bd/installed.toml` listing the machine's `atm_bd.__version__`; then run `atm-bd start` and verify it makes no version refusal.
 
 ### Dependencies
 
