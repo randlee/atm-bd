@@ -88,6 +88,18 @@ def code(reply: HookReply) -> str:
     return wire["message"].split(":", 1)[0]
 
 
+def assert_close_then_cron(reply: HookReply, phase: str = "bo") -> None:
+    wire = json.loads(reply.to_json(Hook.TASK_CLOSE))
+    assert wire["result"] == "handled"
+    close, trigger = wire["atm-action"]
+    assert close["command"] == "task.close"
+    assert close["request"]["task_id"] == "bo-3"
+    assert trigger == {
+        "command": "cron.trigger",
+        "request": {"phase": phase, "delay_secs": 0},
+    }
+
+
 def accepted_handle(
     root: Path,
     task: types.Bead,
@@ -162,7 +174,7 @@ def test_other_give_backs_pass_through_without_inbox_or_policy(
         bead(status=status, assignee=assignee),
         req=request(outcome, "unable to continue"),
     )
-    assert code(reply) == "pass-through"
+    assert_close_then_cron(reply)
     assert reader.calls == ["show:bo-3"]
     assert profile.calls == 0
 
@@ -187,9 +199,18 @@ def test_not_reproducible_is_valid_and_completed_close_passes_through(
     monkeypatch.setattr("atm_bd.hook.git.sha_exists", lambda *_: pytest.fail("no sha to check"))
     report = '```json\n{"not_reproducible":"cannot reproduce"}\n```'
     reply, reader, profile = accepted_handle(tmp_path, bead(), req=request("completed", report))
-    assert code(reply) == "pass-through"
+    assert_close_then_cron(reply)
     assert reader.calls == ["show:bo-3", "inbox:qa"]
     assert profile.calls == 1
+
+
+def test_accepted_close_returns_original_close_then_cron_trigger(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr("atm_bd.hook.git.sha_exists", lambda *_: True)
+    reply, _, _ = accepted_handle(tmp_path, bead())
+
+    assert_close_then_cron(reply)
 
 
 def test_plugin_refusal_precedes_bead_state_and_inbox(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -236,7 +257,7 @@ def test_phase_bead_selects_phase_and_invalid_matching_config_is_refused(
     reader = FakeReader(task)
     req = request()
     loaded = handle(req, FakeProfile(), tmp_path, reader, loader_for({"a": cfg_a, "b": cfg_b}))
-    assert code(loaded) == "pass-through"
+    assert_close_then_cron(loaded)
 
     bad = Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="missing team")
     (tmp_path / ".atm-bd" / "phase-a.toml").write_text("[plugin]\nroot = 'root-a'\n", encoding="utf-8")
