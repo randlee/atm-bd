@@ -146,9 +146,7 @@ def _report(key: str, phase: str, refusal: Refusal, bead_id: str | None = None) 
 
 
 def _assign(bead: CachedBead, by_id: dict[str, CachedBead], facts: PhaseFacts, params: Params) -> list[Action]:
-    template_key = TEMPLATE_BY_STAGE.get(bead.stage)
-    if template_key is None:
-        return []
+    template_key = TEMPLATE_BY_STAGE[bead.stage]
     template = params.text(template_key)
     if not template:
         return [
@@ -161,13 +159,12 @@ def _assign(bead: CachedBead, by_id: dict[str, CachedBead], facts: PhaseFacts, p
         ]
     review = None
     layer = None
+    layers = [] if bead.stage not in (Stage.QA, Stage.LAND) or facts.stack is None else facts.stack.stack.layers
     if bead.stage == Stage.QA:
         dev = by_id.get(bead.checked_bead or "")
         branch = None if dev is None else dev.branch
-        layers = [] if facts.stack is None else facts.stack.stack.layers
         layer = next((item for item in layers if branch and item.branch == branch), None)
     elif bead.stage == Stage.LAND:
-        layers = [] if facts.stack is None else facts.stack.stack.layers
         layer = layers[-1] if layers else None
     if bead.stage in (Stage.QA, Stage.LAND):
         repo = facts.phase_file.key("repo")

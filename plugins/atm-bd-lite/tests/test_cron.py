@@ -270,7 +270,80 @@ def test_500_bead_cache_pass_reads_once_and_journals_only_parents() -> None:
     assert not any(isinstance(action, Assign) for action in actions)
 
 
-def test_full_cache_pass_does_not_call_bd_on_path(tmp_path: Path, monkeypatch) -> None:
+def test_full_native_cache_pass_closes_and_does_not_call_bd_on_path(
+    tmp_path: Path, monkeypatch
+) -> None:
+    native = pytest.importorskip("bd_cache_rs")
+    beads_dir = tmp_path / ".beads"
+    beads_dir.mkdir()
+    (beads_dir / "metadata.json").write_text(
+        '{"dolt_database":"lite-pass","project_id":"lite-pass"}', encoding="utf-8"
+    )
+    timestamp = "2026-10-23T09:00:00Z"
+    common = {
+        "priority": 2,
+        "issue_type": "task",
+        "created_at": timestamp,
+        "updated_at": timestamp,
+        "labels": ["phase-bo"],
+    }
+    parent_child = {
+        "issue_id": "child",
+        "depends_on_id": "parent",
+        "type": "parent-child",
+        "created_at": timestamp,
+        "created_by": "test",
+        "metadata": "{}",
+    }
+    blocks_parent = {
+        "issue_id": "released",
+        "depends_on_id": "parent",
+        "type": "blocks",
+        "created_at": timestamp,
+        "created_by": "test",
+        "metadata": "{}",
+    }
+    seed = native.Cache(str(tmp_path), scopes=["bo"])
+    try:
+        seed.ingest_scope(
+            "bo",
+            [
+                {"id": "parent", "title": "parent", "status": "open", **common},
+                {
+                    "id": "child",
+                    "title": "child",
+                    "status": "closed",
+                    "dependencies": [parent_child],
+                    **common,
+                },
+                {
+                    "id": "released",
+                    "title": "released",
+                    "status": "open",
+                    "assignee": "dev",
+                    "dependencies": [blocks_parent],
+                    **common,
+                    "labels": ["phase-bo", "stage:dev"],
+                },
+            ],
+            [
+                {
+                    "id": "released",
+                    "title": "released",
+                    "status": "open",
+                    "priority": 2,
+                    "issue_type": "task",
+                    "created_at": timestamp,
+                    "updated_at": timestamp,
+                    "labels": ["phase-bo", "stage:dev"],
+                    "blocked_by": ["parent"],
+                }
+            ],
+            revision="r1",
+        )
+    finally:
+        seed.close()
+
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     log = tmp_path / "bd-calls.log"
@@ -281,18 +354,22 @@ def test_full_cache_pass_does_not_call_bd_on_path(tmp_path: Path, monkeypatch) -
     )
     bd.chmod(0o755)
     monkeypatch.setenv("PATH", str(bin_dir))
-    cache = FakeCache([bead("ready", stage=Stage.DEV, assignee="dev")])
+    monkeypatch.chdir(tmp_path)
     facts = SimpleNamespace(
         phase="bo", tasks=[], phase_file=SimpleNamespace(profile="lite")
     )
 
-    actions = cron.decide(facts, Params([("dev_template", "dev.xml")]), lambda _: cache)
+    actions = cron.decide(facts, Params([("dev_template", "dev.xml")]))
 
-    assert cache.list_calls == 1
     assert [action.bead_id for action in actions if isinstance(action, Assign)] == [
-        "ready"
+        "released"
     ]
     assert not log.exists() or log.read_text(encoding="utf-8") == ""
+    verify = native.Cache(str(tmp_path), scopes=["bo"])
+    try:
+        assert verify.get("parent")["pending"] == 1
+    finally:
+        verify.close()
 
 
 def test_script_declares_the_cron_timeout() -> None:
