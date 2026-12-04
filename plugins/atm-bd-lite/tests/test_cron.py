@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import shlex
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -267,6 +268,31 @@ def test_500_bead_cache_pass_reads_once_and_journals_only_parents() -> None:
     assert cache.list_calls == 1
     assert len(cache.closed) == 499
     assert not any(isinstance(action, Assign) for action in actions)
+
+
+def test_full_cache_pass_does_not_call_bd_on_path(tmp_path: Path, monkeypatch) -> None:
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    log = tmp_path / "bd-calls.log"
+    bd = bin_dir / "bd"
+    bd.write_text(
+        f"#!/bin/sh\nprintf 'called\\n' >> {shlex.quote(str(log))}\n",
+        encoding="utf-8",
+    )
+    bd.chmod(0o755)
+    monkeypatch.setenv("PATH", str(bin_dir))
+    cache = FakeCache([bead("ready", stage=Stage.DEV, assignee="dev")])
+    facts = SimpleNamespace(
+        phase="bo", tasks=[], phase_file=SimpleNamespace(profile="lite")
+    )
+
+    actions = cron.decide(facts, Params([("dev_template", "dev.xml")]), lambda _: cache)
+
+    assert cache.list_calls == 1
+    assert [action.bead_id for action in actions if isinstance(action, Assign)] == [
+        "ready"
+    ]
+    assert not log.exists() or log.read_text(encoding="utf-8") == ""
 
 
 def test_script_declares_the_cron_timeout() -> None:
