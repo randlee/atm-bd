@@ -5,6 +5,10 @@ description = "atm-bd framework contract: hook and monitor types, ATM hook wire 
 license = "MIT"
 authors = [{ name = "Rand Lee" }]
 requires-python = ">=3.11"
+dependencies = ["packaging>=24"]
+
+[project.scripts]
+atm-bd = "atm_bd.cli:main"
 
 [dependency-groups]
 dev = [

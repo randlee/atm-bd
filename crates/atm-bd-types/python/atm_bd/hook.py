@@ -13,7 +13,7 @@ from atm_bd_types import Hook, HookReply, Refusal, Stage, Status
 
 from . import git, phase
 from .beads import BdCli, BeadReader
-from .profile import PhaseProfile
+from .profile import ClosePolicy
 
 
 def _close_dev_fix(
@@ -21,7 +21,7 @@ def _close_dev_fix(
     bead: types.Bead,
     config: types.PhaseConfig,
     reader: BeadReader,
-    policy: PhaseProfile,
+    policy: ClosePolicy,
     registration_cwd: Path,
 ) -> HookReply:
     transition = types.CloseTransition.select(req, bead)
@@ -60,7 +60,7 @@ def _close_dev_fix(
 
 def handle(
     req: types.HookRequest,
-    policy: PhaseProfile,
+    policy: ClosePolicy,
     registration_cwd: Path,
     reader: BeadReader,
     config_loader: Callable[[str], Any] = types.load_phase_config,
@@ -104,7 +104,7 @@ def handle(
 
 
 def run(
-    policy: PhaseProfile,
+    policy: ClosePolicy,
     stdin: str | None = None,
     cwd: Path | None = None,
     reader: BeadReader | None = None,

@@ -135,6 +135,7 @@ macro_rules! error_ids {
             BeadNotClosed = "BEAD_NOT_CLOSED", InboxNotClear = "INBOX_NOT_CLEAR",
             PhaseConfigInvalid = "PHASE_CONFIG_INVALID", PhaseBeadsInvalid = "PHASE_BEADS_INVALID",
             PluginUnavailable = "PLUGIN_UNAVAILABLE", PluginFindings = "PLUGIN_FINDINGS",
+            AtmBdVersionMismatch = "ATM_BD_VERSION_MISMATCH",
         }
     };
 }
@@ -217,6 +218,7 @@ pub fn fix(hook: Hook, id: ErrorId) -> Fix {
         (Start, PhaseBeadsInvalid) => row(Dev, &["Fix the phase's beads and retry atm-bd start --phase <phase>." ]),
         (Start, PluginUnavailable) => row(Dev, &["Install the configured plug-in package, then retry start."]),
         (Start, PluginFindings) => row(Dev, &["Resolve the plug-in findings, then retry start."]),
+        (Start, AtmBdVersionMismatch) => row(Dev, &["This repo has atm-bd <installed>, but the machine has <current>. Run `atm-bd upgrade` or retry with --override."]),
         (Start, _) => row(Lead, &["Ask the lead to resolve this start failure."]),
         (Stop, _) => row(Lead, &["Ask the lead to resolve this stop failure."]),
     }
@@ -333,6 +335,7 @@ mod refusal_error_tests {
             ErrorId::PhaseBeadsInvalid,
             ErrorId::PluginUnavailable,
             ErrorId::PluginFindings,
+            ErrorId::AtmBdVersionMismatch,
         ] {
             let fix = fix(Hook::Start, id);
             assert!(!fix.text.is_empty());
