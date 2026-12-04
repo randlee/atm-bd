@@ -452,3 +452,56 @@ a:bead-abd-0031 a jj:Attachment ; jj:definition d:bead ; jj:record <urn:raptor:r
 a:closed-abd-0031 a jj:Attachment ; jj:definition d:closed-bead ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0031> .
 a:ca-abd-0031 a jj:Attachment ; jj:definition d:cache-adapter ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0031> .
 a:ap-abd-0031 a jj:Attachment ; jj:definition d:assignment-pass ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0031> .
+
+# abd-y88 (4 Dec 2026): terms of REQ-ABD-0031 v0.3.0, REQ-ABD-0032..0034 and REQ-ABL-0032.
+<urn:judge-jev:definition:finished-parent-bead> a jj:Definition ; jj:term "finished parent bead" ;
+    jj:text "A finished parent bead is a bead that has at least one child, whose children are all closed, and that has no open blocker. An open blocker is a bead that blocks it and is not closed; a blocker that the close pass closes in the same run is not open." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0031.md" ; jj:attachedTo <urn:judge-jev:attachment:fpb-abd-0031> .
+<urn:judge-jev:attachment:fpb-abd-0031> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0031> .
+<urn:judge-jev:definition:git-gate> a jj:Definition ; jj:term "git gate" ;
+    jj:text "A ready bead fails the git gate when any of these four checks fails: its branch is on origin; its worktree exists; its branch merges cleanly into its target branch; its base branch exists. A bead's branch is the git branch its work is on, its worktree the git worktree checked out on that branch, its target branch the branch that branch merges into, and its base branch the branch it was created from." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0032.md" ; jj:attachedTo <urn:judge-jev:attachment:gg-abd-0032>, <urn:judge-jev:attachment:gg-abd-0033> .
+<urn:judge-jev:attachment:gg-abd-0032> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0032> .
+<urn:judge-jev:attachment:gg-abd-0033> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0033> .
+<urn:judge-jev:attachment:pc-abd-0032> a jj:Attachment ; jj:definition d:phases-cron ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0032> .
+<urn:judge-jev:attachment:pc-abd-0033> a jj:Attachment ; jj:definition d:phases-cron ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0033> .
+<urn:judge-jev:definition:tick> a jj:Definition ; jj:term "tick" ;
+    jj:text "A tick is one scheduled run of the phase's cron." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0033.md" ; jj:attachedTo <urn:judge-jev:attachment:tick-abd-0033> .
+<urn:judge-jev:attachment:tick-abd-0033> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0033> .
+<urn:judge-jev:definition:phase-lead> a jj:Definition ; jj:term "phase lead" ;
+    jj:text "The phase lead is the lead agent of the phase's team." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0033.md" ; jj:attachedTo <urn:judge-jev:attachment:pl-abd-0033> .
+<urn:judge-jev:attachment:pl-abd-0033> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0033> .
+<urn:judge-jev:definition:hold-message> a jj:Definition ; jj:term "hold message" ;
+    jj:text "The hold message of a ready bead that fails the git gate has three lines: `Problem: wave-<X> blocked due to <reason>`, where <reason> is exactly one of `branch not on origin`, `worktree missing`, `merge conflict with <target> (<files>)` or `base branch missing`; then the instructions to fix it; then the agents and tasks to dispatch once it is fixed." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0033.md" ; jj:attachedTo <urn:judge-jev:attachment:hm-abd-0033> .
+<urn:judge-jev:attachment:hm-abd-0033> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0033> .
+<urn:judge-jev:definition:uncapped-agent> a jj:Definition ; jj:term "uncapped agent" ;
+    jj:text "An uncapped agent is an agent whose role is in the uncapped set of the phase's profile." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0034.md" ; jj:attachedTo <urn:judge-jev:attachment:ua-abd-0034> .
+<urn:judge-jev:attachment:ua-abd-0034> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0034> .
+<urn:judge-jev:definition:uncapped-set> a jj:Definition ; jj:term "uncapped set" ;
+    jj:text "A profile's uncapped set is the set of roles that the profile names whose agents are exempt from the cap of 2 open tasks of REQ-ABD-0030; a profile that names none has an empty set." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0034.md" ; jj:attachedTo <urn:judge-jev:attachment:us-abd-0034> .
+<urn:judge-jev:attachment:us-abd-0034> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0034> .
+<urn:judge-jev:definition:current-dev> a jj:Definition ; jj:term "current dev" ;
+    jj:text "A current dev of a team is an agent that is on that team's roster now and whose role is dev." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0032.md" ; jj:attachedTo <urn:judge-jev:attachment:cd-abl-0032> .
+<urn:judge-jev:attachment:cd-abl-0032> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0032> .
+<urn:judge-jev:attachment:ap-abd-0034> a jj:Attachment ; jj:definition d:assignment-pass ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0034> .
+<urn:judge-jev:attachment:ab-abd-0034> a jj:Attachment ; jj:definition d:assignable-bead ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0034> .
+<urn:judge-jev:attachment:ot-abd-0034> a jj:Attachment ; jj:definition d:open-task ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0034> .
+<urn:judge-jev:attachment:ag-abd-0034> a jj:Attachment ; jj:definition d:agent ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0034> .
+<urn:judge-jev:attachment:rb-abd-0032> a jj:Attachment ; jj:definition d:ready-bead ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0032> .
+<urn:judge-jev:attachment:rb-abd-0033> a jj:Attachment ; jj:definition d:ready-bead ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0033> .
+<urn:judge-jev:attachment:pr-abd-0032> a jj:Attachment ; jj:definition d:profile ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0032> .
+<urn:judge-jev:attachment:pr-abd-0033> a jj:Attachment ; jj:definition d:profile ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0033> .
+<urn:judge-jev:attachment:pt-abl-0032> a jj:Attachment ; jj:definition <urn:judge-jev:definition:phases-team> ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0032> .
+<urn:judge-jev:attachment:lc-abl-0032> a jj:Attachment ; jj:definition <urn:judge-jev:definition:lite-cron> ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0032> .
+<urn:judge-jev:attachment:pr-abd-0034> a jj:Attachment ; jj:definition d:profile ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0034> .
+<urn:judge-jev:attachment:abl-abd-0034> a jj:Attachment ; jj:definition d:atm-bd-lite ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0034> .
+<urn:judge-jev:definition:held-bead> a jj:Definition ; jj:term "held bead" ;
+    jj:text "A held bead is a ready bead that fails the git gate." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0033.md" ; jj:attachedTo <urn:judge-jev:attachment:hb-abd-0033> .
+<urn:judge-jev:attachment:hb-abd-0033> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0033> .
