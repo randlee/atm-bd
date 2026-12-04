@@ -14,12 +14,12 @@ a:phase-config-abd-0001 a jj:Attachment ; jj:record r:REQ-ABD-0001 .
 a:phase-config-abd-0004 a jj:Attachment ; jj:record r:REQ-ABD-0004 .
 
 d:shared-fields a jj:Definition ; jj:term "shared fields" ;
-    jj:text "The shared fields of a phase config are phase, team, plugin, hooks, cron and the optional external_repo. atm-bd validates them; plugins do not." ;
+    jj:text "The shared fields of a phase config are phase, team, plugin, hooks, cron, the optional external_repo and the optional integration_branch, the name of the phase's integration branch. atm-bd validates them; plugins do not." ;
     jj:source "bd:abd-kof" ; jj:attachedTo a:shared-fields-abt-0023 .
 a:shared-fields-abt-0023 a jj:Attachment ; jj:record r:REQ-ABT-0023 .
 
 d:valid-shared-fields a jj:Definition ; jj:term "valid" ;
-    jj:text "The shared fields of a phase config are valid when phase, team, plugin, hooks and cron are present; plugin names a Python package and its PhaseProfile class; every hook gives a hook name, module and timeout; and every cron gives a name, expression, module and stop condition." ;
+    jj:text "The shared fields of a phase config are valid when phase, team, plugin, hooks and cron are present; plugin names a Python package and its PhaseProfile class; every hook gives a hook name, module and timeout; every cron gives a name, expression, module and stop condition; and integration_branch, when present, is a non-empty string." ;
     jj:source "bd:abd-kof" ; jj:attachedTo a:valid-abt-0023 .
 a:valid-abt-0023 a jj:Attachment ; jj:record r:REQ-ABT-0023 .
 
