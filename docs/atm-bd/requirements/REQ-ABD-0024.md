@@ -38,7 +38,7 @@ The machine's atm-bd knows only its own version; a record in the repo is the onl
 
 ### Implementation Notes
 
-Source: Rand Lee's Q28 ruling (3 Dec 2026, rulings-1120 entries 15:26 and 15:51): "we should use semver for breaking changes"; every repo with atm-bd, hexide-bd or a future extension must be upgraded to the most recent version when the machine's binaries or wheel upgrade, per repo, not once per computer; atm-bd could recommend upgrading all repos, not as a subcommand, coordinated with alpha-prime@hermes. The file name `.atm-bd/installed.toml` and the command name `atm-bd upgrade` are proposed names pending Rand Lee.
+Source: Rand Lee's Q28 rulings (3 Dec 2026, rulings-1120 entries 15:26, 15:51 and 16:10): "we should use semver for breaking changes"; every repo with atm-bd, hexide-bd or a future extension must be upgraded to the most recent version when the machine's binaries or wheel upgrade, per repo, not once per computer; notifying alpha-prime@hermes is part of the release process, not the product; atm-bd start blocks on any out-of-date version, with an --override flag. The file `.atm-bd/installed.toml`, the command `atm-bd upgrade`, the `--override` flag and the backups are approved by Rand Lee (16:10).
 
 ### Related Documents
 
