@@ -218,9 +218,9 @@ def test_assignment_cap_counts_active_and_assigned_tasks() -> None:
         bead("one-low", stage=Stage.FIX, assignee="one", priority=3),
         bead("one-high", stage=Stage.FIX, assignee="one", priority=1),
         bead("full", stage=Stage.DEV, assignee="full", priority=0),
-        bead("quality-low", stage=Stage.DEV, assignee="quality-mgr", priority=0),
-        bead("quality-mid", stage=Stage.DEV, assignee="quality-mgr", priority=1),
-        bead("quality-high", stage=Stage.DEV, assignee="quality-mgr", priority=2),
+        bead("qa-low", stage=Stage.DEV, assignee="qa", priority=0),
+        bead("qa-mid", stage=Stage.DEV, assignee="qa", priority=1),
+        bead("qa-high", stage=Stage.DEV, assignee="qa", priority=2),
         bead("already", stage=Stage.DEV, assignee="dev", priority=0),
         bead(
             "blocked",
@@ -240,8 +240,8 @@ def test_assignment_cap_counts_active_and_assigned_tasks() -> None:
             TaskFact("dev-active", "dev", TaskState.ACTIVE, None),
             TaskFact("full-a", "full", TaskState.ASSIGNED, None),
             TaskFact("full-b", "full", TaskState.ASSIGNED, None),
-            TaskFact("quality-a", "quality-mgr", TaskState.ASSIGNED, None),
-            TaskFact("quality-b", "quality-mgr", TaskState.ACTIVE, None),
+            TaskFact("qa-a", "qa", TaskState.ASSIGNED, None),
+            TaskFact("qa-b", "qa", TaskState.ACTIVE, None),
         ],
         phase_file=SimpleNamespace(profile="lite"),
     )
@@ -251,9 +251,9 @@ def test_assignment_cap_counts_active_and_assigned_tasks() -> None:
 
     assert [(action.to, action.bead_id) for action in assigned] == [
         ("dev", "already"),
-        ("quality-mgr", "quality-low"),
-        ("quality-mgr", "quality-mid"),
-        ("quality-mgr", "quality-high"),
+        ("qa", "qa-low"),
+        ("qa", "qa-mid"),
+        ("qa", "qa-high"),
     ]
 
 

@@ -33,7 +33,8 @@ TEMPLATE_BY_STAGE = {
 }
 
 GATED_KINDS = frozenset({"dev", "fix", "qa"})
-UNCAPPED_ROLES = frozenset({"quality-mgr"})
+# REQ-ABD-0034: qa is Lite's uncapped roster role.
+UNCAPPED_ROLES = frozenset({"qa"})
 
 
 def decide(
