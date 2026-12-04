@@ -1,7 +1,7 @@
 # Decision: atm-bd-lite bead graph with fix rounds, and the lite cron
 
 **Status:** Proposed  
-**Version:** 0.5.0  
+**Version:** 0.6.0  
 **Created:** 2026-12-02  
 **Last Updated:** 2026-12-04  
 **Owner:** Rand Lee  
@@ -43,7 +43,7 @@ The problem is how atm-bd-lite lays out the beads of a lite phase so that QA fin
 
 **Background:**
 
-Forces: a QA verdict can list findings (REQ-ABL-0017), and some findings must stop their sprint while others only need fixing before the phase ends. A fix can fail QA, and each attempt must stay visible instead of reopening closed beads. Sprints run in order. A parent bead has no agent working it, so something must close it once its children are done. The lite cron must complete within ATM's cron limit of 30 s, and one live bd call can take 20 to 30 s, so it reads the bd cache instead of running bd commands. An agent that finishes its only task should not idle until the next cron pass. atm-bd-lite keeps one tall stack with each dev or fix on its own layer, so landing depends on the top of that stack; an extension profile instead keeps one stack per wave and completes when the final wave completes. Agents close only the beads they work, so a QA agent must not close beads that belong to others.
+Forces: a QA verdict can list findings (REQ-ABL-0017), and some findings must stop their sprint while others only need fixing before the phase ends. bd 1.3.4 propagates blocking from a parent to its children (abd-39g), and bd refuses to close a parent bead that has an open child. A fix can fail QA, and each attempt must stay visible instead of reopening closed beads. Sprints run in order. A parent bead has no agent working it, so something must close it once its children are done. The lite cron must complete within ATM's cron limit of 30 s, and one live bd call can take 20 to 30 s, so it reads the bd cache instead of running bd commands. An agent that finishes its only task should not idle until the next cron pass. atm-bd-lite keeps one tall stack with each dev or fix on its own layer, so landing depends on the top of that stack; an extension profile instead keeps one stack per wave and completes when the final wave completes. Agents close only the beads they work, so a QA agent must not close beads that belong to others.
 
 **Problem Statement:**
 
@@ -67,7 +67,6 @@ flowchart BT
   fb -->|"child of"| phase
   fn -->|"child of"| phase
   fb -.->|"blocks"| s1
-  fn -.->|"blocks"| phase
   s1 -.->|"blocks until closed"| s2
   f1 -->|"child of"| fb
   q1 -->|"child of"| fb
@@ -81,7 +80,7 @@ flowchart BT
 **Key Principles:**
 
 - A finding bead is a child of the phase bead (REQ-ABL-0022).
-- A blocking finding's bead blocks its sprint bead (REQ-ABL-0022); a non-blocking finding's bead blocks the phase bead (REQ-ABL-0023).
+- A blocking finding's bead blocks its sprint bead (REQ-ABL-0022); a non-blocking finding's bead is only a child of the phase bead and never blocks it, so the phase bead cannot close while it is open (REQ-ABL-0023).
 - Each sprint bead is blocked by the previous sprint bead until that bead closes (REQ-ABL-0024).
 - Each round's fix rN and qa rN beads are children of the finding bead, and qa rN is blocked by fix rN (REQ-ABL-0025).
 - A failed fix, a qa rN bead closed with a FINDINGS QA verdict, gets round N+1 (fix rN+1, qa rN+1) under the same finding bead (REQ-ABL-0026).
@@ -100,6 +99,7 @@ bd already computes readiness from parent and blocks edges, so encoding the orde
 **Positive:**
 
 - Sprint order, blocking findings and fix-then-QA order are all enforced by bd readiness, with no scheduler state outside bd.
+- A non-blocking finding holds the phase bead open as an open child without blocking its own fix beads, so the phase cannot deadlock on it.
 - Every fix attempt and its QA result stay as their own beads, so a finding's history is readable from the graph.
 - One cron pass closes a whole finished chain and assigns every assignable bead, so work moves on without waiting several runs, and an agent always has its next task queued.
 - A cron pass's work is bounded by the bd cache's size, so tests check it deterministically, without wall-clock assertions.
@@ -108,7 +108,7 @@ bd already computes readiness from parent and blocks edges, so encoding the orde
 
 - A finding with many failed fixes grows a new pair of beads per round, so the graph gets larger.
 - The lite cron reads the bd cache, so a pass can act on state that is slightly stale until the cache refreshes.
-- Non-blocking findings block the phase bead, so a phase cannot close while any non-blocking finding is open.
+- A phase bead cannot close while any non-blocking finding is open, and `bd dep list` of the phase bead does not show those findings; they appear only as its open children.
 - An agent can hold 2 open tasks, so a reprioritized bead can wait behind one already assigned.
 - A land bead waits for the stack top's CI, so a slow CI run delays landing by at least one cron pass.
 
@@ -150,7 +150,25 @@ Put each finding bead under the sprint bead whose QA found it.
 
 A finding is a child of the phase bead; only a blocking finding blocks the sprint.
 
-#### Alternative 3: Query bd live in the cron
+#### Alternative 3: A non-blocking finding blocks the phase bead
+
+**Description:**
+
+Add a blocks edge from each non-blocking finding bead to the phase bead.
+
+**Pros:**
+
+- `bd dep list` of the phase bead lists every open non-blocking finding.
+
+**Cons:**
+
+- bd propagates blocking from a parent to its children (abd-39g), so the finding blocks its own fix beads under the phase bead and the phase deadlocks.
+
+**Why Rejected:**
+
+Ruling, arch-ab 15:19, 4 Dec 2026: the finding is a child of the phase bead, not a blocker of it.
+
+#### Alternative 4: Query bd live in the cron
 
 **Description:**
 
@@ -168,7 +186,7 @@ Run bd commands in each cron pass instead of reading the bd cache.
 
 The cron reads beads only through the Cache adapter (REQ-ABD-0008).
 
-#### Alternative 4: QA agents close parent beads
+#### Alternative 5: QA agents close parent beads
 
 **Description:**
 
@@ -186,7 +204,7 @@ Let the QA agent close the finding and sprint beads when its verdict passes.
 
 QA closes only its own bead; the lite cron closes parent beads.
 
-#### Alternative 5: Assign only the beads a pass released
+#### Alternative 6: Assign only the beads a pass released
 
 **Description:**
 
@@ -204,7 +222,7 @@ Each cron pass assigns only the beads its own closes released.
 
 Rand's ruling of 3 Dec 2026 15:42: the cron assigns every ready bead.
 
-#### Alternative 6: Assign only to an agent with no task
+#### Alternative 7: Assign only to an agent with no task
 
 **Description:**
 
@@ -224,4 +242,4 @@ Rand's ruling of 3 Dec 2026 15:42: up to 2 tasks per agent (open tasks, in progr
 
 ### Implementation
 
-Source: Rand Lee, 2 Dec 2026 16:08 PT, locked: "Lite graph with fix rounds: a finding is a child of the phase bead. A blocking finding -> the sprint is blocked-by it; a non-blocking finding -> the phase is blocked-by it. Each finding holds child beads fix rN and qa rN (qa rN blocked-by fix rN). A failed fix gets a new round (fix rN+1, qa rN+1) under the same finding. Each sprint is blocked by the previous sprint until that sprint closes. Lite cron: in one pass, close every bead with no open children, bottom-up, reading the bd CACHE (2.5 s budget); then 'atm task assign' the beads that were released. QA closes only its own bead." Ruling, Rand Lee, 2 Dec 2026 16:58 PT: the cron budget is ATM's cron limit; the lite cron declares CRON_TIMEOUT_MS = 30000; the whole tick, as ATM runs it, completes within the declared CRON_TIMEOUT_MS; ATM enforces it (run killed -> ATM_HOOK_TIMEOUT, per ADR-069); tested against a fixture cache of a stated size. 'No open children' means parent beads whose children are all closed, never a leaf; a failed fix is a qa rN closed with FINDINGS. Ruling, Rand Lee, 3 Dec 2026 15:42 (Q32): "cron assigns every ready bead to the agent named in the bead, up to 2 queued tasks per agent; don't skip an agent that has only 1 task (otherwise it waits a whole cron cycle after finishing); per agent, assign in priority order. LAND is assigned when top-of-stack CI is green. Note: atm-bd-lite has a tall stack with every dev/fix on its own layer; an extension profile has one stack per wave and completes when the FINAL wave completes. 30 s: ATM's cron limit is 30 s; plan the work so slow bd calls (20-30 s) don't hurt us, i.e. the cron pass works from the bd cache." This replaces assigning only the beads a pass released. Ruling, Rand Lee, 3 Dec 2026 18:00, relayed by arch-ai: the assignment pass is profile-agnostic in atm_bd (REQ-ABD-0030), so a profile with no cron of its own, such as an extension profile in sc-runtime phase-g, gets the same rule; queued tasks are tasks in state `ASSIGNED` (Q31, approved by arch-ai). Ruling, Rand 18:09 via arch-ai 18:32: the cap counts open tasks, in progress plus assigned, which replaces Q31.
+Source: Rand Lee, 2 Dec 2026 16:08 PT, locked: "Lite graph with fix rounds: a finding is a child of the phase bead. A blocking finding -> the sprint is blocked-by it; a non-blocking finding -> the phase is blocked-by it. Each finding holds child beads fix rN and qa rN (qa rN blocked-by fix rN). A failed fix gets a new round (fix rN+1, qa rN+1) under the same finding. Each sprint is blocked by the previous sprint until that sprint closes. Lite cron: in one pass, close every bead with no open children, bottom-up, reading the bd CACHE (2.5 s budget); then 'atm task assign' the beads that were released. QA closes only its own bead." Ruling, Rand Lee, 2 Dec 2026 16:58 PT: the cron budget is ATM's cron limit; the lite cron declares CRON_TIMEOUT_MS = 30000; the whole tick, as ATM runs it, completes within the declared CRON_TIMEOUT_MS; ATM enforces it (run killed -> ATM_HOOK_TIMEOUT, per ADR-069); tested against a fixture cache of a stated size. 'No open children' means parent beads whose children are all closed, never a leaf; a failed fix is a qa rN closed with FINDINGS. Ruling, Rand Lee, 3 Dec 2026 15:42 (Q32): "cron assigns every ready bead to the agent named in the bead, up to 2 queued tasks per agent; don't skip an agent that has only 1 task (otherwise it waits a whole cron cycle after finishing); per agent, assign in priority order. LAND is assigned when top-of-stack CI is green. Note: atm-bd-lite has a tall stack with every dev/fix on its own layer; an extension profile has one stack per wave and completes when the FINAL wave completes. 30 s: ATM's cron limit is 30 s; plan the work so slow bd calls (20-30 s) don't hurt us, i.e. the cron pass works from the bd cache." This replaces assigning only the beads a pass released. Ruling, Rand Lee, 3 Dec 2026 18:00, relayed by arch-ai: the assignment pass is profile-agnostic in atm_bd (REQ-ABD-0030), so a profile with no cron of its own, such as an extension profile in sc-runtime phase-g, gets the same rule; queued tasks are tasks in state `ASSIGNED` (Q31, approved by arch-ai). Ruling, Rand 18:09 via arch-ai 18:32: the cap counts open tasks, in progress plus assigned, which replaces Q31. Ruling, arch-ab 15:19, 4 Dec 2026, agreeing with ab-lead (abd-pz6): a non-blocking finding becomes a child of the phase bead, not a blocker of it. bd 1.3.4 propagates blocking from a parent to its children (tested in abd-39g), so a non-blocking finding that blocks the phase also blocks its own fix, which sits under the phase, and the phase deadlocks; bd refuses to close a parent with an open child, so the phase still cannot close while the fix is open. This replaces "a non-blocking finding -> the phase is blocked-by it" in the 2 Dec quote.
