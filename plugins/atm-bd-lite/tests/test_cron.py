@@ -166,7 +166,48 @@ def test_unknown_task_facts_allow_closes_but_suppress_assignments() -> None:
     assert not any(isinstance(action, Assign) for action in actions)
 
 
-def test_assigns_each_agents_highest_priority_beads_up_to_two_queued_tasks() -> None:
+def test_reopened_ready_bead_with_only_complete_task_is_assigned() -> None:
+    cache = FakeCache([bead("reopened", stage=Stage.DEV, assignee="dev")])
+    facts = SimpleNamespace(
+        phase="bo",
+        tasks=[TaskFact("old-task", "dev", TaskState.COMPLETE, "reopened")],
+        phase_file=SimpleNamespace(profile="lite"),
+    )
+
+    actions = cron.decide(
+        facts,
+        Params([("dev_template", "dev.xml")]),
+        lambda _: cache,
+    )
+
+    assert [
+        (action.to, action.bead_id) for action in actions if isinstance(action, Assign)
+    ] == [("dev", "reopened")]
+
+
+def test_ready_staged_bead_without_assignee_reports_params_error() -> None:
+    cache = FakeCache([bead("unassigned", stage=Stage.DEV)])
+    facts = SimpleNamespace(
+        phase="bo", tasks=[], phase_file=SimpleNamespace(profile="lite")
+    )
+
+    actions = cron.decide(
+        facts,
+        Params([("dev_template", "dev.xml")]),
+        lambda _: cache,
+    )
+
+    assert actions == [
+        Report(
+            "lite-cron:params:unassigned",
+            "config",
+            "unassigned",
+            "bead has no assignee",
+        )
+    ]
+
+
+def test_assigns_each_agents_highest_priority_beads_up_to_two_assigned_tasks() -> None:
     rows = [
         bead("dev-low", stage=Stage.DEV, assignee="dev", priority=3),
         bead("dev-high", stage=Stage.DEV, assignee="dev", priority=1),
@@ -189,6 +230,7 @@ def test_assigns_each_agents_highest_priority_beads_up_to_two_queued_tasks() -> 
         phase="bo",
         tasks=[
             TaskFact("one-task", "one", TaskState.ASSIGNED, None),
+            # ACTIVE tasks are already started and do not occupy a queued slot.
             TaskFact("one-active", "one", TaskState.ACTIVE, None),
             TaskFact("full-a", "full", TaskState.ASSIGNED, None),
             TaskFact("full-b", "full", TaskState.ASSIGNED, None),

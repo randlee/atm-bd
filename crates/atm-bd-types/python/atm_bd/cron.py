@@ -111,21 +111,33 @@ def decide(
             return actions
         closed_after = {bead.id for bead in beads if bead.status == Status.CLOSED}
         closed_after.update(bead_id for bead_id in work.close_ids if bead_id not in failed)
-        tasked_beads = {task.bead_id for task in facts.tasks if task.bead_id is not None}
+        tasked_beads = {
+            task.bead_id for task in facts.tasks if task.bead_id is not None and task.state != TaskState.COMPLETE
+        }
         queued: dict[str, int] = {}
         for task in facts.tasks:
             if task.state == TaskState.ASSIGNED:
                 queued[task.assignee] = queued.get(task.assignee, 0) + 1
+        ready = [
+            bead
+            for bead in beads
+            if bead.status == Status.OPEN
+            and bead.id not in tasked_beads
+            and all(blocker in closed_after for blocker in bead.open_blockers)
+            and bead.stage in TEMPLATE_BY_STAGE
+        ]
+        actions.extend(
+            Report(
+                f"lite-cron:params:{bead.id}",
+                "config",
+                bead.id,
+                "bead has no assignee",
+            )
+            for bead in ready
+            if not bead.assignee
+        )
         assignable = sorted(
-            (
-                bead
-                for bead in beads
-                if bead.status == Status.OPEN
-                and bead.assignee
-                and bead.id not in tasked_beads
-                and all(blocker in closed_after for blocker in bead.open_blockers)
-                and bead.stage in TEMPLATE_BY_STAGE
-            ),
+            (bead for bead in ready if bead.assignee),
             key=lambda bead: (bead.assignee, bead.priority, bead.id),
         )
         for bead in assignable:

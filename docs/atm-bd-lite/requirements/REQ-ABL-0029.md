@@ -19,6 +19,8 @@
 - In each cron pass, the lite cron MUST run `atm task assign` for each assignable bead until its assignee holds 2 queued tasks.
 - The lite cron MUST assign each agent's assignable beads in bead priority order.
 
+**Definitions:** Queued tasks are the agent's ATM tasks in state `ASSIGNED`, not yet started. An open ATM task is an ATM task assigned to the bead whose state is not `COMPLETE`.
+
 ### Rationale
 
 Closing a bead can unblock the next bead; assigning every assignable bead in the same cron pass, not only the beads that pass released, starts the next work without waiting for another run and picks up beads a failed earlier pass left unassigned. A queue of 2 tasks per agent lets an agent start its next task as soon as it closes one; an agent that holds only 1 queued task still gets a second, or it would idle for a whole cron cycle after finishing. Assigning in priority order puts the most urgent work first in each agent's queue.
@@ -28,8 +30,9 @@ Closing a bead can unblock the next bead; assigning every assignable bead in the
 **Acceptance Criteria:**
 
 - [ ] When a cron pass closes the only blocker of a bead, the commands that cron pass returns include `atm task assign` for that bead.
-- [ ] An open bead whose blockers were all closed before the pass and that has no ATM task gets `atm task assign` from the cron pass.
-- [ ] A bead that is still blocked by an open bead, or that already has an ATM task, gets no `atm task assign` from the cron pass.
+- [ ] An open bead whose blockers were all closed before the pass and that has no open ATM task gets `atm task assign` from the cron pass.
+- [ ] A bead that is still blocked by an open bead, or that already has an open ATM task, gets no `atm task assign` from the cron pass.
+- [ ] An open, ready bead with only a `COMPLETE` ATM task gets `atm task assign` from the cron pass.
 - [ ] For an agent with 0 queued tasks and 3 assignable beads, the cron pass assigns the 2 beads of highest priority, in priority order, and leaves the third.
 - [ ] For an agent with 1 queued task and 2 assignable beads, the cron pass assigns the higher-priority bead.
 - [ ] For an agent with 2 queued tasks, the cron pass assigns none of its beads.
