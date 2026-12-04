@@ -1,14 +1,14 @@
-# Requirement: The phase's cron holds a ready bead that fails the git gate
+# Requirement: The phase's cron holds a ready bead that fails the dispatch gate
 
 **Status:** Draft  
-**Version:** 0.2.0  
+**Version:** 0.3.0  
 **Created:** 2026-12-04  
 **Last Updated:** 2026-12-04  
 **Owner:** Rand Lee  
 
 ---
 
-## REQ-ABD-0032: The phase's cron holds a ready bead that fails the git gate
+## REQ-ABD-0032: The phase's cron holds a ready bead that fails the dispatch gate
 
 **Status:** Draft  
 
@@ -16,11 +16,11 @@
 
 **MUST statements:**
 
-- atm_bd MUST decide whether a ready bead fails the git gate, without input from the phase's profile.
+- atm_bd MUST decide whether a ready bead fails the dispatch gate, without input from the phase's profile.
 
 **MUST NOT statements:**
 
-- The phase's cron MUST NOT assign a ready bead that fails the git gate.
+- The phase's cron MUST NOT assign a ready bead that fails the dispatch gate.
 
 ### Rationale
 
@@ -35,7 +35,8 @@ A bead whose branch, worktree or base is not in place, or whose branch would con
 - [ ] A ready bead whose branch does not merge cleanly into its target gets no `atm task assign` from the cron.
 - [ ] A ready bead whose base branch does not exist gets no `atm task assign` from the cron.
 - [ ] A ready bead that passes all four checks is assigned as REQ-ABD-0030 says.
-- [ ] A container bead (phase, sprint), a bead the profile's assignment builder declines, and a bead that already has an open task are not gated: the git gate is not checked for them and no hold Report is sent.
+- [ ] A container bead (phase, sprint) and a bead that already has an open task are not gated: the dispatch gate is not checked for them and no hold Report is sent.
+- [ ] With a test profile whose ungated kinds include a bead's kind, that ready bead is not checked by the dispatch gate and gets `atm task assign` and no hold Report even when its branch is not on origin.
 - [ ] Two test profiles that differ only in their assignment builder hold the same ready beads for the same git state.
 
 ### Dependencies
@@ -47,4 +48,4 @@ A bead whose branch, worktree or base is not in place, or whose branch would con
 
 ### Implementation Notes
 
-Source: Rand Lee, 3 Dec 2026 18:18 and 18:29 (the git gate and its hold message): the cron holds a ready bead unless its branch is on origin, its worktree exists, the branch merges cleanly into its target, and the base branch exists; the framework (atm_bd) computes the gate facts and builds the message; profiles add nothing. The hold message is REQ-ABD-0033. Version 0.2.0 (QA on PR #67): the gate applies only to beads the profile's assignment builder accepts for assignment; container beads (phase, sprint) and beads that already have an open task are not gated. Open question: where atm_bd reads a bead's branch, worktree, target and base from is not ruled here.
+Source: Rand Lee, 3 Dec 2026 18:18 and 18:29 (the dispatch gate and its hold message): the cron holds a ready bead unless its branch is on origin, its worktree exists, the branch merges cleanly into its target, and the base branch exists; the framework (atm_bd) computes the gate facts and builds the message; profiles add nothing. The hold message is REQ-ABD-0033. Version 0.2.0 (QA on PR #67): the gate applies only to beads offered for assignment; container beads (phase, sprint) and beads that already have an open task are not gated. Version 0.3.0 (Rand Lee, 4 Dec 2026 15:07, via arch-ab): the gate is renamed from git gate to dispatch gate, since it is the cron's pre-assignment check and not a commit or push hook; and a land bead is not behind it, because the stack merge is the git operation itself and land readiness is CI green (REQ-ABL-0031), so a profile names the bead kinds that skip the gate (its ungated kinds) and atm-bd-lite's ungated kinds are {land}; the gate runs before the assignment builder (abd-908 model at 7604019). A fifth check ("restacked before review") is not added; its meaning is an open question to Rand. Open question: where atm_bd reads a bead's branch, worktree, target and base from is not ruled here.

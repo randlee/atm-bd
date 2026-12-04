@@ -38,7 +38,7 @@ A profile without a cron of its own, such as an extension profile in sc-runtime 
 - [ ] For an agent with 1 open task and 2 assignable beads, the assignment pass assigns the higher-priority bead.
 - [ ] For a capped agent with 2 open tasks, the assignment pass assigns none of its beads.
 - [ ] For an agent in the profile's uncapped set with 2 open tasks and 1 assignable bead, the assignment pass assigns that bead (REQ-ABD-0034).
-- [ ] A ready bead held by the git gate (REQ-ABD-0032) is not an assignable bead and gets no `atm task assign`.
+- [ ] A ready bead held by the dispatch gate (REQ-ABD-0032) is not an assignable bead and gets no `atm task assign`.
 - [ ] For an agent with 1 task in progress, 1 task in state `ASSIGNED` and 1 assignable bead, the assignment pass assigns none of its beads.
 - [ ] For an agent with 1 task in state `COMPLETE` and 1 assignable bead, the assignment pass assigns that bead.
 - [ ] A ready bead that the assignment builder accepts and that has no assignee makes the assignment pass return `Report cron:params:<id> "bead has no assignee"` for that bead, and no `atm task assign` for it.

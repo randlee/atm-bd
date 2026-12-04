@@ -16,8 +16,8 @@
 
 **MUST statements:**
 
-- The phase's cron MUST send the phase lead a Report per held bead per tick.
-- The body of each such Report MUST be that bead's hold message.
+- On each tick, the phase's cron MUST send a hold Report for every held bead.
+- atm_bd MUST build the hold message.
 
 ### Rationale
 
@@ -29,10 +29,10 @@ A held bead stalls its wave until someone fixes the git state, so the lead is to
 
 - [ ] With one ready bead whose branch is not on origin, three consecutive cron ticks each send the phase lead one Report, and no state file is written.
 - [ ] The Report body's first line is `Problem: wave-<X> blocked due to <reason>`, where `<X>` is the number of the bead's wave (the group of beads its profile pours together; for atm-bd-lite, a sprint, so `<X>` is the sprint number); its second line holds the instructions to fix, and its third line names the agents and tasks to dispatch once fixed.
-- [ ] `<reason>` is `branch not on origin`, `worktree missing`, `merge conflict with <target> (<files>)` or `base branch missing`, one for each failed check of the git gate.
+- [ ] `<reason>` is `branch not on origin`, `worktree missing`, `merge conflict with <target> (<files>)` or `base branch missing`, one for each failed check of the dispatch gate.
 - [ ] A merge conflict reason names the target branch and the conflicting files.
 - [ ] Two test profiles that differ only in their assignment builder produce byte-identical hold messages for the same held bead.
-- [ ] Once the bead passes the git gate, the next tick sends no hold Report for it.
+- [ ] Once the bead passes the dispatch gate, the next tick sends no hold Report for it.
 
 ### Dependencies
 
