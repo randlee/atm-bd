@@ -13,6 +13,7 @@ from atm_bd import cron as cron_impl
 from atm_bd.beads import Cache, CachedBead
 from atm_bd_types import (
     Assign,
+    AssignVars,
     CheckState,
     ErrorId,
     Params,
@@ -31,6 +32,8 @@ cron = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = cron
 SPEC.loader.exec_module(cron)
 assert cron.plan is cron_impl.plan
+assert cron.assign_pass is cron_impl.assign_pass
+assert cron.close_pass is cron_impl.close_pass
 
 
 def bead(
@@ -199,7 +202,7 @@ def test_ready_staged_bead_without_assignee_reports_params_error() -> None:
 
     assert actions == [
         Report(
-            "lite-cron:params:unassigned",
+            "cron:params:unassigned",
             "config",
             "unassigned",
             "bead has no assignee",
@@ -207,7 +210,7 @@ def test_ready_staged_bead_without_assignee_reports_params_error() -> None:
     ]
 
 
-def test_assigns_each_agents_highest_priority_beads_up_to_two_assigned_tasks() -> None:
+def test_assignment_cap_counts_active_and_assigned_tasks() -> None:
     rows = [
         bead("dev-low", stage=Stage.DEV, assignee="dev", priority=3),
         bead("dev-high", stage=Stage.DEV, assignee="dev", priority=1),
@@ -230,11 +233,10 @@ def test_assigns_each_agents_highest_priority_beads_up_to_two_assigned_tasks() -
         phase="bo",
         tasks=[
             TaskFact("one-task", "one", TaskState.ASSIGNED, None),
-            # ACTIVE tasks are already started and do not occupy a queued slot.
             TaskFact("one-active", "one", TaskState.ACTIVE, None),
+            TaskFact("dev-active", "dev", TaskState.ACTIVE, None),
             TaskFact("full-a", "full", TaskState.ASSIGNED, None),
             TaskFact("full-b", "full", TaskState.ASSIGNED, None),
-            TaskFact("already-task", "dev", TaskState.ACTIVE, "already"),
         ],
         phase_file=SimpleNamespace(profile="lite"),
     )
@@ -243,10 +245,91 @@ def test_assigns_each_agents_highest_priority_beads_up_to_two_assigned_tasks() -
     assigned = [action for action in actions if isinstance(action, Assign)]
 
     assert [(action.to, action.bead_id) for action in assigned] == [
-        ("dev", "dev-high"),
-        ("dev", "dev-middle"),
-        ("one", "one-high"),
+        ("dev", "already"),
     ]
+
+
+def test_shared_assign_pass_uses_builder_reports_skips_and_reads_once(
+    monkeypatch,
+) -> None:
+    rows = [
+        bead("report", assignee="agent", priority=0),
+        bead("skip", assignee="agent", priority=1),
+        bead("first", assignee="agent", priority=2),
+        bead("second", assignee="agent", priority=3),
+        bead("third", assignee="agent", priority=4),
+        bead("recognized-unassigned"),
+        bead("declined-unassigned"),
+    ]
+    cache = FakeCache(rows)
+    monkeypatch.setenv("PATH", "")
+
+    def build_assign(item):
+        if item.id == "report":
+            return Report(
+                "profile:report", "config", item.id, "profile declined with report"
+            )
+        if item.id in {"skip", "declined-unassigned"}:
+            return None
+        if item.id == "recognized-unassigned":
+            return Report("profile:marker", "config", item.id, "recognized")
+        return Assign(
+            f"assign:{item.id}",
+            item.assignee,
+            item.id,
+            "t-test",
+            AssignVars(item.id, "bo", "test"),
+        )
+
+    actions = cron.assign_pass(cache, [], build_assign)
+
+    assert [action.key for action in actions if isinstance(action, Report)] == [
+        "cron:params:recognized-unassigned",
+        "profile:report",
+    ]
+    assert [action.bead_id for action in actions if isinstance(action, Assign)] == [
+        "first",
+        "second",
+    ]
+    assert cache.list_calls == 1
+
+
+def test_shared_close_and_assign_pass_use_one_snapshot_and_only_successful_closes() -> (
+    None
+):
+    rows = [
+        bead("root"),
+        bead("blocker", parent="root"),
+        bead("closed-child", status=Status.CLOSED, parent="blocker"),
+        bead("released", assignee="dev", blockers=("blocker",)),
+    ]
+    cache = FakeCache(rows, {"blocker"})
+    snapshot = cache.list()
+    close_actions, closed = cron.close_pass(cache, snapshot)
+    actions = cron.assign_pass(
+        cache,
+        [],
+        lambda item: (
+            None
+            if item.assignee is None
+            else Assign(
+                f"assign:{item.id}",
+                item.assignee,
+                item.id,
+                "t-test",
+                AssignVars(item.id, "bo", "test"),
+            )
+        ),
+        beads=snapshot,
+        closed_ids=closed,
+    )
+
+    assert [action.key for action in close_actions if isinstance(action, Report)] == [
+        "cron:close:blocker"
+    ]
+    assert closed == set()
+    assert not any(isinstance(action, Assign) for action in actions)
+    assert cache.list_calls == 1
 
 
 @pytest.mark.parametrize(
@@ -412,6 +495,56 @@ def test_full_native_cache_pass_closes_and_does_not_call_bd_on_path(
         assert verify.get("parent")["pending"] == 1
     finally:
         verify.close()
+
+
+def test_shared_assign_pass_uses_native_cache_without_bd_cli(
+    tmp_path: Path, monkeypatch
+) -> None:
+    native = pytest.importorskip("bd_cache_rs")
+    beads_dir = tmp_path / ".beads"
+    beads_dir.mkdir()
+    (beads_dir / "metadata.json").write_text(
+        '{"dolt_database":"shared-assign","project_id":"shared-assign"}',
+        encoding="utf-8",
+    )
+    raw = native.Cache(str(tmp_path), scopes=["bo"])
+    raw.ingest_scope(
+        "bo",
+        [
+            {
+                "id": "native-ready",
+                "title": "native ready",
+                "status": "open",
+                "assignee": "dev",
+                "priority": 1,
+                "issue_type": "task",
+                "created_at": "2026-10-23T09:00:00Z",
+                "updated_at": "2026-10-23T09:00:00Z",
+                "labels": ["phase-bo"],
+            }
+        ],
+        [],
+        revision="r1",
+    )
+    monkeypatch.setenv("PATH", "")
+    cache = Cache("bo", raw)
+    try:
+        actions = cron.assign_pass(
+            cache,
+            [],
+            lambda item: Assign(
+                f"assign:{item.id}",
+                item.assignee,
+                item.id,
+                "t-test",
+                AssignVars(item.id, "bo", "test"),
+            ),
+        )
+        [assignment] = [action for action in actions if isinstance(action, Assign)]
+        assert assignment.bead_id == "native-ready"
+        assert assignment.template == "t-test"
+    finally:
+        cache.close_handle()
 
 
 def test_script_declares_the_cron_timeout() -> None:
