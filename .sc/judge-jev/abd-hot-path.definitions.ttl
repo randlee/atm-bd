@@ -89,6 +89,6 @@ a:dfhook-n0001 a jj:Attachment ; jj:record r:NFR-ABD-0001 .
 <urn:judge-jev:attachment:abd-hot-path/task-close-n0001> a jj:Attachment ; jj:definition d:task-close ; jj:record r:NFR-ABD-0001 .
 
 d:stack-layer-base-branch a jj:Definition ; jj:term "stack layer's base branch" ;
-    jj:text "The stack layer's base branch is the base the phase's profile supplies for a bead: for lite, the bead's `base` field; for hexide, the wave bead's recorded base commit. When the profile supplies none, the hot-path step uses the phase's integration branch from the phase file instead (arch-ai, 17:05 on 3 Dec 2026)." ;
+    jj:text "The stack layer's base branch is the base the phase's profile supplies for a bead: for lite, the bead's `base` field; for hexide, the wave bead's recorded base commit. When the profile supplies none, the hot-path step uses the phase's integration branch from the phase file instead, and with neither it refuses with PHASE_CONFIG_INVALID (arch-ai, 17:05 and 17:25 on 3 Dec 2026)." ;
     jj:source "docs/atm-bd/adr/ADR-ABD-0003.md" ; jj:attachedTo a:slbb-0027 .
 a:slbb-0027 a jj:Attachment ; jj:record r:REQ-ABD-0027 .
