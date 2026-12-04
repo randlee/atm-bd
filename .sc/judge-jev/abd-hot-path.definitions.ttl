@@ -87,3 +87,8 @@ a:dfhook-n0001 a jj:Attachment ; jj:record r:NFR-ABD-0001 .
 <urn:judge-jev:attachment:abd-hot-path/hps-n0001> a jj:Attachment ; jj:definition d:hot-path-step ; jj:record r:NFR-ABD-0001 .
 <urn:judge-jev:attachment:abd-hot-path/tc-n0001> a jj:Attachment ; jj:definition d:touch-check ; jj:record r:NFR-ABD-0001 .
 <urn:judge-jev:attachment:abd-hot-path/task-close-n0001> a jj:Attachment ; jj:definition d:task-close ; jj:record r:NFR-ABD-0001 .
+
+d:stack-layer-base-branch a jj:Definition ; jj:term "stack layer's base branch" ;
+    jj:text "The stack layer's base branch is the branch a stack layer is based on; in a lite stack bead it is the base field of that layer's entry in the layers list. Its source for each profile, and the case of a bead that names none, are ADR-ABD-0003 open question 2." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0003.md" ; jj:attachedTo a:slbb-0027 .
+a:slbb-0027 a jj:Attachment ; jj:record r:REQ-ABD-0027 .
