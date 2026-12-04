@@ -31,6 +31,7 @@ Only a change planned to improve a hot path's benchmark may touch it; the archit
 - [ ] Send a completed close whose touch check returns pins of NFR-FIX-0001 and NFR-FIX-0002 on a bead labelled `hot-path:NFR-FIX-0001` only and verify the reply is refused with HOT_PATH_TOUCHED and its cause lists the NFR-FIX-0002 pin and not the NFR-FIX-0001 pin.
 - [ ] Verify the fix of a HOT_PATH_TOUCHED refusal says to revert the hot-path change or ask the architect to plan it as a performance bead.
 - [ ] Send a completed close whose touch check returns no pin and verify the hot-path step passes.
+- [ ] Send a completed close whose touch check exits with an error, and again one whose touch check reports SNAPSHOT_STALE, and verify each reply is refused with HOT_PATH_CHECK_UNAVAILABLE, its fix says to rebuild the Raptor index, and verify_dev_evidence is not called.
 
 ### Dependencies
 
@@ -41,7 +42,7 @@ Only a change planned to improve a hot path's benchmark may touch it; the archit
 
 ### Implementation Notes
 
-Source: hot-path enforcement design approved by Rand Lee at 16:22 on 3 Dec 2026 (share/sc-ai/hot-path-close-hook-design.md), from Rand Q18, Q27 and Q30: agents ignore warnings and CI, so enforcement lives in the task.close refusal. The label `hot-path:<NFR-id>` and the benchmark line format `benchmark: <NFR-id> <metric>=<value> baseline=<value>` come from that design. HOT_PATH_TOUCHED and HOT_PATH_BENCHMARK_MISSING are new ErrorIds approved by ab-lead. Dependency: the touch check is Raptor's read-only hot-path touch check (raptor REQ-RAP-0019 as amended under raptor #110/#111); jj-lead owns that contract, which returns the touched pins as data, never exits non-zero for a touch, and refuses a stale index with SNAPSHOT_STALE. What the step does when the Raptor call fails or reports SNAPSHOT_STALE is not decided here: ADR-ABD-0003 lists it as an open question for Rand Lee. Diagram edges covered (ADR-ABD-0003): touch "none touched"; touch "touched"; label "no".
+Source: hot-path enforcement design approved by Rand Lee at 16:22 on 3 Dec 2026 (share/sc-ai/hot-path-close-hook-design.md), from Rand Q18, Q27 and Q30: agents ignore warnings and CI, so enforcement lives in the task.close refusal. The label `hot-path:<NFR-id>` and the benchmark line format `benchmark: <NFR-id> <metric>=<value> baseline=<value>` come from that design. HOT_PATH_TOUCHED and HOT_PATH_BENCHMARK_MISSING are new ErrorIds approved by ab-lead. Dependency: the touch check is Raptor's read-only hot-path touch check (raptor REQ-RAP-0019 as amended under raptor #110/#111); jj-lead owns that contract, which returns the touched pins as data, never exits non-zero for a touch, and refuses a stale index with SNAPSHOT_STALE. When the touch check fails or reports SNAPSHOT_STALE, the close is refused with HOT_PATH_CHECK_UNAVAILABLE, whose remedy is to rebuild the Raptor index (Rand Lee, 17:50 on 3 Dec 2026; id approved by ab-lead); it is a new ErrorId, so atm-bd-types needs a release before the step ships. Diagram edges covered (ADR-ABD-0003): touch "none touched"; touch "touched"; touch "raptor fails or SNAPSHOT_STALE"; label "no".
 
 ### Related Documents
 
