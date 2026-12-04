@@ -1,14 +1,14 @@
-# Requirement: atm-bd start refuses a repo whose installed record is behind the machine atm-bd
+# Requirement: atm-bd start refuses a repo that is out of date
 
 **Status:** Draft  
-**Version:** 0.2.0  
+**Version:** 0.3.0  
 **Created:** 2026-12-03  
 **Last Updated:** 2026-12-03  
 **Owner:** Rand Lee  
 
 ---
 
-## REQ-ABD-0025: atm-bd start refuses a repo whose installed record is behind the machine atm-bd
+## REQ-ABD-0025: atm-bd start refuses a repo that is out of date
 
 **Status:** Draft  
 
@@ -16,18 +16,19 @@
 
 **MUST statements:**
 
-- atm-bd start MUST refuse with the version mismatch error when the atm-bd version in the installed record is lower than the machine atm-bd version.
+- atm-bd start MUST refuse with the version mismatch error when the repo is out of date.
 - atm-bd start MUST skip the installed-record version check when it is given --override.
 
 ### Rationale
 
-Rand Lee (Q28, 16:10): atm-bd start blocks on any out-of-date version, because agents ignore warnings (Q30); the refusal uses the same error and remedy as REQ-ABD-0021. `--override` lets a user run a repo behind on purpose. The check concerns the atm-bd version only; extension versions are ADR-ABD-0006 open question 4. A record newer than the machine atm-bd, of a higher major version or a higher version within the same major, is not covered here (ADR-ABD-0006 open question 2).
+Rand Lee (Q28, 16:10): atm-bd start blocks on any out-of-date version, because agents ignore warnings (Q30); the refusal uses the same error and remedy as REQ-ABD-0021. A repo with no installed record counts as out of date, and `atm-bd upgrade` writes the record (arch-ai, 17:05). `--override` lets a user run an out-of-date repo on purpose. The check concerns the atm-bd version only; extension versions are ADR-ABD-0006 open question 3. A record newer than the machine atm-bd, of a higher major version or a higher version within the same major, is not covered here (ADR-ABD-0006 open question 2).
 
 ### Success Criteria
 
 **Acceptance Criteria:**
 
 - [ ] With machine atm-bd 2.0.0 and an installed record of atm-bd 1.4.0, and with machine atm-bd 1.6.1 and an installed record of atm-bd 1.6.0, run `atm-bd start` and verify each refuses with ErrorId ATM_BD_VERSION_MISMATCH and remedy `atm-bd upgrade`.
+- [ ] In a repo with no `.atm-bd/installed.toml`, run `atm-bd start` and verify it refuses with ErrorId ATM_BD_VERSION_MISMATCH and remedy `atm-bd upgrade`; run `atm-bd start --override` there and verify it makes no version refusal and runs its start checks.
 - [ ] With machine atm-bd 1.6.1 and an installed record of atm-bd 1.6.0, run `atm-bd start --override` and verify it makes no version refusal and runs its start checks.
 - [ ] With machine atm-bd 1.6.0 and an installed record of atm-bd 1.6.0, run `atm-bd start` and verify it makes no version refusal.
 
@@ -42,7 +43,7 @@ Rand Lee (Q28, 16:10): atm-bd start blocks on any out-of-date version, because a
 
 ### Implementation Notes
 
-Source: Rand Lee's Q28 rulings (3 Dec 2026, rulings-1120 entries 15:26, 15:51 and 16:10): "we should use semver for breaking changes"; every repo with atm-bd, hexide-bd or a future extension must be upgraded to the most recent version when the machine's binaries or wheel upgrade, per repo, not once per computer; notifying alpha-prime@hermes is part of the release process, not the product; atm-bd start blocks on any out-of-date version, with an --override flag. The file `.atm-bd/installed.toml`, the command `atm-bd upgrade`, the `--override` flag and the backups are approved by Rand Lee (16:10).
+Source: Rand Lee's Q28 rulings (3 Dec 2026, rulings-1120 entries 15:26, 15:51 and 16:10): "we should use semver for breaking changes"; every repo with atm-bd, hexide-bd or a future extension must be upgraded to the most recent version when the machine's binaries or wheel upgrade, per repo, not once per computer; notifying alpha-prime@hermes is part of the release process, not the product; atm-bd start blocks on any out-of-date version, with an --override flag. The file `.atm-bd/installed.toml`, the command `atm-bd upgrade`, the `--override` flag and the backups are approved by Rand Lee (16:10). Revised by Rand Lee's rule as given by arch-ai (3 Dec 2026, 17:05): a repo with no `.atm-bd/installed.toml` makes atm-bd start refuse with ATM_BD_VERSION_MISMATCH and remedy `atm-bd upgrade`, which writes the record; `--override` still skips the check.
 
 ### Related Documents
 

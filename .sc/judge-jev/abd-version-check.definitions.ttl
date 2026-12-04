@@ -108,11 +108,16 @@ a:mismatch-0025 a jj:Attachment ; jj:definition d:version-mismatch-error ; jj:re
 a:start-abd-0025 a jj:Attachment ; jj:definition d:atm-bd-start ; jj:record r:REQ-ABD-0025 .
 
 d:installed-record-version-check a jj:Definition ; jj:term "installed-record version check" ;
-    jj:text "The installed-record version check is the step of atm-bd start that compares the atm-bd version in the installed record with the machine atm-bd version." ;
+    jj:text "The installed-record version check is the step of atm-bd start that decides whether the repo is out of date." ;
     jj:source "docs/atm-bd/adr/ADR-ABD-0006.md" ; jj:attachedTo a:irvc-0025 .
 a:irvc-0025 a jj:Attachment ; jj:record r:REQ-ABD-0025 .
 
 d:override-flag a jj:Definition ; jj:term "--override" ;
-    jj:text "--override is the flag of atm-bd start that lets it run in a repo whose installed record is behind the machine atm-bd." ;
+    jj:text "--override is the flag of atm-bd start that lets it run in a repo that is out of date." ;
     jj:source "docs/atm-bd/adr/ADR-ABD-0006.md" ; jj:attachedTo a:override-0025 .
 a:override-0025 a jj:Attachment ; jj:record r:REQ-ABD-0025 .
+
+d:out-of-date a jj:Definition ; jj:term "out of date" ;
+    jj:text "A repo is out of date when it has no installed record, or when its installed record holds an atm-bd version lower than the machine atm-bd version." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0006.md" ; jj:attachedTo a:out-of-date-0025 .
+a:out-of-date-0025 a jj:Attachment ; jj:record r:REQ-ABD-0025 .
