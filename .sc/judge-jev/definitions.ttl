@@ -434,10 +434,21 @@ d:assignment-pass a jj:Definition ; jj:term "assignment pass" ;
 a:ap-abd-0030 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0030> .
 a:ap-0029 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0029> .
 d:assignment-builder a jj:Definition ; jj:term "assignment builder" ;
-    jj:text "A profile's assignment builder is the function the profile gives the assignment pass that returns, for one bead, the template and vars of its `atm task assign`." ;
+    jj:text "A profile's assignment builder is the function the profile gives the assignment pass that returns, for one bead, the template and vars of its `atm task assign`, or a Report, or nothing to skip the bead." ;
     jj:source "docs/atm-bd/requirements/REQ-ABD-0030.md" ; jj:attachedTo a:abld-abd-0030, a:abld-0029 .
 a:abld-abd-0030 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0030> .
 a:abld-0029 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0029> .
 a:assignee-abd-0030 a jj:Attachment ; jj:definition d:assignee ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0030> .
 a:agent-abd-0030 a jj:Attachment ; jj:definition d:agent ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0030> .
 a:cache-adapter-abd-0030 a jj:Attachment ; jj:definition d:cache-adapter ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0030> .
+d:close-pass a jj:Definition ; jj:term "close pass" ;
+    jj:text "The close pass is the atm_bd function that a profile's cron calls, before the assignment pass, to close a phase's finished parent beads; it reads beads only through the Cache adapter and runs no bd command." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0031.md" ; jj:attachedTo a:cl-abd-0031, a:cl-0027 .
+a:cl-abd-0031 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0031> .
+a:cl-0027 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0027> .
+a:pab-abd-0031 a jj:Attachment ; jj:definition d:parent-bead ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0031> .
+a:oc-abd-0031 a jj:Attachment ; jj:definition d:open-child ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0031> .
+a:bead-abd-0031 a jj:Attachment ; jj:definition d:bead ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0031> .
+a:closed-abd-0031 a jj:Attachment ; jj:definition d:closed-bead ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0031> .
+a:ca-abd-0031 a jj:Attachment ; jj:definition d:cache-adapter ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0031> .
+a:ap-abd-0031 a jj:Attachment ; jj:definition d:assignment-pass ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0031> .

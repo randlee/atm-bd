@@ -1,7 +1,7 @@
 # Requirement: One assignment pass assigns every assignable bead for any profile
 
 **Status:** Draft  
-**Version:** 0.1.0  
+**Version:** 0.2.0  
 **Created:** 2026-12-03  
 **Last Updated:** 2026-12-03  
 **Owner:** Rand Lee  
@@ -28,6 +28,7 @@ A profile without a cron of its own, such as hexide-lite in sc-runtime phase-g, 
 **Acceptance Criteria:**
 
 - [ ] With a test profile whose assignment builder returns template `t-test` and vars `{"k": "v"}`, the `atm task assign` the assignment pass returns for an assignable bead carries template `t-test` and vars `{"k": "v"}`.
+- [ ] With a test profile whose assignment builder returns a Report for one assignable bead and nothing for another, the assignment pass returns that Report and no `atm task assign` for either bead, and neither counts toward its assignee's queued tasks.
 - [ ] The lite cron and a test profile's cron entry each call the same assignment pass and each get `atm task assign` for an assignable bead of their phase.
 - [ ] When a cron pass closes the only blocker of a bead, the commands the assignment pass returns include `atm task assign` for that bead.
 - [ ] An open bead whose blockers were all closed before the pass and that has no open ATM task gets `atm task assign` from the assignment pass.
@@ -44,13 +45,14 @@ A profile without a cron of its own, such as hexide-lite in sc-runtime phase-g, 
 
 **Related:**
 
+- REQ-ABD-0031
 - REQ-ABL-0027
 - REQ-ABL-0028
 - REQ-ABL-0031
 
 ### Implementation Notes
 
-Source: Rand Lee, 3 Dec 2026 18:00, relayed by arch-ai: sc-runtime phase-g, a hexide-lite phase, has no cron, so its task assignment does not move unattended; make the Q32 assignment pass profile-agnostic in atm_bd, with the profile supplying how each assignment is built, reading only the bd cache plus the ATM task list, and callable from any profile's cron entry. The rule is Q32 (Rand Lee, 3 Dec 2026 15:42): "cron assigns every ready bead to the agent named in the bead, up to 2 queued tasks per agent; don't skip an agent that has only 1 task (otherwise it waits a whole cron cycle after finishing); per agent, assign in priority order." Queued tasks are the agent's ATM tasks in state `ASSIGNED` (Q31, approved by arch-ai). The criteria for a bead with only a `COMPLETE` ATM task and for a bead with no assignee come from QA on PR #53. The Report key `cron:params:<id>` replaces lite's `lite-cron:params:<id>`. This record moves the rule out of REQ-ABL-0029, which keeps only lite's stage-to-template map, the QA review target and the LAND CI gate (REQ-ABL-0031).
+Source: Rand Lee, 3 Dec 2026 18:00, relayed by arch-ai: sc-runtime phase-g, a hexide-lite phase, has no cron, so its task assignment does not move unattended; make the Q32 assignment pass profile-agnostic in atm_bd, with the profile supplying how each assignment is built, reading only the bd cache plus the ATM task list, and callable from any profile's cron entry. The rule is Q32 (Rand Lee, 3 Dec 2026 15:42): "cron assigns every ready bead to the agent named in the bead, up to 2 queued tasks per agent; don't skip an agent that has only 1 task (otherwise it waits a whole cron cycle after finishing); per agent, assign in priority order." Queued tasks are the agent's ATM tasks in state `ASSIGNED` (Q31, approved by arch-ai). The criteria for a bead with only a `COMPLETE` ATM task and for a bead with no assignee come from QA on PR #53. The Report key `cron:params:<id>` replaces lite's `lite-cron:params:<id>`. Scope from hex-lead (hexide-lite is the consumer), relayed by the coordinator: the assignment builder may decline a bead by returning a Report or nothing; hexide uses this to skip qa beads (no template yet) and subtask beads and to keep its per-crate in-progress rule (REQ-HXB-0001). The parent close is shared too, in REQ-ABD-0031. Open question for Rand: the cap of 2 queued tasks stays shared, as Q32 rules; whether it becomes a per-profile value is not decided here. This record moves the rule out of REQ-ABL-0029, which keeps only lite's stage-to-template map, the QA review target and the LAND CI gate (REQ-ABL-0031).
 
 ### Related Documents
 

@@ -31,6 +31,7 @@
 - REQ-ABL-0018
 - REQ-ABD-0008
 - REQ-ABD-0030
+- REQ-ABD-0031
 
 **Architecture Decisions:**
 
@@ -84,7 +85,7 @@ flowchart BT
 - Each sprint bead is blocked by the previous sprint bead until that bead closes (REQ-ABL-0024).
 - Each round's fix rN and qa rN beads are children of the finding bead, and qa rN is blocked by fix rN (REQ-ABL-0025).
 - A failed fix, a qa rN bead closed with a FINDINGS QA verdict, gets round N+1 (fix rN+1, qa rN+1) under the same finding bead (REQ-ABL-0026).
-- In one cron pass the lite cron closes every parent bead whose children are all closed, bottom-up, and never closes a bead with no child (REQ-ABL-0027).
+- In one cron pass the lite cron closes every parent bead whose children are all closed, bottom-up, and never closes a bead with no child, by calling atm_bd's shared close pass, which any profile's cron can call (REQ-ABD-0031, REQ-ABL-0027).
 - A cron pass reads beads only through the Cache adapter (REQ-ABD-0008), with one list() call of the phase, so its work is bounded by the phase's size, not by bd's speed; it declares CRON_TIMEOUT_MS = 30000, which ATM enforces (REQ-ABL-0028).
 - Each cron pass then calls atm_bd's shared assignment pass, which any profile's cron can call (REQ-ABD-0030): it assigns every open bead whose blockers are all closed and that has no open ATM task to the bead's assignee, until that agent holds 2 queued tasks, in priority order per agent; an agent with only 1 queued task still gets its next bead. The lite cron supplies only how each assignment is built: lite's stage-to-template map and the QA review target (REQ-ABL-0029).
 - A land bead is assigned only when the CI checks of the top stack layer's head pass (REQ-ABL-0031).
