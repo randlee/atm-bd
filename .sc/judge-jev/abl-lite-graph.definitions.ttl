@@ -154,11 +154,11 @@ a:cp-0028 a jj:Attachment ; jj:definition d:cron-pass ; jj:record r:REQ-ABL-0028
 
 # Q32 (Rand Lee, 3 Dec 2026 15:42): lite cron assignment and work bound.
 d:assignable-bead a jj:Definition ; jj:term "assignable bead" ;
-    jj:text "An assignable bead of a lite phase is an open bead of that phase whose blockers are all closed and that has no ATM task." ;
+    jj:text "An assignable bead of a lite phase is an open bead of that phase whose blockers are all closed and that has no open ATM task; an ATM task in state `COMPLETE` is not open." ;
     jj:source "docs/atm-bd/adr/ADR-ABD-0004.md" ; jj:attachedTo a:ab-0029 .
 a:ab-0029 a jj:Attachment ; jj:record r:REQ-ABL-0029 .
 d:queued-task a jj:Definition ; jj:term "queued tasks" ;
-    jj:text "The queued tasks of an agent are the ATM tasks assigned to that agent that are not closed." ;
+    jj:text "The queued tasks of an agent are the ATM tasks assigned to that agent that are in state `ASSIGNED`, not yet started, including tasks assigned earlier in the same cron pass." ;
     jj:source "docs/atm-bd/adr/ADR-ABD-0004.md" ; jj:attachedTo a:qt-0029 .
 a:qt-0029 a jj:Attachment ; jj:record r:REQ-ABL-0029 .
 d:bead-priority-order a jj:Definition ; jj:term "bead priority order" ;
