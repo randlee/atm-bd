@@ -1,9 +1,9 @@
 # Decision: atm-bd start and stop: commands, phase config and split of work
 
 **Status:** Approved  
-**Version:** 0.1.0  
+**Version:** 0.1.1  
 **Created:** 2026-12-02  
-**Last Updated:** 2026-12-02  
+**Last Updated:** 2026-12-03  
 **Owner:** Rand Lee  
 **Decision Date:** 2026-12-02  
 
@@ -46,7 +46,7 @@ atm-bd provides `atm-bd start --phase <x>` and `atm-bd stop --phase <x>`, readin
 
 - start parses and validates the phase config, runs beads validation and the plugin's validate, and exits non-zero with the standard error, changing nothing, if any of them fails; it then runs the plugin's start, then registers the phase's hooks and starts its cron (REQ-ABL-0018).
 - stop disables the phase's hooks, ends its cron (REQ-ABL-0019), then runs the plugin's stop. Restart is start after stop; both are safe to run twice; there is no pause command.
-- Shared fields (phase, team, plugin, hooks, cron, optional external_repo) are atm-bd's: atm-bd validates them and plugins do not. The `[plugin]` table is the plugin's: atm-bd passes it to the plugin as a dict without interpreting it.
+- Shared fields (phase, team, plugin, hooks, cron, optional external_repo, optional integration_branch) are atm-bd's: atm-bd validates them and plugins do not. The `[plugin]` table is the plugin's: atm-bd passes it to the plugin as a dict without interpreting it.
 - Rust (atm-bd-types, through the wheel) holds pure functions only: parsing and validating the shared fields into a typed PhaseConfig plus the plugin dict, and the standard error (ErrorId, message, remedy) from the existing table.
 - The shared Python module (atm-bd-orchestration #1029) holds the atm-bd CLI, the bd, git and atm calls, and hook and cron registration for the team.
 - Each plugin package implements the PhaseProfile Protocol: validate(ctx) -> list[Finding], start(ctx), stop(ctx). ctx holds the phase config, the plugin dict, the team, the beads repo path and the main repo path.
