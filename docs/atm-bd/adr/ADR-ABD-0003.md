@@ -1,7 +1,7 @@
 # Decision: Dev/fix task.close flow in the shared atm_bd hook
 
 **Status:** Approved  
-**Version:** 0.3.0  
+**Version:** 0.4.0  
 **Created:** 2026-12-02  
 **Last Updated:** 2026-12-03  
 **Owner:** Rand Lee  
@@ -40,6 +40,9 @@
 - REQ-ABL-0017
 - REQ-ABL-0020
 - REQ-ABL-0021
+- REQ-ABD-0027
+- REQ-ABD-0028
+- REQ-ABD-0029
 
 **Architecture Decisions:**
 
@@ -51,7 +54,7 @@ The problem is how the shared task.close hook decides a dev or fix close: which 
 
 **Background:**
 
-Forces: atm-bd-lite, hexide-bd-lite and hexide-bd-swarm each need the same close flow and differ only in the evidence they verify (ADR-ABD-0002 puts the shared plumbing in atm_bd). A refusal blocks the agent, so the hook must reject only what the caller can fix, or a close stalls. Evidence must be typed data, never parsed close-reason text (REQ-ABT-0021). Ownership is already checked at task.assign and task.start (REQ-ABL-0014), not at close. atm-core cannot yet trigger the phase's cron from a hook reply; that arrives with atm-core 1.6.7+.
+Forces: atm-bd-lite, hexide-bd-lite and hexide-bd-swarm each need the same close flow and differ only in the evidence they verify (ADR-ABD-0002 puts the shared plumbing in atm_bd). A refusal blocks the agent, so the hook must reject only what the caller can fix, or a close stalls. Evidence must be typed data, never parsed close-reason text (REQ-ABT-0021). Ownership is already checked at task.assign and task.start (REQ-ABL-0014), not at close. Agents ignore warnings and CI (Rand Q18, Q27, Q30), so a change to a pinned hot-path function must be stopped where the agent has to act, at close, yet the hook cap is 2.5 s and most closes touch no hot path. atm-core cannot yet trigger the phase's cron from a hook reply; that arrives with atm-core 1.6.7+.
 
 **Problem Statement:**
 
@@ -71,6 +74,11 @@ flowchart TD
   claim{"caller still holds the claim (in_progress or hooked, assignee = caller)?"}
   evidence{"report carries one typed fix evidence block (fixed sha or not_reproducible)?"}
   sha{"fixed sha is a commit in the local repository? (git rev-parse --verify --quiet <sha>^{commit})"}
+  pins{"hot-path pins in Raptor's local index?"}
+  files{"a changed file (git diff --name-only <base>..<fixed sha>) matches a pinned glob?"}
+  touch{"raptor touch check (read-only): touched pins?"}
+  label{"each touched pin covered by a hot-path:<NFR-id> bead label?"}
+  bench{"close report has one benchmark line per touched NFR? (format only)"}
   verify{"plugin verify_dev_evidence passes? (lite: layer block format)"}
   closed{"bead closed?"}
   inbox{"caller's inbox clear?"}
@@ -85,6 +93,9 @@ flowchart TD
   refused-read["refused: CACHE_UNAVAILABLE"]:::refused
   refused-git["refused: GIT_UNAVAILABLE (new ErrorId)"]:::refused
   refused-request["refused: REQUEST_INVALID"]:::refused
+  refused-hot-path["refused: HOT_PATH_TOUCHED (new ErrorId)"]:::refused
+  refused-benchmark["refused: HOT_PATH_BENCHMARK_MISSING (new ErrorId)"]:::refused
+  open-raptor["undecided: open question 1 for Rand"]:::na
   request -->|"no"| refused-request
   request -->|"yes"| bead
   bead -->|"not a bead in this repo's DB"| not-applicable
@@ -105,7 +116,18 @@ flowchart TD
   evidence -->|"fixed sha"| sha
   sha -->|"no"| refused-evidence
   sha -->|"git fails"| refused-git
-  sha -->|"yes"| verify
+  sha -->|"yes"| pins
+  pins -->|"no raptor or no pins"| verify
+  pins -->|"pins"| files
+  files -->|"no"| verify
+  files -->|"yes"| touch
+  touch -->|"raptor fails or SNAPSHOT_STALE"| open-raptor
+  touch -->|"none touched"| verify
+  touch -->|"touched"| label
+  label -->|"no"| refused-hot-path
+  label -->|"yes"| bench
+  bench -->|"no"| refused-benchmark
+  bench -->|"yes"| verify
   verify -->|"refusal"| refused-plugin
   verify -->|"none"| closed
   closed -->|"open"| refused-not-closed
@@ -124,12 +146,13 @@ flowchart TD
   classDef na fill:#eaecf0,stroke:#475467
 ```
 
-Edges are named by their label, prefixed with their decision (for example route "stage:qa"); each REQ-ABD-0009..0017 names the edges it covers. The sha node is a shared step in atm_bd, run after the evidence decodes and before the plugin's verify_dev_evidence; a not_reproducible close has no sha and skips it. Not shown in the diagram: after atm-core 1.6.7+ the accept paths add a cron.trigger action. Adapted from hexide-bd's dev-fix-close.md (120efc3); differences kept for atm-bd's merged records: the verify node and the plugin refusal name lite's layer block and STACK_NOT_RECORDED (REQ-ABL-0021), and BEAD_STILL_CLAIMED is marked a new ErrorId instead of proposed.
+Edges are named by their label, prefixed with their decision (for example route "stage:qa"); each REQ-ABD-0009..0017 names the edges it covers. The sha node is a shared step in atm_bd, run after the evidence decodes and before the plugin's verify_dev_evidence; a not_reproducible close has no sha and skips it. The hot-path step (pins, files, touch, label, bench) is a shared step in atm_bd, run after the fix-sha check and before verify_dev_evidence (REQ-ABD-0027..0029). Not shown in the diagram: after atm-core 1.6.7+ the accept paths add a cron.trigger action. Adapted from hexide-bd's dev-fix-close.md (120efc3); differences kept for atm-bd's merged records: the verify node and the plugin refusal name lite's layer block and STACK_NOT_RECORDED (REQ-ABL-0021), and BEAD_STILL_CLAIMED is marked a new ErrorId instead of proposed.
 
 **Key Principles:**
 
 - One shared handler, task_close(req, bead, profile, inbox), lives in atm_bd; the plugin supplies only verify_dev_evidence(req, bead) (REQ-ABD-0012). The shared handler, not the plugin, checks that a fixed sha is a commit in the local repository, with `git rev-parse --verify --quiet <sha>^{commit}` (REQ-ABD-0010). atm-bd-lite checks only the format of its layer block, not its content (REQ-ABL-0021); hexide-bd adds any further checks it needs.
 - A completed close runs five checks in order (REQ-ABD-0010): evidence decodes as FixEvidence, a fixed sha or not_reproducible (REQ-ABD-0011), a fixed sha is a commit in the local repository (REQ-ABD-0010), the plugin verifies it (REQ-ABD-0012), the bead is closed (REQ-ABD-0013), the inbox is clear (REQ-ABD-0014); then it is accepted (REQ-ABD-0015).
+- The hot-path step follows the fix-sha check for every profile (approved design, Rand Lee 16:22, 3 Dec 2026). It reads the hot-path pins from Raptor's local index, with no network; no Raptor or no pins passes. It lists `git diff --name-only <base>..<fixed sha>`; no changed file matching a pinned glob passes (REQ-ABD-0027). Otherwise it calls Raptor's read-only touch check, which returns the touched pins as data. A touched pin not covered by a `hot-path:<NFR-id>` bead label is refused with HOT_PATH_TOUCHED, whose cause lists the pins and whose remedy is to revert the hot-path change or ask the architect to plan it as a performance bead (REQ-ABD-0028). A labelled close without one benchmark line `benchmark: <NFR-id> <metric>=<value> baseline=<value>` per touched NFR, checked for format only, is refused with HOT_PATH_BENCHMARK_MISSING (REQ-ABD-0029); otherwise the step passes. The touch-check contract is owned by jj-lead (raptor REQ-RAP-0019, raptor #110/#111).
 - Evidence is a git sha or not_reproducible (REQ-ABT-0021). NotReproducible is accepted completion evidence in the dev/fix close flow: it closes the bead, the QA bead opens, and quality-mgr decides (REQ-ABD-0011; Rand's correction of 2 Dec 15:01).
 - A refused or cancelled close is refused only while the caller still holds the claim (REQ-ABD-0016); every other state is accepted with the assignee kept (REQ-ABD-0017).
 - The hook does not assign the next bead. After atm-core 1.6.7+ the accept paths add a cron.trigger action; that change needs its own record.
@@ -138,7 +161,7 @@ Edges are named by their label, prefixed with their decision (for example route 
 
 ### Rationale
 
-Rejecting only what the caller can fix keeps closes from stalling while still forcing the evidence, the bead state and the inbox on the happy path. A role switch in the shared hook lets the QA handler be added later without touching the dev/fix handler. Keeping only evidence verification in the plugin removes three drifting copies of the flow. Every plugin needs the same fix-sha check, so it runs once in the shared flow instead of in each plugin.
+Rejecting only what the caller can fix keeps closes from stalling while still forcing the evidence, the bead state and the inbox on the happy path. A role switch in the shared hook lets the QA handler be added later without touching the dev/fix handler. Keeping only evidence verification in the plugin removes three drifting copies of the flow. Every plugin needs the same fix-sha check, so it runs once in the shared flow instead of in each plugin. The hot-path step refuses at close because a refusal is the one signal an agent cannot ignore; it runs the touch check only when a changed file matches a pinned glob, so the normal close costs tens of milliseconds within the 2.5 s cap.
 
 ### Consequences
 
@@ -147,6 +170,7 @@ Rejecting only what the caller can fix keeps closes from stalling while still fo
 - The dev/fix close flow has one implementation for atm-bd-lite, hexide-bd-lite and hexide-bd-swarm.
 - Every edge of the diagram maps to one REQ, so judge-jev and tests can check the code's match arms against it.
 - A refused or cancelled close never stalls on a state outside the caller's control.
+- A change to a pinned hot-path function cannot close unless the architect planned it as a performance bead and the close reports its benchmark.
 
 **Negative:**
 
@@ -155,6 +179,9 @@ Rejecting only what the caller can fix keeps closes from stalling while still fo
 - Until atm-core 1.6.7+, an accepted close does not kick assignment of ready work; the phase's cron picks it up on its next tick.
 - The PhaseProfile protocol gains a method, so every plugin must implement verify_dev_evidence.
 - The shared flow runs git in the local repository on every fixed-sha close, so a git failure there refuses the close with GIT_UNAVAILABLE for every plugin; GIT_UNAVAILABLE is a new ErrorId (approved by ab-lead), so atm-bd-types needs a release before the code follows (bead abd-16d).
+- The hot-path step adds two new ErrorIds, HOT_PATH_TOUCHED and HOT_PATH_BENCHMARK_MISSING (approved by ab-lead), so atm-bd-types needs a release before the step ships.
+- The step depends on Raptor's touch-check contract, owned by jj-lead; until that contract is amended and shipped, the step cannot run, and what it does on a Raptor failure or SNAPSHOT_STALE is not yet decided.
+- The benchmark line is checked for format only, so a close may report a worse result and still pass; review must read it.
 
 ### Alternatives Considered
 
@@ -230,6 +257,44 @@ On accept, the hook picks and assigns the next ready bead.
 
 Assignment belongs to the phase's cron, triggered by cron.trigger after atm-core 1.6.7+.
 
+#### Alternative 5: Warn on a hot-path touch instead of refusing
+
+**Description:**
+
+The close passes and the hook adds a warning naming the touched pins, as Raptor's touch check reports them.
+
+**Pros:**
+
+- No close is blocked by a hot-path touch.
+
+**Cons:**
+
+- Agents ignore warnings and CI, so hot paths regress unnoticed.
+
+**Why Rejected:**
+
+Rand Q18, Q27 and Q30: enforcement lives where agents must act, the task.close refusal.
+
+#### Alternative 6: Run the touch check on every close
+
+**Description:**
+
+Call Raptor's touch check on every fixed-sha close, without first matching changed files against the pinned globs.
+
+**Pros:**
+
+- One code path.
+
+**Cons:**
+
+- Every close pays for a tree-sitter parse inside the 2.5 s hook cap.
+
+**Why Rejected:**
+
+The approved design filters by pinned glob first so the normal close stays at tens of milliseconds.
+
 ### Implementation
 
 Source: Rand Lee locked the dev/fix task.close design at 14:52 PT on 2 Dec 2026 (share/atm-bd/task-close-hook-dev.html, flow diagram in ADR-ABD-0003). arch-ai relayed: "evidence = git sha for now; ONE shared hook in atm_bd; the plugin supplies only evidence verification; task.close dispatches by role through an outer switch in atm_bd.hook.run, dev/fix handler first." Correction (Rand Lee, 2 Dec 2026 15:01 PT, relayed by arch-ai): "not_reproducible IS valid dev/fix evidence. It closes the bead, the QA bead opens, and quality-mgr decides." Contradictions with atm-bd-lite records are listed in the PR, not edited here. Ruling (Rand Lee, 3 Dec 2026 15:42, Q29): "the fix-sha git check moves into the shared close flow"; it runs as its own step after the evidence decodes and before the plugin's verify_dev_evidence, and plugins no longer verify the sha.
+
+Hot-path step: design approved by Rand Lee at 16:22 on 3 Dec 2026 (share/sc-ai/hot-path-close-hook-design.md). The label `hot-path:<NFR-id>` and the benchmark line format `benchmark: <NFR-id> <metric>=<value> baseline=<value>` come from that design; HOT_PATH_TOUCHED and HOT_PATH_BENCHMARK_MISSING are approved by ab-lead. The step depends on Raptor's touch-check contract, owned by jj-lead (raptor REQ-RAP-0019, amended under raptor #110/#111): read-only, returns the touched pins as data, never exits non-zero for a touch, and refuses a stale index with SNAPSHOT_STALE. Open questions for Rand Lee, not decided here: (1) what the hot-path step does when the Raptor touch check fails or reports SNAPSHOT_STALE: pass, refuse with an existing or new ErrorId, or something else; (2) which commit `<base>` names in `git diff --name-only <base>..<fixed sha>`; (3) whether a not_reproducible close, which has no fixed sha, skips the hot-path step.
