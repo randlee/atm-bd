@@ -173,6 +173,6 @@ a:cache-adapter-0028 a jj:Attachment ; jj:definition d:cache-adapter ; jj:record
 
 # Rand Lee, 3 Dec 2026 18:00, via arch-ai: lite builds its assignments for the shared assignment pass.
 d:lite-assignment-table a jj:Definition ; jj:term "lite assignment table" ;
-    jj:text "The lite assignment table gives a bead's template by its `stage:` label (dev and fix: policy.toml `dev_template`; qa: `qa_template`; land: `land_template`) and, for a qa or land bead, adds a review target: the phase file's `repo` and the PR, branch and head of a stack layer (qa: the layer of the checked dev bead's branch; land: the top stack layer)." ;
+    jj:text "The lite assignment table gives a bead's template by its `stage:` label (dev and fix: policy.toml `dev_template`; qa: `qa_template`; land: `land_template`) and, for a qa or land bead, adds a review target: the phase file's `repo` and the PR, branch and head of a stack layer (qa: the layer of the checked dev bead's branch; land: the top stack layer). It gives nothing for a bead whose `stage:` label is not dev, fix, qa or land, such as a phase, sprint or finding bead, so the assignment pass skips that bead." ;
     jj:source "crates/atm-bd-types/python/atm_bd/cron.py" ; jj:attachedTo a:lat-0029 .
 a:lat-0029 a jj:Attachment ; jj:record r:REQ-ABL-0029 .

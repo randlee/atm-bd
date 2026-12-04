@@ -1,7 +1,7 @@
 # Requirement: One assignment pass assigns every assignable bead for any profile
 
 **Status:** Draft  
-**Version:** 0.2.0  
+**Version:** 0.3.0  
 **Created:** 2026-12-03  
 **Last Updated:** 2026-12-03  
 **Owner:** Rand Lee  
@@ -37,9 +37,11 @@ A profile without a cron of its own, such as hexide-lite in sc-runtime phase-g, 
 - [ ] For an agent with 0 queued tasks and 3 assignable beads, the assignment pass assigns the 2 beads of highest priority, in priority order, and leaves the third.
 - [ ] For an agent with 1 queued task and 2 assignable beads, the assignment pass assigns the higher-priority bead.
 - [ ] For an agent with 2 queued tasks, the assignment pass assigns none of its beads.
-- [ ] A ready bead with a `stage:` label and no assignee makes the assignment pass return `Report cron:params:<id> "bead has no assignee"` for that bead, and no `atm task assign` for it.
+- [ ] A ready bead that the assignment builder accepts and that has no assignee makes the assignment pass return `Report cron:params:<id> "bead has no assignee"` for that bead, and no `atm task assign` for it.
 - [ ] Run the assignment pass with bd on PATH replaced by a wrapper that logs its calls and verify the wrapper logs no call.
-- [ ] Run the assignment pass against a Cache adapter that counts its calls and verify list() is called exactly once.
+- [ ] Run one cron run that calls the close pass and then the assignment pass against a Cache adapter that counts its calls, and verify list() is called exactly once and the assignment pass uses the beads that call returned.
+- [ ] When the close pass reports that the close of a bead's only blocker failed (refused or raced), the assignment pass returns no `atm task assign` for that bead.
+- [ ] A bead with no assignee for which the assignment builder returns nothing gets no `atm task assign` and no `Report cron:params:<id>` from the assignment pass.
 
 ### Dependencies
 
@@ -52,7 +54,7 @@ A profile without a cron of its own, such as hexide-lite in sc-runtime phase-g, 
 
 ### Implementation Notes
 
-Source: Rand Lee, 3 Dec 2026 18:00, relayed by arch-ai: sc-runtime phase-g, a hexide-lite phase, has no cron, so its task assignment does not move unattended; make the Q32 assignment pass profile-agnostic in atm_bd, with the profile supplying how each assignment is built, reading only the bd cache plus the ATM task list, and callable from any profile's cron entry. The rule is Q32 (Rand Lee, 3 Dec 2026 15:42): "cron assigns every ready bead to the agent named in the bead, up to 2 queued tasks per agent; don't skip an agent that has only 1 task (otherwise it waits a whole cron cycle after finishing); per agent, assign in priority order." Queued tasks are the agent's ATM tasks in state `ASSIGNED` (Q31, approved by arch-ai). The criteria for a bead with only a `COMPLETE` ATM task and for a bead with no assignee come from QA on PR #53. The Report key `cron:params:<id>` replaces lite's `lite-cron:params:<id>`. Scope from hex-lead (hexide-lite is the consumer), relayed by the coordinator: the assignment builder may decline a bead by returning a Report or nothing; hexide uses this to skip qa beads (no template yet) and subtask beads and to keep its per-crate in-progress rule (REQ-HXB-0001). The parent close is shared too, in REQ-ABD-0031. Open question for Rand: the cap of 2 queued tasks stays shared, as Q32 rules; whether it becomes a per-profile value is not decided here. This record moves the rule out of REQ-ABL-0029, which keeps only lite's stage-to-template map, the QA review target and the LAND CI gate (REQ-ABL-0031).
+Source: Rand Lee, 3 Dec 2026 18:00, relayed by arch-ai: sc-runtime phase-g, a hexide-lite phase, has no cron, so its task assignment does not move unattended; make the Q32 assignment pass profile-agnostic in atm_bd, with the profile supplying how each assignment is built, reading only the bd cache plus the ATM task list, and callable from any profile's cron entry. The rule is Q32 (Rand Lee, 3 Dec 2026 15:42): "cron assigns every ready bead to the agent named in the bead, up to 2 queued tasks per agent; don't skip an agent that has only 1 task (otherwise it waits a whole cron cycle after finishing); per agent, assign in priority order." Queued tasks are the agent's ATM tasks in state `ASSIGNED` (Q31, approved by arch-ai). The criteria for a bead with only a `COMPLETE` ATM task and for a bead with no assignee come from QA on PR #53. The Report key `cron:params:<id>` replaces lite's `lite-cron:params:<id>`. Scope from hex-lead (hexide-lite is the consumer), relayed by the coordinator: the assignment builder may decline a bead by returning a Report or nothing; hexide uses this to skip qa beads (no template yet) and subtask beads and to keep its per-crate in-progress rule (REQ-HXB-0001). The parent close is shared too, in REQ-ABD-0031. QA on PR #62, accepted by the coordinator: one run calls list() once; the close pass returns which closes succeeded and the assignment pass uses the same beads, so only a succeeded close unblocks a bead; the assignment pass asks the builder before the no-assignee check, so a declined bead gets no report. Open question for Rand: the cap of 2 queued tasks stays shared, as Q32 rules; whether it becomes a per-profile value is not decided here. This record moves the rule out of REQ-ABL-0029, which keeps only lite's stage-to-template map, the QA review target and the LAND CI gate (REQ-ABL-0031).
 
 ### Related Documents
 

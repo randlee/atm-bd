@@ -1,7 +1,7 @@
 # Requirement: The lite cron assigns beads through the shared assignment pass
 
 **Status:** Draft  
-**Version:** 0.4.0  
+**Version:** 0.5.0  
 **Created:** 2026-12-02  
 **Last Updated:** 2026-12-03  
 **Owner:** Rand Lee  
@@ -30,6 +30,7 @@ The rule for which beads are assigned, to whom and in what order (Q32) is the sa
 
 - [ ] A cron pass of a lite phase with an assignable bead returns the `atm task assign` that the assignment pass returns for that bead, and the lite cron holds no assignment rule of its own.
 - [ ] An assignable bead with `stage:` label dev or fix gets `atm task assign` with the policy.toml `dev_template`; qa gets `qa_template`; land gets `land_template`.
+- [ ] An assignable bead whose `stage:` label is not dev, fix, qa or land, such as a phase, sprint or finding bead, gets nothing from the lite cron's assignment builder, so the cron pass returns no `atm task assign` and no Report for it.
 - [ ] An assignable bead whose stage's template is not set in policy.toml gets a Report naming that template key, and no `atm task assign`.
 - [ ] An assignable qa bead gets the review target of the stack layer whose branch is the branch of the dev bead it checks: the phase file's `repo`, and that layer's PR, branch and head.
 - [ ] An assignable land bead gets the review target of the top stack layer.

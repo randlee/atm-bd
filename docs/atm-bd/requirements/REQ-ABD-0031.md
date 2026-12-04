@@ -1,7 +1,7 @@
 # Requirement: One close pass closes finished parent beads bottom-up for any profile
 
 **Status:** Draft  
-**Version:** 0.1.0  
+**Version:** 0.2.0  
 **Created:** 2026-12-03  
 **Last Updated:** 2026-12-03  
 **Owner:** Rand Lee  
@@ -35,7 +35,7 @@ Agents close the beads they work; a parent bead has no worker, so a cron closes 
 - [ ] A bead with no child is not closed by the close pass, even when it has no open child.
 - [ ] The lite cron and a test profile's cron entry each call the same close pass and each get their phase's finished parent beads closed.
 - [ ] Run the close pass with bd on PATH replaced by a wrapper that logs its calls and verify the wrapper logs no bead read.
-- [ ] Run one cron run that calls the close pass and then the assignment pass against a Cache adapter that counts its calls and verify list() is called exactly once.
+- [ ] Run one cron run that calls the close pass and then the assignment pass against a Cache adapter that counts its calls and verify list() is called exactly once, the close pass returns which of its closes succeeded, and the assignment pass uses the same beads.
 
 ### Dependencies
 
