@@ -117,6 +117,7 @@ class BdCli:
 class CachedBead:
     id: str
     status: Status
+    priority: int
     stage: Stage
     assignee: str | None
     branch: str | None
@@ -168,6 +169,9 @@ class Cache:
                 status = Status.parse(str(row["status"]))
                 if status is None:
                     raise ValueError(f"unknown cached status {row['status']!r}")
+                priority = row.get("priority")
+                if not isinstance(priority, int) or isinstance(priority, bool):
+                    raise TypeError(f"cached priority for {bead_id} must be an integer")
                 labels = row.get("labels") or []
                 if not isinstance(labels, list):
                     raise TypeError(f"cached labels for {bead_id} must be a list")
@@ -182,6 +186,7 @@ class Cache:
                 bead = CachedBead(
                     bead_id,
                     status,
+                    priority,
                     stage,
                     row.get("assignee") or None,
                     row.get("branch"),

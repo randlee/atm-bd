@@ -10,6 +10,7 @@ from atm_bd_types import (
     Action,
     Assign,
     AssignVars,
+    CheckState,
     Params,
     PhaseFacts,
     Refusal,
@@ -17,6 +18,7 @@ from atm_bd_types import (
     ReviewTarget,
     Stage,
     Status,
+    TaskState,
 )
 
 from atm_bd.beads import Cache, CachedBead
@@ -70,19 +72,6 @@ def plan(beads: Iterable[CachedBead]) -> Plan:
     return Plan(tuple(closes))
 
 
-def _released(beads: Iterable[CachedBead], closed: set[str], released_by: set[str]) -> tuple[str, ...]:
-    return tuple(
-        sorted(
-            bead.id
-            for bead in beads
-            if bead.status != Status.CLOSED
-            and bead.id not in closed
-            and any(blocker in released_by for blocker in bead.open_blockers)
-            and all(blocker in closed for blocker in bead.open_blockers)
-        )
-    )
-
-
 def decide(
     facts: PhaseFacts,
     params: Params,
@@ -116,14 +105,34 @@ def decide(
             else:
                 closed.add(bead_id)
                 closed_snapshot.add(bead_id)
-        released = _released(beads, closed | {b.id for b in beads if b.status == Status.CLOSED}, closed)
         if facts.tasks is None:
             return actions
-        existing = {task.task_id for task in facts.tasks}
-        for bead_id in released:
-            if bead_id in existing:
+        closed_after = closed | {bead.id for bead in beads if bead.status == Status.CLOSED}
+        tasked_beads = {task.bead_id for task in facts.tasks if task.bead_id is not None}
+        queued: dict[str, int] = {}
+        for task in facts.tasks:
+            if task.state == TaskState.ASSIGNED:
+                queued[task.assignee] = queued.get(task.assignee, 0) + 1
+        assignable = sorted(
+            (
+                bead
+                for bead in beads
+                if bead.status == Status.OPEN
+                and bead.assignee
+                and bead.id not in tasked_beads
+                and all(blocker in closed_after for blocker in bead.open_blockers)
+                and bead.stage in (Stage.DEV, Stage.FIX, Stage.QA, Stage.LAND)
+            ),
+            key=lambda bead: (bead.assignee, bead.priority, bead.id),
+        )
+        for bead in assignable:
+            agent = bead.assignee
+            if queued.get(agent, 0) >= 2:
                 continue
-            actions.extend(_assign(bead_id, by_id[bead_id], by_id, facts, params))
+            assigned = _assign(bead.id, bead, by_id, facts, params)
+            actions.extend(assigned)
+            if any(isinstance(action, Assign) for action in assigned):
+                queued[agent] = queued.get(agent, 0) + 1
         return actions
     finally:
         cache.close_handle()
@@ -137,21 +146,21 @@ def _assign(
     bead_id: str, bead: CachedBead, by_id: dict[str, CachedBead], facts: PhaseFacts, params: Params
 ) -> list[Action]:
     if bead.stage in (Stage.DEV, Stage.FIX):
-        agent_key, template_key = "dev_agent", "dev_template"
+        template_key = "dev_template"
     elif bead.stage == Stage.QA:
-        agent_key, template_key = "qa_agent", "qa_template"
+        template_key = "qa_template"
     elif bead.stage == Stage.LAND:
-        agent_key, template_key = "lead", "land_template"
+        template_key = "land_template"
     else:
         return []
-    agent, template = params.text(agent_key), params.text(template_key)
-    if not agent or not template:
+    template = params.text(template_key)
+    if not bead.assignee or not template:
         return [
             Report(
                 f"lite-cron:params:{bead_id}",
                 "config",
                 bead_id,
-                f"policy.toml requires {agent_key} and {template_key}.",
+                f"bead assignee and policy.toml {template_key} are required.",
             )
         ]
     review = None
@@ -184,11 +193,25 @@ def _assign(
                     "Missing repo or recorded review layer (branch, PR, head).",
                 )
             ]
+        checks = facts.top_checks
+        if checks is None or checks.head != layer.head:
+            return []
+        if checks.state == CheckState.FAILING:
+            return [
+                Report(
+                    f"lite-cron:ci:{bead_id}",
+                    "ci",
+                    bead_id,
+                    f"Top {layer.head} CI failing; fix on the stack top.",
+                )
+            ]
+        if checks.state != CheckState.PASSING:
+            return []
         review = ReviewTarget(repo, layer.pr, layer.branch, layer.head)
     return [
         Assign(
             f"assign:{bead_id}",
-            agent,
+            bead.assignee,
             bead_id,
             template,
             AssignVars(bead_id, facts.phase, facts.phase_file.profile, review),
