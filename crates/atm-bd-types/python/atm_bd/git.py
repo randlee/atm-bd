@@ -7,7 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from atm_bd_types import ErrorId, Refusal
+from atm_bd_types import ErrorId, Refusal, Report
 
 from . import COMMAND_TIMEOUT_SECONDS
 
@@ -24,11 +24,9 @@ class GateWorktree:
 
 @dataclass(frozen=True)
 class GateMerge:
-    branch: str
-    target: str
-    clean: bool
-    files: tuple[str, ...]
-    messages: tuple[str, ...]
+    branch_on_origin: bool
+    base_branch_exists: bool
+    conflicting_files: tuple[str, ...]
 
 
 def _run_gate_git(
@@ -111,8 +109,10 @@ def _conflict_output(stdout: str) -> tuple[tuple[str, ...], tuple[str, ...]]:
 def merge_tree(
     repo: Path, branch: str, target: str, *, phase: str, run: GitRunner = subprocess.run
 ) -> GateMerge | Refusal:
-    """Copy of orchestration's origin-ref and merge-tree gate."""
-    for ref in (f"origin/{target}", f"origin/{branch}"):
+    """Return the copied origin-ref and merge-tree checks as facts."""
+    refs: dict[str, bool] = {}
+    for name in (target, branch):
+        ref = f"origin/{name}"
         found = _run_gate_git(
             repo,
             "rev-parse",
@@ -125,12 +125,11 @@ def merge_tree(
         )
         if isinstance(found, Refusal):
             return found
-        if found.returncode == 1:
-            return Refusal(
-                ErrorId.CACHE_UNAVAILABLE,
-                phase=phase,
-                reason=f"origin ref {ref} is missing",
-            )
+        refs[name] = found.returncode == 0
+    base_exists = refs[target]
+    branch_exists = refs[branch]
+    if not base_exists or not branch_exists:
+        return GateMerge(branch_exists, base_exists, ())
     result = _run_gate_git(
         repo,
         "merge-tree",
@@ -146,9 +145,89 @@ def merge_tree(
     if isinstance(result, Refusal):
         return result
     if result.returncode == 0:
-        return GateMerge(branch, target, True, (), ())
-    files, messages = _conflict_output(result.stdout)
-    return GateMerge(branch, target, False, files, messages)
+        return GateMerge(True, True, ())
+    try:
+        files, _messages = _conflict_output(result.stdout)
+    except (IndexError, ValueError) as error:
+        return Refusal(
+            ErrorId.CACHE_UNAVAILABLE,
+            phase=phase,
+            reason=f"git merge-tree returned malformed conflict output: {error}",
+        )
+    return GateMerge(True, True, tuple(sorted(set(files))))
+
+
+@dataclass(frozen=True)
+class DispatchGateFacts:
+    """Facts supplied to a pure profile assignment builder."""
+
+    branch_on_origin: bool
+    worktree_exists: bool
+    conflicting_files: tuple[str, ...]
+    base_branch_exists: bool
+
+    def blocked_reason(self, target: str) -> str | None:
+        if not self.base_branch_exists:
+            return "base branch missing"
+        if not self.branch_on_origin:
+            return "branch not on origin"
+        if not self.worktree_exists:
+            return "worktree missing"
+        if self.conflicting_files:
+            files = ", ".join(self.conflicting_files)
+            return f"merge conflict with {target} ({files})"
+        return None
+
+
+def dispatch_gate_facts(
+    repo: Path,
+    branch: str,
+    target: str,
+    worktree: Path,
+    *,
+    phase: str,
+    run: GitRunner = subprocess.run,
+) -> DispatchGateFacts | Refusal:
+    """Fetch origin and combine copied Git checks into facts for a pure builder."""
+    refusal = fetch(repo, phase=phase, run=run)
+    if refusal is not None:
+        return refusal
+    rows = worktrees(repo, phase=phase, run=run)
+    if isinstance(rows, Refusal):
+        return rows
+    merge = merge_tree(repo, branch, target, phase=phase, run=run)
+    if isinstance(merge, Refusal):
+        return merge
+    resolved_worktree = worktree.resolve()
+    exists = any(Path(row.path).resolve() == resolved_worktree and row.branch == branch for row in rows)
+    return DispatchGateFacts(
+        branch_on_origin=merge.branch_on_origin,
+        worktree_exists=exists,
+        conflicting_files=merge.conflicting_files,
+        base_branch_exists=merge.base_branch_exists,
+    )
+
+
+def dispatch_gate_report(
+    facts: DispatchGateFacts,
+    *,
+    wave: str,
+    target: str,
+    phase_lead: str,
+    tick: int,
+    fix_instructions: str,
+    dispatched: str,
+) -> Report | None:
+    """Create a fresh per-tick report for a held wave, without stored state."""
+    reason = facts.blocked_reason(target)
+    if reason is None:
+        return None
+    return Report(
+        f"git-gate:{wave}:{tick}",
+        phase_lead,
+        None,
+        f"Problem: wave-{wave} blocked due to {reason}\n{fix_instructions}\n{dispatched}",
+    )
 
 
 def sha_exists(repo: Path, sha: str, phase: str) -> bool | Refusal:

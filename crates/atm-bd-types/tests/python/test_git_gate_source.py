@@ -51,6 +51,7 @@ def test_copied_gate_commands_fetch_origin_list_worktrees_and_check_merge() -> N
         ("/worktrees/phase", "feature"),
     ]
     result = merge_tree(repo, "feature", "main", phase="wave-g", run=run)
-    assert result.clean is True
-    assert result.files == ()
+    assert result.branch_on_origin is True
+    assert result.base_branch_exists is True
+    assert result.conflicting_files == ()
     assert [call[1] for call in calls] == ["fetch", "worktree", "rev-parse", "rev-parse", "merge-tree"]

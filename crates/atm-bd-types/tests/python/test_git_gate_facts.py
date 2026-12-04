@@ -1,0 +1,102 @@
+from __future__ import annotations
+
+import subprocess
+from pathlib import Path
+
+import pytest
+from atm_bd.git import DispatchGateFacts, dispatch_gate_facts, dispatch_gate_report
+
+
+@pytest.mark.parametrize(
+    ("case", "expected_reason"),
+    [
+        ("branch", "branch not on origin"),
+        ("worktree", "worktree missing"),
+        ("conflict", "merge conflict with develop (a.py, z.py)"),
+        ("base", "base branch missing"),
+    ],
+)
+def test_dispatch_gate_returns_facts_for_each_hold_reason(case: str, expected_reason: str) -> None:
+    repo = Path("/repo")
+    expected_worktree = Path("/worktrees/phase")
+    calls: list[list[str]] = []
+
+    def run(argv: list[str], **kwargs) -> subprocess.CompletedProcess[str]:
+        calls.append(argv)
+        if argv[1:] == ["fetch", "origin", "--prune"]:
+            return subprocess.CompletedProcess(argv, 0, "", "")
+        if argv[1:4] == ["worktree", "list", "--porcelain"]:
+            worktree_record = (
+                "worktree /repo\nHEAD ccccccc\nbranch refs/heads/main\n"
+                if case == "worktree"
+                else f"worktree {expected_worktree}\nHEAD aaaaaaa\nbranch refs/heads/feature\n"
+            )
+            return subprocess.CompletedProcess(argv, 0, worktree_record, "")
+        if argv[1] == "rev-parse":
+            ref = argv[-1]
+            missing = (case == "base" and "origin/develop" in ref) or (case == "branch" and "origin/feature" in ref)
+            return subprocess.CompletedProcess(argv, 1 if missing else 0, "", "")
+        if argv[1] == "merge-tree":
+            if case == "conflict":
+                output = "tree-id\x00a.py\x00z.py\x00\x001\x00a.py\x00CONFLICT\x00details\x00"
+                return subprocess.CompletedProcess(argv, 1, output, "")
+            return subprocess.CompletedProcess(argv, 0, "tree-id\x00", "")
+        raise AssertionError(f"unexpected command: {argv}")
+
+    facts = dispatch_gate_facts(
+        repo,
+        "feature",
+        "develop",
+        expected_worktree,
+        phase="wave-g",
+        run=run,
+    )
+
+    assert isinstance(facts, DispatchGateFacts)
+    assert facts.blocked_reason("develop") == expected_reason
+    assert facts.base_branch_exists is (case != "base")
+    if case in {"base", "branch"}:
+        assert not any(argv[1] == "merge-tree" for argv in calls)
+    if case == "conflict":
+        assert facts.conflicting_files == ("a.py", "z.py")
+
+
+def test_a_held_gate_report_is_created_on_each_tick() -> None:
+    facts = DispatchGateFacts(False, True, (), True)
+    reports = [
+        dispatch_gate_report(
+            facts,
+            wave="G",
+            target="develop",
+            phase_lead="phase-lead",
+            tick=tick,
+            fix_instructions="Push the branch to origin.",
+            dispatched="Agents and tasks: dev / ABD-1, qa / ABD-2.",
+        )
+        for tick in (10, 11)
+    ]
+
+    assert reports[0] is not None and reports[1] is not None
+    assert reports[0].queue == "phase-lead"
+    assert reports[0].text == (
+        "Problem: wave-G blocked due to branch not on origin\n"
+        "Push the branch to origin.\n"
+        "Agents and tasks: dev / ABD-1, qa / ABD-2."
+    )
+    assert reports[0].key != reports[1].key
+
+
+def test_a_clean_gate_does_not_report() -> None:
+    facts = DispatchGateFacts(True, True, (), True)
+    assert (
+        dispatch_gate_report(
+            facts,
+            wave="G",
+            target="develop",
+            phase_lead="phase-lead",
+            tick=10,
+            fix_instructions="Fix it.",
+            dispatched="Agents and tasks.",
+        )
+        is None
+    )
