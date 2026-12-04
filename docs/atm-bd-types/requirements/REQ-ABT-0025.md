@@ -20,7 +20,7 @@
 
 ### Rationale
 
-atm-bd start reports every failed start check as the standard error, so each failure needs an ErrorId. atm-bd start and atm-bd stop also refuse with ATM_UNAVAILABLE when an atm command they run fails to start, exits non-zero unexpectedly, or does not finish within the 30 s start/stop command timeout.
+atm-bd start reports every failed start check as the standard error, so each failure needs an ErrorId; atm-bd stop reports its failures with the same error ids. atm-bd start and atm-bd stop also refuse with ATM_UNAVAILABLE when an atm command they run fails to start, exits non-zero unexpectedly, returns output it cannot read, or does not finish within the 30 s start/stop command timeout.
 
 ### Success Criteria
 
