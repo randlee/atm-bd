@@ -66,6 +66,8 @@ def test_a_held_gate_report_is_created_on_each_tick() -> None:
     reports = [
         dispatch_gate_report(
             facts,
+            bead_kind="dev",
+            gated_kinds={"dev", "fix", "qa"},
             wave="G",
             target="develop",
             phase_lead="phase-lead",
@@ -83,6 +85,7 @@ def test_a_held_gate_report_is_created_on_each_tick() -> None:
         "Push the branch to origin.\n"
         "Agents and tasks: dev / ABD-1, qa / ABD-2."
     )
+    assert reports[0].key == "dispatch-gate:G:10"
     assert reports[0].key != reports[1].key
 
 
@@ -91,6 +94,27 @@ def test_a_clean_gate_does_not_report() -> None:
     assert (
         dispatch_gate_report(
             facts,
+            bead_kind="dev",
+            gated_kinds={"dev", "fix", "qa"},
+            wave="G",
+            target="develop",
+            phase_lead="phase-lead",
+            tick=10,
+            fix_instructions="Fix it.",
+            dispatched="Agents and tasks.",
+        )
+        is None
+    )
+
+
+@pytest.mark.parametrize("bead_kind", ["finding", "container", "land"])
+def test_ungated_bead_kinds_do_not_send_hold_report(bead_kind: str) -> None:
+    facts = DispatchGateFacts(False, False, ("conflict.py",), True)
+    assert (
+        dispatch_gate_report(
+            facts,
+            bead_kind=bead_kind,
+            gated_kinds={"dev", "fix", "qa"},
             wave="G",
             target="develop",
             phase_lead="phase-lead",

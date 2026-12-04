@@ -32,6 +32,9 @@ TEMPLATE_BY_STAGE = {
     Stage.LAND: "land_template",
 }
 
+GATED_KINDS = frozenset({"dev", "fix", "qa"})
+UNCAPPED_ROLES = frozenset({"quality-mgr"})
+
 
 def decide(
     facts: PhaseFacts,
@@ -53,6 +56,7 @@ def decide(
             lambda bead: _build_assign(bead, by_id, facts, params),
             beads=beads,
             closed_ids=closed_ids,
+            uncapped_roles=UNCAPPED_ROLES,
         )
         return [*close_actions, *assignment_actions]
     finally:

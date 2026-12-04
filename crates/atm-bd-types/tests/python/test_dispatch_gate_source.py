@@ -3,7 +3,7 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
-from atm_bd.git import _conflict_output, fetch, merge_tree, worktrees
+from atm_bd.git import _conflict_output, dispatch_gate_fetch, dispatch_gate_merge_tree, dispatch_gate_worktrees
 
 
 def test_copied_merge_tree_parser_preserves_conflict_files_and_messages() -> None:
@@ -22,7 +22,7 @@ def test_copied_merge_tree_parser_preserves_conflict_files_and_messages() -> Non
     )
 
 
-def test_copied_gate_commands_fetch_origin_list_worktrees_and_check_merge() -> None:
+def test_dispatch_gate_fetches_origin_lists_worktrees_and_checks_merge() -> None:
     repo = Path("/repo")
     calls: list[list[str]] = []
 
@@ -44,13 +44,13 @@ def test_copied_gate_commands_fetch_origin_list_worktrees_and_check_merge() -> N
             return subprocess.CompletedProcess(argv, 0, "tree-id\n", "")
         raise AssertionError(f"unexpected command: {argv}")
 
-    assert fetch(repo, phase="wave-g", run=run) is None
-    rows = worktrees(repo, phase="wave-g", run=run)
+    assert dispatch_gate_fetch(repo, phase="wave-g", run=run) is None
+    rows = dispatch_gate_worktrees(repo, phase="wave-g", run=run)
     assert [(row.path, row.branch) for row in rows] == [
         ("/repo", "main"),
         ("/worktrees/phase", "feature"),
     ]
-    result = merge_tree(repo, "feature", "main", phase="wave-g", run=run)
+    result = dispatch_gate_merge_tree(repo, "feature", "main", phase="wave-g", run=run)
     assert result.branch_on_origin is True
     assert result.base_branch_exists is True
     assert result.conflicting_files == ()

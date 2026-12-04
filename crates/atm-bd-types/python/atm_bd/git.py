@@ -1,9 +1,9 @@
-"""Local-only Git checks for task hooks."""
+"""Local-only dispatch-gate checks for task hooks."""
 
 from __future__ import annotations
 
 import subprocess
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -16,20 +16,20 @@ GitRunner = Callable[..., subprocess.CompletedProcess[str]]
 
 
 @dataclass(frozen=True)
-class GateWorktree:
+class DispatchGateWorktree:
     path: str
     branch: str | None
     head: str
 
 
 @dataclass(frozen=True)
-class GateMerge:
+class DispatchGateMerge:
     branch_on_origin: bool
     base_branch_exists: bool
     conflicting_files: tuple[str, ...]
 
 
-def _run_gate_git(
+def _run_dispatch_gate_git(
     repo: Path,
     *args: str,
     phase: str,
@@ -57,9 +57,9 @@ def _run_gate_git(
     )
 
 
-def fetch(repo: Path, *, phase: str, run: GitRunner = subprocess.run) -> Refusal | None:
-    """Copy of the orchestration Git source fetch gate, adapted to Refusal."""
-    result = _run_gate_git(
+def dispatch_gate_fetch(repo: Path, *, phase: str, run: GitRunner = subprocess.run) -> Refusal | None:
+    """Copy of the orchestration source fetch check, adapted to Refusal."""
+    result = _run_dispatch_gate_git(
         repo,
         "fetch",
         "origin",
@@ -71,17 +71,19 @@ def fetch(repo: Path, *, phase: str, run: GitRunner = subprocess.run) -> Refusal
     return result if isinstance(result, Refusal) else None
 
 
-def worktrees(repo: Path, *, phase: str, run: GitRunner = subprocess.run) -> tuple[GateWorktree, ...] | Refusal:
-    """Copy of the orchestration worktree-list gate and porcelain parser."""
-    result = _run_gate_git(repo, "worktree", "list", "--porcelain", phase=phase, run=run)
+def dispatch_gate_worktrees(
+    repo: Path, *, phase: str, run: GitRunner = subprocess.run
+) -> tuple[DispatchGateWorktree, ...] | Refusal:
+    """Copy of the orchestration worktree list and porcelain parser."""
+    result = _run_dispatch_gate_git(repo, "worktree", "list", "--porcelain", phase=phase, run=run)
     if isinstance(result, Refusal):
         return result
-    rows: list[GateWorktree] = []
+    rows: list[DispatchGateWorktree] = []
     current: dict[str, str] = {}
     for line in [*result.stdout.splitlines(), ""]:
         if not line:
             if "head" in current:
-                rows.append(GateWorktree(current["path"], current.get("branch"), current["head"]))
+                rows.append(DispatchGateWorktree(current["path"], current.get("branch"), current["head"]))
                 current = {}
         elif line.startswith("worktree "):
             current["path"] = line.removeprefix("worktree ")
@@ -106,14 +108,14 @@ def _conflict_output(stdout: str) -> tuple[tuple[str, ...], tuple[str, ...]]:
     return files, tuple(messages)
 
 
-def merge_tree(
+def dispatch_gate_merge_tree(
     repo: Path, branch: str, target: str, *, phase: str, run: GitRunner = subprocess.run
-) -> GateMerge | Refusal:
+) -> DispatchGateMerge | Refusal:
     """Return the copied origin-ref and merge-tree checks as facts."""
     refs: dict[str, bool] = {}
     for name in (target, branch):
         ref = f"origin/{name}"
-        found = _run_gate_git(
+        found = _run_dispatch_gate_git(
             repo,
             "rev-parse",
             "--verify",
@@ -129,8 +131,8 @@ def merge_tree(
     base_exists = refs[target]
     branch_exists = refs[branch]
     if not base_exists or not branch_exists:
-        return GateMerge(branch_exists, base_exists, ())
-    result = _run_gate_git(
+        return DispatchGateMerge(branch_exists, base_exists, ())
+    result = _run_dispatch_gate_git(
         repo,
         "merge-tree",
         "--write-tree",
@@ -145,7 +147,7 @@ def merge_tree(
     if isinstance(result, Refusal):
         return result
     if result.returncode == 0:
-        return GateMerge(True, True, ())
+        return DispatchGateMerge(True, True, ())
     try:
         files, _messages = _conflict_output(result.stdout)
     except (IndexError, ValueError) as error:
@@ -154,7 +156,7 @@ def merge_tree(
             phase=phase,
             reason=f"git merge-tree returned malformed conflict output: {error}",
         )
-    return GateMerge(True, True, tuple(sorted(set(files))))
+    return DispatchGateMerge(True, True, tuple(sorted(set(files))))
 
 
 @dataclass(frozen=True)
@@ -189,13 +191,13 @@ def dispatch_gate_facts(
     run: GitRunner = subprocess.run,
 ) -> DispatchGateFacts | Refusal:
     """Fetch origin and combine copied Git checks into facts for a pure builder."""
-    refusal = fetch(repo, phase=phase, run=run)
+    refusal = dispatch_gate_fetch(repo, phase=phase, run=run)
     if refusal is not None:
         return refusal
-    rows = worktrees(repo, phase=phase, run=run)
+    rows = dispatch_gate_worktrees(repo, phase=phase, run=run)
     if isinstance(rows, Refusal):
         return rows
-    merge = merge_tree(repo, branch, target, phase=phase, run=run)
+    merge = dispatch_gate_merge_tree(repo, branch, target, phase=phase, run=run)
     if isinstance(merge, Refusal):
         return merge
     resolved_worktree = worktree.resolve()
@@ -211,6 +213,8 @@ def dispatch_gate_facts(
 def dispatch_gate_report(
     facts: DispatchGateFacts,
     *,
+    bead_kind: str,
+    gated_kinds: Collection[str],
     wave: str,
     target: str,
     phase_lead: str,
@@ -218,12 +222,14 @@ def dispatch_gate_report(
     fix_instructions: str,
     dispatched: str,
 ) -> Report | None:
-    """Create a fresh per-tick report for a held wave, without stored state."""
+    """Report a held gated bead on each tick; profiles supply the gated kinds."""
+    if bead_kind not in gated_kinds:
+        return None
     reason = facts.blocked_reason(target)
     if reason is None:
         return None
     return Report(
-        f"git-gate:{wave}:{tick}",
+        f"dispatch-gate:{wave}:{tick}",
         phase_lead,
         None,
         f"Problem: wave-{wave} blocked due to {reason}\n{fix_instructions}\n{dispatched}",

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import heapq
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -103,6 +103,7 @@ def assign_pass(
     *,
     beads: Iterable[CachedBead] | None = None,
     closed_ids: set[str] | None = None,
+    uncapped_roles: Collection[str] = (),
 ) -> list[Action]:
     """Assign ready work through a profile builder.
 
@@ -140,7 +141,7 @@ def assign_pass(
                 actions.append(Report(f"cron:params:{bead.id}", "config", bead.id, "bead has no assignee"))
             continue
         agent = bead.assignee
-        if queued.get(agent, 0) >= 2:
+        if agent not in uncapped_roles and queued.get(agent, 0) >= 2:
             continue
         action = build_assign(bead)
         if action is None:
