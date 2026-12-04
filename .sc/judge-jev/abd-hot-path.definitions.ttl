@@ -1,0 +1,99 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d:  <urn:judge-jev:definition:> .
+@prefix a:  <urn:judge-jev:attachment:> .
+@prefix r:  <urn:raptor:repo:atm-bd#> .
+
+# Terms of the hot-path step in the shared dev/fix close flow (design approved by Rand Lee,
+# 16:22 on 3 Dec 2026: share/sc-ai/hot-path-close-hook-design.md). Attachments to shared terms are at the end.
+
+d:hot-path-step a jj:Definition ; jj:term "hot-path step" ;
+    jj:text "The hot-path step is the step of the dev/fix close handler that runs after the fix-sha check of a completed close with a fixed sha. When it passes, the close goes on to verify_dev_evidence." ;
+    jj:source "share/sc-ai/hot-path-close-hook-design.md" ;
+    jj:attachedTo a:hps-0027, a:hps-0028, a:hps-0029 .
+a:hps-0027 a jj:Attachment ; jj:record r:REQ-ABD-0027 .
+a:hps-0028 a jj:Attachment ; jj:record r:REQ-ABD-0028 .
+a:hps-0029 a jj:Attachment ; jj:record r:REQ-ABD-0029 .
+
+d:hot-path-pin a jj:Definition ; jj:term "hot-path pin" ;
+    jj:text "A hot-path pin is a Raptor implementation pointer with hot_path = true in the local repository's Raptor index: an NFR record id, a file glob and a recorded node hash. A repository without Raptor has no hot-path pin." ;
+    jj:source "share/sc-ai/hot-path-close-hook-design.md" ;
+    jj:attachedTo a:hpp-0027, a:hpp-0028 .
+a:hpp-0027 a jj:Attachment ; jj:record r:REQ-ABD-0027 .
+a:hpp-0028 a jj:Attachment ; jj:record r:REQ-ABD-0028 .
+
+d:pinned-glob a jj:Definition ; jj:term "pinned glob" ;
+    jj:text "A pinned glob is the file glob of a hot-path pin." ;
+    jj:source "share/sc-ai/hot-path-close-hook-design.md" ; jj:attachedTo a:pg-0027 .
+a:pg-0027 a jj:Attachment ; jj:record r:REQ-ABD-0027 .
+
+d:changed-file a jj:Definition ; jj:term "changed file" ;
+    jj:text "A changed file of a completed close is a path that `git diff --name-only <base>..<fixed sha>` lists in the local repository, where `<base>` is the merge-base of the fixed sha with the stack layer's base branch (arch-ai, 16:45 and 17:05 on 3 Dec 2026)." ;
+    jj:source "share/sc-ai/hot-path-close-hook-design.md" ; jj:attachedTo a:cf-0027 .
+a:cf-0027 a jj:Attachment ; jj:record r:REQ-ABD-0027 .
+
+d:touch-check a jj:Definition ; jj:term "touch check" ;
+    jj:text "The touch check is Raptor's read-only hot-path touch check: it compares the pinned nodes at the fixed sha with their recorded hashes and returns the touched pins as data. Its contract is owned by jj-lead (raptor #110/#111)." ;
+    jj:source "share/sc-ai/hot-path-close-hook-design.md" ;
+    jj:attachedTo a:tc-0027, a:tc-0028 .
+a:tc-0027 a jj:Attachment ; jj:record r:REQ-ABD-0027 .
+a:tc-0028 a jj:Attachment ; jj:record r:REQ-ABD-0028 .
+
+d:touched-pin a jj:Definition ; jj:term "touched pin" ;
+    jj:text "A touched pin is a hot-path pin that the touch check returns for a completed close." ;
+    jj:source "share/sc-ai/hot-path-close-hook-design.md" ;
+    jj:attachedTo a:tp-0028, a:tp-0029 .
+a:tp-0028 a jj:Attachment ; jj:record r:REQ-ABD-0028 .
+a:tp-0029 a jj:Attachment ; jj:record r:REQ-ABD-0029 .
+
+d:hot-path-label a jj:Definition ; jj:term "hot-path label" ;
+    jj:text "A hot-path label is a bead label `hot-path:<NFR-id>`, set by the architect at planning. It covers a touched pin when its NFR id equals the pin's NFR record id." ;
+    jj:source "share/sc-ai/hot-path-close-hook-design.md" ;
+    jj:attachedTo a:hpl-0028, a:hpl-0029 .
+a:hpl-0028 a jj:Attachment ; jj:record r:REQ-ABD-0028 .
+a:hpl-0029 a jj:Attachment ; jj:record r:REQ-ABD-0029 .
+
+d:close-report a jj:Definition ; jj:term "close report" ;
+    jj:text "The close report is the report text that a task close request carries." ;
+    jj:source "share/sc-ai/hot-path-close-hook-design.md" ; jj:attachedTo a:cr-0029 .
+a:cr-0029 a jj:Attachment ; jj:record r:REQ-ABD-0029 .
+
+d:benchmark-line a jj:Definition ; jj:term "benchmark line" ;
+    jj:text "A benchmark line is a line of the close report of the form `benchmark: <NFR-id> <metric>=<value> baseline=<value>`." ;
+    jj:source "share/sc-ai/hot-path-close-hook-design.md" ; jj:attachedTo a:bl-0029 .
+a:bl-0029 a jj:Attachment ; jj:record r:REQ-ABD-0029 .
+
+d:hot-path-touched-id a jj:Definition ; jj:term "HOT_PATH_TOUCHED" ;
+    jj:text "HOT_PATH_TOUCHED is the error code the dev/fix close handler refuses with when a touched pin has no covering hot-path label; approved by ab-lead." ;
+    jj:source "share/sc-ai/hot-path-close-hook-design.md" ; jj:attachedTo a:hpt-0028 .
+a:hpt-0028 a jj:Attachment ; jj:record r:REQ-ABD-0028 .
+
+d:hot-path-benchmark-missing-id a jj:Definition ; jj:term "HOT_PATH_BENCHMARK_MISSING" ;
+    jj:text "HOT_PATH_BENCHMARK_MISSING is the error code the dev/fix close handler refuses with when a labelled close lacks a benchmark line for a touched NFR; approved by ab-lead." ;
+    jj:source "share/sc-ai/hot-path-close-hook-design.md" ; jj:attachedTo a:hbm-0029 .
+a:hbm-0029 a jj:Attachment ; jj:record r:REQ-ABD-0029 .
+
+<urn:judge-jev:attachment:abd-hot-path/lrepo-0027> a jj:Attachment ; jj:definition d:local-repository ; jj:record r:REQ-ABD-0027 .
+<urn:judge-jev:attachment:abd-hot-path/fsha-0027> a jj:Attachment ; jj:definition d:fixed-sha ; jj:record r:REQ-ABD-0027 .
+<urn:judge-jev:attachment:abd-hot-path/cc-0027> a jj:Attachment ; jj:definition d:completed-close ; jj:record r:REQ-ABD-0027 .
+<urn:judge-jev:attachment:abd-hot-path/refused-0028> a jj:Attachment ; jj:definition d:refused ; jj:record r:REQ-ABD-0028 .
+<urn:judge-jev:attachment:abd-hot-path/bead-0028> a jj:Attachment ; jj:definition d:bead ; jj:record r:REQ-ABD-0028 .
+<urn:judge-jev:attachment:abd-hot-path/refused-0029> a jj:Attachment ; jj:definition d:refused ; jj:record r:REQ-ABD-0029 .
+
+# NFR-ABD-0001: the close-hook budget (moved from raptor REQ-RAP-0019; arch-ai 16:45, 3 Dec 2026).
+d:dev-fix-close-hook a jj:Definition ; jj:term "dev/fix close hook" ;
+    jj:text "The dev/fix close hook is the shared atm_bd task-close hook process when it answers a task close whose bead role is dev or fix, through the dev/fix close handler." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0003.md" ; jj:attachedTo a:dfhook-n0001 .
+a:dfhook-n0001 a jj:Attachment ; jj:record r:NFR-ABD-0001 .
+<urn:judge-jev:attachment:abd-hot-path/hps-n0001> a jj:Attachment ; jj:definition d:hot-path-step ; jj:record r:NFR-ABD-0001 .
+<urn:judge-jev:attachment:abd-hot-path/tc-n0001> a jj:Attachment ; jj:definition d:touch-check ; jj:record r:NFR-ABD-0001 .
+<urn:judge-jev:attachment:abd-hot-path/task-close-n0001> a jj:Attachment ; jj:definition d:task-close ; jj:record r:NFR-ABD-0001 .
+
+d:stack-layer-base-branch a jj:Definition ; jj:term "stack layer's base branch" ;
+    jj:text "The stack layer's base branch is the base the phase's profile supplies for a bead: for lite, the bead's `base` field; for hexide, the wave bead's recorded base commit. When the profile supplies none, the hot-path step uses the phase's integration branch from the phase file instead, and with neither it refuses with PHASE_CONFIG_INVALID (arch-ai, 17:05 and 17:25 on 3 Dec 2026)." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0003.md" ; jj:attachedTo a:slbb-0027 .
+a:slbb-0027 a jj:Attachment ; jj:record r:REQ-ABD-0027 .
+
+d:hot-path-check-unavailable-id a jj:Definition ; jj:term "HOT_PATH_CHECK_UNAVAILABLE" ;
+    jj:text "HOT_PATH_CHECK_UNAVAILABLE is the error code the dev/fix close handler refuses with when the touch check fails or reports SNAPSHOT_STALE; its remedy is to rebuild the Raptor index. Decided by Rand Lee (17:50, 3 Dec 2026); approved by ab-lead." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0003.md" ; jj:attachedTo a:hpcu-0028 .
+a:hpcu-0028 a jj:Attachment ; jj:record r:REQ-ABD-0028 .
