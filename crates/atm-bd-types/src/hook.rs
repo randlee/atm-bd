@@ -170,6 +170,18 @@ pub enum Hook {
     Stop,
 }
 
+impl Hook {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::TaskAssign => "task.assign",
+            Self::TaskStart => "task.start",
+            Self::TaskClose => "task.close",
+            Self::Start => "atm-bd.start",
+            Self::Stop => "atm-bd.stop",
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Owner {
     Dev,
@@ -218,7 +230,7 @@ pub fn fix(hook: Hook, id: ErrorId) -> Fix {
         (Start, PhaseBeadsInvalid) => row(Dev, &["Fix the phase's beads and retry atm-bd start --phase <phase>." ]),
         (Start, PluginUnavailable) => row(Dev, &["Install the configured plug-in package, then retry start."]),
         (Start, PluginFindings) => row(Dev, &["Resolve the plug-in findings, then retry start."]),
-        (Start, AtmBdVersionMismatch) => row(Dev, &["This repo has atm-bd <installed>, but the machine has <current>. Run `atm-bd upgrade` or retry with --override."]),
+        (Start, AtmBdVersionMismatch) => row(Dev, &["This repo has atm-bd <installed>, but the machine has <current>. Run `atm-bd upgrade`."]),
         (Start, _) => row(Lead, &["Ask the lead to resolve this start failure."]),
         (Stop, _) => row(Lead, &["Ask the lead to resolve this stop failure."]),
     }

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import ast
 import importlib.util
 import json
 import os
@@ -10,22 +9,52 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+from atm_bd_types import ErrorId, Refusal
 
-def _run(args: list[str], team: str, cwd: Path) -> subprocess.CompletedProcess[str]:
+from .command import run as run_command
+
+
+def _run(args: list[str], team: str, phase: str, cwd: Path) -> subprocess.CompletedProcess[str] | Refusal:
     env = os.environ.copy()
     env["ATM_TEAM"] = team
-    return subprocess.run(args, cwd=cwd, env=env, check=True, capture_output=True, text=True)
+    return run_command(args, cwd=cwd, phase=phase, env=env)
 
 
-def _rows(kind: str, phase: str, team: str, cwd: Path) -> list[dict[str, Any]]:
-    result = _run(["atm", kind, "list", "--phase", phase, "--json"], team, cwd)
-    value = json.loads(result.stdout)
-    if not isinstance(value, list) or any(not isinstance(row, dict) for row in value):
-        raise ValueError(f"atm {kind} list did not return a JSON array")
-    return value
+def _command_failure(args: list[str], result: subprocess.CompletedProcess[str]) -> Refusal:
+    message = (result.stderr or result.stdout).strip() or f"command exited {result.returncode}"
+    return Refusal(ErrorId.REQUEST_INVALID, field="atm command", cause=f"{' '.join(args[:3])}: {message}")
 
 
-def register_hook(team: str, phase: str, hook: str, module: str, timeout_ms: int, cwd: Path) -> None:
+def _rows(kind: str, phase: str, team: str, cwd: Path) -> list[dict[str, Any]] | Refusal:
+    args = ["atm", kind, "list", "--phase", phase, "--json"]
+    result = _run(args, team, phase, cwd)
+    if isinstance(result, Refusal):
+        return result
+    if result.returncode:
+        return _command_failure(args, result)
+    try:
+        value = json.loads(result.stdout)
+        if not isinstance(value, list) or any(not isinstance(row, dict) for row in value):
+            raise TypeError(f"atm {kind} list did not return a JSON array")
+        return value
+    except (json.JSONDecodeError, TypeError) as error:
+        return Refusal(ErrorId.REQUEST_INVALID, field=f"atm {kind} list", cause=str(error))
+
+
+def _already_registered(kind: str, team: str, phase: str, cwd: Path, expected: dict[str, Any]) -> bool | Refusal:
+    rows = _rows(kind, phase, team, cwd)
+    if isinstance(rows, Refusal):
+        return rows
+    return any(
+        row.get("team") == team
+        and row.get("phase") == phase
+        and row.get("active") is True
+        and all(row.get(key) == value for key, value in expected.items())
+        for row in rows
+    )
+
+
+def register_hook(team: str, phase: str, hook: str, module: str, cwd: Path) -> Refusal | None:
     module_path = _module_path(module)
     args = [
         "atm",
@@ -40,24 +69,24 @@ def register_hook(team: str, phase: str, hook: str, module: str, timeout_ms: int
         str(cwd),
         "--json",
     ]
-    try:
-        _run(args, team, cwd)
-    except subprocess.CalledProcessError:
-        rows = _rows("hook", phase, team, cwd)
-        if not any(
-            row.get("team") == team
-            and row.get("phase") == phase
-            and row.get("hook") == hook
-            and row.get("active") is True
-            and row.get("module_path") == str(module_path)
-            and row.get("cwd") == str(cwd.resolve())
-            and row.get("timeout_ms") == timeout_ms
-            for row in rows
-        ):
-            raise
+    result = _run(args, team, phase, cwd)
+    if isinstance(result, Refusal):
+        return result
+    if result.returncode == 0:
+        return None
+    matches = _already_registered(
+        "hook",
+        team,
+        phase,
+        cwd,
+        {"hook": hook, "module_path": str(module_path), "cwd": str(cwd.resolve())},
+    )
+    if matches is True:
+        return None
+    return matches if isinstance(matches, Refusal) else _command_failure(args, result)
 
 
-def start_cron(team: str, phase: str, name: str, expression: str, module: str, stop: str, cwd: Path) -> None:
+def start_cron(team: str, phase: str, name: str, expression: str, module: str, stop: str, cwd: Path) -> Refusal | None:
     module_path = _module_path(module)
     custom = json.dumps({"stop": stop}, separators=(",", ":"))
     args = [
@@ -77,43 +106,57 @@ def start_cron(team: str, phase: str, name: str, expression: str, module: str, s
         "--custom",
         custom,
     ]
+    result = _run(args, team, phase, cwd)
+    if isinstance(result, Refusal):
+        return result
+    if result.returncode == 0:
+        return None
+    matches = _already_registered(
+        "cron",
+        team,
+        phase,
+        cwd,
+        {
+            "name": name,
+            "module_path": str(module_path),
+            "cwd": str(cwd.resolve()),
+            "cron_expr": expression,
+            "custom": {"stop": stop},
+        },
+    )
+    if matches is True:
+        return None
+    return matches if isinstance(matches, Refusal) else _command_failure(args, result)
+
+
+def register_phase(config: Any, cwd: Path) -> Refusal | None:
+    refusal = validate_phase(config)
+    if refusal is not None:
+        return refusal
+    for hook in config.hooks:
+        refusal = register_hook(config.team, config.phase, hook.name.as_str(), hook.module, cwd)
+        if refusal is not None:
+            return refusal
+    for cron in config.cron:
+        refusal = start_cron(config.team, config.phase, cron.name, cron.expression, cron.module, cron.stop, cwd)
+        if refusal is not None:
+            return refusal
+    return None
+
+
+def validate_phase(config: Any) -> Refusal | None:
+    """Resolve entry points and compare config hook timeouts before plugin start."""
     try:
-        _run(args, team, cwd)
-    except subprocess.CalledProcessError:
-        rows = _rows("cron", phase, team, cwd)
-        if not any(
-            row.get("team") == team
-            and row.get("phase") == phase
-            and row.get("name") == name
-            and row.get("active") is True
-            and row.get("module_path") == str(module_path)
-            and row.get("cwd") == str(cwd.resolve())
-            and row.get("cron_expr") == expression
-            and row.get("custom") == {"stop": stop}
-            for row in rows
-        ):
-            raise
-
-
-def register_phase(config: Any, cwd: Path) -> None:
-    validate_phase(config)
-    for hook in config.hooks:
-        register_hook(
-            config.team, config.phase, hook.name.name.lower().replace("_", "."), hook.module, hook.timeout_ms, cwd
-        )
-    for cron in config.cron:
-        start_cron(config.team, config.phase, cron.name, cron.expression, cron.module, cron.stop, cwd)
-
-
-def validate_phase(config: Any) -> None:
-    """Resolve configured entry points and check the timeout contract before plugin start."""
-    for hook in config.hooks:
-        path = _module_path(hook.module)
-        if _declared_timeout(path, ("TIMEOUT_MS",)) != hook.timeout_ms:
-            raise ValueError(f"hook {hook.name.name} timeout_ms does not match {path} TIMEOUT_MS")
-    for cron in config.cron:
-        path = _module_path(cron.module)
-        _declared_timeout(path, ("CRON_TIMEOUT_MS", "TIMEOUT_MS"))
+        for hook in config.hooks:
+            path = _module_path(hook.module)
+            declared = _declared_timeout(path, "TIMEOUT_MS")
+            if declared != hook.timeout_ms:
+                raise ValueError(f"hook {hook.name.as_str()} timeout_ms does not match {path} TIMEOUT_MS")
+        for cron in config.cron:
+            _module_path(cron.module)
+    except (ImportError, OSError, SyntaxError, TypeError, ValueError) as error:
+        return Refusal(ErrorId.PHASE_CONFIG_INVALID, cause=str(error))
+    return None
 
 
 def _module_path(module: str) -> Path:
@@ -123,25 +166,42 @@ def _module_path(module: str) -> Path:
     return Path(spec.origin).resolve()
 
 
-def _declared_timeout(path: Path, names: tuple[str, ...]) -> int:
+def _declared_timeout(path: Path, name: str) -> int:
     try:
-        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        source = path.read_text(encoding="utf-8")
+    except OSError as error:
+        raise ValueError(f"cannot read configured module {path}: {error}") from error
+    # ATM parses module-level literal timeout declarations; this comparison catches
+    # config/module mismatches that the registration command has no flag to express.
+    import ast
+
+    try:
+        tree = ast.parse(source, filename=str(path))
         for node in tree.body:
             if isinstance(node, ast.Assign) and any(
-                isinstance(target, ast.Name) and target.id in names for target in node.targets
+                isinstance(target, ast.Name) and target.id == name for target in node.targets
             ):
                 value = ast.literal_eval(node.value)
                 if type(value) is int and value > 0:
                     return value
-    except (OSError, SyntaxError, ValueError) as error:
+    except (SyntaxError, TypeError, ValueError) as error:
         raise ValueError(f"cannot read timeout from configured module {path}: {error}") from error
-    raise ValueError(f"configured module {path} must declare positive {' or '.join(names)}")
+    raise ValueError(f"configured module {path} must declare positive {name}")
 
 
-def disable_phase(team: str, phase: str, cwd: Path) -> None:
-    _run(["atm", "hook", "disable", "--phase", phase], team, cwd)
-    _run(["atm", "cron", "end", "--phase", phase], team, cwd)
+def _not_active(result: subprocess.CompletedProcess[str]) -> bool:
+    message = f"{result.stderr}\n{result.stdout}".lower()
+    return "not active" in message or "no active" in message
 
 
-def send_report(team: str, recipient: str, message: str, cwd: Path) -> None:
-    _run(["atm", "send", "--team", team, recipient, message], team, cwd)
+def disable_phase(team: str, phase: str, cwd: Path) -> Refusal | None:
+    for args in (
+        ["atm", "hook", "disable", "--phase", phase],
+        ["atm", "cron", "end", "--phase", phase],
+    ):
+        result = _run(args, team, phase, cwd)
+        if isinstance(result, Refusal):
+            return result
+        if result.returncode and not _not_active(result):
+            return _command_failure(args, result)
+    return None

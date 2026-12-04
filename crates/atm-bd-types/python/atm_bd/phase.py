@@ -2,9 +2,27 @@
 
 from __future__ import annotations
 
+import re
 import tomllib
 from pathlib import Path
 from typing import Any
+
+from atm_bd_types import ErrorId, PhaseConfig, Refusal, load_phase_config
+
+
+def load(repo: Path, phase_name: str) -> PhaseConfig | Refusal:
+    """Load and validate a phase file located in a beads repository."""
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+", phase_name) or phase_name in {".", ".."}:
+        return Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="phase must be a single path component")
+    path = repo / ".atm-bd" / f"phase-{phase_name}.toml"
+    config = load_phase_config(str(path))
+    if isinstance(config, Refusal):
+        return config
+    if config.phase != phase_name:
+        return Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="phase field must match the phase filename")
+    if not config.team:
+        return Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="team must be non-empty")
+    return config
 
 
 def root_hint(path: Path) -> str | None:

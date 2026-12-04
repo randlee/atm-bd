@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import subprocess
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 from dataclasses import dataclass
 from importlib import import_module
 from pathlib import Path
@@ -12,9 +12,8 @@ from typing import Any, Protocol
 
 from atm_bd_types import Bead, ErrorId, Refusal, Stage, Status
 
-from . import COMMAND_TIMEOUT_SECONDS
-
-CommandRunner = Callable[..., subprocess.CompletedProcess[str]]
+from .command import CommandRunner
+from .command import run as run_command
 
 
 def unavailable(reason: str, phase: str) -> Refusal:
@@ -47,17 +46,7 @@ class BdCli:
         self.runner = runner or subprocess.run
 
     def _run(self, args: list[str]) -> subprocess.CompletedProcess[str] | Refusal:
-        try:
-            return self.runner(
-                args,
-                cwd=self.repo,
-                capture_output=True,
-                text=True,
-                timeout=COMMAND_TIMEOUT_SECONDS,
-                check=False,
-            )  # fmt: skip
-        except (OSError, subprocess.SubprocessError) as error:
-            return unavailable(str(error), self.phase)
+        return run_command(args, cwd=self.repo, phase=self.phase, runner=self.runner)
 
     def show(self, bead_id: str) -> Bead | Refusal:
         result = self._run(["bd", "show", bead_id, "--json"])
