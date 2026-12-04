@@ -1,9 +1,9 @@
 # Requirement: atm-bd start checks
 
 **Status:** Draft  
-**Version:** 0.1.0  
+**Version:** 0.2.0  
 **Created:** 2026-12-02  
-**Last Updated:** 2026-12-02  
+**Last Updated:** 2026-12-03  
 **Owner:** Rand Lee  
 
 ---
@@ -28,7 +28,8 @@ A failed check leaves nothing to undo because nothing has changed yet: the plugi
 **Acceptance Criteria:**
 
 - [ ] With a phase config missing team, run atm-bd start and verify a non-zero exit, an ErrorId, message and remedy on output, and that the plugin's start was not called and `atm hook list` and `atm cron list` are unchanged.
-- [ ] With a plugin whose validate returns a Finding, run atm-bd start and verify the same.
+- [ ] With a plugin whose validate returns a Finding whose `blocking` is true, run atm-bd start and verify the same.
+- [ ] With a plugin whose validate returns only Findings whose `blocking` is false, run atm-bd start and verify each Finding is written to output, the plugin's start is called, and the exit is zero.
 
 ### Dependencies
 
@@ -44,7 +45,7 @@ A failed check leaves nothing to undo because nothing has changed yet: the plugi
 
 ### Implementation Notes
 
-Source: bead abd-kof, design approved by Rand 2 Dec 2026 11:35 (atm-bd-start-stop-design-1135.md).
+Source: bead abd-kof, design approved by Rand 2 Dec 2026 11:35 (atm-bd-start-stop-design-1135.md). Only a Finding whose `blocking` is true fails start; a non-blocking Finding is written to output and start continues (ab-lead, QA on PR #57).
 
 ### Related Documents
 

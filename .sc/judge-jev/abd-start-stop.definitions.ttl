@@ -64,7 +64,7 @@ a:stop-abd-0002 a jj:Attachment ; jj:record r:REQ-ABD-0002 .
 a:stop-abd-0003 a jj:Attachment ; jj:record r:REQ-ABD-0003 .
 
 d:start-check a jj:Definition ; jj:term "start check" ;
-    jj:text "A start check is one of the checks atm-bd start runs, in this order: parsing and validating the phase config, beads validation for the phase, and the plugin's validate. The plugin's validate fails when it returns one or more Findings." ;
+    jj:text "A start check is one of the checks atm-bd start runs, in this order: parsing and validating the phase config, beads validation for the phase, and the plugin's validate. The plugin's validate fails when it returns a Finding whose blocking is true; a Finding whose blocking is false does not fail it." ;
     jj:source "bd:abd-kof" ; jj:attachedTo a:start-check-abd-0001 .
 a:start-check-abd-0001 a jj:Attachment ; jj:record r:REQ-ABD-0001 .
 
