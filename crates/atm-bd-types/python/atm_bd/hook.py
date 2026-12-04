@@ -9,7 +9,7 @@ from typing import Any
 
 import atm_bd_types as types
 from atm_bd_types import ErrorId as E
-from atm_bd_types import Hook, HookReply, Refusal, Stage, Status
+from atm_bd_types import Hook, HookAction, HookReply, Refusal, Stage, Status
 
 from . import git, phase
 from .beads import BdCli, BeadReader
@@ -30,7 +30,7 @@ def _close_dev_fix(
     if transition == types.CloseTransition.GIVE_BACK:
         if bead.status in (Status.IN_PROGRESS, Status.HOOKED) and bead.assignee == req.caller:
             return HookReply.refused(Refusal(E.BEAD_STILL_CLAIMED, bead=bead.id))
-        return HookReply.pass_through()
+        return _accepted_close(req)
     if transition != types.CloseTransition.WORK_CLOSE:
         return HookReply.not_applicable()
 
@@ -55,7 +55,12 @@ def _close_dev_fix(
         return HookReply.refused(inbox)
     if inbox != (0, 0):
         return HookReply.refused(Refusal(E.INBOX_NOT_CLEAR, unread=str(inbox[0]), pending_ack=str(inbox[1])))
-    return HookReply.pass_through()
+    return _accepted_close(req)
+
+
+def _accepted_close(req: types.HookRequest) -> HookReply:
+    """Run the original close action, then trigger cron for the same phase."""
+    return HookReply.handled([HookAction.close_original(req), HookAction.cron_trigger(req.phase)])
 
 
 def handle(

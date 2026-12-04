@@ -1,6 +1,7 @@
 //! ATM's task-hook wire: atm-core `hook/request.rs` HookRequest in, `hook/reply.rs` HookReply::parse out.
-use serde::de::{DeserializeOwned, IgnoredAny};
-use serde::{Deserialize, Serialize};
+use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize, Serializer};
+use serde_json::Value;
 
 use crate::hook::*;
 
@@ -26,8 +27,8 @@ enum TaskOp {
 #[derive(Clone, Debug, Deserialize)]
 enum Source {
     Inline(String),
-    File(IgnoredAny),
-    Template(IgnoredAny),
+    File(Value),
+    Template(Value),
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -349,9 +350,41 @@ struct ExplicitValues {
     warning: String,
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug)]
 enum MessageSource {
+    Inline(String),
+    File(Value),
     Template(TemplateSource),
+    RawTemplate(Value),
+}
+
+impl From<Source> for MessageSource {
+    fn from(source: Source) -> Self {
+        match source {
+            Source::Inline(text) => Self::Inline(text),
+            Source::File(value) => Self::File(value),
+            Source::Template(value) => Self::RawTemplate(value),
+        }
+    }
+}
+
+impl Serialize for MessageSource {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Inline(text) => {
+                serializer.serialize_newtype_variant("MessageSource", 0, "Inline", text)
+            }
+            Self::File(value) => {
+                serializer.serialize_newtype_variant("MessageSource", 1, "File", value)
+            }
+            Self::Template(source) => {
+                serializer.serialize_newtype_variant("MessageSource", 2, "Template", source)
+            }
+            Self::RawTemplate(value) => {
+                serializer.serialize_newtype_variant("MessageSource", 2, "Template", value)
+            }
+        }
+    }
 }
 
 /// ATM `task.close` write request: the caller's own close, re-sent with a template.
@@ -370,11 +403,24 @@ struct CloseBody {
     dry_run: bool,
 }
 
+#[derive(Clone, Debug, Serialize)]
+struct CronTriggerBody {
+    phase: String,
+    delay_secs: u32,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(untagged)]
+enum HookActionRequest {
+    Close(CloseBody),
+    CronTrigger(CronTriggerBody),
+}
+
 /// One `atm-action` entry: `atm task close <task> <outcome> --template <t> --vars <vars>`.
 #[derive(Clone, Debug, Serialize)]
 pub struct HookAction {
     command: &'static str,
-    request: CloseBody,
+    request: HookActionRequest,
 }
 
 impl HookAction {
@@ -399,7 +445,7 @@ impl HookAction {
         };
         Ok(HookAction {
             command: "task.close",
-            request: CloseBody {
+            request: HookActionRequest::Close(CloseBody {
                 home_dir: b.home_dir.clone(),
                 current_dir: b.current_dir.clone(),
                 caller_identity: req.caller.clone(),
@@ -413,8 +459,45 @@ impl HookAction {
                     reason: None,
                 },
                 dry_run: b.dry_run,
-            },
+            }),
         })
+    }
+
+    /// Reissue the accepted task.close exactly as received, before its cron trigger.
+    pub fn close_original(req: &HookRequest) -> Result<Self, Refusal> {
+        let task_op = req
+            .body
+            .task_op
+            .clone()
+            .filter(|op| matches!(op, TaskOp::Close { .. }))
+            .ok_or_else(|| invalid("outcome"))?;
+        let body = &req.body;
+        Ok(Self {
+            command: "task.close",
+            request: HookActionRequest::Close(CloseBody {
+                home_dir: body.home_dir.clone(),
+                current_dir: body.current_dir.clone(),
+                caller_identity: req.caller.clone(),
+                caller_team: body.caller_team.clone(),
+                to: body.to.clone(),
+                message_source: body.message_source.clone().into(),
+                requires_ack: false,
+                task_id: req.task_id.clone(),
+                task_op,
+                dry_run: body.dry_run,
+            }),
+        })
+    }
+
+    /// Trigger the phase's cron after the preceding task.close action succeeds.
+    pub fn cron_trigger(phase: &str) -> Self {
+        Self {
+            command: "cron.trigger",
+            request: HookActionRequest::CronTrigger(CronTriggerBody {
+                phase: phase.to_owned(),
+                delay_secs: 0,
+            }),
+        }
     }
 }
 
@@ -633,6 +716,26 @@ mod tests {
                 SHA
             )
         );
+    }
+
+    #[test]
+    fn accepted_close_reply_echoes_close_before_zero_delay_cron_trigger() {
+        let req = close_request("done");
+        let reply = HookReply::Handled(vec![
+            HookAction::close_original(&req).expect("request is a task.close"),
+            HookAction::cron_trigger(req.phase()),
+        ]);
+        let wire: Value = serde_json::from_str(&reply.to_json(Some(req.hook()))).unwrap();
+        let actions = wire["atm-action"].as_array().unwrap();
+
+        assert_eq!(actions.len(), 2);
+        assert_eq!(actions[0]["command"], "task.close");
+        assert_eq!(actions[0]["request"]["task_id"], "bo-3");
+        assert_eq!(actions[0]["request"]["task_op"]["outcome"], "completed");
+        assert_eq!(actions[0]["request"]["message_source"]["Inline"], "done");
+        assert_eq!(actions[1]["command"], "cron.trigger");
+        assert_eq!(actions[1]["request"]["phase"], "bo");
+        assert_eq!(actions[1]["request"]["delay_secs"], 0);
     }
 
     #[test]
