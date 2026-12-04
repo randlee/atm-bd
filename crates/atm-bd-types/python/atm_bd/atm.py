@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import importlib.util
 import json
 import os
@@ -11,18 +12,26 @@ from typing import Any
 
 from atm_bd_types import ErrorId, Refusal
 
+from . import START_STOP_COMMAND_TIMEOUT_SECONDS
 from .command import run as run_command
 
 
 def _run(args: list[str], team: str, phase: str, cwd: Path) -> subprocess.CompletedProcess[str] | Refusal:
     env = os.environ.copy()
     env["ATM_TEAM"] = team
-    return run_command(args, cwd=cwd, phase=phase, env=env)
+    return run_command(
+        args,
+        cwd=cwd,
+        phase=phase,
+        error_id=ErrorId.ATM_UNAVAILABLE,
+        timeout=START_STOP_COMMAND_TIMEOUT_SECONDS,
+        env=env,
+    )
 
 
 def _command_failure(args: list[str], result: subprocess.CompletedProcess[str]) -> Refusal:
     message = (result.stderr or result.stdout).strip() or f"command exited {result.returncode}"
-    return Refusal(ErrorId.REQUEST_INVALID, field="atm command", cause=f"{' '.join(args[:3])}: {message}")
+    return Refusal(ErrorId.ATM_UNAVAILABLE, reason=f"{' '.join(args[:3])}: {message}")
 
 
 def _rows(kind: str, phase: str, team: str, cwd: Path) -> list[dict[str, Any]] | Refusal:
@@ -38,7 +47,7 @@ def _rows(kind: str, phase: str, team: str, cwd: Path) -> list[dict[str, Any]] |
             raise TypeError(f"atm {kind} list did not return a JSON array")
         return value
     except (json.JSONDecodeError, TypeError) as error:
-        return Refusal(ErrorId.REQUEST_INVALID, field=f"atm {kind} list", cause=str(error))
+        return Refusal(ErrorId.ATM_UNAVAILABLE, reason=f"atm {kind} list: {error}")
 
 
 def _already_registered(kind: str, team: str, phase: str, cwd: Path, expected: dict[str, Any]) -> bool | Refusal:
@@ -173,8 +182,6 @@ def _declared_timeout(path: Path, name: str) -> int:
         raise ValueError(f"cannot read configured module {path}: {error}") from error
     # ATM parses module-level literal timeout declarations; this comparison catches
     # config/module mismatches that the registration command has no flag to express.
-    import ast
-
     try:
         tree = ast.parse(source, filename=str(path))
         for node in tree.body:
@@ -189,19 +196,18 @@ def _declared_timeout(path: Path, name: str) -> int:
     raise ValueError(f"configured module {path} must declare positive {name}")
 
 
-def _not_active(result: subprocess.CompletedProcess[str]) -> bool:
-    message = f"{result.stderr}\n{result.stdout}".lower()
-    return "not active" in message or "no active" in message
-
-
 def disable_phase(team: str, phase: str, cwd: Path) -> Refusal | None:
-    for args in (
-        ["atm", "hook", "disable", "--phase", phase],
-        ["atm", "cron", "end", "--phase", phase],
+    for kind, args in (
+        ("hook", ["atm", "hook", "disable", "--phase", phase]),
+        ("cron", ["atm", "cron", "end", "--phase", phase]),
     ):
         result = _run(args, team, phase, cwd)
-        if isinstance(result, Refusal):
-            return result
-        if result.returncode and not _not_active(result):
-            return _command_failure(args, result)
+        if isinstance(result, Refusal) or result.returncode:
+            rows = _rows(kind, phase, team, cwd)
+            if isinstance(rows, Refusal):
+                return rows
+            if any(row.get("team") == team and row.get("phase") == phase and row.get("active") is True for row in rows):
+                if isinstance(result, Refusal):
+                    return result
+                return _command_failure(args, result)
     return None

@@ -8,7 +8,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from atm_bd import atm, cli, phase
+from atm_bd import COMMAND_TIMEOUT_SECONDS, START_STOP_COMMAND_TIMEOUT_SECONDS, atm, cli, command, phase
 from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, Refusal, load_phase_config
 
 
@@ -120,11 +120,47 @@ def test_stop_tolerates_already_inactive_registration(tmp_path, monkeypatch):
 
     def run(args, *_):
         calls.append(args)
-        return subprocess.CompletedProcess(args, 1, "", "registration is not active")
+        if args[1:3] in (["hook", "list"], ["cron", "list"]):
+            return subprocess.CompletedProcess(args, 0, "[]", "")
+        return subprocess.CompletedProcess(args, 1, "", "irrelevant wording")
 
     monkeypatch.setattr(atm, "_run", run)
     assert atm.disable_phase("team", "sample", tmp_path) is None
-    assert len(calls) == 2
+    assert len(calls) == 4
+    assert calls[1][1:3] == ["hook", "list"]
+    assert calls[3][1:3] == ["cron", "list"]
+
+
+def test_stop_reports_failed_disable_when_active_rows_remain(tmp_path, monkeypatch):
+    def run(args, *_):
+        if args[1:3] == ["hook", "list"]:
+            return subprocess.CompletedProcess(args, 0, '[{"team":"team","active":true}]', "")
+        return subprocess.CompletedProcess(args, 1, "", "failed")
+
+    monkeypatch.setattr(atm, "_run", run)
+    refusal = atm.disable_phase("team", "sample", tmp_path)
+    assert isinstance(refusal, Refusal) and refusal.id == ErrorId.ATM_UNAVAILABLE
+
+
+def test_command_runner_uses_caller_timeout_and_error_id(tmp_path):
+    observed = {}
+
+    def runner(args, **kwargs):
+        observed.update(kwargs)
+        raise subprocess.TimeoutExpired(args, kwargs["timeout"])
+
+    refusal = command.run(
+        ["bd", "list"],
+        cwd=tmp_path,
+        phase="sample",
+        error_id=ErrorId.PHASE_BEADS_INVALID,
+        timeout=START_STOP_COMMAND_TIMEOUT_SECONDS,
+        runner=runner,
+    )
+    assert isinstance(refusal, Refusal)
+    assert refusal.id == ErrorId.PHASE_BEADS_INVALID
+    assert observed["timeout"] == START_STOP_COMMAND_TIMEOUT_SECONDS
+    assert COMMAND_TIMEOUT_SECONDS == 2.5
 
 
 def test_installed_record_version_gate_and_override(tmp_path, monkeypatch):
@@ -140,8 +176,12 @@ def test_installed_record_version_gate_and_override(tmp_path, monkeypatch):
     cli._check_installed_version(tmp_path, override=False)
 
 
-def test_missing_install_record_remains_startable(tmp_path):
-    cli._check_installed_version(tmp_path, override=False)
+def test_missing_install_record_refuses_with_actionable_version_context(tmp_path, monkeypatch):
+    monkeypatch.setattr("atm_bd.__version__", "0.22.0")
+    with pytest.raises(RuntimeError, match=ErrorId.ATM_BD_VERSION_MISMATCH.name) as error:
+        cli._check_installed_version(tmp_path, override=False)
+    assert "no installed record" in str(error.value)
+    assert "atm-bd upgrade" in str(error.value)
 
 
 def test_start_unknown_machine_version_refuses_when_record_exists(tmp_path, monkeypatch):
@@ -191,7 +231,7 @@ def test_start_twice_is_idempotent_at_lifecycle_boundary(tmp_path, monkeypatch):
     assert events == ["start", "start"]
 
 
-def test_nonblocking_findings_do_not_report_or_block_start(tmp_path, monkeypatch):
+def test_nonblocking_findings_are_printed_and_do_not_block_start(tmp_path, monkeypatch, capsys):
     events, cfg = [], config(tmp_path)
     profile = SimpleNamespace(
         validate=lambda _ctx: [Finding("info", False)],
@@ -206,6 +246,43 @@ def test_nonblocking_findings_do_not_report_or_block_start(tmp_path, monkeypatch
     monkeypatch.setattr(cli.atm, "register_phase", lambda *_: None)
     cli.start("sample", cwd=tmp_path)
     assert events == ["start"]
+    assert capsys.readouterr().err == "Finding info (blocking=false)\n"
+
+
+def test_start_reports_findings_before_blocking_refusal(tmp_path, monkeypatch, capsys):
+    cfg, events = config(tmp_path), []
+    profile = SimpleNamespace(
+        validate=lambda _ctx: [Finding("blocked-1", True)],
+        start=lambda _ctx: events.append("start"),
+        stop=lambda _ctx: None,
+    )
+    monkeypatch.setattr(cli.phase, "load", lambda *_: cfg)
+    monkeypatch.setattr(cli, "_check_installed_version", lambda *args, **kwargs: None)
+    monkeypatch.setattr(cli.atm, "validate_phase", lambda *_: None)
+    monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
+    monkeypatch.setattr(cli, "_load_profile", lambda *_: SimpleNamespace(config=cfg, profile=profile, context=object()))
+    with pytest.raises(RuntimeError, match="PLUGIN_FINDINGS"):
+        cli.start("sample", cwd=tmp_path)
+    assert capsys.readouterr().err == "Finding blocked-1 (blocking=true)\n"
+    assert events == []
+
+
+def test_start_surfaces_rollback_refusal(tmp_path, monkeypatch):
+    cfg = config(tmp_path)
+    profile = SimpleNamespace(validate=lambda _ctx: [], start=lambda _ctx: None, stop=lambda _ctx: None)
+    monkeypatch.setattr(cli.phase, "load", lambda *_: cfg)
+    monkeypatch.setattr(cli, "_check_installed_version", lambda *args, **kwargs: None)
+    monkeypatch.setattr(cli.atm, "validate_phase", lambda *_: None)
+    monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
+    monkeypatch.setattr(cli, "_load_profile", lambda *_: SimpleNamespace(config=cfg, profile=profile, context=object()))
+    monkeypatch.setattr(
+        cli.atm, "register_phase", lambda *_: Refusal(ErrorId.ATM_UNAVAILABLE, reason="register failed")
+    )
+    monkeypatch.setattr(cli.atm, "disable_phase", lambda *_: Refusal(ErrorId.ATM_UNAVAILABLE, reason="rollback failed"))
+    with pytest.raises(RuntimeError, match="Rollback failed: ATM_UNAVAILABLE") as error:
+        cli.start("sample", cwd=tmp_path)
+    assert "register failed" in str(error.value)
+    assert "rollback failed" in str(error.value)
 
 
 def test_blocking_plugin_finding_refuses_before_start_side_effects(tmp_path, monkeypatch):

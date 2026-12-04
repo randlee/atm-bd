@@ -14,7 +14,7 @@ from pathlib import Path
 from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, Refusal
 from packaging.version import InvalidVersion, Version
 
-from . import atm, phase
+from . import START_STOP_COMMAND_TIMEOUT_SECONDS, atm, phase
 from .command import run as run_command
 from .profile import PhaseContext, PhaseProfile
 
@@ -38,20 +38,29 @@ def _check_installed_version(beads_repo: Path, *, override: bool) -> None:
     if override:
         return
     path = beads_repo / ".atm-bd" / "installed.toml"
+    value = None
+    record_exists = False
     try:
         with path.open("rb") as source:
             value = tomllib.load(source)
+            record_exists = True
     except FileNotFoundError:
-        # ADR-ABD-0006, Rand's open question: "what atm-bd start does in a repo with no installed record".
-        return
+        pass
     except (OSError, tomllib.TOMLDecodeError) as error:
         raise _refusal(ErrorId.PHASE_CONFIG_INVALID, Hook.START, cause=f"cannot read {path}: {error}") from error
-    section = value.get("atm-bd")
+    section = value.get("atm-bd") if isinstance(value, dict) else None
     installed = section.get("version") if isinstance(section, dict) else None
-    if not isinstance(installed, str):
+    if record_exists and not isinstance(installed, str):
         raise _refusal(ErrorId.PHASE_CONFIG_INVALID, Hook.START, cause=f"{path} must contain [atm-bd] version")
     from . import __version__
 
+    if installed is None:
+        raise _refusal(
+            ErrorId.ATM_BD_VERSION_MISMATCH,
+            Hook.START,
+            installed="no installed record",
+            current=__version__ or "unknown",
+        )
     if __version__ is None:
         raise _refusal(
             ErrorId.ATM_BD_VERSION_MISMATCH,
@@ -73,9 +82,15 @@ def _check_installed_version(beads_repo: Path, *, override: bool) -> None:
 
 def _validate_beads(beads_repo: Path, phase_name: str) -> Refusal | None:
     try:
-        result = run_command(["bd", "list", "--json"], cwd=beads_repo, phase=phase_name)
+        result = run_command(
+            ["bd", "list", "--json"],
+            cwd=beads_repo,
+            phase=phase_name,
+            error_id=ErrorId.PHASE_BEADS_INVALID,
+            timeout=START_STOP_COMMAND_TIMEOUT_SECONDS,
+        )
         if isinstance(result, Refusal):
-            return Refusal(ErrorId.PHASE_BEADS_INVALID, phase=phase_name)
+            return result
         if result.returncode:
             return Refusal(ErrorId.PHASE_BEADS_INVALID, phase=phase_name)
         rows = json.loads(result.stdout)
@@ -112,10 +127,7 @@ def start(phase_name: str, *, cwd: Path | None = None, override: bool = False) -
     if isinstance(config, Refusal):
         raise CommandFailure(config.message(Hook.START))
     _check_installed_version(beads_repo, override=override)
-    try:
-        refusal = atm.validate_phase(config)
-    except Exception as error:
-        raise _refusal(ErrorId.PHASE_CONFIG_INVALID, Hook.START, cause=str(error)) from error
+    refusal = atm.validate_phase(config)
     if refusal is not None:
         raise CommandFailure(refusal.message(Hook.START))
     beads_refusal = _validate_beads(beads_repo, phase_name)
@@ -128,6 +140,8 @@ def start(phase_name: str, *, cwd: Path | None = None, override: bool = False) -
         raise _refusal(ErrorId.PLUGIN_FINDINGS, Hook.START) from error
     if not isinstance(findings, list) or any(not isinstance(item, Finding) for item in findings):
         raise _refusal(ErrorId.PLUGIN_FINDINGS, Hook.START)
+    for finding in findings:
+        print(f"Finding {finding.id} (blocking={str(finding.blocking).lower()})", file=sys.stderr)
     if any(finding.blocking for finding in findings):
         raise _refusal(ErrorId.PLUGIN_FINDINGS, Hook.START)
     registration_started = False
@@ -137,10 +151,12 @@ def start(phase_name: str, *, cwd: Path | None = None, override: bool = False) -
         refusal = atm.register_phase(config, beads_repo)
         if refusal is not None:
             raise CommandFailure(refusal.message(Hook.START))
-    except Exception:
+    except Exception as error:
         try:
             if registration_started:
-                atm.disable_phase(config.team, config.phase, beads_repo)
+                rollback_refusal = atm.disable_phase(config.team, config.phase, beads_repo)
+                if rollback_refusal is not None:
+                    raise CommandFailure(f"{error}\nRollback failed: {rollback_refusal.message(Hook.START)}") from error
         finally:
             loaded.profile.stop(loaded.context)
         raise

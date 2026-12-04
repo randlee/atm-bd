@@ -8,8 +8,6 @@ from pathlib import Path
 
 from atm_bd_types import ErrorId, Refusal
 
-from . import COMMAND_TIMEOUT_SECONDS
-
 CommandRunner = Callable[..., subprocess.CompletedProcess[str]]
 
 
@@ -18,6 +16,8 @@ def run(
     *,
     cwd: Path,
     phase: str,
+    error_id: ErrorId,
+    timeout: float,
     runner: CommandRunner | None = None,
     env: dict[str, str] | None = None,
 ) -> subprocess.CompletedProcess[str] | Refusal:
@@ -29,8 +29,8 @@ def run(
             env=env,
             capture_output=True,
             text=True,
-            timeout=COMMAND_TIMEOUT_SECONDS,
+            timeout=timeout,
             check=False,
         )
     except (OSError, subprocess.SubprocessError) as error:
-        return Refusal(ErrorId.CACHE_UNAVAILABLE, phase=phase, reason=str(error) or "command failed")
+        return Refusal(error_id, phase=phase, reason=str(error) or "command failed")

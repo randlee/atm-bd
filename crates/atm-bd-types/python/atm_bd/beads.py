@@ -12,6 +12,7 @@ from typing import Any, Protocol
 
 from atm_bd_types import Bead, ErrorId, Refusal, Stage, Status
 
+from . import COMMAND_TIMEOUT_SECONDS
 from .command import CommandRunner
 from .command import run as run_command
 
@@ -46,7 +47,14 @@ class BdCli:
         self.runner = runner or subprocess.run
 
     def _run(self, args: list[str]) -> subprocess.CompletedProcess[str] | Refusal:
-        return run_command(args, cwd=self.repo, phase=self.phase, runner=self.runner)
+        return run_command(
+            args,
+            cwd=self.repo,
+            phase=self.phase,
+            error_id=ErrorId.CACHE_UNAVAILABLE,
+            timeout=COMMAND_TIMEOUT_SECONDS,
+            runner=self.runner,
+        )
 
     def show(self, bead_id: str) -> Bead | Refusal:
         result = self._run(["bd", "show", bead_id, "--json"])

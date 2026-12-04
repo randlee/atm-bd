@@ -135,7 +135,7 @@ macro_rules! error_ids {
             BeadNotClosed = "BEAD_NOT_CLOSED", InboxNotClear = "INBOX_NOT_CLEAR",
             PhaseConfigInvalid = "PHASE_CONFIG_INVALID", PhaseBeadsInvalid = "PHASE_BEADS_INVALID",
             PluginUnavailable = "PLUGIN_UNAVAILABLE", PluginFindings = "PLUGIN_FINDINGS",
-            AtmBdVersionMismatch = "ATM_BD_VERSION_MISMATCH",
+            AtmBdVersionMismatch = "ATM_BD_VERSION_MISMATCH", AtmUnavailable = "ATM_UNAVAILABLE",
         }
     };
 }
@@ -156,31 +156,28 @@ macro_rules! declare_error_ids {
 error_ids!(declare_error_ids);
 
 /// A task hook or atm-bd command; selects the corresponding fix table.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
-pub enum Hook {
-    #[serde(rename = "task.assign")]
-    TaskAssign,
-    #[serde(rename = "task.start")]
-    TaskStart,
-    #[serde(rename = "task.close")]
-    TaskClose,
-    #[serde(rename = "atm-bd.start")]
-    Start,
-    #[serde(rename = "atm-bd.stop")]
-    Stop,
+macro_rules! hook_wire_names {
+    ($($variant:ident => $wire:literal),+ $(,)?) => {
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+        pub enum Hook {
+            $(#[serde(rename = $wire)] $variant),+
+        }
+
+        impl Hook {
+            pub const fn as_str(self) -> &'static str {
+                match self { $(Self::$variant => $wire),+ }
+            }
+        }
+    };
 }
 
-impl Hook {
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::TaskAssign => "task.assign",
-            Self::TaskStart => "task.start",
-            Self::TaskClose => "task.close",
-            Self::Start => "atm-bd.start",
-            Self::Stop => "atm-bd.stop",
-        }
-    }
-}
+hook_wire_names!(
+    TaskAssign => "task.assign",
+    TaskStart => "task.start",
+    TaskClose => "task.close",
+    Start => "atm-bd.start",
+    Stop => "atm-bd.stop",
+);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Owner {
@@ -231,6 +228,7 @@ pub fn fix(hook: Hook, id: ErrorId) -> Fix {
         (Start, PluginUnavailable) => row(Dev, &["Install the configured plug-in package, then retry start."]),
         (Start, PluginFindings) => row(Dev, &["Resolve the plug-in findings, then retry start."]),
         (Start, AtmBdVersionMismatch) => row(Dev, &["This repo has atm-bd <installed>, but the machine has <current>. Run `atm-bd upgrade`."]),
+        (Start | Stop, AtmUnavailable) => row(Dev, &["ATM is unavailable (<reason>). Check that the ATM CLI and daemon are available, then retry."]),
         (Start, _) => row(Lead, &["Ask the lead to resolve this start failure."]),
         (Stop, _) => row(Lead, &["Ask the lead to resolve this stop failure."]),
     }
@@ -348,6 +346,7 @@ mod refusal_error_tests {
             ErrorId::PluginUnavailable,
             ErrorId::PluginFindings,
             ErrorId::AtmBdVersionMismatch,
+            ErrorId::AtmUnavailable,
         ] {
             let fix = fix(Hook::Start, id);
             assert!(!fix.text.is_empty());
