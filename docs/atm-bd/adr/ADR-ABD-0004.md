@@ -1,7 +1,7 @@
 # Decision: atm-bd-lite bead graph with fix rounds, and the lite cron
 
 **Status:** Proposed  
-**Version:** 0.4.0  
+**Version:** 0.5.0  
 **Created:** 2026-12-02  
 **Last Updated:** 2026-12-03  
 **Owner:** Rand Lee  
