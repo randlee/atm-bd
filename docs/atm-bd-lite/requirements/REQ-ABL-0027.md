@@ -1,9 +1,9 @@
 # Requirement: The lite cron closes finished parent beads through the shared close pass
 
 **Status:** Draft  
-**Version:** 0.2.0  
+**Version:** 0.2.1  
 **Created:** 2026-12-02  
-**Last Updated:** 2026-12-03  
+**Last Updated:** 2026-12-04  
 **Owner:** Rand Lee  
 
 ---
@@ -26,7 +26,7 @@ The rule is shared by every profile and lives in atm_bd's close pass (REQ-ABD-00
 
 **Acceptance Criteria:**
 
-- [ ] Given a finding bead whose round beads are all closed and whose sprint bead has no other open child, one cron pass closes the finding bead and the sprint bead.
+- [ ] Given a finding bead whose round beads are all closed and whose sprint bead has no other open child, and neither of which has an open blocker, one cron pass closes the finding bead and the sprint bead.
 - [ ] A parent bead with one open child is not closed by a cron pass.
 - [ ] A bead with no child is not closed by a cron pass, even when it has no open child.
 
