@@ -528,4 +528,4 @@ The team picks its main branch (develop by practice, or an integration branch) a
 
 ### Implementation
 
-Out of scope: the rules for when external_repo applies (abd-fht). Beads: abd-kof (this design), abd-vjw (per-team registration, REQ-ABL-0018 and REQ-ABL-0019), abd-fht (cross-repo rules). atm-core ADR-068 D5 keys registrations by (team, phase, hook).
+Out of scope: the rules for when external_repo applies (abd-fht). Beads: abd-kof (this design), abd-vjw (per-team registration, REQ-ABL-0018 and REQ-ABL-0019), abd-fht (cross-repo rules). atm-core ADR-068 D5 keys registrations by (team, phase, hook). integration_branch was added to the shared fields by Rand Lee's approval at 17:50 on 3 Dec 2026 (relayed by arch-ai; REQ-ABT-0023).
