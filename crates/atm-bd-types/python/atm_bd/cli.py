@@ -58,7 +58,7 @@ def _check_installed_version(beads_repo: Path, *, override: bool) -> None:
         raise _refusal(
             ErrorId.ATM_BD_VERSION_MISMATCH,
             Hook.START,
-            installed="no installed record",
+            installed="missing",
             current=__version__ or "unknown",
         )
     if __version__ is None:

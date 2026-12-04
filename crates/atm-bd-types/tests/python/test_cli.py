@@ -180,7 +180,7 @@ def test_missing_install_record_refuses_with_actionable_version_context(tmp_path
     monkeypatch.setattr("atm_bd.__version__", "0.22.0")
     with pytest.raises(RuntimeError, match=ErrorId.ATM_BD_VERSION_MISMATCH.name) as error:
         cli._check_installed_version(tmp_path, override=False)
-    assert "no installed record" in str(error.value)
+    assert "record is missing" in str(error.value)
     assert "atm-bd upgrade" in str(error.value)
 
 
