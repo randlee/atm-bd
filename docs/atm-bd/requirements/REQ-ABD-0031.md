@@ -24,7 +24,7 @@
 
 ### Rationale
 
-Agents close the beads they work; a parent bead has no worker, so a cron closes it once its work is done. Every profile's graph needs this (hexide-lite as well as atm-bd-lite), and the rule does not depend on the profile, so it lives once in atm_bd where any profile's cron entry can call it. Working bottom-up in one run closes a whole finished chain in one run instead of one level per run. Reading only the bd cache keeps the run inside ATM's 30 s cron limit when one live bd call can take 20 to 30 s.
+Agents close the beads they work; a parent bead has no worker, so a cron closes it once its work is done. Every profile's graph needs this (an extension profile as well as atm-bd-lite), and the rule does not depend on the profile, so it lives once in atm_bd where any profile's cron entry can call it. Working bottom-up in one run closes a whole finished chain in one run instead of one level per run. Reading only the bd cache keeps the run inside ATM's 30 s cron limit when one live bd call can take 20 to 30 s.
 
 ### Success Criteria
 
@@ -49,7 +49,7 @@ Agents close the beads they work; a parent bead has no worker, so a cron closes 
 
 ### Implementation Notes
 
-Source: Rand Lee, 3 Dec 2026 18:00, relayed by arch-ai: the cron pass becomes profile-agnostic in atm_bd so that sc-runtime phase-g (hexide-lite), which has no cron, moves unattended. Scope from hex-lead (hexide-lite is the consumer), relayed by the coordinator: hexide needs the bottom-up parent close too, so the shared pass is close plus assign; this record holds the close and REQ-ABD-0030 the assign. The rule is moved from REQ-ABL-0027 (Rand Lee, 2 Dec 2026 16:08 PT, locked, and 16:58 PT: 'No open children' means parent beads whose children are all closed, never a leaf), which now cites this record. Version 0.3.0 (arch-ab review, 3 Dec 2026 14:57, OPEN 4): the close pass closes a parent bead only when all of its children are closed and it has no open blocker, as `plan()` in atm_bd's cron.py already does; a blocker that the same run closes no longer counts as open.
+Source: Rand Lee, 3 Dec 2026 18:00, relayed by arch-ai: the cron pass becomes profile-agnostic in atm_bd so that sc-runtime phase-g (an extension profile), which has no cron, moves unattended. Scope from hex-lead (an extension profile is the consumer), relayed by the coordinator: that extension needs the bottom-up parent close too, so the shared pass is close plus assign; this record holds the close and REQ-ABD-0030 the assign. The rule is moved from REQ-ABL-0027 (Rand Lee, 2 Dec 2026 16:08 PT, locked, and 16:58 PT: 'No open children' means parent beads whose children are all closed, never a leaf), which now cites this record. Version 0.3.0 (arch-ab review, 3 Dec 2026 14:57, OPEN 4): the close pass closes a parent bead only when all of its children are closed and it has no open blocker, as `plan()` in atm_bd's cron.py already does; a blocker that the same run closes no longer counts as open.
 
 ### Related Documents
 
