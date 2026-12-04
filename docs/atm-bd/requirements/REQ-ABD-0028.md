@@ -27,8 +27,8 @@ Only a change planned to improve a hot path's benchmark may touch it; the archit
 
 **Acceptance Criteria:**
 
-- [ ] Send a completed close whose touch check returns the pin of NFR-ABD-0001 on a bead with no hot-path label and verify the reply is refused with HOT_PATH_TOUCHED, its cause names that pin, and verify_dev_evidence is not called.
-- [ ] Send a completed close whose touch check returns pins of NFR-ABD-0001 and NFR-ABD-0002 on a bead labelled `hot-path:NFR-ABD-0001` only and verify the reply is refused with HOT_PATH_TOUCHED and its cause lists the NFR-ABD-0002 pin and not the NFR-ABD-0001 pin.
+- [ ] Send a completed close whose touch check returns the pin of NFR-FIX-0001 on a bead with no hot-path label and verify the reply is refused with HOT_PATH_TOUCHED, its cause names that pin, and verify_dev_evidence is not called.
+- [ ] Send a completed close whose touch check returns pins of NFR-FIX-0001 and NFR-FIX-0002 on a bead labelled `hot-path:NFR-FIX-0001` only and verify the reply is refused with HOT_PATH_TOUCHED and its cause lists the NFR-FIX-0002 pin and not the NFR-FIX-0001 pin.
 - [ ] Verify the fix of a HOT_PATH_TOUCHED refusal says to revert the hot-path change or ask the architect to plan it as a performance bead.
 - [ ] Send a completed close whose touch check returns no pin and verify the hot-path step passes.
 

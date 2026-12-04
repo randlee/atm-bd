@@ -27,11 +27,11 @@ A labelled change is allowed because it aims to improve the hot path's benchmark
 
 **Acceptance Criteria:**
 
-- [ ] On a bead labelled `hot-path:NFR-ABD-0001`, send a completed close whose touch check returns the NFR-ABD-0001 pin and whose close report has no benchmark line, and verify the reply is refused with HOT_PATH_BENCHMARK_MISSING and verify_dev_evidence is not called.
-- [ ] Repeat with the close report line `benchmark: NFR-ABD-0001 p99_ms=4.1 baseline=5.0` and verify the hot-path step passes.
-- [ ] Repeat with `benchmark: NFR-ABD-0001 p99_ms=9.0 baseline=5.0`, a worse value, and verify the hot-path step passes.
-- [ ] Repeat with `benchmark: NFR-ABD-0001 p99_ms=4.1`, which lacks the baseline, and verify the reply is refused with HOT_PATH_BENCHMARK_MISSING.
-- [ ] On a bead labelled for NFR-ABD-0001 and NFR-ABD-0002 with both pins touched, send a close report with a benchmark line for NFR-ABD-0001 only and verify the reply is refused with HOT_PATH_BENCHMARK_MISSING.
+- [ ] On a bead labelled `hot-path:NFR-FIX-0001`, send a completed close whose touch check returns the NFR-FIX-0001 pin and whose close report has no benchmark line, and verify the reply is refused with HOT_PATH_BENCHMARK_MISSING and verify_dev_evidence is not called.
+- [ ] Repeat with the close report line `benchmark: NFR-FIX-0001 p99_ms=4.1 baseline=5.0` and verify the hot-path step passes.
+- [ ] Repeat with `benchmark: NFR-FIX-0001 p99_ms=9.0 baseline=5.0`, a worse value, and verify the hot-path step passes.
+- [ ] Repeat with `benchmark: NFR-FIX-0001 p99_ms=4.1`, which lacks the baseline, and verify the reply is refused with HOT_PATH_BENCHMARK_MISSING.
+- [ ] On a bead labelled for NFR-FIX-0001 and NFR-FIX-0002 with both pins touched, send a close report with a benchmark line for NFR-FIX-0001 only and verify the reply is refused with HOT_PATH_BENCHMARK_MISSING.
 
 ### Dependencies
 
