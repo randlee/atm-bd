@@ -27,7 +27,7 @@ d:pinned-glob a jj:Definition ; jj:term "pinned glob" ;
 a:pg-0027 a jj:Attachment ; jj:record r:REQ-ABD-0027 .
 
 d:changed-file a jj:Definition ; jj:term "changed file" ;
-    jj:text "A changed file of a completed close is a path that `git diff --name-only <base>..<fixed sha>` lists in the local repository, where `<base>` is the merge-base of the stack layer's base branch and the fixed sha (arch-ai, 16:45 on 3 Dec 2026)." ;
+    jj:text "A changed file of a completed close is a path that `git diff --name-only <base>..<fixed sha>` lists in the local repository, where `<base>` is the merge-base of the fixed sha with the stack layer's base branch (arch-ai, 16:45 and 17:05 on 3 Dec 2026)." ;
     jj:source "share/sc-ai/hot-path-close-hook-design.md" ; jj:attachedTo a:cf-0027 .
 a:cf-0027 a jj:Attachment ; jj:record r:REQ-ABD-0027 .
 
@@ -89,6 +89,6 @@ a:dfhook-n0001 a jj:Attachment ; jj:record r:NFR-ABD-0001 .
 <urn:judge-jev:attachment:abd-hot-path/task-close-n0001> a jj:Attachment ; jj:definition d:task-close ; jj:record r:NFR-ABD-0001 .
 
 d:stack-layer-base-branch a jj:Definition ; jj:term "stack layer's base branch" ;
-    jj:text "The stack layer's base branch is the branch a stack layer is based on; in a lite stack bead it is the base field of that layer's entry in the layers list. Its source for each profile, and the case of a bead that names none, are ADR-ABD-0003 open question 2." ;
+    jj:text "The stack layer's base branch is the base the phase's profile supplies for a bead: for lite, the bead's `base` field; for hexide, the wave bead's recorded base commit. When the profile supplies none, the hot-path step uses the phase's integration branch from the phase file instead (arch-ai, 17:05 on 3 Dec 2026)." ;
     jj:source "docs/atm-bd/adr/ADR-ABD-0003.md" ; jj:attachedTo a:slbb-0027 .
 a:slbb-0027 a jj:Attachment ; jj:record r:REQ-ABD-0027 .
