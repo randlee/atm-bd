@@ -159,6 +159,7 @@ py_enum! {
         Assign => TaskAssign = "TASK_ASSIGN", Start => TaskStart = "TASK_START", Close => TaskClose = "TASK_CLOSE",
         CommandStart => Start = "START", CommandStop => Stop = "STOP"
     }
+    fn as_str(&self) -> &'static str { Hook::from(*self).as_str() }
 }
 
 py_enum! {

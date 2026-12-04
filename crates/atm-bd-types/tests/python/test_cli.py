@@ -1,0 +1,358 @@
+"""Deterministic tests for phase start/stop ordering and ATM caller context."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from atm_bd import COMMAND_TIMEOUT_SECONDS, START_STOP_COMMAND_TIMEOUT_SECONDS, atm, cli, command, phase
+from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, Refusal, load_phase_config
+
+
+def config(tmp_path: Path, *, external_repo: str | None = None):
+    return SimpleNamespace(
+        phase="sample",
+        team="test-team",
+        external_repo=external_repo,
+        hooks=[SimpleNamespace(name=Hook.TASK_ASSIGN, module="plugin.assign", timeout_ms=2500)],
+        cron=[
+            SimpleNamespace(name="sample", expression="0 * * * * *", module="plugin.cron", stop="atm cron stop sample")
+        ],
+        plugin=SimpleNamespace(
+            profile=SimpleNamespace(package="plugin", class_name="PhaseProfile"), settings={"flag": True}
+        ),
+    )
+
+
+def successful(*_args, **_kwargs):
+    return subprocess.CompletedProcess([], 0, "[]", "")
+
+
+def test_atm_operations_use_team_scope_and_no_identity_messages(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(atm, "_module_path", lambda _module: tmp_path / "module.py")
+    monkeypatch.setattr(
+        atm, "_run", lambda args, team, phase, cwd: calls.append((args, team, phase, cwd)) or successful()
+    )
+    assert atm.register_hook("test-team", "sample", "task.assign", "plugin.assign", tmp_path) is None
+    assert (
+        atm.start_cron("test-team", "sample", "sample", "0 * * * * *", "plugin.cron", "atm cron stop sample", tmp_path)
+        is None
+    )
+    assert atm.disable_phase("test-team", "sample", tmp_path) is None
+    assert len(calls) == 4
+    assert calls[0][0][:4] == ["atm", "hook", "register", "task.assign"]
+    assert str(tmp_path / "module.py") in calls[0][0]
+    assert calls[1][0][:4] == ["atm", "cron", "start", "sample"]
+    assert '{"stop":"atm cron stop sample"}' in calls[1][0]
+    assert calls[2][0] == ["atm", "hook", "disable", "--phase", "sample"]
+    assert calls[3][0] == ["atm", "cron", "end", "--phase", "sample"]
+    assert all(call[1:3] == ("test-team", "sample") for call in calls)
+
+
+def test_registration_error_is_idempotent_when_existing_row_matches(tmp_path, monkeypatch):
+    monkeypatch.setattr(atm, "_module_path", lambda _module: tmp_path / "module.py")
+
+    def run(args, *_):
+        if args[1:3] == ["hook", "register"]:
+            return subprocess.CompletedProcess(args, 1, "", "already registered")
+        return subprocess.CompletedProcess(
+            args,
+            0,
+            json.dumps(
+                [
+                    {
+                        "team": "test-team",
+                        "phase": "sample",
+                        "hook": "task.assign",
+                        "active": True,
+                        "module_path": str(tmp_path / "module.py"),
+                        "cwd": str(tmp_path.resolve()),
+                        "timeout_ms": 9999,
+                    }
+                ]
+            ),
+            "",
+        )
+
+    monkeypatch.setattr(atm, "_run", run)
+    assert atm.register_hook("test-team", "sample", "task.assign", "plugin.assign", tmp_path) is None
+
+
+def test_cron_start_error_is_idempotent_when_existing_row_matches(tmp_path, monkeypatch):
+    monkeypatch.setattr(atm, "_module_path", lambda _module: tmp_path / "module.py")
+
+    def run(args, *_):
+        if args[1:3] == ["cron", "start"]:
+            return subprocess.CompletedProcess(args, 1, "", "already running")
+        return subprocess.CompletedProcess(
+            args,
+            0,
+            json.dumps(
+                [
+                    {
+                        "team": "test-team",
+                        "phase": "sample",
+                        "name": "sample",
+                        "active": True,
+                        "module_path": str(tmp_path / "module.py"),
+                        "cwd": str(tmp_path.resolve()),
+                        "cron_expr": "0 * * * * *",
+                        "custom": {"stop": "atm cron stop sample"},
+                    }
+                ]
+            ),
+            "",
+        )
+
+    monkeypatch.setattr(atm, "_run", run)
+    assert (
+        atm.start_cron("test-team", "sample", "sample", "0 * * * * *", "plugin.cron", "atm cron stop sample", tmp_path)
+        is None
+    )
+
+
+def test_stop_tolerates_already_inactive_registration(tmp_path, monkeypatch):
+    calls = []
+
+    def run(args, *_):
+        calls.append(args)
+        if args[1:3] in (["hook", "list"], ["cron", "list"]):
+            return subprocess.CompletedProcess(args, 0, "[]", "")
+        return subprocess.CompletedProcess(args, 1, "", "irrelevant wording")
+
+    monkeypatch.setattr(atm, "_run", run)
+    assert atm.disable_phase("team", "sample", tmp_path) is None
+    assert len(calls) == 4
+    assert calls[1][1:3] == ["hook", "list"]
+    assert calls[3][1:3] == ["cron", "list"]
+
+
+def test_stop_reports_failed_disable_when_active_rows_remain(tmp_path, monkeypatch):
+    def run(args, *_):
+        if args[1:3] == ["hook", "list"]:
+            return subprocess.CompletedProcess(args, 0, '[{"team":"team","active":true}]', "")
+        return subprocess.CompletedProcess(args, 1, "", "failed")
+
+    monkeypatch.setattr(atm, "_run", run)
+    refusal = atm.disable_phase("team", "sample", tmp_path)
+    assert isinstance(refusal, Refusal) and refusal.id == ErrorId.ATM_UNAVAILABLE
+
+
+def test_command_runner_uses_caller_timeout_and_error_id(tmp_path):
+    observed = {}
+
+    def runner(args, **kwargs):
+        observed.update(kwargs)
+        raise subprocess.TimeoutExpired(args, kwargs["timeout"])
+
+    refusal = command.run(
+        ["bd", "list"],
+        cwd=tmp_path,
+        phase="sample",
+        error_id=ErrorId.PHASE_BEADS_INVALID,
+        timeout=START_STOP_COMMAND_TIMEOUT_SECONDS,
+        runner=runner,
+    )
+    assert isinstance(refusal, Refusal)
+    assert refusal.id == ErrorId.PHASE_BEADS_INVALID
+    assert observed["timeout"] == START_STOP_COMMAND_TIMEOUT_SECONDS
+    assert COMMAND_TIMEOUT_SECONDS == 2.5
+
+
+def test_installed_record_version_gate_and_override(tmp_path, monkeypatch):
+    installed = tmp_path / ".atm-bd" / "installed.toml"
+    installed.parent.mkdir()
+    installed.write_text('["atm-bd"]\nversion = "0.21.0"\n', encoding="utf-8")
+    monkeypatch.setattr("atm_bd.__version__", "0.22.0")
+    with pytest.raises(RuntimeError, match=ErrorId.ATM_BD_VERSION_MISMATCH.name) as error:
+        cli._check_installed_version(tmp_path, override=False)
+    assert "atm-bd upgrade" in str(error.value) and "--override" not in str(error.value)
+    cli._check_installed_version(tmp_path, override=True)
+    installed.write_text('["atm-bd"]\nversion = "0.22.0"\n', encoding="utf-8")
+    cli._check_installed_version(tmp_path, override=False)
+
+
+def test_missing_install_record_refuses_with_actionable_version_context(tmp_path, monkeypatch):
+    monkeypatch.setattr("atm_bd.__version__", "0.22.0")
+    with pytest.raises(RuntimeError, match=ErrorId.ATM_BD_VERSION_MISMATCH.name) as error:
+        cli._check_installed_version(tmp_path, override=False)
+    assert "record is missing" in str(error.value)
+    assert "atm-bd upgrade" in str(error.value)
+
+
+def test_start_unknown_machine_version_refuses_when_record_exists(tmp_path, monkeypatch):
+    path = tmp_path / ".atm-bd" / "installed.toml"
+    path.parent.mkdir()
+    path.write_text('["atm-bd"]\nversion = "0.21.0"\n', encoding="utf-8")
+    monkeypatch.setattr("atm_bd.__version__", None)
+    with pytest.raises(RuntimeError, match=ErrorId.ATM_BD_VERSION_MISMATCH.name):
+        cli._check_installed_version(tmp_path, override=False)
+
+
+def test_start_performs_checks_and_plugin_validation_before_changes(tmp_path, monkeypatch):
+    events, cfg = [], config(tmp_path)
+    profile = SimpleNamespace(
+        validate=lambda ctx: events.append(("validate", ctx)) or [],
+        start=lambda ctx: events.append(("plugin-start", ctx)),
+        stop=lambda ctx: None,
+    )
+    monkeypatch.setattr(cli.phase, "load", lambda *_: cfg)
+    monkeypatch.setattr(cli, "_check_installed_version", lambda *args, **kwargs: events.append("version"))
+    monkeypatch.setattr(cli.atm, "validate_phase", lambda *_: None)
+    monkeypatch.setattr(cli, "_validate_beads", lambda *args: None)
+    monkeypatch.setattr(cli, "_load_profile", lambda *_: SimpleNamespace(config=cfg, profile=profile, context=object()))
+    monkeypatch.setattr(cli.atm, "register_phase", lambda *args: events.append("register"))
+    cli.start("sample", cwd=tmp_path)
+    assert [event if isinstance(event, str) else event[0] for event in events] == [
+        "version",
+        "validate",
+        "plugin-start",
+        "register",
+    ]
+
+
+def test_start_twice_is_idempotent_at_lifecycle_boundary(tmp_path, monkeypatch):
+    cfg, events = config(tmp_path), []
+    profile = SimpleNamespace(
+        validate=lambda _ctx: [], start=lambda _ctx: events.append("start"), stop=lambda _ctx: events.append("cleanup")
+    )
+    monkeypatch.setattr(cli.phase, "load", lambda *_: cfg)
+    monkeypatch.setattr(cli, "_check_installed_version", lambda *args, **kwargs: None)
+    monkeypatch.setattr(cli.atm, "validate_phase", lambda *_: None)
+    monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
+    monkeypatch.setattr(cli, "_load_profile", lambda *_: SimpleNamespace(config=cfg, profile=profile, context=object()))
+    monkeypatch.setattr(cli.atm, "register_phase", lambda *_: None)
+    cli.start("sample", cwd=tmp_path)
+    cli.start("sample", cwd=tmp_path)
+    assert events == ["start", "start"]
+
+
+def test_nonblocking_findings_are_printed_and_do_not_block_start(tmp_path, monkeypatch, capsys):
+    events, cfg = [], config(tmp_path)
+    profile = SimpleNamespace(
+        validate=lambda _ctx: [Finding("info", False)],
+        start=lambda _ctx: events.append("start"),
+        stop=lambda _ctx: None,
+    )
+    monkeypatch.setattr(cli.phase, "load", lambda *_: cfg)
+    monkeypatch.setattr(cli, "_check_installed_version", lambda *args, **kwargs: None)
+    monkeypatch.setattr(cli.atm, "validate_phase", lambda *_: None)
+    monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
+    monkeypatch.setattr(cli, "_load_profile", lambda *_: SimpleNamespace(config=cfg, profile=profile, context=object()))
+    monkeypatch.setattr(cli.atm, "register_phase", lambda *_: None)
+    cli.start("sample", cwd=tmp_path)
+    assert events == ["start"]
+    assert capsys.readouterr().err == "Finding info (blocking=false)\n"
+
+
+def test_start_reports_findings_before_blocking_refusal(tmp_path, monkeypatch, capsys):
+    cfg, events = config(tmp_path), []
+    profile = SimpleNamespace(
+        validate=lambda _ctx: [Finding("blocked-1", True)],
+        start=lambda _ctx: events.append("start"),
+        stop=lambda _ctx: None,
+    )
+    monkeypatch.setattr(cli.phase, "load", lambda *_: cfg)
+    monkeypatch.setattr(cli, "_check_installed_version", lambda *args, **kwargs: None)
+    monkeypatch.setattr(cli.atm, "validate_phase", lambda *_: None)
+    monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
+    monkeypatch.setattr(cli, "_load_profile", lambda *_: SimpleNamespace(config=cfg, profile=profile, context=object()))
+    with pytest.raises(RuntimeError, match="PLUGIN_FINDINGS"):
+        cli.start("sample", cwd=tmp_path)
+    assert capsys.readouterr().err == "Finding blocked-1 (blocking=true)\n"
+    assert events == []
+
+
+def test_start_surfaces_rollback_refusal(tmp_path, monkeypatch):
+    cfg = config(tmp_path)
+    profile = SimpleNamespace(validate=lambda _ctx: [], start=lambda _ctx: None, stop=lambda _ctx: None)
+    monkeypatch.setattr(cli.phase, "load", lambda *_: cfg)
+    monkeypatch.setattr(cli, "_check_installed_version", lambda *args, **kwargs: None)
+    monkeypatch.setattr(cli.atm, "validate_phase", lambda *_: None)
+    monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
+    monkeypatch.setattr(cli, "_load_profile", lambda *_: SimpleNamespace(config=cfg, profile=profile, context=object()))
+    monkeypatch.setattr(
+        cli.atm, "register_phase", lambda *_: Refusal(ErrorId.ATM_UNAVAILABLE, reason="register failed")
+    )
+    monkeypatch.setattr(cli.atm, "disable_phase", lambda *_: Refusal(ErrorId.ATM_UNAVAILABLE, reason="rollback failed"))
+    with pytest.raises(RuntimeError, match="Rollback failed: ATM_UNAVAILABLE") as error:
+        cli.start("sample", cwd=tmp_path)
+    assert "register failed" in str(error.value)
+    assert "rollback failed" in str(error.value)
+
+
+def test_blocking_plugin_finding_refuses_before_start_side_effects(tmp_path, monkeypatch):
+    events, cfg = [], config(tmp_path)
+    profile = SimpleNamespace(
+        validate=lambda _ctx: [Finding("finding-1", True)],
+        start=lambda _ctx: events.append("start"),
+        stop=lambda _ctx: None,
+    )
+    monkeypatch.setattr(cli.phase, "load", lambda *_: cfg)
+    monkeypatch.setattr(cli, "_check_installed_version", lambda *args, **kwargs: None)
+    monkeypatch.setattr(cli.atm, "validate_phase", lambda *_: None)
+    monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
+    monkeypatch.setattr(cli, "_load_profile", lambda *_: SimpleNamespace(config=cfg, profile=profile, context=object()))
+    monkeypatch.setattr(cli.atm, "register_phase", lambda *_: events.append("register"))
+    with pytest.raises(RuntimeError, match="PLUGIN_FINDINGS"):
+        cli.start("sample", cwd=tmp_path)
+    assert events == []
+
+
+def test_stop_disables_registrations_before_plugin_stop_and_is_repeatable(tmp_path, monkeypatch):
+    events, cfg = [], config(tmp_path)
+    profile = SimpleNamespace(stop=lambda _ctx: events.append("plugin-stop"))
+    monkeypatch.setattr(cli.phase, "load", lambda *_: cfg)
+    monkeypatch.setattr(cli, "_load_profile", lambda *_: SimpleNamespace(config=cfg, profile=profile, context=object()))
+    monkeypatch.setattr(cli.atm, "disable_phase", lambda *_: events.append("disable"))
+    cli.stop("sample", cwd=tmp_path)
+    cli.stop("sample", cwd=tmp_path)
+    assert events == ["disable", "plugin-stop", "disable", "plugin-stop"]
+
+
+def test_phase_loader_rejects_empty_team_and_unsafe_phase(tmp_path, monkeypatch):
+    cfg = config(tmp_path)
+    monkeypatch.setattr(phase, "load_phase_config", lambda _path: cfg)
+    assert isinstance(phase.load(tmp_path, "../unsafe"), Refusal)
+    cfg.team = ""
+    assert isinstance(phase.load(tmp_path, "sample"), Refusal)
+
+
+def test_phase_profile_context_resolves_main_repo_from_beads_repo(tmp_path, monkeypatch):
+    cfg = config(tmp_path, external_repo="../main")
+    plugin = SimpleNamespace(
+        PhaseProfile=type(
+            "PhaseProfile",
+            (),
+            {"validate": lambda _self, _ctx: [], "start": lambda _self, _ctx: None, "stop": lambda _self, _ctx: None},
+        )
+    )
+    monkeypatch.setattr("importlib.import_module", lambda _name: plugin)
+    loaded = cli._load_profile(cfg, tmp_path)
+    assert loaded.context.config is cfg and loaded.context.plugin == {"flag": True}
+    assert loaded.context.team == "test-team" and loaded.context.beads_repo == tmp_path
+    assert loaded.context.main_repo == (tmp_path / "../main").resolve()
+
+
+def test_cli_requires_phase_and_forwards_start_override():
+    with pytest.raises(SystemExit):
+        cli.main(["start"])
+    calls, original = [], cli.start
+    cli.start = lambda phase_name, *, override=False: calls.append((phase_name, override))  # type: ignore[assignment]
+    try:
+        assert cli.main(["start", "--phase", "sample", "--override"]) == 0
+    finally:
+        cli.start = original  # type: ignore[assignment]
+    assert calls == [("sample", True)]
+
+
+def test_phase_file_template_is_accepted_by_shared_parser():
+    root = Path(__file__).resolve().parents[4]
+    loaded = load_phase_config(str(root / "docs/atm-bd/phase-template.toml"))
+    assert isinstance(loaded, PhaseConfig)
+    assert loaded.plugin.profile.package == "example_plugin"
+    assert loaded.hooks[0].timeout_ms == 2500
