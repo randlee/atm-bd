@@ -29,7 +29,7 @@ The diagram runs evidence, the fix-sha check, the hot-path step (REQ-ABD-0027..0
 **Acceptance Criteria:**
 
 - [ ] Send a completed close that fails every completed-close check and verify the reply is the FIX_EVIDENCE refusal.
-- [ ] Repeat with each earlier check made to pass in turn and verify the reply is the refusal of the next failing check: FIX_EVIDENCE for a fixed sha that is not a commit, then the hot-path step's refusal (HOT_PATH_TOUCHED), then the plugin's refusal, then BEAD_NOT_CLOSED, then INBOX_NOT_CLEAR.
+- [ ] Repeat with each earlier check made to pass in turn and verify the reply is the refusal of the next failing check: FIX_EVIDENCE for a fixed sha that is not a commit, then the hot-path step's refusals, HOT_PATH_TOUCHED and then HOT_PATH_BENCHMARK_MISSING, then the plugin's refusal, then BEAD_NOT_CLOSED, then INBOX_NOT_CLEAR.
 - [ ] Send a completed close whose fixed sha is 40 hex characters that name no commit in the local repository and verify the reply is refused with FIX_EVIDENCE and verify_dev_evidence is not called.
 - [ ] Send a completed close whose fixed sha names a commit in the local repository and verify the fix-sha check runs `git rev-parse --verify --quiet <sha>^{commit}` and does not refuse.
 - [ ] Send a completed close with not_reproducible evidence and verify no git command runs.
