@@ -1,7 +1,7 @@
 # Decision: atm-bd-lite bead graph with fix rounds, and the lite cron
 
 **Status:** Proposed  
-**Version:** 0.2.0  
+**Version:** 0.3.0  
 **Created:** 2026-12-02  
 **Last Updated:** 2026-12-03  
 **Owner:** Rand Lee  
@@ -30,6 +30,7 @@
 - REQ-ABL-0017
 - REQ-ABL-0018
 - REQ-ABD-0008
+- REQ-ABD-0030
 
 **Architecture Decisions:**
 
@@ -85,7 +86,7 @@ flowchart BT
 - A failed fix, a qa rN bead closed with a FINDINGS QA verdict, gets round N+1 (fix rN+1, qa rN+1) under the same finding bead (REQ-ABL-0026).
 - In one cron pass the lite cron closes every parent bead whose children are all closed, bottom-up, and never closes a bead with no child (REQ-ABL-0027).
 - A cron pass reads beads only through the Cache adapter (REQ-ABD-0008), with one list() call of the phase, so its work is bounded by the phase's size, not by bd's speed; it declares CRON_TIMEOUT_MS = 30000, which ATM enforces (REQ-ABL-0028).
-- Each cron pass then assigns every open bead whose blockers are all closed and that has no ATM task to the bead's assignee, until that agent holds 2 queued tasks, in priority order per agent; an agent with only 1 queued task still gets its next bead (REQ-ABL-0029).
+- Each cron pass then calls atm_bd's shared assignment pass, which any profile's cron can call (REQ-ABD-0030): it assigns every open bead whose blockers are all closed and that has no open ATM task to the bead's assignee, until that agent holds 2 queued tasks, in priority order per agent; an agent with only 1 queued task still gets its next bead. The lite cron supplies only how each assignment is built: lite's stage-to-template map and the QA review target (REQ-ABL-0029).
 - A land bead is assigned only when the CI checks of the top stack layer's head pass (REQ-ABL-0031).
 - A QA agent closes only its own qa bead (REQ-ABL-0030).
 
@@ -222,4 +223,4 @@ Rand's ruling of 3 Dec 2026 15:42: up to 2 queued tasks per agent, and an agent 
 
 ### Implementation
 
-Source: Rand Lee, 2 Dec 2026 16:08 PT, locked: "Lite graph with fix rounds: a finding is a child of the phase bead. A blocking finding -> the sprint is blocked-by it; a non-blocking finding -> the phase is blocked-by it. Each finding holds child beads fix rN and qa rN (qa rN blocked-by fix rN). A failed fix gets a new round (fix rN+1, qa rN+1) under the same finding. Each sprint is blocked by the previous sprint until that sprint closes. Lite cron: in one pass, close every bead with no open children, bottom-up, reading the bd CACHE (2.5 s budget); then 'atm task assign' the beads that were released. QA closes only its own bead." Ruling, Rand Lee, 2 Dec 2026 16:58 PT: the cron budget is ATM's cron limit; the lite cron declares CRON_TIMEOUT_MS = 30000; the whole tick, as ATM runs it, completes within the declared CRON_TIMEOUT_MS; ATM enforces it (run killed -> ATM_HOOK_TIMEOUT, per ADR-069); tested against a fixture cache of a stated size. 'No open children' means parent beads whose children are all closed, never a leaf; a failed fix is a qa rN closed with FINDINGS. Ruling, Rand Lee, 3 Dec 2026 15:42 (Q32): "cron assigns every ready bead to the agent named in the bead, up to 2 queued tasks per agent; don't skip an agent that has only 1 task (otherwise it waits a whole cron cycle after finishing); per agent, assign in priority order. LAND is assigned when top-of-stack CI is green. Note: atm-bd-lite has a tall stack with every dev/fix on its own layer; hexide-lite has one stack per wave and completes when the FINAL wave completes. 30 s: ATM's cron limit is 30 s; plan the work so slow bd calls (20-30 s) don't hurt us, i.e. the cron pass works from the bd cache." This replaces assigning only the beads a pass released.
+Source: Rand Lee, 2 Dec 2026 16:08 PT, locked: "Lite graph with fix rounds: a finding is a child of the phase bead. A blocking finding -> the sprint is blocked-by it; a non-blocking finding -> the phase is blocked-by it. Each finding holds child beads fix rN and qa rN (qa rN blocked-by fix rN). A failed fix gets a new round (fix rN+1, qa rN+1) under the same finding. Each sprint is blocked by the previous sprint until that sprint closes. Lite cron: in one pass, close every bead with no open children, bottom-up, reading the bd CACHE (2.5 s budget); then 'atm task assign' the beads that were released. QA closes only its own bead." Ruling, Rand Lee, 2 Dec 2026 16:58 PT: the cron budget is ATM's cron limit; the lite cron declares CRON_TIMEOUT_MS = 30000; the whole tick, as ATM runs it, completes within the declared CRON_TIMEOUT_MS; ATM enforces it (run killed -> ATM_HOOK_TIMEOUT, per ADR-069); tested against a fixture cache of a stated size. 'No open children' means parent beads whose children are all closed, never a leaf; a failed fix is a qa rN closed with FINDINGS. Ruling, Rand Lee, 3 Dec 2026 15:42 (Q32): "cron assigns every ready bead to the agent named in the bead, up to 2 queued tasks per agent; don't skip an agent that has only 1 task (otherwise it waits a whole cron cycle after finishing); per agent, assign in priority order. LAND is assigned when top-of-stack CI is green. Note: atm-bd-lite has a tall stack with every dev/fix on its own layer; hexide-lite has one stack per wave and completes when the FINAL wave completes. 30 s: ATM's cron limit is 30 s; plan the work so slow bd calls (20-30 s) don't hurt us, i.e. the cron pass works from the bd cache." This replaces assigning only the beads a pass released. Ruling, Rand Lee, 3 Dec 2026 18:00, relayed by arch-ai: the assignment pass is profile-agnostic in atm_bd (REQ-ABD-0030), so a profile with no cron of its own, such as hexide-lite in sc-runtime phase-g, gets the same rule; queued tasks are tasks in state `ASSIGNED` (Q31, approved by arch-ai).

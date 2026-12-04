@@ -1,0 +1,64 @@
+# Requirement: One assignment pass assigns every assignable bead for any profile
+
+**Status:** Draft  
+**Version:** 0.1.0  
+**Created:** 2026-12-03  
+**Last Updated:** 2026-12-03  
+**Owner:** Rand Lee  
+
+---
+
+## REQ-ABD-0030: One assignment pass assigns every assignable bead for any profile
+
+**Status:** Draft  
+
+### Requirement Statement
+
+**MUST statements:**
+
+- The assignment pass MUST return the `atm task assign` that the profile's assignment builder builds for each assignable bead whose assignee holds fewer than 2 queued tasks.
+- The assignment pass MUST assign each agent's assignable beads in bead priority order.
+
+### Rationale
+
+A profile without a cron of its own, such as hexide-lite in sc-runtime phase-g, leaves its tasks unassigned, so the assignment rule lives in atm_bd where any profile's cron entry can call it. The rule itself does not depend on the profile; only how one assignment is built does (which template, which vars), so the profile supplies that through its assignment builder. A queue of 2 tasks per agent lets an agent start its next task as soon as it closes one; an agent that holds only 1 queued task still gets a second, or it would idle for a whole cron cycle after finishing. Assigning in priority order puts the most urgent work first in each agent's queue. Reading only the bd cache and the ATM task list, with one list() call, keeps the pass inside ATM's 30 s cron limit when one live bd call can take 20 to 30 s.
+
+### Success Criteria
+
+**Acceptance Criteria:**
+
+- [ ] With a test profile whose assignment builder returns template `t-test` and vars `{"k": "v"}`, the `atm task assign` the assignment pass returns for an assignable bead carries template `t-test` and vars `{"k": "v"}`.
+- [ ] The lite cron and a test profile's cron entry each call the same assignment pass and each get `atm task assign` for an assignable bead of their phase.
+- [ ] When a cron pass closes the only blocker of a bead, the commands the assignment pass returns include `atm task assign` for that bead.
+- [ ] An open bead whose blockers were all closed before the pass and that has no open ATM task gets `atm task assign` from the assignment pass.
+- [ ] A bead that is still blocked by an open bead, or that already has an open ATM task, gets no `atm task assign` from the assignment pass.
+- [ ] An open, ready bead with only a `COMPLETE` ATM task gets `atm task assign` from the assignment pass.
+- [ ] For an agent with 0 queued tasks and 3 assignable beads, the assignment pass assigns the 2 beads of highest priority, in priority order, and leaves the third.
+- [ ] For an agent with 1 queued task and 2 assignable beads, the assignment pass assigns the higher-priority bead.
+- [ ] For an agent with 2 queued tasks, the assignment pass assigns none of its beads.
+- [ ] A ready bead with a `stage:` label and no assignee makes the assignment pass return `Report cron:params:<id> "bead has no assignee"` for that bead, and no `atm task assign` for it.
+- [ ] Run the assignment pass with bd on PATH replaced by a wrapper that logs its calls and verify the wrapper logs no call.
+- [ ] Run the assignment pass against a Cache adapter that counts its calls and verify list() is called exactly once.
+
+### Dependencies
+
+**Related:**
+
+- REQ-ABL-0027
+- REQ-ABL-0028
+- REQ-ABL-0031
+
+### Implementation Notes
+
+Source: Rand Lee, 3 Dec 2026 18:00, relayed by arch-ai: sc-runtime phase-g, a hexide-lite phase, has no cron, so its task assignment does not move unattended; make the Q32 assignment pass profile-agnostic in atm_bd, with the profile supplying how each assignment is built, reading only the bd cache plus the ATM task list, and callable from any profile's cron entry. The rule is Q32 (Rand Lee, 3 Dec 2026 15:42): "cron assigns every ready bead to the agent named in the bead, up to 2 queued tasks per agent; don't skip an agent that has only 1 task (otherwise it waits a whole cron cycle after finishing); per agent, assign in priority order." Queued tasks are the agent's ATM tasks in state `ASSIGNED` (Q31, approved by arch-ai). The criteria for a bead with only a `COMPLETE` ATM task and for a bead with no assignee come from QA on PR #53. The Report key `cron:params:<id>` replaces lite's `lite-cron:params:<id>`. This record moves the rule out of REQ-ABL-0029, which keeps only lite's stage-to-template map, the QA review target and the LAND CI gate (REQ-ABL-0031).
+
+### Related Documents
+
+**Requirements:**
+
+- REQ-ABD-0008
+- REQ-ABL-0029
+
+**Architecture Decisions:**
+
+- ADR-ABD-0004
