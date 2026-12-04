@@ -113,7 +113,7 @@ d:installed-record-version-check a jj:Definition ; jj:term "installed-record ver
 a:irvc-0025 a jj:Attachment ; jj:record r:REQ-ABD-0025 .
 
 d:override-flag a jj:Definition ; jj:term "--override" ;
-    jj:text "--override is the flag of atm-bd start that lets it run in a repo whose installed record is behind the machine atm-bd." ;
+    jj:text "--override is the flag of atm-bd start that lets it run in a repo that is out of date." ;
     jj:source "docs/atm-bd/adr/ADR-ABD-0006.md" ; jj:attachedTo a:override-0025 .
 a:override-0025 a jj:Attachment ; jj:record r:REQ-ABD-0025 .
 
