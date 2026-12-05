@@ -8,8 +8,21 @@ import time
 import tomllib
 from pathlib import Path
 
-from atm_bd_types import CheckState, Params, PhaseFacts, Refusal, StackFact, Stage, TaskFact, TaskState, TopChecks
+from atm_bd_types import (
+    CheckState,
+    ErrorId,
+    Params,
+    PhaseFacts,
+    Refusal,
+    StackFact,
+    Stage,
+    TaskFact,
+    TaskState,
+    TopChecks,
+)
 from atm_bd_types._native import stack_of
+
+from atm_bd.cron_errors import CronFailure, start_failure
 
 
 def _command(args: list[str], repo: Path) -> str:
@@ -20,24 +33,32 @@ def _command(args: list[str], repo: Path) -> str:
 
 
 def load_params(skill: Path) -> Params:
-    with (skill / "policy.toml").open("rb") as source:
-        values = tomllib.load(source)["params"]
-    if not isinstance(values, dict) or any(type(value) not in (str, int) for value in values.values()):
-        raise ValueError("policy.toml params must be strings or integers")
-    return Params(list(values.items()))
+    path = skill / "policy.toml"
+    try:
+        with path.open("rb") as source:
+            values = tomllib.load(source)["params"]
+        if not isinstance(values, dict) or any(type(value) not in (str, int) for value in values.values()):
+            raise ValueError("params must be strings or integers")
+        return Params(list(values.items()))
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        raise CronFailure(Refusal(ErrorId.POLICY_BAD_PARAMS, path=str(path), reason=str(error)),
+                          f"Fix {path} so params contains only strings or integers, then retry.") from error
 
 
 def collect_tasks(repo: Path, beads: list, team: str) -> list[TaskFact]:
-    rows = json.loads(_command(["atm", "task", "list", "--all", "--json", "--team", team], repo))
-    if not isinstance(rows, list):
-        raise TypeError("atm task list must return an array")
-    ids = {bead.id for bead in beads}
-    states = {"assigned": TaskState.ASSIGNED, "active": TaskState.ACTIVE, "complete": TaskState.COMPLETE}
-    return [
-        TaskFact(row["task_id"], row["assignee"], states[row["state"]], row["task_id"])
-        for row in rows
-        if row.get("team") == team and row["task_id"] in ids
-    ]
+    try:
+        rows = json.loads(_command(["atm", "task", "list", "--all", "--json", "--team", team], repo))
+        if not isinstance(rows, list):
+            raise TypeError("atm task list must return an array")
+        ids = {bead.id for bead in beads}
+        states = {"assigned": TaskState.ASSIGNED, "active": TaskState.ACTIVE, "complete": TaskState.COMPLETE}
+        return [
+            TaskFact(row["task_id"], row["assignee"], states[row["state"]], row["task_id"])
+            for row in rows
+            if row.get("team") == team and row["task_id"] in ids
+        ]
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError) as error:
+        raise start_failure(Refusal(ErrorId.ATM_UNAVAILABLE, reason=str(error))) from error
 
 
 def collect_stack(beads: list, phase_file):
@@ -95,18 +116,23 @@ def collect_checks(repo: Path, phase_file, stack):
     return TopChecks(layer.head, state)
 
 
-def collect(phase: str, phase_file, store, repo: Path) -> PhaseFacts:
+def collect(phase: str, phase_file, store, repo: Path) -> tuple[PhaseFacts, Refusal | None]:
     beads = store.list(phase)
     if isinstance(beads, Refusal):
-        raise TypeError(beads.message())
+        raise CronFailure(beads, "Check the beads cache and phase configuration, then retry.")
     team = phase_file.key("team")
     if not team:
         raise ValueError("phase file has no team")
     tasks = collect_tasks(repo, beads, team)
-    stack = collect_stack(beads, phase_file)
+    try:
+        stack = collect_stack(beads, phase_file)
+    except (ValueError, TypeError) as error:
+        raise CronFailure(Refusal(ErrorId.PHASE_CONFIG_INVALID, cause=str(error)),
+                          "Fix the stack ledger and plugin.integration_branch, then retry.") from error
+    ci_error = None
     try:
         checks = collect_checks(repo, phase_file, stack)
-    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
-        # Core keeps dev and QA work available when CI collection fails; LAND stays held.
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError) as error:
         checks = None
-    return PhaseFacts(phase, int(time.time()), phase_file, tasks=tasks, stack=stack, top_checks=checks)
+        ci_error = Refusal(ErrorId.GIT_UNAVAILABLE, reason=str(error))
+    return PhaseFacts(phase, int(time.time()), phase_file, tasks=tasks, stack=stack, top_checks=checks), ci_error

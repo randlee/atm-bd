@@ -33,8 +33,8 @@ LAYER = {"layer": 1, "base": "main", "head": HEAD}
 class Phase:
     """A scratch repo with lite installed, started, and planned in real beads."""
 
-    def __init__(self, root: Path) -> None:
-        self.repo = scratch_repo(root, FIXTURE.read_text(encoding="utf-8"), PHASE)
+    def __init__(self, root: Path, phase_file: str | None = None) -> None:
+        self.repo = scratch_repo(root, phase_file or FIXTURE.read_text(encoding="utf-8"), PHASE)
         subprocess.run(["git", "init", "-q"], cwd=self.repo, check=True, timeout=60)
         self.bd("init", "--prefix", "tst", "--non-interactive", "--quiet")
         self.create("tst-root", "phase lite", "epic", "other")
@@ -273,14 +273,12 @@ def test_installed_cron_ticks_assign_real_dev_qa_land(
     real_bd: None, tmp_path: Path, monkeypatch
 ) -> None:
     """Real beads and cache; deterministic ATM/provider inputs; no scheduler waits."""
-    phase = Phase(tmp_path)
-    monkeypatch.chdir(phase.repo)
-    config = phase.repo / ".atm-bd/phase-lite.toml"
-    text = config.read_text(encoding="utf-8").replace(
-        'team = "test-team"',
-        'team = "test-team"\nintegration_branch = "main"\nrepo = "owner/repo"',
+    phase_file = FIXTURE.read_text(encoding="utf-8") + (
+        '\nroot = "tst-root"\nintegration_branch = "main"\nrepo = "owner/repo"\n'
     )
-    config.write_text(text + '\nroot = "tst-root"\n', encoding="utf-8")
+    phase = Phase(tmp_path, phase_file)
+    monkeypatch.chdir(phase.repo)
+    atm_bd(phase.repo, "start", "--phase", PHASE)
     phase.create(
         "tst-stack",
         "stack",

@@ -1,0 +1,97 @@
+"""Cron preserves actionable, typed failures at its external boundaries."""
+
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from atm_bd import cron, cron_collect
+from atm_bd.cron_errors import CronFailure, start_failure
+from atm_bd_types import ErrorId, Refusal
+
+
+def test_policy_error_keeps_id_and_full_remedy(tmp_path: Path) -> None:
+    path = tmp_path / "policy.toml"
+    path.write_text('[params]\nwrong = true\n')
+    with pytest.raises(CronFailure) as caught:
+        cron_collect.load_params(tmp_path)
+    assert caught.value.refusal.id == ErrorId.POLICY_BAD_PARAMS
+    assert f"Fix {path} so params contains only strings or integers, then retry." in str(caught.value)
+
+
+def test_phase_failure_and_stop_keep_typed_error(monkeypatch, tmp_path: Path) -> None:
+    refusal = Refusal(ErrorId.PHASE_UNREADABLE, path="phase", reason="bad toml")
+    monkeypatch.setattr("atm_bd.store.phase.PhaseFilesCli.load", lambda *_: refusal)
+    tick = cron.handle_cron({"hook": "cron.tick", "phase": "lite"}, tmp_path)
+    assert "PHASE_UNREADABLE" in tick["message"]
+    assert "Fix the phase file and installed lite profile, then retry." in tick["message"]
+    with pytest.raises(CronFailure) as caught:
+        cron.handle_cron({"hook": "cron.stop", "phase": "lite"}, tmp_path)
+    assert caught.value.refusal.id == ErrorId.PHASE_UNREADABLE
+
+
+def test_start_remedy_for_phase_lead_and_atm_failure() -> None:
+    lead = Refusal(ErrorId.PHASE_LEAD_NOT_ON_TEAM, agent="lead", team="team", phase="lite")
+    message = start_failure(lead).message()
+    assert "PHASE_LEAD_NOT_ON_TEAM" in message
+    assert "phase-lead lead is not on team team. Add the agent to that team or set phase-lead to a team member in .atm-bd/phase-lite.toml, then run atm-bd start --phase lite again." in message
+    atm = start_failure(Refusal(ErrorId.ATM_UNAVAILABLE, reason="send failed")).message()
+    assert "ATM_UNAVAILABLE" in atm
+    assert "ATM is unavailable (send failed). Check that the ATM CLI and daemon are available, then retry." in atm
+
+
+def test_ci_read_error_is_retained(monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(cron_collect, "collect_tasks", lambda *_: [])
+    monkeypatch.setattr(cron_collect, "collect_stack", lambda *_: object())
+    monkeypatch.setattr(cron_collect, "collect_checks", lambda *_: (_ for _ in ()).throw(ValueError("provider offline")))
+    monkeypatch.setattr(cron_collect, "PhaseFacts", lambda *a, **kw: SimpleNamespace(**kw))
+    store = SimpleNamespace(list=lambda _: [])
+    phase_file = SimpleNamespace(key=lambda _: "team")
+    facts, error = cron_collect.collect("lite", phase_file, store, tmp_path)
+    assert facts.top_checks is None
+    assert error.id == ErrorId.GIT_UNAVAILABLE
+    assert "provider offline" in error.message()
+
+
+def test_tick_refuses_missing_phase_lead_with_roster_remedy(monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(cron, "journal_tick", lambda *_: None)
+    monkeypatch.setattr(cron_collect, "collect", lambda *_: ("facts", None))
+    monkeypatch.setattr(cron_collect, "load_params", lambda *_: "params")
+    monkeypatch.setattr("atm_bd.atm.read_team_roles", lambda *_: {"someone": "dev"})
+    store = SimpleNamespace(cache=SimpleNamespace(close=lambda: None))
+    phase_file = SimpleNamespace(key=lambda _: "team", phase_lead="lead")
+    with pytest.raises(CronFailure) as caught:
+        cron._tick("lite", tmp_path, store, phase_file, lambda *_: [])
+    assert caught.value.refusal.id == ErrorId.PHASE_LEAD_NOT_ON_TEAM
+    assert "phase-lead lead is not on team team. Add the agent to that team or set phase-lead to a team member in .atm-bd/phase-lite.toml, then run atm-bd start --phase lite again." in str(caught.value)
+
+
+def test_tick_reports_ci_failure_with_remedy(monkeypatch, tmp_path: Path) -> None:
+    from atm_bd import cron_execute
+
+    error = Refusal(ErrorId.GIT_UNAVAILABLE, reason="provider offline")
+    sent = []
+    monkeypatch.setattr(cron, "journal_tick", lambda *_: None)
+    monkeypatch.setattr(cron_collect, "collect", lambda *_: ("facts", error))
+    monkeypatch.setattr(cron_collect, "load_params", lambda *_: "params")
+    monkeypatch.setattr("atm_bd.atm.read_team_roles", lambda *_: {"lead": "lead"})
+    monkeypatch.setattr(cron_execute, "execute", lambda actions, *_: sent.extend(actions) or [])
+    store = SimpleNamespace(cache=SimpleNamespace(close=lambda: None))
+    phase_file = SimpleNamespace(key=lambda _: "team", phase_lead="lead")
+    assert cron._tick("lite", tmp_path, store, phase_file, lambda *_: []) == {"result": "pass-through"}
+    assert len(sent) == 1
+    assert "GIT_UNAVAILABLE" in sent[0].text and "provider offline" in sent[0].text
+    assert "Check provider access and pull request checks, then retry." in sent[0].text
+
+
+def test_unavailable_atm_escalation_is_typed(monkeypatch, tmp_path: Path) -> None:
+    from atm_bd.cron import _report_escalation, journal_tick
+
+    phase_dir = tmp_path / ".atm-bd"
+    phase_dir.mkdir()
+    (phase_dir / "phase-lite.toml").write_text('team = "team"\nphase-lead = "lead"\n')
+    monkeypatch.setattr("atm_bd.cron.subprocess.run", lambda *_a, **_kw: (_ for _ in ()).throw(OSError("missing atm")))
+    item = {"seq": 1, "bead": "one", "last_error": "problem"}
+    store = SimpleNamespace(drain=lambda: [item], cache=SimpleNamespace(sync=lambda *_: None))
+    refusal = journal_tick("lite", store, lambda row: _report_escalation(tmp_path, "lite", row))
+    assert refusal.id == ErrorId.ATM_UNAVAILABLE
+    assert "ATM is unavailable (journal escalation report failed). Check that the ATM CLI and daemon are available, then retry." in start_failure(refusal).message()

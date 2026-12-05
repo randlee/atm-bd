@@ -96,7 +96,7 @@ def test_cron_journal_reports_before_acknowledging() -> None:
     assert events == [("drain", 20, 25), ("sync", "lite", 4), ("report", 9), ("mark", 9)]
     events.clear()
     refusal = journal_tick("lite", Store(), lambda _item: False)
-    assert isinstance(refusal, Refusal) and refusal.id == ErrorId.CACHE_UNAVAILABLE
+    assert isinstance(refusal, Refusal) and refusal.id == ErrorId.ATM_UNAVAILABLE
     assert events == [("drain", 20, 25), ("sync", "lite", 4)]
 
 
@@ -104,7 +104,7 @@ def test_cron_runner_drains_before_collect_decide_and_execute(monkeypatch, tmp_p
     from atm_bd import cron
 
     calls = []
-    phase_file = SimpleNamespace(key=lambda key: {"team": "team"}.get(key), lead="lead")
+    phase_file = SimpleNamespace(key=lambda key: {"team": "team"}.get(key), phase_lead="lead")
     cache = SimpleNamespace(
         sync=lambda phase, timeout: calls.append(("sync", phase, timeout)),
         close=lambda: calls.append(("close",)),
@@ -113,11 +113,12 @@ def test_cron_runner_drains_before_collect_decide_and_execute(monkeypatch, tmp_p
     fake = SimpleNamespace(CacheStore=SimpleNamespace(for_phase=lambda phase: store))
     monkeypatch.setitem(sys.modules, "atm_bd.store.cache", fake)
     monkeypatch.setattr(cron, "_phase_context", lambda _repo, _phase: phase_file)
+    monkeypatch.setattr("atm_bd.atm.read_team_roles", lambda *_: {"lead": "lead"})
     monkeypatch.setitem(
         sys.modules,
         "atm_bd.cron_collect",
         SimpleNamespace(
-            collect=lambda *_: calls.append(("collect",)) or "facts",
+            collect=lambda *_: (calls.append(("collect",)) or "facts", None),
             load_params=lambda *_: "params",
         ),
     )
@@ -125,7 +126,7 @@ def test_cron_runner_drains_before_collect_decide_and_execute(monkeypatch, tmp_p
         sys.modules,
         "atm_bd.cron_execute",
         SimpleNamespace(
-            execute=lambda *_: calls.append(("execute",)),
+            execute=lambda *_: calls.append(("execute",)) or [],
         ),
     )
 

@@ -5,9 +5,8 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
-import pytest
 from atm_bd.cron_execute import execute
-from atm_bd_types import Assign, AssignVars, Report
+from atm_bd_types import Assign, AssignVars, ErrorId, Hook, Report
 
 
 def test_gate_hold_is_sent_every_tick_without_state(monkeypatch, tmp_path: Path) -> None:
@@ -36,11 +35,45 @@ def test_only_successful_actions_are_deduplicated(monkeypatch, tmp_path: Path) -
     monkeypatch.setattr(subprocess, "run", run)
     action = Assign("assign:one", "dev", "one", "templates/dev.xml.j2", AssignVars("one", "lite", "lite", None))
     state = tmp_path / "state"
-    with pytest.raises(RuntimeError, match="failure"):
-        execute([action], tmp_path, tmp_path, state, "lead", "team")
+    assert execute([action], tmp_path, tmp_path, state, "lead", "team")[0].kind == "FAILED"
     execute([action], tmp_path, tmp_path, state, "lead", "team")
     execute([action], tmp_path, tmp_path, state, "lead", "team")
     assert len(calls) == 2
     execute([], tmp_path, tmp_path, state, "lead", "team")
     execute([action], tmp_path, tmp_path, state, "lead", "team")
     assert len(calls) == 3
+
+
+def test_failed_action_does_not_block_other_actions_or_future_ticks(monkeypatch, tmp_path: Path) -> None:
+    calls = []
+
+    def run(args, **kwargs):
+        calls.append((args, kwargs["input"]))
+        code = int(args[1:3] == ["task", "assign"])
+        return subprocess.CompletedProcess(args, code, "", "offline" if code else "")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    bad = Assign("bad", "dev", "one", "templates/dev.xml.j2", AssignVars("one", "lite", "lite", None))
+    gate = Report("dispatch-gate:dev:1", "lead", "dev", "Problem: wave-2 blocked due to missing branch")
+    for tick in range(5):
+        good = Report(f"good:{tick}", "info", None, "good")
+        outcomes = execute([bad, good, gate], tmp_path, tmp_path, tmp_path / "state", "lead", "team")
+        assert [outcome.kind for outcome in outcomes] == ["FAILED", "SENT", "SENT"]
+        assert outcomes[0].refusal.id == ErrorId.ATM_UNAVAILABLE
+        if tick < 3:
+            assert outcomes[0].refusal.message(Hook.START) == (
+                "ATM_UNAVAILABLE: ATM is unavailable (offline). Check that the ATM CLI and daemon are available, then retry."
+            )
+    assert sum(args[1:3] == ["task", "assign"] for args, _ in calls) == 3
+    assert sum("good" in body for _, body in calls) == 5
+    assert sum("Problem: wave-2" in body for _, body in calls) == 5
+
+
+def test_delivery_preserves_reported_error_id_after_retry_limit(monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(
+        subprocess, "run", lambda args, **_kwargs: subprocess.CompletedProcess(args, 1, "", "BEAD_NOT_READY: blocked")
+    )
+    action = Assign("bad", "dev", "one", "templates/dev.xml.j2", AssignVars("one", "lite", "lite", None))
+    for _ in range(4):
+        outcome = execute([action], tmp_path, tmp_path, tmp_path / "state", "lead", "team")[0]
+        assert outcome.refusal.id == ErrorId.BEAD_NOT_READY

@@ -10,9 +10,10 @@ import json
 import os
 import re
 import subprocess
+from dataclasses import dataclass
 from pathlib import Path
 
-from atm_bd_types import Assign, Notify, Report
+from atm_bd_types import Assign, ErrorId, Notify, Refusal, Report
 
 PROVIDER_CREATE = "gh pr create --base '{base}' --head '{head}' --title '{title}' --body-file '{body_file}'"
 
@@ -100,7 +101,22 @@ def _action_command(action, skill: Path, lead: str, team: str) -> tuple[list[str
     raise TypeError(f"unsupported cron action {action!r}")
 
 
-def execute(actions: list, repo: Path, skill: Path, state_dir: Path, lead: str, team: str) -> None:
+def _delivery_error(message: str):
+    for token in re.findall(r"\b[A-Z][A-Z0-9_]*\b", message):
+        value = getattr(ErrorId, token, None)
+        if value is not None:
+            return value
+    return ErrorId.ATM_UNAVAILABLE
+
+
+@dataclass(frozen=True)
+class ActionOutcome:
+    action: object
+    kind: str
+    refusal: Refusal | None = None
+
+
+def execute(actions: list, repo: Path, skill: Path, state_dir: Path, lead: str, team: str) -> list[ActionOutcome]:
     """Run actions and persist successful deliveries, following core's retry ledger."""
     sent_path, reported_path = state_dir / "executed.json", state_dir / "reported-keys.json"
     sent, failures = _load_executed(sent_path)
@@ -112,6 +128,7 @@ def execute(actions: list, repo: Path, skill: Path, state_dir: Path, lead: str, 
         sent, failures = active, remaining
         _save_executed(sent_path, sent, failures)
     seen = set()
+    outcomes = []
     for action in actions:
         key = _action_key(action)
         gate = _gate_hold(action)
@@ -120,7 +137,10 @@ def execute(actions: list, repo: Path, skill: Path, state_dir: Path, lead: str, 
         seen.add(key)
         previous = failures.get(key, {}) if not gate else {}
         if previous.get("attempts", 0) >= 3:
-            raise RuntimeError(f"retry limit reached for {key}: {previous.get('message', '')}")
+            outcomes.append(ActionOutcome(action, "FAILED", Refusal(
+                getattr(ErrorId, previous.get("error", "ATM_UNAVAILABLE"), ErrorId.ATM_UNAVAILABLE),
+                reason=f"retry limit reached for {key}: {previous.get('message', '')}")))
+            continue
         args, body = _action_command(action, skill, lead, team)
         try:
             result = subprocess.run(
@@ -137,14 +157,17 @@ def execute(actions: list, repo: Path, skill: Path, state_dir: Path, lead: str, 
         except (OSError, subprocess.SubprocessError) as exc:
             error = str(exc)
         if error:
+            error_id = _delivery_error(error)
             if not gate:
                 failures[key] = {
                     "attempts": previous.get("attempts", 0) + 1,
-                    "error": "REQUEST_INVALID",
+                    "error": str(error_id).split(".")[-1],
                     "message": error,
                 }
                 _save_executed(sent_path, sent, failures)
-            raise RuntimeError(error)
+            outcomes.append(ActionOutcome(action, "FAILED", Refusal(error_id, reason=error)))
+            continue
+        outcomes.append(ActionOutcome(action, "SENT"))
         if gate:
             continue
         failures.pop(key, None)
@@ -154,3 +177,4 @@ def execute(actions: list, repo: Path, skill: Path, state_dir: Path, lead: str, 
         else:
             sent.add(key)
         _save_executed(sent_path, sent, failures)
+    return outcomes
