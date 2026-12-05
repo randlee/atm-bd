@@ -119,6 +119,12 @@ def test_cron_journal_collects_escalations_without_acknowledging() -> None:
         ({"deferred": True, "outage": None}, [], False, False),
         (
             {"deferred": False, "outage": None},
+            [{"bead": {"id": "tst-root", "status": "open", "priority": 1}, "blocked": None}],
+            False,
+            True,
+        ),
+        (
+            {"deferred": False, "outage": None},
             [{"bead": {"id": "tst-1", "status": "open", "priority": 2}, "blocked": []}],
             True,
             True,
@@ -255,8 +261,8 @@ def test_cron_stop_syncs_root_and_waits_for_pending_journal() -> None:
         ({"deferred": True}, [], None),
         (
             {"deferred": False},
-            [],
-            type("StaleBaseCut", (Exception,), {"code": "BD_CACHE.BD_UNAVAILABLE"})("ready base cut"),
+            [{"bead": {"id": "root", "status": "open", "priority": 1}, "blocked": None}],
+            None,
         ),
     ],
 )

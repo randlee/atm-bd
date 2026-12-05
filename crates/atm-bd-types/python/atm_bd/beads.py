@@ -148,30 +148,48 @@ class Cache:
     def _refusal(phase: str, error: Exception, bead: str | None = None) -> Refusal:
         code = getattr(error, "code", "")
         error_id = ErrorId.BEAD_RACED if code == "BD_CACHE.PRECONDITION" else ErrorId.CACHE_UNAVAILABLE
-        reason = f"{code}: {error}" if code else str(error)
-        context = {"phase": phase, "reason": reason}
+        context = {"phase": phase, "reason": str(error)}
         if bead is not None:
             context["bead"] = bead
         return Refusal(error_id, **context)
 
     def list(self) -> list[CachedBead] | Refusal:
+        """Read all cached beads, refusing a view with no ready-base blocked set."""
+        result = self._list(allow_missing_base=False)
+        if result is None:
+            return self._refusal(self.phase, RuntimeError("missing ready base"))
+        return result
+
+    def list_for_sync(self) -> list[CachedBead] | Refusal | None:
+        """Read rows for freshness checks; ``None`` marks a cut ready-base view."""
+        return self._list(allow_missing_base=True)
+
+    def _list(self, *, allow_missing_base: bool) -> list[CachedBead] | Refusal | None:
         try:
             reply = self.cache.list(self.phase)
             rows = reply["rows"]
             if not isinstance(rows, list):
                 raise TypeError("cache list rows must be a list")
             beads: dict[str, CachedBead] = {}
+            missing_ready_base = False
             for view in rows:
+                if not isinstance(view, dict):
+                    raise TypeError("cache list contains a non-object bead view")
                 row = view["bead"]
-                if not isinstance(row, dict) or not isinstance(view.get("blocked"), list):
+                if not isinstance(row, dict):
                     raise TypeError("cache list contains an invalid bead view")
                 bead_id = row["id"]
+                if not isinstance(bead_id, str) or not bead_id:
+                    raise TypeError("cached bead id must be a non-empty string")
                 status = Status.parse(str(row["status"]))
                 if status is None:
                     raise ValueError(f"unknown cached status {row['status']!r}")
                 priority = row.get("priority")
                 if not isinstance(priority, int) or isinstance(priority, bool):
                     raise TypeError(f"cached priority for {bead_id} must be an integer")
+                if "blocked" not in view:
+                    raise TypeError("cache list contains a bead view without blocked data")
+                blocked = view["blocked"]
                 labels = row.get("labels") or []
                 if not isinstance(labels, list):
                     raise TypeError(f"cached labels for {bead_id} must be a list")
@@ -183,6 +201,17 @@ class Cache:
                     raise ValueError(f"cached bead {bead_id} has multiple parents")
                 parent = parent_ids[0] if parent_ids else None
                 metadata = row.get("metadata") or {}
+                if not isinstance(metadata, dict):
+                    raise TypeError(f"cached metadata for {bead_id} must be an object")
+                if blocked is None:
+                    if allow_missing_base:
+                        missing_ready_base = True
+                        continue
+                    raise TypeError("cache list contains blocked=None because the ready base is unavailable")
+                if not isinstance(blocked, list):
+                    raise TypeError("cache list contains an invalid bead view")
+                if any(not isinstance(blocker, str) or not blocker for blocker in blocked):
+                    raise TypeError(f"cached blockers for {bead_id} must be non-empty strings")
                 bead = CachedBead(
                     bead_id,
                     str(row.get("title") or ""),
@@ -193,12 +222,14 @@ class Cache:
                     metadata.get("branch"),
                     parent,
                     metadata.get("checked_bead"),
-                    tuple(view["blocked"]),
+                    tuple(blocked),
                     row.get("base") or metadata.get("base"),
                 )
                 if bead_id in beads:
                     raise ValueError(f"duplicate cached bead {bead_id}")
                 beads[bead_id] = bead
+            if missing_ready_base:
+                return None
             return list(beads.values())
         except Exception as error:  # noqa: BLE001 - malformed cache replies are refused.
             return self._refusal(self.phase, error)

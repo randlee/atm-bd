@@ -1,5 +1,6 @@
 """Cron preserves actionable, typed failures at its external boundaries."""
 
+import json
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -50,8 +51,8 @@ def test_phase_failure_and_stop_keep_typed_error(monkeypatch, tmp_path: Path) ->
         ),
         (
             {"deferred": False, "outage": None},
-            [],
-            type("StaleBaseCut", (Exception,), {"code": "BD_CACHE.BD_UNAVAILABLE"})("ready base cut"),
+            [{"bead": {"id": "root", "status": "open", "priority": 1}, "blocked": None}],
+            None,
             {
                 "result": "pass-through",
                 "cron-output": [
@@ -64,7 +65,10 @@ def test_phase_failure_and_stop_keep_typed_error(monkeypatch, tmp_path: Path) ->
         ),
         (
             {"deferred": False, "outage": None},
-            [{"bead": {"id": "bad", "status": "corrupt", "priority": 1}, "blocked": []}],
+            [
+                {"bead": {"id": "root", "status": "open", "priority": 1}, "blocked": None},
+                {"bead": {"id": "bad", "status": "corrupt", "priority": 1}, "blocked": []},
+            ],
             None,
             (
                 "CACHE_UNAVAILABLE: phase=lite, reason=unknown cached status 'corrupt' "
@@ -102,20 +106,37 @@ def test_tick_sync_gate_reports_deferral_or_full_typed_failure(sync_report, rows
         assert caught.value.message() == expected
 
 
-def test_non_numeric_cron_sync_timeout_is_typed_and_actionable() -> None:
+def test_non_numeric_cron_sync_timeout_is_a_full_json_refusal_without_traceback(monkeypatch, capsys) -> None:
+    import io
+
     from atm_bd import cron
 
     refusal = cron.sync_timeout_from_env({"ATM_BD_CRON_SYNC_TIMEOUT_SECONDS": "soon"})
     assert isinstance(refusal, Refusal)
-    failure = CronFailure(
-        refusal,
-        "Set ATM_BD_CRON_SYNC_TIMEOUT_SECONDS to a positive number of seconds, then retry.",
+    monkeypatch.setattr(
+        cron.sys,
+        "stdin",
+        io.StringIO('{"hook":"cron.tick","phase":"lite","caller":{"identity":"lead"}}'),
     )
-    assert failure.message() == (
-        "PHASE_CONFIG_INVALID: cause=ATM_BD_CRON_SYNC_TIMEOUT_SECONDS must be a "
-        "positive number of seconds, got 'soon' Set ATM_BD_CRON_SYNC_TIMEOUT_SECONDS to a positive "
-        "number of seconds, then retry."
+
+    cron.main(lambda *_: pytest.fail("a bad timeout must refuse before deciding"), refusal)
+
+    output = capsys.readouterr()
+    assert (
+        output.out
+        == json.dumps(
+            {
+                "result": "refused",
+                "message": (
+                    "PHASE_CONFIG_INVALID: cause=ATM_BD_CRON_SYNC_TIMEOUT_SECONDS must be a positive number of "
+                    "seconds, got 'soon' Set ATM_BD_CRON_SYNC_TIMEOUT_SECONDS to a positive number of seconds, "
+                    "then retry."
+                ),
+            }
+        )
+        + "\n"
     )
+    assert output.err == ""
 
 
 def test_start_remedy_for_phase_lead_and_atm_failure() -> None:
@@ -180,9 +201,6 @@ def test_tick_skips_decisions_and_acknowledgements_when_snapshot_is_not_fresh(
     events = []
 
     def list_rows(phase):
-        if not sync_report.get("deferred"):
-            error = type("StaleBaseCut", (Exception,), {"code": "BD_CACHE.BD_UNAVAILABLE"})
-            raise error("ready base cut")
         return {"rows": rows, "outage": None}
 
     cache = SimpleNamespace(

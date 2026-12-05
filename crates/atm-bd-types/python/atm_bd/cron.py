@@ -366,19 +366,23 @@ def handle_cron(
         return _handle_cron(envelope, repo, decide, sync_timeout_seconds)
 
 
-def main(decide, sync_timeout_seconds: float = DEFAULT_SYNC_TIMEOUT_SECONDS) -> None:
+def main(decide, sync_timeout_seconds: float | Refusal = DEFAULT_SYNC_TIMEOUT_SECONDS) -> None:
     try:
         from atm_bd.doctor import doctor_reply
 
         raw = sys.stdin.read()
         doctor = doctor_reply(raw)
-        print(
-            json.dumps(
-                doctor
-                if doctor is not None
-                else handle_cron(json.loads(raw), decide=decide, sync_timeout_seconds=sync_timeout_seconds)
+        if doctor is not None:
+            reply = doctor
+        elif isinstance(sync_timeout_seconds, Refusal):
+            refusal = CronFailure(
+                sync_timeout_seconds,
+                "Set ATM_BD_CRON_SYNC_TIMEOUT_SECONDS to a positive number of seconds, then retry.",
             )
-        )
+            reply = {"result": "refused", "message": refusal.message()}
+        else:
+            reply = handle_cron(json.loads(raw), decide=decide, sync_timeout_seconds=sync_timeout_seconds)
+        print(json.dumps(reply))
     except (CronFailure, KeyError, TypeError, ValueError, OSError, RuntimeError) as error:
         print(f"cron entry: {type(error).__name__}: {error}", file=sys.stderr)
         raise SystemExit(1) from error

@@ -26,15 +26,13 @@ def refresh(cache, phase: str, timeout: float = DEFAULT_SYNC_TIMEOUT_SECONDS) ->
         return False
 
     # Temporary guard until beads-cache bdc-tiu marks ready-base deadline cuts
-    # deferred in the sync report. A stale base currently surfaces as a refusal.
+    # deferred in the sync report.
     from atm_bd.beads import Cache
 
-    listed = Cache(phase, cache).list()
+    listed = Cache(phase, cache).list_for_sync()
+    if listed is None:
+        return False
     if isinstance(listed, Refusal):
-        # Until bdc-tiu reports ready-base cuts as deferred, its stale-base refusal
-        # carries this stable native code. Do not treat other refusals as deferrals.
-        if "BD_CACHE.BD_UNAVAILABLE" in listed.message():
-            return False
         return listed
     return True
 

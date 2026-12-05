@@ -12,7 +12,6 @@ from atm_bd import atm as shared_atm
 from atm_bd import cron as shared_cron
 from atm_bd import git as shared_git
 from atm_bd.beads import Cache, CachedBead
-from atm_bd.cron_errors import CronFailure
 from atm_bd_types import (
     Action,
     Assign,
@@ -323,9 +322,4 @@ def _build_assign(
 if __name__ == "__main__":
     # Test-only override: the cron daemon clears this variable and uses the default 4s timeout.
     timeout_seconds = shared_cron.sync_timeout_from_env(os.environ)
-    if isinstance(timeout_seconds, Refusal):
-        raise CronFailure(
-            timeout_seconds,
-            "Set ATM_BD_CRON_SYNC_TIMEOUT_SECONDS to a positive number of seconds, then retry.",
-        )
     shared_cron.main(decide, sync_timeout_seconds=timeout_seconds)
