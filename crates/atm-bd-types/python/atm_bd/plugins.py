@@ -6,6 +6,10 @@ import shutil
 from importlib.metadata import entry_points
 from pathlib import Path
 
+import tomlkit
+
+from . import __version__
+
 
 def registry() -> dict[str, Path]:
     """Resolve plugin names to asset roots; extensions register an entry point.
@@ -31,6 +35,15 @@ def install(name: str, repo: Path) -> None:
     sources = [(root / kind, repo / ".claude" / kind) for kind in ("skills", "agents", "references")]
     if not any(source.is_dir() for source, _ in sources):
         raise ValueError(f"plugin {name!r} has no skills or agents: {root}")
+    if __version__ is None:
+        raise ValueError("cannot record installation: atm-bd version is unknown")
+    record = repo / ".atm-bd" / "installed.toml"
+    document = tomlkit.parse(record.read_text(encoding="utf-8")) if record.exists() else tomlkit.document()
+    if "atm-bd" not in document:
+        document["atm-bd"] = tomlkit.table()
+    document["atm-bd"]["version"] = __version__
     for source, destination in sources:
         if source.is_dir():
             shutil.copytree(source, destination, dirs_exist_ok=True)
+    record.parent.mkdir(parents=True, exist_ok=True)
+    record.write_text(tomlkit.dumps(document), encoding="utf-8")

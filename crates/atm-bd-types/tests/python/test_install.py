@@ -13,12 +13,18 @@ def test_install_copies_local_plugin_assets(tmp_path: Path, monkeypatch) -> None
     (source / "references" / "guide.md").write_text("guide", encoding="utf-8")
     repo = tmp_path / "repo"
     repo.mkdir()
+    (repo / ".atm-bd").mkdir()
+    (repo / ".atm-bd/installed.toml").write_text('[extension]\nversion = "1.0"\n', encoding="utf-8")
     monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
+    monkeypatch.setattr(plugins, "__version__", "0.22.0")
+    monkeypatch.setattr("atm_bd.__version__", "0.22.0")
 
     assert cli.main(["install", "example", "--repo", str(repo)]) == 0
     assert (repo / ".claude/skills/example/SKILL.md").read_text() == "skill"
     assert (repo / ".claude/agents/example.md").read_text() == "agent"
     assert (repo / ".claude/references/guide.md").read_text() == "guide"
+    assert '[extension]\nversion = "1.0"' in (repo / ".atm-bd/installed.toml").read_text()
+    cli._check_installed_version(repo, override=False)
 
 
 def test_unknown_plugin_fails(tmp_path: Path, capsys) -> None:
