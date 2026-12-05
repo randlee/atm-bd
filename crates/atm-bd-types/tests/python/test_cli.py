@@ -277,7 +277,11 @@ def test_start_override_without_install_record_returns_typed_install_remedy(tmp_
         stop=lambda _ctx: events.append("plugin-stop"),
     )
     monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: cfg)
-    monkeypatch.setattr(cli, "_check_installed_version", lambda _repo, *, override: None)
+    monkeypatch.setattr(
+        cli,
+        "_check_installed_version",
+        lambda _repo, *, override, plugin_name: None,
+    )
     monkeypatch.setattr(cli.atm, "validate_phase", lambda *_: None)
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
     monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
