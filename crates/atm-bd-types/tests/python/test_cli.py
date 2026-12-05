@@ -20,7 +20,7 @@ from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, Refusal, load_phas
 def start_caller(monkeypatch, request):
     monkeypatch.setenv("ATM_IDENTITY", "phase-lead")
     if "team_role_read" not in request.node.name:
-        monkeypatch.setattr(atm, "read_team_roles", lambda *_: {"phase-lead": "lead", "lead": "lead"})
+        monkeypatch.setattr(atm, "read_team_roles", lambda *_, **__: {"phase-lead": "lead", "lead": "lead"})
 
 
 def config(tmp_path: Path, *, external_repo: str | None = None):
@@ -360,7 +360,7 @@ def test_nonblocking_findings_are_printed_and_do_not_block_start(tmp_path, monke
     monkeypatch.setattr(cli.atm, "validate_phase", lambda *_: None)
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
     monkeypatch.setattr(cli.plugins, "role_table", lambda *_: {"qa": "quality-mgr"})
-    monkeypatch.setattr(cli.atm, "read_team_roles", lambda *_: {"phase-lead": "lead"})
+    monkeypatch.setattr(cli.atm, "read_team_roles", lambda *_, **__: {"phase-lead": "dev"})
     monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
     monkeypatch.setattr(cli, "_load_profile", lambda *_: SimpleNamespace(config=cfg, profile=profile, context=object()))
     monkeypatch.setattr(cli.atm, "register_phase", lambda *_: None)
@@ -370,6 +370,8 @@ def test_nonblocking_findings_are_printed_and_do_not_block_start(tmp_path, monke
         "Finding info (blocking=false)\n"
         "Finding ROSTER_ROLE_MISSING: team test-team has no member with agent_type qa, "
         "required for profile role quality-mgr. Add a team member with agent_type qa. (blocking=false)\n"
+        "Finding ROSTER_ROLE_MISMATCH: planned lead phase-lead has agent_type dev. "
+        "Set phase-lead's agent_type to lead or update the planned lead. (blocking=false)\n"
     )
 
 
@@ -385,7 +387,9 @@ def test_start_roster_read_failure_warns_once_and_does_not_block(tmp_path, monke
     monkeypatch.setattr(cli, "_record_installed_python", lambda *_: None)
     monkeypatch.setattr(cli.atm, "validate_phase", lambda *_: None)
     monkeypatch.setattr(
-        cli.atm, "read_team_roles", lambda *_: Refusal(ErrorId.ATM_UNAVAILABLE, reason="daemon unavailable")
+        cli.atm,
+        "read_team_roles",
+        lambda *_, **__: Refusal(ErrorId.ATM_UNAVAILABLE, reason="daemon unavailable"),
     )
     monkeypatch.setattr(cli.plugins, "role_table", lambda *_: {})
     monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
@@ -431,7 +435,7 @@ def test_roster_check_skips_phase_lead_role_entry() -> None:
     ]
 
 
-def test_team_role_read_uses_explicit_team_without_an_atm_identity(tmp_path, monkeypatch):
+def test_team_role_read_uses_explicit_team_and_phase_lead_identity(tmp_path, monkeypatch):
     calls = []
 
     def run(args, **kwargs):
@@ -439,11 +443,11 @@ def test_team_role_read_uses_explicit_team_without_an_atm_identity(tmp_path, mon
         return subprocess.CompletedProcess(args, 0, '{"members":[]}', "")
 
     monkeypatch.delenv("ATM_IDENTITY", raising=False)
-    result = atm.read_team_roles("test-team", "sample", tmp_path, runner=run)
+    result = atm.read_team_roles("test-team", "sample", tmp_path, runner=run, identity="phase-lead")
 
     assert result == {}
     assert calls[0][0] == ["atm", "members", "--team", "test-team", "--json"]
-    assert "ATM_IDENTITY" not in calls[0][1]
+    assert calls[0][1]["ATM_IDENTITY"] == "phase-lead"
 
 
 def test_broken_role_manifest_is_a_nonblocking_warning_with_file_and_reason(tmp_path, monkeypatch):
@@ -565,7 +569,7 @@ def test_blocking_plugin_finding_refuses_before_start_side_effects(tmp_path, mon
 
 def test_phase_lead_roster_miss_is_typed_warning_and_nonblocking(tmp_path, monkeypatch, capsys):
     cfg, events = config(tmp_path), []
-    monkeypatch.setattr(atm, "read_team_roles", lambda *_: {})
+    monkeypatch.setattr(atm, "read_team_roles", lambda *_, **__: {})
     diagnostic = atm.validate_phase_lead(cfg, tmp_path)
     assert isinstance(diagnostic, Refusal)
     assert diagnostic.id == ErrorId.PHASE_LEAD_NOT_ON_TEAM
@@ -595,7 +599,7 @@ def test_phase_lead_roster_miss_is_typed_warning_and_nonblocking(tmp_path, monke
 
 def test_phase_lead_membership_does_not_require_lead_agent_type(tmp_path, monkeypatch):
     cfg = config(tmp_path)
-    monkeypatch.setattr(atm, "read_team_roles", lambda *_: {"phase-lead": "qa"})
+    monkeypatch.setattr(atm, "read_team_roles", lambda *_, **__: {"phase-lead": "qa"})
 
     assert atm.validate_phase_lead(cfg, tmp_path) is None
 
@@ -709,7 +713,7 @@ def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeyp
     monkeypatch.setattr(atm, "_run", run)
     monkeypatch.setattr(cli, "run_command", bd_run)
     monkeypatch.setattr(atm, "validate_phase_lead", lambda *_: None)
-    monkeypatch.setattr(atm, "read_team_roles", lambda *_: {"lead": "lead"})
+    monkeypatch.setattr(atm, "read_team_roles", lambda *_, **__: {"lead": "lead"})
 
     monkeypatch.setenv("ATM_IDENTITY", "lead")
     assert atm.validate_phase(cfg, tmp_path) is None

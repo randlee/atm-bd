@@ -201,7 +201,7 @@ def _profile_roster_findings(config: PhaseConfig, roster: dict[str, str] | None)
         return []
 
     architect = config.plugin.settings.get("architect")
-    planned: dict[str, str | None] = {}
+    planned: dict[str, str | None] = {"lead": config.phase_lead}
     if isinstance(architect, str) and architect:
         planned["architect"] = architect
     return atm.validate_roster(config.team, roster, roles, planned)
@@ -216,7 +216,7 @@ def start(phase_name: str, *, cwd: Path | None = None, override: bool = False) -
     if caller not in (config.phase_lead, f"{config.phase_lead}@{config.team}"):
         message = Refusal(ErrorId.REQUEST_INVALID, field="caller").message(Hook.START)
         raise CommandFailure(f"{message} Run atm-bd start as {config.phase_lead}.")
-    roster_result = atm.read_team_roles(config.team, config.phase, beads_repo)
+    roster_result = atm.read_team_roles(config.team, config.phase, beads_repo, identity=config.phase_lead)
     roster = None if isinstance(roster_result, Refusal) else roster_result
     roster_read_finding = None
     if isinstance(roster_result, Refusal):

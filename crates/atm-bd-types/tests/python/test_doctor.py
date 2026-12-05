@@ -19,7 +19,7 @@ def test_doctor_maps_only_profile_findings(monkeypatch, tmp_path: Path) -> None:
     )
     monkeypatch.setattr(doctor, "load_phase_config", lambda _: config)
     monkeypatch.setattr("atm_bd.atm.validate_phase_lead", lambda *_: None)
-    monkeypatch.setattr("atm_bd.atm.read_team_roles", lambda *_: {"alice": "lead"})
+    monkeypatch.setattr("atm_bd.atm.read_team_roles", lambda *_, **__: {"alice": "lead"})
     findings = [SimpleNamespace(id="bd-1", blocking=True), SimpleNamespace(id="bd-2", blocking=False)]
     profile = SimpleNamespace(validate=lambda _: findings)
     monkeypatch.setattr("atm_bd.cli._load_profile", lambda *_: SimpleNamespace(profile=profile, context=object()))
@@ -43,12 +43,21 @@ def test_doctor_reports_full_nonblocking_planned_holder_warnings(monkeypatch, tm
         plugin=SimpleNamespace(profile=SimpleNamespace(package="atm_bd_lite"), settings={"architect": "bea"}),
     )
     profile = SimpleNamespace(validate=lambda _: [])
+    identities = []
+
+    def read_roster(*_, identity=None, **__):
+        identities.append(identity)
+        return {"alice": "dev"}
+
     monkeypatch.setattr(doctor, "load_phase_config", lambda _: config)
     monkeypatch.setattr("atm_bd.cli._load_profile", lambda *_: SimpleNamespace(profile=profile, context=object()))
     monkeypatch.setattr("atm_bd.plugins.role_table", lambda *_: {})
-    monkeypatch.setattr("atm_bd.atm.read_team_roles", lambda *_: {"alice": "dev"})
+    monkeypatch.setattr("atm_bd.atm.read_team_roles", read_roster)
+    monkeypatch.delenv("ATM_IDENTITY", raising=False)
 
     reply = doctor.doctor_reply(REQUEST, tmp_path)
+
+    assert identities == ["alice"]
 
     assert reply == {
         "success": True,
@@ -60,6 +69,13 @@ def test_doctor_reports_full_nonblocking_planned_holder_warnings(monkeypatch, tm
                 "Add bea to the team or update the planned architect.",
                 "message": "Finding ROSTER_ROLE_HOLDER_MISSING: planned architect bea is not a member "
                 "of team atm-dev. Add bea to the team or update the planned architect.",
+            },
+            {
+                "severity": "warning",
+                "code": "ROSTER_ROLE_MISMATCH: planned lead alice has agent_type dev. "
+                "Set alice's agent_type to lead or update the planned lead.",
+                "message": "Finding ROSTER_ROLE_MISMATCH: planned lead alice has agent_type dev. "
+                "Set alice's agent_type to lead or update the planned lead.",
             },
         ],
     }
@@ -78,7 +94,7 @@ def test_doctor_roster_read_failure_is_one_nonblocking_warning(monkeypatch, tmp_
     monkeypatch.setattr("atm_bd.plugins.role_table", lambda *_: {})
     monkeypatch.setattr(
         "atm_bd.atm.read_team_roles",
-        lambda *_: Refusal(ErrorId.ATM_UNAVAILABLE, reason="daemon unavailable"),
+        lambda *_, **__: Refusal(ErrorId.ATM_UNAVAILABLE, reason="daemon unavailable"),
     )
 
     reply = doctor.doctor_reply(REQUEST, tmp_path)

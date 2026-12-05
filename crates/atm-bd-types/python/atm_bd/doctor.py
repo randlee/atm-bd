@@ -27,7 +27,7 @@ def doctor_reply(raw: str, repo: Path | None = None) -> dict | None:
             return {"success": False, "message": config.message(), "findings": []}
         loaded = _load_profile(config, root)
         findings = loaded.profile.validate(loaded.context)
-        roster_result = atm.read_team_roles(config.team, config.phase, root)
+        roster_result = atm.read_team_roles(config.team, config.phase, root, identity=config.phase_lead)
         roster = None if isinstance(roster_result, Refusal) else roster_result
         lead_finding = atm.validate_phase_lead(config, root, roster) if roster is not None else None
         if lead_finding is not None:
