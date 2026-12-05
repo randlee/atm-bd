@@ -9,10 +9,12 @@ from pathlib import Path
 import atm_bd_types as types
 from atm_bd import COMMAND_TIMEOUT_SECONDS
 from atm_bd.beads import _not_found
+from atm_bd.doctor import doctor_reply
+from atm_bd.identity import caller_identity
 from atm_bd_types import ErrorId as E
 from atm_bd_types import HookReply as Reply
 from atm_bd_types import Refusal
-from atm_bd_types._stores import CacheStore, PhaseFilesCli
+from atm_bd_types._stores import PhaseFilesCli
 
 
 @dataclass(frozen=True)
@@ -61,6 +63,22 @@ def bd_dep_tree(root: Path, task_id: str, phase: str):
         return Refusal(E.CACHE_UNAVAILABLE, phase=phase, reason=str(error))
 
 
+def _parent_path(root_id, task_id, rows_by_id):
+    pending = [root_id]
+    visited = set()
+    while pending:
+        bead_id = pending.pop()
+        if bead_id == task_id:
+            return True
+        if bead_id in visited:
+            continue
+        visited.add(bead_id)
+        for row in rows_by_id.get(bead_id, ()):
+            if row["edge_from_parent"] == "parent-child":
+                pending.append(row["parent_id"])
+    return False
+
+
 def owned_phase(req, phases, root: Path, dep_tree):
     candidates = []
     for path in sorted((root / ".atm-bd").glob("phase-*.toml")):
@@ -76,20 +94,32 @@ def owned_phase(req, phases, root: Path, dep_tree):
         return None if rows.id == E.BEAD_NOT_FOUND else rows
     try:
         task = rows[0]
-        rows_by_id = {row["id"]: row for row in rows}
-        for name, phase, phase_root in candidates:
-            current = rows_by_id.get(phase_root)
-            while current is not None:
-                if current["id"] == task["id"]:
-                    return OwnedPhase(
-                        phase,
-                        name,
-                        root,
-                        task_phase=(task.get("metadata") or {}).get("phase_bead"),
-                    )
-                if current["edge_from_parent"] != "parent-child":
-                    break
-                current = rows_by_id.get(current["parent_id"])
+        task_id = task["id"]
+        rows_by_id = {}
+        for row in rows:
+            rows_by_id.setdefault(row["id"], []).append(row)
+        matches = [
+            (name, phase, phase_root)
+            for name, phase, phase_root in candidates
+            if _parent_path(phase_root, task_id, rows_by_id)
+        ]
+        roots = {match[2] for match in matches}
+        if len(roots) > 1:
+            return Refusal(
+                E.PHASE_CONFIG_INVALID,
+                what=(
+                    f"Task {task_id} belongs to multiple phase roots ({', '.join(sorted(roots))}); "
+                    "remove the extra parent-child links and retry"
+                ),
+            )
+        if matches:
+            name, phase, _ = matches[0]
+            return OwnedPhase(
+                phase,
+                name,
+                root,
+                task_phase=(task.get("metadata") or {}).get("phase_bead"),
+            )
     except (KeyError, TypeError, IndexError) as error:
         return Refusal(E.CACHE_UNAVAILABLE, phase=req.phase, reason=str(error))
     return None
@@ -132,18 +162,24 @@ def dispatch(req, phases, root, dep_tree, cache_factory, function):
 
 
 def run_hook(stdin: str, hook: types.Hook, function):
+    doctor = doctor_reply(stdin)
+    if doctor is not None:
+        return json.dumps(doctor)
     request = types.HookRequest.parse(stdin)
     if isinstance(request, Refusal):
         reply = Reply.refused(request)
     elif (root := repo_root(Path.cwd())) is None:
         reply = Reply.not_applicable()
     else:
-        reply = dispatch(
-            request,
-            PhaseFilesCli(),
-            root,
-            lambda task_id: bd_dep_tree(root, task_id, request.phase),
-            CacheStore.for_phase,
-            function,
-        )
+        from atm_bd_types._stores import CacheStore
+
+        with caller_identity(request.caller):
+            reply = dispatch(
+                request,
+                PhaseFilesCli(),
+                root,
+                lambda task_id: bd_dep_tree(root, task_id, request.phase),
+                CacheStore.for_phase,
+                function,
+            )
     return reply.to_json(hook)

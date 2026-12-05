@@ -5,21 +5,23 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
-from atm_bd.cron_execute import execute
+import pytest
+from atm_bd.cron_execute import acknowledge_outputs, execute
 from atm_bd_types import Assign, AssignVars, ErrorId, Hook, Report
 
 
-def test_gate_hold_is_sent_every_tick_without_state(monkeypatch, tmp_path: Path) -> None:
-    calls = []
-    monkeypatch.setattr(
-        subprocess, "run", lambda args, **kw: calls.append((args, kw["input"])) or subprocess.CompletedProcess(args, 0)
-    )
+def test_gate_hold_is_output_every_tick_without_state(monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("ATM_IDENTITY", "lead")
+    monkeypatch.setattr(subprocess, "run", lambda *_a, **_kw: pytest.fail("self-send is forbidden"))
     gate = Report("dispatch-gate:dev:1", "lead", "dev", "lite: Problem: wave-2 blocked due to missing branch")
     state = tmp_path / "state"
-    execute([gate], tmp_path, tmp_path, state, "lead", "team")
-    execute([gate], tmp_path, tmp_path, state, "lead", "team")
-    assert len(calls) == 2
-    assert all(call[0][2] == "lead@team" for call in calls)
+    for _ in range(2):
+        result = execute([gate], tmp_path, tmp_path, state, "lead", "team")
+        assert result[0].output == {
+            "kind": "error",
+            "body": "[lead] (dev) lite: Problem: wave-2 blocked due to missing branch",
+        }
+        acknowledge_outputs(result, state)
     assert not state.exists()
 
 
@@ -53,20 +55,20 @@ def test_failed_action_does_not_block_other_actions_or_future_ticks(monkeypatch,
         return subprocess.CompletedProcess(args, code, "", "offline" if code else "")
 
     monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setenv("ATM_IDENTITY", "lead")
     bad = Assign("bad", "dev", "one", "templates/dev.xml.j2", AssignVars("one", "lite", "lite", None))
     gate = Report("dispatch-gate:dev:1", "lead", "dev", "Problem: wave-2 blocked due to missing branch")
     for tick in range(5):
         good = Report(f"good:{tick}", "info", None, "good")
         outcomes = execute([bad, good, gate], tmp_path, tmp_path, tmp_path / "state", "lead", "team")
-        assert [outcome.kind for outcome in outcomes] == ["FAILED", "SENT", "SENT"]
+        assert [outcome.kind for outcome in outcomes] == ["FAILED", "OUTPUT", "OUTPUT"]
         assert outcomes[0].refusal.id == ErrorId.ATM_UNAVAILABLE
         if tick < 3:
             assert outcomes[0].refusal.message(Hook.START) == (
                 "ATM_UNAVAILABLE: ATM is unavailable (offline). Check that the ATM CLI and daemon are available, then retry."
             )
     assert sum(args[1:3] == ["task", "assign"] for args, _ in calls) == 3
-    assert sum("good" in body for _, body in calls) == 5
-    assert sum("Problem: wave-2" in body for _, body in calls) == 5
+    assert len(calls) == 3
 
 
 def test_delivery_preserves_reported_error_id_after_retry_limit(monkeypatch, tmp_path: Path) -> None:
@@ -79,17 +81,27 @@ def test_delivery_preserves_reported_error_id_after_retry_limit(monkeypatch, tmp
         assert outcome.refusal.id == ErrorId.BEAD_NOT_READY
 
 
-def test_ci_read_failure_report_is_sent_each_tick_without_state(monkeypatch, tmp_path: Path) -> None:
-    calls = []
-    monkeypatch.setattr(
-        subprocess, "run", lambda args, **kw: calls.append(kw["input"]) or subprocess.CompletedProcess(args, 0)
-    )
+def test_ci_read_failure_report_is_output_each_tick_without_state(monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("ATM_IDENTITY", "lead")
+    monkeypatch.setattr(subprocess, "run", lambda *_a, **_kw: pytest.fail("self-send is forbidden"))
     action = Report("cron:ci-read", "provider", None, "GIT_UNAVAILABLE: provider offline")
     state = tmp_path / "state"
     for _ in range(3):
-        assert execute([action], tmp_path, tmp_path, state, "lead", "team")[0].kind == "SENT"
-    assert len(calls) == 3
+        result = execute([action], tmp_path, tmp_path, state, "lead", "team")
+        assert result[0].output == {"kind": "error", "body": "[provider] GIT_UNAVAILABLE: provider offline"}
+        acknowledge_outputs(result, state)
     assert not state.exists()
+
+
+def test_regular_report_acknowledged_after_reply_is_built(monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("ATM_IDENTITY", "lead")
+    report = Report("regular", "info", None, "done")
+    state = tmp_path / "state"
+    result = execute([report], tmp_path, tmp_path, state, "lead", "team")
+    assert result[0].output == {"kind": "message", "body": "[info] done"}
+    assert not state.exists()
+    acknowledge_outputs(result, state)
+    assert execute([report], tmp_path, tmp_path, state, "lead", "team") == []
 
 
 def test_corrupt_executed_state_has_typed_repair_remedy(tmp_path: Path) -> None:
@@ -104,3 +116,64 @@ def test_corrupt_executed_state_has_typed_repair_remedy(tmp_path: Path) -> None:
         execute([], tmp_path, tmp_path, state, "lead", "team")
     assert caught.value.refusal.id == ErrorId.PHASE_UNREADABLE
     assert f"repair or delete {path}, then retry." in str(caught.value)
+
+
+def test_send_uses_request_caller_without_as_override(monkeypatch, tmp_path: Path) -> None:
+    calls = []
+    monkeypatch.setenv("ATM_IDENTITY", "creator")
+    monkeypatch.setattr(
+        subprocess, "run", lambda args, **kw: calls.append((args, kw["env"])) or subprocess.CompletedProcess(args, 0)
+    )
+    action = Report("cron:ci-read", "provider", None, "problem")
+    execute([action], tmp_path, tmp_path, tmp_path / "state", "lead", "team")
+    assert calls[0][1]["ATM_IDENTITY"] == "creator"
+    assert "--as" not in calls[0][0]
+
+
+def test_corrupt_reported_keys_has_typed_repair_remedy(tmp_path: Path) -> None:
+    from atm_bd.cron_errors import CronFailure
+
+    state = tmp_path / "state"
+    state.mkdir()
+    path = state / "reported-keys.json"
+    path.write_text("{broken")
+    with pytest.raises(CronFailure) as caught:
+        execute([], tmp_path, tmp_path, state, "lead", "team")
+    assert caught.value.refusal.id == ErrorId.PHASE_UNREADABLE
+    assert f"repair or delete {path}, then retry." in str(caught.value)
+
+
+def test_notice_to_caller_uses_output_and_is_deduplicated(monkeypatch, tmp_path: Path) -> None:
+    from atm_bd_types import Notify
+
+    monkeypatch.setenv("ATM_IDENTITY", "lead@team")
+    monkeypatch.setattr(subprocess, "run", lambda *_a, **_kw: pytest.fail("self-send"))
+    state = tmp_path / "state"
+    action = Notify("lead", ["one", "two"])
+    outcomes = execute([action], tmp_path, tmp_path, state, "lead", "team")
+    assert outcomes[0].output == {"kind": "message", "body": "one\ntwo"}
+    acknowledge_outputs(outcomes, state)
+    assert execute([action], tmp_path, tmp_path, state, "lead", "team") == []
+
+
+def test_gate_output_ignores_legacy_retry_limit(monkeypatch, tmp_path: Path) -> None:
+    import json
+
+    monkeypatch.setenv("ATM_IDENTITY", "lead")
+    state = tmp_path / "state"
+    state.mkdir()
+    key = "dispatch-gate:dev:1"
+    (state / "executed.json").write_text(
+        json.dumps(
+            {
+                "sent": [],
+                "failures": {key: {"attempts": 3, "error": "ATM_UNAVAILABLE", "message": "old self-send failure"}},
+            }
+        )
+    )
+    report = Report(key, "lead", "dev", "Problem: wave-1 blocked due to dirty")
+    for _ in range(2):
+        result = execute([report], tmp_path, tmp_path, state, "lead", "team")
+        assert result[0].kind == "OUTPUT"
+        assert "wave-1 blocked" in result[0].output["body"]
+        acknowledge_outputs(result, state)

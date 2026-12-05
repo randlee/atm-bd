@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from atm_bd_types import ErrorId, HookRequest, Refusal, Stage, Status
+from atm_bd_types import ErrorId, Hook, HookRequest, Refusal, Stage, Status
 from atm_bd_types._native import _bead, _layer, _phase_file, _stack
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "atm-bd-task-hook.py"
@@ -310,6 +310,16 @@ def test_real_bd_dep_tree_shape_is_isolated_and_hang_guarded(tmp_path: Path) -> 
     )
     assert owner.name == "bo"
 
+    qa = json.loads(
+        bd("create", "qa", "--parent", middle, "--type", "task", "--quiet", "--json")
+    )["id"]
+    bd("dep", "add", qa, task, "--type", "blocks", "--quiet")
+    qa_rows = json.loads(bd("dep", "tree", qa, "--max-depth", "50", "--json"))
+    qa_owner = load_script(SCRIPTS / "ownership.py").owned_phase(
+        request(task_id=qa), phases, tmp_path, lambda _: qa_rows
+    )
+    assert qa_owner.name == "bo"
+
 
 @pytest.mark.parametrize(
     "script", ["atm-bd-task-assign-hook.py", "atm-bd-task-start-hook.py"]
@@ -378,3 +388,54 @@ def test_assign_records_phase_after_success(
     reply = module.hook(Request(), beads, owner(tmp_path))
     assert "pass-through" in reply.to_json(None)
     assert calls == [(tmp_path, "task", "phase-root")]
+
+
+@pytest.mark.parametrize("task_id", ["tst-dev", "tst-qa", "tst-land"])
+def test_ownership_follows_parent_child_when_bd_repeats_parent_ids(
+    tmp_path: Path, task_id: str
+) -> None:
+    phase_files(tmp_path, "bo")
+    phases = FakePhases(roots={"bo": "tst-root"})
+    if task_id == "tst-land":
+        rows = [
+            {"id": task_id},
+            {
+                "id": "tst-root",
+                "parent_id": task_id,
+                "edge_from_parent": "parent-child",
+            },
+        ]
+    else:
+        sibling = "tst-dev" if task_id == "tst-qa" else "tst-other"
+        rows = [
+            {"id": task_id},
+            {"id": "tst-s1", "parent_id": task_id, "edge_from_parent": "parent-child"},
+            {
+                "id": "tst-root",
+                "parent_id": "tst-s1",
+                "edge_from_parent": "parent-child",
+            },
+            {"id": sibling, "parent_id": task_id, "edge_from_parent": "blocks"},
+            {"id": "tst-s1", "parent_id": sibling, "edge_from_parent": "blocks"},
+        ]
+    result = load_script(SCRIPTS / "ownership.py").owned_phase(
+        request(task_id=task_id), phases, tmp_path, lambda _: rows
+    )
+    assert result.name == "bo"
+
+
+def test_multiple_phase_roots_are_refused_with_remedy(tmp_path: Path) -> None:
+    phase_files(tmp_path, "bo", "other")
+    phases = FakePhases(roots={"bo": "root-1", "other": "root-2"})
+    rows = [
+        {"id": "task"},
+        {"id": "root-1", "parent_id": "task", "edge_from_parent": "parent-child"},
+        {"id": "root-2", "parent_id": "task", "edge_from_parent": "parent-child"},
+    ]
+    result = load_script(SCRIPTS / "ownership.py").owned_phase(
+        request(), phases, tmp_path, lambda _: rows
+    )
+    assert isinstance(result, Refusal) and result.id == ErrorId.PHASE_CONFIG_INVALID
+    assert "remove the extra parent-child links and retry" in result.message(
+        Hook.TASK_ASSIGN
+    )

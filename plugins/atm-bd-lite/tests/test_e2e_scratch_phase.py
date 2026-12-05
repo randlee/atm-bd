@@ -176,3 +176,43 @@ def test_real_atm_registers_and_disables_the_installed_hooks(tmp_path: Path) -> 
         refusal = atm.disable_phase(team, name, repo)
     assert refusal is None, refusal.message()
     assert active() == dict.fromkeys(HOOKS, False)
+
+
+def test_all_installed_modules_answer_atm_doctor_contract(
+    stub_atm: Path, tmp_path: Path, monkeypatch
+) -> None:
+    """ATM 1.7.1 sends the same doctor envelope to all four registered modules."""
+    import os
+    import subprocess
+    import sys
+
+    repo = scratch_repo(tmp_path, FIXTURE.read_text(encoding="utf-8"), PHASE)
+    scripts = repo / ".claude/skills/atm-bd-lite/scripts"
+    request = '{"schema_version":"1.1.0","hook":"doctor","team":"atm-dev","phase":"lite","custom":{"goal":"ship"}}'
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if key in {"PATH", "HOME", "ATM_TEAM", "ATM_PHASE"}
+    }
+    monkeypatch.chdir(repo)
+    for name in (
+        "atm-bd-cron.py",
+        "atm-bd-task-assign-hook.py",
+        "atm-bd-task-start-hook.py",
+        "atm-bd-task-hook.py",
+    ):
+        result = subprocess.run(
+            [sys.executable, str(scripts / name), "doctor"],
+            input=request,
+            text=True,
+            capture_output=True,
+            cwd=repo,
+            env=env,
+            check=True,
+            timeout=30,
+        )
+        assert json.loads(result.stdout) == {
+            "success": True,
+            "message": "ok",
+            "findings": [],
+        }

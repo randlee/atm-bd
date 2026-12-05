@@ -259,7 +259,9 @@ def test_installed_assign_and_start_hooks_accept(
     tick = subprocess.run(
         [sys.executable, str(script)],
         cwd=phase.repo,
-        input=json.dumps({"hook": "cron.tick", "phase": PHASE}),
+        input=json.dumps(
+            {"hook": "cron.tick", "phase": PHASE, "caller": {"identity": "lead"}}
+        ),
         capture_output=True,
         text=True,
         check=True,
@@ -269,6 +271,26 @@ def test_installed_assign_and_start_hooks_accept(
     assert reply["result"] == "pass-through", reply
     row = json.loads(phase.bd("show", "tst-candidate", "--json"))[0]
     assert row["assignee"] == "dev" and row["status"] == "in_progress"
+
+
+def _queue_test_conflict(phase: Phase) -> None:
+    phase.create("tst-conflict", "conflict", "task", "other", "dev")
+    cache = importlib.import_module("bd_cache_rs").Cache(
+        str(phase.repo), scopes=[PHASE], bd_binary=os.environ["ATM_TEST_BD"]
+    )
+    try:
+        cache.sync(PHASE, 30)
+        cache.write(
+            "tst-conflict",
+            "update",
+            {"status": "in_progress"},
+            {"status": "open", "assignee": "dev"},
+            "test-conflict",
+            "dev",
+        )
+        phase.bd("update", "tst-conflict", "--assignee", "other")
+    finally:
+        cache.close()
 
 
 def test_installed_cron_ticks_assign_real_dev_qa_land(
@@ -281,6 +303,8 @@ def test_installed_cron_ticks_assign_real_dev_qa_land(
     phase = Phase(tmp_path, phase_file)
     monkeypatch.chdir(phase.repo)
     atm_bd(phase.repo, "start", "--phase", PHASE)
+    (tmp_path / "bin" / "require-identity").touch()
+    monkeypatch.delenv("ATM_IDENTITY", raising=False)
     phase.create(
         "tst-stack",
         "stack",
@@ -304,7 +328,9 @@ def test_installed_cron_ticks_assign_real_dev_qa_land(
         result = subprocess.run(
             [sys.executable, str(script)],
             cwd=phase.repo,
-            input=json.dumps({"hook": hook, "phase": PHASE}),
+            input=json.dumps(
+                {"hook": hook, "phase": PHASE, "caller": {"identity": "lead"}}
+            ),
             capture_output=True,
             text=True,
             check=False,
@@ -328,10 +354,19 @@ def test_installed_cron_ticks_assign_real_dev_qa_land(
                 row["state"] = "complete"
         state_file.write_text(json.dumps(state))
 
+    _queue_test_conflict(phase)
     assert cron("cron.stop") == {"stop": False}
-    assert cron()["result"] == "pass-through"
+    reply = cron()
+    assert reply["result"] == "pass-through"
+    assert len(reply["cron-output"]) == 1
+    assert reply["cron-output"][0]["kind"] == "error"
+    assert "BEAD_RACED" in reply["cron-output"][0]["body"]
     assert task_ids() == ["tst-dev"]
-    assert cron()["result"] == "pass-through"
+    second = cron()
+    assert second["result"] == "pass-through"
+    assert all(
+        "BEAD_RACED" not in item["body"] for item in second.get("cron-output", [])
+    )
     assert task_ids() == ["tst-dev"]
     complete("tst-dev", "dev")
     assert cron()["result"] == "pass-through"
@@ -344,3 +379,44 @@ def test_installed_cron_ticks_assign_real_dev_qa_land(
     phase.bd("--actor", "lead", "close", "tst-root", "--reason", "done", "--force")
     assert cron()["result"] == "pass-through"
     assert cron("cron.stop")["stop"] is True
+
+
+@pytest.mark.parametrize("closed", [True, False])
+def test_superseded_start_is_resolved_only_if_bead_closed(
+    real_bd: None, tmp_path: Path, monkeypatch, closed: bool
+) -> None:
+    from atm_bd.store.cache import CacheStore
+
+    phase = Phase(tmp_path)
+    monkeypatch.chdir(phase.repo)
+    cache = importlib.import_module("bd_cache_rs").Cache(
+        str(phase.repo), scopes=[PHASE], bd_binary=os.environ["ATM_TEST_BD"]
+    )
+    try:
+        cache.sync(PHASE, 30)
+        result = cache.write(
+            "tst-dev",
+            "update",
+            {"status": "in_progress"},
+            {"status": "open", "assignee": "dev"},
+            "test-start",
+            "dev",
+        )
+        if closed:
+            phase.bd("--actor", "dev", "close", "tst-dev", "--reason", "done")
+        else:
+            phase.bd("update", "tst-dev", "--assignee", "someone-else")
+        escalations = CacheStore(cache, PHASE).drain()
+        entry = cache.entry(result["seq"])
+        bead = json.loads(phase.bd("show", "tst-dev", "--json"))[0]
+        if closed:
+            assert escalations == []
+            assert entry["state"] == "resolved"
+            assert "start superseded by closed bead" in entry["last_error"]
+            assert bead["status"] == "closed"
+        else:
+            assert [item["seq"] for item in escalations] == [result["seq"]]
+            assert entry["state"] == "escalated"
+            assert bead["status"] == "open"
+    finally:
+        cache.close()
