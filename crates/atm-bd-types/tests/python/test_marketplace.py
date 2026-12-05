@@ -211,3 +211,44 @@ def test_manifest_path_escape_refuses_before_install(environment):
     assert caught.value.refusal.id == ErrorId.MARKETPLACE_INVALID
     assert "unsafe path" in str(caught.value)
     assert not (env["repo"] / ".claude").exists()
+
+
+def test_reinstall_reports_each_edited_file_before_replacement(environment, monkeypatch, capsys):
+    import hashlib
+
+    env = environment
+    repo = env["repo"]
+    core = env["home"] / "core"
+    core.mkdir()
+    (core / "quality-mgr.md").write_text("base")
+    monkeypatch.setattr(plugins, "CORE_ROLES_DIR", core)
+    plugins.install("example", repo, rust=True)
+    capsys.readouterr()
+    profile = repo / ".claude/skills/example/SKILL.md"
+    rust = repo / ".codex/agents/qa.md"
+    base = repo / ".atm-bd/base/qa-role.md"
+    profile.write_text("locally edited profile")
+    rust.write_text("locally edited rust")
+    base.write_text("locally edited base")
+    before_copy = []
+    original_copy = plugins._copy_assets
+
+    def check_notice(*args, **kwargs):
+        before_copy.append(capsys.readouterr().out)
+        return original_copy(*args, **kwargs)
+
+    monkeypatch.setattr(plugins, "_copy_assets", check_notice)
+    plugins.install("example", repo, rust=True)
+    notice = "".join(before_copy)
+    for path in (profile, rust, base):
+        relative = path.relative_to(repo).as_posix()
+        assert f"{relative} was edited locally; replaced. Put repo-specific rules in quality-policy.md." in notice
+    assert notice.count("was edited locally; replaced.") == 3
+    assert profile.read_text() == "profile" and rust.read_text() == "agent 1.0.0" and base.read_text() == "base"
+    document = recorded(repo)
+    profile_hashes = document["atm-bd"]["plugins"]["example"]["sha256"]
+    rust_hashes = document["languages"]["rust"]["sha256"]
+    assert profile_hashes[".claude/skills/example/SKILL.md"] == hashlib.sha256(b"profile").hexdigest()
+    assert profile_hashes[".atm-bd/base/qa-role.md"] == hashlib.sha256(b"base").hexdigest()
+    assert rust_hashes[".codex/agents/qa.md"] == hashlib.sha256(b"agent 1.0.0").hexdigest()
+    assert len(rust_hashes) == len(document["languages"]["rust"]["files"]) * 3

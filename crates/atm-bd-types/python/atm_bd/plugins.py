@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
 import shutil
 import sys
@@ -281,6 +282,64 @@ def _language_paths(languages: dict, exclude: str | None = None) -> set[str]:
     return paths
 
 
+def _destinations(repo: Path, relative: str) -> list[Path]:
+    parts = PurePosixPath(relative).parts
+    if parts[0] == "formulas":
+        return [repo / ".beads" / relative]
+    if parts[0].startswith("."):
+        return [repo / relative]
+    return [repo / harness / relative for harness in HARNESS_DIRS]
+
+
+def _planned_paths(
+    repo: Path,
+    root: Path,
+    name: str,
+    roles: dict[str, str],
+    base_roles: dict[str, Path],
+    packages: list[marketplace.Package],
+) -> set[str]:
+    planned = set()
+    for kind in (*ASSET_KINDS, "formulas"):
+        source = root / kind
+        if source.is_dir():
+            for item in source.rglob("*"):
+                if item.is_file():
+                    relative = item.relative_to(root).as_posix()
+                    planned.update(path.relative_to(repo).as_posix() for path in _destinations(repo, relative))
+    planned.update(f".{name}/{role}/{role}-role.md" for role in roles)
+    planned.update(f".atm-bd/base/{role}-role.md" for role in base_roles)
+    for package in packages:
+        for relative in package.files:
+            planned.update(path.relative_to(repo).as_posix() for path in _destinations(repo, relative))
+    return planned
+
+
+def _sha256(path: Path) -> str:
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def _warn_local_edits(repo: Path, planned: set[str], manifests: list[object]) -> None:
+    hashes: dict[str, str] = {}
+    for manifest in manifests:
+        if isinstance(manifest, dict) and isinstance(manifest.get("sha256"), dict):
+            hashes.update(manifest["sha256"])
+    for relative in sorted(planned & hashes.keys()):
+        path = repo / relative
+        if path.is_file() and _sha256(path) != hashes[relative]:
+            print(f"{relative} was edited locally; replaced. Put repo-specific rules in quality-policy.md.")
+
+
+def _record_hashes(repo: Path, manifest, plugin: str) -> None:
+    hashes = {}
+    for relative in sorted(_recorded_paths(manifest.get("files"), plugin)):
+        for path in _destinations(repo, relative):
+            if path.is_file():
+                hashes[path.relative_to(repo).as_posix()] = _sha256(path)
+    manifest["sha256"] = hashes
+
+
 def _apply_install(
     repo: Path,
     root: Path,
@@ -298,6 +357,8 @@ def _apply_install(
     if not isinstance(previous, dict):
         raise TypeError(f"invalid plugin manifest for {name}")
     old_paths = _recorded_paths(previous.get("files"), name)
+    planned = _planned_paths(repo, root, name, roles, base_roles, packages)
+    _warn_local_edits(repo, planned, [previous, *(languages.get(package.language, {}) for package in packages)])
     plugin_paths = set()
     for plugin_name, manifest in manifests.items():
         if plugin_name != name and isinstance(manifest, dict):
@@ -336,6 +397,9 @@ def _apply_install(
     if roles:
         manifest["roles"] = roles
     manifests[name] = manifest
+    _record_hashes(repo, manifest, name)
+    for package in packages:
+        _record_hashes(repo, languages[package.language], "")
 
 
 def install(name: str, repo: Path, *, rust: bool = False, ref: str | None = None) -> None:
