@@ -1,4 +1,4 @@
-"""The PhaseProfile contract: loading, command mounting, validate, and the hooks and crons a phase file omits."""
+"""The PhaseProfile contract: loading, command mounting, verify, and the hooks and crons a phase file omits."""
 
 from __future__ import annotations
 
@@ -172,7 +172,7 @@ class ValidatingProfile(StubProfile):
         return self.findings
 
 
-def _validate(monkeypatch, tmp_path: Path, findings: list) -> tuple[int, ValidatingProfile]:
+def _verify(monkeypatch, tmp_path: Path, findings: list) -> tuple[int, ValidatingProfile]:
     config = SimpleNamespace(
         phase="sample",
         team="test-team",
@@ -188,22 +188,22 @@ def _validate(monkeypatch, tmp_path: Path, findings: list) -> tuple[int, Validat
     monkeypatch.setattr(atm, "validate_phase", lambda *_: None)
     monkeypatch.setattr(cli, "_check_installed_version", lambda *_args, **_kw: None)
     monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
-    monkeypatch.setattr(atm, "register_phase", lambda *_: pytest.fail("validate must not register anything"))
+    monkeypatch.setattr(atm, "register_phase", lambda *_: pytest.fail("verify must not register anything"))
     stub_profiles(monkeypatch, {})
     monkeypatch.setattr(plugins, "load_profile", lambda _spec: profile)
-    return cli.main(["validate", "--phase", "sample"]), profile
+    return cli.main(["verify", "--phase", "sample"]), profile
 
 
-def test_validate_subcommand_runs_the_profiles_validate_without_starting(tmp_path, monkeypatch, capsys) -> None:
-    code, profile = _validate(monkeypatch, tmp_path, [Finding("STUB_NOTE", False)])
+def test_verify_subcommand_runs_the_profiles_validate_without_starting(tmp_path, monkeypatch, capsys) -> None:
+    code, profile = _verify(monkeypatch, tmp_path, [Finding("STUB_NOTE", False)])
     assert code == 0 and profile.seen.team == "test-team" and profile.seen.beads_repo == tmp_path.resolve()
     captured = capsys.readouterr()
     assert captured.out == "phase sample: valid\n"
     assert captured.err == "Finding STUB_NOTE (blocking=false)\n"
 
 
-def test_validate_subcommand_refuses_a_blocking_finding(tmp_path, monkeypatch, capsys) -> None:
-    code, _profile = _validate(monkeypatch, tmp_path, [Finding("STUB_NOTE", True)])
+def test_verify_subcommand_refuses_a_blocking_finding(tmp_path, monkeypatch, capsys) -> None:
+    code, _profile = _verify(monkeypatch, tmp_path, [Finding("STUB_NOTE", True)])
     assert code != 0
     assert "PLUGIN_FINDINGS" in capsys.readouterr().err
 

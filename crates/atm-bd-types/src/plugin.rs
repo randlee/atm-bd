@@ -232,7 +232,7 @@ pub trait PhaseProfile {
     /// The cron schedules `atm-bd start` registers when the phase file declares none.
     fn crons(&self) -> Vec<PhaseCron>;
 
-    /// Findings shown by `atm-bd validate` and `atm-bd start`; a blocking one refuses the start.
+    /// Findings shown by `atm-bd verify` and `atm-bd start`; a blocking one refuses the start.
     fn validate(&self, ctx: &PhaseContext) -> Vec<Finding>;
     fn start(&self, ctx: &PhaseContext);
     fn stop(&self, ctx: &PhaseContext);

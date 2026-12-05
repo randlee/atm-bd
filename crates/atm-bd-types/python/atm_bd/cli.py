@@ -166,7 +166,7 @@ def _load_profile(config: PhaseConfig, beads_repo: Path) -> _Loaded:
 
 
 def _preflight(config: PhaseConfig, beads_repo: Path, phase_name: str, *, override: bool) -> _Loaded:
-    """Every check `atm-bd validate` reports and `atm-bd start` requires, ending with the profile's validate()."""
+    """Every check `atm-bd verify` reports and `atm-bd start` requires, ending with the profile's validate()."""
     phase_lead_finding = atm.validate_phase_lead(config, beads_repo)
     if phase_lead_finding is not None and phase_lead_finding.id != ErrorId.PHASE_LEAD_NOT_ON_TEAM:
         raise CommandFailure(phase_lead_finding.message(Hook.START))
@@ -197,7 +197,7 @@ def _preflight(config: PhaseConfig, beads_repo: Path, phase_name: str, *, overri
     return loaded
 
 
-def validate(phase_name: str, *, cwd: Path | None = None, override: bool = False) -> None:
+def verify(phase_name: str, *, cwd: Path | None = None, override: bool = False) -> None:
     """Check the phase file, roster, install state and the profile's own validate() without starting anything."""
     beads_repo = (Path.cwd() if cwd is None else cwd).resolve()
     config = phase.load(beads_repo, phase_name)
@@ -304,9 +304,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     start_parser = commands.add_parser("start")
     start_parser.add_argument("--phase", required=True)
     start_parser.add_argument("--override", action="store_true")
-    validate_parser = commands.add_parser("validate")
-    validate_parser.add_argument("--phase", required=True)
-    validate_parser.add_argument("--override", action="store_true")
+    verify_parser = commands.add_parser("verify", help="check a phase without starting it")
+    verify_parser.add_argument("--phase", required=True)
+    verify_parser.add_argument("--override", action="store_true")
     stop_parser = commands.add_parser("stop")
     stop_parser.add_argument("--phase", required=True)
     install_parser = commands.add_parser("install")
@@ -332,8 +332,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if args.command == "start":
             start(args.phase, override=args.override)
-        elif args.command == "validate":
-            validate(args.phase, override=args.override)
+        elif args.command == "verify":
+            verify(args.phase, override=args.override)
         elif args.command == "stop":
             stop(args.phase)
         elif args.command == "install-hooks":
