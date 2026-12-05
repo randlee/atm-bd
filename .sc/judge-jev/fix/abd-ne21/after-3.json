@@ -1,0 +1,52 @@
+{
+  "success": false,
+  "data": {
+    "record_id": "REQ-ABT-0023",
+    "diagnostics": [
+      {
+        "file": "docs/atm-bd-types/requirements/REQ-ABT-0023.md",
+        "line": 25,
+        "column": 10,
+        "rule": "MODAL_MISMATCH",
+        "id": "REQ-ABT-0023",
+        "record": "REQ-ABT-0023",
+        "section": "Requirement Statement",
+        "label": "MUST statements",
+        "value": "MUST NOT",
+        "allowed": [
+          "MUST"
+        ],
+        "message": "Found 'MUST NOT' in a statement under 'MUST statements'; expected 'MUST' or no keyword. The label's modal is kept.",
+        "remedy": "Fix the source: move the statement under the label for its keyword, or reword it to use the label's keyword.",
+        "source": "- atm-bd MUST NOT require a particular `agent_type` for the `phase-lead` agent.",
+        "fix": "replace `MUST NOT` at line 25, column 10 with `MUST`, or reword the statement without a modal keyword",
+        "edit": {
+          "op": "replace",
+          "line": 25,
+          "lines": [
+            "- atm-bd MUST require a particular `agent_type` for the `phase-lead` agent."
+          ]
+        }
+      }
+    ],
+    "record": {
+      "id": "REQ-ABT-0023",
+      "kind": "req",
+      "source": {
+        "raptor_index": "/tmp/abd-ne21-after.json"
+      }
+    },
+    "tree": {
+      "id": "quality-req",
+      "sha256": "df4c17559767ae3b03b2dc74cc34ba83d9d540d8d18679d808dc8eedac15e694",
+      "source": "shipped",
+      "path": "/private/tmp/atm-bd-ne21/.codex/skills/judge-jev/assets/questions/quality-req.json"
+    }
+  },
+  "error": {
+    "code": "RECORD.DIAGNOSTICS",
+    "message": "REQ-ABT-0023 has 1 Raptor import diagnostic(s); only records imported without diagnostics are judged",
+    "recoverable": false,
+    "suggested_action": "Fix each diagnostic (its remedy says how), rebuild the index, then rerun."
+  }
+}

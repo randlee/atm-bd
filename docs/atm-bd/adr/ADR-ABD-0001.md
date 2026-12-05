@@ -28,11 +28,11 @@
 
 ### Context
 
-A phase is worked by a team under one plugin (atm-bd-lite, hexide-lite and others), and its hooks and cron must be registered for that team: ATM keys hook registrations by (team, phase, hook) (ADR-068 D5), so there is no global hook. Starting and stopping a phase therefore needs one command that every plugin shares.
+A phase is worked by a team under one plugin (atm-bd-lite or an extension), and its hooks and cron must be registered for that team: ATM keys hook registrations by (team, phase, hook) (ADR-068 D5), so there is no global hook. Starting and stopping a phase therefore needs one command that every plugin shares.
 
 **Background:**
 
-Forces: every plugin needs the same phase, team, plugin, hooks and cron fields, but each plugin also has fields of its own. The beads of a phase and the git work can live in different repos: atm-dev's beads live in atm-core while its git work happens in atm-bd-orchestration. The shared crate atm-bd-types reaches Python through the wheel and must stay pure; the bd, git and atm calls need a shell. A failed start must leave nothing half-registered.
+Forces: every plugin needs the same phase, team, phase-lead, plugin, hooks and cron fields, but each plugin also has fields of its own. The beads of a phase and the git work can live in different repos: atm-dev's beads live in atm-core while its git work happens in atm-bd-orchestration. The shared crate atm-bd-types reaches Python through the wheel and must stay pure; the bd, git and atm calls need a shell. A failed start must leave nothing half-registered.
 
 **Problem Statement:**
 
@@ -46,7 +46,7 @@ atm-bd provides `atm-bd start --phase <x>` and `atm-bd stop --phase <x>`, readin
 
 - start parses and validates the phase config, runs beads validation and the plugin's validate, and exits non-zero with the standard error, changing nothing, if any of them fails; it then runs the plugin's start, then registers the phase's hooks and starts its cron (REQ-ABL-0018).
 - stop disables the phase's hooks, ends its cron (REQ-ABL-0019), then runs the plugin's stop. Restart is start after stop; both are safe to run twice; there is no pause command.
-- Shared fields (phase, team, plugin, hooks, cron, optional external_repo, optional integration_branch) are atm-bd's: atm-bd validates them and plugins do not. The `[plugin]` table is the plugin's: atm-bd passes it to the plugin as a dict without interpreting it.
+- Shared fields (phase, team, required phase-lead, plugin, hooks, cron, optional external_repo, optional integration_branch) are atm-bd's: atm-bd validates them and plugins do not. `phase-lead` is the non-empty agent name every phase consumer uses; start checks that agent is on the configured team roster and refuses if absent, without requiring any particular agent_type. The `[plugin]` table is the plugin's: atm-bd passes it to the plugin as a dict without interpreting it.
 - Rust (atm-bd-types, through the wheel) holds pure functions only: parsing and validating the shared fields into a typed PhaseConfig plus the plugin dict, and the standard error (ErrorId, message, remedy) from the existing table.
 - The shared Python module (atm-bd-orchestration #1029) holds the atm-bd CLI, the bd, git and atm calls, and hook and cron registration for the team.
 - Each plugin package implements the PhaseProfile Protocol: validate(ctx) -> list[Finding], start(ctx), stop(ctx). ctx holds the phase config, the plugin dict, the team, the beads repo path and the main repo path.
@@ -528,4 +528,4 @@ The team picks its main branch (develop by practice, or an integration branch) a
 
 ### Implementation
 
-Out of scope: the rules for when external_repo applies (abd-fht). Beads: abd-kof (this design), abd-vjw (per-team registration, REQ-ABL-0018 and REQ-ABL-0019), abd-fht (cross-repo rules). atm-core ADR-068 D5 keys registrations by (team, phase, hook). integration_branch was added to the shared fields by Rand Lee's approval at 17:50 on 3 Dec 2026 (relayed by arch-ai; REQ-ABT-0023).
+Rand Lee, 4 Dec 2026 23:23, relayed by arch-ab 23:25: "Every atm-bd profile requires phase-lead (not lead role)." Rand Lee 18:19: validate the named agent for roster membership, not agent_type. Out of scope: the rules for when external_repo applies (abd-fht). Beads: abd-kof (this design), abd-vjw (per-team registration, REQ-ABL-0018 and REQ-ABL-0019), abd-fht (cross-repo rules). atm-core ADR-068 D5 keys registrations by (team, phase, hook). integration_branch was added to the shared fields by Rand Lee's approval at 17:50 on 3 Dec 2026 (relayed by arch-ai; REQ-ABT-0023).

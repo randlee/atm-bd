@@ -1,0 +1,10 @@
+{
+  "success": false,
+  "data": null,
+  "error": {
+    "code": "DEFINITIONS.INVALID",
+    "message": "definition urn:judge-jev:definition:phase-lead is defined in both .sc/judge-jev/abd-start-stop.definitions.ttl and .sc/judge-jev/definitions.ttl; an IRI names one definition",
+    "recoverable": false,
+    "suggested_action": "Keep each definition and attachment IRI in one loaded file."
+  }
+}

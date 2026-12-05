@@ -14,12 +14,12 @@ a:phase-config-abd-0001 a jj:Attachment ; jj:record r:REQ-ABD-0001 .
 a:phase-config-abd-0004 a jj:Attachment ; jj:record r:REQ-ABD-0004 .
 
 d:shared-fields a jj:Definition ; jj:term "shared fields" ;
-    jj:text "The shared fields of a phase config are phase, team, plugin, hooks, cron, the optional external_repo and the optional integration_branch, the name of the phase's integration branch. atm-bd validates them; plugins do not." ;
+    jj:text "The shared fields of a phase config are phase, team, phase-lead, plugin, hooks, cron, the optional external_repo and the optional integration_branch, the name of the phase's integration branch. atm-bd validates them; plugins do not." ;
     jj:source "bd:abd-kof" ; jj:attachedTo a:shared-fields-abt-0023 .
 a:shared-fields-abt-0023 a jj:Attachment ; jj:record r:REQ-ABT-0023 .
 
 d:valid-shared-fields a jj:Definition ; jj:term "valid" ;
-    jj:text "The shared fields of a phase config are valid when phase, team, plugin, hooks and cron are present; plugin names a Python package and its PhaseProfile class; every hook gives a hook name, module and timeout; every cron gives a name, expression, module and stop condition; and integration_branch, when present, is a non-empty string." ;
+    jj:text "The shared fields of a phase config are valid when phase, team, phase-lead, plugin, hooks and cron are present; phase-lead is a non-empty agent name; plugin names a Python package and its PhaseProfile class; every hook gives a hook name, module and timeout; every cron gives a name, expression, module and stop condition; and integration_branch, when present, is a non-empty string." ;
     jj:source "bd:abd-kof" ; jj:attachedTo a:valid-abt-0023 .
 a:valid-abt-0023 a jj:Attachment ; jj:record r:REQ-ABT-0023 .
 
@@ -123,3 +123,13 @@ d:start-error a jj:Definition ; jj:term "start error" ;
 a:start-error-abt-0025 a jj:Attachment ; jj:record r:REQ-ABT-0025 .
 
 <urn:judge-jev:attachment:abd-start-stop/error-identifier-0025> a jj:Attachment ; jj:definition d:error-identifier ; jj:record r:REQ-ABT-0025 .
+
+d:phase-lead-key a jj:Definition ; jj:term "phase-lead" ;
+    jj:text "The required non-empty agent name in a phase config used by every phase consumer as the phase lead. The named agent must belong to the configured team's roster, regardless of agent_type." ;
+    jj:source "Rand Lee 4 Dec 2026 23:23, relayed by arch-ab 23:25; roster membership ruling 18:19" ; jj:attachedTo a:phase-lead-abt-0023 .
+a:phase-lead-abt-0023 a jj:Attachment ; jj:record r:REQ-ABT-0023 .
+
+d:phase-file-name a jj:Definition ; jj:term ".atm-bd/phase-<x>.toml" ;
+    jj:text "The TOML phase config file for the phase named x." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0001.md" ; jj:attachedTo a:phase-file-abt-0023 .
+a:phase-file-abt-0023 a jj:Attachment ; jj:record r:REQ-ABT-0023 .
