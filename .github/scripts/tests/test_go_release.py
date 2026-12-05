@@ -424,6 +424,11 @@ def test_non_go_workflow_conditions_admit_normal_publication():
         expression = expression.replace("&&", " and ").replace("||", " or ")
         return eval(" ".join(expression.split()), {"__builtins__": {}}, {})
 
+    def ancestors(name):
+        needs = jobs[name].get("needs", [])
+        needs = [needs] if isinstance(needs, str) else needs
+        return set(needs).union(*(ancestors(parent) for parent in needs))
+
     assert admitted(jobs["go-verified"]["if"])
     for name, target in [
         ("publish", "production"),
@@ -432,4 +437,10 @@ def test_non_go_workflow_conditions_admit_normal_publication():
     ]:
         values["needs.gate-and-tag.outputs.release_target"] = target
         assert admitted(jobs[name]["if"]), name
+        # Without a status function GitHub implies success(), which skips a
+        # job whenever any transitive ancestor was skipped.
+        if "build-go-modules" in ancestors(name):
+            assert "!failure()" in jobs[name]["if"], name
+            assert "!cancelled()" in jobs[name]["if"], name
+            assert "needs.go-verified.result == 'success'" in jobs[name]["if"], name
         assert "go-verified" in jobs[name]["needs"]
