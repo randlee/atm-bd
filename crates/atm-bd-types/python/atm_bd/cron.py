@@ -37,6 +37,7 @@ class PassCache(Protocol):
 
 
 AssignBuilder = Callable[[CachedBead, AssignContext], Assign | Report | None]
+AssignGate = Callable[[CachedBead], Report | None]
 
 
 def plan(beads: Iterable[CachedBead]) -> Plan:
@@ -114,6 +115,7 @@ def assign_pass(
     closed_ids: set[str] | None = None,
     uncapped_roles: Collection[str] = (),
     agent_roles: Mapping[str, str] | None = None,
+    gate_assign: AssignGate | None = None,
 ) -> list[Action]:
     """Assign ready work through a profile builder.
 
@@ -150,6 +152,11 @@ def assign_pass(
     assigned_beads: list[CachedBead] = []
     roles = agent_roles or {}
     for bead in ready:
+        if gate_assign is not None:
+            held = gate_assign(bead)
+            if held is not None:
+                actions.append(held)
+                continue
         if not bead.assignee:
             context = AssignContext(tasks, tuple(assigned_beads), roles)
             if build_assign(bead, context) is not None:

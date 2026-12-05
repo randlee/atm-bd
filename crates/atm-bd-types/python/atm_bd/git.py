@@ -230,8 +230,10 @@ def dispatch_gate_report(
     target: str,
     phase_lead: str,
     tick: int,
-    fix_instructions: str,
-    dispatched: str,
+    branch: str,
+    base: str,
+    assignee: str | None,
+    worktree_path: str = "<path>",
 ) -> Report | None:
     """Report a held gated bead on each tick; profiles supply the gated kinds."""
     if bead_kind not in gated_kinds:
@@ -239,11 +241,21 @@ def dispatch_gate_report(
     reason = facts.blocked_reason(target)
     if reason is None:
         return None
+    if reason == "branch not on origin":
+        fix = f"Push branch {branch or '<branch>'} to origin."
+    elif reason == "worktree missing":
+        fix = f"Create the worktree at {worktree_path}."
+    elif reason == "base branch missing":
+        fix = f"Push or create base {base or '<base>'}."
+    else:
+        files = reason.partition("(")[2].removesuffix(")")
+        fix = f"Rebase {branch or '<branch>'} onto {target} and resolve {files or '<files>'}."
+    dispatched = f"Agents and tasks: {assignee or '<unassigned>'} / {bead_id}."
     return Report(
         f"dispatch-gate:{bead_id}:{tick}",
         phase_lead,
         bead_id,
-        f"{phase}: Problem: wave-{wave} blocked due to {reason}\n{fix_instructions}\n{dispatched}",
+        f"{phase}: Problem: wave-{wave} blocked due to {reason}\nFix: {fix}\n{dispatched}",
     )
 
 

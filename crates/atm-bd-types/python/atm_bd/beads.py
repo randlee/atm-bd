@@ -113,6 +113,7 @@ class BdCli:
 @dataclass(frozen=True)
 class CachedBead:
     id: str
+    title: str
     status: Status
     priority: int
     stage: Stage
@@ -183,6 +184,7 @@ class Cache:
                 metadata = row.get("metadata") or {}
                 bead = CachedBead(
                     bead_id,
+                    str(row.get("title") or ""),
                     status,
                     priority,
                     stage,

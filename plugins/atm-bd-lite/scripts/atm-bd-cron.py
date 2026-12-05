@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import os
+import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import cast
@@ -36,7 +36,8 @@ TEMPLATE_BY_STAGE = {
     Stage.LAND: "land_template",
 }
 
-GATED_KINDS = frozenset({"dev", "fix", "qa"})
+# Pending abd-hat: Lite has no gated kinds until the dev branch lifecycle is wired.
+GATED_KINDS = frozenset()
 # REQ-ABD-0034: qa is Lite's uncapped roster role.
 UNCAPPED_ROLES = frozenset({"qa"})
 
@@ -52,42 +53,56 @@ def decide(
     try:
         beads = cache.list()
         if isinstance(beads, Refusal):
-            return [
-                Report("cron:read", "cache", None, f"{facts.phase}: {beads.message()}")
-            ]
+            return [Report("cron:read", "cache", None, f"{facts.phase}: {beads.message()}")]
         close_actions, closed_ids = shared_cron.close_pass(cache, beads)
         by_id = {bead.id: bead for bead in beads}
-        roles = shared_atm.read_team_roles(
-            os.environ.get("ATM_TEAM"), facts.phase, Path.cwd()
-        )
+        phase_key = getattr(facts.phase_file, "key", None)
+        team = phase_key("team") if phase_key is not None else None
+        roles = shared_atm.read_team_roles(team, facts.phase, Path.cwd())
         if isinstance(roles, Refusal):
             return [
                 *close_actions,
                 Report("cron:roster", "atm", None, f"{facts.phase}: {roles.message()}"),
             ]
 
-        phase_key = getattr(facts.phase_file, "key", None)
         repo_value = phase_key("repo") if phase_key is not None else None
-        repo = (
-            Path(repo_value).expanduser().resolve()
-            if repo_value
-            else Path.cwd().resolve()
-        )
+        repo = Path(repo_value).expanduser().resolve() if repo_value else Path.cwd().resolve()
         gate_loaded = False
         gate_rows = None
         gate_error: Refusal | None = None
 
-        def build_assign(
-            bead: CachedBead, context: shared_cron.AssignContext
-        ) -> Assign | Report | None:
+        def check_dispatch_gate(bead: CachedBead) -> Report | None:
             nonlocal gate_loaded, gate_rows, gate_error
-            action = _build_assign(bead, by_id, facts, params, context)
-            if (
-                not isinstance(action, Assign)
-                or bead.stage.as_str() not in GATED_KINDS
-                or not bead.branch
-            ):
-                return action
+            if bead.stage.as_str() not in GATED_KINDS:
+                return None
+            target = (phase_key("integration_branch") if phase_key is not None else None) or (
+                getattr(facts.stack, "trunk", None) if getattr(facts, "stack", None) is not None else None
+            )
+            if not bead.branch:
+                gate_facts = shared_git.dispatch_gate_facts(
+                    repo, "", target or "<target>", bead.base or "", (), phase=facts.phase
+                )
+                if isinstance(gate_facts, Refusal):
+                    return Report(
+                        f"dispatch-gate:{bead.id}:{getattr(facts, 'now', 0)}",
+                        "git",
+                        bead.id,
+                        f"{facts.phase}: {cast(Refusal, gate_facts).message()}",
+                    )
+                return shared_git.dispatch_gate_report(
+                    gate_facts,
+                    bead_kind=bead.stage.as_str(),
+                    gated_kinds=GATED_KINDS,
+                    bead_id=bead.id,
+                    phase=facts.phase,
+                    wave=_wave_label(bead, by_id),
+                    target=target or "<target>",
+                    phase_lead=getattr(facts.phase_file, "lead", "phase-lead"),
+                    tick=getattr(facts, "now", 0),
+                    branch="",
+                    base=bead.base or "",
+                    assignee=bead.assignee,
+                )
             if not gate_loaded:
                 gate_loaded = True
                 gate_error = shared_git.dispatch_gate_fetch(repo, phase=facts.phase)
@@ -104,11 +119,6 @@ def decide(
                     bead.id,
                     f"{facts.phase}: {gate_error.message()}",
                 )
-            target = (
-                phase_key("integration_branch") if phase_key is not None else None
-            ) or (
-                facts.stack.trunk if getattr(facts, "stack", None) is not None else ""
-            )
             if not target:
                 return Report(
                     f"cron:params:{bead.id}",
@@ -129,44 +139,52 @@ def decide(
                     f"dispatch-gate:{bead.id}:{getattr(facts, 'now', 0)}",
                     "git",
                     bead.id,
-                    f"{facts.phase}: {gate_facts.message()}",
+                    f"{facts.phase}: {cast(Refusal, gate_facts).message()}",
                 )
-            dispatched = [
-                f"{task.assignee} / {task.task_id}" for task in context.open_tasks
-            ] + [
-                f"{assigned.assignee} / {assigned.id}"
-                for assigned in context.assigned_beads
-            ]
-            return (
-                shared_git.dispatch_gate_report(
-                    gate_facts,
-                    bead_kind=bead.stage.as_str(),
-                    gated_kinds=GATED_KINDS,
-                    bead_id=bead.id,
-                    phase=facts.phase,
-                    wave=facts.phase.upper(),
-                    target=target,
-                    phase_lead=getattr(facts.phase_file, "lead", "phase-lead"),
-                    tick=getattr(facts, "now", 0),
-                    fix_instructions=f"Push the branch to origin and resolve conflicts with {target}.",
-                    dispatched="Agents and tasks: "
-                    + (", ".join(dispatched) or "none."),
-                )
-                or action
+            wave = _wave_label(bead, by_id)
+            return shared_git.dispatch_gate_report(
+                gate_facts,
+                bead_kind=bead.stage.as_str(),
+                gated_kinds=GATED_KINDS,
+                bead_id=bead.id,
+                phase=facts.phase,
+                wave=wave,
+                target=target,
+                phase_lead=getattr(facts.phase_file, "lead", "phase-lead"),
+                tick=getattr(facts, "now", 0),
+                branch=bead.branch or "",
+                base=bead.base or "",
+                assignee=bead.assignee,
             )
 
         assignment_actions = shared_cron.assign_pass(
             cache,
             facts.tasks,
-            build_assign,
+            lambda bead, _context: _build_assign(bead, by_id, facts, params, _context),
             beads=beads,
             closed_ids=closed_ids,
             uncapped_roles=UNCAPPED_ROLES,
             agent_roles=roles,
+            gate_assign=check_dispatch_gate,
         )
         return [*close_actions, *assignment_actions]
     finally:
         cache.close_handle()
+
+
+def _wave_label(bead: CachedBead, by_id: dict[str, CachedBead]) -> str:
+    current = bead
+    while current.parent_id:
+        parent = by_id.get(current.parent_id)
+        if parent is None:
+            break
+        if "sprint" in parent.title.casefold():
+            match = re.search(r"\d+", parent.title)
+            if match:
+                return match.group()
+            return parent.id
+        current = parent
+    return "unknown"
 
 
 def _build_assign(
@@ -193,28 +211,16 @@ def _build_assign(
         )
     review = None
     layer = None
-    layers = (
-        []
-        if bead.stage not in (Stage.QA, Stage.LAND) or facts.stack is None
-        else facts.stack.stack.layers
-    )
+    layers = [] if bead.stage not in (Stage.QA, Stage.LAND) or facts.stack is None else facts.stack.stack.layers
     if bead.stage == Stage.QA:
         dev = by_id.get(bead.checked_bead or "")
         branch = None if dev is None else dev.branch
-        layer = next(
-            (item for item in layers if branch and item.branch == branch), None
-        )
+        layer = next((item for item in layers if branch and item.branch == branch), None)
     elif bead.stage == Stage.LAND:
         layer = layers[-1] if layers else None
     if bead.stage in (Stage.QA, Stage.LAND):
         repo = facts.phase_file.key("repo")
-        if (
-            not repo
-            or layer is None
-            or not layer.pr
-            or not layer.branch
-            or not layer.head
-        ):
+        if not repo or layer is None or not layer.pr or not layer.branch or not layer.head:
             return Report(
                 f"lite-cron:review:{bead.id}",
                 "config",

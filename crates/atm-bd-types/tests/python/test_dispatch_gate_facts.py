@@ -89,8 +89,9 @@ def test_a_held_gate_report_is_created_on_each_tick() -> None:
             target="develop",
             phase_lead="phase-lead",
             tick=tick,
-            fix_instructions="Push the branch to origin.",
-            dispatched="Agents and tasks: dev / ABD-1, qa / ABD-2.",
+            branch="feature",
+            base="develop",
+            assignee="dev",
         )
         for tick in (10, 11)
     ]
@@ -99,8 +100,8 @@ def test_a_held_gate_report_is_created_on_each_tick() -> None:
     assert reports[0].queue == "phase-lead"
     assert reports[0].text == (
         "wave-g: Problem: wave-G blocked due to branch not on origin\n"
-        "Push the branch to origin.\n"
-        "Agents and tasks: dev / ABD-1, qa / ABD-2."
+        "Fix: Push branch feature to origin.\n"
+        "Agents and tasks: dev / bead-10."
     )
     assert reports[0].key == "dispatch-gate:bead-10:10"
     assert reports[0].bead_id == "bead-10"
@@ -120,11 +121,43 @@ def test_a_clean_gate_does_not_report() -> None:
             target="develop",
             phase_lead="phase-lead",
             tick=10,
-            fix_instructions="Fix it.",
-            dispatched="Agents and tasks.",
+            branch="feature",
+            base="develop",
+            assignee="dev",
         )
         is None
     )
+
+
+@pytest.mark.parametrize(
+    ("facts", "expected"),
+    [
+        (DispatchGateFacts(True, False, (), True), "Fix: Create the worktree at <path>."),
+        (DispatchGateFacts(True, True, (), False), "Fix: Push or create base develop."),
+        (
+            DispatchGateFacts(True, True, ("one.py", "two.py"), True),
+            "Fix: Rebase feature onto develop and resolve one.py, two.py.",
+        ),
+    ],
+)
+def test_hold_report_names_the_fix_for_its_gate_reason(facts, expected: str) -> None:
+    report = dispatch_gate_report(
+        facts,
+        bead_kind="dev",
+        gated_kinds={"dev", "fix", "qa"},
+        bead_id="held",
+        phase="phase-g",
+        wave="3",
+        target="develop",
+        phase_lead="lead",
+        tick=1,
+        branch="feature",
+        base="develop",
+        assignee="developer",
+    )
+
+    assert report is not None
+    assert expected in report.text
 
 
 @pytest.mark.parametrize("bead_kind", ["finding", "container", "land"])
@@ -141,8 +174,9 @@ def test_ungated_bead_kinds_do_not_send_hold_report(bead_kind: str) -> None:
             target="develop",
             phase_lead="phase-lead",
             tick=10,
-            fix_instructions="Fix it.",
-            dispatched="Agents and tasks.",
+            branch="feature",
+            base="develop",
+            assignee="dev",
         )
         is None
     )
@@ -175,8 +209,9 @@ def test_two_held_beads_in_one_wave_have_distinct_report_keys() -> None:
             target="develop",
             phase_lead="phase-lead",
             tick=10,
-            fix_instructions="Fix it.",
-            dispatched="Agents and tasks.",
+            branch="feature",
+            base="develop",
+            assignee="dev",
         )
         for bead_id in ("one", "two")
     ]
