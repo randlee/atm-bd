@@ -140,3 +140,28 @@ d:git-unavailable-id a jj:Definition ; jj:term "GIT_UNAVAILABLE" ;
     jj:text "GIT_UNAVAILABLE is the error code a hook refuses with when a git failure stops a check; approved by ab-lead." ;
     jj:source "docs/atm-bd/adr/ADR-ABD-0003.md" ; jj:attachedTo a:gu-0010 .
 a:gu-0010 a jj:Attachment ; jj:record r:REQ-ABD-0010 .
+
+# abd-6hp (PR #68): accepted dev/fix closes return the close, then a cron.trigger for the bead's phase.
+d:matching-task-close-action a jj:Definition ; jj:term "matching task.close action" ;
+    jj:text "The matching task.close action of a task close is a task.close action in the hook's answer that keeps that task close's task id, outcome, reason, report, sender, recipient, team and dry_run, so ATM runs the close." ;
+    jj:source "crates/atm-bd-types/src/hook.rs" ; jj:attachedTo a:mtca-0015, a:mtca-0017 .
+a:mtca-0015 a jj:Attachment ; jj:record r:REQ-ABD-0015 .
+a:mtca-0017 a jj:Attachment ; jj:record r:REQ-ABD-0017 .
+d:cron-trigger-action a jj:Definition ; jj:term "cron.trigger action" ;
+    jj:text "A cron.trigger action is an action in a hook's answer that asks ATM to run a named phase's cron after a delay in seconds. ATM runs it only if the action before it succeeds." ;
+    jj:source "crates/atm-bd-types/src/hook.rs" ; jj:attachedTo a:cta-0015, a:cta-0017 .
+a:cta-0015 a jj:Attachment ; jj:record r:REQ-ABD-0015 .
+a:cta-0017 a jj:Attachment ; jj:record r:REQ-ABD-0017 .
+d:beads-phase a jj:Definition ; jj:term "bead's phase" ;
+    jj:text "The bead's phase of a task close is the phase whose phase file's `root` equals the bead's metadata key `phase_bead`, or the phase named in the close request when the bead has no `phase_bead`." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0020.md" ; jj:attachedTo a:bp-0015, a:bp-0017 .
+a:bp-0015 a jj:Attachment ; jj:record r:REQ-ABD-0015 .
+a:bp-0017 a jj:Attachment ; jj:record r:REQ-ABD-0017 .
+<urn:judge-jev:attachment:abd-close-dev/handled-0015> a jj:Attachment ; jj:definition d:handled ; jj:record r:REQ-ABD-0015 .
+<urn:judge-jev:attachment:abd-close-dev/handled-0017> a jj:Attachment ; jj:definition d:handled ; jj:record r:REQ-ABD-0017 .
+<urn:judge-jev:attachment:abd-close-dev/pc-0015> a jj:Attachment ; jj:definition d:phases-cron ; jj:record r:REQ-ABD-0015 .
+d:close-and-trigger-answer a jj:Definition ; jj:term "close-and-trigger answer" ;
+    jj:text "The close-and-trigger answer to a task close is a handled answer with exactly two actions, in this order: the matching task.close action, then a cron.trigger action for the bead's phase with delay 0." ;
+    jj:source "crates/atm-bd-types/src/hook.rs" ; jj:attachedTo a:cta2-0015, a:cta2-0017 .
+a:cta2-0015 a jj:Attachment ; jj:record r:REQ-ABD-0015 .
+a:cta2-0017 a jj:Attachment ; jj:record r:REQ-ABD-0017 .

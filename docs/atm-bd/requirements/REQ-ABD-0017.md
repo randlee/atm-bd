@@ -1,9 +1,9 @@
 # Requirement: A refused or cancelled close is otherwise accepted
 
 **Status:** Draft  
-**Version:** 0.1.0  
+**Version:** 0.2.0  
 **Created:** 2026-12-02  
-**Last Updated:** 2026-12-02  
+**Last Updated:** 2026-12-04  
 **Owner:** Rand Lee  
 
 ---
@@ -16,7 +16,7 @@
 
 **MUST statements:**
 
-- Unless the closing agent holds the claim on the bead of a refused or cancelled close, the dev/fix close handler MUST answer pass-through.
+- Unless the closing agent holds the claim on the bead of a refused or cancelled close, the dev/fix close handler MUST answer with the close-and-trigger answer.
 
 **MUST NOT statements:**
 
@@ -24,13 +24,14 @@
 
 ### Rationale
 
-Off the happy path the hook rejects only what the caller can fix, so a close never stalls: a bead someone else claimed, closed, or that is open, blocked, deferred or pinned is outside the caller's control. The assignee is kept so the lead sees who returned it and may reassign.
+Off the happy path the hook rejects only what the caller can fix, so a close never stalls: a bead someone else claimed, closed, or that is open, blocked, deferred or pinned is outside the caller's control. The assignee is kept so the lead sees who returned it and may reassign. The cron.trigger action runs the phase's cron at once so the returned bead is reconsidered without waiting for the next tick; ATM runs it only after the close succeeds, and ATM task hooks never re-invoke hooks for returned actions, so it cannot loop. The phase comes from the bead's `phase_bead` when set, not the request, as for an accepted completed close (REQ-ABD-0015, REQ-ABL-0020).
 
 ### Success Criteria
 
 **Acceptance Criteria:**
 
-- [ ] For each bd status (open, blocked, deferred, pinned, closed) and for in_progress or hooked with another assignee or none, send a refused close and a cancelled close and verify each reply is pass-through.
+- [ ] For each bd status (open, blocked, deferred, pinned, closed) and for in_progress or hooked with another assignee or none, send a refused close and a cancelled close for phase `b` on a bead whose metadata `phase_bead` is the root of phase `a`, and verify each reply is handled with exactly two actions: the task.close with the request's task id, outcome, reason, report, sender, recipient, team and dry_run, then cron.trigger with phase `a` and `delay_secs` 0.
+- [ ] Send a refused close and a cancelled close for phase `b` on a bead with no metadata `phase_bead` that the caller does not hold, and verify the cron.trigger action names phase `b`.
 - [ ] Verify through a bd wrapper that logs its calls that no bd update changes the assignee.
 
 ### Dependencies
@@ -38,6 +39,8 @@ Off the happy path the hook rejects only what the caller can fix, so a close nev
 **Related:**
 
 - REQ-ABD-0016
+- REQ-ABD-0015
+- REQ-ABL-0020
 
 ### Implementation Notes
 
