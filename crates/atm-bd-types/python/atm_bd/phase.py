@@ -17,16 +17,12 @@ def _path(repo: Path, phase_name: str) -> Path | Refusal:
     return repo / ".atm-bd" / f"phase-{phase_name}.toml"
 
 
-def load(
-    repo: Path, phase_name: str, *, allow_missing_phase_lead: bool = False
-) -> PhaseConfig | Refusal:
+def load(repo: Path, phase_name: str, *, allow_missing_phase_lead: bool = False) -> PhaseConfig | Refusal:
     """Load and validate a phase file located in a beads repository."""
     path = _path(repo, phase_name)
     if isinstance(path, Refusal):
         return path
-    config = load_phase_config(
-        str(path), allow_missing_phase_lead=allow_missing_phase_lead
-    )
+    config = load_phase_config(str(path), allow_missing_phase_lead=allow_missing_phase_lead)
     if isinstance(config, Refusal):
         return config
     if config.phase != phase_name:

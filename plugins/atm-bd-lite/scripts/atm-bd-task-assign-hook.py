@@ -36,7 +36,9 @@ def hook(req: HookRequest, beads: BeadStore, owner: OwnedPhase) -> HookReply:
     if (agent := req.assignee) is None:
         return HookReply.refused(Refusal(ErrorId.REQUEST_INVALID, field="assignee"))
     if req.caller != phase.phase_lead:
-        return HookReply.refused(Refusal(ErrorId.ASSIGN_NOT_LEAD, lead=phase.phase_lead))
+        return HookReply.refused(
+            Refusal(ErrorId.ASSIGN_NOT_LEAD, lead=phase.phase_lead)
+        )
     if bead.open_blockers:
         return HookReply.refused(
             Refusal(ErrorId.BEAD_NOT_READY, bead=bead.id, ids=bead.open_blockers)
