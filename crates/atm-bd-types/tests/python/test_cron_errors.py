@@ -1,5 +1,6 @@
 """Cron preserves actionable, typed failures at its external boundaries."""
 
+import json
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -31,6 +32,113 @@ def test_phase_failure_and_stop_keep_typed_error(monkeypatch, tmp_path: Path) ->
     assert caught.value.refusal.id == ErrorId.PHASE_UNREADABLE
 
 
+@pytest.mark.parametrize(
+    ("sync_report", "rows", "list_error", "expected"),
+    [
+        (
+            {"deferred": True, "outage": None},
+            [],
+            None,
+            {
+                "result": "pass-through",
+                "cron-output": [
+                    {
+                        "kind": "message",
+                        "body": "cache sync deferred after 4s; no decisions this tick; next tick retries",
+                    }
+                ],
+            },
+        ),
+        (
+            {"deferred": False, "outage": None},
+            [{"bead": {"id": "root", "status": "open", "priority": 1}, "blocked": None}],
+            None,
+            {
+                "result": "pass-through",
+                "cron-output": [
+                    {
+                        "kind": "message",
+                        "body": "cache sync deferred after 4s; no decisions this tick; next tick retries",
+                    }
+                ],
+            },
+        ),
+        (
+            {"deferred": False, "outage": None},
+            [
+                {"bead": {"id": "root", "status": "open", "priority": 1}, "blocked": None},
+                {"bead": {"id": "bad", "status": "corrupt", "priority": 1}, "blocked": []},
+            ],
+            None,
+            (
+                "CACHE_UNAVAILABLE: phase=lite, reason=unknown cached status 'corrupt' "
+                "Check the beads cache and journal, then retry."
+            ),
+        ),
+        (
+            {"deferred": False, "outage": {"last_error": "BD_CACHE.BD_UNAVAILABLE: auth denied"}},
+            [],
+            None,
+            (
+                "CACHE_UNAVAILABLE: phase=lite, reason=BD_CACHE.BD_UNAVAILABLE: auth denied "
+                "Check the beads cache and journal, then retry."
+            ),
+        ),
+    ],
+    ids=("deferred", "stale-base-cut", "malformed-row", "outage"),
+)
+def test_tick_sync_gate_reports_deferral_or_full_typed_failure(sync_report, rows, list_error, expected) -> None:
+    class Cache:
+        def sync(self, *_):
+            return sync_report
+
+        def list(self, *_):
+            if list_error is not None:
+                raise list_error
+            return {"rows": rows, "outage": None}
+
+    store = SimpleNamespace(drain=list, cache=Cache())
+    if isinstance(expected, dict):
+        assert cron._tick_sync_gate("lite", store, 4) == expected
+    else:
+        with pytest.raises(CronFailure) as caught:
+            cron._tick_sync_gate("lite", store, 4)
+        assert caught.value.message() == expected
+
+
+def test_non_numeric_cron_sync_timeout_is_a_full_json_refusal_without_traceback(monkeypatch, capsys) -> None:
+    import io
+
+    from atm_bd import cron
+
+    refusal = cron.sync_timeout_from_env({"ATM_BD_CRON_SYNC_TIMEOUT_SECONDS": "soon"})
+    assert isinstance(refusal, Refusal)
+    monkeypatch.setattr(
+        cron.sys,
+        "stdin",
+        io.StringIO('{"hook":"cron.tick","phase":"lite","caller":{"identity":"lead"}}'),
+    )
+
+    cron.main(lambda *_: pytest.fail("a bad timeout must refuse before deciding"), refusal)
+
+    output = capsys.readouterr()
+    assert (
+        output.out
+        == json.dumps(
+            {
+                "result": "refused",
+                "message": (
+                    "PHASE_CONFIG_INVALID: cause=ATM_BD_CRON_SYNC_TIMEOUT_SECONDS must be a positive number of "
+                    "seconds, got 'soon' Set ATM_BD_CRON_SYNC_TIMEOUT_SECONDS to a positive number of seconds, "
+                    "then retry."
+                ),
+            }
+        )
+        + "\n"
+    )
+    assert output.err == ""
+
+
 def test_start_remedy_for_phase_lead_and_atm_failure() -> None:
     lead = Refusal(ErrorId.PHASE_LEAD_NOT_ON_TEAM, agent="lead", team="team", phase="lite")
     message = start_failure(lead).message()
@@ -60,7 +168,7 @@ def test_ci_read_error_is_retained(monkeypatch, tmp_path: Path) -> None:
 
 
 def test_tick_refuses_missing_phase_lead_with_roster_remedy(monkeypatch, tmp_path: Path) -> None:
-    monkeypatch.setattr(cron, "journal_tick", lambda *_: [])
+    monkeypatch.setattr(cron, "journal_tick", lambda *_: cron.JournalTickResult([], False))
     monkeypatch.setattr(cron_collect, "collect", lambda *_: ("facts", None))
     monkeypatch.setattr(cron_collect, "load_params", lambda *_: "params")
     monkeypatch.setattr("atm_bd.atm.read_team_roles", lambda *_: {"someone": "dev"})
@@ -75,12 +183,72 @@ def test_tick_refuses_missing_phase_lead_with_roster_remedy(monkeypatch, tmp_pat
     )
 
 
+@pytest.mark.parametrize(
+    ("sync_report", "rows"),
+    [
+        ({"deferred": True}, []),
+        (
+            {"deferred": False},
+            [{"bead": {"id": "tst-root", "status": "open", "priority": 2}, "blocked": None}],
+        ),
+    ],
+)
+def test_tick_skips_decisions_and_acknowledgements_when_snapshot_is_not_fresh(
+    monkeypatch, tmp_path: Path, sync_report, rows
+) -> None:
+    from atm_bd import cron_execute
+
+    events = []
+
+    def list_rows(phase):
+        return {"rows": rows, "outage": None}
+
+    cache = SimpleNamespace(
+        sync=lambda phase, timeout: events.append(("sync", phase, timeout)) or sync_report,
+        list=list_rows,
+        close=lambda: events.append(("close",)),
+    )
+    item = {"seq": 11, "bead": "dev", "last_error": "pending"}
+    store = SimpleNamespace(
+        drain=lambda: events.append(("drain",)) or [item],
+        cache=cache,
+    )
+    monkeypatch.setattr(cron_collect, "collect", lambda *_: pytest.fail("must not collect stale facts"))
+    monkeypatch.setattr(cron, "_ack_escalations", lambda *_: pytest.fail("must not acknowledge escalations"))
+    monkeypatch.setattr(
+        cron_execute,
+        "acknowledge_outputs",
+        lambda *_: pytest.fail("must not acknowledge output from a deferred tick"),
+    )
+    phase_file = SimpleNamespace(key=lambda _: "team", phase_lead="lead")
+
+    reply = cron._tick(
+        "lite",
+        tmp_path,
+        store,
+        phase_file,
+        lambda *_: pytest.fail("must not decide from a deferred sync"),
+        sync_timeout_seconds=9.5,
+    )
+
+    assert reply == {
+        "result": "pass-through",
+        "cron-output": [
+            {
+                "kind": "message",
+                "body": "cache sync deferred after 9.5s; no decisions this tick; next tick retries",
+            }
+        ],
+    }
+    assert events == [("drain",), ("sync", "lite", 9.5), ("close",)]
+
+
 def test_tick_reports_ci_failure_with_remedy(monkeypatch, tmp_path: Path) -> None:
     from atm_bd import cron_execute
 
     error = Refusal(ErrorId.GIT_UNAVAILABLE, reason="provider offline")
     sent = []
-    monkeypatch.setattr(cron, "journal_tick", lambda *_: [])
+    monkeypatch.setattr(cron, "journal_tick", lambda *_: cron.JournalTickResult([], False))
     monkeypatch.setattr(cron_collect, "collect", lambda *_: ("facts", error))
     monkeypatch.setattr(cron_collect, "load_params", lambda *_: "params")
     monkeypatch.setattr("atm_bd.atm.read_team_roles", lambda *_: {"lead": "lead"})
@@ -104,7 +272,7 @@ def test_missing_team_is_a_typed_configuration_error(tmp_path: Path) -> None:
 def test_failed_action_reply_matches_atm_cron_tick_contract(monkeypatch, tmp_path: Path) -> None:
     from atm_bd import cron_execute
 
-    monkeypatch.setattr(cron, "journal_tick", lambda *_: [])
+    monkeypatch.setattr(cron, "journal_tick", lambda *_: cron.JournalTickResult([], False))
     monkeypatch.setattr(cron_collect, "collect", lambda *_: ("facts", None))
     monkeypatch.setattr(cron_collect, "load_params", lambda *_: "params")
     monkeypatch.setattr("atm_bd.atm.read_team_roles", lambda *_: {"lead": "lead"})
@@ -147,7 +315,14 @@ def test_escalation_becomes_output_and_is_acknowledged_after_assembly(monkeypatc
 
     events = []
     item = {"seq": 1, "bead": "one", "last_error": "BD_CACHE.PRECONDITION: raced"}
-    store = SimpleNamespace(drain=lambda: [item], cache=SimpleNamespace(sync=lambda *_: None, close=lambda: None))
+    store = SimpleNamespace(
+        drain=lambda: [item],
+        cache=SimpleNamespace(
+            sync=lambda *_: {"deferred": False},
+            list=lambda _: {"rows": [], "outage": None},
+            close=lambda: None,
+        ),
+    )
     monkeypatch.setattr(cron_collect, "collect", lambda *_: ("facts", None))
     monkeypatch.setattr(cron_collect, "load_params", lambda *_: "params")
     monkeypatch.setattr("atm_bd.atm.read_team_roles", lambda *_: {"lead": "lead"})
@@ -181,7 +356,7 @@ def test_lead_reports_and_escalations_use_exact_cron_output(monkeypatch, tmp_pat
     monkeypatch.setenv("ATM_IDENTITY", "lead")
     monkeypatch.setattr("atm_bd.cron_execute.subprocess.run", lambda *_a, **_kw: pytest.fail("self-send"))
     item = {"seq": 7, "bead": "dev", "last_error": "BD_CACHE.PRECONDITION: changed"}
-    escalations = iter([[item], []])
+    escalations = iter([cron.JournalTickResult([item], False), cron.JournalTickResult([], False)])
     monkeypatch.setattr(cron, "journal_tick", lambda *_: next(escalations))
     monkeypatch.setattr(
         cron_collect, "collect", lambda *_: ("facts", Refusal(ErrorId.GIT_UNAVAILABLE, reason="offline"))
@@ -241,7 +416,7 @@ def test_handled_assign_alternates_report_and_retry(monkeypatch, tmp_path: Path)
     monkeypatch.setenv("ATM_IDENTITY", "lead")
     monkeypatch.setattr("atm_bd.cron_execute.subprocess.run", lambda *_a, **_kw: pytest.fail("assignment subprocess"))
     item = {"seq": 7, "bead": "dev", "last_error": "BD_CACHE.PRECONDITION: changed"}
-    monkeypatch.setattr(cron, "journal_tick", lambda *_: [item])
+    monkeypatch.setattr(cron, "journal_tick", lambda *_: cron.JournalTickResult([item], False))
     monkeypatch.setattr(cron, "_ack_escalations", lambda *_: None)
     monkeypatch.setattr(cron_collect, "collect", lambda *_: ("facts", None))
     monkeypatch.setattr(cron_collect, "load_params", lambda *_: "params")
@@ -329,7 +504,7 @@ def test_unconfirmed_actions_rotate_until_good_bead_is_assigned(monkeypatch, tmp
     from atm_bd_types import Assign, AssignVars
 
     monkeypatch.setenv("ATM_IDENTITY", "lead")
-    monkeypatch.setattr(cron, "journal_tick", lambda *_: [])
+    monkeypatch.setattr(cron, "journal_tick", lambda *_: cron.JournalTickResult([], False))
     monkeypatch.setattr(cron, "_ack_escalations", lambda *_: None)
     monkeypatch.setattr(cron_collect, "collect", lambda *_: (None, None))
     monkeypatch.setattr(cron_collect, "load_params", lambda *_: None)
@@ -370,7 +545,7 @@ def test_completed_task_report_keeps_normal_assignment_rotation(monkeypatch, tmp
     from atm_bd_types import Assign, AssignVars, TaskFact, TaskState
 
     monkeypatch.setenv("ATM_IDENTITY", "lead")
-    monkeypatch.setattr(cron, "journal_tick", lambda *_: [])
+    monkeypatch.setattr(cron, "journal_tick", lambda *_: cron.JournalTickResult([], False))
     monkeypatch.setattr(cron, "_ack_escalations", lambda *_: None)
     facts = SimpleNamespace(
         tasks=[TaskFact("land-task", "dev", TaskState.COMPLETE, "land")],

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 from collections.abc import Callable
 from pathlib import Path
@@ -319,4 +320,6 @@ def _build_assign(
 
 
 if __name__ == "__main__":
-    shared_cron.main(decide)
+    # Test-only override: the cron daemon clears this variable and uses the default 4s timeout.
+    timeout_seconds = shared_cron.sync_timeout_from_env(os.environ)
+    shared_cron.main(decide, sync_timeout_seconds=timeout_seconds)

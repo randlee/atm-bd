@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import heapq
 import json
+import math
+import os
 import re
 import sys
 from collections.abc import Callable, Collection, Iterable, Mapping
@@ -13,6 +15,7 @@ from typing import Any, Protocol
 
 from atm_bd_types import Action, Assign, ErrorId, Refusal, Report, Status, TaskFact, TaskState
 
+from atm_bd import DEFAULT_SYNC_TIMEOUT_SECONDS, refresh
 from atm_bd.beads import CachedBead
 from atm_bd.cron_errors import CronFailure, start_failure
 from atm_bd.identity import caller_identity
@@ -20,12 +23,40 @@ from atm_bd.identity import caller_identity
 CRON_TIMEOUT_MS = 30000
 
 
-def journal_tick(phase: str, store: Any) -> list[dict[str, Any]] | Refusal:
+@dataclass(frozen=True)
+class JournalTickResult:
+    escalations: list[dict[str, Any]]
+    deferred: bool
+
+
+def sync_timeout_from_env(environment: Mapping[str, str] | None = None) -> float | Refusal:
+    """Read the test-only timeout override, returning an actionable refusal if invalid."""
+    name = "ATM_BD_CRON_SYNC_TIMEOUT_SECONDS"
+    raw = (os.environ if environment is None else environment).get(name, "4")
+    try:
+        timeout = float(raw)
+    except (TypeError, ValueError):
+        timeout = math.nan
+    if not math.isfinite(timeout) or timeout <= 0:
+        return Refusal(
+            ErrorId.PHASE_CONFIG_INVALID,
+            cause=f"{name} must be a positive number of seconds, got {raw!r}",
+        )
+    return timeout
+
+
+def journal_tick(
+    phase: str,
+    store: Any,
+    sync_timeout_seconds: float = DEFAULT_SYNC_TIMEOUT_SECONDS,
+) -> JournalTickResult | Refusal:
     """Drain and refresh before collecting; defer escalation acknowledgement."""
     try:
         escalations = store.drain()
-        store.cache.sync(phase, 4)
-        return escalations
+        fresh = refresh(store.cache, phase, sync_timeout_seconds)
+        if isinstance(fresh, Refusal):
+            return fresh
+        return JournalTickResult(escalations, not fresh)
     except Exception as error:  # noqa: BLE001 - the tick reports cache failures as typed refusals.
         return Refusal(ErrorId.CACHE_UNAVAILABLE, phase=phase, reason=f"journal drain or sync failed: {error}")
 
@@ -87,7 +118,12 @@ def _phase_context(repo: Path, phase: str):
     return value
 
 
-def _stop_check(phase: str, phase_file, store) -> dict[str, Any]:
+def _stop_check(
+    phase: str,
+    phase_file,
+    store,
+    sync_timeout_seconds: float = DEFAULT_SYNC_TIMEOUT_SECONDS,
+) -> dict[str, Any]:
     root = phase_file.key("root")
     if not root:
         raise CronFailure(
@@ -95,7 +131,11 @@ def _stop_check(phase: str, phase_file, store) -> dict[str, Any]:
             "Set plugin.root in the phase file, then retry.",
         )
     try:
-        store.cache.sync(phase, 4)
+        fresh = refresh(store.cache, phase, sync_timeout_seconds)
+        if isinstance(fresh, Refusal):
+            raise CronFailure(fresh, "Check the beads cache and phase configuration, then retry.")
+        if not fresh:
+            return {"stop": False}
         reply = store.cache.get(root)
         if reply.get("pending", 0):
             return {"stop": False}
@@ -107,6 +147,8 @@ def _stop_check(phase: str, phase_file, store) -> dict[str, Any]:
                 Refusal(ErrorId.PHASE_CONFIG_INVALID, cause=f"plugin.root names missing bead {root}"),
                 "Set plugin.root in the phase file to the id of an existing bead, then retry.",
             ) from error
+        if isinstance(error, CronFailure):
+            raise
         raise CronFailure(
             Refusal(ErrorId.CACHE_UNAVAILABLE, phase=phase, reason=str(error)),
             "Check the beads cache and phase configuration, then retry.",
@@ -134,14 +176,22 @@ def _assignment_retry_actions(
     return [*other, *fresh, *([retry] if retry is not None else [])], retries, held, selected
 
 
-def _tick(phase: str, repo: Path, store, phase_file, decide) -> dict[str, Any]:
+def _tick(
+    phase: str,
+    repo: Path,
+    store,
+    phase_file,
+    decide,
+    sync_timeout_seconds: float = DEFAULT_SYNC_TIMEOUT_SECONDS,
+) -> dict[str, Any]:
     from atm_bd.cron_collect import collect, load_params
     from atm_bd.cron_execute import _read_keys, _write_json, acknowledge_outputs, execute
 
     try:
-        escalations = journal_tick(phase, store)
-        if isinstance(escalations, Refusal):
-            raise CronFailure(escalations, "Check the beads cache and journal, then retry.")
+        gate = _tick_sync_gate(phase, store, sync_timeout_seconds)
+        if isinstance(gate, dict):
+            return gate
+        escalations = gate.escalations
         facts, ci_error = collect(phase, phase_file, store, repo)
     finally:
         store.cache.close()
@@ -225,7 +275,33 @@ def _tick(phase: str, repo: Path, store, phase_file, decide) -> dict[str, Any]:
     return reply
 
 
-def _handle_cron(envelope: dict[str, Any], repo: Path | None = None, decide=None) -> dict[str, Any]:
+def _tick_sync_gate(phase: str, store, sync_timeout_seconds: float) -> JournalTickResult | dict[str, Any]:
+    """Refresh before a tick; return the standard notice when this tick is deferred."""
+    tick = journal_tick(phase, store, sync_timeout_seconds)
+    if isinstance(tick, Refusal):
+        raise CronFailure(tick, "Check the beads cache and journal, then retry.")
+    if tick.deferred:
+        return {
+            "result": "pass-through",
+            "cron-output": [
+                {
+                    "kind": "message",
+                    "body": (
+                        f"cache sync deferred after {sync_timeout_seconds:g}s; "
+                        "no decisions this tick; next tick retries"
+                    ),
+                }
+            ],
+        }
+    return tick
+
+
+def _handle_cron(
+    envelope: dict[str, Any],
+    repo: Path | None = None,
+    decide=None,
+    sync_timeout_seconds: float = DEFAULT_SYNC_TIMEOUT_SECONDS,
+) -> dict[str, Any]:
     """Handle ATM cron requests using the selected phase's store and lite decision function."""
     hook, phase = envelope.get("hook"), envelope.get("phase")
     if hook not in ("cron.tick", "cron.stop") or not isinstance(phase, str):
@@ -259,20 +335,25 @@ def _handle_cron(envelope: dict[str, Any], repo: Path | None = None, decide=None
             raise CronFailure(store, "Check the beads cache and phase configuration, then retry.")
         if hook == "cron.stop":
             try:
-                return _stop_check(phase, phase_file, store)
+                return _stop_check(phase, phase_file, store, sync_timeout_seconds)
             finally:
                 store.cache.close()
         if not callable(decide):
             store.cache.close()
             raise TypeError("lite cron decision function is unavailable")
-        return _tick(phase, repo, store, phase_file, decide)
+        return _tick(phase, repo, store, phase_file, decide, sync_timeout_seconds)
     except CronFailure as error:
         if hook == "cron.stop":
             raise
         return {"result": "refused", "message": error.message()}
 
 
-def handle_cron(envelope: dict[str, Any], repo: Path | None = None, decide=None) -> dict[str, Any]:
+def handle_cron(
+    envelope: dict[str, Any],
+    repo: Path | None = None,
+    decide=None,
+    sync_timeout_seconds: float = DEFAULT_SYNC_TIMEOUT_SECONDS,
+) -> dict[str, Any]:
     caller = envelope.get("caller")
     identity = caller.get("identity") if isinstance(caller, dict) else None
     if not isinstance(identity, str) or not identity.strip():
@@ -282,16 +363,26 @@ def handle_cron(envelope: dict[str, Any], repo: Path | None = None, decide=None)
             raise failure
         return {"result": "refused", "message": failure.message()}
     with caller_identity(identity):
-        return _handle_cron(envelope, repo, decide)
+        return _handle_cron(envelope, repo, decide, sync_timeout_seconds)
 
 
-def main(decide) -> None:
+def main(decide, sync_timeout_seconds: float | Refusal = DEFAULT_SYNC_TIMEOUT_SECONDS) -> None:
     try:
         from atm_bd.doctor import doctor_reply
 
         raw = sys.stdin.read()
         doctor = doctor_reply(raw)
-        print(json.dumps(doctor if doctor is not None else handle_cron(json.loads(raw), decide=decide)))
+        if doctor is not None:
+            reply = doctor
+        elif isinstance(sync_timeout_seconds, Refusal):
+            refusal = CronFailure(
+                sync_timeout_seconds,
+                "Set ATM_BD_CRON_SYNC_TIMEOUT_SECONDS to a positive number of seconds, then retry.",
+            )
+            reply = {"result": "refused", "message": refusal.message()}
+        else:
+            reply = handle_cron(json.loads(raw), decide=decide, sync_timeout_seconds=sync_timeout_seconds)
+        print(json.dumps(reply))
     except (CronFailure, KeyError, TypeError, ValueError, OSError, RuntimeError) as error:
         print(f"cron entry: {type(error).__name__}: {error}", file=sys.stderr)
         raise SystemExit(1) from error
