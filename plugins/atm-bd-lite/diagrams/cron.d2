@@ -21,11 +21,12 @@ stop: "cron.stop: sync and stop when root closed\nand journal has no pending wri
 cache: "open phase cache\n(Cache.for_phase)" {shape: diamond; class: lite}
 r_cache: "Report cron:read (cache)" {class: refuse}
 list: "list beads\n(cache.list)" {shape: diamond; class: lite}
-plan: "plan bottom-up closes: parents with all children\nclosed and no open blockers, not closed\n(plan)" {class: fw}
+plan: "plan bottom-up closes; protect stack until\nevery recorded pull request is merged (plan)" {class: fw}
 cl_skip: "child or blocker close failed?\n(close_pass)" {shape: diamond; class: fw}
 cl_close: "close parent\n(cache.close)" {shape: diamond; class: fw}
 r_close: "Report cron:close:<id>; mark failed" {class: refuse}
 closed: "add to closed_ids" {class: fw}
+landed: "completed land task + merged ledger PRs?\njournal land; journal unclaimed stack when all work is closed" {class: lite}
 roles: "read team roles\n(atm.read_team_roles)" {shape: diamond; class: lite}
 r_roles: "close actions +\nReport cron:roster (atm)" {class: refuse}
 tasks: "facts.tasks present?\n(assign_pass)" {shape: diamond; class: fw}
@@ -69,9 +70,10 @@ plan -> cl_skip: "each close id"
 cl_skip -> cl_close: no
 cl_close -> r_close: refusal
 cl_close -> closed: ok
-cl_skip -> roles: "yes (mark failed) / after loop"
-closed -> roles: after loop
-r_close -> roles: after loop
+cl_skip -> landed: "yes (mark failed) / after loop"
+closed -> landed: after loop
+r_close -> landed: after loop
+landed -> roles
 roles -> r_roles: refusal
 roles -> tasks: ok
 tasks -> done_none: None

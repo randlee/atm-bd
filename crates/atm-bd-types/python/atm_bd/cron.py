@@ -455,7 +455,9 @@ def plan(beads: Iterable[CachedBead]) -> Plan:
     return Plan(tuple(closes), by_id, children)
 
 
-def close_pass(cache: PassCache, beads: Iterable[CachedBead]) -> tuple[list[Action], set[str]]:
+def close_pass(
+    cache: PassCache, beads: Iterable[CachedBead], *, protected_ids: frozenset[str] = frozenset()
+) -> tuple[list[Action], set[str]]:
     """Close finished parents bottom-up and return the ids closed successfully."""
     rows = tuple(beads)
     work = plan(rows)
@@ -464,6 +466,9 @@ def close_pass(cache: PassCache, beads: Iterable[CachedBead]) -> tuple[list[Acti
     actions: list[Action] = []
     for bead_id in work.close_ids:
         bead = work.beads[bead_id]
+        if bead_id in protected_ids:
+            failed.add(bead_id)
+            continue
         if any(child_id in failed for child_id in work.children.get(bead_id, ())) or any(
             blocker in failed for blocker in bead.open_blockers
         ):
@@ -514,6 +519,7 @@ def assign_pass(
         bead
         for bead in rows
         if bead.status == Status.OPEN
+        and bead.id not in closed_after
         and bead.id not in tasked_beads
         and all(blocker in closed_after for blocker in bead.open_blockers)
     ]

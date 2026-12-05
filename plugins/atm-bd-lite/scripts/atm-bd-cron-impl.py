@@ -24,6 +24,7 @@ from atm_bd_types import (
     ReviewTarget,
     Stage,
 )
+from landing import landed_pass
 from ownership import OwnedPhase, prepare_assignment, repo_root
 
 CRON_TIMEOUT_MS = 30000
@@ -58,7 +59,15 @@ def decide(
             return [
                 Report("cron:read", "cache", None, f"{facts.phase}: {beads.message()}")
             ]
-        close_actions, closed_ids = shared_cron.close_pass(cache, beads)
+        stacks = frozenset(bead.id for bead in beads if bead.stage == Stage.STACK)
+        close_actions, closed_ids = shared_cron.close_pass(
+            cache, beads, protected_ids=stacks
+        )
+        landed_actions, landed_ids = landed_pass(
+            cache, beads, facts, closed_ids, Path.cwd()
+        )
+        close_actions.extend(landed_actions)
+        closed_ids.update(landed_ids)
         by_id = {bead.id: bead for bead in beads}
         phase_key = getattr(facts.phase_file, "key", None)
         team = phase_key("team") if phase_key is not None else None

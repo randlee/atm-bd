@@ -9,7 +9,7 @@ metadata:
 ---
 <land-task id="{{ task_id }}">
   <instructions><![CDATA[
-Start with `atm task start {{ task_id | string | cdata_escape }}`. Never write your own task bead; the task hook owns it.
+Start with `atm task start {{ task_id | string | cdata_escape }}`. Do not write your own task bead; cron closes the land bead and the stack after verifying the recorded pull requests are merged.
 The scheduler assigned this task after QA PASS and passing CI. Run this landing block immediately:
 
 ```bash

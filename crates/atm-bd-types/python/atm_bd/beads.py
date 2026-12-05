@@ -234,12 +234,12 @@ class Cache:
         except Exception as error:  # noqa: BLE001 - malformed cache replies are refused.
             return self._refusal(self.phase, error)
 
-    def close(self, bead: CachedBead) -> Refusal | None:
+    def close(self, bead: CachedBead, *, reason: str = "all child beads are closed") -> Refusal | None:
         try:
             self.cache.write(
                 bead.id,
                 "close",
-                {"reason": "all child beads are closed"},
+                {"reason": reason},
                 {"status": bead.status.as_str(), "assignee": bead.assignee or ""},
                 f"atm-bd-lite-cron:{self.phase}:{bead.id}",
                 "atm-bd-lite-cron",

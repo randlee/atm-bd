@@ -46,7 +46,7 @@ write: "journal assignee (cron drains later)\n(BeadPatch.assign, beads.update)" 
 r_write: "refused (update refusal)" {class: refuse}
 rec: "bead.phase unset?" {shape: diamond; class: lite}
 recw: "set metadata phase_bead=root\n(record_phase; failure only warns)" {class: fw}
-ok: "pass-through" {class: end}
+ok: "pass-through\ndev closes its bead; cron journals completed landing\nafter the recorded pull requests merge" {class: end}
 r_closed: "refused BEAD_CLOSED" {class: refuse}
 r_nr: "refused BEAD_NOT_READY (status)" {class: refuse}
 

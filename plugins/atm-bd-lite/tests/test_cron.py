@@ -125,7 +125,9 @@ class FakeCache:
         self.list_calls += 1
         return self.rows
 
-    def close(self, item: CachedBead) -> Refusal | None:
+    def close(
+        self, item: CachedBead, *, reason: str = "all child beads are closed"
+    ) -> Refusal | None:
         self.closed.append(item.id)
         if item.id in self.fail:
             return Refusal(ErrorId.BEAD_RACED, bead=item.id, reason="changed")
@@ -1030,3 +1032,137 @@ def test_native_cache_list_includes_parent_child_dependencies(tmp_path: Path) ->
         assert child.parent_id == "parent"
     finally:
         raw.close()
+
+
+def test_landed_pass_journals_land_and_stack_after_recorded_prs_merge(monkeypatch):
+    landing = sys.modules[cron.landed_pass.__module__]
+    head = "a" * 40
+    root = bead("root")
+    stack = bead("stack", stage=Stage.STACK, parent="root")
+    land = bead(
+        "land", stage=Stage.LAND, assignee="lead", parent="root", blockers=("qa",)
+    )
+    qa = bead("qa", stage=Stage.QA, status=Status.CLOSED, parent="root")
+    rows = [root, stack, land, qa]
+    cache = FakeCache(rows)
+    facts = SimpleNamespace(
+        phase="bo",
+        tasks=[TaskFact("land", "lead", TaskState.COMPLETE, "land")],
+        phase_file=SimpleNamespace(
+            key=lambda key: {"repo": "owner/repo", "root": "root"}.get(key)
+        ),
+        stack=SimpleNamespace(
+            bead=SimpleNamespace(id="stack"),
+            stack=SimpleNamespace(layers=[SimpleNamespace(pr=10, head=head)]),
+        ),
+    )
+    monkeypatch.setattr(landing, "_merged_layers", lambda *_: True)
+    reports, closed = landing.landed_pass(cache, rows, facts, set(), Path.cwd())
+    assert reports == []
+    assert closed == {"land", "stack"}
+    assert cache.closed == ["land", "stack"]
+    assert not any(
+        isinstance(item, Assign)
+        for item in cron.assign_pass(
+            cache,
+            facts.tasks,
+            lambda item, _: (
+                Assign(
+                    "assign:land",
+                    "lead",
+                    "land",
+                    "land.xml",
+                    AssignVars("land", "bo", "lite", None),
+                )
+                if item.id == "land"
+                else None
+            ),
+            beads=rows,
+            closed_ids=closed,
+        )
+    )
+
+
+def test_landed_pass_waits_for_merged_pr_and_completed_task(monkeypatch):
+    landing = sys.modules[cron.landed_pass.__module__]
+    rows = [
+        bead("root"),
+        bead("stack", stage=Stage.STACK, parent="root"),
+        bead("land", stage=Stage.LAND, assignee="lead", parent="root"),
+    ]
+    cache = FakeCache(rows)
+    phase_file = SimpleNamespace(
+        key=lambda key: {"repo": "owner/repo", "root": "root"}.get(key)
+    )
+    stack = SimpleNamespace(
+        bead=SimpleNamespace(id="stack"),
+        stack=SimpleNamespace(layers=[SimpleNamespace(pr=10, head="a" * 40)]),
+    )
+    facts = SimpleNamespace(
+        phase="bo",
+        tasks=[TaskFact("land", "lead", TaskState.COMPLETE, "land")],
+        phase_file=phase_file,
+        stack=stack,
+    )
+    monkeypatch.setattr(landing, "_merged_layers", lambda *_: False)
+    assert landing.landed_pass(cache, rows, facts, set(), Path.cwd()) == ([], set())
+    assert cache.closed == []
+    facts.tasks = [TaskFact("land", "lead", TaskState.ACTIVE, "land")]
+    monkeypatch.setattr(
+        landing,
+        "_merged_layers",
+        lambda *_: pytest.fail("active task must not be closed"),
+    )
+    assert landing.landed_pass(cache, rows, facts, set(), Path.cwd()) == ([], set())
+    assert cache.closed == []
+
+
+def test_stack_is_protected_from_parent_close_until_landing():
+    rows = [
+        bead("root"),
+        bead("stack", stage=Stage.STACK, parent="root"),
+        bead("child", status=Status.CLOSED, parent="stack"),
+    ]
+    cache = FakeCache(rows)
+    reports, closed = cron.close_pass(cache, rows, protected_ids=frozenset({"stack"}))
+    assert reports == [] and closed == set() and cache.closed == []
+
+
+def test_merged_stack_provider_checks_all_prs_and_recorded_heads(monkeypatch, tmp_path):
+    import json
+    import subprocess
+
+    landing = sys.modules[cron.landed_pass.__module__]
+    head = "a" * 40
+    layers = [SimpleNamespace(pr=1, head=head), SimpleNamespace(pr=2, head=head)]
+    response = {
+        "data": {
+            "repository": {
+                f"p{i}": {
+                    "state": "MERGED",
+                    "headRefOid": head,
+                    "mergeCommit": {"oid": "b" * 40},
+                }
+                for i in range(2)
+            }
+        }
+    }
+    calls = []
+
+    def run(args, **kwargs):
+        calls.append(args)
+        return subprocess.CompletedProcess(args, 0, json.dumps(response), "")
+
+    monkeypatch.setattr(landing.subprocess, "run", run)
+    assert landing._merged_layers(tmp_path, "owner/repo", layers)
+    assert (
+        len(calls) == 1
+        and "pullRequest(number: 1)" in calls[0][4]
+        and "pullRequest(number: 2)" in calls[0][4]
+    )
+    response["data"]["repository"]["p1"]["state"] = "OPEN"
+    assert not landing._merged_layers(tmp_path, "owner/repo", layers)
+    response["data"]["repository"]["p1"]["state"] = "MERGED"
+    response["data"]["repository"]["p1"]["headRefOid"] = "c" * 40
+    with pytest.raises(ValueError, match="does not match"):
+        landing._merged_layers(tmp_path, "owner/repo", layers)
