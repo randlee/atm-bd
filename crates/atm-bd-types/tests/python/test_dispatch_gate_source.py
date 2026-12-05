@@ -93,9 +93,10 @@ def test_merge_base_unresolvable_remains_blocked() -> None:
         calls.append(argv)
         return subprocess.CompletedProcess(argv, 1, "", "")
 
-    result = dispatch_gate_merge_tree(Path("/repo"), "feature", "main", "missing", phase="lite", run=run)
+    sha = "0123456789abcdef0123456789abcdef01234567"
+    result = dispatch_gate_merge_tree(Path("/repo"), "feature", "main", sha, phase="lite", run=run)
     assert result.base_branch_exists is False
-    assert [call[-1] for call in calls] == ["origin/missing^{commit}", "missing^{commit}"]
+    assert [call[-1] for call in calls] == [f"origin/{sha}^{{commit}}", f"{sha}^{{commit}}"]
 
 
 def test_real_git_accepts_both_remote_branch_and_commit_base(tmp_path: Path) -> None:
@@ -116,3 +117,6 @@ def test_real_git_accepts_both_remote_branch_and_commit_base(tmp_path: Path) -> 
         result = dispatch_gate_merge_tree(tmp_path, "feature", "main", base, phase="lite")
         assert result.base_branch_exists is True
         assert result.conflicting_files == ()
+    git("branch", "local-only", commit)
+    held = dispatch_gate_merge_tree(tmp_path, "feature", "main", "local-only", phase="lite")
+    assert held.base_branch_exists is False
