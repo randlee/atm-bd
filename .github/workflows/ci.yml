@@ -92,8 +92,8 @@ jobs:
         run: uv run --frozen --no-sync pyright python/atm_bd
       - name: Ruff format
         working-directory: .
-        # Excluded generated/copied stubs: crates/atm-bd-types/stubs/{atm_bd_core,atm_bd_types}.pyi and
-        # crates/atm-bd-types/tests/fixtures/contract/{atm_bd_core,atm_bd_types}.pyi.
+        # Excluded generated/copied stubs: crates/atm-bd-types/stubs/atm_bd_types.pyi and
+        # crates/atm-bd-types/tests/fixtures/contract/atm_bd_types.pyi.
         # Excluded installer-managed copies are hash-locked in these manifests:
         # .sc/judge-jev/install-lock.json and .sc/plan-anchor/install-lock.json.
         # Root install.py is maintained source for sc-publish, so it stays included.
