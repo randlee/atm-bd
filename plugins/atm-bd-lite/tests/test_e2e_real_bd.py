@@ -201,9 +201,6 @@ def test_installed_assign_and_start_hooks_accept(
     monkeypatch.chdir(phase.repo)
     phase_path = phase.repo / ".atm-bd/phase-lite.toml"
     phase_file = phase_path.read_text(encoding="utf-8")
-    phase_file = phase_file.replace(
-        'team = "test-team"', 'team = "test-team"\nphase-lead = "lead"'
-    )
     phase_file += '\nroot = "tst-root"\n'
     phase_path.write_text(phase_file, encoding="utf-8")
     phase.create("tst-candidate", "candidate", "task", "dev", parent="tst-s1")
