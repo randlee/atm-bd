@@ -51,23 +51,22 @@ def _active_phases(repo: Path, identity: str) -> list[Any]:
     phases = []
     for path in sorted((repo / ".atm-bd").glob("phase-*.toml")):
         name = path.name[len("phase-") : -len(".toml")]
+        phase_identity = phase.load_identity_for_stop(repo, name)
+        if isinstance(phase_identity, Refusal):
+            raise InstructionsFailure("phase configuration", f"Fix {path} and retry.")
+        caller_team = _identity_team(identity)
+        if caller_team is not None and phase_identity[1] != caller_team:
+            continue
         config = phase.load(repo, name)
         if isinstance(config, Refusal):
             raise InstructionsFailure("phase configuration", f"Fix {path} and retry.")
-        caller_team = _identity_team(identity)
-        if caller_team is not None and config.team != caller_team:
-            continue
         agent = identity.split("@", 1)[0]
         roster = atm.read_team_roles(config.team, config.phase, repo, identity=identity)
         if isinstance(roster, Refusal):
-            if caller_team is None:
-                continue
             raise InstructionsFailure(
                 "roster", f"Run `atm members --team {shlex.quote(config.team)} --json` and retry."
             )
         if agent not in roster or ("@" in identity and identity != f"{agent}@{config.team}"):
-            if caller_team is None:
-                continue
             raise InstructionsFailure(
                 "caller",
                 f"{identity} is not a member of team {config.team}. "
