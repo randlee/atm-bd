@@ -16,7 +16,7 @@ from pathlib import Path
 from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, Refusal
 from packaging.version import InvalidVersion, Version
 
-from . import START_STOP_COMMAND_TIMEOUT_SECONDS, atm, phase, plugins
+from . import START_STOP_COMMAND_TIMEOUT_SECONDS, atm, instructions, phase, plugins
 from .command import run as run_command
 from .profile import PhaseContext, PhaseProfile
 
@@ -264,12 +264,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     install_parser = commands.add_parser("install")
     install_parser.add_argument("plugin")
     install_parser.add_argument("--repo", type=Path, default=Path.cwd())
+    instructions_parser = commands.add_parser("instructions")
+    instructions_parser.add_argument("--identity")
     args = parser.parse_args(argv)
     try:
         if args.command == "start":
             start(args.phase, override=args.override)
         elif args.command == "stop":
             stop(args.phase)
+        elif args.command == "instructions":
+            for line in instructions.resolve(Path.cwd(), args.identity):
+                print(line)
         else:
             plugins.install(args.plugin, args.repo)
     except Exception as error:  # noqa: BLE001 - CLI failures are standard text errors with nonzero status.
