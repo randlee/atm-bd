@@ -382,7 +382,9 @@ def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeyp
     assert atm.validate_phase(cfg, tmp_path) is None
     assert not active("hook", cfg.team, cfg.phase) and not active("cron", cfg.team, cfg.phase)
     cli.start("lite", cwd=tmp_path)
-    assert [r["hook"] for r in active("hook", cfg.team, cfg.phase)] == ["task.assign", "task.start", "task.close"]
+    hook_rows = active("hook", cfg.team, cfg.phase)
+    assert [r["hook"] for r in hook_rows] == ["task.assign", "task.start", "task.close"]
+    assert all(Path(r["module_path"]).parent == installed_scripts.resolve() for r in hook_rows)
     assert [r["name"] for r in active("cron", cfg.team, cfg.phase)] == ["lite"]
     cli.start("lite", cwd=tmp_path)  # duplicate registration exercises list and idempotence
     assert len(active("hook", cfg.team, cfg.phase)) == 3
