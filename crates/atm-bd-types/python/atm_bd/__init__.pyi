@@ -1,0 +1,6 @@
+from atm_bd_types import Bead, Layer, Merged, QaFail, QaPass, Stack
+
+bead: type[Bead]
+def layer(branch: str, head: str, pr: int, base: str | None) -> Layer: ...
+stack: type[Stack]
+def encode_evidence(evidence: Layer | QaPass | QaFail | Merged) -> str: ...

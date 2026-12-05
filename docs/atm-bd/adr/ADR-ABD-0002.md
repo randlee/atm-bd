@@ -1,7 +1,7 @@
 # Decision: atm-bd wheel holding the atm_bd package, the native types, the lite skill and cron, reached through an interim two-wheel layout
 
 **Status:** Approved  
-**Version:** 0.3.3  
+**Version:** 0.3.4  
 **Created:** 2026-12-02  
 **Last Updated:** 2026-12-05  
 **Owner:** Rand Lee  
@@ -50,9 +50,9 @@ How does atm-bd ship the shared hook, cron and start/stop plumbing, the native t
 
 ### Decision
 
-Target: atm-bd publishes one wheel on PyPI, `atm-bd` (abi3-py311, built with maturin from `crates/atm-bd-types/pyproject.toml`), with the console script `atm-bd`. The target wheel holds the Python package `atm_bd` and, as `atm_bd._native`, the atm-bd-types crate compiled with its `python` feature; `atm_bd` re-exports those types. The crate atm-bd-types is published on crates.io only, built without the `python` feature. atm-bd-types is not a separate wheel or Python runtime package in the target layout; plug-ins import the shared runtime surface from `atm_bd`.
+Target: atm-bd publishes one wheel on PyPI, `atm-bd` (abi3-py311, built with maturin from `crates/atm-bd-types/pyproject.toml`), with the console script `atm-bd`. The target wheel holds the Python package `atm_bd` and, as `atm_bd._native`, the atm-bd-types crate compiled with its `python` feature; `atm_bd` re-exports those types and the public `bead`, `layer`, `stack`, and `encode_evidence` helpers. The crate atm-bd-types is published on crates.io only, built without the `python` feature. atm-bd-types is not a separate wheel or Python runtime package in the target layout; plug-ins import the shared runtime surface from `atm_bd`.
 
-Interim implementation (current): the merged distribution is one wheel, but the native extension and its Python package still use `atm_bd_types._native` and `atm_bd_types`; `atm_bd` does not yet re-export these types. The lite skill package data currently lives at `atm_bd/assets/skills/atm-bd-lite/`. These paths describe the transitional code and are distinct from the target layout below.
+Interim implementation (current): the merged distribution is one wheel, but the native extension and its Python package still use `atm_bd_types._native` and `atm_bd_types`; `atm_bd` re-exports `bead`, `layer`, `stack`, and `encode_evidence` from that private native module while the broader type surface remains under `atm_bd_types`. The lite skill package data currently lives at `atm_bd/assets/skills/atm-bd-lite/`. These paths describe the transitional code and are distinct from the target layout below.
 
 Initial interim (historical): before the console and the #1029 modules were integrated into atm-bd, two wheels shipped: atm-bd-types (imported as `atm_bd_types`) and atm-bd. Their integration triggered the merge into one atm-bd wheel.
 
