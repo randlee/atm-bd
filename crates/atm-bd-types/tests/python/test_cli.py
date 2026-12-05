@@ -8,7 +8,6 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
 
-import atm_bd
 import atm_bd_lite
 import pytest
 from atm_bd import COMMAND_TIMEOUT_SECONDS, START_STOP_COMMAND_TIMEOUT_SECONDS, atm, cli, command, phase
@@ -36,7 +35,7 @@ def successful(*_args, **_kwargs):
 
 def test_atm_operations_use_team_scope_and_no_identity_messages(tmp_path, monkeypatch):
     calls = []
-    monkeypatch.setattr(atm, "_module_path", lambda _module: tmp_path / "module.py")
+    monkeypatch.setattr(atm, "_module_path", lambda _module, _cwd=None: tmp_path / "module.py")
     monkeypatch.setattr(
         atm, "_run", lambda args, team, phase, cwd: calls.append((args, team, phase, cwd)) or successful()
     )
@@ -57,7 +56,7 @@ def test_atm_operations_use_team_scope_and_no_identity_messages(tmp_path, monkey
 
 
 def test_registration_error_is_idempotent_when_existing_row_matches(tmp_path, monkeypatch):
-    monkeypatch.setattr(atm, "_module_path", lambda _module: tmp_path / "module.py")
+    monkeypatch.setattr(atm, "_module_path", lambda _module, _cwd=None: tmp_path / "module.py")
 
     def run(args, *_):
         if args[1:3] == ["hook", "register"]:
@@ -86,7 +85,7 @@ def test_registration_error_is_idempotent_when_existing_row_matches(tmp_path, mo
 
 
 def test_cron_start_error_is_idempotent_when_existing_row_matches(tmp_path, monkeypatch):
-    monkeypatch.setattr(atm, "_module_path", lambda _module: tmp_path / "module.py")
+    monkeypatch.setattr(atm, "_module_path", lambda _module, _cwd=None: tmp_path / "module.py")
 
     def run(args, *_):
         if args[1:3] == ["cron", "start"]:
@@ -320,15 +319,12 @@ def test_stop_disables_registrations_before_plugin_stop_and_is_repeatable(tmp_pa
 def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeypatch):
     """Use the shipped lite profile, phase file and hook scripts with controlled command inputs."""
     root = Path(__file__).resolve().parents[4]
-    scripts = root / "plugins" / "atm-bd-lite" / "scripts"
     phase_fixture = root / "plugins" / "atm-bd-lite" / "tests" / "fixtures" / "phase-lite.toml"
-    monkeypatch.syspath_prepend(str(scripts))
+    assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
     phase_dir = tmp_path / ".atm-bd"
-    phase_dir.mkdir()
     (phase_dir / "phase-lite.toml").write_text(phase_fixture.read_text(encoding="utf-8"), encoding="utf-8")
-    (phase_dir / "installed.toml").write_text(
-        f'["atm-bd"]\nversion = "{atm_bd.__version__}"\n', encoding="utf-8"
-    )
+    installed_scripts = tmp_path / ".claude" / "skills" / "atm-bd-lite" / "scripts"
+    assert (installed_scripts / "atm-bd-task-assign-hook.py").is_file()
     cfg = cli.phase.load(tmp_path, "lite")
     assert isinstance(cfg, PhaseConfig)
     loaded = cli._load_profile(cfg, tmp_path)
@@ -383,7 +379,7 @@ def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeyp
     monkeypatch.setattr(atm, "_run", run)
     monkeypatch.setattr(cli, "run_command", bd_run)
 
-    assert atm.validate_phase(cfg) is None
+    assert atm.validate_phase(cfg, tmp_path) is None
     assert not active("hook", cfg.team, cfg.phase) and not active("cron", cfg.team, cfg.phase)
     cli.start("lite", cwd=tmp_path)
     assert [r["hook"] for r in active("hook", cfg.team, cfg.phase)] == ["task.assign", "task.start", "task.close"]

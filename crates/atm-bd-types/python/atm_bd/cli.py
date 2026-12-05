@@ -127,7 +127,7 @@ def start(phase_name: str, *, cwd: Path | None = None, override: bool = False) -
     if isinstance(config, Refusal):
         raise CommandFailure(config.message(Hook.START))
     _check_installed_version(beads_repo, override=override)
-    refusal = atm.validate_phase(config)
+    refusal = atm.validate_phase(config, beads_repo)
     if refusal is not None:
         raise CommandFailure(refusal.message(Hook.START))
     beads_refusal = _validate_beads(beads_repo, phase_name)

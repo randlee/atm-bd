@@ -112,7 +112,7 @@ def _already_registered(kind: str, team: str, phase: str, cwd: Path, expected: d
 
 
 def register_hook(team: str, phase: str, hook: str, module: str, cwd: Path) -> Refusal | None:
-    module_path = _module_path(module)
+    module_path = _module_path(module, cwd)
     args = [
         "atm",
         "hook",
@@ -144,7 +144,7 @@ def register_hook(team: str, phase: str, hook: str, module: str, cwd: Path) -> R
 
 
 def start_cron(team: str, phase: str, name: str, expression: str, module: str, stop: str, cwd: Path) -> Refusal | None:
-    module_path = _module_path(module)
+    module_path = _module_path(module, cwd)
     custom = json.dumps({"stop": stop}, separators=(",", ":"))
     args = [
         "atm",
@@ -187,7 +187,7 @@ def start_cron(team: str, phase: str, name: str, expression: str, module: str, s
 
 
 def register_phase(config: Any, cwd: Path) -> Refusal | None:
-    refusal = validate_phase(config)
+    refusal = validate_phase(config, cwd)
     if refusal is not None:
         return refusal
     for hook in config.hooks:
@@ -201,26 +201,45 @@ def register_phase(config: Any, cwd: Path) -> Refusal | None:
     return None
 
 
-def validate_phase(config: Any) -> Refusal | None:
+def validate_phase(config: Any, cwd: Path | None = None) -> Refusal | None:
     """Resolve entry points and compare config hook timeouts before plugin start."""
     try:
         for hook in config.hooks:
-            path = _module_path(hook.module)
+            path = _module_path(hook.module, cwd)
             declared = _declared_timeout(path, "TIMEOUT_MS")
             if declared != hook.timeout_ms:
                 raise ValueError(f"hook {hook.name.as_str()} timeout_ms does not match {path} TIMEOUT_MS")
         for cron in config.cron:
-            _module_path(cron.module)
+            _module_path(cron.module, cwd)
     except (ImportError, OSError, SyntaxError, TypeError, ValueError) as error:
         return Refusal(ErrorId.PHASE_CONFIG_INVALID, cause=str(error))
     return None
 
 
-def _module_path(module: str) -> Path:
-    spec = importlib.util.find_spec(module)
-    if spec is None or spec.origin is None:
-        raise ModuleNotFoundError(f"configured module {module!r} could not be resolved")
-    return Path(spec.origin).resolve()
+def _module_path(module: str, cwd: Path | None = None) -> Path:
+    """Resolve an importable module or a script installed with a local skill."""
+    try:
+        spec = importlib.util.find_spec(module)
+    except (ImportError, ModuleNotFoundError, ValueError):
+        spec = None
+    if spec is not None and spec.origin is not None:
+        return Path(spec.origin).resolve()
+    if cwd is not None:
+        parts = module.split(".")
+        if all(part and part not in {".", ".."} and "/" not in part and "\\" not in part for part in parts):
+            relative = Path(*parts).with_suffix(".py")
+            skills = cwd / ".claude" / "skills"
+            if skills.is_dir():
+                matches = [
+                    scripts / relative
+                    for skill in skills.iterdir()
+                    if (scripts := skill / "scripts").is_dir() and (scripts / relative).is_file()
+                ]
+                if len(matches) == 1:
+                    return matches[0].resolve()
+                if len(matches) > 1:
+                    raise ImportError(f"configured module {module!r} matches multiple installed skill scripts")
+    raise ModuleNotFoundError(f"configured module {module!r} could not be resolved")
 
 
 def _declared_timeout(path: Path, name: str) -> int:
