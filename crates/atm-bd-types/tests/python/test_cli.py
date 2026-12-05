@@ -337,6 +337,7 @@ def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeyp
         "hook": [{"team": other[0], "phase": other[1], "hook": "task.close", "active": True}],
         "cron": [{"team": other[0], "phase": other[1], "name": "other", "active": True}],
     }
+
     def run(args, team, phase, cwd):
         assert args[0] == "atm" and cwd == tmp_path
         kind, operation = args[1:3]
