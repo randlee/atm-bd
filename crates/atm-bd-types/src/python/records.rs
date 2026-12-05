@@ -309,6 +309,7 @@ record! {
         hooks: Vec<PhaseHook>,
         cron: Vec<PhaseCron>,
         external_repo: Option<String>,
+        integration_branch: Option<String>,
         plugin: Plugin,
     }
 }

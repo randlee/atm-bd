@@ -156,7 +156,7 @@ def _dispatch_gate_factory(facts, by_id, phase_key, repo):
                 f"cron:params:{bead.id}",
                 "config",
                 bead.id,
-                f"{facts.phase}: integration_branch is required for the dispatch gate.",
+                f"{facts.phase}: PHASE_CONFIG_INVALID: integration_branch is required; set top-level integration_branch in the phase file and retry.",
             )
         gate_facts = shared_git.dispatch_gate_facts(
             repo,

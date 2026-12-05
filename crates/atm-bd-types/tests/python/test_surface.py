@@ -171,6 +171,21 @@ when = 2026-12-02T11:30:00Z
     assert (config.phase, config.team, config.phase_lead) == ("lite", "atm-bd", "quality-owner")
     assert (config.plugin.profile.package, config.plugin.profile.class_name) == ("atm_bd_lite", "PhaseProfile")
     assert config.external_repo is None
+    assert config.integration_branch is None
+    path.write_text(
+        text.replace('phase-lead = "quality-owner"', 'phase-lead = "quality-owner"\nintegration_branch = "develop"')
+    )
+    with_branch = load_phase_config(str(path))
+    assert isinstance(with_branch, PhaseConfig) and with_branch.integration_branch == "develop"
+    assert "integration_branch" not in with_branch.plugin.settings
+    for value in ('""', '"   "', "1"):
+        path.write_text(
+            text.replace('phase-lead = "quality-owner"', f'phase-lead = "quality-owner"\nintegration_branch = {value}')
+        )
+        invalid_branch = load_phase_config(str(path))
+        assert isinstance(invalid_branch, Refusal) and invalid_branch.id == ErrorId.PHASE_CONFIG_INVALID
+        assert "integration_branch" in invalid_branch.message(Hook.START)
+        assert "Fix it, then run atm-bd start again" in invalid_branch.message(Hook.START)
     assert [(hook.name, hook.module, hook.timeout_ms) for hook in config.hooks] == [
         (Hook.TASK_ASSIGN, "atm_bd_lite.hooks.assign", 2500)
     ]

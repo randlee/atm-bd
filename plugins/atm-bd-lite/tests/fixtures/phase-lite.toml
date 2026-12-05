@@ -1,6 +1,7 @@
 phase = "lite"
 team = "test-team"
 phase-lead = "lead"
+integration_branch = "main"
 
 [[hooks]]
 name = "task.assign"
