@@ -816,6 +816,10 @@ mod tests {
             phase: None,
             checked_bead: None,
             stack: None,
+            title: String::new(),
+            priority: 0,
+            parent_id: None,
+            base: None,
         };
         assert_eq!(
             CloseTransition::select(&req, &bead),

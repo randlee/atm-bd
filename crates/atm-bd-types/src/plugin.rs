@@ -127,6 +127,7 @@ pub struct PhaseFacts {
     pub top_checks: Option<TopChecks>,
     pub pr_bases: Option<Vec<PrBase>>,
     pub errors: Vec<CollectError>,
+    pub closed_ids: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

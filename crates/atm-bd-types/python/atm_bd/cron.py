@@ -9,7 +9,7 @@ import os
 import re
 import sys
 from collections.abc import Callable, Collection, Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -487,6 +487,21 @@ def close_pass(cache: PassCache, beads: Iterable[CachedBead]) -> tuple[list[Acti
         else:
             closed.add(bead_id)
     return actions, closed
+
+
+def close_snapshot(cache: PassCache, beads: Iterable[CachedBead]) -> tuple[list[Action], list[CachedBead], set[str]]:
+    """Apply successful parent closes to the same snapshot used by dispatch."""
+    rows = tuple(beads)
+    actions, closed = close_pass(cache, rows)
+    updated = [
+        replace(
+            bead,
+            status=Status.CLOSED if bead.id in closed else bead.status,
+            open_blockers=tuple(blocker for blocker in bead.open_blockers if blocker not in closed),
+        )
+        for bead in rows
+    ]
+    return actions, updated, closed
 
 
 def assign_pass(

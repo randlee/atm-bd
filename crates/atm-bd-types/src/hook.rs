@@ -415,6 +415,10 @@ pub struct Bead {
     pub checked_bead: Option<BeadId>,
     /// Set on the stage:stack bead only.
     pub stack: Option<Stack>,
+    pub title: String,
+    pub priority: i64,
+    pub parent_id: Option<BeadId>,
+    pub base: Option<String>,
 }
 
 impl Bead {

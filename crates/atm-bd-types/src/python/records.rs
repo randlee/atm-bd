@@ -232,6 +232,10 @@ record! {
         phase: Option<String> = None => "None",
         checked_bead: Option<BeadId> = None => "None",
         stack: Option<Stack> = None => "None",
+        title: String = String::new() => "''",
+        priority: i64 = 0 => "0",
+        parent_id: Option<BeadId> = None => "None",
+        base: Option<String> = None => "None",
     }
     ; stub "    def blocks(self, bead_id: str | None) -> bool: ...\n    def layer_for(self, branch: str | None) -> Layer | None:\n        r\"\"\"On a stack bead: its ledger layer for `branch`.\"\"\"\n"; methods {
         fn blocks(&self, bead_id: Option<String>) -> bool {
@@ -351,6 +355,7 @@ record! {
         top_checks: Option<TopChecks> = None => "None",
         pr_bases: Option<Vec<PrBase>> = None => "None",
         errors: Vec<CollectError> = Vec::new() => "...",
+        closed_ids: Vec<String> = Vec::new() => "...",
     }
 }
 
