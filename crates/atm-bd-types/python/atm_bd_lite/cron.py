@@ -164,7 +164,7 @@ def _build_assign(
                 "Missing repo or recorded review layer (branch, PR, head).",
             )
         review = ReviewTarget(repo, layer.pr, layer.branch, layer.head)
-    if bead.stage == Stage.LAND:
+    if bead.stage == Stage.LAND and layer is not None:
         checks = facts.top_checks
         if checks is None or checks.head != layer.head:
             return None
