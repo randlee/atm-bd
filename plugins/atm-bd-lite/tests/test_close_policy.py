@@ -91,6 +91,7 @@ elif name == "bd" and args[:2] == ["show", "stack-1"]:
 elif name == "git" and args == ["fetch", "https://github.com/owner/repo.git", "feature/x"]:
     with (root / "log").open("a") as out: out.write("fetch\\n")
 elif name == "bd" and args == ["close", "task-1", "--reason", "completed"]:
+    assert os.environ.get("BEADS_ACTOR") == "dev"
     with (root / "log").open("a") as out: out.write("close-bead\\n")
     (root / "closed").touch()
 elif name == "atm" and args == ["task", "close", "task-1", "completed", "--stdin"]:
@@ -107,7 +108,12 @@ else:
     stub.chmod(0o755)
     for name in ("bd", "git", "atm"):
         (bindir / name).symlink_to(stub)
-    env = {**os.environ, "PATH": f"{bindir}:/usr/bin:/bin", "TEST_ROOT": str(tmp_path)}
+    env = {
+        **os.environ,
+        "PATH": f"{bindir}:/usr/bin:/bin",
+        "TEST_ROOT": str(tmp_path),
+        "ATM_IDENTITY": "dev",
+    }
     first = subprocess.run(
         ["/bin/bash", "-c", script],
         cwd=tmp_path,
