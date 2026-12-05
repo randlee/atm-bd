@@ -364,7 +364,7 @@ impl PyHookRequest {
     }
 }
 
-/// One `atm-action` close, or the refusal that it could not be built.
+/// One `atm-action` close or cron trigger, or the refusal that it could not be built.
 #[pyclass(frozen, from_py_object, name = "HookAction", module = "atm_bd_types")]
 #[derive(Clone, Debug)]
 pub(crate) struct PyHookAction(pub(crate) Result<HookAction, Refusal>);
@@ -374,6 +374,10 @@ class HookAction:
     @staticmethod
     def close(request: HookRequest, phase: PhaseFile, template: str, vars: Layer | QaPass | QaFail | Merged | str, warning: str | None = None) -> HookAction:
         r"""atm task close --template <template> --vars <vars>; str is the give-back reason."""
+    @staticmethod
+    def close_original(request: HookRequest) -> HookAction: ...
+    @staticmethod
+    def cron_trigger(phase: str) -> HookAction: ...
 "#;
 
 #[pymethods]
@@ -402,6 +406,16 @@ impl PyHookAction {
             .ok_or_else(|| invalid("template"))
             .and_then(|file| HookAction::close(&request.0, file, vars, warning.map(str::to_owned)));
         Ok(PyHookAction(action))
+    }
+    /// Reissue the original task close so ATM can validate it before cron.trigger.
+    #[staticmethod]
+    fn close_original(request: PyRef<'_, PyHookRequest>) -> Self {
+        PyHookAction(HookAction::close_original(&request.0))
+    }
+    /// Build the zero-delay trigger for a registered phase cron.
+    #[staticmethod]
+    fn cron_trigger(phase: &str) -> Self {
+        PyHookAction(Ok(HookAction::cron_trigger(phase)))
     }
     fn __repr__(&self) -> String {
         format!("{:?}", self.0)

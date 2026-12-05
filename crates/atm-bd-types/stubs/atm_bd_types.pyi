@@ -266,6 +266,10 @@ class HookAction:
     @staticmethod
     def close(request: HookRequest, phase: PhaseFile, template: str, vars: Layer | QaPass | QaFail | Merged | str, warning: str | None = None) -> HookAction:
         r"""atm task close --template <template> --vars <vars>; str is the give-back reason."""
+    @staticmethod
+    def close_original(request: HookRequest) -> HookAction: ...
+    @staticmethod
+    def cron_trigger(phase: str) -> HookAction: ...
 
 @typing.final
 class HookReply:
