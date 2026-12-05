@@ -143,7 +143,7 @@ class ScratchPhase:
 class _PhaseFile:
     repo: str
     profile: str = "lite"
-    lead: str = "lead"
+    phase_lead: str = "lead"
 
     def key(self, name: str) -> str | None:
         return {"repo": self.repo, "team": TEAM}.get(name)

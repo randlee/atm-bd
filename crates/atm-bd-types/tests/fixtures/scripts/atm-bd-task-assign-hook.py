@@ -30,8 +30,8 @@ def hook(req: HookRequest, beads: BeadStore, phases: PhaseFiles) -> HookReply:
         return HookReply.refused(Refusal(ErrorId.REQUEST_INVALID, field="assignee"))
     if isinstance(bead := beads.show(req.task_id), Refusal):
         return HookReply.refused(bead)
-    if req.caller != phase.lead:
-        return HookReply.refused(Refusal(ErrorId.ASSIGN_NOT_LEAD, lead=phase.lead))
+    if req.caller != phase.phase_lead:
+        return HookReply.refused(Refusal(ErrorId.ASSIGN_NOT_LEAD, lead=phase.phase_lead))
     if bead.open_blockers:
         return HookReply.refused(Refusal(ErrorId.BEAD_NOT_READY, bead=bead.id, ids=bead.open_blockers))
 

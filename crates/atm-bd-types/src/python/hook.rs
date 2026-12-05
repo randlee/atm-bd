@@ -128,7 +128,7 @@ class PhaseFile:
     @property
     def profile(self) -> str: ...
     @property
-    def lead(self) -> str: ...
+    def phase_lead(self) -> str: ...
     def template(self, which: Template) -> str: ...
     def key(self, name: str) -> str | None:
         r"""Another top-level string key: root, integration_branch, keys a policy param names."""
@@ -141,8 +141,8 @@ impl PyPhaseFile {
         &self.0.profile
     }
     #[getter]
-    fn lead(&self) -> &str {
-        &self.0.lead
+    fn phase_lead(&self) -> &str {
+        &self.0.phase_lead
     }
     /// The template path; close resolves it within this phase file.
     fn template(&self, which: PyTemplate) -> String {
@@ -153,8 +153,8 @@ impl PyPhaseFile {
     }
     fn __repr__(&self) -> String {
         format!(
-            "PhaseFile(profile={:?}, lead={:?})",
-            self.0.profile, self.0.lead
+            "PhaseFile(profile={:?}, phase_lead={:?})",
+            self.0.profile, self.0.phase_lead
         )
     }
 }
@@ -527,17 +527,17 @@ pub(crate) fn _layer(
 
 /// Framework-side constructor for a `PhaseFile` (not on the plug-in surface): templates in `Template` order.
 #[pyfunction]
-#[pyo3(name = "_phase_file", signature = (profile, lead, templates, keys))]
+#[pyo3(name = "_phase_file", signature = (profile, phase_lead, templates, keys))]
 pub(crate) fn phase_file(
     profile: String,
-    lead: String,
+    phase_lead: String,
     templates: [(String, String, Vec<u8>); 5],
     keys: Vec<(String, String)>,
 ) -> PyPhaseFile {
     let templates = templates.map(|(path, root, bytes)| TemplateFile { path, root, bytes });
     PyPhaseFile(PhaseFile {
         profile,
-        lead,
+        phase_lead,
         templates,
         keys,
     })

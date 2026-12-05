@@ -134,6 +134,7 @@ macro_rules! error_ids {
             FindingsNotPoured = "FINDINGS_NOT_POURED", PolicyBadParams = "POLICY_BAD_PARAMS", LandEvidence = "LAND_EVIDENCE",
             BeadNotClosed = "BEAD_NOT_CLOSED", InboxNotClear = "INBOX_NOT_CLEAR",
             PhaseConfigInvalid = "PHASE_CONFIG_INVALID", PhaseBeadsInvalid = "PHASE_BEADS_INVALID",
+            PhaseLeadNotOnTeam = "PHASE_LEAD_NOT_ON_TEAM",
             PluginUnavailable = "PLUGIN_UNAVAILABLE", PluginFindings = "PLUGIN_FINDINGS",
             AtmBdVersionMismatch = "ATM_BD_VERSION_MISMATCH", AtmUnavailable = "ATM_UNAVAILABLE",
             GitUnavailable = "GIT_UNAVAILABLE",
@@ -226,6 +227,7 @@ pub fn fix(hook: Hook, id: ErrorId) -> Fix {
         (TaskClose, FindingsNotPoured) => row(Qa, &["Findings <ids> are not poured or do not block <sprint>. Run the pour block, then close again."]),
         (TaskStart | TaskClose, _) => row(Lead, &["Not yours to fix: <what failed>. The lead has it."]),
         (Start, PhaseConfigInvalid) => row(Dev, &["Invalid phase config (<cause>). Fix it, then run atm-bd start again."]),
+        (Start, PhaseLeadNotOnTeam) => row(Dev, &["phase-lead <agent> is not on team <team>. Add the agent to that team or set phase-lead to a team member in .atm-bd/phase-<phase>.toml, then run atm-bd start --phase <phase> again."]),
         (Start, PhaseBeadsInvalid) => row(Dev, &["Fix the phase's beads and retry atm-bd start --phase <phase>." ]),
         (Start, PluginUnavailable) => row(Dev, &["Install the configured plug-in package, then retry start."]),
         (Start, PluginFindings) => row(Dev, &["Resolve the plug-in findings, then retry start."]),
@@ -282,11 +284,26 @@ impl Refusal {
         let Some(hook) = hook else {
             return format!("{}: {}", self.id.code(), failed);
         };
-        let alts = fix(hook, self.id).text;
-        let text = alts
-            .iter()
-            .find_map(|text| self.fill(text, &failed))
-            .unwrap_or_else(|| alts.last().map_or(String::new(), |text| (*text).to_owned()));
+        let text = if hook == Hook::Start && self.id == ErrorId::PhaseConfigInvalid {
+            self.context
+                .iter()
+                .any(|(name, _)| name == "phase_lead_remedy")
+                .then(|| {
+                    self.fill(
+                        "Invalid phase config (<cause>). <phase_lead_remedy>",
+                        &failed,
+                    )
+                })
+                .flatten()
+        } else {
+            None
+        }
+        .unwrap_or_else(|| {
+            let alts = fix(hook, self.id).text;
+            alts.iter()
+                .find_map(|text| self.fill(text, &failed))
+                .unwrap_or_else(|| alts.last().map_or(String::new(), |text| (*text).to_owned()))
+        });
         format!("{}: {text}", self.id.code())
     }
 
@@ -511,7 +528,7 @@ pub struct TemplateFile {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PhaseFile {
     pub profile: String,
-    pub lead: String,
+    pub phase_lead: String,
     /// Indexed by `Template as usize`.
     pub templates: [TemplateFile; 5],
     /// Other top-level string keys (`root`, `integration_branch`, keys a policy param names).

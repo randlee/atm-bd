@@ -126,6 +126,9 @@ def start(phase_name: str, *, cwd: Path | None = None, override: bool = False) -
     config = phase.load(beads_repo, phase_name)
     if isinstance(config, Refusal):
         raise CommandFailure(config.message(Hook.START))
+    phase_lead_finding = atm.validate_phase_lead(config, beads_repo)
+    if phase_lead_finding is not None and phase_lead_finding.id != ErrorId.PHASE_LEAD_NOT_ON_TEAM:
+        raise CommandFailure(phase_lead_finding.message(Hook.START))
     _check_installed_version(beads_repo, override=override)
     refusal = atm.validate_phase(config, beads_repo)
     if refusal is not None:
@@ -142,6 +145,8 @@ def start(phase_name: str, *, cwd: Path | None = None, override: bool = False) -
         raise _refusal(ErrorId.PLUGIN_FINDINGS, Hook.START)
     for finding in findings:
         print(f"Finding {finding.id} (blocking={str(finding.blocking).lower()})", file=sys.stderr)
+    if phase_lead_finding is not None:
+        print(f"Finding {phase_lead_finding.message(Hook.START)} (blocking=false)", file=sys.stderr)
     if any(finding.blocking for finding in findings):
         raise _refusal(ErrorId.PLUGIN_FINDINGS, Hook.START)
     registration_started = False
@@ -164,12 +169,17 @@ def start(phase_name: str, *, cwd: Path | None = None, override: bool = False) -
 
 def stop(phase_name: str, *, cwd: Path | None = None) -> None:
     beads_repo = (Path.cwd() if cwd is None else cwd).resolve()
-    config = phase.load(beads_repo, phase_name)
-    if isinstance(config, Refusal):
-        raise CommandFailure(config.message(Hook.STOP))
-    refusal = atm.disable_phase(config.team, config.phase, beads_repo)
+    identity = phase.load_identity_for_stop(beads_repo, phase_name)
+    if not isinstance(identity, tuple):
+        raise CommandFailure(identity.message(Hook.STOP))
+    phase_name, team = identity
+    refusal = atm.disable_phase(team, phase_name, beads_repo)
     if refusal is not None:
         raise CommandFailure(refusal.message(Hook.STOP))
+    config = phase.load(beads_repo, phase_name, allow_missing_phase_lead=True)
+    if isinstance(config, Refusal):
+        print(config.message(Hook.START), file=sys.stderr)
+        return
     loaded = _load_profile(config, beads_repo)
     loaded.profile.stop(loaded.context)
 

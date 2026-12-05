@@ -305,6 +305,7 @@ record! {
     {
         phase: String,
         team: String,
+        phase_lead: String,
         hooks: Vec<PhaseHook>,
         cron: Vec<PhaseCron>,
         external_repo: Option<String>,

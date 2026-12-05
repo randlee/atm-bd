@@ -16,6 +16,11 @@ from .beads import BdCli, BeadReader
 from .profile import ClosePolicy
 
 
+def _load_phase_config_for_hook(path: str) -> Any:
+    """Keep old phase close hooks usable when only the new phase-lead key is absent."""
+    return types.load_phase_config(path, allow_missing_phase_lead=True)
+
+
 def _close_dev_fix(
     req: types.HookRequest,
     bead: types.Bead,
@@ -69,7 +74,7 @@ def handle(
     policy: ClosePolicy,
     registration_cwd: Path,
     reader: BeadReader,
-    config_loader: Callable[[str], Any] = types.load_phase_config,
+    config_loader: Callable[[str], Any] = _load_phase_config_for_hook,
 ) -> HookReply:
     """Apply phase routing and the shared dev/fix close flow using injected readers."""
     phase_paths = sorted((registration_cwd / ".atm-bd").glob("phase-*.toml"))
