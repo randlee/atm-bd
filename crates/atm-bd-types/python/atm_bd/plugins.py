@@ -25,6 +25,8 @@ class RoleManifestError(ValueError):
     """A typed, actionable plugin role manifest refusal."""
 
     def __init__(self, plugin: str, manifest: Path, reason: str) -> None:
+        self.manifest = manifest
+        self.reason = reason
         self.refusal = Refusal(ErrorId.PLUGIN_UNAVAILABLE, plugin=plugin, reason=reason)
         super().__init__(
             f"{self.refusal.message()} Fix {manifest} or restore the declared role file, "
@@ -87,7 +89,22 @@ def role_table(name: str) -> dict[str, str]:
     roots = registry()
     if name not in roots:
         raise ValueError(f"unknown plugin {name!r}; available: {', '.join(sorted(roots))}")
+    direct = roots[name] / "roles.toml"
+    base = roots[name] if direct.exists() or direct.is_symlink() else roots[name] / "skills" / name
+    manifest = base / "roles.toml"
+    if not manifest.exists() and not manifest.is_symlink():
+        raise RoleManifestError(name, manifest, "roles.toml is missing")
     return _role_manifest(roots[name], name)[1]
+
+
+def role_manifest_path(name: str) -> Path:
+    """Return the configured plugin's roles.toml path, including when it is missing."""
+    roots = registry()
+    if name not in roots:
+        return Path("roles.toml")
+    direct = roots[name] / "roles.toml"
+    base = roots[name] if direct.exists() or direct.is_symlink() else roots[name] / "skills" / name
+    return base / "roles.toml"
 
 
 def record_python(repo: Path) -> None:

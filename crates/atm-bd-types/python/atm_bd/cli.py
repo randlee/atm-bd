@@ -12,6 +12,7 @@ import tomllib
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import cast
 
 from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, Refusal
 from packaging.version import InvalidVersion, Version
@@ -172,16 +173,35 @@ def _load_profile(config: PhaseConfig, beads_repo: Path) -> _Loaded:
     return _Loaded(config, profile, context)
 
 
-def _profile_roster_findings(config: PhaseConfig, roster: dict[str, str]) -> list[Finding] | Refusal:
+def _profile_roster_findings(config: PhaseConfig, roster: dict[str, str] | None) -> list[Finding]:
     """Check profile role requirements and planned holders against one ATM roster read."""
     plugin_name = _plugin_install_name(config)
     try:
         roles = plugins.role_table(plugin_name) if plugin_name != "<plugin>" else {}
-    except Exception as error:  # noqa: BLE001 - a broken profile manifest is actionable config failure.
-        return Refusal(ErrorId.PLUGIN_UNAVAILABLE, plugin=plugin_name, reason=str(error))
+    except plugins.RoleManifestError as error:
+        manifest = error.manifest
+        return [
+            Finding(
+                f"ROSTER_ROLE_TABLE_UNAVAILABLE: {manifest} could not be read: {error.reason}. "
+                f"Fix or restore {manifest}, then retry atm-bd start.",
+                False,
+            )
+        ]
+    except Exception as error:  # noqa: BLE001 - a broken profile manifest is a warning, not a refusal.
+        manifest = plugins.role_manifest_path(plugin_name)
+        return [
+            Finding(
+                f"ROSTER_ROLE_TABLE_UNAVAILABLE: {manifest} could not be read: {error}. "
+                f"Fix or restore {manifest}, then retry atm-bd start.",
+                False,
+            )
+        ]
+
+    if roster is None:
+        return []
 
     architect = config.plugin.settings.get("architect")
-    planned: dict[str, str | None] = {"lead": config.phase_lead}
+    planned: dict[str, str | None] = {}
     if isinstance(architect, str) and architect:
         planned["architect"] = architect
     return atm.validate_roster(config.team, roster, roles, planned)
@@ -196,10 +216,13 @@ def start(phase_name: str, *, cwd: Path | None = None, override: bool = False) -
     if caller not in (config.phase_lead, f"{config.phase_lead}@{config.team}"):
         message = Refusal(ErrorId.REQUEST_INVALID, field="caller").message(Hook.START)
         raise CommandFailure(f"{message} Run atm-bd start as {config.phase_lead}.")
-    roster = atm.read_team_roles(config.team, config.phase, beads_repo)
-    if isinstance(roster, Refusal):
-        raise CommandFailure(roster.message(Hook.START))
-    phase_lead_finding = atm.validate_phase_lead(config, beads_repo, roster)
+    roster_result = atm.read_team_roles(config.team, config.phase, beads_repo)
+    roster = None if isinstance(roster_result, Refusal) else roster_result
+    roster_read_finding = None
+    if isinstance(roster_result, Refusal):
+        refusal = cast(Refusal, roster_result)
+        roster_read_finding = Finding(f"roster check skipped: {refusal.message()}", False)
+    phase_lead_finding = atm.validate_phase_lead(config, beads_repo, roster) if roster is not None else None
     if phase_lead_finding is not None and phase_lead_finding.id != ErrorId.PHASE_LEAD_NOT_ON_TEAM:
         raise CommandFailure(phase_lead_finding.message(Hook.START))
     _check_installed_version(
@@ -221,8 +244,8 @@ def start(phase_name: str, *, cwd: Path | None = None, override: bool = False) -
     if not isinstance(findings, list) or any(not isinstance(item, Finding) for item in findings):
         raise _refusal(ErrorId.PLUGIN_FINDINGS, Hook.START)
     roster_findings = _profile_roster_findings(config, roster)
-    if isinstance(roster_findings, Refusal):
-        raise CommandFailure(roster_findings.message(Hook.START))
+    if roster_read_finding is not None:
+        findings.append(roster_read_finding)
     findings.extend(roster_findings)
     for finding in findings:
         print(f"Finding {finding.id} (blocking={str(finding.blocking).lower()})", file=sys.stderr)

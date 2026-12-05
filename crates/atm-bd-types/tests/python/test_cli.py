@@ -373,6 +373,33 @@ def test_nonblocking_findings_are_printed_and_do_not_block_start(tmp_path, monke
     )
 
 
+def test_start_roster_read_failure_warns_once_and_does_not_block(tmp_path, monkeypatch, capsys):
+    cfg, events = config(tmp_path), []
+    profile = SimpleNamespace(
+        validate=lambda _ctx: [],
+        start=lambda _ctx: events.append("start"),
+        stop=lambda _ctx: None,
+    )
+    monkeypatch.setattr(cli.phase, "load", lambda *_: cfg)
+    monkeypatch.setattr(cli, "_check_installed_version", lambda *args, **kwargs: None)
+    monkeypatch.setattr(cli, "_record_installed_python", lambda *_: None)
+    monkeypatch.setattr(cli.atm, "validate_phase", lambda *_: None)
+    monkeypatch.setattr(
+        cli.atm, "read_team_roles", lambda *_: Refusal(ErrorId.ATM_UNAVAILABLE, reason="daemon unavailable")
+    )
+    monkeypatch.setattr(cli.plugins, "role_table", lambda *_: {})
+    monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
+    monkeypatch.setattr(cli, "_load_profile", lambda *_: SimpleNamespace(config=cfg, profile=profile, context=object()))
+    monkeypatch.setattr(cli.atm, "register_phase", lambda *_: None)
+
+    cli.start("sample", cwd=tmp_path)
+
+    assert events == ["start"]
+    assert capsys.readouterr().err == (
+        "Finding roster check skipped: ATM_UNAVAILABLE: reason=daemon unavailable (blocking=false)\n"
+    )
+
+
 def test_roster_check_warns_for_every_role_table_agent_type_without_a_member() -> None:
     findings = atm.validate_roster(
         "test-team",
@@ -387,6 +414,69 @@ def test_roster_check_warns_for_every_role_table_agent_type_without_a_member() -
         )
     ]
     assert [finding.blocking for finding in findings] == [False]
+
+
+def test_roster_check_skips_phase_lead_role_entry() -> None:
+    findings = atm.validate_roster(
+        "test-team",
+        {"alice": "lead"},
+        {"phase-lead": "phase-lead.atm-bd.md", "qa": "quality-mgr"},
+        {},
+    )
+    assert [str(finding.id) for finding in findings] == [
+        (
+            "ROSTER_ROLE_MISSING: team test-team has no member with agent_type qa, "
+            "required for profile role quality-mgr. Add a team member with agent_type qa."
+        )
+    ]
+
+
+def test_team_role_read_uses_explicit_team_without_an_atm_identity(tmp_path, monkeypatch):
+    calls = []
+
+    def run(args, **kwargs):
+        calls.append((args, kwargs["env"]))
+        return subprocess.CompletedProcess(args, 0, '{"members":[]}', "")
+
+    monkeypatch.delenv("ATM_IDENTITY", raising=False)
+    result = atm.read_team_roles("test-team", "sample", tmp_path, runner=run)
+
+    assert result == {}
+    assert calls[0][0] == ["atm", "members", "--team", "test-team", "--json"]
+    assert "ATM_IDENTITY" not in calls[0][1]
+
+
+def test_broken_role_manifest_is_a_nonblocking_warning_with_file_and_reason(tmp_path, monkeypatch):
+    cfg = config(tmp_path)
+    cfg.plugin.profile.package = "atm_bd_lite"
+    manifest = tmp_path / "roles.toml"
+    monkeypatch.setattr(cli.plugins, "role_manifest_path", lambda *_: manifest)
+    monkeypatch.setattr(cli.plugins, "role_table", lambda *_: (_ for _ in ()).throw(ValueError("invalid TOML")))
+
+    findings = cli._profile_roster_findings(cfg, {"phase-lead": "lead"})
+
+    assert len(findings) == 1
+    assert str(findings[0].id) == (
+        f"ROSTER_ROLE_TABLE_UNAVAILABLE: {manifest} could not be read: invalid TOML. "
+        f"Fix or restore {manifest}, then retry atm-bd start."
+    )
+    assert findings[0].blocking is False
+
+
+def test_missing_role_manifest_is_a_nonblocking_warning_with_file_and_reason(tmp_path, monkeypatch):
+    cfg = config(tmp_path)
+    cfg.plugin.profile.package = "atm_bd_lite"
+    monkeypatch.setattr(cli.plugins, "registry", lambda: {"atm-bd-lite": tmp_path})
+
+    findings = cli._profile_roster_findings(cfg, {"phase-lead": "lead"})
+
+    assert len(findings) == 1
+    assert str(findings[0].id) == (
+        f"ROSTER_ROLE_TABLE_UNAVAILABLE: {tmp_path / 'skills' / 'atm-bd-lite' / 'roles.toml'} "
+        f"could not be read: roles.toml is missing. Fix or restore "
+        f"{tmp_path / 'skills' / 'atm-bd-lite' / 'roles.toml'}, then retry atm-bd start."
+    )
+    assert findings[0].blocking is False
 
 
 def test_builtin_profile_role_table_is_read_from_its_roles_manifest() -> None:

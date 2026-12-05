@@ -136,6 +136,7 @@ def validate_roster(
             False,
         )
         for role, prompt in sorted(roles.items())
+        if role.replace("_", "-").lower() != "phase-lead"
         if role not in roster.values()
     ]
     for planned_role, holder in sorted(planned_holders.items()):
