@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import re
+import shlex
 import tomllib
 from pathlib import Path
 from typing import Any
@@ -31,19 +32,34 @@ def _read_installed(repo: Path) -> dict[str, Any]:
             raise TypeError("plugins must be a table")
         return value
     except (OSError, ValueError, KeyError, TypeError) as error:
-        raise InstructionsFailure("installed plugins", f"Run `atm-bd install <plugin>` in {repo} and retry.") from error
+        raise InstructionsFailure(
+            "installed plugins", f"Run `atm-bd install atm-bd-lite --repo {shlex.quote(str(repo))}` and retry."
+        ) from error
 
 
-def _active_phases(repo: Path) -> list[Any]:
+def _active_phases(repo: Path, identity: str) -> list[Any]:
     phases = []
     for path in sorted((repo / ".atm-bd").glob("phase-*.toml")):
         name = path.name[len("phase-") : -len(".toml")]
         config = phase.load(repo, name)
         if isinstance(config, Refusal):
             raise InstructionsFailure("phase configuration", f"Fix {path} and retry.")
+        agent = identity.split("@", 1)[0]
+        roster = atm.read_team_roles(config.team, config.phase, repo, identity=identity)
+        if isinstance(roster, Refusal):
+            raise InstructionsFailure(
+                "roster", f"Run `atm members --team {shlex.quote(config.team)} --json` and retry."
+            )
+        if agent not in roster or ("@" in identity and identity != f"{agent}@{config.team}"):
+            raise InstructionsFailure(
+                "caller",
+                f"{identity} is not a member of team {config.team}. "
+                f"Choose a member from `atm members --team {shlex.quote(config.team)} --json` "
+                "and retry with `--identity` set to that member.",
+            )
         active = False
         for kind in ("hook", "cron"):
-            rows = atm._rows(kind, config.phase, config.team, repo)
+            rows = atm._rows(kind, config.phase, config.team, repo, identity=identity)
             if isinstance(rows, Refusal):
                 raise InstructionsFailure("active phases", f"Check ATM registrations for {config.phase} and retry.")
             active |= any(
@@ -63,10 +79,13 @@ def _plugin_for(config: Any, installed: dict[str, Any]) -> str | None:
     return None
 
 
-def _check_file(repo: Path, relative: str, plugin: str = "<plugin>") -> None:
+def _check_file(repo: Path, relative: str, plugin: str) -> None:
     path = repo / relative
     if not path.is_file() or not path.resolve().is_relative_to(repo.resolve()):
-        raise InstructionsFailure("role file", f"Restore {relative} by running `atm-bd install {plugin}` and retry.")
+        raise InstructionsFailure(
+            "role file",
+            f"Restore {relative} by running `atm-bd install {shlex.quote(plugin)} --repo {shlex.quote(str(repo))}` and retry.",
+        )
 
 
 def resolve(repo: Path, identity: str | None = None) -> list[str]:
@@ -75,7 +94,7 @@ def resolve(repo: Path, identity: str | None = None) -> list[str]:
     identity = identity or os.environ.get("ATM_IDENTITY", "")
     if not identity:
         raise InstructionsFailure("identity", "Set ATM_IDENTITY or pass `--identity`, then retry.")
-    phases = _active_phases(repo)
+    phases = _active_phases(repo, identity)
     agent = identity.split("@", 1)[0]
     if any(
         agent == config.phase_lead and ("@" not in identity or identity == f"{agent}@{config.team}")
@@ -84,7 +103,7 @@ def resolve(repo: Path, identity: str | None = None) -> list[str]:
         role = "phase-lead"
     else:
         team = identity.split("@", 1)[1] if "@" in identity else None
-        roles = atm.read_team_roles(team, "", repo)
+        roles = atm.read_team_roles(team, "", repo, identity=identity)
         if isinstance(roles, Refusal):
             raise InstructionsFailure("roster", "Check `atm members --json` and retry.")
         role = roles.get(agent, "")
@@ -94,6 +113,8 @@ def resolve(repo: Path, identity: str | None = None) -> list[str]:
     lines = []
     for config in phases:
         name = _plugin_for(config, installed)
+        if name is None:
+            continue
         entry = installed.get(name, {})
         roles = entry.get("roles", {}) if isinstance(entry, dict) else {}
         if name and isinstance(roles, dict) and role in roles:
@@ -104,6 +125,6 @@ def resolve(repo: Path, identity: str | None = None) -> list[str]:
             lines.append(f"{name} phase-{config.phase} in progress. Read {relative} for your directive")
     if not lines:
         relative = f".atm-bd/base/{role}-role.md"
-        _check_file(repo, relative)
+        _check_file(repo, relative, next(iter(sorted(installed)), "atm-bd-lite"))
         lines.append(f"Read {relative} for your directive")
     return lines

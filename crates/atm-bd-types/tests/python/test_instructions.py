@@ -27,9 +27,11 @@ def setup_repo(repo, monkeypatch, configs, active, roles=None):
     monkeypatch.setattr(
         instructions.atm,
         "_rows",
-        lambda kind, name, team, repo: [{"phase": name, "team": team, "active": name in active}],
+        lambda kind, name, team, repo, **kwargs: [{"phase": name, "team": team, "active": name in active}],
     )
-    monkeypatch.setattr(instructions.atm, "read_team_roles", lambda team, phase, cwd: roles or {})
+    monkeypatch.setattr(
+        instructions.atm, "read_team_roles", lambda team, phase, cwd, **kwargs: {"lead": "dev", **(roles or {})}
+    )
 
 
 def role_file(repo, relative, text="private directive"):
@@ -88,7 +90,7 @@ def test_missing_plugin_role_is_typed_actionable_refusal(tmp_path, monkeypatch):
     assert caught.value.refusal.id == instructions.ErrorId.REQUEST_INVALID
     assert str(caught.value) == (
         "REQUEST_INVALID: field=role file Restore .atm-bd-lite/qa/qa-role.md "
-        "by running `atm-bd install atm-bd-lite` and retry."
+        f"by running `atm-bd install atm-bd-lite --repo {tmp_path.resolve()}` and retry."
     )
 
 
@@ -106,11 +108,11 @@ def test_real_phase_file_and_registration_rows(tmp_path, monkeypatch):
     monkeypatch.setattr(
         instructions.atm,
         "_run",
-        lambda args, team, phase, cwd: subprocess.CompletedProcess(
+        lambda args, team, phase, cwd, **kwargs: subprocess.CompletedProcess(
             args, 0, '[{"phase":"lite","team":"test-team","active":true}]', ""
         ),
     )
-    monkeypatch.setattr(instructions.atm, "read_team_roles", lambda team, phase, cwd: {"alice": "qa"})
+    monkeypatch.setattr(instructions.atm, "read_team_roles", lambda team, phase, cwd, **kwargs: {"alice": "qa"})
     assert instructions.resolve(tmp_path, "alice") == [
         "atm-bd-lite phase-lite in progress. Read .atm-bd-lite/qa/qa-role.md for your directive"
     ]
@@ -121,7 +123,7 @@ def test_cron_registration_alone_marks_phase_active(tmp_path, monkeypatch):
     monkeypatch.setattr(
         instructions.atm,
         "_rows",
-        lambda kind, name, team, repo: [{"phase": name, "team": team, "active": kind == "cron"}],
+        lambda kind, name, team, repo, **kwargs: [{"phase": name, "team": team, "active": kind == "cron"}],
     )
     role_file(tmp_path, ".atm-bd-lite/qa/qa-role.md")
     assert instructions.resolve(tmp_path, "alice") == [
@@ -137,5 +139,60 @@ def test_cli_missing_base_role_fails_without_partial_output(tmp_path, monkeypatc
     assert captured.out == ""
     assert captured.err == (
         "REQUEST_INVALID: field=role file Restore .atm-bd/base/publisher-role.md "
-        "by running `atm-bd install <plugin>` and retry.\n"
+        f"by running `atm-bd install atm-bd-lite --repo {tmp_path.resolve()}` and retry.\n"
     )
+
+
+@pytest.mark.parametrize("ambient", [None, "not-a-member"])
+def test_explicit_member_identity_is_used_for_registration_queries(tmp_path, monkeypatch, ambient):
+    setup_repo(tmp_path, monkeypatch, [config("one")], {"one"}, {"alice": "qa"})
+    role_file(tmp_path, ".atm-bd-lite/qa/qa-role.md")
+    if ambient is None:
+        monkeypatch.delenv("ATM_IDENTITY", raising=False)
+    else:
+        monkeypatch.setenv("ATM_IDENTITY", ambient)
+    calls = []
+
+    def rows(kind, name, team, repo, *, identity):
+        calls.append(identity)
+        return [{"phase": name, "team": team, "active": True}]
+
+    monkeypatch.setattr(instructions.atm, "_rows", rows)
+    assert instructions.resolve(tmp_path, "alice") == [
+        "atm-bd-lite phase-one in progress. Read .atm-bd-lite/qa/qa-role.md for your directive"
+    ]
+    assert calls == ["alice", "alice"]
+
+
+def test_nonmember_caller_has_actionable_refusal_without_registration_query(tmp_path, monkeypatch):
+    setup_repo(tmp_path, monkeypatch, [config("one")], {"one"})
+    monkeypatch.delenv("ATM_IDENTITY", raising=False)
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("registration query must not run for a nonmember")
+
+    monkeypatch.setattr(instructions.atm, "_rows", unexpected)
+    with pytest.raises(instructions.InstructionsFailure) as caught:
+        instructions.resolve(tmp_path, "outsider")
+    assert str(caught.value) == (
+        "REQUEST_INVALID: field=caller outsider is not a member of team test-team. "
+        "Choose a member from `atm members --team test-team --json` and retry with `--identity` set to that member."
+    )
+
+
+def test_atm_commands_receive_explicit_identity_at_subprocess_boundary(tmp_path, monkeypatch):
+    import json
+    import subprocess
+
+    calls = []
+
+    def run(args, **kwargs):
+        calls.append((args, kwargs["env"]["ATM_IDENTITY"]))
+        data = {"members": [{"name": "alice", "agent_type": "qa"}]} if args[1] == "members" else []
+        return subprocess.CompletedProcess(args, 0, json.dumps(data), "")
+
+    monkeypatch.setenv("ATM_IDENTITY", "outsider")
+    monkeypatch.setattr(instructions.atm, "run_command", run)
+    assert instructions.atm.read_team_roles("test-team", "one", tmp_path, identity="alice") == {"alice": "qa"}
+    assert instructions.atm._rows("hook", "one", "test-team", tmp_path, identity="alice") == []
+    assert [identity for _, identity in calls] == ["alice", "alice"]

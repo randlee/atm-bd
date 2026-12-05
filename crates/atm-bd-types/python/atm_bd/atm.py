@@ -18,9 +18,13 @@ from .command import CommandRunner
 from .command import run as run_command
 
 
-def _run(args: list[str], team: str, phase: str, cwd: Path) -> subprocess.CompletedProcess[str] | Refusal:
+def _run(
+    args: list[str], team: str, phase: str, cwd: Path, *, identity: str | None = None
+) -> subprocess.CompletedProcess[str] | Refusal:
     env = os.environ.copy()
     env["ATM_TEAM"] = team
+    if identity is not None:
+        env["ATM_IDENTITY"] = identity
     return run_command(
         args,
         cwd=cwd,
@@ -36,9 +40,11 @@ def _command_failure(args: list[str], result: subprocess.CompletedProcess[str]) 
     return Refusal(ErrorId.ATM_UNAVAILABLE, reason=f"{' '.join(args[:3])}: {message}")
 
 
-def _rows(kind: str, phase: str, team: str, cwd: Path) -> list[dict[str, Any]] | Refusal:
+def _rows(
+    kind: str, phase: str, team: str, cwd: Path, *, identity: str | None = None
+) -> list[dict[str, Any]] | Refusal:
     args = ["atm", kind, "list", "--phase", phase, "--json"]
-    result = _run(args, team, phase, cwd)
+    result = _run(args, team, phase, cwd, identity=identity) if identity is not None else _run(args, team, phase, cwd)
     if isinstance(result, Refusal):
         return result
     if result.returncode:
@@ -57,6 +63,8 @@ def read_team_roles(
     phase: str,
     cwd: Path,
     runner: CommandRunner | None = None,
+    *,
+    identity: str | None = None,
 ) -> dict[str, str] | Refusal:
     """Read name and alias to agent-type mappings with one bounded ATM call."""
     args = ["atm", "members"]
@@ -70,7 +78,7 @@ def read_team_roles(
         error_id=ErrorId.ATM_UNAVAILABLE,
         timeout=COMMAND_TIMEOUT_SECONDS,
         runner=runner,
-        env={**os.environ, **({"ATM_TEAM": team} if team else {})},
+        env={**os.environ, **({"ATM_TEAM": team} if team else {}), **({"ATM_IDENTITY": identity} if identity else {})},
     )
     if isinstance(result, Refusal):
         return result
