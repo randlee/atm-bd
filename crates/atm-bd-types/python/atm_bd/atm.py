@@ -6,7 +6,8 @@ import ast
 import json
 import os
 import subprocess
-from importlib.util import find_spec
+import sys
+from importlib.machinery import PathFinder
 from pathlib import Path
 from typing import Any
 
@@ -260,16 +261,32 @@ def _module_path(module: str, cwd: Path | None = None, profile_package: str | No
                 raise ImportError(f"configured module {module!r} is ambiguous in {scripts}")
             if matches:
                 return matches[0].resolve()
-    try:
-        spec = find_spec(module)
-    except (ImportError, ModuleNotFoundError, ValueError):
-        spec = None
+    search_path = sys.path
+    if cwd is not None:
+        working_directory = cwd.resolve()
+        search_path = [entry for entry in sys.path if entry and Path(entry).resolve() != working_directory]
+    spec = _find_import_spec(module, search_path)
     if spec is not None and spec.origin is not None:
-        origin = Path(spec.origin).resolve()
-        if cwd is not None and origin.is_relative_to(cwd.resolve()):
-            raise ModuleNotFoundError(f"configured module {module!r} resolved inside the working directory")
-        return origin
+        return Path(spec.origin).resolve()
     raise ModuleNotFoundError(f"configured module {module!r} could not be resolved")
+
+
+def _find_import_spec(module: str, search_path: list[str]) -> Any:
+    """Find a top-level or dotted module using an explicit, filtered search path."""
+    fullname = ""
+    locations = search_path
+    spec = None
+    for part in module.split("."):
+        fullname = f"{fullname}.{part}" if fullname else part
+        try:
+            spec = PathFinder.find_spec(fullname, locations)
+        except (ImportError, ModuleNotFoundError, ValueError):
+            return None
+        if spec is None or fullname != module:
+            if spec is None or spec.submodule_search_locations is None:
+                return None
+            locations = list(spec.submodule_search_locations)
+    return spec
 
 
 def _declared_timeout(path: Path, name: str) -> int:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
@@ -332,13 +333,6 @@ def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeyp
     (unrelated_scripts / "atm-bd-task-assign-hook.py").write_text("TIMEOUT_MS = 1000\n", encoding="utf-8")
     cwd_shadow = tmp_path / "atm-bd-task-assign-hook.py"
     cwd_shadow.write_text("TIMEOUT_MS = 1000\n", encoding="utf-8")
-    lookups = []
-
-    def find_spec(name):
-        lookups.append(name)
-        return SimpleNamespace(origin=str(cwd_shadow))
-
-    monkeypatch.setattr("atm_bd.atm.find_spec", find_spec)
     cfg = cli.phase.load(tmp_path, "lite")
     assert isinstance(cfg, PhaseConfig)
     loaded = cli._load_profile(cfg, tmp_path)
@@ -403,7 +397,6 @@ def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeyp
     cron_rows = active("cron", cfg.team, cfg.phase)
     assert [r["name"] for r in cron_rows] == ["lite"]
     assert all(Path(r["module_path"]).parent == installed_scripts.resolve() for r in cron_rows)
-    assert lookups == []
     cli.start("lite", cwd=tmp_path)  # duplicate registration exercises list and idempotence
     assert len(active("hook", cfg.team, cfg.phase)) == 3
     assert len(active("cron", cfg.team, cfg.phase)) == 1
@@ -429,9 +422,6 @@ def test_phase_module_resolution_refuses_missing_or_ambiguous_profile_scripts(tm
         unrelated = tmp_path / ".claude" / "skills" / "unrelated" / "scripts"
         unrelated.mkdir(parents=True)
         (unrelated / "atm-bd-task-assign-hook.py").write_text("TIMEOUT_MS = 2500\n", encoding="utf-8")
-        cwd_shadow = tmp_path / "atm-bd-task-assign-hook.py"
-        cwd_shadow.write_text("TIMEOUT_MS = 2500\n", encoding="utf-8")
-        monkeypatch.setattr("atm_bd.atm.find_spec", lambda _module: SimpleNamespace(origin=str(cwd_shadow)))
     else:
         text = phase_path.read_text(encoding="utf-8").replace(
             'module = "atm-bd-task-assign-hook"', 'module = "ambiguous"', 1
@@ -449,12 +439,23 @@ def test_phase_module_resolution_refuses_missing_or_ambiguous_profile_scripts(tm
     assert refusal.id == ErrorId.PHASE_CONFIG_INVALID
 
 
-def test_single_component_importable_module_resolves_outside_working_directory(tmp_path, monkeypatch):
-    installed_module = tmp_path.parent / "mypkg.py"
+def test_single_component_importable_module_resolves_from_repo_venv(tmp_path, monkeypatch):
+    site_packages = tmp_path / ".venv" / "lib" / "python3.11" / "site-packages"
+    site_packages.mkdir(parents=True)
+    installed_module = site_packages / "mypkg.py"
     installed_module.write_text("VALUE = 1\n", encoding="utf-8")
-    monkeypatch.setattr("atm_bd.atm.find_spec", lambda module: SimpleNamespace(origin=str(installed_module)))
+    monkeypatch.setattr(sys, "path", ["", str(tmp_path), str(site_packages)])
 
     assert atm._module_path("mypkg", tmp_path, "atm_bd_lite") == installed_module.resolve()
+
+
+def test_single_component_cwd_module_is_not_an_import_fallback(tmp_path, monkeypatch):
+    cwd_module = tmp_path / "mypkg.py"
+    cwd_module.write_text("VALUE = 1\n", encoding="utf-8")
+    monkeypatch.setattr(sys, "path", ["", str(tmp_path)])
+
+    with pytest.raises(ModuleNotFoundError):
+        atm._module_path("mypkg", tmp_path, "atm_bd_lite")
 
 
 def test_phase_loader_rejects_empty_team_and_unsafe_phase(tmp_path, monkeypatch):
