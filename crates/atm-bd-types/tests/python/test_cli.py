@@ -8,6 +8,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
 
+import atm_bd
+import atm_bd_lite
 import pytest
 from atm_bd import COMMAND_TIMEOUT_SECONDS, START_STOP_COMMAND_TIMEOUT_SECONDS, atm, cli, command, phase
 from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, Refusal, load_phase_config
@@ -316,19 +318,29 @@ def test_stop_disables_registrations_before_plugin_stop_and_is_repeatable(tmp_pa
 
 
 def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeypatch):
-    """Exercise real phase registration against a deterministic ATM command fake."""
-    cfg, events = config(tmp_path), []
+    """Use the shipped lite profile, phase file and hook scripts with controlled command inputs."""
+    root = Path(__file__).resolve().parents[4]
+    scripts = root / "plugins" / "atm-bd-lite" / "scripts"
+    phase_fixture = root / "plugins" / "atm-bd-lite" / "tests" / "fixtures" / "phase-lite.toml"
+    monkeypatch.syspath_prepend(str(scripts))
+    phase_dir = tmp_path / ".atm-bd"
+    phase_dir.mkdir()
+    (phase_dir / "phase-lite.toml").write_text(phase_fixture.read_text(encoding="utf-8"), encoding="utf-8")
+    (phase_dir / "installed.toml").write_text(
+        f'["atm-bd"]\nversion = "{atm_bd.__version__}"\n', encoding="utf-8"
+    )
+    cfg = cli.phase.load(tmp_path, "lite")
+    assert isinstance(cfg, PhaseConfig)
+    loaded = cli._load_profile(cfg, tmp_path)
+    assert type(loaded.profile) is atm_bd_lite.PhaseProfile
+    assert loaded.profile.validate(loaded.context) == []
+
+    events = []
     other = ("other-team", "other-phase")
     rows = {
         "hook": [{"team": other[0], "phase": other[1], "hook": "task.close", "active": True}],
         "cron": [{"team": other[0], "phase": other[1], "name": "other", "active": True}],
     }
-    profile = SimpleNamespace(
-        validate=lambda _ctx: [],
-        start=lambda _ctx: events.append("profile-start"),
-        stop=lambda _ctx: events.append("profile-stop"),
-    )
-
     def run(args, team, phase, cwd):
         assert args[0] == "atm" and cwd == tmp_path
         kind, operation = args[1:3]
@@ -364,26 +376,27 @@ def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeyp
     def active(kind, team, phase):
         return [r for r in rows[kind] if r["team"] == team and r["phase"] == phase and r["active"]]
 
-    monkeypatch.setattr(cli.phase, "load", lambda *_: cfg)
-    monkeypatch.setattr(cli, "_check_installed_version", lambda *args, **kwargs: None)
-    monkeypatch.setattr(atm, "validate_phase", lambda *_: None)
-    monkeypatch.setattr(atm, "_module_path", lambda module: tmp_path / f"{module}.py")
-    monkeypatch.setattr(atm, "_run", run)
-    monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
-    monkeypatch.setattr(cli, "_load_profile", lambda *_: SimpleNamespace(config=cfg, profile=profile, context=object()))
+    def bd_run(args, **_kwargs):
+        assert args == ["bd", "list", "--json"]
+        return subprocess.CompletedProcess(args, 0, "[]", "")
 
+    monkeypatch.setattr(atm, "_run", run)
+    monkeypatch.setattr(cli, "run_command", bd_run)
+
+    assert atm.validate_phase(cfg) is None
     assert not active("hook", cfg.team, cfg.phase) and not active("cron", cfg.team, cfg.phase)
-    cli.start("sample", cwd=tmp_path)
-    assert [r["hook"] for r in active("hook", cfg.team, cfg.phase)] == ["task.assign"]
-    assert [r["name"] for r in active("cron", cfg.team, cfg.phase)] == ["sample"]
-    cli.start("sample", cwd=tmp_path)  # duplicate registration exercises list and idempotence
-    assert len(active("hook", cfg.team, cfg.phase)) == len(active("cron", cfg.team, cfg.phase)) == 1
-    cli.stop("sample", cwd=tmp_path)
+    cli.start("lite", cwd=tmp_path)
+    assert [r["hook"] for r in active("hook", cfg.team, cfg.phase)] == ["task.assign", "task.start", "task.close"]
+    assert [r["name"] for r in active("cron", cfg.team, cfg.phase)] == ["lite"]
+    cli.start("lite", cwd=tmp_path)  # duplicate registration exercises list and idempotence
+    assert len(active("hook", cfg.team, cfg.phase)) == 3
+    assert len(active("cron", cfg.team, cfg.phase)) == 1
+    cli.stop("lite", cwd=tmp_path)
     assert not active("hook", cfg.team, cfg.phase) and not active("cron", cfg.team, cfg.phase)
-    cli.stop("sample", cwd=tmp_path)  # already inactive exercises list and idempotence
+    cli.stop("lite", cwd=tmp_path)  # already inactive exercises list and idempotence
     assert len(active("hook", *other)) == len(active("cron", *other)) == 1
-    assert events.index("profile-start") < events.index("hook-register") < events.index("cron-start")
-    assert events.index("hook-disable") < events.index("cron-end") < events.index("profile-stop")
+    assert events.index("hook-register") < events.index("cron-start")
+    assert events.index("hook-disable") < events.index("cron-end")
     assert "hook-list" in events and "cron-list" in events
 
 

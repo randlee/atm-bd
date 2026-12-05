@@ -5,6 +5,8 @@
 # ///
 """task.assign: diagrams/task-assign.d2. One write: the assignee."""
 
+TIMEOUT_MS = 2500
+
 import sys
 
 from atm_bd_types import AssignTransition as Transition
