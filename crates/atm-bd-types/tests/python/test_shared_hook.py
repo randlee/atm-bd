@@ -257,7 +257,7 @@ def test_phase_bead_selects_phase_and_invalid_matching_config_is_refused(
     reader = FakeReader(task)
     req = request()
     loaded = handle(req, FakeProfile(), tmp_path, reader, loader_for({"a": cfg_a, "b": cfg_b}))
-    assert_close_then_cron(loaded)
+    assert_close_then_cron(loaded, phase="a")
 
     bad = Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="missing team")
     (tmp_path / ".atm-bd" / "phase-a.toml").write_text("[plugin]\nroot = 'root-a'\n", encoding="utf-8")
