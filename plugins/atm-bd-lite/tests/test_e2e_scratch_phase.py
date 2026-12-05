@@ -80,13 +80,22 @@ def test_cron_assigns_dev_then_review_then_land(stub_atm: Path, tmp_path: Path) 
     assert tick(phase, tmp_path) == []
 
 
-def test_stub_atm_registrations_are_active_only_until_disabled(stub_atm: Path, tmp_path: Path, monkeypatch) -> None:
+def test_stub_atm_registrations_are_active_only_until_disabled(
+    stub_atm: Path, tmp_path: Path, monkeypatch
+) -> None:
     monkeypatch.setattr(atm, "_module_path", lambda _module: tmp_path / "module.py")
     assert atm.register_hook(TEAM, PHASE, "task.close", "lite.close", tmp_path) is None
-    assert atm.start_cron(TEAM, PHASE, PHASE, "0 * * * * *", "lite.cron", "stop", tmp_path) is None
+    assert (
+        atm.start_cron(TEAM, PHASE, PHASE, "0 * * * * *", "lite.cron", "stop", tmp_path)
+        is None
+    )
 
     def active() -> list[bool]:
-        return [row["active"] for kind in ("hook", "cron") for row in atm._rows(kind, PHASE, TEAM, tmp_path)]
+        return [
+            row["active"]
+            for kind in ("hook", "cron")
+            for row in atm._rows(kind, PHASE, TEAM, tmp_path)
+        ]
 
     assert active() == [True, True]
     assert atm.disable_phase(TEAM, PHASE, tmp_path) is None

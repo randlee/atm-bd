@@ -87,7 +87,9 @@ class ScratchPhase:
             for bead in (
                 _bead("root", Stage.OTHER),
                 _bead("sprint-1", Stage.OTHER, title="sprint 1", parent_id="root"),
-                _bead("dev-1", Stage.DEV, "dev", parent_id="sprint-1", branch="feature/s1"),
+                _bead(
+                    "dev-1", Stage.DEV, "dev", parent_id="sprint-1", branch="feature/s1"
+                ),
                 _bead(
                     "qa-1",
                     Stage.QA,
@@ -96,7 +98,13 @@ class ScratchPhase:
                     checked_bead="dev-1",
                     open_blockers=("dev-1",),
                 ),
-                _bead("land-1", Stage.LAND, "lead", parent_id="root", open_blockers=("qa-1",)),
+                _bead(
+                    "land-1",
+                    Stage.LAND,
+                    "lead",
+                    parent_id="root",
+                    open_blockers=("qa-1",),
+                ),
             )
         }
         self.tasks: dict[str, TaskFact] = {}
