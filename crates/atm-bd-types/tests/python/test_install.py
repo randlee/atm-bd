@@ -9,6 +9,8 @@ def test_install_copies_local_plugin_assets(tmp_path: Path, monkeypatch) -> None
     (source / "skills" / "example" / "SKILL.md").write_text("skill", encoding="utf-8")
     (source / "agents").mkdir()
     (source / "agents" / "example.md").write_text("agent", encoding="utf-8")
+    (source / "references").mkdir()
+    (source / "references" / "guide.md").write_text("guide", encoding="utf-8")
     repo = tmp_path / "repo"
     repo.mkdir()
     monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
@@ -16,6 +18,7 @@ def test_install_copies_local_plugin_assets(tmp_path: Path, monkeypatch) -> None
     assert cli.main(["install", "example", "--repo", str(repo)]) == 0
     assert (repo / ".claude/skills/example/SKILL.md").read_text() == "skill"
     assert (repo / ".claude/agents/example.md").read_text() == "agent"
+    assert (repo / ".claude/references/guide.md").read_text() == "guide"
 
 
 def test_unknown_plugin_fails(tmp_path: Path, capsys) -> None:
