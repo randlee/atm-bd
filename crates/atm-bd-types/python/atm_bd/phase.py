@@ -7,15 +7,26 @@ import tomllib
 from pathlib import Path
 from typing import Any
 
-from atm_bd_types import ErrorId, PhaseConfig, Refusal, load_phase_config
+from atm_bd_types import ErrorId, PhaseConfig, Refusal
+from atm_bd_types._native import load_phase_config
 
 
-def load(repo: Path, phase_name: str) -> PhaseConfig | Refusal:
-    """Load and validate a phase file located in a beads repository."""
+def _path(repo: Path, phase_name: str) -> Path | Refusal:
     if not re.fullmatch(r"[A-Za-z0-9_.-]+", phase_name) or phase_name in {".", ".."}:
         return Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="phase must be a single path component")
-    path = repo / ".atm-bd" / f"phase-{phase_name}.toml"
-    config = load_phase_config(str(path))
+    return repo / ".atm-bd" / f"phase-{phase_name}.toml"
+
+
+def load(
+    repo: Path, phase_name: str, *, allow_missing_phase_lead: bool = False
+) -> PhaseConfig | Refusal:
+    """Load and validate a phase file located in a beads repository."""
+    path = _path(repo, phase_name)
+    if isinstance(path, Refusal):
+        return path
+    config = load_phase_config(
+        str(path), allow_missing_phase_lead=allow_missing_phase_lead
+    )
     if isinstance(config, Refusal):
         return config
     if config.phase != phase_name:
@@ -23,6 +34,25 @@ def load(repo: Path, phase_name: str) -> PhaseConfig | Refusal:
     if not config.team:
         return Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="team must be non-empty")
     return config
+
+
+def load_identity_for_stop(repo: Path, phase_name: str) -> tuple[str, str] | Refusal:
+    """Read only phase and team so stop can deregister malformed/legacy configs."""
+    path = _path(repo, phase_name)
+    if isinstance(path, Refusal):
+        return path
+    try:
+        with path.open("rb") as stream:
+            value = tomllib.load(stream)
+    except (OSError, tomllib.TOMLDecodeError) as error:
+        return Refusal(ErrorId.PHASE_CONFIG_INVALID, cause=f"cannot read {path}: {error}")
+    phase = value.get("phase")
+    team = value.get("team")
+    if phase != phase_name:
+        return Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="phase field must match the phase filename")
+    if not isinstance(team, str) or not team:
+        return Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="team must be non-empty")
+    return phase, team
 
 
 def root_hint(path: Path) -> str | None:

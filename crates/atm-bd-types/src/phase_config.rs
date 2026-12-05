@@ -79,6 +79,8 @@ pub struct PhaseCron {
 pub struct PhaseConfig {
     pub phase: String,
     pub team: String,
+    #[serde(rename = "phase-lead")]
+    pub phase_lead: String,
     pub hooks: Vec<PhaseHook>,
     pub cron: Vec<PhaseCron>,
     #[serde(default)]
@@ -89,21 +91,63 @@ pub struct PhaseConfig {
 impl PhaseConfig {
     /// Parse and validate shared fields. No filesystem or process access occurs.
     pub fn parse(input: Value) -> Result<Self, Refusal> {
+        let phase_lead = input.get("phase-lead").and_then(Value::as_str);
+        if input.get("phase-lead").is_none() {
+            return Err(phase_lead_invalid(&input, "missing required field phase-lead"));
+        }
+        if phase_lead.is_some_and(|value| value.trim().is_empty()) {
+            return Err(phase_lead_invalid(&input, "phase-lead must be a non-empty agent name"));
+        }
+        serde_json::from_value(input).map_err(|error| invalid(error.to_string()))
+    }
+
+    /// Parse a legacy phase only for operations that must remain available during upgrades.
+    pub fn parse_legacy(input: Value) -> Result<Self, Refusal> {
+        let mut input = input;
+        if let Some(object) = input.as_object_mut() {
+            object
+                .entry("phase-lead")
+                .or_insert_with(|| Value::String(String::new()));
+        }
         serde_json::from_value(input).map_err(|error| invalid(error.to_string()))
     }
 }
 
 /// Load a TOML phase file through sc-config, then validate its shared fields.
 pub fn load_phase_config(path: impl AsRef<Path>) -> Result<PhaseConfig, Refusal> {
+    load_phase_config_with(path, false)
+}
+
+/// Load a pre-phase-lead file for stop and hook paths that must survive an upgrade.
+pub fn load_phase_config_legacy(path: impl AsRef<Path>) -> Result<PhaseConfig, Refusal> {
+    load_phase_config_with(path, true)
+}
+
+fn load_phase_config_with(path: impl AsRef<Path>, legacy: bool) -> Result<PhaseConfig, Refusal> {
     let value: Value = sc_config::Layers::new()
         .push(sc_config::FileSource::new(path.as_ref()))
         .load()
         .map_err(|error| invalid(error.to_string()))?;
-    PhaseConfig::parse(value)
+    if legacy {
+        PhaseConfig::parse_legacy(value)
+    } else {
+        PhaseConfig::parse(value)
+    }
 }
 
 fn invalid(cause: impl Into<String>) -> Refusal {
     Refusal::new(ErrorId::PhaseConfigInvalid).with("cause", Ctx::One(cause.into()))
+}
+
+fn phase_lead_invalid(input: &Value, cause: &str) -> Refusal {
+    let phase = input.get("phase").and_then(Value::as_str).unwrap_or("<phase>");
+    let team = input.get("team").and_then(Value::as_str).unwrap_or("<team>");
+    let remedy = format!(
+        "Add phase-lead = \"<agent>\" (an agent on team {team}) to .atm-bd/phase-{phase}.toml, then run atm-bd start --phase {phase} again."
+    );
+    Refusal::new(ErrorId::PhaseConfigInvalid)
+        .with("cause", Ctx::One(cause.to_owned()))
+        .with("phase_lead_remedy", Ctx::One(remedy))
 }
 
 #[cfg(test)]
@@ -114,6 +158,7 @@ mod tests {
         serde_json::json!({
             "phase": "lite",
             "team": "atm-bd",
+            "phase-lead": "quality-owner",
             "external_repo": "/work/main",
             "hooks": [{"name": "task.assign", "module": "atm_bd_lite.hooks.assign", "timeout_ms": 2500}],
             "cron": [{"name": "lite", "expression": "*/5 * * * *", "module": "atm_bd_lite.cron", "stop": "atm cron stop lite"}],
@@ -126,6 +171,7 @@ mod tests {
         let config = PhaseConfig::parse(config_value()).unwrap();
         assert_eq!(config.phase, "lite");
         assert_eq!(config.team, "atm-bd");
+        assert_eq!(config.phase_lead, "quality-owner");
         assert_eq!(config.plugin.profile.package, "atm_bd_lite");
         assert_eq!(config.plugin.profile.class_name, "PhaseProfile");
         assert_eq!(config.hooks[0].name, Hook::TaskAssign);
@@ -146,6 +192,19 @@ mod tests {
     }
 
     #[test]
+    fn missing_phase_lead_is_rejected_except_in_legacy_loads() {
+        let mut input = config_value();
+        input.as_object_mut().unwrap().remove("phase-lead");
+        let refusal = PhaseConfig::parse(input.clone()).unwrap_err();
+        assert_eq!(refusal.id, ErrorId::PhaseConfigInvalid);
+        assert_eq!(
+            refusal.message(Some(Hook::Start)),
+            "PHASE_CONFIG_INVALID: Invalid phase config (missing required field phase-lead). Add phase-lead = \"<agent>\" (an agent on team atm-bd) to .atm-bd/phase-lite.toml, then run atm-bd start --phase lite again."
+        );
+        assert_eq!(PhaseConfig::parse_legacy(input).unwrap().phase_lead, "");
+    }
+
+    #[test]
     fn missing_team_and_hook_timeout_are_standard_config_refusals() {
         let mut missing_team = config_value();
         missing_team.as_object_mut().unwrap().remove("team");
@@ -154,13 +213,15 @@ mod tests {
             .as_object_mut()
             .unwrap()
             .remove("timeout_ms");
-        for input in [missing_team, missing_timeout] {
+        let mut missing_phase_lead = config_value();
+        missing_phase_lead.as_object_mut().unwrap().remove("phase-lead");
+        for input in [missing_team, missing_timeout, missing_phase_lead] {
             let refusal = PhaseConfig::parse(input).unwrap_err();
             assert_eq!(refusal.id, ErrorId::PhaseConfigInvalid);
             let message = refusal.message(Some(crate::hook::Hook::Start));
             assert!(message.starts_with("PHASE_CONFIG_INVALID:"));
             assert!(message.contains("Invalid phase config"));
-            assert!(message.contains("team") || message.contains("timeout_ms"));
+            assert!(message.contains("team") || message.contains("timeout_ms") || message.contains("phase-lead"));
             assert!(message.contains("atm-bd start"));
         }
     }
@@ -195,6 +256,7 @@ mod tests {
             r#"
 phase = "lite"
 team = "atm-bd"
+phase-lead = "quality-owner"
 [[hooks]]
 name = "task.assign"
 module = "atm_bd_lite.hooks.assign"
@@ -212,6 +274,7 @@ setting = "opaque"
         .unwrap();
         let config = load_phase_config(&path).unwrap();
         assert_eq!(config.plugin.profile.package, "atm_bd_lite");
+        assert_eq!(config.phase_lead, "quality-owner");
         assert_eq!(config.plugin.settings.0["setting"], "opaque");
     }
 }

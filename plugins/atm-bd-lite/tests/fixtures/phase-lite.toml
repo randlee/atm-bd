@@ -1,5 +1,6 @@
 phase = "lite"
 team = "test-team"
+phase-lead = "lead"
 
 [[hooks]]
 name = "task.assign"

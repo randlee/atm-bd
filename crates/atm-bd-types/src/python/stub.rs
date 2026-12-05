@@ -93,7 +93,7 @@ pub(crate) fn plugin() -> String {
         PyPluginEntryPoint::stub(),
         PyPlugin::stub(),
         PyPhaseConfig::stub(),
-        "def load_phase_config(path: str) -> PhaseConfig | Refusal: ...\n".to_owned(),
+        "def load_phase_config(path: str, *, allow_missing_phase_lead: bool = False) -> PhaseConfig | Refusal: ...\n".to_owned(),
         BEAD_PATCH_STUB.to_owned(),
         HOOK_REQUEST_STUB.to_owned(),
         HOOK_ACTION_STUB.to_owned(),

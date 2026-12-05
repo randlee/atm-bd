@@ -146,6 +146,7 @@ def test_phase_config_parser_returns_typed_config_or_standard_refusal(tmp_path) 
     text = """
 phase = "lite"
 team = "atm-bd"
+phase-lead = "quality-owner"
 
 [[hooks]]
 name = "task.assign"
@@ -168,7 +169,7 @@ when = 2026-12-02T11:30:00Z
     path.write_text(text)
     config = load_phase_config(str(path))
     assert isinstance(config, PhaseConfig)
-    assert (config.phase, config.team) == ("lite", "atm-bd")
+    assert (config.phase, config.team, config.phase_lead) == ("lite", "atm-bd", "quality-owner")
     assert (config.plugin.profile.package, config.plugin.profile.class_name) == ("atm_bd_lite", "PhaseProfile")
     assert config.external_repo is None
     assert [(hook.name, hook.module, hook.timeout_ms) for hook in config.hooks] == [

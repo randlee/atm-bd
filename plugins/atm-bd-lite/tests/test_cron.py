@@ -423,7 +423,7 @@ def test_gated_test_profile_holds_unpublished_dev_bead_and_reports_per_bead(
         now=123,
         tasks=[],
         stack=None,
-        phase_file=SimpleNamespace(profile="lite", key=phase_key, lead="lead"),
+        phase_file=SimpleNamespace(profile="lite", key=phase_key, phase_lead="lead"),
     )
 
     actions = cron.decide(facts, Params([("dev_template", "dev.xml")]), lambda _: cache)
@@ -492,7 +492,7 @@ def test_missing_branch_gate_reports_even_at_cap_or_without_assignee(
         phase_file=SimpleNamespace(
             profile="lite",
             key=lambda name: {"integration_branch": "main"}.get(name),
-            lead="lead",
+            phase_lead="lead",
         ),
     )
 
@@ -579,7 +579,7 @@ def test_dispatch_gate_fetch_failure_reports_git_unavailable(monkeypatch) -> Non
         phase_file=SimpleNamespace(
             profile="lite",
             key=lambda key: {"repo": "/repo", "integration_branch": "main"}.get(key),
-            lead="lead",
+            phase_lead="lead",
         ),
     )
 

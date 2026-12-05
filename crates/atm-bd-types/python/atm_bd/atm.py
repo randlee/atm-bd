@@ -99,6 +99,21 @@ def read_team_roles(
         return Refusal(ErrorId.ATM_UNAVAILABLE, reason=f"atm members: {error}")
 
 
+def validate_phase_lead(config: Any, cwd: Path) -> Refusal | None:
+    """Return a typed roster-miss diagnostic without requiring a roster role."""
+    roster = read_team_roles(config.team, config.phase, cwd)
+    if isinstance(roster, Refusal):
+        return roster
+    if config.phase_lead not in roster:
+        return Refusal(
+            ErrorId.PHASE_LEAD_NOT_ON_TEAM,
+            agent=config.phase_lead,
+            team=config.team,
+            phase=config.phase,
+        )
+    return None
+
+
 def _already_registered(kind: str, team: str, phase: str, cwd: Path, expected: dict[str, Any]) -> bool | Refusal:
     rows = _rows(kind, phase, team, cwd)
     if isinstance(rows, Refusal):

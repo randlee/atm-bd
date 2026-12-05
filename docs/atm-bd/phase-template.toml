@@ -1,6 +1,7 @@
 # Copy to .atm-bd/phase-<phase>.toml and replace the example values.
 phase = "example"
 team = "example-team"
+phase-lead = "example-lead"
 # Optional. Omit when the beads repository is also the main code repository.
 # external_repo = "../main-repository"
 
