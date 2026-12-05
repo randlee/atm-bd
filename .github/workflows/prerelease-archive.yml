@@ -46,7 +46,7 @@ jobs:
           )"
           [[ "$tag" == "$prefix"* ]] || { echo "unexpected prerelease tag: $tag" >&2; exit 1; }
           version="${tag#"$prefix"}"
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "invalid prerelease version" >&2; exit 1; }
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]] || { echo "invalid prerelease version" >&2; exit 1; }
           plan="$(python3 .github/scripts/release_artifacts.py build-plan --manifest "$RELEASE_ARTIFACT_MANIFEST")"
           workspace="$(jq -r .workspace_toml <<<"$plan")"
           rust_toolchain="$(jq -r .rust_toolchain <<<"$plan")"

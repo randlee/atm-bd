@@ -68,11 +68,19 @@ def shell(
 
 
 def parse_version(value: str) -> str:
-    if len(value.split(".")) != STABLE_VERSION_PARTS or not all(
-        part.isdigit() for part in value.split(".")
+    stable, separator, candidate = value.partition("-rc.")
+    if (
+        len(stable.split(".")) != STABLE_VERSION_PARTS
+        or not all(part.isdigit() for part in stable.split("."))
+        or (separator and not candidate.isdigit())
     ):
-        raise SystemExit("version must be X.Y.Z")
+        raise SystemExit("version must be X.Y.Z or X.Y.Z-rc.N")
     return value
+
+
+def python_version(version: str) -> str:
+    """Return the PEP 440 form maturin writes into wheel and sdist names."""
+    return version.replace("-rc.", "rc")
 
 
 def read_manifest(path: Path) -> dict[str, Any]:
@@ -223,6 +231,7 @@ def distribution_assets(
 ) -> tuple[list[str], list[str]]:
     """Return the wheel and sdist asset names belonging to one distribution version."""
     expected = normalized_distribution(distribution)
+    version = python_version(version)
     wheels = sorted(
         name
         for name in names
