@@ -1,0 +1,31 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d:  <urn:judge-jev:definition:> .
+@prefix a:  <urn:judge-jev:attachment:> .
+@prefix r:  <urn:raptor:repo:atm-bd#> .
+
+# Terms of the roster check record (bead abd-36e; Rand 4 Dec 18:16, relayed by arch-ab 18:20).
+
+d:roster-check a jj:Definition ; jj:term "roster check" ;
+    jj:text "The roster check is the atm-bd shared-core function that a profile's validate() calls during atm-bd start. It reads each team member's agent_type and returns a list of roster warnings." ;
+    jj:source "bd:abd-36e" ; jj:attachedTo a:roster-check-abd-0035 .
+a:roster-check-abd-0035 a jj:Attachment ; jj:record r:REQ-ABD-0035 .
+
+d:roster-team-member a jj:Definition ; jj:term "team member" ;
+    jj:text "A team member is an entry in the output of `atm members --team <t> --json`, where <t> is the phase's team; that output gives each member's name and agent_type." ;
+    jj:source "bd:abd-36e" ; jj:attachedTo a:team-member-abd-0035 .
+a:team-member-abd-0035 a jj:Attachment ; jj:record r:REQ-ABD-0035 .
+
+d:role-table a jj:Definition ; jj:term "role table" ;
+    jj:text "The role table is the map a profile supplies from each atm agent_type the profile requires to the prompt that agent runs, for example qa to quality-mgr, lead to phase-lead and dev to dev." ;
+    jj:source "bd:abd-36e" ; jj:attachedTo a:role-table-abd-0035 .
+a:role-table-abd-0035 a jj:Attachment ; jj:record r:REQ-ABD-0035 .
+
+d:roster-warning a jj:Definition ; jj:term "roster warning" ;
+    jj:text "A roster warning is a Finding whose blocking is false, so atm-bd start continues past it. Its text names the missing or mismatched agent_type." ;
+    jj:source "bd:abd-36e" ; jj:attachedTo a:roster-warning-abd-0035 .
+a:roster-warning-abd-0035 a jj:Attachment ; jj:record r:REQ-ABD-0035 .
+
+d:planned-role-holder a jj:Definition ; jj:term "planned role holder" ;
+    jj:text "A planned role holder is the agent the phase plan names as lead, whose planned role is lead, or the agent it names as architect, whose planned role is architect." ;
+    jj:source "bd:abd-36e" ; jj:attachedTo a:planned-role-holder-abd-0035 .
+a:planned-role-holder-abd-0035 a jj:Attachment ; jj:record r:REQ-ABD-0035 .
