@@ -412,7 +412,7 @@ struct CronTriggerBody {
 #[derive(Clone, Debug, Serialize)]
 #[serde(untagged)]
 enum HookActionRequest {
-    Close(CloseBody),
+    Close(Box<CloseBody>),
     CronTrigger(CronTriggerBody),
 }
 
@@ -445,7 +445,7 @@ impl HookAction {
         };
         Ok(HookAction {
             command: "task.close",
-            request: HookActionRequest::Close(CloseBody {
+            request: HookActionRequest::Close(Box::new(CloseBody {
                 home_dir: b.home_dir.clone(),
                 current_dir: b.current_dir.clone(),
                 caller_identity: req.caller.clone(),
@@ -459,7 +459,7 @@ impl HookAction {
                     reason: None,
                 },
                 dry_run: b.dry_run,
-            }),
+            })),
         })
     }
 
@@ -474,7 +474,7 @@ impl HookAction {
         let body = &req.body;
         Ok(Self {
             command: "task.close",
-            request: HookActionRequest::Close(CloseBody {
+            request: HookActionRequest::Close(Box::new(CloseBody {
                 home_dir: body.home_dir.clone(),
                 current_dir: body.current_dir.clone(),
                 caller_identity: req.caller.clone(),
@@ -485,7 +485,7 @@ impl HookAction {
                 task_id: req.task_id.clone(),
                 task_op,
                 dry_run: body.dry_run,
-            }),
+            })),
         })
     }
 
