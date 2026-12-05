@@ -1,6 +1,6 @@
 # Decision: atm-bd supported range plus a runtime range check, so an extension never runs on an atm-bd older than it was built for or of another major version
 
-**Status:** Draft  
+**Status:** Superseded  
 **Version:** 0.3.1  
 **Created:** 2026-12-02  
 **Last Updated:** 2026-12-05  
@@ -11,7 +11,9 @@
 
 ## ADR-ABD-0005: atm-bd supported range plus a runtime range check, so an extension never runs on an atm-bd older than it was built for or of another major version
 
-**Status:** Draft  
+**Status:** Superseded  
+
+Superseded 2026-12-05 by ADR-ABD-0006. This decision is kept for history.
 
 ### Related Documents
 

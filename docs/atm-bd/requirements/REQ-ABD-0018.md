@@ -1,6 +1,6 @@
 # Requirement: Each extension wheel declares the supported range from the newest atm-bd
 
-**Status:** Draft  
+**Status:** Superseded  
 **Version:** 0.3.0  
 **Created:** 2026-12-02  
 **Last Updated:** 2026-12-03  
@@ -10,9 +10,11 @@
 
 ## REQ-ABD-0018: Each extension wheel declares the supported range from the newest atm-bd
 
-**Status:** Draft  
+**Status:** Superseded  
 
 ### Requirement Statement
+
+Superseded 2026-12-05 by REQ-ABD-0025. The statements below are kept for history.
 
 **MUST statements:**
 
@@ -34,7 +36,7 @@ The supported range makes pip install an atm-bd at least as new as the one curre
 
 **Related:**
 
-- ADR-ABD-0005
+- REQ-ABD-0025
 
 ### Implementation Notes
 
@@ -44,5 +46,4 @@ Source: proposal 'no mixed versions of atm-bd and its extensions' (ab-lead, 2 De
 
 **Architecture Decisions:**
 
-- ADR-ABD-0002
-- ADR-ABD-0005
+- ADR-ABD-0006

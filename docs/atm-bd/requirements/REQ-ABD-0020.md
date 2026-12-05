@@ -1,6 +1,6 @@
 # Requirement: Every extension entry point calls atm_bd.require()
 
-**Status:** Draft  
+**Status:** Superseded  
 **Version:** 0.3.0  
 **Created:** 2026-12-02  
 **Last Updated:** 2026-12-03  
@@ -10,9 +10,11 @@
 
 ## REQ-ABD-0020: Every extension entry point calls atm_bd.require()
 
-**Status:** Draft  
+**Status:** Superseded  
 
 ### Requirement Statement
+
+Superseded 2026-12-05 by REQ-ABD-0025. The statements below are kept for history.
 
 **MUST statements:**
 
@@ -32,7 +34,7 @@ Checking at every hook, cron and skill entry point means an extension found besi
 
 **Related:**
 
-- ADR-ABD-0005
+- REQ-ABD-0025
 
 ### Implementation Notes
 
@@ -42,5 +44,4 @@ Source: proposal 'no mixed versions of atm-bd and its extensions' (ab-lead, 2 De
 
 **Architecture Decisions:**
 
-- ADR-ABD-0002
-- ADR-ABD-0005
+- ADR-ABD-0006

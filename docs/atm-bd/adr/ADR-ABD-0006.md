@@ -20,13 +20,10 @@
 - REQ-ABD-0024
 - REQ-ABD-0025
 - REQ-ABD-0026
-- REQ-ABD-0021
-- REQ-ABD-0023
 
 **Architecture Decisions:**
 
 - ADR-ABD-0002
-- ADR-ABD-0005
 
 ### Context
 
@@ -42,11 +39,11 @@ How does each repo learn that its installed atm-bd files are behind the machine'
 
 ### Decision
 
-Each repo records what atm-bd installed in it in `.atm-bd/installed.toml`: the atm-bd version and the version of each extension, rewritten whenever atm-bd writes installed files. `atm-bd start` compares the recorded atm-bd version with the machine's `atm_bd.__version__` and refuses when the recorded version is lower, of any size of gap, with ErrorId ATM_BD_VERSION_MISMATCH and remedy `atm-bd install`, the same error as ADR-ABD-0005; `atm-bd start --override` skips this check and runs anyway. A repo with no installed record, such as one installed before this decision, counts as out of date: `atm-bd start` refuses it with the same error and remedy, `atm-bd install` overwrites the repo's installed files and writes the record, and `--override` still skips the check. A record newer than the machine is open question 2. `atm-bd install` installs the current machine's atm-bd and extension files into the current repo, overwriting existing installed files. Upgrading every repo is a release-process step, not product code: atm-bd itself shows no all-repos recommendation. When a new atm-bd or hexide-bd is published, and Rand Lee approves, alpha-prime@hermes is told to coordinate upgrading all repos and to notify each repo's lead over ATM; each lead installs into their own repo and lands it under that team's PR rules. For a breaking change nothing is announced until hexide-bd is also published. Because start blocks on any lower version, whether atm-bd 0.x minor releases count as breaking under semver does not change behaviour, and no extra rule is added for 0.x.
+Each repo records what atm-bd installed in it in `.atm-bd/installed.toml`: the atm-bd version and the version of each extension, rewritten whenever atm-bd writes installed files. `atm-bd start` compares the recorded atm-bd version with the machine's `atm_bd.__version__` and refuses when the recorded version is lower, of any size of gap, with ErrorId ATM_BD_VERSION_MISMATCH and remedy `atm-bd install`; `atm-bd start --override` skips this check and runs anyway. A repo with no installed record, such as one installed before this decision, counts as out of date: `atm-bd start` refuses it with the same error and remedy, `atm-bd install` overwrites the repo's installed files and writes the record, and `--override` still skips the check. A record newer than the machine is open question 2. `atm-bd install` installs the current machine's atm-bd and extension files into the current repo, overwriting existing installed files. Upgrading every repo is a release-process step, not product code: atm-bd itself shows no all-repos recommendation. When a new atm-bd or hexide-bd is published, and Rand Lee approves, alpha-prime@hermes is told to coordinate upgrading all repos and to notify each repo's lead over ATM; each lead installs into their own repo and lands it under that team's PR rules. For a breaking change nothing is announced until hexide-bd is also published. Because start blocks on any lower version, whether atm-bd 0.x minor releases count as breaking under semver does not change behaviour, and no extra rule is added for 0.x.
 
 ### Rationale
 
-A record in the repo is the only offline way to know what a repo was installed with, because the machine's atm-bd knows only its own version. Blocking on any lower version, with the same error and remedy as ADR-ABD-0005, makes a repo left behind stop at its next start instead of running with a warning that agents ignore (Rand Lee, Q30); `--override` leaves a deliberate way through. Keeping the all-repos notification in the release process lets Rand Lee gate it, hold a breaking change until hexide-bd is published, and reach every repo through alpha-prime@hermes, which knows where every repo is, while each lead keeps the change under that repo's PR rules.
+A record in the repo is the only offline way to know what a repo was installed with, because the machine's atm-bd knows only its own version. Blocking on any lower version with ErrorId ATM_BD_VERSION_MISMATCH and the install remedy makes a repo left behind stop at its next start instead of running with a warning that agents ignore (Rand Lee, Q30); `--override` leaves a deliberate way through. Keeping the all-repos notification in the release process lets Rand Lee gate it, hold a breaking change until hexide-bd is published, and reach every repo through alpha-prime@hermes, which knows where every repo is, while each lead keeps the change under that repo's PR rules.
 
 ### Consequences
 
@@ -124,7 +121,7 @@ Rand Lee (Q28): every repo must be upgraded, per repo, not once per computer.
 
 **Description:**
 
-Only `atm_bd.require()` (ADR-ABD-0005) checks versions.
+Only a per-extension runtime range check checks versions.
 
 **Pros:**
 
