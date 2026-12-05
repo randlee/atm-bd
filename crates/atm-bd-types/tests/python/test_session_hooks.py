@@ -1,6 +1,9 @@
 """User hook installation and session output with isolated HOME and controlled inputs."""
 
 import json
+import shlex
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -14,6 +17,7 @@ def hook_home(tmp_path, monkeypatch):
     monkeypatch.delenv("ATM_IDENTITY", raising=False)
     monkeypatch.delenv("ATM_TEAM", raising=False)
     monkeypatch.delenv("TMUX_PANE", raising=False)
+    monkeypatch.setattr(install, "_validate", lambda harness, command: None)
     return tmp_path
 
 
@@ -68,7 +72,14 @@ def test_install_preserves_other_entries_backs_up_and_is_idempotent(hook_home, c
     result = json.loads(claude.read_text())
     assert result["keep"] == 1 and result["hooks"]["Stop"] == [{"hooks": [{"command": "stop"}]}]
     assert result["hooks"]["SessionStart"][0]["hooks"] == [{"type": "command", "command": "unrelated"}]
-    assert result["hooks"]["SessionStart"][1]["hooks"][0]["command"] == "atm-bd session-start --harness claude"
+    assert shlex.split(result["hooks"]["SessionStart"][1]["hooks"][0]["command"]) == [
+        str(Path(sys.executable).absolute()),
+        "-m",
+        "atm_bd",
+        "session-start",
+        "--harness",
+        "claude",
+    ]
     assert json.loads(cursor.read_text())["hooks"]["sessionStart"][0] == {"command": "other-hook"}
     after = {path: path.read_bytes() for path in originals}
     install.install(hook_home)
@@ -81,7 +92,7 @@ def test_dry_run_leaves_home_unchanged(hook_home, capsys):
     write_json(path, {"hooks": {}})
     before = path.read_bytes()
     install.install(hook_home, dry_run=True)
-    assert "atm-bd session-start --harness claude" in capsys.readouterr().out
+    assert "-m atm_bd session-start --harness claude" in capsys.readouterr().out
     assert path.read_bytes() == before
     assert not path.with_name(path.name + ".bak").exists()
     assert not (hook_home / ".codex").exists()
@@ -154,3 +165,108 @@ def test_session_start_preserves_toml_extras_and_tmux_warning(hook_home, monkeyp
     assert "existing tmux warning" in context
     if harness == "claude":
         assert "returning from compact" in context
+
+
+def test_failed_command_validation_refuses_before_any_change(hook_home, monkeypatch):
+    path = hook_home / ".claude/settings.json"
+    write_json(
+        path, {"hooks": {"SessionStart": [{"hooks": [{"command": "python /home/a/.claude/scripts/session-start.py"}]}]}}
+    )
+    before = path.read_bytes()
+    calls = []
+
+    def fail(harness, command):
+        calls.append((harness, command))
+        raise ValueError("REQUEST_INVALID: field=session hook command Reinstall atm-bd and retry.")
+
+    monkeypatch.setattr(install, "_validate", fail)
+    with pytest.raises(ValueError, match="REQUEST_INVALID: field=session hook command"):
+        install.install(hook_home)
+    assert calls == [("claude", install._command("claude"))]
+    assert path.read_bytes() == before
+    assert not path.with_name(path.name + ".bak").exists()
+    assert not (hook_home / ".codex").exists()
+
+
+def test_validator_runs_exact_command_with_isolated_event(monkeypatch):
+    calls = []
+
+    def command(args, **kwargs):
+        calls.append((args, kwargs))
+        assert json.loads(kwargs["input"])["session_id"] == "atm-bd-hook-check"
+        assert kwargs["env"]["HOME"] == kwargs["cwd"]
+        assert "ATM_IDENTITY" not in kwargs["env"]
+        return subprocess.CompletedProcess(
+            args, 0, '{"hookSpecificOutput":{"additionalContext":"SESSION_ID=atm-bd-hook-check"}}', ""
+        )
+
+    monkeypatch.setenv("ATM_IDENTITY", "alice")
+    monkeypatch.setattr(install.subprocess, "run", command)
+    expected = install._command("claude")
+    install._validate("claude", expected)
+    assert calls[0][0] == expected
+    assert install._owned(shlex.join(expected), "claude")
+
+
+def test_cursor_workspace_roots_resolves_context_and_record(hook_home, monkeypatch):
+    repo = hook_home / "workspace"
+    repo.mkdir()
+    (repo / ".atm.toml").write_text('[atm]\ndefault_team = "demo"\n[startup.alice]\nall = "workspace extra"\n')
+    (repo / ".atm-bd").mkdir()
+    monkeypatch.setenv("ATM_IDENTITY", "alice")
+    monkeypatch.setattr(runner, "resolve_project_dir", lambda cwd: Path(cwd))
+    monkeypatch.setattr(runner.instructions, "resolve", lambda repo, identity: [f"pointer for {repo.name}"])
+    result = runner.run("cursor", {"session_id": "abc", "source": "startup", "workspace_roots": [str(repo)]})
+    context = result["additional_context"]
+    assert "ATM team: demo" in context and "workspace extra" in context and "pointer for workspace" in context
+    assert (repo / ".sc/sessions/cursor/idle-alice.json").is_file()
+    assert list((repo / ".sc/sessions/cursor").glob("*-abc.json"))
+
+
+@pytest.mark.parametrize("harness", ["claude", "codex", "cursor"])
+def test_failure_is_fail_open_with_session_atm_and_warning(hook_home, monkeypatch, harness):
+    repo = hook_home / "workspace"
+    repo.mkdir()
+    (repo / ".atm.toml").write_text('[atm]\ndefault_team = "demo"\n')
+    monkeypatch.setenv("ATM_IDENTITY", "alice")
+
+    def fail(*args, **kwargs):
+        raise PermissionError("cannot write session record")
+
+    if harness == "claude":
+        monkeypatch.setattr(runner.claude, "main", fail)
+    else:
+        monkeypatch.setattr(runner.codex, "write_idle_marker", fail)
+    data = {"session_id": "abc", "source": "startup", "cwd": str(repo)}
+    result = runner.run(harness, data)
+    context = result["additional_context"] if harness == "cursor" else result["hookSpecificOutput"]["additionalContext"]
+    assert context.splitlines() == [
+        "SESSION_ID=abc",
+        "ATM team: demo",
+        "ATM identity: alice",
+        "WARNING: session-start failed; some startup context may be missing.",
+    ]
+
+
+def test_validator_failure_is_typed_and_actionable(monkeypatch):
+    def fail(args, **kwargs):
+        return subprocess.CompletedProcess(args, 2, "", "old version")
+
+    monkeypatch.setattr(install.subprocess, "run", fail)
+    command = install._command("codex")
+    with pytest.raises(install.HookValidationError) as caught:
+        install._validate("codex", command)
+    assert caught.value.refusal.id == install.ErrorId.REQUEST_INVALID
+    assert str(caught.value) == (
+        f"REQUEST_INVALID: field=session hook command Cannot run {shlex.join(command)}: exit 2: old version. "
+        "Reinstall atm-bd in this Python environment and retry `atm-bd install-hooks`."
+    )
+
+
+def test_command_preserves_virtualenv_python_symlink(tmp_path, monkeypatch):
+    venv = tmp_path / "venv" / "bin"
+    venv.mkdir(parents=True)
+    executable = venv / "python"
+    executable.symlink_to(sys.executable)
+    monkeypatch.setattr(install.sys, "executable", str(executable))
+    assert install._command("codex")[0] == str(executable)

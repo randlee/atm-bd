@@ -4,16 +4,33 @@ from __future__ import annotations
 
 import difflib
 import json
+import os
 import shlex
 import shutil
+import subprocess
+import sys
+import tempfile
 from pathlib import Path
 from typing import Any
+
+from atm_bd_types import ErrorId, Refusal
 
 SPECS = (
     ("claude", ".claude/settings.json", "SessionStart"),
     ("codex", ".codex/hooks.json", "SessionStart"),
     ("cursor", ".cursor/hooks.json", "sessionStart"),
 )
+
+
+class HookValidationError(ValueError):
+    """Typed refusal when the installed hook command cannot be run."""
+
+    def __init__(self, command: list[str], error: Exception) -> None:
+        self.refusal = Refusal(ErrorId.REQUEST_INVALID, field="session hook command")
+        super().__init__(
+            f"{self.refusal.message()} Cannot run {shlex.join(command)}: {error}. "
+            "Reinstall atm-bd in this Python environment and retry `atm-bd install-hooks`."
+        )
 
 
 def _owned(command: object, harness: str) -> bool:
@@ -26,16 +43,49 @@ def _owned(command: object, harness: str) -> bool:
     legacy = f"/.{harness}/scripts/session-start.py"
     if harness in {"claude", "codex"} and any(word.endswith(legacy) for word in words):
         return True
-    return (
-        len(words) == 4
-        and Path(words[0]).name == "atm-bd"
-        and words[1:]
-        == [
-            "session-start",
-            "--harness",
-            harness,
-        ]
-    )
+    bare = len(words) == 4 and Path(words[0]).name == "atm-bd" and words[1:] == ["session-start", "--harness", harness]
+    module = len(words) == 6 and words[1:] == ["-m", "atm_bd", "session-start", "--harness", harness]
+    return bare or module
+
+
+def _command(harness: str) -> list[str]:
+    return [os.path.abspath(sys.executable), "-m", "atm_bd", "session-start", "--harness", harness]
+
+
+def _validate(harness: str, command: list[str]) -> None:
+    """Run the exact hook command in an isolated HOME before changing settings."""
+    try:
+        with tempfile.TemporaryDirectory(prefix="atm-bd-hook-check-") as directory:
+            env = {**os.environ, "HOME": directory, "ATM_HOME": directory}
+            for key in ("ATM_IDENTITY", "ATM_TEAM", "TMUX_PANE", "SC_LAUNCH_ID", "SC_SESSION_RECORD"):
+                env.pop(key, None)
+            event = {"session_id": "atm-bd-hook-check", "source": "compact", "cwd": directory}
+            result = subprocess.run(
+                command,
+                input=json.dumps(event),
+                text=True,
+                capture_output=True,
+                cwd=directory,
+                env=env,
+                timeout=30,
+                check=False,
+            )
+        if result.returncode:
+            raise ValueError(f"exit {result.returncode}: {(result.stderr or result.stdout).strip()}")
+        output = json.loads(result.stdout)
+        context = (
+            output.get("additional_context")
+            if harness == "cursor"
+            else output["hookSpecificOutput"]["additionalContext"]
+        )
+        if (
+            not isinstance(context, str)
+            or "SESSION_ID=atm-bd-hook-check" not in context
+            or "WARNING: session-start failed" in context
+        ):
+            raise ValueError("unexpected session-start output")
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.SubprocessError) as error:
+        raise HookValidationError(command, error) from error
 
 
 def _rewrite(document: dict[str, Any], harness: str, event: str) -> dict[str, Any]:
@@ -56,7 +106,7 @@ def _rewrite(document: dict[str, Any], harness: str, event: str) -> dict[str, An
                 result.append({**entry, "hooks": kept})
         elif not _owned(entry.get("command"), harness):
             result.append(entry)
-    command = f"atm-bd session-start --harness {harness}"
+    command = shlex.join(_command(harness))
     if harness == "cursor":
         result.append({"command": command})
         document.setdefault("version", 1)
@@ -89,8 +139,11 @@ def install(home: Path, *, dry_run: bool = False) -> None:
             raise TypeError(f"{path} must contain a JSON object")
         new = json.dumps(_rewrite(document, harness, event), indent=2, ensure_ascii=False) + "\n"
         if old != new:
-            changes.append((path, old, new))
-    for path, old, new in changes:
+            changes.append((harness, path, old, new))
+    if not dry_run:
+        for harness, _, _, _ in changes:
+            _validate(harness, _command(harness))
+    for _, path, old, new in changes:
         if dry_run:
             print(
                 "".join(
