@@ -61,15 +61,47 @@ def _recorded_paths(value: object) -> set[str]:
     return paths
 
 
-def _remove_stale(repo: Path, stale: set[str]) -> None:
+def _prune_empty(directory: Path, boundary: Path) -> None:
+    while directory != boundary:
+        try:
+            directory.rmdir()
+        except OSError:
+            return
+        directory = directory.parent
+
+
+def _remove_bytecode(source: Path, root: Path, protected: set[str]) -> None:
+    if source.suffix != ".py":
+        return
+    cache = source.parent / "__pycache__"
+    if cache.is_symlink() or not cache.is_dir():
+        return
+    prefix = f"{source.stem}."
+    for bytecode in cache.iterdir():
+        if (
+            bytecode.name.startswith(prefix)
+            and bytecode.name.endswith(".pyc")
+            and bytecode.relative_to(root).as_posix() not in protected
+            and (bytecode.is_file() or bytecode.is_symlink())
+        ):
+            bytecode.unlink()
+    _prune_empty(cache, source.parent)
+
+
+def _remove_stale(repo: Path, stale: set[str], protected: set[str]) -> None:
     for harness in HARNESS_DIRS:
         root = repo / harness
         for relative in sorted(stale):
-            path = root.joinpath(*PurePosixPath(relative).parts)
+            parts = PurePosixPath(relative).parts
+            path = root.joinpath(*parts)
             if not path.parent.resolve().is_relative_to(root.resolve()):
+                continue
+            if path.is_dir() and not path.is_symlink():
                 continue
             if path.is_file() or path.is_symlink():
                 path.unlink()
+            _remove_bytecode(path, root, protected)
+            _prune_empty(path.parent, root / parts[0])
 
 
 def _copy_assets(root: Path, repo: Path) -> set[str]:
@@ -122,7 +154,7 @@ def install(name: str, repo: Path) -> None:
         if plugin_name != name and isinstance(manifest, dict):
             other_paths.update(_recorded_paths(manifest.get("files")))
     current = _copy_assets(root, repo)
-    _remove_stale(repo, old_paths - current - other_paths)
+    _remove_stale(repo, old_paths - current - other_paths, current | other_paths)
     manifest = tomlkit.table()
     manifest["files"] = sorted(current)
     manifests[name] = manifest

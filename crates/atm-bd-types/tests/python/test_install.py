@@ -249,8 +249,18 @@ def test_reinstall_removes_only_recorded_stale_files_in_all_harnesses(tmp_path: 
             directory.mkdir(parents=True)
             (directory / "legacy.md").write_text("pre-existing", encoding="utf-8")
 
+    (source / "skills/old-skill/nested").mkdir(parents=True)
+    (source / "skills/old-skill/nested/old.py").write_text("old", encoding="utf-8")
+    (source / "skills/example/stale.py").write_text("stale", encoding="utf-8")
     plugins.install("example", repo)
     for harness in (".claude", ".codex", ".cursor"):
+        for relative in ("skills/old-skill/nested", "skills/example"):
+            cache = repo / harness / relative / "__pycache__"
+            cache.mkdir()
+            stem = "old" if "old-skill" in relative else "stale"
+            (cache / f"{stem}.cpython-311.pyc").write_bytes(b"compiled")
+            if stem == "stale":
+                (cache / "unrelated.cpython-311.pyc").write_bytes(b"user cache")
         for kind in ("skills", "agents", "references"):
             directory = repo / harness / kind / "example"
             assert (directory / "a.md").read_text() == "v1"
@@ -259,9 +269,19 @@ def test_reinstall_removes_only_recorded_stale_files_in_all_harnesses(tmp_path: 
     for kind in ("skills", "agents", "references"):
         (source / kind / "example/a.md").unlink()
         (source / kind / "example/b.md").write_text("v2", encoding="utf-8")
+    (repo / ".cursor/skills/old-skill/nested/old.py").unlink()
+    (source / "skills/old-skill/nested/old.py").unlink()
+    (source / "skills/old-skill/nested").rmdir()
+    (source / "skills/old-skill").rmdir()
+    (source / "skills/example/stale.py").unlink()
 
     plugins.install("example", repo)
     for harness in (".claude", ".codex", ".cursor"):
+        assert not (repo / harness / "skills/old-skill").exists()
+        assert (repo / harness / "skills").is_dir()
+        cache = repo / harness / "skills/example/__pycache__"
+        assert not (cache / "stale.cpython-311.pyc").exists()
+        assert (cache / "unrelated.cpython-311.pyc").read_bytes() == b"user cache"
         for kind in ("skills", "agents", "references"):
             directory = repo / harness / kind / "example"
             assert not (directory / "a.md").exists()
