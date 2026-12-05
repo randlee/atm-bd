@@ -73,104 +73,7 @@ def decide(
             if repo_value
             else Path.cwd().resolve()
         )
-        gate_loaded = False
-        gate_rows = None
-        gate_error: Refusal | None = None
-
-        def check_dispatch_gate(bead: CachedBead) -> Report | None:
-            nonlocal gate_loaded, gate_rows, gate_error
-            if bead.stage.as_str() not in GATED_KINDS:
-                return None
-            target = (
-                phase_key("integration_branch") if phase_key is not None else None
-            ) or (
-                getattr(facts.stack, "trunk", None)
-                if getattr(facts, "stack", None) is not None
-                else None
-            )
-            if not bead.branch:
-                gate_facts = shared_git.dispatch_gate_facts(
-                    repo,
-                    "",
-                    target or "<target>",
-                    bead.base or "",
-                    (),
-                    phase=facts.phase,
-                )
-                if isinstance(gate_facts, Refusal):
-                    return Report(
-                        f"dispatch-gate:{bead.id}:{getattr(facts, 'now', 0)}",
-                        "git",
-                        bead.id,
-                        f"{facts.phase}: {cast(Refusal, gate_facts).message()}",
-                    )
-                return shared_git.dispatch_gate_report(
-                    gate_facts,
-                    bead_kind=bead.stage.as_str(),
-                    gated_kinds=GATED_KINDS,
-                    bead_id=bead.id,
-                    phase=facts.phase,
-                    wave=_wave_label(bead, by_id),
-                    target=target or "<target>",
-                    phase_lead=facts.phase_file.phase_lead,
-                    tick=getattr(facts, "now", 0),
-                    branch="",
-                    base=bead.base or "",
-                    assignee=bead.assignee,
-                )
-            if not gate_loaded:
-                gate_loaded = True
-                gate_error = shared_git.dispatch_gate_fetch(repo, phase=facts.phase)
-                if gate_error is None:
-                    rows = shared_git.dispatch_gate_worktrees(repo, phase=facts.phase)
-                    if isinstance(rows, Refusal):
-                        gate_error = rows
-                    else:
-                        gate_rows = rows
-            if gate_error is not None:
-                return Report(
-                    f"dispatch-gate:{bead.id}:{getattr(facts, 'now', 0)}",
-                    "git",
-                    bead.id,
-                    f"{facts.phase}: {gate_error.message()}",
-                )
-            if not target:
-                return Report(
-                    f"cron:params:{bead.id}",
-                    "config",
-                    bead.id,
-                    f"{facts.phase}: integration_branch is required for the dispatch gate.",
-                )
-            gate_facts = shared_git.dispatch_gate_facts(
-                repo,
-                bead.branch or "",
-                target,
-                bead.base or "",
-                gate_rows or (),
-                phase=facts.phase,
-            )
-            if isinstance(gate_facts, Refusal):
-                return Report(
-                    f"dispatch-gate:{bead.id}:{getattr(facts, 'now', 0)}",
-                    "git",
-                    bead.id,
-                    f"{facts.phase}: {cast(Refusal, gate_facts).message()}",
-                )
-            wave = _wave_label(bead, by_id)
-            return shared_git.dispatch_gate_report(
-                gate_facts,
-                bead_kind=bead.stage.as_str(),
-                gated_kinds=GATED_KINDS,
-                bead_id=bead.id,
-                phase=facts.phase,
-                wave=wave,
-                target=target,
-                phase_lead=facts.phase_file.phase_lead,
-                tick=getattr(facts, "now", 0),
-                branch=bead.branch or "",
-                base=bead.base or "",
-                assignee=bead.assignee,
-            )
+        check_dispatch_gate = _dispatch_gate_factory(facts, by_id, phase_key, repo)
 
         assignment_actions = shared_cron.assign_pass(
             cache,
@@ -185,6 +88,108 @@ def decide(
         return [*close_actions, *assignment_actions]
     finally:
         cache.close_handle()
+
+
+def _dispatch_gate_factory(facts, by_id, phase_key, repo):
+    gate_loaded, gate_rows = False, None
+    gate_error: Refusal | None = None
+
+    def check_dispatch_gate(bead: CachedBead) -> Report | None:
+        nonlocal gate_loaded, gate_rows, gate_error
+        if bead.stage.as_str() not in GATED_KINDS:
+            return None
+        target = (
+            phase_key("integration_branch") if phase_key is not None else None
+        ) or (
+            getattr(facts.stack, "trunk", None)
+            if getattr(facts, "stack", None) is not None
+            else None
+        )
+        if not bead.branch:
+            gate_facts = shared_git.dispatch_gate_facts(
+                repo,
+                "",
+                target or "<target>",
+                bead.base or "",
+                (),
+                phase=facts.phase,
+            )
+            if isinstance(gate_facts, Refusal):
+                return Report(
+                    f"dispatch-gate:{bead.id}:{getattr(facts, 'now', 0)}",
+                    "git",
+                    bead.id,
+                    f"{facts.phase}: {cast(Refusal, gate_facts).message()}",
+                )
+            return shared_git.dispatch_gate_report(
+                gate_facts,
+                bead_kind=bead.stage.as_str(),
+                gated_kinds=GATED_KINDS,
+                bead_id=bead.id,
+                phase=facts.phase,
+                wave=_wave_label(bead, by_id),
+                target=target or "<target>",
+                phase_lead=facts.phase_file.phase_lead,
+                tick=getattr(facts, "now", 0),
+                branch="",
+                base=bead.base or "",
+                assignee=bead.assignee,
+            )
+        if not gate_loaded:
+            gate_loaded = True
+            gate_error = shared_git.dispatch_gate_fetch(repo, phase=facts.phase)
+            if gate_error is None:
+                rows = shared_git.dispatch_gate_worktrees(repo, phase=facts.phase)
+                if isinstance(rows, Refusal):
+                    gate_error = rows
+                else:
+                    gate_rows = rows
+        if gate_error is not None:
+            return Report(
+                f"dispatch-gate:{bead.id}:{getattr(facts, 'now', 0)}",
+                "git",
+                bead.id,
+                f"{facts.phase}: {gate_error.message()}",
+            )
+        if not target:
+            return Report(
+                f"cron:params:{bead.id}",
+                "config",
+                bead.id,
+                f"{facts.phase}: integration_branch is required for the dispatch gate.",
+            )
+        gate_facts = shared_git.dispatch_gate_facts(
+            repo,
+            bead.branch or "",
+            target,
+            bead.base or "",
+            gate_rows or (),
+            phase=facts.phase,
+        )
+        if isinstance(gate_facts, Refusal):
+            return Report(
+                f"dispatch-gate:{bead.id}:{getattr(facts, 'now', 0)}",
+                "git",
+                bead.id,
+                f"{facts.phase}: {cast(Refusal, gate_facts).message()}",
+            )
+        wave = _wave_label(bead, by_id)
+        return shared_git.dispatch_gate_report(
+            gate_facts,
+            bead_kind=bead.stage.as_str(),
+            gated_kinds=GATED_KINDS,
+            bead_id=bead.id,
+            phase=facts.phase,
+            wave=wave,
+            target=target,
+            phase_lead=facts.phase_file.phase_lead,
+            tick=getattr(facts, "now", 0),
+            branch=bead.branch or "",
+            base=bead.base or "",
+            assignee=bead.assignee,
+        )
+
+    return check_dispatch_gate
 
 
 def _wave_label(bead: CachedBead, by_id: dict[str, CachedBead]) -> str:
