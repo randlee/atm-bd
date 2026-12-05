@@ -324,7 +324,9 @@ def test_escalation_becomes_output_and_is_acknowledged_after_assembly(monkeypatc
             close=lambda: None,
         ),
     )
-    monkeypatch.setattr(cron_collect, "collect", lambda *_: ("facts", None))
+    monkeypatch.setattr(
+        cron_collect, "collect", lambda *_: (SimpleNamespace(beads=[SimpleNamespace(id="inside")], tasks=[]), None)
+    )
     monkeypatch.setattr(cron_collect, "load_params", lambda *_: "params")
     monkeypatch.setattr("atm_bd.atm.read_team_roles", lambda *_: {"lead": "lead"})
     monkeypatch.setattr(cron_execute, "execute", lambda actions, *_: events.append(("assign", actions)) or [])
@@ -615,7 +617,7 @@ def test_collect_filters_outside_beads_and_links_before_all_profile_facts(monkey
     assert seen == ["inside", "inside2"]
     assert [item.id for item in facts.beads] == ["inside", "inside2"]
     row = facts.beads[0]
-    assert row.open_blockers == ["inside2"] and row.blocks_ids == []
+    assert row.open_blockers == ["outside", "inside2"] and row.blocks_ids == []
     assert row.checked_bead is None and row.stack_bead is None and row.sprint is None
     assert facts.stack is None
 
@@ -624,7 +626,7 @@ def test_tick_never_executes_profile_actions_for_outside_beads(monkeypatch, tmp_
     from atm_bd import cron_execute
     from atm_bd_types import Assign, AssignVars, Report
 
-    monkeypatch.setattr(cron, "journal_tick", lambda *_: [])
+    monkeypatch.setattr(cron, "journal_tick", lambda *_: cron.JournalTickResult([], False))
     monkeypatch.setattr(cron, "_ack_escalations", lambda *_: None)
     facts = SimpleNamespace(beads=[SimpleNamespace(id="inside")], tasks=[])
     monkeypatch.setattr(cron_collect, "collect", lambda *_: (facts, None))

@@ -80,9 +80,6 @@ def decide(
             beads = [
                 replace(
                     bead,
-                    open_blockers=tuple(
-                        value for value in bead.open_blockers if value in ids
-                    ),
                     checked_bead=bead.checked_bead
                     if bead.checked_bead in ids
                     else None,

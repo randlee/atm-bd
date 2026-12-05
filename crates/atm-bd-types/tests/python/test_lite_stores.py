@@ -333,5 +333,5 @@ def test_scoped_cache_store_never_reads_or_interprets_outside_beads(monkeypatch)
     )
     result = module.CacheStore(native, "lite").list_scoped("lite", {"inside"})
     assert not isinstance(result, Refusal)
-    assert [item.id for item in result] == ["inside"] and result[0].open_blockers == []
+    assert [item.id for item in result] == ["inside"] and result[0].open_blockers == ["outside"]
     assert calls == ["inside"]

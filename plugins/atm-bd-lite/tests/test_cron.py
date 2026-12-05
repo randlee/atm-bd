@@ -1168,7 +1168,7 @@ def test_merged_stack_provider_checks_all_prs_and_recorded_heads(monkeypatch, tm
         landing._merged_layers(tmp_path, "owner/repo", layers)
 
 
-def test_decide_filters_outside_beads_and_blockers_for_phase_scope():
+def test_decide_filters_outside_beads_but_preserves_external_blockers():
     rows = [
         bead("inside", stage=Stage.DEV, assignee="dev", blockers=("outside",)),
         bead("outside", stage=Stage.DEV, assignee="dev"),
@@ -1181,7 +1181,5 @@ def test_decide_filters_outside_beads_and_blockers_for_phase_scope():
         phase_file=SimpleNamespace(profile="lite", phase_lead="lead"),
     )
     actions = cron.decide(facts, Params([("dev_template", "dev.xml")]), lambda _: cache)
-    assert [action.bead_id for action in actions if isinstance(action, Assign)] == [
-        "inside"
-    ]
+    assert [action.bead_id for action in actions if isinstance(action, Assign)] == []
     assert "outside" not in cache.closed

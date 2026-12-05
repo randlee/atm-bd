@@ -4,6 +4,8 @@ from typing import Any, Protocol
 
 from atm_bd_types import Bead, Layer, Merged, QaFail, QaPass, Refusal, Stack, Stage, Status
 
+from .beads import PhaseTreeBead as PhaseTreeBead
+
 COMMAND_TIMEOUT_SECONDS: float
 DEFAULT_SYNC_TIMEOUT_SECONDS: int
 START_STOP_COMMAND_TIMEOUT_SECONDS: int
@@ -13,11 +15,13 @@ __all__ = [
     "DEFAULT_SYNC_TIMEOUT_SECONDS",
     "START_STOP_COMMAND_TIMEOUT_SECONDS",
     "ComposeRefusal",
+    "PhaseTreeBead",
     "__version__",
     "bead",
     "compose",
     "encode_evidence",
     "layer",
+    "qa_land_gate",
     "refresh",
     "relations",
     "stack",
@@ -27,6 +31,7 @@ class _RefreshCache(Protocol):
     def sync(self, phase: str, timeout: float, /) -> Mapping[str, Any]: ...
     def list(self, phase: str, status: str | None = ..., label: str | None = ...) -> Mapping[str, Any]: ...
 
+def qa_land_gate(bead: Bead, tree: list[PhaseTreeBead], root: str) -> Refusal | None: ...
 def refresh(
     cache: _RefreshCache,
     phase: str,

@@ -217,7 +217,6 @@ def _tick(
             for action in actions
             if not isinstance(action, (Assign, Report)) or action.bead_id is None or action.bead_id in ids
         ]
-        escalations = [item for item in escalations if item.get("bead") in ids]
     completed_tasks = {
         task.bead_id
         for task in (getattr(facts, "tasks", None) or ())

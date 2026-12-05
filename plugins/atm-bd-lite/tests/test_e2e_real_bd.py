@@ -204,6 +204,7 @@ def test_review_and_land_on_real_beads(
     assert phase.close_hook("tst-qa", "qa", "pass")["result"] == "not-applicable"
 
     assert phase.tick() == [("tst-land", "lead")]
+    phase.bd("--actor", "lead", "close", "tst-s1", "--reason", "completed")
     phase.bd("--actor", "lead", "close", "tst-land", "--reason", "landed")
     assert phase.close_hook("tst-land", "lead", "ok")["result"] == "not-applicable"
     assert phase.tick() == []
@@ -360,7 +361,8 @@ def test_installed_cron_ticks_assign_real_dev_qa_land(
     gh = bin_dir / "gh"
     gh.write_text(
         f"#!{sys.executable}\nimport json,sys\n"
-        f"print({HEAD!r} if '.headRefOid' in sys.argv else json.dumps(['SUCCESS']))\n",
+        f"merged = {json.dumps({'data': {'repository': {'p0': {'state': 'MERGED', 'headRefOid': HEAD, 'mergeCommit': {'oid': HEAD}}}}})!r}\n"
+        f"print(merged if 'graphql' in sys.argv else ({HEAD!r} if '.headRefOid' in sys.argv else json.dumps(['SUCCESS'])))\n",
         encoding="utf-8",
     )
     gh.chmod(0o755)
@@ -388,7 +390,7 @@ def test_installed_cron_ticks_assign_real_dev_qa_land(
     _queue_test_conflict(phase)
     assert cron("cron.stop") == {"stop": False}
     reply = cron(apply=False)
-    assert reply["result"] == "handled"
+    assert reply["result"] == "handled", reply
     assert len(reply["cron-output"]) == 1
     assert reply["cron-output"][0]["kind"] == "error"
     assert "BEAD_RACED" in reply["cron-output"][0]["body"]
@@ -398,13 +400,13 @@ def test_installed_cron_ticks_assign_real_dev_qa_land(
         == "tst-root"
     )
     second = cron()
-    assert second["result"] == "pass-through"
+    assert second["result"] == "pass-through", second
     assert any(
         "Assignment for tst-dev" in item["body"] for item in second["cron-output"]
     )
     assert task_ids() == []
     third = cron()
-    assert third["result"] == "handled"
+    assert third["result"] == "handled", third
     assert task_ids() == ["tst-dev"]
     fourth = cron()
     assert fourth["result"] == "pass-through"
@@ -418,10 +420,19 @@ def test_installed_cron_ticks_assign_real_dev_qa_land(
     complete("tst-qa", "qa")
     assert cron()["result"] == "handled"
     assert task_ids() == ["tst-land"]
-    complete("tst-land", "lead")
-    phase.bd("--actor", "lead", "close", "tst-stack", "--reason", "done")
+    # ATM reports the LAND task complete while its bead is still open. The
+    # installed cron must verify the merged PR and journal both closures.
+    state = json.loads(state_file.read_text())
+    for row in state["tasks"]:
+        if row["task_id"] == "tst-land":
+            row["state"] = "complete"
+    state_file.write_text(json.dumps(state))
+    assert json.loads(phase.bd("show", "tst-land", "--json"))[0]["status"] != "closed"
+    cron()
+    cron()  # drain the guarded journal writes made by the preceding tick
+    for bead_id in ("tst-land", "tst-stack"):
+        assert json.loads(phase.bd("show", bead_id, "--json"))[0]["status"] == "closed"
     phase.bd("--actor", "lead", "close", "tst-root", "--reason", "done", "--force")
-    assert cron()["result"] == "pass-through"
     assert cron("cron.stop")["stop"] is True
 
 

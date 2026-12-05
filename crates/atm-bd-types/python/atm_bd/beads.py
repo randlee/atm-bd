@@ -149,7 +149,13 @@ class BdCli:
                 labels = row.get("labels") or []
                 if status is None or not isinstance(labels, list):
                     raise ValueError(f"bd show returned invalid status or labels for {bead_id}")
-                found.append(PhaseTreeBead(bead_id, status, _stage(labels)))
+                dependencies = row.get("dependencies") or []
+                if not isinstance(dependencies, list) or any(not isinstance(item, dict) for item in dependencies):
+                    raise TypeError(f"bd show returned invalid dependencies for {bead_id}")
+                blockers = tuple(item.get("id") for item in dependencies if item.get("dependency_type") == "blocks")
+                if any(not isinstance(item, str) or not item for item in blockers):
+                    raise TypeError(f"bd show returned invalid blocking dependency for {bead_id}")
+                found.append(PhaseTreeBead(bead_id, status, _stage(labels), blockers, row.get("parent")))
             return found
         except (json.JSONDecodeError, TypeError, ValueError) as error:
             return unavailable(str(error), self.phase)
@@ -179,6 +185,8 @@ class PhaseTreeBead:
     id: str
     status: Status
     stage: Stage
+    blockers: tuple[str, ...] = ()
+    parent: str | None = None
 
 
 @dataclass(frozen=True)

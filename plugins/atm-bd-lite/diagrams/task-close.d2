@@ -30,7 +30,7 @@ scope: "read parent-child descendants of phase root\n(scope phase beads)" {shape
 r_scope: "refused (phase tree read error)" {class: refuse}
 inside: "task bead belongs to phase tree?" {shape: diamond; class: fw}
 qa_land: "stage QA or LAND?" {shape: diamond; class: fw}
-phase_open: "another phase bead open?\n(exclude task, root, stack)" {shape: diamond; class: fw}
+phase_open: "another phase bead open?\n(exclude task, root, stack, dependents)" {shape: diamond; class: fw}
 r_phase_open: "refused PHASE_BEADS_OPEN\n(list IDs; close or reassign)" {class: refuse}
 stage: "stage dev or fix?" {shape: diamond; class: fw}
 na_stage: "not-applicable" {class: end}

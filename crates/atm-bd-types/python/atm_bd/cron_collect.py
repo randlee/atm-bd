@@ -130,7 +130,7 @@ def _scoped_beads(beads: list, ids: set[str]) -> list:
             item.status,
             item.stage,
             item.assignee,
-            open_blockers=[value for value in item.open_blockers if value in ids],
+            open_blockers=list(item.open_blockers),
             blocks_ids=[value for value in item.blocks_ids if value in ids],
             branch=item.branch,
             stack_bead=item.stack_bead if item.stack_bead in ids else None,

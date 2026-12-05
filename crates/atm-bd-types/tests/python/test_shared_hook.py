@@ -499,22 +499,38 @@ def test_lite_cache_scope_skips_invalid_outside_rows_before_deciding() -> None:
     )
     result = Cache("lite", native).list_scoped({"inside"})
     assert not isinstance(result, Refusal)
-    assert [row.id for row in result] == ["inside"] and result[0].open_blockers == ()
+    assert [row.id for row in result] == ["inside"] and result[0].open_blockers == ("outside",)
 
 
-def test_qa_close_also_blocks_on_open_downstream_land(tmp_path: Path) -> None:
+def test_qa_close_excludes_open_downstream_land(tmp_path: Path) -> None:
     write_phase(tmp_path, "bo")
     task = _bead("bo-qa", Status.OPEN, Stage.QA, "qa", phase=ROOT_ID)
     reader = FakeReader(task)
     reader.phase_tree = lambda root: [
         PhaseTreeBead("bo-qa", Status.OPEN, Stage.QA),
         PhaseTreeBead("bo-stack", Status.OPEN, Stage.STACK),
-        PhaseTreeBead("bo-land", Status.OPEN, Stage.LAND),
+        PhaseTreeBead("bo-land", Status.OPEN, Stage.LAND, ("bo-qa",)),
     ]
     wire = json.loads(
         handle(request(), FakeProfile(), tmp_path, reader, loader_for({"bo": CONFIG})).to_json(Hook.TASK_CLOSE)
     )
-    assert wire == {
-        "result": "refused",
-        "message": "PHASE_BEADS_OPEN: Phase beads are open: bo-land. Close them with `bd close bo-land` or reassign them to another phase, then retry.",
-    }
+    assert wire == {"result": "not-applicable"}
+
+
+def test_public_gate_excludes_transitive_dependents_only() -> None:
+    from atm_bd import PhaseTreeBead, qa_land_gate
+
+    task = _bead("qa", Status.OPEN, Stage.QA, "qa", phase=ROOT_ID)
+    tree = [
+        PhaseTreeBead("qa", Status.OPEN, Stage.QA, (), "sprint"),
+        PhaseTreeBead("sprint", Status.OPEN, Stage.OTHER),
+        PhaseTreeBead("land", Status.OPEN, Stage.LAND, ("qa",)),
+        PhaseTreeBead("after", Status.OPEN, Stage.DEV, ("land",)),
+        PhaseTreeBead("unrelated", Status.OPEN, Stage.DEV),
+    ]
+    refusal = qa_land_gate(task, tree, ROOT_ID)
+    assert isinstance(refusal, Refusal)
+    assert refusal.message(Hook.TASK_CLOSE) == (
+        "PHASE_BEADS_OPEN: Phase beads are open: unrelated. Close them with `bd close unrelated` "
+        "or reassign them to another phase, then retry."
+    )

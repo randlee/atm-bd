@@ -14,7 +14,7 @@ from atm_bd_types import ErrorId as E
 from atm_bd_types import Hook, HookAction, HookReply, Refusal, Stage, Status
 
 from . import git, phase
-from .beads import BdCli, BeadReader
+from .beads import BdCli, BeadReader, PhaseTreeBead
 from .doctor import doctor_reply
 from .identity import caller_identity
 from .profile import ClosePolicy
@@ -83,10 +83,20 @@ def _phase_scope(bead: types.Bead, config: types.PhaseConfig, reader: BeadReader
     return tree, root
 
 
-def _qa_land_gate(bead: types.Bead, tree: list[Any], root: str) -> Refusal | None:
+def qa_land_gate(bead: types.Bead, tree: list[PhaseTreeBead], root: str) -> Refusal | None:
     stacks = [item.id for item in tree if item.stage == Stage.STACK]
     stack = bead.stack_bead if bead.stack_bead in stacks else (stacks[0] if len(stacks) == 1 else None)
     excluded = {bead.id, root, stack}
+    # A downstream task cannot close before the current task closes.
+    dependent = {bead.id}
+    while True:
+        downstream = {item.id for item in tree if any(blocker in dependent for blocker in item.blockers)}
+        downstream.update(item.parent for item in tree if item.id in dependent and item.parent is not None)
+        new = downstream - dependent
+        if not new:
+            break
+        dependent.update(new)
+    excluded.update(dependent)
     blocked = sorted(item.id for item in tree if item.status != Status.CLOSED and item.id not in excluded)
     if not blocked:
         return None
@@ -141,7 +151,7 @@ def handle(
     if bead.id != root and all(item.id != bead.id for item in tree):
         return HookReply.not_applicable()
     if bead.stage in (Stage.QA, Stage.LAND):
-        refusal = _qa_land_gate(bead, tree, root)
+        refusal = qa_land_gate(bead, tree, root)
         return HookReply.refused(refusal) if refusal is not None else HookReply.not_applicable()
     if bead.stage not in (Stage.DEV, Stage.FIX):
         return HookReply.not_applicable()
