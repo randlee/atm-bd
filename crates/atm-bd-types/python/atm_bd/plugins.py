@@ -32,14 +32,15 @@ def record_python(repo: Path) -> None:
     try:
         document = tomlkit.parse(record.read_text(encoding="utf-8"))
     except FileNotFoundError as error:
-        raise ValueError(f"{record} is missing; run `atm-bd install`") from error
+        raise ValueError(f"{record} is missing") from error
     except tomlkit.exceptions.ParseError as error:
-        raise ValueError(f"{record} is invalid; run `atm-bd install`") from error
+        raise ValueError(f"{record} is invalid") from error
     section = document.get("atm-bd")
     if not isinstance(section, dict):
-        raise TypeError(f"{record} must contain [atm-bd]; run `atm-bd install`")
+        raise TypeError(f"{record} must contain [atm-bd]")
     section["python"] = str(Path(sys.executable).absolute())
     record.write_text(tomlkit.dumps(document), encoding="utf-8")
+    (record.parent / "python").write_text(f"{Path(sys.executable).absolute()}\n", encoding="utf-8")
 
 
 def install(name: str, repo: Path) -> None:
@@ -65,3 +66,4 @@ def install(name: str, repo: Path) -> None:
             shutil.copytree(source, destination, dirs_exist_ok=True)
     record.parent.mkdir(parents=True, exist_ok=True)
     record.write_text(tomlkit.dumps(document), encoding="utf-8")
+    (record.parent / "python").write_text(f"{Path(sys.executable).absolute()}\n", encoding="utf-8")

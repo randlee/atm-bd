@@ -261,7 +261,40 @@ def test_start_override_without_install_record_returns_typed_install_remedy(tmp_
         cli.start("sample", cwd=tmp_path, override=True)
 
     assert "run `atm-bd install`" in str(error.value)
+    assert str(error.value).count("atm-bd install") == 1
     assert events == ["plugin-start", "plugin-stop"]
+
+
+def test_failed_registration_restores_installed_record_bytes(tmp_path, monkeypatch):
+    cfg, events = config(tmp_path), []
+    path = tmp_path / ".atm-bd" / "installed.toml"
+    path.parent.mkdir()
+    original = b'[atm-bd]\nversion = "0.23.0"\n'
+    path.write_bytes(original)
+    profile = SimpleNamespace(
+        validate=lambda _ctx: [],
+        start=lambda _ctx: events.append("plugin-start"),
+        stop=lambda _ctx: events.append("plugin-stop"),
+    )
+    monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: cfg)
+    monkeypatch.setattr(cli, "_check_installed_version", lambda *_repo, **_kwargs: None)
+    monkeypatch.setattr(cli.atm, "validate_phase", lambda *_: None)
+    monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
+    monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
+    monkeypatch.setattr(cli, "_load_profile", lambda *_: SimpleNamespace(config=cfg, profile=profile, context=object()))
+    monkeypatch.setattr(
+        cli.atm,
+        "register_phase",
+        lambda *_: Refusal(ErrorId.ATM_UNAVAILABLE, reason="registration failed"),
+    )
+    monkeypatch.setattr(cli.atm, "disable_phase", lambda *_: None)
+
+    with pytest.raises(RuntimeError, match=ErrorId.ATM_UNAVAILABLE.name):
+        cli.start("sample", cwd=tmp_path)
+
+    assert events == ["plugin-start", "plugin-stop"]
+    assert path.read_bytes() == original
+    assert not (path.parent / "python").exists()
 
 
 def test_record_installed_python_with_missing_atm_bd_table_returns_typed_remedy(tmp_path):

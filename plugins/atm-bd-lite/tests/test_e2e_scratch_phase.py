@@ -76,7 +76,7 @@ def scratch_repo(root: Path, phase_file: str, name: str) -> Path:
 
 
 def load_installed_cron(repo: Path):
-    script = repo / ".claude/skills/atm-bd-lite/scripts/atm-bd-cron.py"
+    script = repo / ".claude/skills/atm-bd-lite/scripts/atm-bd-cron-impl.py"
     spec = importlib.util.spec_from_file_location("lite_e2e_cron", script)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)

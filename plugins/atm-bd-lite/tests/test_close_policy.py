@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 from atm_bd_types import ErrorId, Hook
 
-SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "atm-bd-task-hook.py"
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "atm-bd-task-hook-impl.py"
 HEAD = "0123456789abcdef0123456789abcdef01234567"
 
 

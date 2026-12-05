@@ -1,50 +1,40 @@
-"""Standard-library entry point shared by ATM's Lite hooks and cron."""
-
-from __future__ import annotations
+"""Python 3.8-compatible stdlib launcher shared by ATM's Lite entry points."""
 
 import json
 import os
 import sys
-import tomllib
 from pathlib import Path
 
 
-def ensure_atm_bd(*, hook: bool) -> bool:
-    """Use the installed atm-bd interpreter or safely decline this invocation."""
-    record = Path.cwd() / ".atm-bd" / "installed.toml"
+def launch(entry, hook):
+    interpreter_file = Path.cwd() / ".atm-bd" / "python"
     try:
-        with record.open("rb") as source:
-            installed = tomllib.load(source).get("atm-bd", {})
-    except (OSError, tomllib.TOMLDecodeError) as error:
-        _unavailable(f"cannot read {record}: {error}", hook=hook)
-        return False
-    interpreter = installed.get("python") if isinstance(installed, dict) else None
-    if not isinstance(interpreter, str) or not Path(interpreter).is_absolute():
-        _unavailable(f"{record} has no absolute [atm-bd] python interpreter", hook=hook)
-        return False
-    if not os.path.isfile(interpreter) or not os.access(interpreter, os.X_OK):
-        _unavailable(f"recorded interpreter is unavailable: {interpreter}", hook=hook)
-        return False
-    if Path(sys.executable).absolute() == Path(interpreter).absolute():
-        return True
-    try:
-        os.execv(interpreter, [interpreter, str(Path(__file__).with_name(_entry_name())), *sys.argv[1:]])
+        interpreter = interpreter_file.read_text(encoding="utf-8").strip()
     except OSError as error:
-        _unavailable(f"cannot run recorded interpreter {interpreter}: {error}", hook=hook)
-        return False
+        _unavailable(f"cannot read {interpreter_file}: {error}", hook)
+        return
+    if not interpreter or not Path(interpreter).is_absolute():
+        _unavailable(f"{interpreter_file} has no absolute Python interpreter", hook)
+        return
+    if not os.path.isfile(interpreter) or not os.access(interpreter, os.X_OK):
+        _unavailable(f"recorded interpreter is unavailable: {interpreter}", hook)
+        return
+    script = Path(__file__).with_name(entry)
+    if not script.is_file():
+        _unavailable(f"registered implementation is unavailable: {script}", hook)
+        return
+    try:
+        os.execv(interpreter, [interpreter, str(script), *sys.argv[1:]])
+    except OSError as error:
+        _unavailable(f"cannot run recorded interpreter {interpreter}: {error}", hook)
 
 
-def _entry_name() -> str:
-    return Path(sys.argv[0]).name
-
-
-def _unavailable(reason: str, *, hook: bool) -> None:
+def _unavailable(reason, hook):
     print(
-        "PHASE_CONFIG_INVALID: "
-        f"{reason}; remedy: run atm-bd install from the environment that has atm-bd.",
+        f"PHASE_CONFIG_INVALID: {reason}; remedy: run `atm-bd install` from the environment that has atm-bd.",
         file=sys.stderr,
     )
     if hook:
-        print(json.dumps({"result": "not-applicable"}, separators=(",", ":")))
-        return
-    raise SystemExit(1)
+        print('{"result":"not-applicable"}')
+    else:
+        raise SystemExit(1)

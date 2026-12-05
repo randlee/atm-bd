@@ -80,12 +80,32 @@ def _check_installed_version(beads_repo: Path, *, override: bool) -> None:
         raise _refusal(ErrorId.PHASE_CONFIG_INVALID, Hook.START, cause=f"invalid version in {path}: {error}") from error
 
 
-def _record_installed_python(beads_repo: Path) -> None:
+def _record_installed_python(beads_repo: Path) -> tuple[bytes, bytes | None]:
+    record = beads_repo / ".atm-bd" / "installed.toml"
+    interpreter_file = record.parent / "python"
+    try:
+        previous = record.read_bytes()
+        try:
+            previous_interpreter = interpreter_file.read_bytes()
+        except FileNotFoundError:
+            previous_interpreter = None
+    except OSError as error:
+        cause = f"cannot read the installed atm-bd record: {error}; remedy: run `atm-bd install`"
+        raise _refusal(ErrorId.PHASE_CONFIG_INVALID, Hook.START, cause=cause) from error
     try:
         plugins.record_python(beads_repo)
     except (OSError, ValueError, TypeError) as error:
-        cause = f"cannot record the atm-bd interpreter: {error}; run `atm-bd install`"
+        try:
+            record.write_bytes(previous)
+            if previous_interpreter is None:
+                interpreter_file.unlink(missing_ok=True)
+            else:
+                interpreter_file.write_bytes(previous_interpreter)
+        except OSError as restore_error:
+            error = RuntimeError(f"{error}; restoring installed record failed: {restore_error}")
+        cause = f"cannot record the atm-bd interpreter: {error}; remedy: run `atm-bd install`"
         raise _refusal(ErrorId.PHASE_CONFIG_INVALID, Hook.START, cause=cause) from error
+    return previous, previous_interpreter
 
 
 def _validate_beads(beads_repo: Path, phase_name: str) -> Refusal | None:
@@ -158,9 +178,10 @@ def start(phase_name: str, *, cwd: Path | None = None, override: bool = False) -
     if any(finding.blocking for finding in findings):
         raise _refusal(ErrorId.PLUGIN_FINDINGS, Hook.START)
     registration_started = False
+    previous_installed_record = None
     try:
         loaded.profile.start(loaded.context)
-        _record_installed_python(beads_repo)
+        previous_installed_record = _record_installed_python(beads_repo)
         registration_started = True
         refusal = atm.register_phase(config, beads_repo)
         if refusal is not None:
@@ -172,6 +193,14 @@ def start(phase_name: str, *, cwd: Path | None = None, override: bool = False) -
                 if rollback_refusal is not None:
                     raise CommandFailure(f"{error}\nRollback failed: {rollback_refusal.message(Hook.START)}") from error
         finally:
+            if previous_installed_record is not None:
+                record = beads_repo / ".atm-bd" / "installed.toml"
+                record.write_bytes(previous_installed_record[0])
+                interpreter_file = record.parent / "python"
+                if previous_installed_record[1] is None:
+                    interpreter_file.unlink(missing_ok=True)
+                else:
+                    interpreter_file.write_bytes(previous_installed_record[1])
             loaded.profile.stop(loaded.context)
         raise
 
