@@ -12,6 +12,7 @@ def _tree(root: Path) -> Path:
     (root / "pkg" / "tests").mkdir(parents=True)
     (root / "pkg" / "a.py").write_text("x = 1\ny = 2\n\n", encoding="utf-8")
     (root / "pkg" / "tests" / "test_a.py").write_text("z = 3\n" * 50, encoding="utf-8")
+    (root / "pkg" / "test_b.py").write_text("w = 4\n" * 20, encoding="utf-8")
     return root / "pkg"
 
 

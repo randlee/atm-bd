@@ -18,7 +18,7 @@ def count(roots: list[Path]) -> dict[str, int]:
     totals: dict[str, int] = {}
     for root in roots:
         for path in sorted(root.rglob("*.py")):
-            if "tests" in path.relative_to(root).parts:
+            if "tests" in path.relative_to(root).parts or path.name.startswith("test_"):
                 continue
             totals[str(path)] = len(path.read_text(encoding="utf-8").splitlines())
     return totals
