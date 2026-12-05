@@ -31,6 +31,8 @@ def _read_installed(repo: Path) -> dict[str, Any]:
         if not isinstance(value, dict):
             raise TypeError("plugins must be a table")
         return value
+    except FileNotFoundError:
+        return {}
     except (OSError, ValueError, KeyError, TypeError) as error:
         raise InstructionsFailure(
             "installed plugins", f"Run `atm-bd install atm-bd-lite --repo {shlex.quote(str(repo))}` and retry."
@@ -79,13 +81,9 @@ def _plugin_for(config: Any, installed: dict[str, Any]) -> str | None:
     return None
 
 
-def _check_file(repo: Path, relative: str, plugin: str) -> None:
+def _has_file(repo: Path, relative: str) -> bool:
     path = repo / relative
-    if not path.is_file() or not path.resolve().is_relative_to(repo.resolve()):
-        raise InstructionsFailure(
-            "role file",
-            f"Restore {relative} by running `atm-bd install {shlex.quote(plugin)} --repo {shlex.quote(str(repo))}` and retry.",
-        )
+    return path.is_file() and path.resolve().is_relative_to(repo.resolve())
 
 
 def resolve(repo: Path, identity: str | None = None) -> list[str]:
@@ -106,11 +104,16 @@ def resolve(repo: Path, identity: str | None = None) -> list[str]:
         roles = atm.read_team_roles(team, "", repo, identity=identity)
         if isinstance(roles, Refusal):
             raise InstructionsFailure("roster", "Check `atm members --json` and retry.")
-        role = roles.get(agent, "")
-    if role not in {"phase-lead", "dev", "architect", "qa", "publisher"}:
-        raise InstructionsFailure("role", f"Assign {identity} a known agent_type in the ATM roster and retry.")
+        if agent not in roles:
+            raise InstructionsFailure(
+                "identity", f"{identity} is not in the ATM roster. Choose a team member and retry."
+            )
+        role = roles[agent]
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", role):
+        return []
     installed = _read_installed(repo)
     lines = []
+    declared = False
     for config in phases:
         name = _plugin_for(config, installed)
         if name is None:
@@ -121,10 +124,11 @@ def resolve(repo: Path, identity: str | None = None) -> list[str]:
             if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", name):
                 raise InstructionsFailure("plugin", "Reinstall the plugin with a valid name and retry.")
             relative = f".{name}/{role}/{role}-role.md"
-            _check_file(repo, relative, name)
-            lines.append(f"{name} phase-{config.phase} in progress. Read {relative} for your directive")
-    if not lines:
+            declared = True
+            if _has_file(repo, relative):
+                lines.append(f"{name} phase-{config.phase} in progress. Read {relative} for your directive")
+    if not declared:
         relative = f".atm-bd/base/{role}-role.md"
-        _check_file(repo, relative, next(iter(sorted(installed)), "atm-bd-lite"))
-        lines.append(f"Read {relative} for your directive")
+        if _has_file(repo, relative):
+            lines.append(f"Read {relative} for your directive")
     return lines

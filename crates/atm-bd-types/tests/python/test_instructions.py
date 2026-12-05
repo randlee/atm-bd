@@ -73,25 +73,22 @@ def test_fallback_when_no_active_phase_or_no_plugin_role(tmp_path, monkeypatch, 
     assert instructions.resolve(tmp_path) == ["Read .atm-bd/base/dev-role.md for your directive"]
 
 
-def test_unknown_role_is_typed_actionable_refusal(tmp_path, monkeypatch):
-    setup_repo(tmp_path, monkeypatch, [], set(), {"alice": "unknown"})
+def test_unknown_identity_is_typed_actionable_refusal(tmp_path, monkeypatch):
+    setup_repo(tmp_path, monkeypatch, [], set())
     with pytest.raises(instructions.InstructionsFailure) as caught:
-        instructions.resolve(tmp_path, "alice")
-    assert caught.value.refusal.id == instructions.ErrorId.REQUEST_INVALID
+        instructions.resolve(tmp_path, "outsider")
     assert str(caught.value) == (
-        "REQUEST_INVALID: field=role Assign alice a known agent_type in the ATM roster and retry."
+        "REQUEST_INVALID: field=identity outsider is not in the ATM roster. Choose a team member and retry."
     )
 
 
-def test_missing_plugin_role_is_typed_actionable_refusal(tmp_path, monkeypatch):
+def test_missing_plugin_role_is_silent(tmp_path, monkeypatch, capsys):
     setup_repo(tmp_path, monkeypatch, [config("one")], {"one"}, {"alice": "qa"})
-    with pytest.raises(instructions.InstructionsFailure) as caught:
-        instructions.resolve(tmp_path, "alice")
-    assert caught.value.refusal.id == instructions.ErrorId.REQUEST_INVALID
-    assert str(caught.value) == (
-        "REQUEST_INVALID: field=role file Restore .atm-bd-lite/qa/qa-role.md "
-        f"by running `atm-bd install atm-bd-lite --repo {tmp_path.resolve()}` and retry."
-    )
+    role_file(tmp_path, ".atm-bd/base/qa-role.md")
+    monkeypatch.chdir(tmp_path)
+    assert cli.main(["instructions", "--identity", "alice"]) == 0
+    captured = capsys.readouterr()
+    assert captured.out == captured.err == ""
 
 
 def test_real_phase_file_and_registration_rows(tmp_path, monkeypatch):
@@ -131,16 +128,21 @@ def test_cron_registration_alone_marks_phase_active(tmp_path, monkeypatch):
     ]
 
 
-def test_cli_missing_base_role_fails_without_partial_output(tmp_path, monkeypatch, capsys):
-    setup_repo(tmp_path, monkeypatch, [], set(), {"alice": "publisher"})
+@pytest.mark.parametrize("role", ["lead", "dev", "publisher"])
+def test_cli_missing_base_role_is_silent(tmp_path, monkeypatch, capsys, role):
+    setup_repo(tmp_path, monkeypatch, [], set(), {"alice": role})
     monkeypatch.chdir(tmp_path)
-    assert cli.main(["instructions", "--identity", "alice"]) == 1
+    assert cli.main(["instructions", "--identity", "alice"]) == 0
     captured = capsys.readouterr()
-    assert captured.out == ""
-    assert captured.err == (
-        "REQUEST_INVALID: field=role file Restore .atm-bd/base/publisher-role.md "
-        f"by running `atm-bd install atm-bd-lite --repo {tmp_path.resolve()}` and retry.\n"
-    )
+    assert captured.out == captured.err == ""
+
+
+def test_missing_phase_lead_base_role_is_silent(tmp_path, monkeypatch, capsys):
+    setup_repo(tmp_path, monkeypatch, [config("one", lead="alice", package="other")], {"one"}, {"alice": "dev"})
+    monkeypatch.chdir(tmp_path)
+    assert cli.main(["instructions", "--identity", "alice"]) == 0
+    captured = capsys.readouterr()
+    assert captured.out == captured.err == ""
 
 
 @pytest.mark.parametrize("ambient", [None, "not-a-member"])
