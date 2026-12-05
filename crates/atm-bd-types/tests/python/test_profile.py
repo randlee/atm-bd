@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+import json
 import sys
+import tomllib
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from atm_bd import atm, cli, plugins
+from atm_bd import atm, cli, hook, instructions, plugins
 from atm_bd_types import ErrorId, Finding, Refusal, load_phase_config
-from conftest import StubProfile, stub_profiles
+from conftest import StubProfile, request_json, stub_profiles
 
 LITE_PHASE = Path(__file__).resolve().parents[4] / "plugins/atm-bd-lite/tests/fixtures/phase-lite.toml"
 REMEDY = f"Install the package that provides {{}} into this interpreter ({sys.executable}), or fix the error above, then retry."
@@ -54,8 +56,8 @@ def test_broken_and_duplicate_entry_points_are_skipped_and_named(monkeypatch) ->
     assert list(loaded) == ["atm-bd-lite"]
     assert [error.refusal.message() for error in skipped] == [
         (
-            "PLUGIN_UNAVAILABLE: plugin=broken, reason=PLUGIN_UNAVAILABLE: plugin=no_such_profile_package:Profile, "
-            "reason=ModuleNotFoundError: No module named 'no_such_profile_package'"
+            "PLUGIN_UNAVAILABLE: plugin=broken, reason=no_such_profile_package:Profile: "
+            "ModuleNotFoundError: No module named 'no_such_profile_package'"
         ),
         "PLUGIN_UNAVAILABLE: plugin=atm-bd-lite, reason=duplicate plugin name; other:Profile is ignored",
     ]
@@ -223,3 +225,43 @@ def test_install_runs_the_profiles_install_after_the_copy_and_reports_its_refusa
     assert str(caught.value) == (
         "PLUGIN_UNAVAILABLE: plugin=example, reason=no config Fix the cause above, then retry `atm-bd install example`."
     )
+
+
+def test_installing_a_broken_plugin_prints_the_typed_refusal_and_cause(tmp_path, monkeypatch, capsys) -> None:
+    entries = [SimpleNamespace(name="broken", value="no_such_profile_package:Profile")]
+    monkeypatch.setattr(plugins, "entry_points", lambda group: entries if group == "atm_bd.plugins" else [])
+    assert cli.main(["install", "broken", "--repo", str(tmp_path)]) != 0
+    assert capsys.readouterr().err.splitlines()[-1] == (
+        "PLUGIN_UNAVAILABLE: plugin=broken, reason=no_such_profile_package:Profile: "
+        "ModuleNotFoundError: No module named 'no_such_profile_package' " + REMEDY.format("broken")
+    )
+
+
+def test_task_hook_installed_before_the_trait_is_refused_with_the_reinstall_command(tmp_path) -> None:
+    class LiteProfile:  # the class atm-bd 0.24 installed into the repo's skill scripts
+        def verify_dev_evidence(self, _req, _bead):
+            return None
+
+    raw = request_json("task.close", "", {"op": "close", "outcome": "completed"})
+    reply = json.loads(hook.run(LiteProfile(), raw, tmp_path))
+    missing = ", ".join(method for method in plugins.PROFILE_METHODS if method != "verify_dev_evidence")
+    assert reply["result"] == "refused"
+    assert reply["message"] == (
+        "PLUGIN_UNAVAILABLE: Not yours to fix: plugin=LiteProfile, reason=the installed task hook predates this "
+        f"atm-bd (missing PhaseProfile methods: {missing}); run: atm-bd install <profile> --repo {tmp_path.resolve()}. "
+        "The lead has it."
+    )
+
+
+def test_install_record_written_before_the_trait_still_resolves_roles_and_reinstalls(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(plugins, "require_cache", lambda: None)
+    plugins.install("atm-bd-lite", tmp_path)
+    record = tmp_path / ".atm-bd/installed.toml"
+    new = "skills/atm-bd-lite/roles/quality-mgr.atm-bd.md"
+    assert new in record.read_text(encoding="utf-8")
+    record.write_text(record.read_text(encoding="utf-8").replace(new, "roles/quality-mgr.atm-bd.md"), encoding="utf-8")
+    assert instructions._read_installed(tmp_path)["atm-bd-lite"]["roles"] == {"qa": "roles/quality-mgr.atm-bd.md"}
+    plugins.install("atm-bd-lite", tmp_path)
+    recorded = tomllib.loads(record.read_text(encoding="utf-8"))["atm-bd"]["plugins"]["atm-bd-lite"]
+    assert recorded["roles"] == {"qa": new}
+    assert (tmp_path / ".atm-bd-lite/qa/qa-role.md").is_file()

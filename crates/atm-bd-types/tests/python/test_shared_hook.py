@@ -14,7 +14,7 @@ from atm_bd.beads import BdCli, Cache
 from atm_bd.hook import handle, run
 from atm_bd_types import ErrorId, Hook, HookReply, Refusal, Stage, Status
 from atm_bd_types._native import _bead
-from conftest import SHA, request_json
+from conftest import SHA, StubProfile, request_json
 
 ROOT_ID = "phase-root"
 CONFIG = SimpleNamespace(
@@ -58,8 +58,9 @@ class FakeReader:
         return self.inbox
 
 
-class FakeProfile:
+class FakeProfile(StubProfile):
     def __init__(self, refusal: Refusal | None = None) -> None:
+        super().__init__(Path())
         self.refusal = refusal
         self.calls = 0
 
