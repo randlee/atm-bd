@@ -8,8 +8,6 @@ from atm_bd_types._native import _layer as layer
 from atm_bd_types._native import _stack as stack
 from atm_bd_types._native import encode_evidence
 
-from .compose import ComposeRefusal, compose, relations
-
 COMMAND_TIMEOUT_SECONDS = 2.5
 START_STOP_COMMAND_TIMEOUT_SECONDS = 30
 DEFAULT_SYNC_TIMEOUT_SECONDS = 4
@@ -37,6 +35,10 @@ def refresh(cache, phase: str, timeout: float = DEFAULT_SYNC_TIMEOUT_SECONDS) ->
     return True
 
 
+from .compose import ComposeRefusal, compose, relations
+from .cron_collect import collect_checks, collect_stack
+from .stack_api import StackAppendError, append_layer
+
 try:
     __version__ = version("atm-bd")
 except PackageNotFoundError:
@@ -47,8 +49,12 @@ __all__ = [
     "DEFAULT_SYNC_TIMEOUT_SECONDS",
     "START_STOP_COMMAND_TIMEOUT_SECONDS",
     "ComposeRefusal",
+    "StackAppendError",
     "__version__",
+    "append_layer",
     "bead",
+    "collect_checks",
+    "collect_stack",
     "compose",
     "encode_evidence",
     "layer",

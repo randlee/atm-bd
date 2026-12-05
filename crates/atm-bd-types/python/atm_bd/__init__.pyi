@@ -2,7 +2,20 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any, Protocol
 
-from atm_bd_types import Bead, Layer, Merged, QaFail, QaPass, Refusal, Stack, Stage, Status
+from atm_bd_types import (
+    Bead,
+    Layer,
+    Merged,
+    PhaseFile,
+    QaFail,
+    QaPass,
+    Refusal,
+    Stack,
+    StackFact,
+    Stage,
+    Status,
+    TopChecks,
+)
 
 COMMAND_TIMEOUT_SECONDS: float
 DEFAULT_SYNC_TIMEOUT_SECONDS: int
@@ -13,8 +26,12 @@ __all__ = [
     "DEFAULT_SYNC_TIMEOUT_SECONDS",
     "START_STOP_COMMAND_TIMEOUT_SECONDS",
     "ComposeRefusal",
+    "StackAppendError",
     "__version__",
+    "append_layer",
     "bead",
+    "collect_checks",
+    "collect_stack",
     "compose",
     "encode_evidence",
     "layer",
@@ -49,6 +66,12 @@ def bead(
 def layer(branch: str, head: str, pr: int, base: str | None) -> Layer: ...
 def stack(layers: list[Layer]) -> Stack: ...
 def encode_evidence(evidence: Layer | QaPass | QaFail | Merged) -> str: ...
+def collect_stack(beads: list[Bead], phase_file: PhaseFile) -> StackFact | None: ...
+def collect_checks(repo: Path, phase_file: PhaseFile, stack: StackFact | None) -> TopChecks | None: ...
+def append_layer(stack_bead: str, branch: str, head: str, pr: int, *, repo: Path | None = ...) -> Layer: ...
+
+class StackAppendError(RuntimeError):
+    refusal: Refusal
 
 class ComposeRefusal(RuntimeError):
     code: str
