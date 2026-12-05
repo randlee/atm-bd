@@ -24,7 +24,7 @@ from atm_bd_types import (
     Stage,
 )
 
-CRON_TIMEOUT_MS = shared_cron.CRON_TIMEOUT_MS
+CRON_TIMEOUT_MS = 30000
 plan = shared_cron.plan
 close_pass = shared_cron.close_pass
 assign_pass = shared_cron.assign_pass
@@ -275,3 +275,7 @@ def _build_assign(
         template,
         AssignVars(bead.id, facts.phase, facts.phase_file.profile, review),
     )
+
+
+if __name__ == "__main__":
+    shared_cron.main()

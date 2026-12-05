@@ -9,6 +9,8 @@ from pathlib import Path
 from atm_bd_types import ErrorId, PatchKind, Refusal, Stage, Status
 from atm_bd_types._native import _bead, _layer, _stack, encode_evidence, stack_of
 
+from atm_bd.beads import _stage
+
 from ._cache_binding import cache_module as bd_cache_rs
 
 
@@ -42,9 +44,6 @@ class CacheStore:
     def _view(self, bead_id: str):
         return self.cache.get(bead_id)["row"]
 
-    def _row(self, bead_id: str):
-        return self._view(bead_id)["bead"]
-
     def _views(self, phase: str):
         rows = self.cache.list(phase)["rows"]
         return [self._view(row["bead"]["id"]) for row in rows]
@@ -66,11 +65,12 @@ class CacheStore:
         status = Status.parse(row["status"])
         if status is None:
             raise ValueError(f"unknown bead status {row['status']!r}")
-        stage_name = next((x[6:] for x in labels if x.startswith("stage:")), "other")
-        stage = Stage.parse(stage_name)
+        stage = _stage(labels)
         open_blockers = view["blocked"]
         if open_blockers is None:
-            raise ValueError(f"blockers for {row['id']} are unknown; sync the phase cache and retry")
+            raise ValueError(
+                f"blockers for {row['id']} are unknown; run `atm cron trigger --phase {self.phase}` and retry"
+            )
         blocks_ids = blocks_index.get(row["id"], [])
         stack = None
         if stage == Stage.STACK:
@@ -170,3 +170,11 @@ class CacheStore:
             return None
         except (bd_cache_rs.CacheError, KeyError, TypeError, ValueError, OSError, RuntimeError) as exc:
             return _refusal(exc, self.phase, patch.bead_id)
+
+    def drain(self):
+        """Drain the journal and return this phase's unannounced escalations."""
+        self.cache.drain(20, 25)
+        return [item for item in self.cache.unannounced_escalations() if item.get("phase") == self.phase]
+
+    def mark_announced(self, seq: int):
+        self.cache.mark_announced(seq)

@@ -252,22 +252,21 @@ def test_installed_assign_and_start_hooks_accept(
     assigned = run_hook("task.assign", "lead", "dev")
     assert assigned["result"] == "pass-through", assigned
 
-    def drain_and_sync() -> None:
-        cache = importlib.import_module("bd_cache_rs").Cache(
-            str(phase.repo), scopes=[PHASE], bd_binary=os.environ["ATM_TEST_BD"]
-        )
-        try:
-            report = cache.drain(20, 25)
-            assert not report["escalated"], report
-            cache.sync(PHASE, 30)
-        finally:
-            cache.close()
-
-    drain_and_sync()
     row = json.loads(phase.bd("show", "tst-candidate", "--json"))[0]
-    assert row["assignee"] == "dev"
+    assert not row.get("assignee")
     started = run_hook("task.start", "dev", None)
     assert started["result"] == "pass-through", started
-    drain_and_sync()
+    script = phase.repo / ".claude/skills/atm-bd-lite/scripts/atm-bd-cron.py"
+    tick = subprocess.run(
+        [sys.executable, str(script)],
+        cwd=phase.repo,
+        input=json.dumps({"hook": "cron.tick", "phase": PHASE}),
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=120,
+    )
+    reply = json.loads(tick.stdout)
+    assert reply["result"] == "refused" and "fact collector" in reply["message"]
     row = json.loads(phase.bd("show", "tst-candidate", "--json"))[0]
-    assert row["status"] == "in_progress"
+    assert row["assignee"] == "dev" and row["status"] == "in_progress"

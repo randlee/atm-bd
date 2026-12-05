@@ -27,7 +27,12 @@ class CacheStore:
         except ModuleNotFoundError as exc:
             if exc.name != "bd_cache_rs":
                 raise
-            return Refusal(ErrorId.CACHE_UNAVAILABLE, phase=phase, reason="bd_cache_rs is not installed")
+            return Refusal(
+                ErrorId.CACHE_UNAVAILABLE,
+                phase=phase,
+                reason="bd_cache_rs is not on PyPI; install the bd-cache-rs 0.2.0 wheel built from beads-cache "
+                "into this environment, then retry",
+            )
         result = LiteCacheStore.for_phase(phase)
         return result if isinstance(result, Refusal) else CacheStore(result)
 
