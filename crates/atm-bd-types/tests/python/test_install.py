@@ -294,3 +294,46 @@ def test_reinstall_removes_only_recorded_stale_files_in_all_harnesses(tmp_path: 
         "references/example/b.md",
         "skills/example/b.md",
     ]
+
+
+def test_reinstall_formulas_only_preserves_user_files(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "plugin"
+    formulas = source / "formulas"
+    formulas.mkdir(parents=True)
+    (formulas / "f1.formula.json").write_text("v1", encoding="utf-8")
+    (formulas / "old/nested").mkdir(parents=True)
+    (formulas / "old/nested/old.formula.json").write_text("old", encoding="utf-8")
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    target = repo / ".beads/formulas"
+    target.mkdir(parents=True)
+    (target / "user.formula.json").write_text("mine", encoding="utf-8")
+    monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
+    monkeypatch.setattr(plugins, "require_cache", lambda: None)
+    monkeypatch.setattr(plugins, "__version__", "0.24.0")
+    copies = []
+    copy_file = plugins.shutil.copy2
+
+    def record_copy(source_file, destination):
+        copies.append((Path(source_file).name, Path(destination)))
+        return copy_file(source_file, destination)
+
+    monkeypatch.setattr(plugins.shutil, "copy2", record_copy)
+    plugins.install("example", repo)
+    assert (target / "f1.formula.json").read_text() == "v1"
+    (formulas / "f1.formula.json").unlink()
+    (formulas / "old/nested/old.formula.json").unlink()
+    (formulas / "old/nested").rmdir()
+    (formulas / "old").rmdir()
+    (formulas / "f2.formula.json").write_text("v2", encoding="utf-8")
+    plugins.install("example", repo)
+
+    assert sorted(path.name for path in target.iterdir()) == ["f2.formula.json", "user.formula.json"]
+    assert (target / "f2.formula.json").read_text() == "v2"
+    assert (target / "user.formula.json").read_text() == "mine"
+    assert sum(name == "f1.formula.json" for name, _ in copies) == 1
+    assert sum(name == "f2.formula.json" for name, _ in copies) == 1
+    for harness in (".claude", ".codex", ".cursor"):
+        assert not (repo / harness / "formulas").exists()
+    record = tomllib.loads((repo / ".atm-bd/installed.toml").read_text())
+    assert record["atm-bd"]["plugins"]["example"]["files"] == ["formulas/f2.formula.json"]

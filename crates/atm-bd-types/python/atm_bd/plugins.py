@@ -20,7 +20,7 @@ def registry() -> dict[str, Path]:
     """Resolve plugin names to asset roots; extensions register an entry point.
 
     An ``atm_bd.plugins`` entry point names a module attribute containing the
-    local directory with optional ``skills``, ``agents`` and ``references`` subdirectories.
+    local directory with optional ``skills``, ``agents``, ``references`` and ``formulas`` subdirectories.
     """
     plugins = {"atm-bd-lite": Path(__file__).parent / "assets"}
     for entry in entry_points(group="atm_bd.plugins"):
@@ -56,7 +56,12 @@ def _recorded_paths(value: object) -> set[str]:
         if not isinstance(item, str):
             continue
         path = PurePosixPath(item)
-        if not path.is_absolute() and len(path.parts) > 1 and path.parts[0] in ASSET_KINDS and ".." not in path.parts:
+        if (
+            not path.is_absolute()
+            and len(path.parts) > 1
+            and path.parts[0] in (*ASSET_KINDS, "formulas")
+            and ".." not in path.parts
+        ):
             paths.add(path.as_posix())
     return paths
 
@@ -89,10 +94,10 @@ def _remove_bytecode(source: Path, root: Path, protected: set[str]) -> None:
 
 
 def _remove_stale(repo: Path, stale: set[str], protected: set[str]) -> None:
-    for harness in HARNESS_DIRS:
-        root = repo / harness
-        for relative in sorted(stale):
-            parts = PurePosixPath(relative).parts
+    for relative in sorted(stale):
+        parts = PurePosixPath(relative).parts
+        roots = (repo / ".beads",) if parts[0] == "formulas" else tuple(repo / name for name in HARNESS_DIRS)
+        for root in roots:
             path = root.joinpath(*parts)
             if not path.parent.resolve().is_relative_to(root.resolve()):
                 continue
@@ -104,20 +109,25 @@ def _remove_stale(repo: Path, stale: set[str], protected: set[str]) -> None:
             _prune_empty(path.parent, root / parts[0])
 
 
+def _copy_tree(source: Path, target: Path, root: Path, copied: set[str]) -> None:
+    if not source.is_dir():
+        return
+
+    def copy_file(source_file: str, destination: str) -> str:
+        result = shutil.copy2(source_file, destination)
+        copied.add(Path(destination).relative_to(root).as_posix())
+        return result
+
+    shutil.copytree(source, target, dirs_exist_ok=True, copy_function=copy_file)
+
+
 def _copy_assets(root: Path, repo: Path) -> set[str]:
     copied: set[str] = set()
     for harness in HARNESS_DIRS:
         target = repo / harness
-
-        def copy_file(source: str, destination: str, *, base: Path = target) -> str:
-            result = shutil.copy2(source, destination)
-            copied.add(Path(destination).relative_to(base).as_posix())
-            return result
-
         for kind in ASSET_KINDS:
-            source = root / kind
-            if source.is_dir():
-                shutil.copytree(source, target / kind, dirs_exist_ok=True, copy_function=copy_file)
+            _copy_tree(root / kind, target / kind, target, copied)
+    _copy_tree(root / "formulas", repo / ".beads/formulas", repo / ".beads", copied)
     return copied
 
 
@@ -129,8 +139,8 @@ def install(name: str, repo: Path) -> None:
         raise ValueError(f"target repository does not exist: {repo}")
     require_cache()
     root = plugins[name]
-    if not any((root / kind).is_dir() for kind in ASSET_KINDS):
-        raise ValueError(f"plugin {name!r} has no skills or agents: {root}")
+    if not any((root / kind).is_dir() for kind in (*ASSET_KINDS, "formulas")):
+        raise ValueError(f"plugin {name!r} has no installable assets: {root}")
     if __version__ is None:
         raise ValueError("cannot record installation: atm-bd version is unknown")
     record = repo / ".atm-bd" / "installed.toml"
