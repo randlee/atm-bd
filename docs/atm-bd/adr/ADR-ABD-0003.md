@@ -55,7 +55,7 @@ The problem is how the shared task.close hook decides a dev or fix close: which 
 
 **Background:**
 
-Forces: atm-bd-lite and every extension profile need the same close flow and differ only in the evidence they verify (ADR-ABD-0002 puts the shared plumbing in atm_bd). A refusal blocks the agent, so the hook must reject only what the caller can fix, or a close stalls. Evidence must be typed data, never parsed close-reason text (REQ-ABT-0021). Ownership is already checked at task.assign and task.start (REQ-ABL-0014), not at close. Agents ignore warnings and CI (Rand Q18, Q27, Q30), so a change to a pinned hot-path function must be stopped where the agent has to act, at close, yet the hook cap is 2.5 s and most closes touch no hot path. atm-core cannot yet trigger the phase's cron from a hook reply; that arrives with atm-core 1.6.7+.
+Forces: atm-bd-lite and every extension profile need the same close flow and differ only in the evidence they verify (ADR-ABD-0002 puts the shared plumbing in atm_bd). A refusal blocks the agent, so the hook must reject only what the caller can fix, or a close stalls. Evidence must be typed data, never parsed close-reason text (REQ-ABT-0021). Ownership is already checked at task.assign and task.start (REQ-ABL-0014), not at close. Agents ignore warnings and CI (Rand Q18, Q27, Q30), so a change to a pinned hot-path function must be stopped where the agent has to act, at close, yet the hook cap is 2.5 s and most closes touch no hot path. A hook reply can carry a cron.trigger action, so the phase's cron need not wait for its next tick.
 
 **Problem Statement:**
 
@@ -153,7 +153,7 @@ flowchart TD
   classDef na fill:#eaecf0,stroke:#475467
 ```
 
-Edges are named by their label, prefixed with their decision (for example route "stage:qa"); each REQ-ABD-0009..0017 names the edges it covers. The sha node is a shared step in atm_bd, run after the evidence decodes and before the plugin's verify_dev_evidence; a not_reproducible close has no sha and skips it. The hot-path step (pins, files, touch, label, bench) is a shared step in atm_bd, run after the fix-sha check and before verify_dev_evidence (REQ-ABD-0027..0029); a not_reproducible close skips the sha check and so skips the hot-path step. Each accept node answers the close, then cron.trigger with delay 0 for the bead's phase (from `phase_bead`, not the request) (REQ-ABD-0015, REQ-ABD-0017). Adapted from an extension profile's dev-fix-close.md (120efc3); differences kept for atm-bd's merged records: the verify node and the plugin refusal name lite's layer block and STACK_NOT_RECORDED (REQ-ABL-0021), and BEAD_STILL_CLAIMED is marked a new ErrorId instead of proposed.
+Edges are named by their label, prefixed with their decision (for example route "stage:qa"); each REQ-ABD-0009..0017 names the edges it covers. The sha node is a shared step in atm_bd, run after the evidence decodes and before the plugin's verify_dev_evidence; a not_reproducible close has no sha and skips it. The hot-path step (pins, files, touch, label, bench) is a shared step in atm_bd, run after the fix-sha check and before verify_dev_evidence (REQ-ABD-0027..0029); a not_reproducible close skips the sha check and so skips the hot-path step. Each accept node answers the close, then cron.trigger with delay 0 for the bead's phase (from `phase_bead`, else the request) (REQ-ABD-0015, REQ-ABD-0017). Adapted from an extension profile's dev-fix-close.md (120efc3); differences kept for atm-bd's merged records: the verify node and the plugin refusal name lite's layer block and STACK_NOT_RECORDED (REQ-ABL-0021), and BEAD_STILL_CLAIMED is marked a new ErrorId instead of proposed.
 
 **Key Principles:**
 
@@ -183,7 +183,7 @@ Rejecting only what the caller can fix keeps closes from stalling while still fo
 
 - A completed close with not_reproducible evidence carries no commit to verify; the QA bead and quality-mgr must decide what follows.
 - BEAD_STILL_CLAIMED is a new ErrorId, so atm-bd-types needs a release before the handler can ship.
-- Until atm-core 1.6.7+, an accepted close does not kick assignment of ready work; the phase's cron picks it up on its next tick.
+- Every accepted close also runs the phase's cron at once, so cron work grows with the close rate.
 - The PhaseProfile protocol gains a method, so every plugin must implement verify_dev_evidence.
 - The shared flow runs git in the local repository on every fixed-sha close, so a git failure there refuses the close with GIT_UNAVAILABLE for every plugin; GIT_UNAVAILABLE is a new ErrorId (approved by ab-lead), so atm-bd-types needs a release before the code follows (bead abd-16d).
 - The hot-path step adds three new ErrorIds, HOT_PATH_TOUCHED, HOT_PATH_BENCHMARK_MISSING and HOT_PATH_CHECK_UNAVAILABLE (approved by ab-lead), so atm-bd-types needs a release before the step ships.

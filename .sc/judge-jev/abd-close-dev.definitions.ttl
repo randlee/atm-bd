@@ -143,7 +143,7 @@ a:gu-0010 a jj:Attachment ; jj:record r:REQ-ABD-0010 .
 
 # abd-6hp (PR #68): accepted dev/fix closes return the close, then a cron.trigger for the bead's phase.
 d:matching-task-close-action a jj:Definition ; jj:term "matching task.close action" ;
-    jj:text "The matching task.close action of a task close is a task.close action in the hook's answer that repeats that task close exactly as ATM sent it, so ATM runs the close." ;
+    jj:text "The matching task.close action of a task close is a task.close action in the hook's answer that keeps that task close's task id, outcome, reason, report, sender, recipient, team and dry_run, so ATM runs the close." ;
     jj:source "crates/atm-bd-types/src/hook.rs" ; jj:attachedTo a:mtca-0015, a:mtca-0017 .
 a:mtca-0015 a jj:Attachment ; jj:record r:REQ-ABD-0015 .
 a:mtca-0017 a jj:Attachment ; jj:record r:REQ-ABD-0017 .
@@ -153,7 +153,7 @@ d:cron-trigger-action a jj:Definition ; jj:term "cron.trigger action" ;
 a:cta-0015 a jj:Attachment ; jj:record r:REQ-ABD-0015 .
 a:cta-0017 a jj:Attachment ; jj:record r:REQ-ABD-0017 .
 d:beads-phase a jj:Definition ; jj:term "bead's phase" ;
-    jj:text "The bead's phase of a task close is the phase whose phase file's `root` equals the bead's metadata key `phase_bead`. The phase named in the close request is not used." ;
+    jj:text "The bead's phase of a task close is the phase whose phase file's `root` equals the bead's metadata key `phase_bead`, or the phase named in the close request when the bead has no `phase_bead`." ;
     jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0020.md" ; jj:attachedTo a:bp-0015, a:bp-0017 .
 a:bp-0015 a jj:Attachment ; jj:record r:REQ-ABD-0015 .
 a:bp-0017 a jj:Attachment ; jj:record r:REQ-ABD-0017 .
