@@ -139,6 +139,8 @@ macro_rules! error_ids {
             PluginUnavailable = "PLUGIN_UNAVAILABLE", PluginFindings = "PLUGIN_FINDINGS",
             AtmBdVersionMismatch = "ATM_BD_VERSION_MISMATCH", AtmUnavailable = "ATM_UNAVAILABLE",
             GitUnavailable = "GIT_UNAVAILABLE",
+            MarketplaceUnavailable = "MARKETPLACE_UNAVAILABLE", MarketplaceInvalid = "MARKETPLACE_INVALID",
+            LanguageUnavailable = "LANGUAGE_UNAVAILABLE",
         }
     };
 }

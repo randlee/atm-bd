@@ -264,6 +264,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     install_parser = commands.add_parser("install")
     install_parser.add_argument("plugin")
     install_parser.add_argument("--repo", type=Path, default=Path.cwd())
+    install_parser.add_argument("--rust", action="store_true")
+    install_parser.add_argument("--ref")
     instructions_parser = commands.add_parser("instructions")
     instructions_parser.add_argument("--identity")
     session_parser = commands.add_parser("session-start")
@@ -292,7 +294,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             for line in instructions.resolve(Path.cwd(), args.identity):
                 print(line)
         else:
-            plugins.install(args.plugin, args.repo)
+            plugins.install(args.plugin, args.repo, rust=args.rust, ref=args.ref)
     except Exception as error:  # noqa: BLE001 - CLI failures are standard text errors with nonzero status.
         print(str(error), file=sys.stderr)
         return 1
