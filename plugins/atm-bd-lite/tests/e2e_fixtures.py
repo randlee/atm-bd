@@ -31,7 +31,18 @@ def option(name):
     return args[args.index(name) + 1]
 
 team = os.environ.get("ATM_TEAM")
-if args[0] == "members":
+state.setdefault("tasks", [])
+state.setdefault("messages", [])
+if args[:2] == ["task", "list"]:
+    print(json.dumps(state["tasks"]))
+elif args[:2] == ["task", "assign"]:
+    task_id = option("--task-id")
+    state["tasks"] = [row for row in state["tasks"] if row["task_id"] != task_id]
+    state["tasks"].append({"task_id": task_id, "assignee": args[2], "state": "assigned", "team": team})
+    sys.stdin.read()
+elif args[0] == "send":
+    state["messages"].append({"to": args[1], "body": sys.stdin.read()})
+elif args[0] == "members":
     members = __MEMBERS__
     print(json.dumps({"members": [{"name": n, "agent_type": t} for n, t in members.items()]}))
 elif args[0] == "list":

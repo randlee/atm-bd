@@ -69,8 +69,9 @@ def scratch_repo(root: Path, phase_file: str, name: str) -> Path:
     """Install lite into an empty repo and write its phase file."""
     repo = root / "repo"
     repo.mkdir()
-    atm_bd(repo, "install", "atm-bd-lite", "--repo", str(repo))
+    (repo / ".atm-bd").mkdir()
     (repo / ".atm-bd" / f"phase-{name}.toml").write_text(phase_file, encoding="utf-8")
+    atm_bd(repo, "install", "atm-bd-lite", "--repo", str(repo))
     return repo
 
 

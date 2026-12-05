@@ -33,8 +33,10 @@ LAYER = {"layer": 1, "base": "main", "head": HEAD}
 class Phase:
     """A scratch repo with lite installed, started, and planned in real beads."""
 
-    def __init__(self, root: Path) -> None:
-        self.repo = scratch_repo(root, FIXTURE.read_text(encoding="utf-8"), PHASE)
+    def __init__(self, root: Path, phase_file: str | None = None) -> None:
+        self.repo = scratch_repo(
+            root, phase_file or FIXTURE.read_text(encoding="utf-8"), PHASE
+        )
         subprocess.run(["git", "init", "-q"], cwd=self.repo, check=True, timeout=60)
         self.bd("init", "--prefix", "tst", "--non-interactive", "--quiet")
         self.create("tst-root", "phase lite", "epic", "other")
@@ -264,6 +266,81 @@ def test_installed_assign_and_start_hooks_accept(
         timeout=120,
     )
     reply = json.loads(tick.stdout)
-    assert reply["result"] == "refused" and "fact collector" in reply["message"]
+    assert reply["result"] == "pass-through", reply
     row = json.loads(phase.bd("show", "tst-candidate", "--json"))[0]
     assert row["assignee"] == "dev" and row["status"] == "in_progress"
+
+
+def test_installed_cron_ticks_assign_real_dev_qa_land(
+    real_bd: None, tmp_path: Path, monkeypatch
+) -> None:
+    """Real beads and cache; deterministic ATM/provider inputs; no scheduler waits."""
+    phase_file = FIXTURE.read_text(encoding="utf-8") + (
+        '\nroot = "tst-root"\nintegration_branch = "main"\nrepo = "owner/repo"\n'
+    )
+    phase = Phase(tmp_path, phase_file)
+    monkeypatch.chdir(phase.repo)
+    atm_bd(phase.repo, "start", "--phase", PHASE)
+    phase.create(
+        "tst-stack",
+        "stack",
+        "task",
+        "stack",
+        parent="tst-root",
+        layers=[{"branch": "f/s1", "head": HEAD, "pr": 1, "base": "main"}],
+    )
+    bin_dir = tmp_path / "bin"
+    gh = bin_dir / "gh"
+    gh.write_text(
+        f"#!{sys.executable}\nimport json,sys\n"
+        f"print({HEAD!r} if '.headRefOid' in sys.argv else json.dumps(['SUCCESS']))\n",
+        encoding="utf-8",
+    )
+    gh.chmod(0o755)
+    script = phase.repo / ".claude/skills/atm-bd-lite/scripts/atm-bd-cron.py"
+    state_file = bin_dir / "atm-state.json"
+
+    def cron(hook: str = "cron.tick") -> dict:
+        result = subprocess.run(
+            [sys.executable, str(script)],
+            cwd=phase.repo,
+            input=json.dumps({"hook": hook, "phase": PHASE}),
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=120,
+        )
+        assert result.returncode == 0, result.stderr
+        return json.loads(result.stdout)
+
+    def task_ids() -> list[str]:
+        return [
+            row["task_id"]
+            for row in json.loads(state_file.read_text())["tasks"]
+            if row["state"] == "assigned"
+        ]
+
+    def complete(task_id: str, actor: str) -> None:
+        phase.bd("--actor", actor, "close", task_id, "--reason", "done")
+        state = json.loads(state_file.read_text())
+        for row in state["tasks"]:
+            if row["task_id"] == task_id:
+                row["state"] = "complete"
+        state_file.write_text(json.dumps(state))
+
+    assert cron("cron.stop") == {"stop": False}
+    assert cron()["result"] == "pass-through"
+    assert task_ids() == ["tst-dev"]
+    assert cron()["result"] == "pass-through"
+    assert task_ids() == ["tst-dev"]
+    complete("tst-dev", "dev")
+    assert cron()["result"] == "pass-through"
+    assert task_ids() == ["tst-qa"]
+    complete("tst-qa", "qa")
+    assert cron()["result"] == "pass-through"
+    assert task_ids() == ["tst-land"]
+    complete("tst-land", "lead")
+    phase.bd("--actor", "lead", "close", "tst-stack", "--reason", "done")
+    phase.bd("--actor", "lead", "close", "tst-root", "--reason", "done", "--force")
+    assert cron()["result"] == "pass-through"
+    assert cron("cron.stop")["stop"] is True

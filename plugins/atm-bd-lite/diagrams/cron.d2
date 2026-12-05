@@ -1,4 +1,4 @@
-# cron tick: executable journal runner; item 9 will wire the existing decide/assignment pass
+# cron tick: drain journal, collect facts, decide, execute; stop checks root closure
 # blue = framework (shared cron), green = lite (decide, _build_assign), red = report/refusal
 direction: down
 
@@ -14,9 +14,10 @@ entry: "ATM cron.tick" {class: entry}
 open_journal: "open phase cache" {shape: diamond; class: fw}
 drain: "drain journal (20s start / 25s hard);\nsync phase cache" {shape: diamond; class: fw}
 escalations: "report unannounced escalations;\nmark only after successful delivery" {shape: diamond; class: fw}
-incomplete: "refused CACHE_UNAVAILABLE: collector /\naction executor await item 9" {class: refuse}
-r_journal: "refused CACHE_UNAVAILABLE\n(cache / report failure)" {class: refuse}
-planned: "item 9: collect facts, run decide,\nexecute actions and stop policy" {class: fw}
+r_journal: "refused CACHE_UNAVAILABLE or ATM_UNAVAILABLE\n(cache / report failure)" {class: refuse}
+collect: "collect phase, tasks, stack and CI facts" {class: fw}
+execute: "execute assignments and reports;\nrecord each delivery outcome" {class: fw}
+stop: "cron.stop: sync and stop when root closed\nand journal has no pending writes" {class: fw}
 cache: "open phase cache\n(Cache.for_phase)" {shape: diamond; class: lite}
 r_cache: "Report cron:read (cache)" {class: refuse}
 list: "list beads\n(cache.list)" {shape: diamond; class: lite}
@@ -57,9 +58,10 @@ open_journal -> drain: ok
 drain -> r_journal: failure
 drain -> escalations: ok
 escalations -> r_journal: failure
-escalations -> incomplete: ok
-incomplete -> planned: "follow-up" {style.stroke-dash: 4}
-planned -> cache: "future decide" {style.stroke-dash: 4}
+escalations -> collect: ok
+collect -> cache: "decide"
+fin -> execute: "decisions"
+execute -> stop: "next stop check"
 cache -> r_cache: refusal
 cache -> list: ok
 list -> r_cache: refusal
