@@ -151,14 +151,16 @@ def _delivery_error(message: str):
 
 @dataclass(frozen=True)
 class ActionOutcome:
-    action: object
+    action: Assign | Notify | Report
     kind: str
     refusal: Refusal | None = None
     output: dict[str, str] | None = None
     atm_action: dict | None = None
 
 
-def execute(actions: list, repo: Path, skill: Path, state_dir: Path, lead: str, team: str) -> list[ActionOutcome]:
+def execute(
+    actions: list[Assign | Notify | Report], repo: Path, skill: Path, state_dir: Path, lead: str, team: str
+) -> list[ActionOutcome]:
     """Run actions and persist successful deliveries, following core's retry ledger."""
     sent_path, reported_path = state_dir / "executed.json", state_dir / "reported-keys.json"
     sent, failures = _load_executed(sent_path)

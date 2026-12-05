@@ -44,7 +44,7 @@ def load_identity_for_stop(repo: Path, phase_name: str) -> tuple[str, str] | Ref
         return Refusal(ErrorId.PHASE_CONFIG_INVALID, cause=f"cannot read {path}: {error}")
     phase = value.get("phase")
     team = value.get("team")
-    if phase != phase_name:
+    if not isinstance(phase, str) or phase != phase_name:
         return Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="phase field must match the phase filename")
     if not isinstance(team, str) or not team:
         return Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="team must be non-empty")
