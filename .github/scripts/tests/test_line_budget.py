@@ -1,0 +1,31 @@
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import line_budget
+
+
+def _tree(root: Path) -> Path:
+    (root / "pkg" / "tests").mkdir(parents=True)
+    (root / "pkg" / "a.py").write_text("x = 1\ny = 2\n\n", encoding="utf-8")
+    (root / "pkg" / "tests" / "test_a.py").write_text("z = 3\n" * 50, encoding="utf-8")
+    return root / "pkg"
+
+
+def test_counts_lines_and_skips_tests(tmp_path, capsys):
+    root = _tree(tmp_path)
+    assert line_budget.main(["--budget", "3", str(root)]) == 0
+    out = capsys.readouterr().out
+    assert f"{root}: 3\n" in out
+    assert "total: 3 (budget 3; -997 lines above the 1000-line target)" in out
+
+
+def test_over_budget_fails_with_remedy(tmp_path, capsys):
+    root = _tree(tmp_path)
+    assert line_budget.main(["--budget", "2", str(root)]) == 1
+    assert capsys.readouterr().err == (
+        "LINE_BUDGET_EXCEEDED: non-test Python is 3 lines, budget 2. Remove 1 lines, then retry.\n"
+    )
