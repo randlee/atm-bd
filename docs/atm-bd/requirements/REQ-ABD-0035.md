@@ -3,7 +3,7 @@
 **Status:** Draft  
 **Version:** 0.1.0  
 **Created:** 2026-12-04  
-**Last Updated:** 2026-12-04  
+**Last Updated:** 2026-12-05  
 **Owner:** Rand Lee  
 
 ---
@@ -21,7 +21,7 @@
 
 ### Rationale
 
-A phase runs well only when its team has the roles its profile expects, such as a qa member that runs the quality-mgr prompt. A wrong roster is worth telling the user about but is not a reason to stop: the team may be completed later, so the check warns and atm-bd start continues. The check lives in the shared core so every profile, including an extension profile, gets it by supplying only its role table.
+A phase runs well only when its team has the roles its profile expects, such as a qa member that runs the quality-mgr prompt. A wrong roster is worth telling the user about but is not a reason to stop: the team may be completed later, so the check warns and `atm-bd start` and `atm-bd validate` continue. The check lives in the shared core so every profile, including an extension profile, gets it by supplying only its role table.
 
 ### Success Criteria
 
@@ -31,7 +31,7 @@ A phase runs well only when its team has the roles its profile expects, such as 
 - [ ] With the same role table and a team with a qa member and a dev member, the roster check returns no roster warning for the role table.
 - [ ] When the phase plan names lead `x` and `x` has agent_type dev, the roster check returns one roster warning naming `x` and lead.
 - [ ] When the phase plan names architect `y` and `y` is not a team member, the roster check returns one roster warning naming `y` and architect.
-- [ ] With any roster warning, atm-bd start does not refuse and continues.
+- [ ] With any roster warning, `atm-bd start` and `atm-bd validate` do not refuse and continue.
 
 ### Dependencies
 
