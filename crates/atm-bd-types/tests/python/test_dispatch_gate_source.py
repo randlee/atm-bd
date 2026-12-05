@@ -120,3 +120,27 @@ def test_real_git_accepts_both_remote_branch_and_commit_base(tmp_path: Path) -> 
     git("branch", "local-only", commit)
     held = dispatch_gate_merge_tree(tmp_path, "feature", "main", "local-only", phase="lite")
     assert held.base_branch_exists is False
+
+
+def test_conflict_exit_without_files_refuses_with_remedy() -> None:
+    from atm_bd_types import ErrorId, Refusal
+
+    def run(argv, **_kwargs):
+        return subprocess.CompletedProcess(argv, 1 if argv[1] == "merge-tree" else 0, "", "")
+
+    result = dispatch_gate_merge_tree(Path("/repo"), "feature", "main", "main", phase="lite", run=run)
+    assert isinstance(result, Refusal) and result.id == ErrorId.GIT_UNAVAILABLE
+    assert "without listing files" in result.message()
+    assert "inspect the repository and retry" in result.message()
+
+
+def test_blank_target_is_refused_before_git_runs() -> None:
+    from atm_bd_types import ErrorId, Refusal
+
+    def run(*_args, **_kwargs):
+        raise AssertionError("git must not run for a missing target")
+
+    for target in ("", "   "):
+        result = dispatch_gate_merge_tree(Path("/repo"), "feature", target, "main", phase="lite", run=run)
+        assert isinstance(result, Refusal) and result.id == ErrorId.PHASE_CONFIG_INVALID
+        assert "integration_branch" in result.message() and "then retry" in result.message()
