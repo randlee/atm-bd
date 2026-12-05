@@ -2,42 +2,15 @@
 
 from __future__ import annotations
 
-import os
 import re
-import sys
-import tomllib
 from collections.abc import Callable
 from pathlib import Path
 from typing import cast
 
+from atm_bd_bootstrap import ensure_atm_bd
 
-def _bootstrap_interpreter() -> None:
-    """Re-exec under the interpreter recorded by `atm-bd install`/`start`."""
-    record = Path.cwd() / ".atm-bd" / "installed.toml"
-    try:
-        with record.open("rb") as source:
-            installed = tomllib.load(source).get("atm-bd", {})
-    except (OSError, tomllib.TOMLDecodeError) as error:
-        _bootstrap_error(f"cannot read {record}: {error}")
-    interpreter = installed.get("python") if isinstance(installed, dict) else None
-    if not isinstance(interpreter, str) or not Path(interpreter).is_absolute():
-        _bootstrap_error(f"{record} has no absolute [atm-bd] python interpreter")
-    if not os.path.isfile(interpreter) or not os.access(interpreter, os.X_OK):
-        _bootstrap_error(f"recorded interpreter is unavailable: {interpreter}")
-    if Path(sys.executable).absolute() != Path(interpreter).absolute():
-        os.execv(interpreter, [interpreter, str(Path(__file__).resolve()), *sys.argv[1:]])
-
-
-def _bootstrap_error(reason: str) -> None:
-    print(
-        "PHASE_CONFIG_INVALID: "
-        f"{reason}; re-run atm-bd install from the environment that has atm-bd.",
-        file=sys.stderr,
-    )
-    raise SystemExit(1)
-
-
-_bootstrap_interpreter()
+if __name__ == "__main__":
+    ensure_atm_bd(hook=False)
 
 from atm_bd import atm as shared_atm
 from atm_bd import cron as shared_cron

@@ -1,3 +1,4 @@
+import subprocess
 import sys
 import tomllib
 from pathlib import Path
@@ -39,60 +40,85 @@ def test_install_bundled_lite(tmp_path: Path) -> None:
     assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
     assert (tmp_path / ".claude/skills/atm-bd-lite/SKILL.md").is_file()
     assert (tmp_path / ".claude/skills/atm-bd-lite/profile.toml").is_file()
+    assert (tmp_path / ".claude/skills/atm-bd-lite/scripts/atm_bd_bootstrap.py").is_file()
     record = tomllib.loads((tmp_path / ".atm-bd/installed.toml").read_text())
     assert record["atm-bd"]["python"] == str(Path(sys.executable).absolute())
 
 
-def test_cron_entry_reexecs_from_atm_python3_environment(tmp_path: Path) -> None:
+def _run_registered_entry(tmp_path: Path, module: str, input_text: str) -> subprocess.CompletedProcess[str]:
     import os
     import subprocess
     import venv
 
-    repo = tmp_path / "repo"
-    cron = repo / ".claude/skills/atm-bd-lite/scripts/atm-bd-cron.py"
-    cron.parent.mkdir(parents=True)
-    source = Path(__file__).resolve().parents[4] / "plugins/atm-bd-lite/scripts/atm-bd-cron.py"
-    cron.write_bytes(source.resolve().read_bytes())
+    repo = tmp_path / module
+    scripts = repo / ".claude/skills/atm-bd-lite/scripts"
+    scripts.mkdir(parents=True)
+    source_dir = Path(__file__).resolve().parents[4] / "plugins/atm-bd-lite/scripts"
+    entry = source_dir / module
+    target = scripts / module
+    target.write_bytes(entry.read_bytes())
+    (scripts / "atm_bd_bootstrap.py").write_bytes((source_dir / "atm_bd_bootstrap.py").read_bytes())
+    (scripts / "ownership.py").write_bytes((source_dir / "ownership.py").read_bytes())
     (repo / ".atm-bd").mkdir()
     (repo / ".atm-bd/installed.toml").write_text(
         f'[atm-bd]\npython = "{Path(sys.executable).absolute()}"\n', encoding="utf-8"
     )
-    bare = tmp_path / "bare"
+    bare = tmp_path / f"bare-{module}"
     venv.EnvBuilder(with_pip=False, system_site_packages=False).create(bare)
     invoker = bare / ("Scripts/python.exe" if os.name == "nt" else "bin/python3")
-    env = {"PATH": os.defpath, "HOME": os.environ.get("HOME", str(tmp_path))}
+    env = {"PATH": os.pathsep.join((str(invoker.parent), os.defpath)), "HOME": os.environ.get("HOME", str(tmp_path))}
     env.update({"ATM_TEAM": "team", "ATM_PHASE": "phase"})
-    result = subprocess.run(
-        [str(invoker), str(cron)],
+    return subprocess.run(
+        [invoker.name, str(target)],
         check=False,
         cwd=repo,
         env=env,
-        input='{"hook":"cron.tick","phase":"lite"}',
+        input=input_text,
         text=True,
         capture_output=True,
     )
-    assert result.returncode == 0, result.stderr
-    assert "atm_bd" not in result.stderr
 
 
-def test_cron_bootstrap_missing_interpreter_has_remedy(tmp_path: Path) -> None:
+def test_registered_lite_entries_reexec_from_atm_python3_environment(tmp_path: Path) -> None:
+    import json
+
+    cases = {
+        "atm-bd-task-assign-hook.py": json.dumps({"hook": "task.assign", "phase": "lite"}),
+        "atm-bd-task-start-hook.py": json.dumps({"hook": "task.start", "phase": "lite"}),
+        "atm-bd-task-hook.py": "{}",
+        "atm-bd-cron.py": json.dumps({"hook": "cron.tick", "phase": "lite"}),
+    }
+    for module, input_text in cases.items():
+        result = _run_registered_entry(tmp_path, module, input_text)
+        assert result.returncode == 0, f"{module}: {result.stderr}"
+        assert "ModuleNotFoundError" not in result.stderr, f"{module}: {result.stderr}"
+
+
+def test_missing_interpreter_hook_is_not_applicable_and_cron_refuses(tmp_path: Path) -> None:
     import os
     import subprocess
     import venv
 
-    repo = tmp_path / "repo"
-    repo.mkdir()
-    cron = repo / "cron.py"
     source = Path(__file__).resolve().parents[4] / "plugins/atm-bd-lite/scripts/atm-bd-cron.py"
-    cron.write_bytes(source.read_bytes())
-    (repo / ".atm-bd").mkdir(parents=True)
-    (repo / ".atm-bd/installed.toml").write_text('[atm-bd]\npython = "/missing/python"\n', encoding="utf-8")
-    bare = tmp_path / "bare"
-    venv.EnvBuilder(with_pip=False).create(bare)
-    invoker = bare / ("Scripts/python.exe" if os.name == "nt" else "bin/python3")
-    env = {"PATH": os.defpath, "HOME": os.environ.get("HOME", str(tmp_path))}
-    result = subprocess.run(
-        [str(invoker), str(cron)], check=False, cwd=repo, env=env, text=True, capture_output=True
-    )
-    assert result.returncode == 1
-    assert "PHASE_CONFIG_INVALID" in result.stderr and "re-run atm-bd install" in result.stderr
+    hook = "atm-bd-task-assign-hook.py"
+    for module, hook_mode in ((hook, True), ("atm-bd-cron.py", False)):
+        repo = tmp_path / module
+        scripts = repo / ".claude/skills/atm-bd-lite/scripts"
+        scripts.mkdir(parents=True)
+        target = scripts / module
+        target.write_bytes((source.parent / module).read_bytes())
+        (scripts / "atm_bd_bootstrap.py").write_bytes((source.parent / "atm_bd_bootstrap.py").read_bytes())
+        (scripts / "ownership.py").write_bytes((source.parent / "ownership.py").read_bytes())
+        (repo / ".atm-bd").mkdir()
+        (repo / ".atm-bd/installed.toml").write_text('[atm-bd]\npython = "/missing/python"\n', encoding="utf-8")
+        bare = tmp_path / f"bare-{module}"
+        venv.EnvBuilder(with_pip=False).create(bare)
+        invoker = bare / ("Scripts/python.exe" if os.name == "nt" else "bin/python3")
+        env = {"PATH": os.pathsep.join((str(invoker.parent), os.defpath)), "HOME": os.environ.get("HOME", str(tmp_path))}
+        result = subprocess.run(
+            [invoker.name, str(target)], check=False, cwd=repo, env=env, text=True, capture_output=True
+        )
+        assert result.returncode == (0 if hook_mode else 1)
+        assert "PHASE_CONFIG_INVALID" in result.stderr and "run atm-bd install" in result.stderr
+        if hook_mode:
+            assert result.stdout.strip() == '{"result":"not-applicable"}'

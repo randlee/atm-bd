@@ -10,6 +10,11 @@ TIMEOUT_MS = 2500
 import json
 import re
 
+from atm_bd_bootstrap import ensure_atm_bd
+
+if __name__ == "__main__" and not ensure_atm_bd(hook=True):
+    raise SystemExit(0)
+
 import atm_bd_types as types
 
 

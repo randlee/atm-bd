@@ -208,6 +208,7 @@ def test_start_performs_checks_and_plugin_validation_before_changes(tmp_path, mo
     )
     monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: cfg)
     monkeypatch.setattr(cli, "_check_installed_version", lambda *args, **kwargs: events.append("version"))
+    monkeypatch.setattr(cli, "_record_installed_python", lambda *_: events.append("record-python"))
     monkeypatch.setattr(cli.atm, "validate_phase", lambda *_: None)
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
     monkeypatch.setattr(cli, "_validate_beads", lambda *args: None)
@@ -218,6 +219,7 @@ def test_start_performs_checks_and_plugin_validation_before_changes(tmp_path, mo
         "version",
         "validate",
         "plugin-start",
+        "record-python",
         "register",
     ]
 
@@ -229,6 +231,7 @@ def test_start_twice_is_idempotent_at_lifecycle_boundary(tmp_path, monkeypatch):
     )
     monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: cfg)
     monkeypatch.setattr(cli, "_check_installed_version", lambda *args, **kwargs: None)
+    monkeypatch.setattr(cli, "_record_installed_python", lambda *_: None)
     monkeypatch.setattr(cli.atm, "validate_phase", lambda *_: None)
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
     monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
@@ -237,6 +240,39 @@ def test_start_twice_is_idempotent_at_lifecycle_boundary(tmp_path, monkeypatch):
     cli.start("sample", cwd=tmp_path)
     cli.start("sample", cwd=tmp_path)
     assert events == ["start", "start"]
+
+
+def test_start_override_without_install_record_returns_typed_install_remedy(tmp_path, monkeypatch):
+    cfg, events = config(tmp_path), []
+    profile = SimpleNamespace(
+        validate=lambda _ctx: [],
+        start=lambda _ctx: events.append("plugin-start"),
+        stop=lambda _ctx: events.append("plugin-stop"),
+    )
+    monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: cfg)
+    monkeypatch.setattr(cli, "_check_installed_version", lambda _repo, *, override: None)
+    monkeypatch.setattr(cli.atm, "validate_phase", lambda *_: None)
+    monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
+    monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
+    monkeypatch.setattr(cli, "_load_profile", lambda *_: SimpleNamespace(config=cfg, profile=profile, context=object()))
+    monkeypatch.setattr(cli.atm, "register_phase", lambda *_: events.append("register"))
+
+    with pytest.raises(RuntimeError, match=ErrorId.PHASE_CONFIG_INVALID.name) as error:
+        cli.start("sample", cwd=tmp_path, override=True)
+
+    assert "run `atm-bd install`" in str(error.value)
+    assert events == ["plugin-start", "plugin-stop"]
+
+
+def test_record_installed_python_with_missing_atm_bd_table_returns_typed_remedy(tmp_path):
+    path = tmp_path / ".atm-bd" / "installed.toml"
+    path.parent.mkdir()
+    path.write_text('[extension]\nversion = "1"\n', encoding="utf-8")
+
+    with pytest.raises(RuntimeError, match=ErrorId.PHASE_CONFIG_INVALID.name) as error:
+        cli._record_installed_python(tmp_path)
+
+    assert "run `atm-bd install`" in str(error.value)
 
 
 def test_nonblocking_findings_are_printed_and_do_not_block_start(tmp_path, monkeypatch, capsys):
@@ -248,6 +284,7 @@ def test_nonblocking_findings_are_printed_and_do_not_block_start(tmp_path, monke
     )
     monkeypatch.setattr(cli.phase, "load", lambda *_: cfg)
     monkeypatch.setattr(cli, "_check_installed_version", lambda *args, **kwargs: None)
+    monkeypatch.setattr(cli, "_record_installed_python", lambda *_: None)
     monkeypatch.setattr(cli.atm, "validate_phase", lambda *_: None)
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
     monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
@@ -267,6 +304,7 @@ def test_start_reports_findings_before_blocking_refusal(tmp_path, monkeypatch, c
     )
     monkeypatch.setattr(cli.phase, "load", lambda *_: cfg)
     monkeypatch.setattr(cli, "_check_installed_version", lambda *args, **kwargs: None)
+    monkeypatch.setattr(cli, "_record_installed_python", lambda *_: None)
     monkeypatch.setattr(cli.atm, "validate_phase", lambda *_: None)
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
     monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
@@ -282,6 +320,7 @@ def test_start_surfaces_rollback_refusal(tmp_path, monkeypatch):
     profile = SimpleNamespace(validate=lambda _ctx: [], start=lambda _ctx: None, stop=lambda _ctx: None)
     monkeypatch.setattr(cli.phase, "load", lambda *_: cfg)
     monkeypatch.setattr(cli, "_check_installed_version", lambda *args, **kwargs: None)
+    monkeypatch.setattr(cli, "_record_installed_python", lambda *_: None)
     monkeypatch.setattr(cli.atm, "validate_phase", lambda *_: None)
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
     monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
@@ -313,6 +352,7 @@ def test_blocking_plugin_finding_refuses_before_start_side_effects(tmp_path, mon
     with pytest.raises(RuntimeError, match="PLUGIN_FINDINGS"):
         cli.start("sample", cwd=tmp_path)
     assert events == []
+    assert not (tmp_path / ".atm-bd/installed.toml").exists()
 
 
 def test_phase_lead_roster_miss_is_typed_warning_and_nonblocking(tmp_path, monkeypatch, capsys):
@@ -333,6 +373,7 @@ def test_phase_lead_roster_miss_is_typed_warning_and_nonblocking(tmp_path, monke
     monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: cfg)
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: diagnostic)
     monkeypatch.setattr(cli, "_check_installed_version", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(cli, "_record_installed_python", lambda *_args: None)
     monkeypatch.setattr(cli.atm, "validate_phase", lambda *_: None)
     monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
     monkeypatch.setattr(cli, "_load_profile", lambda *_: SimpleNamespace(config=cfg, profile=profile, context=object()))

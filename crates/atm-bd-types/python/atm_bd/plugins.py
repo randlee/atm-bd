@@ -29,10 +29,15 @@ def registry() -> dict[str, Path]:
 def record_python(repo: Path) -> None:
     """Record the interpreter containing atm-bd for installed hook bootstraps."""
     record = repo / ".atm-bd" / "installed.toml"
-    document = tomlkit.parse(record.read_text(encoding="utf-8"))
+    try:
+        document = tomlkit.parse(record.read_text(encoding="utf-8"))
+    except FileNotFoundError as error:
+        raise ValueError(f"{record} is missing; run `atm-bd install`") from error
+    except tomlkit.exceptions.ParseError as error:
+        raise ValueError(f"{record} is invalid; run `atm-bd install`") from error
     section = document.get("atm-bd")
     if not isinstance(section, dict):
-        raise TypeError(f"{record} must contain [atm-bd]")
+        raise TypeError(f"{record} must contain [atm-bd]; run `atm-bd install`")
     section["python"] = str(Path(sys.executable).absolute())
     record.write_text(tomlkit.dumps(document), encoding="utf-8")
 

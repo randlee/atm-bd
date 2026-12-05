@@ -9,6 +9,11 @@ TIMEOUT_MS = 2500
 
 import sys
 
+from atm_bd_bootstrap import ensure_atm_bd
+
+if __name__ == "__main__" and not ensure_atm_bd(hook=True):
+    raise SystemExit(0)
+
 from atm_bd_types import AssignTransition as Transition
 from atm_bd_types import (
     BeadPatch,
