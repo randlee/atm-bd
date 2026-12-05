@@ -53,10 +53,11 @@ def stub_atm(tmp_path: Path, monkeypatch) -> Path:
     return directory
 
 
-def atm_bd(repo: Path, *args: str) -> None:
+def atm_bd(repo: Path, *args: str, env: dict[str, str] | None = None) -> None:
     result = subprocess.run(
         [str(ATM_BD), *args],
         cwd=repo,
+        env=env,
         capture_output=True,
         text=True,
         check=False,
@@ -71,7 +72,17 @@ def scratch_repo(root: Path, phase_file: str, name: str) -> Path:
     repo.mkdir()
     (repo / ".atm-bd").mkdir()
     (repo / ".atm-bd" / f"phase-{name}.toml").write_text(phase_file, encoding="utf-8")
-    atm_bd(repo, "install", "atm-bd-lite", "--repo", str(repo))
+    # Registration tests use a controlled cache preflight when the optional
+    # native wheel is absent; real-cache tests install the real dependency.
+    env = os.environ.copy()
+    if importlib.util.find_spec("bd_cache_rs") is None:
+        cache_stub = root / "cache-preflight-stub"
+        cache_stub.mkdir()
+        (cache_stub / "bd_cache_rs.py").write_text(
+            '__version__ = "0.2.0"\n', encoding="utf-8"
+        )
+        env["PYTHONPATH"] = str(cache_stub)
+    atm_bd(repo, "install", "atm-bd-lite", "--repo", str(repo), env=env)
     return repo
 
 
