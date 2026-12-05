@@ -30,3 +30,16 @@ def test_over_budget_fails_with_remedy(tmp_path, capsys):
     assert capsys.readouterr().err == (
         "LINE_BUDGET_EXCEEDED: non-test Python is 3 lines, budget 2. Remove 1 lines, then retry.\n"
     )
+
+
+def test_missing_root_refuses(tmp_path):
+    missing = tmp_path / "gone"
+    try:
+        line_budget.main(["--budget", "1", str(missing)])
+    except SystemExit as exit_:
+        assert str(exit_) == (
+            f"LINE_BUDGET_ROOT_MISSING: {missing} is not a directory. "
+            "Fix the root path in .github/workflows/ci.yml, then retry."
+        )
+    else:
+        raise AssertionError("missing root did not refuse")

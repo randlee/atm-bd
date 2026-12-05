@@ -17,6 +17,10 @@ TARGET = 1000
 def count(roots: list[Path]) -> dict[str, int]:
     totals: dict[str, int] = {}
     for root in roots:
+        if not root.is_dir():
+            raise SystemExit(
+                f"LINE_BUDGET_ROOT_MISSING: {root} is not a directory. Fix the root path in .github/workflows/ci.yml, then retry."
+            )
         for path in sorted(root.rglob("*.py")):
             if "tests" in path.relative_to(root).parts or path.name.startswith("test_"):
                 continue
