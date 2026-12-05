@@ -23,6 +23,7 @@ from atm_bd_types import (
     ReviewTarget,
     Stage,
 )
+from ownership import OwnedPhase, prepare_assignment, repo_root
 
 CRON_TIMEOUT_MS = 30000
 plan = shared_cron.plan
@@ -85,9 +86,44 @@ def decide(
             agent_roles=roles,
             gate_assign=check_dispatch_gate,
         )
-        return [*close_actions, *assignment_actions]
+        prepared = []
+        store = (
+            _assignment_store(cache, facts.phase)
+            if any(isinstance(a, Assign) for a in assignment_actions)
+            else None
+        )
+        cwd = Path.cwd().resolve()
+        owner = OwnedPhase(facts.phase_file, facts.phase, repo_root(cwd) or cwd)
+        for action in assignment_actions:
+            if isinstance(action, Assign):
+                result = prepare_assignment(
+                    store, owner, action.bead_id, action.to, facts.phase_file.phase_lead
+                )
+                if result is not True:
+                    text = (
+                        result.message()
+                        if isinstance(result, Refusal)
+                        else "bead is not an assignable phase task"
+                    )
+                    prepared.append(
+                        Report(
+                            f"cron:assign:{action.bead_id}",
+                            "cache",
+                            action.bead_id,
+                            text,
+                        )
+                    )
+                    continue
+            prepared.append(action)
+        return [*close_actions, *prepared]
     finally:
         cache.close_handle()
+
+
+def _assignment_store(cache, phase):
+    from atm_bd.store.cache import CacheStore
+
+    return CacheStore(cache.cache, phase)
 
 
 def _dispatch_gate_factory(facts, by_id, phase_key, repo):

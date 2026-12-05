@@ -47,6 +47,7 @@ PARAMS = Params(
 def stub_atm(tmp_path: Path, monkeypatch) -> Path:
     directory = install_stub_atm(tmp_path / "bin")
     install_stub_bd(directory)
+    monkeypatch.setenv("ATM_IDENTITY", "lead")
     monkeypatch.setenv("PATH", f"{directory}{os.pathsep}{os.environ['PATH']}")
     # No path help: the installed command must find the installed lite scripts.
     monkeypatch.delenv("PYTHONPATH", raising=False)
@@ -91,12 +92,31 @@ def load_installed_cron(repo: Path):
     spec = importlib.util.spec_from_file_location("lite_e2e_cron", script)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    sys.path.insert(0, str(script.parent))
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        sys.path.remove(str(script.parent))
     return module
 
 
 def tick(cron, phase: ScratchPhase, repo: Path) -> list[tuple[str, str]]:
     """Run one cron pass and apply its assignments as ATM would."""
+    from types import SimpleNamespace
+
+    from atm_bd_types import Status
+
+    def show(bead_id):
+        fields = dict(vars(phase.beads[bead_id]))
+        fields["open_blockers"] = tuple(
+            blocker
+            for blocker in fields["open_blockers"]
+            if phase.beads[blocker].status != Status.CLOSED
+        )
+        return SimpleNamespace(**fields, phase="root")
+
+    store = SimpleNamespace(show=show)
+    cron._assignment_store = lambda _cache, _phase: store
     actions = cron.decide(facts(phase, repo), PARAMS, lambda _phase: phase)
     assert all(isinstance(action, Assign) for action in actions), actions
     for action in actions:

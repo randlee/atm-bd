@@ -31,7 +31,11 @@ SPEC = importlib.util.spec_from_file_location("lite_cron", SCRIPT)
 assert SPEC is not None and SPEC.loader is not None
 cron = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = cron
-SPEC.loader.exec_module(cron)
+sys.path.insert(0, str(SCRIPT.parent))
+try:
+    SPEC.loader.exec_module(cron)
+finally:
+    sys.path.remove(str(SCRIPT.parent))
 assert cron.plan is cron_impl.plan
 assert cron.assign_pass is cron_impl.assign_pass
 assert cron.close_pass is cron_impl.close_pass
@@ -40,6 +44,8 @@ ACTUAL_DISPATCH_GATE_FACTS = cron.shared_git.dispatch_gate_facts
 
 @pytest.fixture(autouse=True)
 def mock_tick_external_reads(monkeypatch):
+    monkeypatch.setattr(cron, "_assignment_store", lambda cache, phase: cache)
+    monkeypatch.setattr(cron, "prepare_assignment", lambda *_args: True)
     monkeypatch.setattr(
         cron.shared_atm,
         "read_team_roles",
@@ -138,7 +144,9 @@ def test_failed_parent_close_skips_ancestors_and_dependent_assignments() -> None
     ]
     cache = FakeCache(rows, {"parent"})
     facts = SimpleNamespace(
-        phase="bo", tasks=[], phase_file=SimpleNamespace(profile="lite")
+        phase="bo",
+        tasks=[],
+        phase_file=SimpleNamespace(profile="lite", phase_lead="lead"),
     )
     params = Params([("dev_template", "dev.xml")])
 
@@ -162,7 +170,9 @@ def test_successful_close_assigns_released_and_already_ready_beads() -> None:
     ]
     cache = FakeCache(rows)
     facts = SimpleNamespace(
-        phase="bo", tasks=[], phase_file=SimpleNamespace(profile="lite")
+        phase="bo",
+        tasks=[],
+        phase_file=SimpleNamespace(profile="lite", phase_lead="lead"),
     )
     params = Params([("dev_template", "dev.xml")])
 
@@ -182,7 +192,9 @@ def test_unknown_task_facts_allow_closes_but_suppress_assignments() -> None:
     ]
     cache = FakeCache(rows)
     facts = SimpleNamespace(
-        phase="bo", tasks=None, phase_file=SimpleNamespace(profile="lite")
+        phase="bo",
+        tasks=None,
+        phase_file=SimpleNamespace(profile="lite", phase_lead="lead"),
     )
 
     actions = cron.decide(
@@ -200,7 +212,7 @@ def test_reopened_ready_bead_with_only_complete_task_is_assigned() -> None:
     facts = SimpleNamespace(
         phase="bo",
         tasks=[TaskFact("old-task", "dev", TaskState.COMPLETE, "reopened")],
-        phase_file=SimpleNamespace(profile="lite"),
+        phase_file=SimpleNamespace(profile="lite", phase_lead="lead"),
     )
 
     actions = cron.decide(
@@ -217,7 +229,9 @@ def test_reopened_ready_bead_with_only_complete_task_is_assigned() -> None:
 def test_ready_staged_bead_without_assignee_reports_params_error() -> None:
     cache = FakeCache([bead("unassigned", stage=Stage.DEV)])
     facts = SimpleNamespace(
-        phase="bo", tasks=[], phase_file=SimpleNamespace(profile="lite")
+        phase="bo",
+        tasks=[],
+        phase_file=SimpleNamespace(profile="lite", phase_lead="lead"),
     )
 
     actions = cron.decide(
@@ -274,7 +288,7 @@ def test_assignment_cap_counts_active_and_assigned_tasks() -> None:
             TaskFact("qa-name-a", "qa-something", TaskState.ASSIGNED, None),
             TaskFact("qa-name-b", "qa-something", TaskState.ACTIVE, None),
         ],
-        phase_file=SimpleNamespace(profile="lite"),
+        phase_file=SimpleNamespace(profile="lite", phase_lead="lead"),
     )
 
     actions = cron.decide(facts, Params([("dev_template", "dev.xml")]), lambda _: cache)
@@ -540,7 +554,7 @@ def test_unreadable_roster_reports_atm_unavailable_and_assigns_nothing(
     facts = SimpleNamespace(
         phase="g",
         tasks=[],
-        phase_file=SimpleNamespace(profile="lite"),
+        phase_file=SimpleNamespace(profile="lite", phase_lead="lead"),
     )
 
     actions = cron.decide(facts, Params([("dev_template", "dev.xml")]), lambda _: cache)
@@ -647,7 +661,9 @@ def test_land_assignment_requires_passing_checks_for_exact_top_head(
         phase="bo",
         tasks=[],
         phase_file=SimpleNamespace(
-            profile="lite", key=lambda name: "owner/repo" if name == "repo" else None
+            profile="lite",
+            phase_lead="lead",
+            key=lambda name: "owner/repo" if name == "repo" else None,
         ),
         stack=SimpleNamespace(
             stack=SimpleNamespace(
@@ -682,7 +698,9 @@ def test_500_bead_cache_pass_reads_once_and_journals_only_parents() -> None:
     ]
     cache = FakeCache(rows)
     facts = SimpleNamespace(
-        phase="bo", tasks=[], phase_file=SimpleNamespace(profile="lite")
+        phase="bo",
+        tasks=[],
+        phase_file=SimpleNamespace(profile="lite", phase_lead="lead"),
     )
     actions = cron.decide(facts, Params([]), lambda _phase: cache)
 
@@ -777,7 +795,9 @@ def test_full_native_cache_pass_closes_and_does_not_call_bd_on_path(
     monkeypatch.setenv("PATH", str(bin_dir))
     monkeypatch.chdir(tmp_path)
     facts = SimpleNamespace(
-        phase="bo", tasks=[], phase_file=SimpleNamespace(profile="lite")
+        phase="bo",
+        tasks=[],
+        phase_file=SimpleNamespace(profile="lite", phase_lead="lead"),
     )
 
     actions = cron.decide(facts, Params([("dev_template", "dev.xml")]))
@@ -865,7 +885,9 @@ def test_qa_assign_includes_the_checked_dev_beads_review_layer() -> None:
         phase="bo",
         tasks=[],
         phase_file=SimpleNamespace(
-            profile="lite", key=lambda name: "owner/repo" if name == "repo" else None
+            profile="lite",
+            phase_lead="lead",
+            key=lambda name: "owner/repo" if name == "repo" else None,
         ),
         stack=SimpleNamespace(
             stack=SimpleNamespace(

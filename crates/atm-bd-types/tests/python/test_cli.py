@@ -16,6 +16,11 @@ from atm_bd import COMMAND_TIMEOUT_SECONDS, START_STOP_COMMAND_TIMEOUT_SECONDS, 
 from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, Refusal, load_phase_config
 
 
+@pytest.fixture(autouse=True)
+def start_caller(monkeypatch):
+    monkeypatch.setenv("ATM_IDENTITY", "phase-lead")
+
+
 def config(tmp_path: Path, *, external_repo: str | None = None):
     return SimpleNamespace(
         phase="sample",
@@ -566,6 +571,7 @@ def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeyp
     monkeypatch.setattr(cli, "run_command", bd_run)
     monkeypatch.setattr(atm, "validate_phase_lead", lambda *_: None)
 
+    monkeypatch.setenv("ATM_IDENTITY", "lead")
     assert atm.validate_phase(cfg, tmp_path) is None
     assert not active("hook", cfg.team, cfg.phase) and not active("cron", cfg.team, cfg.phase)
     cli.start("lite", cwd=tmp_path)
@@ -714,3 +720,22 @@ def test_team_role_read_failure_is_atm_unavailable(tmp_path):
 
     assert isinstance(refusal, Refusal)
     assert cast(Refusal, refusal).id == ErrorId.ATM_UNAVAILABLE
+
+
+@pytest.mark.parametrize("caller", ["other", "", "phase-lead@wrong-team"])
+def test_start_refuses_non_lead_before_side_effects(tmp_path, monkeypatch, caller):
+    monkeypatch.setenv("ATM_IDENTITY", caller)
+    monkeypatch.setattr(cli.phase, "load", lambda *_: config(tmp_path))
+    monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: pytest.fail("started validation"))
+    with pytest.raises(cli.CommandFailure) as caught:
+        cli.start("sample", cwd=tmp_path)
+    assert "REQUEST_INVALID" in str(caught.value)
+    assert "Run atm-bd start as phase-lead" in str(caught.value)
+
+
+def test_start_accepts_qualified_lead(tmp_path, monkeypatch):
+    monkeypatch.setenv("ATM_IDENTITY", "phase-lead@test-team")
+    monkeypatch.setattr(cli.phase, "load", lambda *_: config(tmp_path))
+    monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: Refusal(ErrorId.ATM_UNAVAILABLE, reason="stop"))
+    with pytest.raises(cli.CommandFailure, match="ATM_UNAVAILABLE"):
+        cli.start("sample", cwd=tmp_path)

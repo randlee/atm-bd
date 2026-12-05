@@ -35,7 +35,9 @@ class Phase:
 
     def __init__(self, root: Path, phase_file: str | None = None) -> None:
         self.repo = scratch_repo(
-            root, phase_file or FIXTURE.read_text(encoding="utf-8"), PHASE
+            root,
+            phase_file or FIXTURE.read_text(encoding="utf-8") + '\nroot = "tst-root"\n',
+            PHASE,
         )
         subprocess.run(["git", "init", "-q"], cwd=self.repo, check=True, timeout=60)
         self.bd("init", "--prefix", "tst", "--non-interactive", "--quiet")
@@ -82,7 +84,7 @@ class Phase:
         facts = SimpleNamespace(
             phase=PHASE,
             tasks=[],
-            phase_file=_PhaseFile(str(self.repo)),
+            phase_file=_PhaseFile(str(self.repo), root="tst-root"),
             stack=SimpleNamespace(stack=SimpleNamespace(layers=[layer]), trunk="main"),
             top_checks=SimpleNamespace(head=HEAD, state=CheckState.PASSING),
         )
@@ -144,6 +146,7 @@ def real_bd(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setenv("PATH", f"{directory}{os.pathsep}{os.environ['PATH']}")
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("ATM_TEAM", TEAM)
+    monkeypatch.setenv("ATM_IDENTITY", "lead")
     monkeypatch.delenv("PYTHONPATH", raising=False)
 
 
@@ -201,10 +204,6 @@ def test_installed_assign_and_start_hooks_accept(
 ) -> None:
     phase = Phase(tmp_path)
     monkeypatch.chdir(phase.repo)
-    phase_path = phase.repo / ".atm-bd/phase-lite.toml"
-    phase_file = phase_path.read_text(encoding="utf-8")
-    phase_file += '\nroot = "tst-root"\n'
-    phase_path.write_text(phase_file, encoding="utf-8")
     phase.create("tst-candidate", "candidate", "task", "dev", parent="tst-s1")
     cache = importlib.import_module("bd_cache_rs").Cache(
         str(phase.repo), scopes=[PHASE], bd_binary=os.environ["ATM_TEST_BD"]
@@ -268,7 +267,7 @@ def test_installed_assign_and_start_hooks_accept(
         timeout=120,
     )
     reply = json.loads(tick.stdout)
-    assert reply["result"] == "pass-through", reply
+    assert reply["result"] in ("pass-through", "handled"), reply
     row = json.loads(phase.bd("show", "tst-candidate", "--json"))[0]
     assert row["assignee"] == "dev" and row["status"] == "in_progress"
 
@@ -291,6 +290,40 @@ def _queue_test_conflict(phase: Phase) -> None:
         phase.bd("update", "tst-conflict", "--assignee", "other")
     finally:
         cache.close()
+
+
+def _dispatch_test_cron(
+    script: Path, repo: Path, state_file: Path, hook: str, apply: bool = True
+) -> dict:
+    result = subprocess.run(
+        [sys.executable, str(script)],
+        cwd=repo,
+        input=json.dumps(
+            {"hook": hook, "phase": PHASE, "caller": {"identity": "lead"}}
+        ),
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=120,
+    )
+    assert result.returncode == 0, result.stderr
+    reply = json.loads(result.stdout)
+    if apply and reply.get("result") == "handled":
+        state = json.loads(state_file.read_text())
+        for action in reply["atm-action"]:
+            assert action["command"] == "task.assign" and action["as"] == "lead"
+            request = action["request"]
+            state["tasks"].append(
+                {
+                    "task_id": request["task_id"],
+                    "assignee": request["to"]["agent"],
+                    "assigner": action["as"],
+                    "state": "assigned",
+                    "team": TEAM,
+                }
+            )
+        state_file.write_text(json.dumps(state))
+    return reply
 
 
 def test_installed_cron_ticks_assign_real_dev_qa_land(
@@ -324,20 +357,8 @@ def test_installed_cron_ticks_assign_real_dev_qa_land(
     script = phase.repo / ".claude/skills/atm-bd-lite/scripts/atm-bd-cron.py"
     state_file = bin_dir / "atm-state.json"
 
-    def cron(hook: str = "cron.tick") -> dict:
-        result = subprocess.run(
-            [sys.executable, str(script)],
-            cwd=phase.repo,
-            input=json.dumps(
-                {"hook": hook, "phase": PHASE, "caller": {"identity": "lead"}}
-            ),
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=120,
-        )
-        assert result.returncode == 0, result.stderr
-        return json.loads(result.stdout)
+    def cron(hook: str = "cron.tick", apply: bool = True) -> dict:
+        return _dispatch_test_cron(script, phase.repo, state_file, hook, apply)
 
     def task_ids() -> list[str]:
         return [
@@ -356,23 +377,36 @@ def test_installed_cron_ticks_assign_real_dev_qa_land(
 
     _queue_test_conflict(phase)
     assert cron("cron.stop") == {"stop": False}
-    reply = cron()
-    assert reply["result"] == "pass-through"
+    reply = cron(apply=False)
+    assert reply["result"] == "handled"
     assert len(reply["cron-output"]) == 1
     assert reply["cron-output"][0]["kind"] == "error"
     assert "BEAD_RACED" in reply["cron-output"][0]["body"]
-    assert task_ids() == ["tst-dev"]
+    assert task_ids() == []
+    assert (
+        json.loads(phase.bd("show", "tst-dev", "--json"))[0]["metadata"]["phase_bead"]
+        == "tst-root"
+    )
     second = cron()
     assert second["result"] == "pass-through"
+    assert any(
+        "Assignment for tst-dev" in item["body"] for item in second["cron-output"]
+    )
+    assert task_ids() == []
+    third = cron()
+    assert third["result"] == "handled"
+    assert task_ids() == ["tst-dev"]
+    fourth = cron()
+    assert fourth["result"] == "pass-through"
     assert all(
-        "BEAD_RACED" not in item["body"] for item in second.get("cron-output", [])
+        "BEAD_RACED" not in item["body"] for item in fourth.get("cron-output", [])
     )
     assert task_ids() == ["tst-dev"]
     complete("tst-dev", "dev")
-    assert cron()["result"] == "pass-through"
+    assert cron()["result"] == "handled"
     assert task_ids() == ["tst-qa"]
     complete("tst-qa", "qa")
-    assert cron()["result"] == "pass-through"
+    assert cron()["result"] == "handled"
     assert task_ids() == ["tst-land"]
     complete("tst-land", "lead")
     phase.bd("--actor", "lead", "close", "tst-stack", "--reason", "done")

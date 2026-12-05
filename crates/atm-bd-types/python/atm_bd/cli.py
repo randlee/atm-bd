@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import importlib
 import json
+import os
 import shlex
 import sys
 import tomllib
@@ -176,6 +177,10 @@ def start(phase_name: str, *, cwd: Path | None = None, override: bool = False) -
     config = phase.load(beads_repo, phase_name)
     if isinstance(config, Refusal):
         raise CommandFailure(config.message(Hook.START))
+    caller = os.environ.get("ATM_IDENTITY", "")
+    if caller not in (config.phase_lead, f"{config.phase_lead}@{config.team}"):
+        message = Refusal(ErrorId.REQUEST_INVALID, field="caller").message(Hook.START)
+        raise CommandFailure(f"{message} Run atm-bd start as {config.phase_lead}.")
     phase_lead_finding = atm.validate_phase_lead(config, beads_repo)
     if phase_lead_finding is not None and phase_lead_finding.id != ErrorId.PHASE_LEAD_NOT_ON_TEAM:
         raise CommandFailure(phase_lead_finding.message(Hook.START))
