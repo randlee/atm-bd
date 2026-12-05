@@ -144,4 +144,7 @@ def collect(phase: str, phase_file, store, repo: Path) -> tuple[PhaseFacts, Refu
     except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError) as error:
         checks = None
         ci_error = Refusal(ErrorId.GIT_UNAVAILABLE, reason=str(error))
-    return PhaseFacts(phase, int(time.time()), phase_file, tasks=tasks, stack=stack, top_checks=checks), ci_error
+    return (
+        PhaseFacts(phase, int(time.time()), phase_file, tasks=tasks, beads=beads, stack=stack, top_checks=checks),
+        ci_error,
+    )

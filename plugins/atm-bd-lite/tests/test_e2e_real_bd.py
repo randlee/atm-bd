@@ -367,8 +367,7 @@ def test_installed_cron_ticks_assign_real_dev_qa_land(
             if row["state"] == "assigned"
         ]
 
-    def complete(task_id: str, actor: str) -> None:
-        phase.bd("--actor", actor, "close", task_id, "--reason", "done")
+    def complete(task_id: str) -> None:
         state = json.loads(state_file.read_text())
         for row in state["tasks"]:
             if row["task_id"] == task_id:
@@ -402,17 +401,20 @@ def test_installed_cron_ticks_assign_real_dev_qa_land(
         "BEAD_RACED" not in item["body"] for item in fourth.get("cron-output", [])
     )
     assert task_ids() == ["tst-dev"]
-    complete("tst-dev", "dev")
-    assert cron()["result"] == "handled"
-    assert task_ids() == ["tst-qa"]
-    complete("tst-qa", "qa")
-    assert cron()["result"] == "handled"
-    assert task_ids() == ["tst-land"]
-    complete("tst-land", "lead")
-    phase.bd("--actor", "lead", "close", "tst-stack", "--reason", "done")
-    phase.bd("--actor", "lead", "close", "tst-root", "--reason", "done", "--force")
-    assert cron()["result"] == "pass-through"
-    assert cron("cron.stop")["stop"] is True
+    complete("tst-dev")
+    completed_dev = cron()
+    assert completed_dev == {
+        "result": "pass-through",
+        "cron-output": [
+            {"kind": "message", "body": "tst-dev: task complete, bead still open"}
+        ],
+    }
+    assert task_ids() == []
+    assert json.loads(phase.bd("show", "tst-dev", "--json"))[0]["status"] == "open"
+    repeated_completion = cron()
+    assert repeated_completion == {"result": "pass-through"}
+    assert task_ids() == []
+    assert cron("cron.stop")["stop"] is False
 
 
 @pytest.mark.parametrize("closed", [True, False])
