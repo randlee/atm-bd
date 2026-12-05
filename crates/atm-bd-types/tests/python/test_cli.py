@@ -344,8 +344,12 @@ def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeyp
             if any(r[name_key] == name for r in active):
                 return subprocess.CompletedProcess(args, 1, "", "already active")
             row = {
-                "team": team, "phase": phase, name_key: name, "active": True,
-                "module_path": args[args.index("--module") + 1], "cwd": str(cwd.resolve()),
+                "team": team,
+                "phase": phase,
+                name_key: name,
+                "active": True,
+                "module_path": args[args.index("--module") + 1],
+                "cwd": str(cwd.resolve()),
             }
             if kind == "cron":
                 row["cron_expr"] = args[args.index("--cron") + 1]
