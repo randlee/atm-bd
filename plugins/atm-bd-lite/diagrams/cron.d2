@@ -1,4 +1,4 @@
-# cron tick: scripts/atm-bd-cron.py decide() + crates/atm-bd-types/python/atm_bd/cron.py (close_pass, assign_pass)
+# cron tick: executable journal runner; item 9 will wire the existing decide/assignment pass
 # blue = framework (shared cron), green = lite (decide, _build_assign), red = report/refusal
 direction: down
 
@@ -10,7 +10,13 @@ classes: {
   end: {style: {fill: "#eeeeee"; stroke: "#666666"}}
 }
 
-entry: "phase cron tick\n(decide(facts, params))" {class: entry}
+entry: "ATM cron.tick" {class: entry}
+open_journal: "open phase cache" {shape: diamond; class: fw}
+drain: "drain journal (20s start / 25s hard);\nsync phase cache" {shape: diamond; class: fw}
+escalations: "report unannounced escalations;\nmark only after successful delivery" {shape: diamond; class: fw}
+incomplete: "refused CACHE_UNAVAILABLE: collector /\naction executor await item 9" {class: refuse}
+r_journal: "refused CACHE_UNAVAILABLE\n(cache / report failure)" {class: refuse}
+planned: "item 9: collect facts, run decide,\nexecute actions and stop policy" {class: fw}
 cache: "open phase cache\n(Cache.for_phase)" {shape: diamond; class: lite}
 r_cache: "Report cron:read (cache)" {class: refuse}
 list: "list beads\n(cache.list)" {shape: diamond; class: lite}
@@ -45,7 +51,15 @@ r_match: "Report cron:assign-mismatch:<id>" {class: refuse}
 assign: "emit Assign(assignee, template, vars);\nqueued[agent] += 1" {class: end}
 fin: "close cache handle\n(cache.close_handle)" {class: lite}
 
-entry -> cache
+entry -> open_journal
+open_journal -> r_journal: refusal
+open_journal -> drain: ok
+drain -> r_journal: failure
+drain -> escalations: ok
+escalations -> r_journal: failure
+escalations -> incomplete: ok
+incomplete -> planned: "follow-up" {style.stroke-dash: 4}
+planned -> cache: "future decide" {style.stroke-dash: 4}
 cache -> r_cache: refusal
 cache -> list: ok
 list -> r_cache: refusal

@@ -3,15 +3,111 @@
 from __future__ import annotations
 
 import heapq
+import json
+import os
+import re
+import subprocess
+import sys
+import tomllib
 from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass
-from typing import Protocol, cast
+from pathlib import Path
+from typing import Any, Protocol, cast
 
-from atm_bd_types import Action, Assign, Refusal, Report, Status, TaskFact, TaskState
+from atm_bd_types import Action, Assign, ErrorId, Refusal, Report, Status, TaskFact, TaskState
 
 from atm_bd.beads import CachedBead
 
 CRON_TIMEOUT_MS = 30000
+
+
+def journal_tick(phase: str, store: Any, report: Callable[[dict[str, Any]], bool]) -> Refusal | None:
+    """Drain a phase journal and acknowledge escalations only after delivery.
+
+    The drain and acknowledgement protocol follows atm-bd-orchestration 9ab8be4
+    (atm_bd_core.tick and atm_bd_core.store.cache).
+    """
+    try:
+        escalations = store.drain()
+        store.cache.sync(phase, 4)
+        for item in escalations:
+            if not report(item):
+                return Refusal(ErrorId.CACHE_UNAVAILABLE, phase=phase, reason="journal escalation report failed")
+            store.mark_announced(item["seq"])
+        return None
+    except Exception as error:  # noqa: BLE001 - the tick reports cache failures as typed refusals.
+        return Refusal(ErrorId.CACHE_UNAVAILABLE, phase=phase, reason=f"journal drain or sync failed: {error}")
+
+
+def _report_escalation(repo: Path, phase: str, item: dict[str, Any]) -> bool:
+    """Deliver a journal escalation as core's tick executor does before acknowledging it."""
+    with (repo / ".atm-bd" / f"phase-{phase}.toml").open("rb") as source:
+        config = tomllib.load(source)
+    lead, team = config["phase-lead"], config["team"]
+    if not isinstance(lead, str) or not lead or not isinstance(team, str) or not team:
+        raise ValueError("phase-lead and team are required to report journal escalations")
+    reason = item.get("last_error") or "journal write escalated"
+    error = "BEAD_RACED" if reason.startswith("BD_CACHE.PRECONDITION:") else "CACHE_UNAVAILABLE"
+    message = f"[cache] ({item['bead']}) {error}: {reason}"
+    recipient = lead if "@" in lead else f"{lead}@{team}"
+    result = subprocess.run(
+        ["atm", "send", recipient, "--as", "atm-bd", "--team", "tool", "--stdin"],
+        input=message,
+        text=True,
+        capture_output=True,
+        check=False,
+        timeout=2.5,
+        env={**os.environ, "ATM_IDENTITY": lead},
+    )
+    return result.returncode == 0
+
+
+def handle_cron(envelope: dict[str, Any], repo: Path | None = None) -> dict[str, Any]:
+    """Handle the ATM cron envelope; scheduling actions await the item 9 runner."""
+    hook, phase = envelope.get("hook"), envelope.get("phase")
+    if hook not in ("cron.tick", "cron.stop") or not isinstance(phase, str):
+        raise ValueError("cron request must contain a supported hook and phase")
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+", phase) or phase in {".", ".."}:
+        raise ValueError("phase must be a single path component")
+    if hook == "cron.stop":
+        return {"stop": False}
+    repo = Path.cwd() if repo is None else repo
+    try:
+        from atm_bd.store.cache import CacheStore
+    except ModuleNotFoundError as error:
+        if error.name != "bd_cache_rs":
+            raise
+        missing = Refusal(
+            ErrorId.CACHE_UNAVAILABLE,
+            phase=phase,
+            reason="bd_cache_rs is not on PyPI; install the bd-cache-rs 0.2.0 wheel built from beads-cache, then retry",
+        )
+        return {"result": "refused", "message": missing.message()}
+
+    store = CacheStore.for_phase(phase)
+    if isinstance(store, Refusal):
+        return {"result": "refused", "message": store.message()}
+    try:
+        refusal = journal_tick(phase, store, lambda item: _report_escalation(repo, phase, item))
+    finally:
+        store.cache.close()
+    if refusal is not None:
+        return {"result": "refused", "message": refusal.message()}
+    incomplete = Refusal(
+        ErrorId.CACHE_UNAVAILABLE,
+        phase=phase,
+        reason=f"cron fact collector and action executor are not installed; update atm-bd when item 9 is available "
+        f"or stop the schedule with `atm cron end --phase {phase}`",
+    )
+    return {"result": "refused", "message": incomplete.message()}
+
+
+def main() -> None:
+    try:
+        print(json.dumps(handle_cron(json.load(sys.stdin))))
+    except (KeyError, TypeError, ValueError, OSError, RuntimeError) as error:
+        print(f"cron entry: {type(error).__name__}: {error}", file=sys.stderr)
+        raise SystemExit(1) from error
 
 
 @dataclass(frozen=True)
