@@ -230,3 +230,67 @@ def test_preflight_accepts_importable_exact_cache(monkeypatch) -> None:
     )
     cache_preflight.require_cache()
     assert calls == ["bd_cache_rs"]
+
+
+def test_reinstall_removes_only_recorded_stale_files_in_all_harnesses(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "plugin"
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / ".atm-bd").mkdir()
+    (repo / ".atm-bd/installed.toml").write_text('[atm-bd]\nversion = "0.1"\n', encoding="utf-8")
+    monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
+    monkeypatch.setattr(plugins, "require_cache", lambda: None)
+    monkeypatch.setattr(plugins, "__version__", "0.24.0")
+    for kind in ("skills", "agents", "references"):
+        (source / kind / "example").mkdir(parents=True)
+        (source / kind / "example/a.md").write_text("v1", encoding="utf-8")
+        for harness in (".claude", ".codex", ".cursor"):
+            directory = repo / harness / kind / "example"
+            directory.mkdir(parents=True)
+            (directory / "legacy.md").write_text("pre-existing", encoding="utf-8")
+
+    (source / "skills/old-skill/nested").mkdir(parents=True)
+    (source / "skills/old-skill/nested/old.py").write_text("old", encoding="utf-8")
+    (source / "skills/example/stale.py").write_text("stale", encoding="utf-8")
+    plugins.install("example", repo)
+    for harness in (".claude", ".codex", ".cursor"):
+        for relative in ("skills/old-skill/nested", "skills/example"):
+            cache = repo / harness / relative / "__pycache__"
+            cache.mkdir()
+            stem = "old" if "old-skill" in relative else "stale"
+            (cache / f"{stem}.cpython-311.pyc").write_bytes(b"compiled")
+            if stem == "stale":
+                (cache / "unrelated.cpython-311.pyc").write_bytes(b"user cache")
+        for kind in ("skills", "agents", "references"):
+            directory = repo / harness / kind / "example"
+            assert (directory / "a.md").read_text() == "v1"
+            assert (directory / "legacy.md").read_text() == "pre-existing"
+            (directory / "user.md").write_text("mine", encoding="utf-8")
+    for kind in ("skills", "agents", "references"):
+        (source / kind / "example/a.md").unlink()
+        (source / kind / "example/b.md").write_text("v2", encoding="utf-8")
+    (repo / ".cursor/skills/old-skill/nested/old.py").unlink()
+    (source / "skills/old-skill/nested/old.py").unlink()
+    (source / "skills/old-skill/nested").rmdir()
+    (source / "skills/old-skill").rmdir()
+    (source / "skills/example/stale.py").unlink()
+
+    plugins.install("example", repo)
+    for harness in (".claude", ".codex", ".cursor"):
+        assert not (repo / harness / "skills/old-skill").exists()
+        assert (repo / harness / "skills").is_dir()
+        cache = repo / harness / "skills/example/__pycache__"
+        assert not (cache / "stale.cpython-311.pyc").exists()
+        assert (cache / "unrelated.cpython-311.pyc").read_bytes() == b"user cache"
+        for kind in ("skills", "agents", "references"):
+            directory = repo / harness / kind / "example"
+            assert not (directory / "a.md").exists()
+            assert (directory / "b.md").read_text() == "v2"
+            assert (directory / "user.md").read_text() == "mine"
+            assert (directory / "legacy.md").read_text() == "pre-existing"
+    record = tomllib.loads((repo / ".atm-bd/installed.toml").read_text())
+    assert record["atm-bd"]["plugins"]["example"]["files"] == [
+        "agents/example/b.md",
+        "references/example/b.md",
+        "skills/example/b.md",
+    ]
