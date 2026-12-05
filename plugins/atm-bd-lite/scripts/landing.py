@@ -7,7 +7,8 @@ import re
 import subprocess
 from pathlib import Path
 
-from atm_bd_types import Report, Stage, Status, TaskState
+from atm_bd.beads import BdCli
+from atm_bd_types import Refusal, Report, Stage, Status, TaskState
 
 
 def _merged_layers(repo: Path, repo_name: str, layers) -> bool:
@@ -162,9 +163,18 @@ def landed_pass(cache, beads, facts, already_closed, repo: Path):
             reports.append(
                 Report(f"cron:land:{bead_id}", "cache", bead_id, refusal.message())
             )
-    closed.update(written)
+    # A journal write is not proof that bd applied it. Never close the stack
+    # until every LAND bead is observed closed in the authoritative store.
+    land_rows = [bead for bead in rows if bead.stage == Stage.LAND]
+    live = BdCli(repo, facts.phase)
+    confirmed = not written and all(
+        not isinstance(row := live.show(bead.id), Refusal)
+        and row.status == Status.CLOSED
+        for bead in land_rows
+    )
     if (
-        maybe_stack
+        confirmed
+        and maybe_stack
         and all(bead.id in closed or bead.id in {root, stack_id} for bead in rows)
         and all(blocker in closed for blocker in stack_bead.open_blockers)
     ):

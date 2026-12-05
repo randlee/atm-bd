@@ -534,3 +534,13 @@ def test_public_gate_excludes_transitive_dependents_only() -> None:
         "PHASE_BEADS_OPEN: Phase beads are open: unrelated. Close them with `bd close unrelated` "
         "or reassign them to another phase, then retry."
     )
+
+
+def test_land_journal_close_uses_assignee_as_actor() -> None:
+    from atm_bd.beads import Cache, CachedBead
+
+    writes = []
+    native = SimpleNamespace(write=lambda *args: writes.append(args))
+    land = CachedBead("land", "land", Status.OPEN, 1, Stage.LAND, "lead", None, None, None, (), None)
+    assert Cache("lite", native).close(land) is None
+    assert writes[0][-1] == "lead"

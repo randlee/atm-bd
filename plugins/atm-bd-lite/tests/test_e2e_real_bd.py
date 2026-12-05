@@ -409,7 +409,7 @@ def test_installed_cron_ticks_assign_real_dev_qa_land(
     assert third["result"] == "handled", third
     assert task_ids() == ["tst-dev"]
     fourth = cron()
-    assert fourth["result"] == "pass-through"
+    assert fourth["result"] == "pass-through", fourth
     assert all(
         "BEAD_RACED" not in item["body"] for item in fourth.get("cron-output", [])
     )
@@ -420,20 +420,60 @@ def test_installed_cron_ticks_assign_real_dev_qa_land(
     complete("tst-qa", "qa")
     assert cron()["result"] == "handled"
     assert task_ids() == ["tst-land"]
-    # ATM reports the LAND task complete while its bead is still open. The
-    # installed cron must verify the merged PR and journal both closures.
-    state = json.loads(state_file.read_text())
-    for row in state["tasks"]:
-        if row["task_id"] == "tst-land":
-            row["state"] = "complete"
-    state_file.write_text(json.dumps(state))
-    assert json.loads(phase.bd("show", "tst-land", "--json"))[0]["status"] != "closed"
-    cron()
-    cron()  # drain the guarded journal writes made by the preceding tick
-    for bead_id in ("tst-land", "tst-stack"):
-        assert json.loads(phase.bd("show", bead_id, "--json"))[0]["status"] == "closed"
+    complete("tst-land", "lead")
+    phase.bd("--actor", "lead", "close", "tst-stack", "--reason", "done")
     phase.bd("--actor", "lead", "close", "tst-root", "--reason", "done", "--force")
+    assert cron()["result"] == "pass-through"
     assert cron("cron.stop")["stop"] is True
+
+
+def test_landed_pass_closes_land_and_stack_on_real_beads(
+    real_bd, tmp_path, monkeypatch
+):
+    from atm_bd.beads import Cache
+    from atm_bd.store.cache import CacheStore
+    from atm_bd_types import TaskFact, TaskState
+
+    phase = Phase(tmp_path)
+    monkeypatch.chdir(phase.repo)
+    phase.create("tst-stack", "stack", "task", "stack", parent="tst-root")
+    for bead_id in ("tst-dev", "tst-qa", "tst-s1"):
+        phase.bd("close", bead_id, "--reason", "done", "--force")
+    native = importlib.import_module("bd_cache_rs").Cache(
+        str(phase.repo), scopes=[PHASE], bd_binary=os.environ["ATM_TEST_BD"]
+    )
+    try:
+        sync_real_cache(native)
+        cache = Cache(PHASE, native)
+        rows = cache.list()
+        assert isinstance(rows, list), rows
+        cron_impl = load_installed_cron(phase.repo)
+        landing = sys.modules[cron_impl.landed_pass.__module__]
+        monkeypatch.setattr(landing, "_merged_layers", lambda *_: True)
+        facts = SimpleNamespace(
+            phase=PHASE,
+            tasks=[TaskFact("tst-land", "lead", TaskState.COMPLETE, "tst-land")],
+            stack=SimpleNamespace(
+                bead=SimpleNamespace(id="tst-stack"),
+                stack=SimpleNamespace(layers=[object()]),
+            ),
+            phase_file=_PhaseFile("owner/repo", root="tst-root"),
+        )
+        reports, written = landing.landed_pass(cache, rows, facts, set(), phase.repo)
+        assert reports == []
+        assert written == {"tst-land"}
+        assert CacheStore(native, PHASE).drain() == []
+        sync_real_cache(native)
+        rows = cache.list()
+        assert isinstance(rows, list), rows
+        reports, written = landing.landed_pass(cache, rows, facts, set(), phase.repo)
+        assert reports == [] and written == {"tst-stack"}
+        assert CacheStore(native, PHASE).drain() == []
+    finally:
+        native.close()
+    for bead_id in ("tst-land", "tst-stack"):
+        row = json.loads(phase.bd("show", bead_id, "--json"))[0]
+        assert row["status"] == "closed", row
 
 
 @pytest.mark.parametrize("closed", [True, False])

@@ -26,7 +26,7 @@ cl_skip: "child or blocker close failed?\n(close_pass)" {shape: diamond; class: 
 cl_close: "close parent\n(cache.close)" {shape: diamond; class: fw}
 r_close: "Report cron:close:<id>; mark failed" {class: refuse}
 closed: "add to closed_ids" {class: fw}
-landed: "completed land task + merged ledger PRs?\njournal land; journal unclaimed stack when all work is closed" {class: lite}
+landed: "completed land task + merged ledger PRs?\njournal land; confirm LAND closed in bd before stack" {class: lite}
 roles: "read team roles\n(atm.read_team_roles)" {shape: diamond; class: lite}
 r_roles: "close actions +\nReport cron:roster (atm)" {class: refuse}
 tasks: "facts.tasks present?\n(assign_pass)" {shape: diamond; class: fw}

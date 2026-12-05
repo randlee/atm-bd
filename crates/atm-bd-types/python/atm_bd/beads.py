@@ -12,7 +12,7 @@ from typing import Any, Protocol
 
 from atm_bd_types import Bead, ErrorId, Refusal, Stage, Status
 
-from . import COMMAND_TIMEOUT_SECONDS
+from . import COMMAND_TIMEOUT_SECONDS, START_STOP_COMMAND_TIMEOUT_SECONDS
 from .command import CommandRunner
 from .command import run as run_command
 
@@ -47,13 +47,15 @@ class BdCli:
         self.phase = phase
         self.runner = runner or subprocess.run
 
-    def _run(self, args: list[str]) -> subprocess.CompletedProcess[str] | Refusal:
+    def _run(
+        self, args: list[str], *, timeout: float = COMMAND_TIMEOUT_SECONDS
+    ) -> subprocess.CompletedProcess[str] | Refusal:
         return run_command(
             args,
             cwd=self.repo,
             phase=self.phase,
             error_id=ErrorId.CACHE_UNAVAILABLE,
-            timeout=COMMAND_TIMEOUT_SECONDS,
+            timeout=timeout,
             runner=self.runner,
         )
 
@@ -95,7 +97,10 @@ class BdCli:
 
     def phase_tree(self, root: str) -> list[PhaseTreeBead] | Refusal:
         """Read a bounded dependency tree, retaining only parent-child descendants."""
-        result = self._run(["bd", "dep", "tree", root, "--direction", "up", "--max-depth", "50", "--json"])
+        result = self._run(
+            ["bd", "dep", "tree", root, "--direction", "up", "--max-depth", "50", "--json"],
+            timeout=START_STOP_COMMAND_TIMEOUT_SECONDS,
+        )
         if isinstance(result, Refusal):
             return result
         if result.returncode:
@@ -113,7 +118,7 @@ class BdCli:
                 raise ValueError("bd dep tree omitted the phase root")
         except (json.JSONDecodeError, TypeError, ValueError) as error:
             return unavailable(str(error), self.phase)
-        details = self._run(["bd", "show", "--json", "--", *ids])
+        details = self._run(["bd", "show", "--json", "--", *ids], timeout=START_STOP_COMMAND_TIMEOUT_SECONDS)
         if isinstance(details, Refusal):
             return details
         if details.returncode:
@@ -327,7 +332,7 @@ class Cache:
                 {"reason": reason},
                 {"status": bead.status.as_str(), "assignee": bead.assignee or ""},
                 f"atm-bd-lite-cron:{self.phase}:{bead.id}",
-                "atm-bd-lite-cron",
+                bead.assignee if bead.stage == Stage.LAND and bead.assignee else "atm-bd-lite-cron",
             )
             return None
         except Exception as error:  # noqa: BLE001 - translate native cache exceptions.

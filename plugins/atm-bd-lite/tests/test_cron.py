@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import shlex
 import sys
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -1059,7 +1060,29 @@ def test_landed_pass_journals_land_and_stack_after_recorded_prs_merge(monkeypatc
     monkeypatch.setattr(landing, "_merged_layers", lambda *_: True)
     reports, closed = landing.landed_pass(cache, rows, facts, set(), Path.cwd())
     assert reports == []
-    assert closed == {"land", "stack"}
+    assert closed == {"land"}
+    assert cache.closed == ["land"]
+    # A projected closed row is insufficient until bd confirms the write.
+    rows = [
+        replace(item, status=Status.CLOSED) if item.id == "land" else item
+        for item in rows
+    ]
+    monkeypatch.setattr(
+        landing,
+        "BdCli",
+        lambda *_: SimpleNamespace(show=lambda _: SimpleNamespace(status=Status.OPEN)),
+    )
+    assert landing.landed_pass(cache, rows, facts, set(), Path.cwd()) == ([], set())
+    assert cache.closed == ["land"]
+    monkeypatch.setattr(
+        landing,
+        "BdCli",
+        lambda *_: SimpleNamespace(
+            show=lambda _: SimpleNamespace(status=Status.CLOSED)
+        ),
+    )
+    reports, stack_closed = landing.landed_pass(cache, rows, facts, set(), Path.cwd())
+    assert reports == [] and stack_closed == {"stack"}
     assert cache.closed == ["land", "stack"]
     assert not any(
         isinstance(item, Assign)
