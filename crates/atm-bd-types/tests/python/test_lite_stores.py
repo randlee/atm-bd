@@ -22,7 +22,7 @@ def test_phase_loader_reads_shared_phase_lead_and_plugin_root(tmp_path: Path) ->
     )
     phase = PhaseFilesCli().load(str(path), "lite")
     assert not isinstance(phase, Refusal)
-    assert phase.lead == "alice"
+    assert phase.phase_lead == "alice"
     assert phase.key("root") == "root-1"
 
 
