@@ -211,7 +211,7 @@ pub fn fix(hook: Hook, id: ErrorId) -> Fix {
         (TaskStart, TaskNotAssignee) => row(Dev, &["<bead> is assigned to <agent>, not you. Start only your own task."]),
         (TaskStart, BeadNotReady) => row(Dev, &["<bead> is blocked by <ids>. Wait for the lead.", "<bead> is <status>. Wait for the lead."]),
         (TaskStart, BeadClosed) => row(Dev, &["<bead> is closed. Nothing to start."]),
-        (TaskClose, StackNotRecorded) => row(Dev, &["<branch> is not on the ledger. Run the stack block in your task, then close again."]),
+        (TaskClose, StackNotRecorded) => row(Dev, &["<branch> is not on the ledger. Run the stack block in your task, then close again with one fenced JSON layer block: {\"layer\": 1, \"base\": \"main\", \"head\": \"0123456789abcdef0123456789abcdef01234567\"}."]),
         (TaskClose, CacheUnavailable) => row(Dev, &["<phase> data is unavailable (<reason>). Retry the close hook."]),
         (TaskClose, GitUnavailable) => row(Dev, &["Git data is unavailable (<reason>). Retry the close hook."]),
         (TaskClose, CloseReportNotInline | CloseReasonEmpty) => row(Dev, &["Run `atm task close <bead> <outcome> --stdin` with the report (or reason)."]),
