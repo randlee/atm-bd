@@ -117,7 +117,16 @@ def render(name: str) -> dict[str, str]:
             f'"assets/skills/{name}/scripts/*", "assets/skills/{name}/templates/*"]\n'
         ),
         f"src/{module}/__init__.py": PROFILE.format(name=name, module=module),
-        f"{skill}/SKILL.md": f"# {name}\n\nProfile policy and operator instructions.\n",
+        "README.md": (
+            f"# {name} profile\n\n"
+            f"Install this distribution into the environment that runs atm-bd, then run "
+            f"`atm-bd install {name} --repo <repo>`. Select `{module}:PhaseProfile` in the phase file. "
+            "Replace the hook, cron and template stubs with the profile's policy before use.\n"
+        ),
+        f"{skill}/SKILL.md": (
+            f"---\nname: {name}\ndescription: Profile instructions for {name}.\n---\n\n"
+            f"# {name}\n\nReplace this text with profile policy and operator instructions.\n"
+        ),
         f"{skill}/policy.toml": "[params]\n",
         f"{skill}/profile.toml": (
             f'name = "{name}"\nstages = ["dev", "qa", "land"]\npolicy = "policy.toml"\n'
