@@ -144,34 +144,34 @@ def real_atm_team() -> str:
     return team
 
 
-def test_real_atm_start_and_stop_register_and_remove_the_phase(
-    tmp_path: Path, monkeypatch
-) -> None:
-    """Live daemon, unique phase, yearly schedule so that no tick fires."""
+def test_real_atm_registers_and_disables_the_installed_hooks(tmp_path: Path) -> None:
+    """Live daemon, unique phase, hooks only.
+
+    No cron is scheduled, so nothing can tick and no assertion depends on the
+    clock. Live `start`/`stop` with its cron waits for a controlled tick (#2647).
+    """
     team = real_atm_team()
     name = f"e2e-{uuid.uuid4().hex[:12]}"
-    phase_file = (
-        FIXTURE.read_text(encoding="utf-8")
-        .replace('phase = "lite"', f'phase = "{name}"')
-        .replace('team = "test-team"', f'team = "{team}"')
-        .replace('"0 * * * * *"', '"@yearly"')
-    )
-    stub = tmp_path / "bin"
-    stub.mkdir()
-    install_stub_bd(stub)
-    monkeypatch.setenv("PATH", f"{stub}{os.pathsep}{os.environ['PATH']}")
-    monkeypatch.delenv("PYTHONPATH", raising=False)
-    repo = scratch_repo(tmp_path, phase_file, name)
+    repo = scratch_repo(tmp_path, FIXTURE.read_text(encoding="utf-8"), PHASE)
+    modules = {
+        "task.assign": "atm-bd-task-assign-hook",
+        "task.start": "atm-bd-task-start-hook",
+        "task.close": "atm-bd-task-hook",
+    }
 
-    def active(kind: str) -> list[bool]:
-        rows = atm._rows(kind, name, team, repo)
+    def active() -> dict[str, bool]:
+        rows = atm._rows("hook", name, team, repo)
         assert isinstance(rows, list), rows.message()
-        return [row["active"] for row in rows]
+        return {row["hook"]: row["active"] for row in rows}
 
     try:
-        atm_bd(repo, "start", "--phase", name)
-        assert active("hook") == [True] * len(HOOKS)
-        assert active("cron") == [True]
+        for hook, module in modules.items():
+            refusal = atm.register_hook(
+                team, name, hook, module, repo, profile_package="atm_bd_lite"
+            )
+            assert refusal is None, refusal.message()
+        assert active() == dict.fromkeys(HOOKS, True)
     finally:
-        atm_bd(repo, "stop", "--phase", name)
-    assert not any(active("hook") + active("cron"))
+        refusal = atm.disable_phase(team, name, repo)
+    assert refusal is None, refusal.message()
+    assert active() == dict.fromkeys(HOOKS, False)
