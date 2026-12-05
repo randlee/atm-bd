@@ -1,9 +1,9 @@
 # Requirement: Dev/fix completed close is accepted when every check passes
 
 **Status:** Draft  
-**Version:** 0.1.0  
+**Version:** 0.2.0  
 **Created:** 2026-12-02  
-**Last Updated:** 2026-12-02  
+**Last Updated:** 2026-12-04  
 **Owner:** Rand Lee  
 
 ---
@@ -16,7 +16,7 @@
 
 **MUST statements:**
 
-- When no completed-close check refuses, the dev/fix close handler MUST answer pass-through.
+- When no completed-close check refuses, the dev/fix close handler MUST answer with the close-and-trigger answer.
 
 **MUST NOT statements:**
 
@@ -24,13 +24,13 @@
 
 ### Rationale
 
-pass-through lets ATM run the normal close. Assigning next work belongs to the phase's cron; after atm-core 1.6.7+ the accept paths will add a cron.trigger action, which needs a new record.
+The matching task.close action lets ATM run the normal close; the cron.trigger action then runs the phase's cron at once, so assigning the next work stays with the cron without waiting for its next tick. ATM runs the trigger only after the close succeeds, and ATM task hooks never re-invoke hooks for returned actions, so the trigger cannot loop. The phase comes from the bead, not the request, because a team that works in two repositories sends a task to the hooks of both (REQ-ABL-0020).
 
 ### Success Criteria
 
 **Acceptance Criteria:**
 
-- [ ] Send a completed close with valid evidence, a closed bead and a clear inbox and verify the reply is pass-through.
+- [ ] Send a completed close for phase `b` with valid evidence, a closed bead whose metadata `phase_bead` is the root of phase `a`, and a clear inbox, and verify the reply is handled with exactly two actions: the task.close as received, then cron.trigger with phase `a` and `delay_secs` 0.
 - [ ] In the same run, verify through a bd wrapper that logs its calls that no bd update sets an assignee.
 
 ### Dependencies
@@ -38,6 +38,7 @@ pass-through lets ATM run the normal close. Assigning next work belongs to the p
 **Related:**
 
 - REQ-ABD-0010
+- REQ-ABL-0020
 
 ### Implementation Notes
 
