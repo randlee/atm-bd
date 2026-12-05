@@ -98,7 +98,6 @@ jobs:
         # .sc/judge-jev/install-lock.json and .sc/plan-anchor/install-lock.json.
         # Excluded sc-publish kit files stay byte-identical to the revision in
         # release/sc-publish-pin.toml: install.py, .github/scripts, prerelease skill.
-        # Root install.py is maintained source for sc-publish, so it stays included.
         run: |
           git ls-files -z -- '*.py' \
             ':!.claude/skills/judge-jev/**' ':!.claude/skills/plan-anchoring/**' \
