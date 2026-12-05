@@ -252,3 +252,47 @@ def test_reinstall_reports_each_edited_file_before_replacement(environment, monk
     assert profile_hashes[".atm-bd/base/qa-role.md"] == hashlib.sha256(b"base").hexdigest()
     assert rust_hashes[".codex/agents/qa.md"] == hashlib.sha256(b"agent 1.0.0").hexdigest()
     assert len(rust_hashes) == len(document["languages"]["rust"]["files"]) * 3
+
+
+def test_ref_without_selected_language_is_typed_and_actionable(environment):
+    env = environment
+    with pytest.raises(marketplace.MarketplaceError) as caught:
+        plugins.install("example", env["repo"], ref="main")
+    assert caught.value.refusal.id == ErrorId.LANGUAGE_UNAVAILABLE
+    assert str(caught.value) == (
+        "LANGUAGE_UNAVAILABLE: reason=--ref requires --rust or a profile with a declared language. "
+        "Pass --rust or remove --ref and retry."
+    )
+    assert not (env["repo"] / ".atm-bd").exists()
+
+
+def test_ref_with_declared_language_is_accepted(environment):
+    env = environment
+    (env["plugin"] / "roles.toml").write_text('languages = ["rust"]\n')
+    plugins.install("example", env["repo"], ref="main")
+    assert recorded(env["repo"])["languages"]["rust"]["sha"] == env["first"]
+
+
+def test_nonexistent_ref_has_ref_specific_remedy(environment):
+    env = environment
+    with pytest.raises(marketplace.MarketplaceError) as caught:
+        plugins.install("example", env["repo"], rust=True, ref="misspelled")
+    assert caught.value.refusal.id == ErrorId.MARKETPLACE_UNAVAILABLE
+    assert str(caught.value) == (
+        f"MARKETPLACE_UNAVAILABLE: reason=ref 'misspelled' not found in {env['bare'].as_uri()}. "
+        "Check the ref and retry."
+    )
+    assert not (env["repo"] / ".atm-bd").exists()
+
+
+def test_network_refusal_states_reason_once(environment, monkeypatch):
+    def unavailable(*args):
+        raise OSError("network unavailable")
+
+    monkeypatch.setattr(marketplace, "_clone", unavailable)
+    with pytest.raises(marketplace.MarketplaceError) as caught:
+        plugins.install("example", environment["repo"], rust=True)
+    assert str(caught.value) == (
+        "MARKETPLACE_UNAVAILABLE: reason=Cannot fetch sc-rust at main: network unavailable. "
+        "Check network and authentication, or pass --ref for an already cached commit and retry."
+    )

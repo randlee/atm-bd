@@ -413,6 +413,12 @@ def install(name: str, repo: Path, *, rust: bool = False, ref: str | None = None
     role_root, roles = _role_manifest(root, name)
     base_roles = _validate_role_destinations(repo, name, role_root, roles)
     selected = _declared_languages(role_root, name) | ({"rust"} if rust else set())
+    if ref is not None and not selected:
+        raise marketplace.MarketplaceError(
+            ErrorId.LANGUAGE_UNAVAILABLE,
+            "--ref requires --rust or a profile with a declared language",
+            "Pass --rust or remove --ref and retry.",
+        )
     if not any((root / kind).is_dir() for kind in (*ASSET_KINDS, "formulas")) and not roles:
         raise ValueError(f"plugin {name!r} has no installable assets: {root}")
     if __version__ is None:

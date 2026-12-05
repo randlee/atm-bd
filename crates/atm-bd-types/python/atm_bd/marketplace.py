@@ -23,7 +23,7 @@ class MarketplaceError(ValueError):
 
     def __init__(self, id: ErrorId, reason: str, remedy: str) -> None:
         self.refusal = Refusal(id, reason=reason)
-        super().__init__(f"{self.refusal.message()} {reason}. {remedy}")
+        super().__init__(f"{self.refusal.message()}. {remedy}")
 
 
 @dataclass(frozen=True)
@@ -38,10 +38,17 @@ class Package:
     files: tuple[str, ...]
 
 
+class _RefNotFound(OSError):
+    """Git reached the remote but could not resolve the requested ref."""
+
+
 def _git(args: list[str], cwd: Path | None = None) -> str:
     result = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, timeout=120, check=False)
     if result.returncode:
-        raise OSError((result.stderr or result.stdout).strip() or f"git exited {result.returncode}")
+        reason = (result.stderr or result.stdout).strip() or f"git exited {result.returncode}"
+        if re.search(r"remote branch .* not found|couldn.t find remote ref|not our ref", reason, re.IGNORECASE):
+            raise _RefNotFound(reason)
+        raise OSError(reason)
     return result.stdout.strip()
 
 
@@ -127,6 +134,10 @@ def fetch(language: str, requested_ref: str | None, previous: dict[str, Any]) ->
     cache = Path.home() / ".cache/atm-bd/marketplace"
     try:
         checkout, sha = _clone(URL, ref, name, cache)
+    except _RefNotFound as error:
+        raise MarketplaceError(
+            ErrorId.MARKETPLACE_UNAVAILABLE, f"ref {ref!r} not found in {URL}", "Check the ref and retry."
+        ) from error
     except (OSError, subprocess.SubprocessError) as error:
         previous_sha = previous.get("sha")
         cached_ref = (
