@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import ast
-import importlib.util
 import json
 import os
 import subprocess
+from importlib.util import find_spec
 from pathlib import Path
 from typing import Any
 
@@ -111,8 +111,10 @@ def _already_registered(kind: str, team: str, phase: str, cwd: Path, expected: d
     )
 
 
-def register_hook(team: str, phase: str, hook: str, module: str, cwd: Path) -> Refusal | None:
-    module_path = _module_path(module, cwd)
+def register_hook(
+    team: str, phase: str, hook: str, module: str, cwd: Path, *, profile_package: str | None = None
+) -> Refusal | None:
+    module_path = _module_path(module, cwd, profile_package)
     args = [
         "atm",
         "hook",
@@ -143,8 +145,18 @@ def register_hook(team: str, phase: str, hook: str, module: str, cwd: Path) -> R
     return matches if isinstance(matches, Refusal) else _command_failure(args, result)
 
 
-def start_cron(team: str, phase: str, name: str, expression: str, module: str, stop: str, cwd: Path) -> Refusal | None:
-    module_path = _module_path(module, cwd)
+def start_cron(
+    team: str,
+    phase: str,
+    name: str,
+    expression: str,
+    module: str,
+    stop: str,
+    cwd: Path,
+    *,
+    profile_package: str | None = None,
+) -> Refusal | None:
+    module_path = _module_path(module, cwd, profile_package)
     custom = json.dumps({"stop": stop}, separators=(",", ":"))
     args = [
         "atm",
@@ -190,12 +202,24 @@ def register_phase(config: Any, cwd: Path) -> Refusal | None:
     refusal = validate_phase(config, cwd)
     if refusal is not None:
         return refusal
+    profile_package = config.plugin.profile.package
     for hook in config.hooks:
-        refusal = register_hook(config.team, config.phase, hook.name.as_str(), hook.module, cwd)
+        refusal = register_hook(
+            config.team, config.phase, hook.name.as_str(), hook.module, cwd, profile_package=profile_package
+        )
         if refusal is not None:
             return refusal
     for cron in config.cron:
-        refusal = start_cron(config.team, config.phase, cron.name, cron.expression, cron.module, cron.stop, cwd)
+        refusal = start_cron(
+            config.team,
+            config.phase,
+            cron.name,
+            cron.expression,
+            cron.module,
+            cron.stop,
+            cwd,
+            profile_package=profile_package,
+        )
         if refusal is not None:
             return refusal
     return None
@@ -204,41 +228,47 @@ def register_phase(config: Any, cwd: Path) -> Refusal | None:
 def validate_phase(config: Any, cwd: Path | None = None) -> Refusal | None:
     """Resolve entry points and compare config hook timeouts before plugin start."""
     try:
+        profile_package = config.plugin.profile.package
         for hook in config.hooks:
-            path = _module_path(hook.module, cwd)
+            path = _module_path(hook.module, cwd, profile_package)
             declared = _declared_timeout(path, "TIMEOUT_MS")
             if declared != hook.timeout_ms:
                 raise ValueError(f"hook {hook.name.as_str()} timeout_ms does not match {path} TIMEOUT_MS")
         for cron in config.cron:
-            _module_path(cron.module, cwd)
+            _module_path(cron.module, cwd, profile_package)
     except (ImportError, OSError, SyntaxError, TypeError, ValueError) as error:
         return Refusal(ErrorId.PHASE_CONFIG_INVALID, cause=str(error))
     return None
 
 
-def _module_path(module: str, cwd: Path | None = None) -> Path:
-    """Resolve an importable module or a script installed with a local skill."""
-    try:
-        spec = importlib.util.find_spec(module)
-    except (ImportError, ModuleNotFoundError, ValueError):
-        spec = None
-    if spec is not None and spec.origin is not None:
-        return Path(spec.origin).resolve()
-    if cwd is not None:
+def _module_path(module: str, cwd: Path | None = None, profile_package: str | None = None) -> Path:
+    """Resolve a selected profile script first, then a dotted importable module."""
+    if cwd is not None and profile_package:
         parts = module.split(".")
-        if all(part and part not in {".", ".."} and "/" not in part and "\\" not in part for part in parts):
-            relative = Path(*parts).with_suffix(".py")
-            skills = cwd / ".claude" / "skills"
-            if skills.is_dir():
-                matches = [
-                    scripts / relative
-                    for skill in skills.iterdir()
-                    if (scripts := skill / "scripts").is_dir() and (scripts / relative).is_file()
-                ]
-                if len(matches) == 1:
-                    return matches[0].resolve()
-                if len(matches) > 1:
-                    raise ImportError(f"configured module {module!r} matches multiple installed skill scripts")
+        if any(not part or part in {".", ".."} or "/" in part or "\\" in part for part in parts):
+            raise ImportError(f"configured module {module!r} is not a safe module path")
+        skill_name = profile_package.rsplit(".", 1)[-1].replace("_", "-")
+        scripts = cwd / ".claude" / "skills" / skill_name / "scripts"
+        if scripts.is_dir():
+            relative = Path(*parts)
+            matches = [
+                candidate
+                for candidate in (scripts / relative.with_suffix(".py"), scripts / relative / "__init__.py")
+                if candidate.is_file()
+            ]
+            if len(matches) > 1:
+                raise ImportError(f"configured module {module!r} is ambiguous in {scripts}")
+            if matches:
+                return matches[0].resolve()
+            if "." not in module:
+                raise ModuleNotFoundError(f"configured script {module!r} is missing from {scripts}")
+    if "." in module:
+        try:
+            spec = find_spec(module)
+        except (ImportError, ModuleNotFoundError, ValueError):
+            spec = None
+        if spec is not None and spec.origin is not None:
+            return Path(spec.origin).resolve()
     raise ModuleNotFoundError(f"configured module {module!r} could not be resolved")
 
 
