@@ -18,23 +18,20 @@ __all__ = [
     "compose",
     "encode_evidence",
     "layer",
-    "relations",
     "refresh",
+    "relations",
     "stack",
 ]
 
 class _RefreshCache(Protocol):
     def sync(self, phase: str, timeout: float, /) -> Mapping[str, Any]: ...
-    def list(
-        self, phase: str, status: str | None = ..., label: str | None = ...
-    ) -> Mapping[str, Any]: ...
+    def list(self, phase: str, status: str | None = ..., label: str | None = ...) -> Mapping[str, Any]: ...
 
 def refresh(
     cache: _RefreshCache,
     phase: str,
     timeout: float = ...,
-) -> bool: ...
-
+) -> bool | Refusal: ...
 def bead(
     id: str,
     status: Status,

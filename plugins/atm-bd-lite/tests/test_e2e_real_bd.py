@@ -34,7 +34,7 @@ REAL_BD_SYNC_TIMEOUT_SECONDS = 120
 
 def sync_real_cache(cache) -> None:
     """Use an ample test deadline and reject deferred snapshots explicitly."""
-    assert refresh(cache, PHASE, REAL_BD_SYNC_TIMEOUT_SECONDS)
+    assert refresh(cache, PHASE, REAL_BD_SYNC_TIMEOUT_SECONDS) is True
 
 
 class Phase:
@@ -154,7 +154,9 @@ def real_bd(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("ATM_TEAM", TEAM)
     monkeypatch.setenv("ATM_IDENTITY", "lead")
-    monkeypatch.setenv("ATM_BD_CRON_SYNC_TIMEOUT_SECONDS", str(REAL_BD_SYNC_TIMEOUT_SECONDS))
+    monkeypatch.setenv(
+        "ATM_BD_CRON_SYNC_TIMEOUT_SECONDS", str(REAL_BD_SYNC_TIMEOUT_SECONDS)
+    )
     monkeypatch.delenv("PYTHONPATH", raising=False)
 
 

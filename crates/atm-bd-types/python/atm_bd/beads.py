@@ -148,7 +148,8 @@ class Cache:
     def _refusal(phase: str, error: Exception, bead: str | None = None) -> Refusal:
         code = getattr(error, "code", "")
         error_id = ErrorId.BEAD_RACED if code == "BD_CACHE.PRECONDITION" else ErrorId.CACHE_UNAVAILABLE
-        context = {"phase": phase, "reason": str(error)}
+        reason = f"{code}: {error}" if code else str(error)
+        context = {"phase": phase, "reason": reason}
         if bead is not None:
             context["bead"] = bead
         return Refusal(error_id, **context)

@@ -31,6 +31,93 @@ def test_phase_failure_and_stop_keep_typed_error(monkeypatch, tmp_path: Path) ->
     assert caught.value.refusal.id == ErrorId.PHASE_UNREADABLE
 
 
+@pytest.mark.parametrize(
+    ("sync_report", "rows", "list_error", "expected"),
+    [
+        (
+            {"deferred": True, "outage": None},
+            [],
+            None,
+            {
+                "result": "pass-through",
+                "cron-output": [
+                    {
+                        "kind": "message",
+                        "body": "cache sync deferred after 4s; no decisions this tick; next tick retries",
+                    }
+                ],
+            },
+        ),
+        (
+            {"deferred": False, "outage": None},
+            [],
+            type("StaleBaseCut", (Exception,), {"code": "BD_CACHE.BD_UNAVAILABLE"})("ready base cut"),
+            {
+                "result": "pass-through",
+                "cron-output": [
+                    {
+                        "kind": "message",
+                        "body": "cache sync deferred after 4s; no decisions this tick; next tick retries",
+                    }
+                ],
+            },
+        ),
+        (
+            {"deferred": False, "outage": None},
+            [{"bead": {"id": "bad", "status": "corrupt", "priority": 1}, "blocked": []}],
+            None,
+            (
+                "CACHE_UNAVAILABLE: phase=lite, reason=unknown cached status 'corrupt' "
+                "Check the beads cache and journal, then retry."
+            ),
+        ),
+        (
+            {"deferred": False, "outage": {"last_error": "BD_CACHE.BD_UNAVAILABLE: auth denied"}},
+            [],
+            None,
+            (
+                "CACHE_UNAVAILABLE: phase=lite, reason=BD_CACHE.BD_UNAVAILABLE: auth denied "
+                "Check the beads cache and journal, then retry."
+            ),
+        ),
+    ],
+    ids=("deferred", "stale-base-cut", "malformed-row", "outage"),
+)
+def test_tick_sync_gate_reports_deferral_or_full_typed_failure(sync_report, rows, list_error, expected) -> None:
+    class Cache:
+        def sync(self, *_):
+            return sync_report
+
+        def list(self, *_):
+            if list_error is not None:
+                raise list_error
+            return {"rows": rows, "outage": None}
+
+    store = SimpleNamespace(drain=list, cache=Cache())
+    if isinstance(expected, dict):
+        assert cron._tick_sync_gate("lite", store, 4) == expected
+    else:
+        with pytest.raises(CronFailure) as caught:
+            cron._tick_sync_gate("lite", store, 4)
+        assert caught.value.message() == expected
+
+
+def test_non_numeric_cron_sync_timeout_is_typed_and_actionable() -> None:
+    from atm_bd import cron
+
+    refusal = cron.sync_timeout_from_env({"ATM_BD_CRON_SYNC_TIMEOUT_SECONDS": "soon"})
+    assert isinstance(refusal, Refusal)
+    failure = CronFailure(
+        refusal,
+        "Set ATM_BD_CRON_SYNC_TIMEOUT_SECONDS to a positive number of seconds, then retry.",
+    )
+    assert failure.message() == (
+        "PHASE_CONFIG_INVALID: cause=ATM_BD_CRON_SYNC_TIMEOUT_SECONDS must be a "
+        "positive number of seconds, got 'soon' Set ATM_BD_CRON_SYNC_TIMEOUT_SECONDS to a positive "
+        "number of seconds, then retry."
+    )
+
+
 def test_start_remedy_for_phase_lead_and_atm_failure() -> None:
     lead = Refusal(ErrorId.PHASE_LEAD_NOT_ON_TEAM, agent="lead", team="team", phase="lite")
     message = start_failure(lead).message()
@@ -91,9 +178,16 @@ def test_tick_skips_decisions_and_acknowledgements_when_snapshot_is_not_fresh(
     from atm_bd import cron_execute
 
     events = []
+
+    def list_rows(phase):
+        if not sync_report.get("deferred"):
+            error = type("StaleBaseCut", (Exception,), {"code": "BD_CACHE.BD_UNAVAILABLE"})
+            raise error("ready base cut")
+        return {"rows": rows, "outage": None}
+
     cache = SimpleNamespace(
         sync=lambda phase, timeout: events.append(("sync", phase, timeout)) or sync_report,
-        list=lambda phase: {"rows": rows, "outage": None},
+        list=list_rows,
         close=lambda: events.append(("close",)),
     )
     item = {"seq": 11, "bead": "dev", "last_error": "pending"}
@@ -244,9 +338,7 @@ def test_lead_reports_and_escalations_use_exact_cron_output(monkeypatch, tmp_pat
     monkeypatch.setenv("ATM_IDENTITY", "lead")
     monkeypatch.setattr("atm_bd.cron_execute.subprocess.run", lambda *_a, **_kw: pytest.fail("self-send"))
     item = {"seq": 7, "bead": "dev", "last_error": "BD_CACHE.PRECONDITION: changed"}
-    escalations = iter(
-        [cron.JournalTickResult([item], False), cron.JournalTickResult([], False)]
-    )
+    escalations = iter([cron.JournalTickResult([item], False), cron.JournalTickResult([], False)])
     monkeypatch.setattr(cron, "journal_tick", lambda *_: next(escalations))
     monkeypatch.setattr(
         cron_collect, "collect", lambda *_: ("facts", Refusal(ErrorId.GIT_UNAVAILABLE, reason="offline"))

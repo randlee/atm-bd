@@ -2,6 +2,7 @@
 
 from importlib.metadata import PackageNotFoundError, version
 
+from atm_bd_types import ErrorId, Refusal
 from atm_bd_types._native import _bead as bead
 from atm_bd_types._native import _layer as layer
 from atm_bd_types._native import _stack as stack
@@ -14,19 +15,29 @@ START_STOP_COMMAND_TIMEOUT_SECONDS = 30
 DEFAULT_SYNC_TIMEOUT_SECONDS = 4
 
 
-def refresh(cache, phase: str, timeout: float = DEFAULT_SYNC_TIMEOUT_SECONDS) -> bool:
-    """Sync a phase and report whether its cached snapshot is safe to decide from."""
+def refresh(cache, phase: str, timeout: float = DEFAULT_SYNC_TIMEOUT_SECONDS) -> bool | Refusal:
+    """Sync a phase; return false only when a deadline cut makes it unsafe to decide."""
     report = cache.sync(phase, timeout)
-    if report.get("deferred") or report.get("outage") is not None:
+    outage = report.get("outage")
+    if outage is not None:
+        reason = outage.get("last_error") if isinstance(outage, dict) else str(outage)
+        return Refusal(ErrorId.CACHE_UNAVAILABLE, phase=phase, reason=reason or "backend outage")
+    if report.get("deferred"):
         return False
 
     # Temporary guard until beads-cache bdc-tiu marks ready-base deadline cuts
     # deferred in the sync report. A stale base currently surfaces as a refusal.
-    from atm_bd_types import Refusal
-
     from atm_bd.beads import Cache
 
-    return not isinstance(Cache(phase, cache).list(), Refusal)
+    listed = Cache(phase, cache).list()
+    if isinstance(listed, Refusal):
+        # Until bdc-tiu reports ready-base cuts as deferred, its stale-base refusal
+        # carries this stable native code. Do not treat other refusals as deferrals.
+        if "BD_CACHE.BD_UNAVAILABLE" in listed.message():
+            return False
+        return listed
+    return True
+
 
 try:
     __version__ = version("atm-bd")
@@ -43,7 +54,7 @@ __all__ = [
     "compose",
     "encode_evidence",
     "layer",
-    "relations",
     "refresh",
+    "relations",
     "stack",
 ]

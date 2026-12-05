@@ -117,13 +117,6 @@ def test_cron_journal_collects_escalations_without_acknowledging() -> None:
     ("report", "rows", "expected_fresh", "read_rows"),
     [
         ({"deferred": True, "outage": None}, [], False, False),
-        ({"deferred": False, "outage": {"error": "offline"}}, [], False, False),
-        (
-            {"deferred": False, "outage": None},
-            [{"bead": {"id": "tst-1", "status": "open", "priority": 2}, "blocked": None}],
-            False,
-            True,
-        ),
         (
             {"deferred": False, "outage": None},
             [{"bead": {"id": "tst-1", "status": "open", "priority": 2}, "blocked": []}],
@@ -149,6 +142,16 @@ def test_refresh_returns_whether_the_cache_has_a_decision_safe_snapshot(
     assert refresh(cache, "lite", 12.5) is expected_fresh
     assert calls[0] == ("sync", "lite", 12.5)
     assert (len(calls) == 2) is read_rows
+
+
+def test_refresh_preserves_outage_as_typed_refusal() -> None:
+    cache = SimpleNamespace(
+        sync=lambda *_: {"deferred": False, "outage": {"last_error": "BD_CACHE.BD_UNAVAILABLE: auth failed"}},
+        list=lambda *_: pytest.fail("an outage must not read cached rows"),
+    )
+    refusal = refresh(cache, "lite")
+    assert isinstance(refusal, Refusal)
+    assert refusal.message() == ("CACHE_UNAVAILABLE: phase=lite, reason=BD_CACHE.BD_UNAVAILABLE: auth failed")
 
 
 def test_cron_runner_drains_before_collect_decide_and_execute(monkeypatch, tmp_path: Path) -> None:
@@ -247,22 +250,29 @@ def test_cron_stop_syncs_root_and_waits_for_pending_journal() -> None:
 
 
 @pytest.mark.parametrize(
-    ("sync_report", "rows"),
+    ("sync_report", "rows", "list_error"),
     [
-        ({"deferred": True}, []),
+        ({"deferred": True}, [], None),
         (
             {"deferred": False},
-            [{"bead": {"id": "root", "status": "open", "priority": 2}, "blocked": None}],
+            [],
+            type("StaleBaseCut", (Exception,), {"code": "BD_CACHE.BD_UNAVAILABLE"})("ready base cut"),
         ),
     ],
 )
-def test_cron_stop_skips_stale_root_read_when_snapshot_is_not_fresh(sync_report, rows) -> None:
+def test_cron_stop_skips_stale_root_read_when_snapshot_is_not_fresh(sync_report, rows, list_error) -> None:
     from atm_bd.cron import _stop_check
 
     calls = []
+
+    def list_rows(phase):
+        if list_error is not None:
+            raise list_error
+        return {"rows": rows, "outage": None}
+
     cache = SimpleNamespace(
         sync=lambda phase, timeout: calls.append((phase, timeout)) or sync_report,
-        list=lambda phase: {"rows": rows, "outage": None},
+        list=list_rows,
         get=lambda _root: pytest.fail("must not read a root from a deferred sync"),
     )
     phase_file = SimpleNamespace(key=lambda key: "root" if key == "root" else None)
