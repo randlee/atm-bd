@@ -7,8 +7,9 @@ import uuid
 from pathlib import Path
 
 from atm_bd_types import ErrorId, PatchKind, Refusal, Stage, Status
-from atm_bd_types._native import _bead, _layer, _stack, encode_evidence, stack_of
+from atm_bd_types._native import stack_of
 
+from atm_bd import bead, encode_evidence, layer, stack
 from atm_bd.beads import _stage
 
 from ._cache_binding import cache_module as bd_cache_rs
@@ -72,12 +73,12 @@ class CacheStore:
                 f"blockers for {row['id']} are unknown; run `atm cron trigger --phase {self.phase}` and retry"
             )
         blocks_ids = blocks_index.get(row["id"], [])
-        stack = None
+        ledger = None
         if stage == Stage.STACK:
-            stack = _stack(
-                [_layer(x["branch"], x["head"], x["pr"], x.get("base") or None) for x in metadata.get("layers", [])]
+            ledger = stack(
+                [layer(x["branch"], x["head"], x["pr"], x.get("base") or None) for x in metadata.get("layers", [])]
             )
-        return _bead(
+        return bead(
             row["id"],
             status,
             stage,
@@ -89,7 +90,7 @@ class CacheStore:
             sprint=metadata.get("sprint_bead") or None,
             phase=metadata.get("phase_bead") or None,
             checked_bead=metadata.get("checked_bead"),
-            stack=stack,
+            stack=ledger,
         )
 
     def refresh(self, bead_ids: list[str | None]):

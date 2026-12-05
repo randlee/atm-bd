@@ -75,6 +75,8 @@ jobs:
           uv run --frozen --no-sync pytest -q --ignore=tests/python/test_pyright.py tests/python ../../plugins/atm-bd-lite/tests
       - name: Ruff
         run: uv run --frozen --no-sync ruff check .
+      - name: Pyright atm_bd package
+        run: uv run --frozen --no-sync pyright python/atm_bd
       - name: Ruff format
         working-directory: .
         # Excluded generated/copied stubs: crates/atm-bd-types/stubs/{atm_bd_core,atm_bd_types}.pyi and

@@ -34,7 +34,7 @@ def record_python(repo: Path) -> None:
         document = tomlkit.parse(record.read_text(encoding="utf-8"))
     except FileNotFoundError as error:
         raise ValueError(f"{record} is missing") from error
-    except tomlkit.exceptions.ParseError as error:
+    except ValueError as error:
         raise ValueError(f"{record} is invalid") from error
     section = document.get("atm-bd")
     if not isinstance(section, dict):

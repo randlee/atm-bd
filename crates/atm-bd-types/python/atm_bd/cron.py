@@ -9,7 +9,7 @@ import sys
 from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Protocol, cast
+from typing import Any, Protocol
 
 from atm_bd_types import Action, Assign, ErrorId, Refusal, Report, Status, TaskFact, TaskState
 
@@ -108,7 +108,12 @@ def _stop_check(phase: str, phase_file, store) -> dict[str, Any]:
         ) from error
 
 
-def _assignment_retry_actions(actions, previous_attempts, previous_retries, cursor):
+def _assignment_retry_actions(
+    actions: list[Action],
+    previous_attempts: set[str],
+    previous_retries: set[str],
+    cursor: str | None,
+) -> tuple[list[Action], set[str], set[str], str | None]:
     """Hold unconfirmed attempts for a report tick; rotate one retry at a time."""
     decided = {action.bead_id for action in actions if isinstance(action, Assign)}
     held = decided & previous_attempts
@@ -170,7 +175,11 @@ def _tick(phase: str, repo: Path, store, phase_file, decide) -> dict[str, Any]:
     previous_retries = _read_keys(retries_path)
     actions, retries, held, selected = _assignment_retry_actions(actions, previous_attempts, previous_retries, cursor)
     outcomes = execute(actions, repo, skill, state_dir, lead, team)
-    attempted = {outcome.action.bead_id for outcome in outcomes if outcome.kind == "ACTION"}
+    attempted = {
+        outcome.action.bead_id
+        for outcome in outcomes
+        if outcome.kind == "ACTION" and isinstance(outcome.action, Assign)
+    }
     output = [_escalation_output(item) for item in escalations]
     output.extend(
         {
@@ -186,7 +195,9 @@ def _tick(phase: str, repo: Path, store, phase_file, decide) -> dict[str, Any]:
             output.append(outcome.output)
     packed = _pack_output(output)
     actions_to_run = [outcome.atm_action for outcome in outcomes if outcome.kind == "ACTION"]
-    reply = {"result": "handled", "atm-action": actions_to_run} if actions_to_run else {"result": "pass-through"}
+    reply: dict[str, Any] = (
+        {"result": "handled", "atm-action": actions_to_run} if actions_to_run else {"result": "pass-through"}
+    )
     if packed:
         reply["cron-output"] = packed
     _ack_escalations(phase, escalations)
@@ -381,11 +392,12 @@ def assign_pass(
     close ids to avoid another read. Standalone calls list the cache once.
     """
     if beads is None:
-        beads = cache.list()
-        if isinstance(beads, Refusal):
+        listed = cache.list()
+        if isinstance(listed, Refusal):
             phase = getattr(cache, "phase", None)
-            text = cast(Refusal, beads).message()
+            text = listed.message()
             return [Report("cron:read", "cache", None, f"{phase}: {text}" if phase else text)]
+        beads = listed
     rows = tuple(beads)
     if tasks is None:
         return []
