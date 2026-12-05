@@ -101,7 +101,12 @@ def _stop_check(phase: str, phase_file, store) -> dict[str, Any]:
             return {"stop": False}
         row = reply["row"]["bead"]
         return {"stop": True, "reason": "phase closed"} if row["status"] == "closed" else {"stop": False}
-    except (OSError, RuntimeError, KeyError, TypeError, ValueError) as error:
+    except Exception as error:
+        if getattr(error, "code", "") == "BD_CACHE.NOT_FOUND":
+            raise CronFailure(
+                Refusal(ErrorId.PHASE_CONFIG_INVALID, cause=f"plugin.root names missing bead {root}"),
+                "Set plugin.root in the phase file to the id of an existing bead, then retry.",
+            ) from error
         raise CronFailure(
             Refusal(ErrorId.CACHE_UNAVAILABLE, phase=phase, reason=str(error)),
             "Check the beads cache and phase configuration, then retry.",
@@ -173,7 +178,7 @@ def _tick(phase: str, repo: Path, store, phase_file, decide) -> dict[str, Any]:
     cursor = min(previous_cursor, default=None)
     previous_attempts = _read_keys(attempted_path)
     previous_retries = _read_keys(retries_path)
-    actions, retries, held, selected = _assignment_retry_actions(actions, previous_attempts, previous_retries, cursor)
+    actions, retries, _held, selected = _assignment_retry_actions(actions, previous_attempts, previous_retries, cursor)
     outcomes = execute(actions, repo, skill, state_dir, lead, team)
     attempted = {
         outcome.action.bead_id
@@ -181,13 +186,8 @@ def _tick(phase: str, repo: Path, store, phase_file, decide) -> dict[str, Any]:
         if outcome.kind == "ACTION" and isinstance(outcome.action, Assign)
     }
     output = [_escalation_output(item) for item in escalations]
-    output.extend(
-        {
-            "kind": "error",
-            "body": f"Assignment for {bead_id} is not confirmed: no open ATM task was found. Check the assignee, template, and ATM action errors; retrying on a later tick.",
-        }
-        for bead_id in sorted(held)
-    )
+    # A held assignment may already have completed while its bead remains open.
+    # The cron inputs cannot distinguish that case from an unconfirmed task.
     for outcome in outcomes:
         if outcome.refusal is not None:
             output.append({"kind": "error", "body": start_failure(outcome.refusal).message()})
