@@ -16,6 +16,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from atm_bd import refresh
 from atm_bd_types import Assign, CheckState
 
 from .e2e_fixtures import HEAD, PHASE, TEAM, _PhaseFile, install_stub_atm
@@ -28,6 +29,12 @@ from .test_e2e_scratch_phase import (
 )
 
 LAYER = {"layer": 1, "base": "main", "head": HEAD}
+REAL_BD_SYNC_TIMEOUT_SECONDS = 120
+
+
+def sync_real_cache(cache) -> None:
+    """Use an ample test deadline and reject deferred snapshots explicitly."""
+    assert refresh(cache, PHASE, REAL_BD_SYNC_TIMEOUT_SECONDS)
 
 
 class Phase:
@@ -93,7 +100,7 @@ class Phase:
             str(self.repo), scopes=[PHASE], bd_binary=os.environ["ATM_TEST_BD"]
         )
         try:
-            cache.sync(PHASE, 30)
+            sync_real_cache(cache)
         finally:
             cache.close()
         actions = load_installed_cron(self.repo).decide(facts, PARAMS)
@@ -147,6 +154,7 @@ def real_bd(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("ATM_TEAM", TEAM)
     monkeypatch.setenv("ATM_IDENTITY", "lead")
+    monkeypatch.setenv("ATM_BD_CRON_SYNC_TIMEOUT_SECONDS", str(REAL_BD_SYNC_TIMEOUT_SECONDS))
     monkeypatch.delenv("PYTHONPATH", raising=False)
 
 
@@ -209,7 +217,7 @@ def test_installed_assign_and_start_hooks_accept(
         str(phase.repo), scopes=[PHASE], bd_binary=os.environ["ATM_TEST_BD"]
     )
     try:
-        cache.sync(PHASE, 30)
+        sync_real_cache(cache)
     finally:
         cache.close()
 
@@ -278,7 +286,7 @@ def _queue_test_conflict(phase: Phase) -> None:
         str(phase.repo), scopes=[PHASE], bd_binary=os.environ["ATM_TEST_BD"]
     )
     try:
-        cache.sync(PHASE, 30)
+        sync_real_cache(cache)
         cache.write(
             "tst-conflict",
             "update",
@@ -427,7 +435,7 @@ def test_superseded_start_is_resolved_only_if_bead_closed(
         str(phase.repo), scopes=[PHASE], bd_binary=os.environ["ATM_TEST_BD"]
     )
     try:
-        cache.sync(PHASE, 30)
+        sync_real_cache(cache)
         result = cache.write(
             "tst-dev",
             "update",

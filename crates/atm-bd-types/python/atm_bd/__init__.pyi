@@ -1,14 +1,16 @@
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
-from atm_bd_types import Bead, Layer, Merged, QaFail, QaPass, Stack, Stage, Status
+from atm_bd_types import Bead, Layer, Merged, QaFail, QaPass, Refusal, Stack, Stage, Status
 
 COMMAND_TIMEOUT_SECONDS: float
+DEFAULT_SYNC_TIMEOUT_SECONDS: int
 START_STOP_COMMAND_TIMEOUT_SECONDS: int
 __version__: str | None
 __all__ = [
     "COMMAND_TIMEOUT_SECONDS",
+    "DEFAULT_SYNC_TIMEOUT_SECONDS",
     "START_STOP_COMMAND_TIMEOUT_SECONDS",
     "ComposeRefusal",
     "__version__",
@@ -17,8 +19,21 @@ __all__ = [
     "encode_evidence",
     "layer",
     "relations",
+    "refresh",
     "stack",
 ]
+
+class _RefreshCache(Protocol):
+    def sync(self, phase: str, timeout: float, /) -> Mapping[str, Any]: ...
+    def list(
+        self, phase: str, status: str | None = ..., label: str | None = ...
+    ) -> Mapping[str, Any]: ...
+
+def refresh(
+    cache: _RefreshCache,
+    phase: str,
+    timeout: float = ...,
+) -> bool: ...
 
 def bead(
     id: str,

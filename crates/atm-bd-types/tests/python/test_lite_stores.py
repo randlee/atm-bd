@@ -8,7 +8,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from atm_bd import cli
+from atm_bd import cli, refresh
 from atm_bd_types import ErrorId, Refusal
 from atm_bd_types._stores import PhaseFilesCli
 
@@ -102,10 +102,53 @@ def test_cron_journal_collects_escalations_without_acknowledging() -> None:
     item = {"seq": 9, "phase": "lite", "bead": "tst-1", "last_error": "BD_CACHE.PRECONDITION: changed"}
     store = SimpleNamespace(
         drain=lambda: events.append(("drain",)) or [item],
-        cache=SimpleNamespace(sync=lambda phase, timeout: events.append(("sync", phase, timeout))),
+        cache=SimpleNamespace(
+            sync=lambda phase, timeout: events.append(("sync", phase, timeout)) or {"deferred": False},
+            list=lambda phase: {"rows": [], "outage": None},
+        ),
     )
-    assert journal_tick("lite", store) == [item]
+    result = journal_tick("lite", store)
+    assert result.escalations == [item]
+    assert result.deferred is False
     assert events == [("drain",), ("sync", "lite", 4)]
+
+
+@pytest.mark.parametrize(
+    ("report", "rows", "expected_fresh", "read_rows"),
+    [
+        ({"deferred": True, "outage": None}, [], False, False),
+        ({"deferred": False, "outage": {"error": "offline"}}, [], False, False),
+        (
+            {"deferred": False, "outage": None},
+            [{"bead": {"id": "tst-1", "status": "open", "priority": 2}, "blocked": None}],
+            False,
+            True,
+        ),
+        (
+            {"deferred": False, "outage": None},
+            [{"bead": {"id": "tst-1", "status": "open", "priority": 2}, "blocked": []}],
+            True,
+            True,
+        ),
+    ],
+)
+def test_refresh_returns_whether_the_cache_has_a_decision_safe_snapshot(
+    report, rows, expected_fresh, read_rows
+) -> None:
+    calls = []
+
+    def list_rows(phase):
+        calls.append(("list", phase))
+        return {"rows": rows, "outage": None}
+
+    cache = SimpleNamespace(
+        sync=lambda phase, timeout: calls.append(("sync", phase, timeout)) or report,
+        list=list_rows,
+    )
+
+    assert refresh(cache, "lite", 12.5) is expected_fresh
+    assert calls[0] == ("sync", "lite", 12.5)
+    assert (len(calls) == 2) is read_rows
 
 
 def test_cron_runner_drains_before_collect_decide_and_execute(monkeypatch, tmp_path: Path) -> None:
@@ -114,7 +157,8 @@ def test_cron_runner_drains_before_collect_decide_and_execute(monkeypatch, tmp_p
     calls = []
     phase_file = SimpleNamespace(key=lambda key: {"team": "team"}.get(key), phase_lead="lead")
     cache = SimpleNamespace(
-        sync=lambda phase, timeout: calls.append(("sync", phase, timeout)),
+        sync=lambda phase, timeout: calls.append(("sync", phase, timeout)) or {"deferred": False},
+        list=lambda phase: {"rows": [], "outage": None},
         close=lambda: calls.append(("close",)),
     )
     store = SimpleNamespace(cache=cache, drain=lambda: calls.append(("drain",)) or [])
@@ -188,7 +232,8 @@ def test_cron_stop_syncs_root_and_waits_for_pending_journal() -> None:
     calls = []
     response = {"pending": 1, "row": {"bead": {"status": "closed"}}}
     cache = SimpleNamespace(
-        sync=lambda phase, timeout: calls.append((phase, timeout)),
+        sync=lambda phase, timeout: calls.append((phase, timeout)) or {"deferred": False},
+        list=lambda phase: {"rows": [], "outage": None},
         get=lambda root: response,
     )
     phase_file = SimpleNamespace(key=lambda key: "root" if key == "root" else None)
@@ -201,13 +246,42 @@ def test_cron_stop_syncs_root_and_waits_for_pending_journal() -> None:
     assert calls == [("lite", 4), ("lite", 4)]
 
 
+@pytest.mark.parametrize(
+    ("sync_report", "rows"),
+    [
+        ({"deferred": True}, []),
+        (
+            {"deferred": False},
+            [{"bead": {"id": "root", "status": "open", "priority": 2}, "blocked": None}],
+        ),
+    ],
+)
+def test_cron_stop_skips_stale_root_read_when_snapshot_is_not_fresh(sync_report, rows) -> None:
+    from atm_bd.cron import _stop_check
+
+    calls = []
+    cache = SimpleNamespace(
+        sync=lambda phase, timeout: calls.append((phase, timeout)) or sync_report,
+        list=lambda phase: {"rows": rows, "outage": None},
+        get=lambda _root: pytest.fail("must not read a root from a deferred sync"),
+    )
+    phase_file = SimpleNamespace(key=lambda key: "root" if key == "root" else None)
+
+    assert _stop_check("lite", phase_file, SimpleNamespace(cache=cache), 12.5) == {"stop": False}
+    assert calls == [("lite", 12.5)]
+
+
 def test_cron_stop_missing_root_bead_is_typed_phase_refusal() -> None:
     from atm_bd.cron import CronFailure, _stop_check
 
     class MissingRoot(Exception):
         code = "BD_CACHE.NOT_FOUND"
 
-    cache = SimpleNamespace(sync=lambda *_: None, get=lambda _: (_ for _ in ()).throw(MissingRoot("not found")))
+    cache = SimpleNamespace(
+        sync=lambda *_: {"deferred": False},
+        list=lambda _: {"rows": [], "outage": None},
+        get=lambda _: (_ for _ in ()).throw(MissingRoot("not found")),
+    )
     phase_file = SimpleNamespace(key=lambda key: "missing-root" if key == "root" else None)
     with pytest.raises(CronFailure) as caught:
         _stop_check("lite", phase_file, SimpleNamespace(cache=cache))
