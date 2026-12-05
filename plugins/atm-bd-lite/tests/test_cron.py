@@ -26,7 +26,7 @@ from atm_bd_types import (
     TaskState,
 )
 
-SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "atm-bd-cron.py"
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "atm-bd-cron-impl.py"
 SPEC = importlib.util.spec_from_file_location("lite_cron", SCRIPT)
 assert SPEC is not None and SPEC.loader is not None
 cron = importlib.util.module_from_spec(SPEC)

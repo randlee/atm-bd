@@ -13,7 +13,7 @@ import pytest
 from atm_bd_types import ErrorId, Hook, HookRequest, Refusal, Stage, Status
 from atm_bd_types._native import _bead, _layer, _phase_file, _stack
 
-SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "atm-bd-task-hook.py"
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "atm-bd-task-hook-impl.py"
 SCRIPTS = SCRIPT.parent
 HANG_GUARD = 1800
 TEST_BD_OPT_OUT = "ATM_SKIP_TEST_BD"
@@ -224,7 +224,7 @@ def test_malformed_bd_rows_return_refusal_not_exception(
 
 
 @pytest.mark.parametrize(
-    "script", ["atm-bd-task-assign-hook.py", "atm-bd-task-start-hook.py"]
+    "script", ["atm-bd-task-assign-hook-impl.py", "atm-bd-task-start-hook-impl.py"]
 )
 def test_assignment_and_start_ignore_non_lite_stage(
     tmp_path: Path, script: str
@@ -322,7 +322,7 @@ def test_real_bd_dep_tree_shape_is_isolated_and_hang_guarded(tmp_path: Path) -> 
 
 
 @pytest.mark.parametrize(
-    "script", ["atm-bd-task-assign-hook.py", "atm-bd-task-start-hook.py"]
+    "script", ["atm-bd-task-assign-hook-impl.py", "atm-bd-task-start-hook-impl.py"]
 )
 def test_assign_start_without_request_phase_file_are_not_applicable(
     tmp_path: Path, script: str
@@ -370,7 +370,7 @@ def test_record_phase_warns_but_does_not_raise_on_failed_update(
 def test_assign_records_phase_after_success(
     tmp_path: Path, monkeypatch, assignee
 ) -> None:
-    module = load_script(SCRIPTS / "atm-bd-task-assign-hook.py")
+    module = load_script(SCRIPTS / "atm-bd-task-assign-hook-impl.py")
 
     class Request:
         task_id = "task"
