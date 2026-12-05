@@ -68,6 +68,19 @@ jobs:
           cd "$RUNNER_TEMP/beads"
           CGO_ENABLED=1 go build -tags gms_pure_go -o "$RUNNER_TEMP/embedded-bd" ./cmd/bd
           echo "ATM_TEST_BD=$RUNNER_TEMP/embedded-bd" >> "$GITHUB_ENV"
+      - name: Install pinned sc-compose
+        shell: bash
+        run: |
+          set -euo pipefail
+          asset=sc-compose_1.9.0_x86_64-unknown-linux-gnu.tar.gz
+          curl -fsSL "https://github.com/randlee/sc-compose/releases/download/v1.9.0/$asset" -o "$RUNNER_TEMP/$asset"
+          echo "0f98747d9c1cba60a60f6e37d3eca2ccd2aa2f733348883b57705fe6a8d1b108  $RUNNER_TEMP/$asset" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$asset" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/sc-compose_1.9.0_x86_64-unknown-linux-gnu/bin" >> "$GITHUB_PATH"
+      - name: Verify real sc-compose previews
+        run: |
+          test "$(sc-compose --version)" = "sc-compose 1.9.0"
+          uv run --frozen --no-sync pytest -v tests/python/test_compose.py -k real_sc_compose_preview
       - name: Run Python tests
         # TODO: restore the network-dependent pyright test after deterministic redesign: https://github.com/randlee/atm-bd/issues/5
         run: |
