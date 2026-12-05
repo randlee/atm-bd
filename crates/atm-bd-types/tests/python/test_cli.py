@@ -315,6 +315,44 @@ def test_stop_disables_registrations_before_plugin_stop_and_is_repeatable(tmp_pa
     assert events == ["disable", "plugin-stop", "disable", "plugin-stop"]
 
 
+def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeypatch):
+    """Drive the profile and ATM boundaries with explicit state; no timing or subprocesses."""
+    cfg, events = config(tmp_path), []
+    active = {"hooks": set(), "cron": set()}
+    profile = SimpleNamespace(
+        validate=lambda _ctx: [],
+        start=lambda _ctx: events.append("profile-start"),
+        stop=lambda _ctx: events.append("profile-stop"),
+    )
+
+    def register_phase(_config, _cwd):
+        for hook in _config.hooks:
+            active["hooks"].add(hook.name)
+        for cron in _config.cron:
+            active["cron"].add(cron.name)
+        events.append("register-phase")
+
+    def disable_phase(_team, _phase, _cwd):
+        active["hooks"].clear()
+        active["cron"].clear()
+        events.append("disable-phase")
+
+    monkeypatch.setattr(cli.phase, "load", lambda *_: cfg)
+    monkeypatch.setattr(cli, "_check_installed_version", lambda *args, **kwargs: None)
+    monkeypatch.setattr(cli.atm, "validate_phase", lambda *_: None)
+    monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
+    monkeypatch.setattr(cli, "_load_profile", lambda *_: SimpleNamespace(config=cfg, profile=profile, context=object()))
+    monkeypatch.setattr(cli.atm, "register_phase", register_phase)
+    monkeypatch.setattr(cli.atm, "disable_phase", disable_phase)
+
+    assert active == {"hooks": set(), "cron": set()}
+    cli.start("sample", cwd=tmp_path)
+    assert active == {"hooks": {Hook.TASK_ASSIGN}, "cron": {"sample"}}
+    cli.stop("sample", cwd=tmp_path)
+    assert active == {"hooks": set(), "cron": set()}
+    assert events == ["profile-start", "register-phase", "disable-phase", "profile-stop"]
+
+
 def test_phase_loader_rejects_empty_team_and_unsafe_phase(tmp_path, monkeypatch):
     cfg = config(tmp_path)
     monkeypatch.setattr(phase, "load_phase_config", lambda _path: cfg)
