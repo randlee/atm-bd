@@ -294,7 +294,13 @@ def test_handled_assign_alternates_report_and_retry(monkeypatch, tmp_path: Path)
     }
     second = cron._tick("lite", tmp_path, store, phase_file, lambda *_: [action])
     assert second["result"] == "pass-through"
-    assert any("Assignment for one" in item["body"] for item in second["cron-output"])
+    assert second["cron-output"] == [
+        {"kind": "error", "body": "[cache] (dev) BEAD_RACED: BD_CACHE.PRECONDITION: changed"},
+        {
+            "kind": "error",
+            "body": "Assignment for one is not confirmed: no open ATM task was found. Check the assignee, template, and ATM action errors; retrying on a later tick.",
+        },
+    ]
     third = cron._tick("lite", tmp_path, store, phase_file, lambda *_: [action])
     assert third["atm-action"] == reply["atm-action"]
     fourth = cron._tick("lite", tmp_path, store, phase_file, lambda *_: [])
@@ -345,11 +351,53 @@ def test_unconfirmed_actions_rotate_until_good_bead_is_assigned(monkeypatch, tmp
         sent = [item["request"]["task_id"] for item in reply.get("atm-action", [])]
         seen.append(sent)
         if len(seen) == 2:
-            assert len(reply["cron-output"]) == 2
-            assert all("not confirmed" in item["body"] for item in reply["cron-output"])
+            assert reply["cron-output"] == [
+                {
+                    "kind": "error",
+                    "body": f"Assignment for {bead} is not confirmed: no open ATM task was found. Check the assignee, template, and ATM action errors; retrying on a later tick.",
+                }
+                for bead in ("a-ghost", "z-dev")
+            ]
         for bead in sent:
             if bead == "a-ghost":
                 break  # ATM stops at the first rejected action.
             assigned.add(bead)
     assert seen == [["a-ghost", "z-dev"], [], ["a-ghost"], [], ["z-dev"]]
     assert assigned == {"z-dev"}
+
+
+def test_completed_task_report_keeps_normal_assignment_rotation(monkeypatch, tmp_path: Path) -> None:
+    from atm_bd_types import Assign, AssignVars, TaskFact, TaskState
+
+    monkeypatch.setenv("ATM_IDENTITY", "lead")
+    monkeypatch.setattr(cron, "journal_tick", lambda *_: [])
+    monkeypatch.setattr(cron, "_ack_escalations", lambda *_: None)
+    facts = SimpleNamespace(
+        tasks=[TaskFact("land-task", "dev", TaskState.COMPLETE, "land")],
+    )
+    monkeypatch.setattr(cron_collect, "collect", lambda *_: (facts, None))
+    monkeypatch.setattr(cron_collect, "load_params", lambda *_: None)
+    monkeypatch.setattr("atm_bd.atm.read_team_roles", lambda *_: {"lead": "lead"})
+    action = Assign("assign:land", "dev", "land", "land.j2", AssignVars("land", "lite", "lite", None))
+    template = tmp_path / ".claude/skills/atm-bd-lite/land.j2"
+    template.parent.mkdir(parents=True)
+    template.write_text("task {{ task_id }}")
+    state_dir = tmp_path / ".atm-bd/state/phase-lite"
+    store = SimpleNamespace(cache=SimpleNamespace(close=lambda: None))
+    phase_file = SimpleNamespace(key=lambda _: "team", phase_lead="lead")
+
+    first_assignment = cron._tick("lite", tmp_path, store, phase_file, lambda *_: [action])
+    assert first_assignment["result"] == "handled"
+    assert first_assignment["atm-action"][0]["request"]["task_id"] == "land"
+
+    held = cron._tick("lite", tmp_path, store, phase_file, lambda *_: [action])
+    assert held == {
+        "result": "pass-through",
+        "cron-output": [{"kind": "message", "body": "land: previous task complete, bead still open; assigning again"}],
+    }
+    assert not (state_dir / "completed-task-reports.json").exists()
+
+    retry = cron._tick("lite", tmp_path, store, phase_file, lambda *_: [action])
+    assert retry["result"] == "handled"
+    assert retry["atm-action"][0]["request"]["task_id"] == "land"
+    assert "cron-output" not in retry

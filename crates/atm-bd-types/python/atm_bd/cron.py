@@ -101,7 +101,12 @@ def _stop_check(phase: str, phase_file, store) -> dict[str, Any]:
             return {"stop": False}
         row = reply["row"]["bead"]
         return {"stop": True, "reason": "phase closed"} if row["status"] == "closed" else {"stop": False}
-    except (OSError, RuntimeError, KeyError, TypeError, ValueError) as error:
+    except Exception as error:
+        if getattr(error, "code", "") == "BD_CACHE.NOT_FOUND":
+            raise CronFailure(
+                Refusal(ErrorId.PHASE_CONFIG_INVALID, cause=f"plugin.root names missing bead {root}"),
+                "Set plugin.root in the phase file to the id of an existing bead, then retry.",
+            ) from error
         raise CronFailure(
             Refusal(ErrorId.CACHE_UNAVAILABLE, phase=phase, reason=str(error)),
             "Check the beads cache and phase configuration, then retry.",
@@ -154,6 +159,11 @@ def _tick(phase: str, repo: Path, store, phase_file, decide) -> dict[str, Any]:
     actions = decide(facts, params)
     if not isinstance(actions, list):
         raise TypeError("cron decide must return a list of actions")
+    completed_tasks = {
+        task.bead_id
+        for task in (getattr(facts, "tasks", None) or ())
+        if task.state == TaskState.COMPLETE and task.bead_id is not None
+    }
     if ci_error is not None:
         actions.append(
             Report(
@@ -183,8 +193,12 @@ def _tick(phase: str, repo: Path, store, phase_file, decide) -> dict[str, Any]:
     output = [_escalation_output(item) for item in escalations]
     output.extend(
         {
-            "kind": "error",
-            "body": f"Assignment for {bead_id} is not confirmed: no open ATM task was found. Check the assignee, template, and ATM action errors; retrying on a later tick.",
+            "kind": "message" if bead_id in completed_tasks else "error",
+            "body": (
+                f"{bead_id}: previous task complete, bead still open; assigning again"
+                if bead_id in completed_tasks
+                else f"Assignment for {bead_id} is not confirmed: no open ATM task was found. Check the assignee, template, and ATM action errors; retrying on a later tick."
+            ),
         }
         for bead_id in sorted(held)
     )
