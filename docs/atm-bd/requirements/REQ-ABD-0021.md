@@ -1,6 +1,6 @@
 # Requirement: atm_bd.require() refuses an atm-bd outside the supported range, offline
 
-**Status:** Draft  
+**Status:** Superseded  
 **Version:** 0.3.2  
 **Created:** 2026-12-02  
 **Last Updated:** 2026-12-05  
@@ -10,9 +10,11 @@
 
 ## REQ-ABD-0021: atm_bd.require() refuses an atm-bd outside the supported range, offline
 
-**Status:** Draft  
+**Status:** Superseded  
 
 ### Requirement Statement
+
+Superseded 2026-12-05 by REQ-ABD-0025. The statements below are kept for history.
 
 **MUST statements:**
 

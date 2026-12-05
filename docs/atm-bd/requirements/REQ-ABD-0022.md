@@ -32,7 +32,6 @@ atm-bd-lite ships inside the atm-bd wheel, so its version always equals the inst
 
 **Related:**
 
-- ADR-ABD-0005
 
 ### Implementation Notes
 
@@ -43,4 +42,3 @@ Source: proposal 'no mixed versions of atm-bd and its extensions' (ab-lead, 2 De
 **Architecture Decisions:**
 
 - ADR-ABD-0002
-- ADR-ABD-0005

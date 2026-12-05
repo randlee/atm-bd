@@ -1,6 +1,6 @@
 # Requirement: atm_bd.require() never refuses an atm-bd inside the supported range
 
-**Status:** Draft  
+**Status:** Superseded  
 **Version:** 0.2.0  
 **Created:** 2026-12-02  
 **Last Updated:** 2026-12-03  
@@ -10,9 +10,11 @@
 
 ## REQ-ABD-0023: atm_bd.require() never refuses an atm-bd inside the supported range
 
-**Status:** Draft  
+**Status:** Superseded  
 
 ### Requirement Statement
+
+Superseded 2026-12-05 by REQ-ABD-0025. The statements below are kept for history.
 
 **MUST NOT statements:**
 

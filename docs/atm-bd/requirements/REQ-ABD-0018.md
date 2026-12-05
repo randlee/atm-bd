@@ -34,7 +34,6 @@ The supported range makes pip install an atm-bd at least as new as the one curre
 
 **Related:**
 
-- ADR-ABD-0005
 
 ### Implementation Notes
 
@@ -45,4 +44,3 @@ Source: proposal 'no mixed versions of atm-bd and its extensions' (ab-lead, 2 De
 **Architecture Decisions:**
 
 - ADR-ABD-0002
-- ADR-ABD-0005

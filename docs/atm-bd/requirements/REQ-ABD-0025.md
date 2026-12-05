@@ -21,7 +21,7 @@
 
 ### Rationale
 
-Rand Lee (Q28, 16:10): atm-bd start blocks on any out-of-date version, because agents ignore warnings (Q30); the refusal uses the same error and runnable remedy as REQ-ABD-0021. When the plugin and repo are known from the phase config, the remedy names them; otherwise it keeps `<plugin>` and `<repo>`. A repo with no installed record counts as out of date, and `atm-bd install <plugin> --repo <repo>` overwrites the repo's installed files and writes the record. `--override` lets a user run an out-of-date repo on purpose. The check concerns the atm-bd version only; extension versions are ADR-ABD-0006 open question 3. A record newer than the machine atm-bd, of a higher major version or a higher version within the same major, is not covered here (ADR-ABD-0006 open question 2).
+Rand Lee (Q28, 16:10): atm-bd start blocks on any out-of-date version, because agents ignore warnings (Q30); the refusal uses ErrorId ATM_BD_VERSION_MISMATCH and the runnable remedy `atm-bd install <plugin> --repo <repo>`. When the plugin and repo are known from the phase config, the remedy names them; otherwise it keeps `<plugin>` and `<repo>`. A repo with no installed record counts as out of date, and the command overwrites the repo's installed files and writes the record. `--override` lets a user run an out-of-date repo on purpose. The check concerns the atm-bd version only; extension versions are ADR-ABD-0006 open question 3. A record newer than the machine atm-bd, of a higher major version or a higher version within the same major, is not covered here (ADR-ABD-0006 open question 2).
 
 ### Success Criteria
 
@@ -37,8 +37,6 @@ Rand Lee (Q28, 16:10): atm-bd start blocks on any out-of-date version, because a
 **Related:**
 
 - ADR-ABD-0006
-- ADR-ABD-0005
-- REQ-ABD-0021
 - REQ-ABD-0024
 
 ### Implementation Notes
