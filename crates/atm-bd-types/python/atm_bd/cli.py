@@ -172,6 +172,21 @@ def _load_profile(config: PhaseConfig, beads_repo: Path) -> _Loaded:
     return _Loaded(config, profile, context)
 
 
+def _profile_roster_findings(config: PhaseConfig, roster: dict[str, str]) -> list[Finding] | Refusal:
+    """Check profile role requirements and planned holders against one ATM roster read."""
+    plugin_name = _plugin_install_name(config)
+    try:
+        roles = plugins.role_table(plugin_name) if plugin_name != "<plugin>" else {}
+    except Exception as error:  # noqa: BLE001 - a broken profile manifest is actionable config failure.
+        return Refusal(ErrorId.PLUGIN_UNAVAILABLE, plugin=plugin_name, reason=str(error))
+
+    architect = config.plugin.settings.get("architect")
+    planned: dict[str, str | None] = {"lead": config.phase_lead}
+    if isinstance(architect, str) and architect:
+        planned["architect"] = architect
+    return atm.validate_roster(config.team, roster, roles, planned)
+
+
 def start(phase_name: str, *, cwd: Path | None = None, override: bool = False) -> None:
     beads_repo = (Path.cwd() if cwd is None else cwd).resolve()
     config = phase.load(beads_repo, phase_name)
@@ -181,7 +196,10 @@ def start(phase_name: str, *, cwd: Path | None = None, override: bool = False) -
     if caller not in (config.phase_lead, f"{config.phase_lead}@{config.team}"):
         message = Refusal(ErrorId.REQUEST_INVALID, field="caller").message(Hook.START)
         raise CommandFailure(f"{message} Run atm-bd start as {config.phase_lead}.")
-    phase_lead_finding = atm.validate_phase_lead(config, beads_repo)
+    roster = atm.read_team_roles(config.team, config.phase, beads_repo)
+    if isinstance(roster, Refusal):
+        raise CommandFailure(roster.message(Hook.START))
+    phase_lead_finding = atm.validate_phase_lead(config, beads_repo, roster)
     if phase_lead_finding is not None and phase_lead_finding.id != ErrorId.PHASE_LEAD_NOT_ON_TEAM:
         raise CommandFailure(phase_lead_finding.message(Hook.START))
     _check_installed_version(
@@ -202,6 +220,10 @@ def start(phase_name: str, *, cwd: Path | None = None, override: bool = False) -
         raise _refusal(ErrorId.PLUGIN_FINDINGS, Hook.START) from error
     if not isinstance(findings, list) or any(not isinstance(item, Finding) for item in findings):
         raise _refusal(ErrorId.PLUGIN_FINDINGS, Hook.START)
+    roster_findings = _profile_roster_findings(config, roster)
+    if isinstance(roster_findings, Refusal):
+        raise CommandFailure(roster_findings.message(Hook.START))
+    findings.extend(roster_findings)
     for finding in findings:
         print(f"Finding {finding.id} (blocking={str(finding.blocking).lower()})", file=sys.stderr)
     if phase_lead_finding is not None:

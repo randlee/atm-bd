@@ -17,8 +17,10 @@ from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, Refusal, load_phas
 
 
 @pytest.fixture(autouse=True)
-def start_caller(monkeypatch):
+def start_caller(monkeypatch, request):
     monkeypatch.setenv("ATM_IDENTITY", "phase-lead")
+    if "team_role_read" not in request.node.name:
+        monkeypatch.setattr(atm, "read_team_roles", lambda *_: {"phase-lead": "lead", "lead": "lead"})
 
 
 def config(tmp_path: Path, *, external_repo: str | None = None):
@@ -346,6 +348,7 @@ def test_record_installed_python_with_missing_atm_bd_table_returns_typed_remedy(
 
 def test_nonblocking_findings_are_printed_and_do_not_block_start(tmp_path, monkeypatch, capsys):
     events, cfg = [], config(tmp_path)
+    cfg.plugin.profile.package = "atm_bd_lite"
     profile = SimpleNamespace(
         validate=lambda _ctx: [Finding("info", False)],
         start=lambda _ctx: events.append("start"),
@@ -356,12 +359,58 @@ def test_nonblocking_findings_are_printed_and_do_not_block_start(tmp_path, monke
     monkeypatch.setattr(cli, "_record_installed_python", lambda *_: None)
     monkeypatch.setattr(cli.atm, "validate_phase", lambda *_: None)
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
+    monkeypatch.setattr(cli.plugins, "role_table", lambda *_: {"qa": "quality-mgr"})
+    monkeypatch.setattr(cli.atm, "read_team_roles", lambda *_: {"phase-lead": "lead"})
     monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
     monkeypatch.setattr(cli, "_load_profile", lambda *_: SimpleNamespace(config=cfg, profile=profile, context=object()))
     monkeypatch.setattr(cli.atm, "register_phase", lambda *_: None)
     cli.start("sample", cwd=tmp_path)
     assert events == ["start"]
-    assert capsys.readouterr().err == "Finding info (blocking=false)\n"
+    assert capsys.readouterr().err == (
+        "Finding info (blocking=false)\n"
+        "Finding ROSTER_ROLE_MISSING: team test-team has no member with agent_type qa, "
+        "required for profile role quality-mgr. Add a team member with agent_type qa. (blocking=false)\n"
+    )
+
+
+def test_roster_check_warns_for_every_role_table_agent_type_without_a_member() -> None:
+    findings = atm.validate_roster(
+        "test-team",
+        {"alice": "dev"},
+        {"qa": "quality-mgr", "dev": "dev"},
+        {},
+    )
+    assert [str(finding.id) for finding in findings] == [
+        (
+            "ROSTER_ROLE_MISSING: team test-team has no member with agent_type qa, "
+            "required for profile role quality-mgr. Add a team member with agent_type qa."
+        )
+    ]
+    assert [finding.blocking for finding in findings] == [False]
+
+
+def test_builtin_profile_role_table_is_read_from_its_roles_manifest() -> None:
+    assert cli.plugins.role_table("atm-bd-lite") == {"qa": "roles/quality-mgr.atm-bd.md"}
+
+
+def test_roster_check_warns_for_wrong_planned_holder_types_and_missing_architect() -> None:
+    findings = atm.validate_roster(
+        "test-team",
+        {"alice": "dev"},
+        {},
+        {"lead": "alice", "architect": "bea"},
+    )
+    assert [str(finding.id) for finding in findings] == [
+        (
+            "ROSTER_ROLE_HOLDER_MISSING: planned architect bea is not a member of team test-team. "
+            "Add bea to the team or update the planned architect."
+        ),
+        (
+            "ROSTER_ROLE_MISMATCH: planned lead alice has agent_type dev. "
+            "Set alice's agent_type to lead or update the planned lead."
+        ),
+    ]
+    assert [finding.blocking for finding in findings] == [False, False]
 
 
 def test_start_reports_findings_before_blocking_refusal(tmp_path, monkeypatch, capsys):
@@ -570,6 +619,7 @@ def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeyp
     monkeypatch.setattr(atm, "_run", run)
     monkeypatch.setattr(cli, "run_command", bd_run)
     monkeypatch.setattr(atm, "validate_phase_lead", lambda *_: None)
+    monkeypatch.setattr(atm, "read_team_roles", lambda *_: {"lead": "lead"})
 
     monkeypatch.setenv("ATM_IDENTITY", "lead")
     assert atm.validate_phase(cfg, tmp_path) is None

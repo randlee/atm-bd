@@ -82,6 +82,14 @@ def registry() -> dict[str, Path]:
     return plugins
 
 
+def role_table(name: str) -> dict[str, str]:
+    """Return the profile's declared agent-type to role-prompt mapping."""
+    roots = registry()
+    if name not in roots:
+        raise ValueError(f"unknown plugin {name!r}; available: {', '.join(sorted(roots))}")
+    return _role_manifest(roots[name], name)[1]
+
+
 def record_python(repo: Path) -> None:
     """Record the interpreter containing atm-bd for installed hook bootstraps."""
     record = repo / ".atm-bd" / "installed.toml"

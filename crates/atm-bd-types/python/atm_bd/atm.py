@@ -11,7 +11,7 @@ from importlib.machinery import PathFinder
 from pathlib import Path
 from typing import Any
 
-from atm_bd_types import ErrorId, Refusal
+from atm_bd_types import ErrorId, Finding, Refusal
 
 from . import COMMAND_TIMEOUT_SECONDS, START_STOP_COMMAND_TIMEOUT_SECONDS
 from .command import CommandRunner
@@ -107,12 +107,12 @@ def read_team_roles(
         return Refusal(ErrorId.ATM_UNAVAILABLE, reason=f"atm members: {error}")
 
 
-def validate_phase_lead(config: Any, cwd: Path) -> Refusal | None:
+def validate_phase_lead(config: Any, cwd: Path, roster: dict[str, str] | None = None) -> Refusal | None:
     """Return a typed roster-miss diagnostic without requiring a roster role."""
-    roster = read_team_roles(config.team, config.phase, cwd)
-    if isinstance(roster, Refusal):
-        return roster
-    if config.phase_lead not in roster:
+    roster_result = read_team_roles(config.team, config.phase, cwd) if roster is None else roster
+    if isinstance(roster_result, Refusal):
+        return roster_result
+    if config.phase_lead not in roster_result:
         return Refusal(
             ErrorId.PHASE_LEAD_NOT_ON_TEAM,
             agent=config.phase_lead,
@@ -120,6 +120,45 @@ def validate_phase_lead(config: Any, cwd: Path) -> Refusal | None:
             phase=config.phase,
         )
     return None
+
+
+def validate_roster(
+    team: str,
+    roster: dict[str, str],
+    roles: dict[str, str],
+    planned_holders: dict[str, str | None],
+) -> list[Finding]:
+    """Return nonblocking warnings for absent roles and mismatched planned holders."""
+    findings = [
+        Finding(
+            f"ROSTER_ROLE_MISSING: team {team} has no member with agent_type {role}, "
+            f"required for profile role {prompt}. Add a team member with agent_type {role}.",
+            False,
+        )
+        for role, prompt in sorted(roles.items())
+        if role not in roster.values()
+    ]
+    for planned_role, holder in sorted(planned_holders.items()):
+        if not holder:
+            continue
+        actual = roster.get(holder)
+        if actual is None and planned_role != "lead":
+            findings.append(
+                Finding(
+                    f"ROSTER_ROLE_HOLDER_MISSING: planned {planned_role} {holder} is not a member "
+                    f"of team {team}. Add {holder} to the team or update the planned {planned_role}.",
+                    False,
+                )
+            )
+        elif actual is not None and actual != planned_role:
+            findings.append(
+                Finding(
+                    f"ROSTER_ROLE_MISMATCH: planned {planned_role} {holder} has agent_type {actual}. "
+                    f"Set {holder}'s agent_type to {planned_role} or update the planned {planned_role}.",
+                    False,
+                )
+            )
+    return findings
 
 
 def _already_registered(kind: str, team: str, phase: str, cwd: Path, expected: dict[str, Any]) -> bool | Refusal:
