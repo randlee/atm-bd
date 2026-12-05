@@ -92,7 +92,9 @@ def _action_key(action) -> str:
     return f"notify:{action.to}:{','.join(action.keys)}" if isinstance(action, Notify) else action.key
 
 
-def _assignment_action(action: Assign, repo: Path, skill: Path, lead: str, team: str) -> dict:
+def assignment_action(
+    action: Assign, repo: Path, skill: Path, lead: str, team: str, *, variables: dict | None = None
+) -> dict:
     """Build ATM's task.assign request with the original template source and variables."""
     path = (skill / action.template).resolve(strict=True)
     values: dict[str, object] = {
@@ -105,6 +107,8 @@ def _assignment_action(action: Assign, repo: Path, skill: Path, lead: str, team:
     if action.vars.review is not None:
         review = action.vars.review
         values.update(repo=review.repo, pr_number=review.pr_number, branch=review.branch, commit=review.commit)
+    if variables is not None:
+        values.update(variables)
     source = {
         "canonical_template_path": str(path),
         "canonical_template_root": str(path.parent),
@@ -132,6 +136,10 @@ def _assignment_action(action: Assign, repo: Path, skill: Path, lead: str, team:
             "nudge_mode": "deferred",
         },
     }
+
+
+# Compatibility for callers predating the public profile assignment service.
+_assignment_action = assignment_action
 
 
 def _action_command(action, skill: Path, lead: str, team: str) -> tuple[list[str], str]:
@@ -185,7 +193,7 @@ def execute(
             if action_count >= 32:
                 continue
             try:
-                wire = _assignment_action(action, repo, skill, lead, team)
+                wire = assignment_action(action, repo, skill, lead, team)
             except (OSError, ValueError) as error:
                 outcomes.append(
                     ActionOutcome(

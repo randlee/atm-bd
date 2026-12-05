@@ -205,7 +205,7 @@ def _tick(
     profile=None,
 ) -> dict[str, Any]:
     from atm_bd.cron_collect import collect, load_params
-    from atm_bd.cron_execute import _read_keys, _write_json, acknowledge_outputs, execute
+    from atm_bd.cron_execute import acknowledge_outputs, execute
 
     try:
         gate = _tick_sync_gate(phase, store, sync_timeout_seconds)
@@ -246,14 +246,10 @@ def _tick(
     if not team or not lead:
         raise ValueError("phase team and phase-lead are required")
     state_dir = repo / ".atm-bd" / "state" / f"phase-{phase}"
-    attempted_path = state_dir / "assignment-attempts.json"
-    retries_path = state_dir / "assignment-retries.json"
-    cursor_path = state_dir / "assignment-cursor.json"
-    previous_cursor = _read_keys(cursor_path)
-    cursor = min(previous_cursor, default=None)
-    previous_attempts = _read_keys(attempted_path)
-    previous_retries = _read_keys(retries_path)
-    actions, retries, held, selected = _assignment_retry_actions(actions, previous_attempts, previous_retries, cursor)
+    from atm_bd.assignment import AssignmentAttempts
+
+    attempts = AssignmentAttempts(state_dir)
+    actions, held = attempts.select(actions)
     outcomes = execute(actions, repo, skill, state_dir, lead, team)
     attempted = {
         outcome.action.bead_id
@@ -286,12 +282,7 @@ def _tick(
         reply["cron-output"] = packed
     _ack_escalations(phase, escalations)
     acknowledge_outputs(outcomes, state_dir)
-    if attempted or previous_attempts:
-        _write_json(attempted_path, sorted(attempted))
-    if retries or previous_retries:
-        _write_json(retries_path, sorted(retries))
-    if selected in attempted:
-        _write_json(cursor_path, [selected])
+    attempts.acknowledge(attempted)
     return reply
 
 
