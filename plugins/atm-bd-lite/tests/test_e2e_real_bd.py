@@ -298,7 +298,7 @@ def test_installed_cron_ticks_assign_real_dev_qa_land(
 ) -> None:
     """Real beads and cache; deterministic ATM/provider inputs; no scheduler waits."""
     phase_file = FIXTURE.read_text(encoding="utf-8") + (
-        '\nroot = "tst-root"\nintegration_branch = "main"\nrepo = "owner/repo"\n'
+        '\nroot = "tst-root"\nrepo = "owner/repo"\n'
     )
     phase = Phase(tmp_path, phase_file)
     monkeypatch.chdir(phase.repo)

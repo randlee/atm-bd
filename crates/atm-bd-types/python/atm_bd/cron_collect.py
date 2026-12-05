@@ -71,8 +71,10 @@ def collect_stack(beads: list, phase_file):
         raise ValueError("phase must have at most one stack bead")
     stack = stack_of(candidates[0])
     trunk = phase_file.key("integration_branch")
-    if stack is None or not trunk:
-        raise ValueError("stack ledger and integration_branch are required")
+    if stack is None:
+        raise ValueError("stack ledger is required")
+    if not trunk:
+        raise ValueError("top-level integration_branch is required")
     return StackFact(candidates[0], stack, trunk, None)
 
 
@@ -134,7 +136,7 @@ def collect(phase: str, phase_file, store, repo: Path) -> tuple[PhaseFacts, Refu
     except (ValueError, TypeError) as error:
         raise CronFailure(
             Refusal(ErrorId.PHASE_CONFIG_INVALID, cause=str(error)),
-            "Fix the stack ledger and plugin.integration_branch, then retry.",
+            "Fix the stack ledger and set top-level integration_branch in the phase file, then retry.",
         ) from error
     ci_error = None
     try:

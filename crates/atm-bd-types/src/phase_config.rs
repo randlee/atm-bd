@@ -85,12 +85,15 @@ pub struct PhaseConfig {
     pub cron: Vec<PhaseCron>,
     #[serde(default)]
     pub external_repo: Option<String>,
+    #[serde(default)]
+    pub integration_branch: Option<String>,
     pub plugin: Plugin,
 }
 
 impl PhaseConfig {
     /// Parse and validate shared fields. No filesystem or process access occurs.
     pub fn parse(input: Value) -> Result<Self, Refusal> {
+        validate_integration_branch(&input)?;
         let phase_lead = input.get("phase-lead").and_then(Value::as_str);
         if input.get("phase-lead").is_none() {
             return Err(phase_lead_invalid(
@@ -109,6 +112,7 @@ impl PhaseConfig {
 
     /// Parse a legacy phase only for operations that must remain available during upgrades.
     pub fn parse_legacy(input: Value) -> Result<Self, Refusal> {
+        validate_integration_branch(&input)?;
         let mut input = input;
         if let Some(object) = input.as_object_mut() {
             object
@@ -117,6 +121,20 @@ impl PhaseConfig {
         }
         serde_json::from_value(input).map_err(|error| invalid(error.to_string()))
     }
+}
+
+fn validate_integration_branch(input: &Value) -> Result<(), Refusal> {
+    if let Some(value) = input.get("integration_branch") {
+        if !value
+            .as_str()
+            .is_some_and(|branch| !branch.trim().is_empty())
+        {
+            return Err(invalid(
+                "integration_branch must be a non-empty branch name string",
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// Load a TOML phase file through sc-config, then validate its shared fields.
@@ -202,6 +220,38 @@ mod tests {
         let mut without = config_value();
         without.as_object_mut().unwrap().remove("external_repo");
         assert_eq!(PhaseConfig::parse(without).unwrap().external_repo, None);
+    }
+
+    #[test]
+    fn integration_branch_is_optional_and_validated_as_a_shared_field() {
+        let mut input = config_value();
+        assert_eq!(
+            PhaseConfig::parse(input.clone())
+                .unwrap()
+                .integration_branch,
+            None
+        );
+        input["integration_branch"] = Value::String("develop".to_owned());
+        let config = PhaseConfig::parse(input.clone()).unwrap();
+        assert_eq!(config.integration_branch.as_deref(), Some("develop"));
+        assert!(!config.plugin.settings.0.contains_key("integration_branch"));
+        for value in [
+            serde_json::json!(""),
+            serde_json::json!("  "),
+            serde_json::json!(1),
+            Value::Null,
+        ] {
+            input["integration_branch"] = value;
+            let refusal = PhaseConfig::parse(input.clone()).unwrap_err();
+            assert_eq!(refusal.id, ErrorId::PhaseConfigInvalid);
+            let message = refusal.message(Some(Hook::Start));
+            assert!(message.contains("integration_branch"));
+            assert!(message.contains("Fix it, then run atm-bd start again"));
+            assert_eq!(
+                PhaseConfig::parse_legacy(input.clone()).unwrap_err().id,
+                ErrorId::PhaseConfigInvalid
+            );
+        }
     }
 
     #[test]

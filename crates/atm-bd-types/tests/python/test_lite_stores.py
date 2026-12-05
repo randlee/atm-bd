@@ -26,6 +26,26 @@ def test_phase_loader_reads_shared_phase_lead_and_plugin_root(tmp_path: Path) ->
     assert phase.key("root") == "root-1"
 
 
+def test_phase_loader_reads_only_top_level_integration_branch(tmp_path: Path) -> None:
+    assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
+    path = tmp_path / ".atm-bd/phase-lite.toml"
+    head = 'phase = "lite"\nteam = "team"\nphase-lead = "alice"\n'
+    plugin = '[plugin]\nprofile = "atm_bd_lite:PhaseProfile"\nroot = "root-1"\nrepo = "owner/repo"\nintegration_branch = "ignored"\n'
+    path.write_text(head + 'integration_branch = "develop"\n' + plugin)
+    phase = PhaseFilesCli().load(str(path), "lite")
+    assert not isinstance(phase, Refusal)
+    assert phase.key("integration_branch") == "develop"
+    assert phase.key("root") == "root-1" and phase.key("repo") == "owner/repo"
+    path.write_text(head + plugin)
+    phase = PhaseFilesCli().load(str(path), "lite")
+    assert not isinstance(phase, Refusal) and phase.key("integration_branch") is None
+    for value in ('""', '"   "', "1"):
+        path.write_text(head + f"integration_branch = {value}\n" + plugin)
+        refusal = PhaseFilesCli().load(str(path), "lite")
+        assert isinstance(refusal, Refusal) and refusal.id == ErrorId.PHASE_CONFIG_INVALID
+        assert "integration_branch" in refusal.message() and "then retry" in refusal.message()
+
+
 def test_unknown_blockers_refuse_instead_of_treating_bead_as_ready(monkeypatch) -> None:
     binding = SimpleNamespace(cache_module=SimpleNamespace(CacheError=type("CacheError", (Exception,), {})))
     monkeypatch.setitem(sys.modules, "atm_bd.store._cache_binding", binding)

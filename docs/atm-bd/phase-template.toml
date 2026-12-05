@@ -2,6 +2,8 @@
 phase = "example"
 team = "example-team"
 phase-lead = "example-lead"
+# Optional shared integration branch; required when a profile needs a target.
+# integration_branch = "main"
 # Optional. Omit when the beads repository is also the main code repository.
 # external_repo = "../main-repository"
 

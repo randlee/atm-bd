@@ -216,3 +216,18 @@ def test_lead_reports_and_escalations_use_exact_cron_output(monkeypatch, tmp_pat
     second = tick()
     assert second["cron-output"] == first["cron-output"][2:]
     assert acks == [[item], []]
+
+
+def test_stack_requires_top_level_integration_branch_with_typed_remedy(monkeypatch, tmp_path: Path) -> None:
+    from atm_bd_types import Stage
+
+    bead = SimpleNamespace(id="stack", stage=Stage.STACK)
+    store = SimpleNamespace(list=lambda _: [bead])
+    phase_file = SimpleNamespace(key=lambda key: "team" if key == "team" else None)
+    monkeypatch.setattr(cron_collect, "collect_tasks", lambda *_: [])
+    monkeypatch.setattr(cron_collect, "stack_of", lambda _: object())
+    with pytest.raises(CronFailure) as caught:
+        cron_collect.collect("lite", phase_file, store, tmp_path)
+    assert caught.value.refusal.id == ErrorId.PHASE_CONFIG_INVALID
+    assert "top-level integration_branch is required" in str(caught.value)
+    assert "set top-level integration_branch in the phase file, then retry" in str(caught.value)
