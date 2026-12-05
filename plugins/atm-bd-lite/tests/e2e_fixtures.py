@@ -14,8 +14,8 @@ from types import SimpleNamespace
 from atm_bd.beads import CachedBead
 from atm_bd_types import CheckState, Stage, Status, TaskFact, TaskState
 
-PHASE = "scratch"
-TEAM = "scratch-team"
+PHASE = "lite"
+TEAM = "test-team"
 HEAD = "0123456789abcdef0123456789abcdef01234567"
 MEMBERS = {"lead": "lead", "dev": "dev", "qa": "qa"}
 
@@ -62,6 +62,13 @@ def install_stub_atm(directory: Path) -> Path:
     script.write_text(f"#!{sys.executable}\n{body}", encoding="utf-8")
     script.chmod(0o755)
     return directory
+
+
+def install_stub_bd(directory: Path) -> None:
+    """Add a `bd` that lists no beads; `start` only checks that the list parses."""
+    script = directory / "bd"
+    script.write_text(f"#!{sys.executable}\nprint('[]')\n", encoding="utf-8")
+    script.chmod(0o755)
 
 
 def _bead(bead_id, stage, assignee=None, **fields) -> CachedBead:
