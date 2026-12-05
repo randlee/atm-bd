@@ -2,18 +2,68 @@
 
 from __future__ import annotations
 
+import re
 import shutil
 import sys
 from importlib.metadata import entry_points
 from pathlib import Path, PurePosixPath
 
 import tomlkit
+from atm_bd_types import ErrorId, Refusal
 
 from . import __version__
 from .cache_preflight import require_cache
 
 HARNESS_DIRS = (".claude", ".codex", ".cursor")
 ASSET_KINDS = ("skills", "agents", "references")
+CORE_ROLES_DIR = Path(__file__).with_name("roles")
+
+
+class RoleManifestError(ValueError):
+    """A typed, actionable plugin role manifest refusal."""
+
+    def __init__(self, plugin: str, manifest: Path, reason: str) -> None:
+        self.refusal = Refusal(ErrorId.PLUGIN_UNAVAILABLE, plugin=plugin, reason=reason)
+        super().__init__(
+            f"{self.refusal.message()} Fix {manifest} or restore the declared role file, "
+            f"then retry `atm-bd install {plugin}`."
+        )
+
+
+def _role_manifest(root: Path, name: str) -> tuple[Path, dict[str, str]]:
+    """Read an optional role map from the asset root or its packaged skill root."""
+    direct = root / "roles.toml"
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", name) or name in {".", ".."}:
+        raise RoleManifestError(name, direct, "invalid plugin name for role directory")
+    base = root if direct.exists() or direct.is_symlink() else root / "skills" / name
+    manifest = base / "roles.toml"
+    if not manifest.exists() and not manifest.is_symlink():
+        return base, {}
+    try:
+        document = tomlkit.parse(manifest.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, ValueError) as error:
+        raise RoleManifestError(name, manifest, f"cannot read roles.toml: {error}") from error
+    roles = document.get("roles")
+    if not isinstance(roles, dict):
+        raise RoleManifestError(name, manifest, "roles.toml needs a [roles] table")
+    parsed = {}
+    for role, value in roles.items():
+        if not isinstance(role, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", role):
+            raise RoleManifestError(name, manifest, "role names must use letters, digits, underscores or hyphens")
+        if not isinstance(value, str) or not value:
+            raise RoleManifestError(name, manifest, "role paths must be nonempty strings")
+        path = PurePosixPath(value)
+        if path.is_absolute() or ".." in path.parts or "\\" in value or not path.parts:
+            raise RoleManifestError(name, manifest, f"role {role!r} must name a relative file inside the plugin")
+        source = base.joinpath(*path.parts)
+        try:
+            valid = source.resolve().is_relative_to(base.resolve()) and source.is_file()
+        except (OSError, RuntimeError):
+            valid = False
+        if not valid:
+            raise RoleManifestError(name, manifest, f"role {role!r} file {value!r} is missing or outside the plugin")
+        parsed[role] = value
+    return base, parsed
 
 
 def registry() -> dict[str, Path]:
@@ -47,8 +97,8 @@ def record_python(repo: Path) -> None:
     (record.parent / "python").write_text(f"{Path(sys.executable).absolute()}\n", encoding="utf-8")
 
 
-def _recorded_paths(value: object) -> set[str]:
-    """Accept only relative asset paths; never delete outside a harness."""
+def _recorded_paths(value: object, plugin: str) -> set[str]:
+    """Accept only relative asset and owned role paths."""
     if not isinstance(value, list):
         return set()
     paths = set()
@@ -56,12 +106,18 @@ def _recorded_paths(value: object) -> set[str]:
         if not isinstance(item, str):
             continue
         path = PurePosixPath(item)
-        if (
-            not path.is_absolute()
-            and len(path.parts) > 1
-            and path.parts[0] in (*ASSET_KINDS, "formulas")
-            and ".." not in path.parts
-        ):
+        parts = path.parts
+        if path.is_absolute() or ".." in parts or "\\" in item or len(parts) < 2:
+            continue
+        asset = parts[0] in (*ASSET_KINDS, "formulas")
+        base_role = len(parts) == 3 and parts[:2] == (".atm-bd", "base") and parts[2].endswith("-role.md")
+        plugin_role = (
+            len(parts) == 3
+            and parts[0] == f".{plugin}"
+            and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", parts[1]) is not None
+            and parts[2] == f"{parts[1]}-role.md"
+        )
+        if asset or base_role or plugin_role:
             paths.add(path.as_posix())
     return paths
 
@@ -96,8 +152,15 @@ def _remove_bytecode(source: Path, root: Path, protected: set[str]) -> None:
 def _remove_stale(repo: Path, stale: set[str], protected: set[str]) -> None:
     for relative in sorted(stale):
         parts = PurePosixPath(relative).parts
-        roots = (repo / ".beads",) if parts[0] == "formulas" else tuple(repo / name for name in HARNESS_DIRS)
-        for root in roots:
+        if parts[0] == "formulas":
+            roots = ((repo / ".beads", repo / ".beads/formulas"),)
+        elif parts[0] == ".atm-bd" and parts[1] == "base":
+            roots = ((repo, repo / ".atm-bd/base"),)
+        elif parts[0].startswith("."):
+            roots = ((repo, repo / parts[0]),)
+        else:
+            roots = tuple((repo / name, repo / name / parts[0]) for name in HARNESS_DIRS)
+        for root, boundary in roots:
             path = root.joinpath(*parts)
             if not path.parent.resolve().is_relative_to(root.resolve()):
                 continue
@@ -106,7 +169,7 @@ def _remove_stale(repo: Path, stale: set[str], protected: set[str]) -> None:
             if path.is_file() or path.is_symlink():
                 path.unlink()
             _remove_bytecode(path, root, protected)
-            _prune_empty(path.parent, root / parts[0])
+            _prune_empty(path.parent, boundary)
 
 
 def _copy_tree(source: Path, target: Path, root: Path, copied: set[str]) -> None:
@@ -121,13 +184,59 @@ def _copy_tree(source: Path, target: Path, root: Path, copied: set[str]) -> None
     shutil.copytree(source, target, dirs_exist_ok=True, copy_function=copy_file)
 
 
-def _copy_assets(root: Path, repo: Path) -> set[str]:
+def _base_role_files() -> dict[str, Path]:
+    if not CORE_ROLES_DIR.is_dir():
+        return {}
+    result = {}
+    for source in sorted(CORE_ROLES_DIR.glob("*.md")):
+        role = "qa" if source.name == "quality-mgr.md" else source.stem
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", role) or not source.is_file():
+            continue
+        if role in result:
+            raise RoleManifestError("atm-bd", CORE_ROLES_DIR, f"multiple base files declare role {role!r}")
+        result[role] = source
+    return result
+
+
+def _validate_role_destinations(repo: Path, name: str, role_root: Path, roles: dict[str, str]) -> dict[str, Path]:
+    base_roles = _base_role_files()
+    destinations = [repo / f".{name}" / role / f"{role}-role.md" for role in roles]
+    destinations.extend(repo / ".atm-bd" / "base" / f"{role}-role.md" for role in base_roles)
+    for destination in destinations:
+        try:
+            valid = destination.resolve().is_relative_to(repo.resolve())
+        except (OSError, RuntimeError):
+            valid = False
+        if not valid:
+            raise RoleManifestError(
+                name, role_root / "roles.toml", f"role destination {destination} is outside the repo"
+            )
+    return base_roles
+
+
+def _copy_base_roles(repo: Path, copied: set[str], roles: dict[str, Path]) -> None:
+    for role, source in roles.items():
+        destination = repo / ".atm-bd" / "base" / f"{role}-role.md"
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, destination)
+        copied.add(destination.relative_to(repo).as_posix())
+
+
+def _copy_assets(
+    root: Path, repo: Path, name: str, role_root: Path, roles: dict[str, str], base_roles: dict[str, Path]
+) -> set[str]:
     copied: set[str] = set()
     for harness in HARNESS_DIRS:
         target = repo / harness
         for kind in ASSET_KINDS:
             _copy_tree(root / kind, target / kind, target, copied)
     _copy_tree(root / "formulas", repo / ".beads/formulas", repo / ".beads", copied)
+    _copy_base_roles(repo, copied, base_roles)
+    for role, value in roles.items():
+        destination = repo / f".{name}" / role / f"{role}-role.md"
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(role_root.joinpath(*PurePosixPath(value).parts), destination)
+        copied.add(destination.relative_to(repo).as_posix())
     return copied
 
 
@@ -139,7 +248,9 @@ def install(name: str, repo: Path) -> None:
         raise ValueError(f"target repository does not exist: {repo}")
     require_cache()
     root = plugins[name]
-    if not any((root / kind).is_dir() for kind in (*ASSET_KINDS, "formulas")):
+    role_root, roles = _role_manifest(root, name)
+    base_roles = _validate_role_destinations(repo, name, role_root, roles)
+    if not any((root / kind).is_dir() for kind in (*ASSET_KINDS, "formulas")) and not roles:
         raise ValueError(f"plugin {name!r} has no installable assets: {root}")
     if __version__ is None:
         raise ValueError("cannot record installation: atm-bd version is unknown")
@@ -158,15 +269,17 @@ def install(name: str, repo: Path) -> None:
     previous = manifests.get(name, {})
     if not isinstance(previous, dict):
         raise TypeError(f"{record} has an invalid manifest for {name}")
-    old_paths = _recorded_paths(previous.get("files"))
+    old_paths = _recorded_paths(previous.get("files"), name)
     other_paths = set()
     for plugin_name, manifest in manifests.items():
         if plugin_name != name and isinstance(manifest, dict):
-            other_paths.update(_recorded_paths(manifest.get("files")))
-    current = _copy_assets(root, repo)
+            other_paths.update(_recorded_paths(manifest.get("files"), plugin_name))
+    current = _copy_assets(root, repo, name, role_root, roles, base_roles)
     _remove_stale(repo, old_paths - current - other_paths, current | other_paths)
     manifest = tomlkit.table()
     manifest["files"] = sorted(current)
+    if roles:
+        manifest["roles"] = roles
     manifests[name] = manifest
     record.parent.mkdir(parents=True, exist_ok=True)
     record.write_text(tomlkit.dumps(document), encoding="utf-8")
