@@ -5,9 +5,13 @@ from pathlib import Path
 import pytest
 
 
-@pytest.mark.skipif(shutil.which("d2") is None, reason="d2 is required to render diagram fixtures")
+@pytest.mark.skipif(
+    shutil.which("d2") is None, reason="d2 is required to render diagram fixtures"
+)
 def test_generate_and_check_detects_drift(tmp_path: Path) -> None:
-    spec = spec_from_file_location("gen_diagram_pages", Path(__file__).parents[1] / "gen_diagram_pages.py")
+    spec = spec_from_file_location(
+        "gen_diagram_pages", Path(__file__).parents[1] / "gen_diagram_pages.py"
+    )
     assert spec and spec.loader
     generator = module_from_spec(spec)
     spec.loader.exec_module(generator)

@@ -16,16 +16,24 @@ def generate(root: Path, *, check: bool = False) -> bool:
     clean = True
     for source in sorted(root.glob("plugins/*/diagrams/*.d2")):
         relative = source.relative_to(root)
-        target = root / "site" / "architecture" / relative.parts[1] / f"{source.stem}.html"
+        target = (
+            root / "site" / "architecture" / relative.parts[1] / f"{source.stem}.html"
+        )
         result = subprocess.run(
-            ["d2", str(relative), "-"], cwd=root, capture_output=True, text=True, check=True
+            ["d2", str(relative), "-"],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            check=True,
         )
         svg = result.stdout[result.stdout.index("<svg") :].strip()
         title = html.escape(relative.as_posix())
         page = f'<!doctype html>\n<html lang="en">\n<head><meta charset="utf-8"><title>{title}</title></head>\n<body>\n<h1>{title}</h1>\n{svg}\n</body>\n</html>\n'
         if check:
             if not target.is_file() or target.read_text(encoding="utf-8") != page:
-                print(f"diagram page differs: {target.relative_to(root)}", file=sys.stderr)
+                print(
+                    f"diagram page differs: {target.relative_to(root)}", file=sys.stderr
+                )
                 clean = False
         else:
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -35,7 +43,9 @@ def generate(root: Path, *, check: bool = False) -> bool:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="fail if generated pages differ")
+    parser.add_argument(
+        "--check", action="store_true", help="fail if generated pages differ"
+    )
     args = parser.parse_args()
     try:
         return 0 if generate(ROOT, check=args.check) else 1
