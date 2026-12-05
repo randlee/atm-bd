@@ -1,9 +1,9 @@
 # Decision: atm-bd wheel holding the atm_bd package, the native types, the lite skill and cron, reached through an interim two-wheel layout
 
 **Status:** Approved  
-**Version:** 0.3.0  
+**Version:** 0.3.2  
 **Created:** 2026-12-02  
-**Last Updated:** 2026-12-02  
+**Last Updated:** 2026-12-05  
 **Owner:** Rand Lee  
 **Decision Date:** 2026-12-02  
 
@@ -42,7 +42,7 @@ Multiple implementations of ATM hook and cron plumbing are drifting apart: each 
 
 **Background:**
 
-Forces: Rand set the packaging on 2 Dec 2026: atm-bd-types is not a wheel; atm-bd is one wheel holding the console, the skill, the atm-bd-types crate, cron and scripts and tools. atm-bd-types supplies the typed HookRequest and HookReply and pure validation, and its pyo3 bindings sit behind its `python` feature. Installing atm-bd-lite today needs a repo checkout. Two wheels must be released together and kept compatible. For the next few days the console and the #1029 modules are not yet integrated into atm-bd. Extensions need a stub generator for their tests. Existing consumers of `atm_bd_types` move. The lite cron needs the bd cache now. A hook acts on one bead under a 2.5 s timeout; cron reads many beads and must complete within the CRON_TIMEOUT_MS it declares (30000 ms for the lite cron, REQ-ABL-0028), which ATM enforces. The bd cache can lag the journal by up to 60 s. Beads and code can live in different repos (abd-fht), and worktrees share the main repo's object database. abd-dwb and hxd-b39 found no identical functions across the repos, only shared responsibilities.
+Forces: Rand set the packaging on 2 Dec 2026: atm-bd-types is not a wheel; atm-bd is one wheel holding the console, the skill, the atm-bd-types crate, cron and scripts and tools. atm-bd-types supplies the typed HookRequest and HookReply and pure validation, and its pyo3 bindings sit behind its `python` feature. At the time of this decision, installing atm-bd-lite required an atm-bd source checkout. Two wheels must be released together and kept compatible. For the next few days the console and the #1029 modules are not yet integrated into atm-bd. Extensions need a stub generator for their tests. Existing consumers of `atm_bd_types` move. The lite cron needs the bd cache now. A hook acts on one bead under a 2.5 s timeout; cron reads many beads and must complete within the CRON_TIMEOUT_MS it declares (30000 ms for the lite cron, REQ-ABL-0028), which ATM enforces. The bd cache can lag the journal by up to 60 s. Beads and code can live in different repos (abd-fht), and worktrees share the main repo's object database. abd-dwb and hxd-b39 found no identical functions across the repos, only shared responsibilities.
 
 **Problem Statement:**
 
@@ -50,17 +50,17 @@ How does atm-bd ship the shared hook, cron and start/stop plumbing, the native t
 
 ### Decision
 
-Target: atm-bd publishes one wheel on PyPI, `atm-bd` (abi3-py311, built with maturin from `python/atm-bd/pyproject.toml`), with the console script `atm-bd`. The wheel holds the Python package `atm_bd` and, as `atm_bd._native`, the atm-bd-types crate compiled with its `python` feature; `atm_bd` re-exports those types. The crate atm-bd-types is published on crates.io only, built without the `python` feature. atm-bd-types is no longer published on PyPI, and `import atm_bd_types` is removed with no shim.
+Target: atm-bd publishes one wheel on PyPI, `atm-bd` (abi3-py311, built with maturin from `crates/atm-bd-types/pyproject.toml`), with the console script `atm-bd`. The wheel holds the Python package `atm_bd` and, as `atm_bd._native`, the atm-bd-types crate compiled with its `python` feature; `atm_bd` re-exports those types. The crate atm-bd-types is published on crates.io only, built without the `python` feature. atm-bd-types is no longer published as a separate wheel; the single atm-bd wheel ships the `atm_bd_types` package as the plug-in runtime surface.
 
-Interim: until the console and the #1029 modules are integrated into atm-bd, two wheels ship: atm-bd-types (the current wheel, imported as `atm_bd_types`) and atm-bd. Integrating the console and modules into atm-bd is the trigger that merges atm-bd-types into the one atm-bd wheel.
+Initial interim: before the console and the #1029 modules were integrated into atm-bd, two wheels shipped: atm-bd-types (imported as `atm_bd_types`) and atm-bd. Their integration triggered the merge into one atm-bd wheel.
 
 atm-bd is the installer and the CLI. Extensions are built on the atm-bd wheel.
 
 **Key Principles:**
 
 - Each profile owns its task hooks and cron; profiles may use shared plumbing in `atm_bd`.
-- The lite skill (today's `plugins/atm-bd-lite/`) ships as package data at `atm_bd/skills/atm-bd-lite/`, moved with one git mv; `atm-bd install-skill` (or `atm-bd start` on first run) installs it without a repo checkout.
-- The stub generator ships so that extensions can generate stubs for their tests: as `atm_bd_types.stubgen` in the interim and as `atm_bd.stubgen` after the merge. Stubs (`py.typed` and `*.pyi`) are generated at build time and ship in the wheel.
+- The lite skill (today's `plugins/atm-bd-lite/`) ships as package data at `atm_bd/skills/atm-bd-lite/`, moved with one git mv; `atm-bd install atm-bd-lite --repo <repo>` installs it from the wheel without an atm-bd source checkout.
+- The stub generator ships as `atm_bd_types.stubgen` in the atm-bd wheel. Stubs (`py.typed` and `*.pyi`) are generated at build time and ship in the wheel.
 - `atm_bd.hook.run(policy)` reads the request, runs the applicability check (REQ-ABL-0020), calls the policy and writes the reply; any exception becomes a refusal carrying the standard error (REQ-ABD-0007).
 - `atm_bd.phase` loads the phase config through the Rust parser (REQ-ABT-0023) and gives the task's phase and the main repo; `atm_bd.applies` holds the one applicability rule (REQ-ABL-0020).
 - `atm_bd.beads` defines the read port `BeadReader` with two adapters: hooks read through the live `BdCli` under the 2.5 s timeout, and cron reads through `Cache` (REQ-ABD-0008), which moves from orchestration into `atm_bd.beads` now because the lite cron needs it. A bd read failure is refused with one error id and a retry remedy, never not-applicable (REQ-ABD-0005).

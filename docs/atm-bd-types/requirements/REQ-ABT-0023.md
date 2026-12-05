@@ -1,9 +1,9 @@
 # Requirement: Phase config parse and validate
 
 **Status:** Draft  
-**Version:** 0.2.0  
+**Version:** 0.2.1  
 **Created:** 2026-12-02  
-**Last Updated:** 2026-12-03  
+**Last Updated:** 2026-12-05  
 **Owner:** Rand Lee  
 
 ---
@@ -33,7 +33,7 @@
 
 ### Rationale
 
-The missing phase-lead remedy tells the user to add `phase-lead = "<agent>"` for an agent on team `<team>` to `.atm-bd/phase-<phase>.toml`, then rerun `atm-bd start --phase <phase>`. The roster-miss diagnostic is a typed ErrorId naming the agent and team, with a remedy to add the agent to the team roster or name an agent already on it. Whether a roster miss blocks start or is a warning awaits arch-ab. atm-bd validates the shared fields once, so plugins do not validate them. `phase-lead` names one roster member for all phase consumers; membership does not depend on the agent's `agent_type`. The [plugin] table is the plugin's own: atm-bd passes it on as a dict without interpreting it. Returning the standard error lets the atm-bd CLI print the same message and remedy as every other atm-bd failure. integration_branch is shared because a step every profile runs, the hot-path diff-base fallback (ADR-ABD-0003, REQ-ABD-0027), reads it; it is optional because a phase whose profile supplies a base does not need it.
+The missing phase-lead remedy tells the user to add `phase-lead = "<agent>"` for an agent on team `<team>` to `.atm-bd/phase-<phase>.toml`, then rerun `atm-bd start --phase <phase>`. The roster-miss diagnostic is a typed ErrorId naming the agent and team, with a remedy to add the agent to the team roster or name an agent already on it. A roster miss is a non-blocking warning; start continues. atm-bd validates the shared fields once, so plugins do not validate them. `phase-lead` names one roster member for all phase consumers; membership does not depend on the agent's `agent_type`. The [plugin] table is the plugin's own: atm-bd passes it on as a dict without interpreting it. Returning the standard error lets the atm-bd CLI print the same message and remedy as every other atm-bd failure. integration_branch is shared because a step every profile runs, the hot-path diff-base fallback (ADR-ABD-0003, REQ-ABD-0027), reads it; it is optional because a phase whose profile supplies a base does not need it.
 
 ### Success Criteria
 
