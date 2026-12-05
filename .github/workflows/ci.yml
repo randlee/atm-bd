@@ -96,13 +96,34 @@ jobs:
         # crates/atm-bd-types/tests/fixtures/contract/atm_bd_types.pyi.
         # Excluded installer-managed copies are hash-locked in these manifests:
         # .sc/judge-jev/install-lock.json and .sc/plan-anchor/install-lock.json.
+        # Excluded sc-publish kit files stay byte-identical to the revision in
+        # release/sc-publish-pin.toml: install.py, .github/scripts, prerelease skill.
         # Root install.py is maintained source for sc-publish, so it stays included.
         run: |
           git ls-files -z -- '*.py' \
             ':!.claude/skills/judge-jev/**' ':!.claude/skills/plan-anchoring/**' \
             ':!.codex/skills/judge-jev/**' ':!.codex/skills/plan-anchoring/**' \
             ':!.cursor/skills/judge-jev/**' ':!.cursor/skills/plan-anchoring/**' \
+            ':!install.py' ':!.github/scripts/**' ':!.claude/skills/prerelease/**' \
             | xargs -0 uv run --project crates/atm-bd-types --frozen --no-sync ruff format --check
+
+  release-tooling:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Provision the pinned sc-compose wheel
+        shell: bash
+        run: |
+          python="$(python3 .github/scripts/bootstrap_sc_compose.py --venv "${RUNNER_TEMP}/sc-compose-renderer")"
+          echo "SC_COMPOSE_PYTHON=${python}" >> "$GITHUB_ENV"
+      - name: Install release tooling test dependencies
+        run: '"$SC_COMPOSE_PYTHON" -m pip install pytest==8.3.5 PyYAML==6.0.3'
+      - name: Run release tooling tests
+        run: '"$SC_COMPOSE_PYTHON" -m pytest .github/scripts/tests -v'
 
   diagram-pages:
     runs-on: ubuntu-latest
