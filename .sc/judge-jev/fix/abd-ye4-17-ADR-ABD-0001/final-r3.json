@@ -1,0 +1,24 @@
+{
+  "success": false,
+  "data": {
+    "record": {
+      "id": "ADR-ABD-0001",
+      "kind": "adr",
+      "source": {
+        "raptor_index": "/tmp/atm-bd-abd-ye4-17/index-candidate.json"
+      }
+    },
+    "tree": {
+      "id": "quality-adr",
+      "sha256": "2ee15b3641c6e3effae3eb7892151a110f0eda740080f83a0a1be9e2cd257fc1",
+      "source": "shipped",
+      "path": "/private/tmp/atm-bd-abd-ye4-17/.codex/skills/judge-jev/assets/questions/quality-adr.json"
+    }
+  },
+  "error": {
+    "code": "INPUT.MISSING",
+    "message": "Raptor import index not found: '/tmp/atm-bd-abd-ye4-17/index-candidate.json'",
+    "recoverable": false,
+    "suggested_action": "Pass the path of an existing file for the Raptor import index."
+  }
+}

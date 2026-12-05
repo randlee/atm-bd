@@ -1,9 +1,9 @@
 # Decision: atm-bd start and stop: commands, phase config and split of work
 
 **Status:** Approved  
-**Version:** 0.1.1  
+**Version:** 0.1.3  
 **Created:** 2026-12-02  
-**Last Updated:** 2026-12-03  
+**Last Updated:** 2026-12-05  
 **Owner:** Rand Lee  
 **Decision Date:** 2026-12-02  
 
@@ -45,8 +45,8 @@ atm-bd provides `atm-bd start --phase <x>` and `atm-bd stop --phase <x>`, readin
 **Key Principles:**
 
 - start parses and validates the phase config, runs beads validation and the plugin's validate, and exits non-zero with the standard error, changing nothing, if any of them fails; it then runs the plugin's start, then registers the phase's hooks and starts its cron (REQ-ABL-0018).
-- stop disables the phase's hooks, ends its cron (REQ-ABL-0019), then runs the plugin's stop. When phase and team can be read, stop still deregisters the phase if other shared fields are invalid, including a missing phase-lead (REQ-ABD-0002). Restart is start after stop; both are safe to run twice; there is no pause command.
-- Shared fields (phase, team, required phase-lead, plugin, hooks, cron, optional external_repo, optional integration_branch) are atm-bd's: atm-bd validates them and plugins do not. `phase-lead` is the non-empty agent name every phase consumer uses; start checks that agent is on the configured team roster, reporting a typed diagnostic with a remedy if absent, without requiring any particular agent_type; whether a roster miss blocks start or is a warning awaits arch-ab. The `[plugin]` table is the plugin's: atm-bd passes it to the plugin as a dict without interpreting it.
+- stop disables the phase's hooks, ends its cron (REQ-ABL-0019), then calls the plugin's stop only if the plugin config can be loaded. When phase and team can be read, stop still deregisters the phase if another shared field is invalid; if that invalid field prevents loading plugin config, it skips the plugin's stop (REQ-ABD-0002). Legacy phase files without `phase-lead` remain readable by stop and hooks; start still requires it (REQ-ABT-0023). Restart is start after stop; both are safe to run twice; there is no pause command.
+- Shared fields (phase, team, `phase-lead` required for start, plugin, hooks, cron, optional external_repo, optional integration_branch) are atm-bd's: atm-bd validates them and plugins do not. Start requires a non-empty `phase-lead` and checks that agent is on the configured team roster, reporting a typed diagnostic with a remedy if absent, without requiring any particular agent_type. A roster miss is a non-blocking warning; start continues. Legacy stop and hook parsing tolerate a missing `phase-lead` so existing phases can be stopped and hooks do not block. The `[plugin]` table is the plugin's: atm-bd passes it to the plugin as a dict without interpreting it.
 - Rust (atm-bd-types, through the wheel) holds pure functions only: parsing and validating the shared fields into a typed PhaseConfig plus the plugin dict, and the standard error (ErrorId, message, remedy) from the existing table.
 - The shared Python module (atm-bd-orchestration #1029) holds the atm-bd CLI, the bd, git and atm calls, and hook and cron registration for the team.
 - Each plugin package implements the PhaseProfile Protocol: validate(ctx) -> list[Finding], start(ctx), stop(ctx). ctx holds the phase config, the plugin dict, the team, the beads repo path and the main repo path.

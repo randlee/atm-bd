@@ -231,7 +231,7 @@ pub fn fix(hook: Hook, id: ErrorId) -> Fix {
         (Start, PhaseBeadsInvalid) => row(Dev, &["Fix the phase's beads and retry atm-bd start --phase <phase>." ]),
         (Start, PluginUnavailable) => row(Dev, &["Install the configured plug-in package, then retry start."]),
         (Start, PluginFindings) => row(Dev, &["Resolve the plug-in findings, then retry start."]),
-        (Start, AtmBdVersionMismatch) => row(Dev, &["This repo's atm-bd record is <installed>, but the machine has <current>. Run `atm-bd upgrade`."]),
+        (Start, AtmBdVersionMismatch) => row(Dev, &["This repo's atm-bd record is <installed>, but the machine has <current>. Run `atm-bd install <plugin> --repo <repo>`."]),
         (Start | Stop, AtmUnavailable) => row(Dev, &["ATM is unavailable (<reason>). Check that the ATM CLI and daemon are available, then retry."]),
         (Start, _) => row(Lead, &["Ask the lead to resolve this start failure."]),
         (Stop, _) => row(Lead, &["Ask the lead to resolve this stop failure."]),

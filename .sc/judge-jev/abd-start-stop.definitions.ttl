@@ -91,6 +91,11 @@ d:phase-deregistration a jj:Definition ; jj:term "phase deregistration" ;
 a:phase-deregistration-abd-0002 a jj:Attachment ; jj:record r:REQ-ABD-0002 .
 a:phase-deregistration-abd-0003 a jj:Attachment ; jj:record r:REQ-ABD-0003 .
 
+d:plugin-stop-sequence a jj:Definition ; jj:term "plugin stop sequence" ;
+    jj:text "The plugin stop sequence is phase deregistration followed by the plugin's stop call, when the plugin config loads successfully." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0002.md" ; jj:attachedTo a:plugin-stop-sequence-abd-0002 .
+a:plugin-stop-sequence-abd-0002 a jj:Attachment ; jj:record r:REQ-ABD-0002 .
+
 d:phaseprofile-protocol a jj:Definition ; jj:term "PhaseProfile protocol" ;
     jj:text "The PhaseProfile protocol is the Python Protocol with the methods validate(ctx) -> list[Finding], start(ctx) and stop(ctx)." ;
     jj:source "bd:abd-kof" ; jj:attachedTo a:phaseprofile-abd-0004 .

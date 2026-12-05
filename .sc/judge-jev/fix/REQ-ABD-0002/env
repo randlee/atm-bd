@@ -1,0 +1,9 @@
+J=.codex/skills/judge-jev/scripts/jev_judge.py
+RAPTOR=/tmp/raptor-abd-ye4-17
+ID=REQ-ABD-0002
+KIND=req
+F=docs/atm-bd/requirements/REQ-ABD-0002.md
+W=.sc/judge-jev/fix/REQ-ABD-0002
+T=0.6
+D=.codex/skills/judge-jev/assets/questions/diag-req.json
+G=.codex/skills/judge-jev/scripts/jev_gate.py
