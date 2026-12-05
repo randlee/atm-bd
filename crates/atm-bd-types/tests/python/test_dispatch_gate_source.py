@@ -55,3 +55,68 @@ def test_dispatch_gate_fetches_origin_lists_worktrees_and_checks_merge() -> None
     assert result.base_branch_exists is True
     assert result.conflicting_files == ()
     assert [call[1] for call in calls] == ["fetch", "worktree", "rev-parse", "merge-tree"]
+
+
+def test_merge_base_resolves_origin_branch_before_local_commit() -> None:
+    calls = []
+
+    def run(argv, **_kwargs):
+        calls.append(argv)
+        return subprocess.CompletedProcess(argv, 0, "commit\n", "")
+
+    result = dispatch_gate_merge_tree(Path("/repo"), "feature", "main", "topic", phase="lite", run=run)
+    assert result.base_branch_exists
+    assert calls[0] == ["git", "rev-parse", "--verify", "--quiet", "origin/topic^{commit}"]
+    assert calls[1][1:3] == ["merge-tree", "--write-tree"]
+
+
+def test_merge_base_resolves_sha_when_origin_ref_is_missing() -> None:
+    calls = []
+    sha = "0123456789abcdef0123456789abcdef01234567"
+
+    def run(argv, **_kwargs):
+        calls.append(argv)
+        status = 1 if argv[-1] == f"origin/{sha}^{{commit}}" else 0
+        return subprocess.CompletedProcess(argv, status, "commit\n", "")
+
+    result = dispatch_gate_merge_tree(Path("/repo"), "feature", "main", sha, phase="lite", run=run)
+    assert result.base_branch_exists
+    assert calls[0][-1] == f"origin/{sha}^{{commit}}"
+    assert calls[1] == ["git", "rev-parse", "--verify", "--quiet", f"{sha}^{{commit}}"]
+    assert calls[2][1:3] == ["merge-tree", "--write-tree"]
+
+
+def test_merge_base_unresolvable_remains_blocked() -> None:
+    calls = []
+
+    def run(argv, **_kwargs):
+        calls.append(argv)
+        return subprocess.CompletedProcess(argv, 1, "", "")
+
+    sha = "0123456789abcdef0123456789abcdef01234567"
+    result = dispatch_gate_merge_tree(Path("/repo"), "feature", "main", sha, phase="lite", run=run)
+    assert result.base_branch_exists is False
+    assert [call[-1] for call in calls] == [f"origin/{sha}^{{commit}}", f"{sha}^{{commit}}"]
+
+
+def test_real_git_accepts_both_remote_branch_and_commit_base(tmp_path: Path) -> None:
+    def git(*args: str) -> str:
+        result = subprocess.run(["git", *args], cwd=tmp_path, check=True, capture_output=True, text=True, timeout=30)
+        return result.stdout.strip()
+
+    git("init", "-q")
+    git("config", "user.name", "Test")
+    git("config", "user.email", "test@example.invalid")
+    (tmp_path / "file.txt").write_text("content\n")
+    git("add", "file.txt")
+    git("commit", "-qm", "initial")
+    commit = git("rev-parse", "HEAD")
+    git("update-ref", "refs/remotes/origin/main", commit)
+    git("update-ref", "refs/remotes/origin/feature", commit)
+    for base in ("main", commit):
+        result = dispatch_gate_merge_tree(tmp_path, "feature", "main", base, phase="lite")
+        assert result.base_branch_exists is True
+        assert result.conflicting_files == ()
+    git("branch", "local-only", commit)
+    held = dispatch_gate_merge_tree(tmp_path, "feature", "main", "local-only", phase="lite")
+    assert held.base_branch_exists is False

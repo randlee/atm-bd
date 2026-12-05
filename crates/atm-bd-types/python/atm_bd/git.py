@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import subprocess
 from collections.abc import Callable, Collection
 from dataclasses import dataclass
@@ -127,7 +128,22 @@ def dispatch_gate_merge_tree(
     if isinstance(found, Refusal):
         return found
     if found.returncode != 0:
-        return DispatchGateMerge(True, False, ())
+        if re.fullmatch(r"[0-9a-fA-F]{40}", base) is None:
+            return DispatchGateMerge(True, False, ())
+        found = _run_dispatch_gate_git(
+            repo,
+            "rev-parse",
+            "--verify",
+            "--quiet",
+            f"{base}^{{commit}}",
+            phase=phase,
+            run=run,
+            ok_codes=(0, 1),
+        )
+        if isinstance(found, Refusal):
+            return found
+        if found.returncode != 0:
+            return DispatchGateMerge(True, False, ())
     result = _run_dispatch_gate_git(
         repo,
         "merge-tree",
