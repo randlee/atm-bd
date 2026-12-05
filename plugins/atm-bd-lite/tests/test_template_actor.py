@@ -53,8 +53,11 @@ if name == "bd" and args[:2] == ["show", "task-1"]:
 elif name == "bd" and args[:2] == ["show", "stack-1"]:
     print(json.dumps([{"metadata": {"trunk": "main", "layers": [{"branch": "feature/x", "base": "main", "head": "0123456789abcdef0123456789abcdef01234567", "pr": 1}]}}]))
 elif name == "bd":
+    row = {"op": args[0], "actor": os.environ.get("BEADS_ACTOR"), "identity": os.environ.get("ATM_IDENTITY")}
+    if args[0] == "create":
+        row.update(id=args[args.index("--id") + 1], created_by=row["actor"], metadata=json.loads(args[args.index("--metadata") + 1]))
     with (root / "writes.jsonl").open("a") as out:
-        out.write(json.dumps({"op": args[0], "actor": os.environ.get("BEADS_ACTOR"), "identity": os.environ.get("ATM_IDENTITY")}) + "\\n")
+        out.write(json.dumps(row) + "\\n")
 elif name == "git" and args[-2:] == ["rev-parse", "HEAD"]:
     print("0123456789abcdef0123456789abcdef01234567")
 elif name == "git":
@@ -145,3 +148,49 @@ def test_template_refuses_missing_identity_before_any_write(
         in result.stderr
     )
     assert not (tmp_path / "writes.jsonl").exists()
+
+
+def test_findings_use_reviewer_as_created_by_without_reviewer_metadata(
+    tmp_path: Path,
+) -> None:
+    env = _environment(tmp_path)
+    findings = [
+        {
+            "id": "f1",
+            "title": "first",
+            "description": "one",
+            "blocking": True,
+            "reviewer": "reviewer",
+        },
+        {"id": "f2", "title": "second", "description": "two", "blocking": False},
+        {
+            "id": "f3",
+            "title": "third",
+            "description": "three",
+            "blocking": True,
+            "reviewer": "",
+        },
+    ]
+    (tmp_path / "task-1-findings.json").write_text(json.dumps(findings))
+    result = subprocess.run(
+        ["/bin/bash", "-c", _block("qa", 0)],
+        cwd=tmp_path,
+        check=False,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    writes = [
+        json.loads(line)
+        for line in (tmp_path / "writes.jsonl").read_text().splitlines()
+    ]
+    creates = [write for write in writes if write["op"] == "create"]
+    assert [(row["id"], row["created_by"]) for row in creates] == [
+        ("f1", "reviewer"),
+        ("f2", "dev"),
+        ("f3", "dev"),
+    ]
+    assert all("reviewer" not in row["metadata"] for row in creates)
+    edges = [write for write in writes if write["op"] == "dep"]
+    assert len(edges) == 2 and all(row["actor"] == "dev" for row in edges)

@@ -23,7 +23,8 @@ metadata:
     otherwise file findings and close with FAIL. Follow task-close T-CLOSE-03 and T-CLOSE-04.
     The task-close hook journals the bead update; never close or modify the QA bead directly.
     For FINDINGS, write a JSON array to a file, one object per finding with `id`, `title`, `description`, and
-    boolean `blocking`. Then pour each finding and its required edge with this block (creating findings is allowed):
+    boolean `blocking`; an optional `reviewer` becomes the finding's `created_by` and defaults to your identity when absent or empty.
+    Then pour each finding and its required edge with this block (creating findings is allowed):
 
 ```bash
 set -euo pipefail
@@ -39,7 +40,9 @@ jq -ce '.[]' "$FINDINGS_FILE" | while IFS= read -r finding; do
   TITLE=$(printf '%s' "$finding" | jq -er '.title')
   DESCRIPTION=$(printf '%s' "$finding" | jq -er '.description')
   BLOCKING=$(printf '%s' "$finding" | jq -er '.blocking | if type == "boolean" then tostring else error("blocking must be boolean") end')
-  BEADS_ACTOR="$ATM_IDENTITY" bd create "$TITLE" --id "$ID" --force --type bug --parent "$ROOT" --description "$DESCRIPTION" --labels "phase-$PHASE,stage:finding" \
+  REVIEWER=$(printf '%s' "$finding" | jq -er 'if .reviewer == null then "" elif (.reviewer | type) == "string" then .reviewer else error("reviewer must be a string") end')
+  REVIEWER=${REVIEWER:-$ATM_IDENTITY}
+  BEADS_ACTOR="$REVIEWER" bd create "$TITLE" --id "$ID" --force --type bug --parent "$ROOT" --description "$DESCRIPTION" --labels "phase-$PHASE,stage:finding" \
     --metadata "$(jq -cn --arg sprint "$SPRINT" --arg phase "$ROOT" --argjson blocking "$BLOCKING" '{sprint_bead:$sprint,phase_bead:$phase,blocking:$blocking}')"
   if [ "$BLOCKING" = true ]; then
     BEADS_ACTOR="$ATM_IDENTITY" bd dep add "$SPRINT" --blocked-by "$ID"
