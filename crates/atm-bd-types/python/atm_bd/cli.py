@@ -14,7 +14,7 @@ from pathlib import Path
 from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, Refusal
 from packaging.version import InvalidVersion, Version
 
-from . import START_STOP_COMMAND_TIMEOUT_SECONDS, atm, phase
+from . import START_STOP_COMMAND_TIMEOUT_SECONDS, atm, phase, plugins
 from .command import run as run_command
 from .profile import PhaseContext, PhaseProfile
 
@@ -127,7 +127,7 @@ def start(phase_name: str, *, cwd: Path | None = None, override: bool = False) -
     if isinstance(config, Refusal):
         raise CommandFailure(config.message(Hook.START))
     _check_installed_version(beads_repo, override=override)
-    refusal = atm.validate_phase(config)
+    refusal = atm.validate_phase(config, beads_repo)
     if refusal is not None:
         raise CommandFailure(refusal.message(Hook.START))
     beads_refusal = _validate_beads(beads_repo, phase_name)
@@ -182,12 +182,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     start_parser.add_argument("--override", action="store_true")
     stop_parser = commands.add_parser("stop")
     stop_parser.add_argument("--phase", required=True)
+    install_parser = commands.add_parser("install")
+    install_parser.add_argument("plugin")
+    install_parser.add_argument("--repo", type=Path, default=Path.cwd())
     args = parser.parse_args(argv)
     try:
         if args.command == "start":
             start(args.phase, override=args.override)
-        else:
+        elif args.command == "stop":
             stop(args.phase)
+        else:
+            plugins.install(args.plugin, args.repo)
     except Exception as error:  # noqa: BLE001 - CLI failures are standard text errors with nonzero status.
         print(str(error), file=sys.stderr)
         return 1

@@ -22,7 +22,7 @@
 
 ### Rationale
 
-The diagram runs evidence, the fix-sha check, the hot-path step (REQ-ABD-0027..0029), plugin verification, bead state and inbox in that order; a fixed order gives one answer when more than one check fails, and the cheapest remedy the caller can act on comes first. Every plugin needs the fix-sha check, so the shared flow runs it once, with `git rev-parse --verify --quiet <sha>^{commit}` in the local repository, and plugins no longer verify the sha. Exit 1 means the commit is absent, which the caller can fix, so it stays FIX_EVIDENCE; a git failure (git cannot start, exits with another error, or times out) is not the caller's evidence, so it is refused with GIT_UNAVAILABLE, a new ErrorId approved by ab-lead, and no plugin call is made.
+The diagram runs evidence, the fix-sha check, the hot-path step (REQ-ABD-0027..0029), plugin verification, bead state and inbox in that order; a fixed order gives one answer when more than one check fails, and the cheapest remedy the caller can act on comes first. The atm-bd-lite flow runs the fix-sha check with `git rev-parse --verify --quiet <sha>^{commit}` in the local repository before its evidence verification. Each profile owns its own task hooks and cron. Exit 1 means the commit is absent, which the caller can fix, so it stays FIX_EVIDENCE; a git failure (git cannot start, exits with another error, or times out) is not the caller's evidence, so it is refused with GIT_UNAVAILABLE, a new ErrorId approved by ab-lead, and no plugin call is made.
 
 ### Success Criteria
 

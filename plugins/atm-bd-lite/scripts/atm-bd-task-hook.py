@@ -5,6 +5,8 @@
 # ///
 """Lite policy for the shared dev/fix task.close hook."""
 
+TIMEOUT_MS = 2500
+
 import json
 import re
 

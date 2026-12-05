@@ -1,4 +1,4 @@
-//! Task-hook surface (hooks/task-*.md): beads, transitions, guarded writes, typed refusals.
+//! Task-hook surface (plugins/atm-bd-lite/diagrams/task-*.d2): beads, transitions, guarded writes, typed refusals.
 use std::fmt;
 
 use serde::{Deserialize, Serialize};

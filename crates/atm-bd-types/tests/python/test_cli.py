@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
 
+import atm_bd_lite
 import pytest
 from atm_bd import COMMAND_TIMEOUT_SECONDS, START_STOP_COMMAND_TIMEOUT_SECONDS, atm, cli, command, phase
 from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, Refusal, load_phase_config
@@ -34,7 +36,7 @@ def successful(*_args, **_kwargs):
 
 def test_atm_operations_use_team_scope_and_no_identity_messages(tmp_path, monkeypatch):
     calls = []
-    monkeypatch.setattr(atm, "_module_path", lambda _module: tmp_path / "module.py")
+    monkeypatch.setattr(atm, "_module_path", lambda _module, _cwd=None, _profile_package=None: tmp_path / "module.py")
     monkeypatch.setattr(
         atm, "_run", lambda args, team, phase, cwd: calls.append((args, team, phase, cwd)) or successful()
     )
@@ -55,7 +57,7 @@ def test_atm_operations_use_team_scope_and_no_identity_messages(tmp_path, monkey
 
 
 def test_registration_error_is_idempotent_when_existing_row_matches(tmp_path, monkeypatch):
-    monkeypatch.setattr(atm, "_module_path", lambda _module: tmp_path / "module.py")
+    monkeypatch.setattr(atm, "_module_path", lambda _module, _cwd=None, _profile_package=None: tmp_path / "module.py")
 
     def run(args, *_):
         if args[1:3] == ["hook", "register"]:
@@ -84,7 +86,7 @@ def test_registration_error_is_idempotent_when_existing_row_matches(tmp_path, mo
 
 
 def test_cron_start_error_is_idempotent_when_existing_row_matches(tmp_path, monkeypatch):
-    monkeypatch.setattr(atm, "_module_path", lambda _module: tmp_path / "module.py")
+    monkeypatch.setattr(atm, "_module_path", lambda _module, _cwd=None, _profile_package=None: tmp_path / "module.py")
 
     def run(args, *_):
         if args[1:3] == ["cron", "start"]:
@@ -140,7 +142,9 @@ def test_stop_reports_failed_disable_when_active_rows_remain(tmp_path, monkeypat
 
     monkeypatch.setattr(atm, "_run", run)
     refusal = atm.disable_phase("team", "sample", tmp_path)
-    assert isinstance(refusal, Refusal) and refusal.id == ErrorId.ATM_UNAVAILABLE
+    assert isinstance(refusal, Refusal)
+    assert refusal is not None
+    assert refusal.id == ErrorId.ATM_UNAVAILABLE
 
 
 def test_command_runner_uses_caller_timeout_and_error_id(tmp_path):
@@ -159,7 +163,7 @@ def test_command_runner_uses_caller_timeout_and_error_id(tmp_path):
         runner=runner,
     )
     assert isinstance(refusal, Refusal)
-    assert refusal.id == ErrorId.PHASE_BEADS_INVALID
+    assert cast(Refusal, refusal).id == ErrorId.PHASE_BEADS_INVALID
     assert observed["timeout"] == START_STOP_COMMAND_TIMEOUT_SECONDS
     assert COMMAND_TIMEOUT_SECONDS == 2.5
 
@@ -313,6 +317,145 @@ def test_stop_disables_registrations_before_plugin_stop_and_is_repeatable(tmp_pa
     cli.stop("sample", cwd=tmp_path)
     cli.stop("sample", cwd=tmp_path)
     assert events == ["disable", "plugin-stop", "disable", "plugin-stop"]
+
+
+def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeypatch):
+    """Use the shipped lite profile, phase file and hook scripts with controlled command inputs."""
+    root = Path(__file__).resolve().parents[4]
+    phase_fixture = root / "plugins" / "atm-bd-lite" / "tests" / "fixtures" / "phase-lite.toml"
+    assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
+    phase_dir = tmp_path / ".atm-bd"
+    (phase_dir / "phase-lite.toml").write_text(phase_fixture.read_text(encoding="utf-8"), encoding="utf-8")
+    installed_scripts = tmp_path / ".claude" / "skills" / "atm-bd-lite" / "scripts"
+    assert (installed_scripts / "atm-bd-task-assign-hook.py").is_file()
+    unrelated_scripts = tmp_path / ".claude" / "skills" / "unrelated" / "scripts"
+    unrelated_scripts.mkdir(parents=True)
+    (unrelated_scripts / "atm-bd-task-assign-hook.py").write_text("TIMEOUT_MS = 1000\n", encoding="utf-8")
+    cwd_shadow = tmp_path / "atm-bd-task-assign-hook.py"
+    cwd_shadow.write_text("TIMEOUT_MS = 1000\n", encoding="utf-8")
+    cfg = cli.phase.load(tmp_path, "lite")
+    assert isinstance(cfg, PhaseConfig)
+    loaded = cli._load_profile(cfg, tmp_path)
+    assert type(loaded.profile) is atm_bd_lite.PhaseProfile
+    assert loaded.profile.validate(loaded.context) == []
+
+    events = []
+    other = ("other-team", "other-phase")
+    rows = {
+        "hook": [{"team": other[0], "phase": other[1], "hook": "task.close", "active": True}],
+        "cron": [{"team": other[0], "phase": other[1], "name": "other", "active": True}],
+    }
+
+    def run(args, team, phase, cwd):
+        assert args[0] == "atm" and cwd == tmp_path
+        kind, operation = args[1:3]
+        assert kind in rows
+        assert args[args.index("--phase") + 1] == phase
+        events.append(f"{kind}-{operation}")
+        active = [r for r in rows[kind] if r["team"] == team and r["phase"] == phase and r["active"]]
+        if operation == "list":
+            return subprocess.CompletedProcess(args, 0, json.dumps(active), "")
+        if operation in ("register", "start"):
+            name_key = "hook" if kind == "hook" else "name"
+            name = args[3]
+            if any(r[name_key] == name for r in active):
+                return subprocess.CompletedProcess(args, 1, "", "already active")
+            row = {
+                "team": team,
+                "phase": phase,
+                name_key: name,
+                "active": True,
+                "module_path": args[args.index("--module") + 1],
+                "cwd": str(cwd.resolve()),
+            }
+            if kind == "cron":
+                row["cron_expr"] = args[args.index("--cron") + 1]
+                row["custom"] = json.loads(args[args.index("--custom") + 1])
+            rows[kind].append(row)
+            return subprocess.CompletedProcess(args, 0, "", "")
+        assert (kind, operation) in (("hook", "disable"), ("cron", "end"))
+        for row in active:
+            row["active"] = False
+        return subprocess.CompletedProcess(args, 0 if active else 1, "", "")
+
+    def active(kind, team, phase):
+        return [r for r in rows[kind] if r["team"] == team and r["phase"] == phase and r["active"]]
+
+    def bd_run(args, **_kwargs):
+        assert args == ["bd", "list", "--json"]
+        return subprocess.CompletedProcess(args, 0, "[]", "")
+
+    monkeypatch.setattr(atm, "_run", run)
+    monkeypatch.setattr(cli, "run_command", bd_run)
+
+    assert atm.validate_phase(cfg, tmp_path) is None
+    assert not active("hook", cfg.team, cfg.phase) and not active("cron", cfg.team, cfg.phase)
+    cli.start("lite", cwd=tmp_path)
+    hook_rows = active("hook", cfg.team, cfg.phase)
+    assert [r["hook"] for r in hook_rows] == ["task.assign", "task.start", "task.close"]
+    assert all(Path(r["module_path"]).parent == installed_scripts.resolve() for r in hook_rows)
+    cron_rows = active("cron", cfg.team, cfg.phase)
+    assert [r["name"] for r in cron_rows] == ["lite"]
+    assert all(Path(r["module_path"]).parent == installed_scripts.resolve() for r in cron_rows)
+    cli.start("lite", cwd=tmp_path)  # duplicate registration exercises list and idempotence
+    assert len(active("hook", cfg.team, cfg.phase)) == 3
+    assert len(active("cron", cfg.team, cfg.phase)) == 1
+    cli.stop("lite", cwd=tmp_path)
+    assert not active("hook", cfg.team, cfg.phase) and not active("cron", cfg.team, cfg.phase)
+    cli.stop("lite", cwd=tmp_path)  # already inactive exercises list and idempotence
+    assert len(active("hook", *other)) == len(active("cron", *other)) == 1
+    assert events.index("hook-register") < events.index("cron-start")
+    assert events.index("hook-disable") < events.index("cron-end")
+    assert "hook-list" in events and "cron-list" in events
+
+
+@pytest.mark.parametrize("case", ["missing", "ambiguous"])
+def test_phase_module_resolution_refuses_missing_or_ambiguous_profile_scripts(tmp_path, case, monkeypatch):
+    root = Path(__file__).resolve().parents[4]
+    fixture = root / "plugins" / "atm-bd-lite" / "tests" / "fixtures" / "phase-lite.toml"
+    assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
+    phase_path = tmp_path / ".atm-bd" / "phase-lite.toml"
+    phase_path.write_text(fixture.read_text(encoding="utf-8"), encoding="utf-8")
+    scripts = tmp_path / ".claude" / "skills" / "atm-bd-lite" / "scripts"
+    if case == "missing":
+        (scripts / "atm-bd-task-assign-hook.py").unlink()
+        unrelated = tmp_path / ".claude" / "skills" / "unrelated" / "scripts"
+        unrelated.mkdir(parents=True)
+        (unrelated / "atm-bd-task-assign-hook.py").write_text("TIMEOUT_MS = 2500\n", encoding="utf-8")
+    else:
+        text = phase_path.read_text(encoding="utf-8").replace(
+            'module = "atm-bd-task-assign-hook"', 'module = "ambiguous"', 1
+        )
+        phase_path.write_text(text, encoding="utf-8")
+        (scripts / "ambiguous.py").write_text("TIMEOUT_MS = 2500\n", encoding="utf-8")
+        (scripts / "ambiguous").mkdir()
+        (scripts / "ambiguous" / "__init__.py").write_text("TIMEOUT_MS = 2500\n", encoding="utf-8")
+
+    cfg = cli.phase.load(tmp_path, "lite")
+    assert isinstance(cfg, PhaseConfig)
+    refusal = atm.validate_phase(cfg, tmp_path)
+    assert isinstance(refusal, Refusal)
+    assert refusal is not None
+    assert refusal.id == ErrorId.PHASE_CONFIG_INVALID
+
+
+def test_single_component_importable_module_resolves_from_repo_venv(tmp_path, monkeypatch):
+    site_packages = tmp_path / ".venv" / "lib" / "python3.11" / "site-packages"
+    site_packages.mkdir(parents=True)
+    installed_module = site_packages / "mypkg.py"
+    installed_module.write_text("VALUE = 1\n", encoding="utf-8")
+    monkeypatch.setattr(sys, "path", ["", str(tmp_path), str(site_packages)])
+
+    assert atm._module_path("mypkg", tmp_path, "atm_bd_lite") == installed_module.resolve()
+
+
+def test_single_component_cwd_module_is_not_an_import_fallback(tmp_path, monkeypatch):
+    cwd_module = tmp_path / "mypkg.py"
+    cwd_module.write_text("VALUE = 1\n", encoding="utf-8")
+    monkeypatch.setattr(sys, "path", ["", str(tmp_path)])
+
+    with pytest.raises(ModuleNotFoundError):
+        atm._module_path("mypkg", tmp_path, "atm_bd_lite")
 
 
 def test_phase_loader_rejects_empty_team_and_unsafe_phase(tmp_path, monkeypatch):

@@ -50,7 +50,7 @@ jobs:
           toolchain: ${{ steps.rust.outputs.version }}
       - uses: astral-sh/setup-uv@v6
       - name: Build wheel
-        run: uvx maturin==1.14.1 build --locked --features python --out dist
+        run: uvx maturin==1.16.0 build --locked --features python --out dist
       - name: Install frozen dependencies and package
         run: uv sync --frozen --no-editable
       - name: Set up Go for embedded beads
@@ -88,3 +88,16 @@ jobs:
             ':!.codex/skills/judge-jev/**' ':!.codex/skills/plan-anchoring/**' \
             ':!.cursor/skills/judge-jev/**' ':!.cursor/skills/plan-anchoring/**' \
             | xargs -0 uv run --project crates/atm-bd-types --frozen --no-sync ruff format --check
+
+  diagram-pages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned d2
+        run: |
+          curl -fsSL https://github.com/terrastruct/d2/releases/download/v0.9.0/d2-v0.9.0-linux-amd64.tar.gz | tar -xz
+          echo "$PWD/d2-v0.9.0/bin" >> "$GITHUB_PATH"
+      - name: Diagram pages match their .d2 sources
+        run: python3 scripts/gen_diagram_pages.py --check
+      - name: Generator test
+        run: pipx run pytest -q scripts/tests

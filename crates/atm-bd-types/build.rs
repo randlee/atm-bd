@@ -1,0 +1,38 @@
+use std::{env, fs, path::Path};
+
+fn copy_tree(source: &Path, target: &Path) -> std::io::Result<()> {
+    fs::create_dir_all(target)?;
+    for entry in fs::read_dir(source)? {
+        let entry = entry?;
+        let name = entry.file_name();
+        if name == "tests" || name == "__pycache__" {
+            continue;
+        }
+        let path = entry.path();
+        let dest = target.join(name);
+        if path.is_dir() {
+            copy_tree(&path, &dest)?;
+        } else if path.is_file() {
+            fs::copy(path, dest)?;
+        }
+    }
+    Ok(())
+}
+
+fn main() {
+    let crate_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let checkout_source = crate_dir.join("../../plugins/atm-bd-lite");
+    let source = if checkout_source.is_dir() {
+        checkout_source
+    } else {
+        crate_dir.join("lite-source")
+    };
+    println!("cargo:rerun-if-changed={}", source.display());
+    if env::var_os("CARGO_FEATURE_PYTHON").is_some() {
+        let target = Path::new(&env::var_os("OUT_DIR").unwrap()).join("atm-bd-lite");
+        if target.exists() {
+            fs::remove_dir_all(&target).expect("remove stale wheel assets");
+        }
+        copy_tree(&source, &target).expect("copy lite plugin for wheel");
+    }
+}

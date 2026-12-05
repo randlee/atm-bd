@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import ast
-import importlib.util
 import json
 import os
 import subprocess
+import sys
+from importlib.machinery import PathFinder
 from pathlib import Path
 from typing import Any
 
@@ -111,8 +112,10 @@ def _already_registered(kind: str, team: str, phase: str, cwd: Path, expected: d
     )
 
 
-def register_hook(team: str, phase: str, hook: str, module: str, cwd: Path) -> Refusal | None:
-    module_path = _module_path(module)
+def register_hook(
+    team: str, phase: str, hook: str, module: str, cwd: Path, *, profile_package: str | None = None
+) -> Refusal | None:
+    module_path = _module_path(module, cwd, profile_package)
     args = [
         "atm",
         "hook",
@@ -143,8 +146,18 @@ def register_hook(team: str, phase: str, hook: str, module: str, cwd: Path) -> R
     return matches if isinstance(matches, Refusal) else _command_failure(args, result)
 
 
-def start_cron(team: str, phase: str, name: str, expression: str, module: str, stop: str, cwd: Path) -> Refusal | None:
-    module_path = _module_path(module)
+def start_cron(
+    team: str,
+    phase: str,
+    name: str,
+    expression: str,
+    module: str,
+    stop: str,
+    cwd: Path,
+    *,
+    profile_package: str | None = None,
+) -> Refusal | None:
+    module_path = _module_path(module, cwd, profile_package)
     custom = json.dumps({"stop": stop}, separators=(",", ":"))
     args = [
         "atm",
@@ -187,40 +200,93 @@ def start_cron(team: str, phase: str, name: str, expression: str, module: str, s
 
 
 def register_phase(config: Any, cwd: Path) -> Refusal | None:
-    refusal = validate_phase(config)
+    refusal = validate_phase(config, cwd)
     if refusal is not None:
         return refusal
+    profile_package = config.plugin.profile.package
     for hook in config.hooks:
-        refusal = register_hook(config.team, config.phase, hook.name.as_str(), hook.module, cwd)
+        refusal = register_hook(
+            config.team, config.phase, hook.name.as_str(), hook.module, cwd, profile_package=profile_package
+        )
         if refusal is not None:
             return refusal
     for cron in config.cron:
-        refusal = start_cron(config.team, config.phase, cron.name, cron.expression, cron.module, cron.stop, cwd)
+        refusal = start_cron(
+            config.team,
+            config.phase,
+            cron.name,
+            cron.expression,
+            cron.module,
+            cron.stop,
+            cwd,
+            profile_package=profile_package,
+        )
         if refusal is not None:
             return refusal
     return None
 
 
-def validate_phase(config: Any) -> Refusal | None:
+def validate_phase(config: Any, cwd: Path | None = None) -> Refusal | None:
     """Resolve entry points and compare config hook timeouts before plugin start."""
     try:
+        profile_package = config.plugin.profile.package
         for hook in config.hooks:
-            path = _module_path(hook.module)
+            path = _module_path(hook.module, cwd, profile_package)
             declared = _declared_timeout(path, "TIMEOUT_MS")
             if declared != hook.timeout_ms:
                 raise ValueError(f"hook {hook.name.as_str()} timeout_ms does not match {path} TIMEOUT_MS")
         for cron in config.cron:
-            _module_path(cron.module)
+            _module_path(cron.module, cwd, profile_package)
     except (ImportError, OSError, SyntaxError, TypeError, ValueError) as error:
         return Refusal(ErrorId.PHASE_CONFIG_INVALID, cause=str(error))
     return None
 
 
-def _module_path(module: str) -> Path:
-    spec = importlib.util.find_spec(module)
-    if spec is None or spec.origin is None:
-        raise ModuleNotFoundError(f"configured module {module!r} could not be resolved")
-    return Path(spec.origin).resolve()
+def _module_path(module: str, cwd: Path | None = None, profile_package: str | None = None) -> Path:
+    """Resolve selected profile scripts first, then normal importable modules."""
+    if cwd is not None and profile_package:
+        parts = module.split(".")
+        if any(not part or part in {".", ".."} or "/" in part or "\\" in part for part in parts):
+            raise ImportError(f"configured module {module!r} is not a safe module path")
+        skill_name = profile_package.rsplit(".", 1)[-1].replace("_", "-")
+        scripts = cwd / ".claude" / "skills" / skill_name / "scripts"
+        if scripts.is_dir():
+            relative = Path(*parts)
+            matches = [
+                candidate
+                for candidate in (scripts / relative.with_suffix(".py"), scripts / relative / "__init__.py")
+                if candidate.is_file()
+            ]
+            if len(matches) > 1:
+                raise ImportError(f"configured module {module!r} is ambiguous in {scripts}")
+            if matches:
+                return matches[0].resolve()
+    search_path = sys.path
+    if cwd is not None:
+        working_directory = cwd.resolve()
+        search_path = [entry for entry in sys.path if entry and Path(entry).resolve() != working_directory]
+    spec = _find_import_spec(module, search_path)
+    if spec is not None and spec.origin is not None:
+        return Path(spec.origin).resolve()
+    raise ModuleNotFoundError(f"configured module {module!r} could not be resolved")
+
+
+def _find_import_spec(module: str, search_path: list[str]) -> Any:
+    """Find a top-level or dotted module using an explicit, filtered search path."""
+    fullname = ""
+    locations = search_path
+    spec = None
+    for part in module.split("."):
+        fullname = f"{fullname}.{part}" if fullname else part
+        try:
+            spec = PathFinder.find_spec(fullname, locations)
+        except (ImportError, ModuleNotFoundError, ValueError):
+            return None
+        if spec is None or fullname != module:
+            if spec is None or spec.submodule_search_locations is None:
+                return None
+            locations = list(spec.submodule_search_locations)
+    return spec
 
 
 def _declared_timeout(path: Path, name: str) -> int:
