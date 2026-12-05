@@ -3,7 +3,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["atm-bd-types==0.4.0"]
 # ///
-"""task.assign: hooks/task-assign.md. One write: the assignee."""
+"""task.assign: diagrams/task-assign.d2. One write: the assignee."""
 
 import sys
 from atm_bd_types import (
