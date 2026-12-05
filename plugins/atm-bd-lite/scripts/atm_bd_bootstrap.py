@@ -1,6 +1,5 @@
 """Python 3.8-compatible stdlib launcher shared by ATM's Lite entry points."""
 
-import json
 import os
 import sys
 from pathlib import Path

@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """Python 3.8-compatible ATM launcher for the Lite implementation."""
 
 from pathlib import Path
