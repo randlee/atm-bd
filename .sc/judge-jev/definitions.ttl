@@ -469,7 +469,7 @@ a:ap-abd-0031 a jj:Attachment ; jj:definition d:assignment-pass ; jj:record <urn
     jj:source "docs/atm-bd/requirements/REQ-ABD-0033.md" ; jj:attachedTo <urn:judge-jev:attachment:tick-abd-0033> .
 <urn:judge-jev:attachment:tick-abd-0033> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0033> .
 <urn:judge-jev:definition:phase-lead> a jj:Definition ; jj:term "phase lead" ;
-    jj:text "The phase lead is the lead agent of the phase's team." ;
+    jj:text "The phase lead is the agent named by the phase config's phase-lead field; the agent belongs to the phase's team, regardless of agent_type." ;
     jj:source "docs/atm-bd/requirements/REQ-ABD-0033.md" ; jj:attachedTo <urn:judge-jev:attachment:pl-abd-0033> .
 <urn:judge-jev:attachment:pl-abd-0033> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0033> .
 <urn:judge-jev:definition:hold-message> a jj:Definition ; jj:term "hold message" ;

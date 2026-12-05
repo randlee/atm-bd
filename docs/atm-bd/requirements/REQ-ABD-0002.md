@@ -18,6 +18,7 @@
 
 - atm-bd start MUST run phase registration after the plugin's start returns.
 - atm-bd stop MUST run the plugin's stop after phase deregistration.
+- When phase and team are readable, atm-bd stop MUST deregister the phase even if another shared field is invalid.
 
 ### Rationale
 
@@ -29,6 +30,8 @@ The plugin prepares its own state before the hooks and cron that depend on it be
 
 - [ ] With valid inputs, run atm-bd start and verify the plugin's start was called before the first hook registration.
 - [ ] Run atm-bd stop on a started phase and verify every hook of the phase is inactive in `atm hook list` and its cron is ended in `atm cron list` before the plugin's stop is called.
+- [ ] Start a phase, remove `phase-lead` from its phase file, run atm-bd stop, and verify its hooks are inactive and its cron is ended.
+- [ ] Start a phase, make a shared field other than phase or team invalid, run atm-bd stop, and verify its hooks are inactive and its cron is ended.
 
 ### Dependencies
 
