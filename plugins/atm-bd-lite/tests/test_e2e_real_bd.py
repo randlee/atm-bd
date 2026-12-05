@@ -273,6 +273,26 @@ def test_installed_assign_and_start_hooks_accept(
     assert row["assignee"] == "dev" and row["status"] == "in_progress"
 
 
+def _queue_test_conflict(phase: Phase) -> None:
+    phase.create("tst-conflict", "conflict", "task", "other", "dev")
+    cache = importlib.import_module("bd_cache_rs").Cache(
+        str(phase.repo), scopes=[PHASE], bd_binary=os.environ["ATM_TEST_BD"]
+    )
+    try:
+        cache.sync(PHASE, 30)
+        cache.write(
+            "tst-conflict",
+            "update",
+            {"status": "in_progress"},
+            {"status": "open", "assignee": "dev"},
+            "test-conflict",
+            "dev",
+        )
+        phase.bd("update", "tst-conflict", "--assignee", "other")
+    finally:
+        cache.close()
+
+
 def test_installed_cron_ticks_assign_real_dev_qa_land(
     real_bd: None, tmp_path: Path, monkeypatch
 ) -> None:
@@ -334,10 +354,19 @@ def test_installed_cron_ticks_assign_real_dev_qa_land(
                 row["state"] = "complete"
         state_file.write_text(json.dumps(state))
 
+    _queue_test_conflict(phase)
     assert cron("cron.stop") == {"stop": False}
-    assert cron()["result"] == "pass-through"
+    reply = cron()
+    assert reply["result"] == "pass-through"
+    assert len(reply["cron-output"]) == 1
+    assert reply["cron-output"][0]["kind"] == "error"
+    assert "BEAD_RACED" in reply["cron-output"][0]["body"]
     assert task_ids() == ["tst-dev"]
-    assert cron()["result"] == "pass-through"
+    second = cron()
+    assert second["result"] == "pass-through"
+    assert all(
+        "BEAD_RACED" not in item["body"] for item in second.get("cron-output", [])
+    )
     assert task_ids() == ["tst-dev"]
     complete("tst-dev", "dev")
     assert cron()["result"] == "pass-through"

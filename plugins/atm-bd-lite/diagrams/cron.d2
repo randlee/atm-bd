@@ -13,10 +13,10 @@ classes: {
 entry: "ATM cron.tick" {class: entry}
 open_journal: "open phase cache" {shape: diamond; class: fw}
 drain: "drain journal (20s start / 25s hard);\nsync phase cache" {shape: diamond; class: fw}
-escalations: "report unannounced escalations;\nmark only after successful delivery" {shape: diamond; class: fw}
-r_journal: "refused CACHE_UNAVAILABLE or ATM_UNAVAILABLE\n(cache / report failure)" {class: refuse}
+escalations: "collect unannounced escalations" {shape: diamond; class: fw}
+r_journal: "refused CACHE_UNAVAILABLE\n(cache failure)" {class: refuse}
 collect: "collect phase, tasks, stack and CI facts" {class: fw}
-execute: "execute assignments and reports;\nrecord each delivery outcome" {class: fw}
+execute: "execute assignments; add reports and escalations\nto cron-output; mark after reply assembly" {class: fw}
 stop: "cron.stop: sync and stop when root closed\nand journal has no pending writes" {class: fw}
 cache: "open phase cache\n(Cache.for_phase)" {shape: diamond; class: lite}
 r_cache: "Report cron:read (cache)" {class: refuse}
@@ -57,7 +57,6 @@ open_journal -> r_journal: refusal
 open_journal -> drain: ok
 drain -> r_journal: failure
 drain -> escalations: ok
-escalations -> r_journal: failure
 escalations -> collect: ok
 collect -> cache: "decide"
 fin -> execute: "decisions"

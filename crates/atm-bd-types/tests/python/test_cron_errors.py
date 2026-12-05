@@ -60,7 +60,7 @@ def test_ci_read_error_is_retained(monkeypatch, tmp_path: Path) -> None:
 
 
 def test_tick_refuses_missing_phase_lead_with_roster_remedy(monkeypatch, tmp_path: Path) -> None:
-    monkeypatch.setattr(cron, "journal_tick", lambda *_: None)
+    monkeypatch.setattr(cron, "journal_tick", lambda *_: [])
     monkeypatch.setattr(cron_collect, "collect", lambda *_: ("facts", None))
     monkeypatch.setattr(cron_collect, "load_params", lambda *_: "params")
     monkeypatch.setattr("atm_bd.atm.read_team_roles", lambda *_: {"someone": "dev"})
@@ -80,7 +80,7 @@ def test_tick_reports_ci_failure_with_remedy(monkeypatch, tmp_path: Path) -> Non
 
     error = Refusal(ErrorId.GIT_UNAVAILABLE, reason="provider offline")
     sent = []
-    monkeypatch.setattr(cron, "journal_tick", lambda *_: None)
+    monkeypatch.setattr(cron, "journal_tick", lambda *_: [])
     monkeypatch.setattr(cron_collect, "collect", lambda *_: ("facts", error))
     monkeypatch.setattr(cron_collect, "load_params", lambda *_: "params")
     monkeypatch.setattr("atm_bd.atm.read_team_roles", lambda *_: {"lead": "lead"})
@@ -91,23 +91,6 @@ def test_tick_reports_ci_failure_with_remedy(monkeypatch, tmp_path: Path) -> Non
     assert len(sent) == 1
     assert "GIT_UNAVAILABLE" in sent[0].text and "provider offline" in sent[0].text
     assert "Check provider access and pull request checks, then retry." in sent[0].text
-
-
-def test_unavailable_atm_escalation_is_typed(monkeypatch, tmp_path: Path) -> None:
-    from atm_bd.cron import _report_escalation, journal_tick
-
-    phase_dir = tmp_path / ".atm-bd"
-    phase_dir.mkdir()
-    (phase_dir / "phase-lite.toml").write_text('team = "team"\nphase-lead = "lead"\n')
-    monkeypatch.setattr("atm_bd.cron.subprocess.run", lambda *_a, **_kw: (_ for _ in ()).throw(OSError("missing atm")))
-    item = {"seq": 1, "bead": "one", "last_error": "problem"}
-    store = SimpleNamespace(drain=lambda: [item], cache=SimpleNamespace(sync=lambda *_: None))
-    refusal = journal_tick("lite", store, lambda row: _report_escalation(tmp_path, "lite", row))
-    assert refusal.id == ErrorId.ATM_UNAVAILABLE
-    assert (
-        "ATM is unavailable (journal escalation report failed). Check that the ATM CLI and daemon are available, then retry."
-        in start_failure(refusal).message()
-    )
 
 
 def test_missing_team_is_a_typed_configuration_error(tmp_path: Path) -> None:
@@ -121,12 +104,14 @@ def test_missing_team_is_a_typed_configuration_error(tmp_path: Path) -> None:
 def test_failed_action_reply_matches_atm_cron_tick_contract(monkeypatch, tmp_path: Path) -> None:
     from atm_bd import cron_execute
 
-    monkeypatch.setattr(cron, "journal_tick", lambda *_: None)
+    monkeypatch.setattr(cron, "journal_tick", lambda *_: [])
     monkeypatch.setattr(cron_collect, "collect", lambda *_: ("facts", None))
     monkeypatch.setattr(cron_collect, "load_params", lambda *_: "params")
     monkeypatch.setattr("atm_bd.atm.read_team_roles", lambda *_: {"lead": "lead"})
     refusal = Refusal(ErrorId.ATM_UNAVAILABLE, reason="failed")
-    monkeypatch.setattr(cron_execute, "execute", lambda *_: [SimpleNamespace(refusal=refusal)])
+    monkeypatch.setattr(
+        cron_execute, "execute", lambda *_: [SimpleNamespace(refusal=refusal, output=None, kind="FAILED")]
+    )
     store = SimpleNamespace(cache=SimpleNamespace(close=lambda: None))
     phase_file = SimpleNamespace(key=lambda _: "team", phase_lead="lead")
     reply = cron._tick("lite", tmp_path, store, phase_file, lambda *_: [])
@@ -157,34 +142,77 @@ def test_missing_caller_is_refused_with_remedy(tmp_path: Path) -> None:
     assert "Provide caller.identity in the ATM request, then retry." in str(caught.value)
 
 
-def test_failed_escalation_does_not_block_assign_and_is_retried(monkeypatch, tmp_path: Path) -> None:
+def test_escalation_becomes_output_and_is_acknowledged_after_assembly(monkeypatch, tmp_path: Path) -> None:
     from atm_bd import cron_execute
 
-    phase_dir = tmp_path / ".atm-bd"
-    phase_dir.mkdir()
-    (phase_dir / "phase-lite.toml").write_text('team = "team"\nphase-lead = "lead"\n')
     events = []
-    item = {"seq": 1, "bead": "one", "last_error": "raced"}
-    store = SimpleNamespace(
-        drain=lambda: [item],
-        cache=SimpleNamespace(sync=lambda *_: None, close=lambda: None),
-        mark_announced=lambda seq: events.append(("marked", seq)),
-    )
+    item = {"seq": 1, "bead": "one", "last_error": "BD_CACHE.PRECONDITION: raced"}
+    store = SimpleNamespace(drain=lambda: [item], cache=SimpleNamespace(sync=lambda *_: None, close=lambda: None))
     monkeypatch.setattr(cron_collect, "collect", lambda *_: ("facts", None))
     monkeypatch.setattr(cron_collect, "load_params", lambda *_: "params")
     monkeypatch.setattr("atm_bd.atm.read_team_roles", lambda *_: {"lead": "lead"})
     monkeypatch.setattr(cron_execute, "execute", lambda actions, *_: events.append(("assign", actions)) or [])
-
-    def send(args, **kwargs):
-        events.append(("send", args, kwargs["env"].get("ATM_IDENTITY")))
-        return SimpleNamespace(returncode=3)
-
-    monkeypatch.setattr("atm_bd.cron.subprocess.run", send)
+    monkeypatch.setattr(cron, "_ack_escalations", lambda _phase, items: events.append(("ack", items)))
+    monkeypatch.setattr(cron, "_pack_output", lambda items: events.append(("pack", items)) or items)
     phase_file = SimpleNamespace(key=lambda _: "team", phase_lead="lead")
-    monkeypatch.setenv("ATM_IDENTITY", "caller")
-    for _ in range(2):
-        reply = cron._tick("lite", tmp_path, store, phase_file, lambda *_: ["assignment"])
-        assert reply["result"] == "pass-through"
-        assert reply["cron-output"][0]["kind"] == "error"
-    assert [event[0] for event in events] == ["send", "assign", "send", "assign"]
-    assert all(event[2] == "caller" and "--as" not in event[1] for event in events if event[0] == "send")
+    reply = cron._tick("lite", tmp_path, store, phase_file, lambda *_: ["assignment"])
+    assert reply == {
+        "result": "pass-through",
+        "cron-output": [{"kind": "error", "body": "[cache] (one) BEAD_RACED: BD_CACHE.PRECONDITION: raced"}],
+    }
+    assert [event[0] for event in events] == ["assign", "pack", "ack"]
+
+
+def test_cron_output_merges_to_atm_limits_without_losing_unicode() -> None:
+    items = [{"kind": "message", "body": f"report {i} é"} for i in range(40)]
+    items += [{"kind": "error", "body": "failure" * 12000}]
+    packed = cron._pack_output(items)
+    assert len(packed) <= 32
+    assert all(0 < len(item["body"].encode("utf-8")) <= 65536 for item in packed)
+    messages = "".join(item["body"] for item in packed if item["kind"] == "message")
+    assert all(item["body"] in messages for item in items[:40])
+    errors = "".join(item["body"] for item in packed if item["kind"] == "error")
+    assert errors == items[-1]["body"]
+
+
+def test_lead_reports_and_escalations_use_exact_cron_output(monkeypatch, tmp_path: Path) -> None:
+    from atm_bd_types import Report
+
+    monkeypatch.setenv("ATM_IDENTITY", "lead")
+    monkeypatch.setattr("atm_bd.cron_execute.subprocess.run", lambda *_a, **_kw: pytest.fail("self-send"))
+    item = {"seq": 7, "bead": "dev", "last_error": "BD_CACHE.PRECONDITION: changed"}
+    escalations = iter([[item], []])
+    monkeypatch.setattr(cron, "journal_tick", lambda *_: next(escalations))
+    monkeypatch.setattr(
+        cron_collect, "collect", lambda *_: ("facts", Refusal(ErrorId.GIT_UNAVAILABLE, reason="offline"))
+    )
+    monkeypatch.setattr(cron_collect, "load_params", lambda *_: "params")
+    monkeypatch.setattr("atm_bd.atm.read_team_roles", lambda *_: {"lead": "lead"})
+    acks = []
+    monkeypatch.setattr(cron, "_ack_escalations", lambda _phase, entries: acks.append(entries))
+    phase_file = SimpleNamespace(key=lambda _: "team", phase_lead="lead")
+    actions = [
+        Report("regular", "info", None, "ready"),
+        Report("dispatch-gate:dev:1", "lead", "dev", "Problem: wave-1 blocked due to dirty"),
+    ]
+
+    def tick():
+        store = SimpleNamespace(cache=SimpleNamespace(close=lambda: None))
+        return cron._tick("lite", tmp_path, store, phase_file, lambda *_: actions.copy())
+
+    first = tick()
+    assert first == {
+        "result": "pass-through",
+        "cron-output": [
+            {"kind": "error", "body": "[cache] (dev) BEAD_RACED: BD_CACHE.PRECONDITION: changed"},
+            {"kind": "message", "body": "[info] ready"},
+            {"kind": "error", "body": "[lead] (dev) Problem: wave-1 blocked due to dirty"},
+            {
+                "kind": "error",
+                "body": "[provider] GIT_UNAVAILABLE: reason=offline Check provider access and pull request checks, then retry.",
+            },
+        ],
+    }
+    second = tick()
+    assert second["cron-output"] == first["cron-output"][2:]
+    assert acks == [[item], []]

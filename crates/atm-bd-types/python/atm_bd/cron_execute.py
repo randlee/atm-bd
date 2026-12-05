@@ -143,6 +143,7 @@ class ActionOutcome:
     action: object
     kind: str
     refusal: Refusal | None = None
+    output: dict[str, str] | None = None
 
 
 def execute(actions: list, repo: Path, skill: Path, state_dir: Path, lead: str, team: str) -> list[ActionOutcome]:
@@ -164,6 +165,19 @@ def execute(actions: list, repo: Path, skill: Path, state_dir: Path, lead: str, 
         if not gate and (key in seen or (key in reported if isinstance(action, Report) else key in sent)):
             continue
         seen.add(key)
+        caller = os.environ.get("ATM_IDENTITY", "")
+        target = lead if isinstance(action, Report) else action.to if isinstance(action, Notify) else ""
+        address = lambda value: value if "@" in value else f"{value}@{team}"
+        if target and address(target) == address(caller):
+            if isinstance(action, Report):
+                bead = f" ({action.bead_id})" if action.bead_id else ""
+                body = f"[{action.queue}]{bead} {action.text}"
+                kind = "error" if gate else "message"
+            else:
+                body = "\n".join(action.keys)
+                kind = "message"
+            outcomes.append(ActionOutcome(action, "OUTPUT", output={"kind": kind, "body": body}))
+            continue
         previous = failures.get(key, {}) if not gate else {}
         if previous.get("attempts", 0) >= 3:
             outcomes.append(
@@ -214,3 +228,25 @@ def execute(actions: list, repo: Path, skill: Path, state_dir: Path, lead: str, 
             sent.add(key)
         _save_executed(sent_path, sent, failures)
     return outcomes
+
+
+def acknowledge_outputs(outcomes: list[ActionOutcome], state_dir: Path) -> None:
+    """Remember output reports only after their complete reply has been assembled."""
+    reports = [
+        outcome.action.key
+        for outcome in outcomes
+        if outcome.kind == "OUTPUT" and isinstance(outcome.action, Report) and not _ephemeral(outcome.action)
+    ]
+    notices = [
+        _action_key(outcome.action)
+        for outcome in outcomes
+        if outcome.kind == "OUTPUT" and isinstance(outcome.action, Notify)
+    ]
+    if reports:
+        path = state_dir / "reported-keys.json"
+        _write_json(path, sorted(_read_keys(path) | set(reports)))
+    if notices:
+        path = state_dir / "executed.json"
+        sent, failures = _load_executed(path)
+        sent.update(notices)
+        _save_executed(path, sent, failures)

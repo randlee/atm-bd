@@ -72,32 +72,17 @@ def test_missing_cache_wheel_refusal_explains_local_install(monkeypatch) -> None
     assert "not on PyPI" in message and "then retry" in message
 
 
-def test_cron_journal_reports_before_acknowledging() -> None:
+def test_cron_journal_collects_escalations_without_acknowledging() -> None:
     from atm_bd.cron import journal_tick
 
     events = []
     item = {"seq": 9, "phase": "lite", "bead": "tst-1", "last_error": "BD_CACHE.PRECONDITION: changed"}
-
-    class Store:
-        cache = SimpleNamespace(sync=lambda phase, timeout: events.append(("sync", phase, timeout)))
-
-        def drain(self):
-            events.append(("drain", 20, 25))
-            return [item]
-
-        def mark_announced(self, seq):
-            events.append(("mark", seq))
-
-    def delivered(value):
-        events.append(("report", value["seq"]))
-        return True
-
-    assert journal_tick("lite", Store(), delivered) is None
-    assert events == [("drain", 20, 25), ("sync", "lite", 4), ("report", 9), ("mark", 9)]
-    events.clear()
-    refusal = journal_tick("lite", Store(), lambda _item: False)
-    assert isinstance(refusal, Refusal) and refusal.id == ErrorId.ATM_UNAVAILABLE
-    assert events == [("drain", 20, 25), ("sync", "lite", 4)]
+    store = SimpleNamespace(
+        drain=lambda: events.append(("drain",)) or [item],
+        cache=SimpleNamespace(sync=lambda phase, timeout: events.append(("sync", phase, timeout))),
+    )
+    assert journal_tick("lite", store) == [item]
+    assert events == [("drain",), ("sync", "lite", 4)]
 
 
 def test_cron_runner_drains_before_collect_decide_and_execute(monkeypatch, tmp_path: Path) -> None:
@@ -127,6 +112,7 @@ def test_cron_runner_drains_before_collect_decide_and_execute(monkeypatch, tmp_p
         "atm_bd.cron_execute",
         SimpleNamespace(
             execute=lambda *_: calls.append(("execute",)) or [],
+            acknowledge_outputs=lambda *_: None,
         ),
     )
 

@@ -4,11 +4,8 @@ from __future__ import annotations
 
 import heapq
 import json
-import os
 import re
-import subprocess
 import sys
-import tomllib
 from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -23,50 +20,61 @@ from atm_bd.identity import caller_identity
 CRON_TIMEOUT_MS = 30000
 
 
-def journal_tick(phase: str, store: Any, report: Callable[[dict[str, Any]], bool]) -> Refusal | None:
-    """Drain a phase journal and acknowledge escalations only after delivery.
-
-    The drain and acknowledgement protocol follows atm-bd-orchestration 9ab8be4
-    (atm_bd_core.tick and atm_bd_core.store.cache).
-    """
+def journal_tick(phase: str, store: Any) -> list[dict[str, Any]] | Refusal:
+    """Drain and refresh before collecting; defer escalation acknowledgement."""
     try:
         escalations = store.drain()
         store.cache.sync(phase, 4)
-        failed = False
-        for item in escalations:
-            if not report(item):
-                failed = True
-                continue
-            store.mark_announced(item["seq"])
-        return Refusal(ErrorId.ATM_UNAVAILABLE, reason="journal escalation report failed") if failed else None
+        return escalations
     except Exception as error:  # noqa: BLE001 - the tick reports cache failures as typed refusals.
         return Refusal(ErrorId.CACHE_UNAVAILABLE, phase=phase, reason=f"journal drain or sync failed: {error}")
 
 
-def _report_escalation(repo: Path, phase: str, item: dict[str, Any]) -> bool:
-    """Deliver a journal escalation as core's tick executor does before acknowledging it."""
-    with (repo / ".atm-bd" / f"phase-{phase}.toml").open("rb") as source:
-        config = tomllib.load(source)
-    lead, team = config["phase-lead"], config["team"]
-    if not isinstance(lead, str) or not lead or not isinstance(team, str) or not team:
-        raise ValueError("phase-lead and team are required to report journal escalations")
+def _escalation_output(item: dict[str, Any]) -> dict[str, str]:
     reason = item.get("last_error") or "journal write escalated"
     error = "BEAD_RACED" if reason.startswith("BD_CACHE.PRECONDITION:") else "CACHE_UNAVAILABLE"
-    message = f"[cache] ({item['bead']}) {error}: {reason}"
-    recipient = lead if "@" in lead else f"{lead}@{team}"
+    return {"kind": "error", "body": f"[cache] ({item['bead']}) {error}: {reason}"}
+
+
+def _ack_escalations(phase: str, escalations: list[dict[str, Any]]) -> None:
+    if not escalations:
+        return
+    from atm_bd.store.cache import CacheStore
+
+    store = CacheStore.for_phase(phase)
+    if isinstance(store, Refusal):
+        raise CronFailure(store, "Check the beads cache and phase configuration, then retry.")
     try:
-        result = subprocess.run(
-            ["atm", "send", recipient, "--stdin"],
-            input=message,
-            text=True,
-            capture_output=True,
-            check=False,
-            timeout=2.5,
-            env=os.environ.copy(),
+        for item in escalations:
+            store.mark_announced(item["seq"])
+    except (OSError, RuntimeError, ValueError, TypeError, KeyError) as error:
+        raise CronFailure(
+            Refusal(ErrorId.CACHE_UNAVAILABLE, phase=phase, reason=str(error)),
+            "Check the beads cache and retry the tick.",
+        ) from error
+    finally:
+        store.cache.close()
+
+
+def _pack_output(items: list[dict[str, str]]) -> list[dict[str, str]]:
+    """Preserve report text while meeting ATM's 32-item, 65536-byte limits."""
+    if len(items) <= 32 and all(0 < len(item["body"].encode("utf-8")) <= 65536 for item in items):
+        return items
+    result = []
+    for kind in ("message", "error"):
+        remaining = "\n\n".join(item["body"] for item in items if item["kind"] == kind).encode("utf-8")
+        while remaining:
+            body = remaining[:65536].decode("utf-8", errors="ignore")
+            if not body:
+                raise CronFailure(Refusal(ErrorId.REQUEST_INVALID, field="cron-output"), "Fix empty output and retry.")
+            result.append({"kind": kind, "body": body})
+            remaining = remaining[len(body.encode("utf-8")) :]
+    if len(result) > 32:
+        raise CronFailure(
+            Refusal(ErrorId.REQUEST_INVALID, field="cron-output"),
+            "Reduce cron output to at most 32 messages of 65536 bytes, then retry.",
         )
-        return result.returncode == 0
-    except (OSError, subprocess.SubprocessError):
-        return False
+    return result
 
 
 def _phase_context(repo: Path, phase: str):
@@ -102,12 +110,12 @@ def _stop_check(phase: str, phase_file, store) -> dict[str, Any]:
 
 def _tick(phase: str, repo: Path, store, phase_file, decide) -> dict[str, Any]:
     from atm_bd.cron_collect import collect, load_params
-    from atm_bd.cron_execute import execute
+    from atm_bd.cron_execute import acknowledge_outputs, execute
 
     try:
-        refusal = journal_tick(phase, store, lambda item: _report_escalation(repo, phase, item))
-        if refusal is not None and refusal.id != ErrorId.ATM_UNAVAILABLE:
-            raise CronFailure(refusal, "Check the beads cache and journal, then retry.")
+        escalations = journal_tick(phase, store)
+        if isinstance(escalations, Refusal):
+            raise CronFailure(escalations, "Check the beads cache and journal, then retry.")
         facts, ci_error = collect(phase, phase_file, store, repo)
     finally:
         store.cache.close()
@@ -136,18 +144,19 @@ def _tick(phase: str, repo: Path, store, phase_file, decide) -> dict[str, Any]:
         )
     if not team or not lead:
         raise ValueError("phase team and phase-lead are required")
-    outcomes = execute(actions, repo, skill, repo / ".atm-bd" / "state" / f"phase-{phase}", lead, team)
-    failures = [start_failure(outcome.refusal).message() for outcome in outcomes if outcome.refusal is not None]
-    if refusal is not None:
-        failures.append(start_failure(refusal).message())
-    output = [
-        {"kind": "error", "body": body.encode("utf-8")[:65536].decode("utf-8", errors="ignore")}
-        for body in failures[:31]
-    ]
-    if len(failures) > 31:
-        body = "\n".join(failures[31:]).encode("utf-8")[:65536].decode("utf-8", errors="ignore")
-        output.append({"kind": "error", "body": body})
-    return {"result": "pass-through", **({"cron-output": output} if output else {})}
+    state_dir = repo / ".atm-bd" / "state" / f"phase-{phase}"
+    outcomes = execute(actions, repo, skill, state_dir, lead, team)
+    output = [_escalation_output(item) for item in escalations]
+    for outcome in outcomes:
+        if outcome.refusal is not None:
+            output.append({"kind": "error", "body": start_failure(outcome.refusal).message()})
+        elif outcome.output is not None:
+            output.append(outcome.output)
+    packed = _pack_output(output)
+    reply = {"result": "pass-through", **({"cron-output": packed} if packed else {})}
+    _ack_escalations(phase, escalations)
+    acknowledge_outputs(outcomes, state_dir)
+    return reply
 
 
 def _handle_cron(envelope: dict[str, Any], repo: Path | None = None, decide=None) -> dict[str, Any]:
