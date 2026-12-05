@@ -13,7 +13,7 @@ from atm_bd.doctor import doctor_reply
 from atm_bd.identity import caller_identity
 from atm_bd_types import ErrorId as E
 from atm_bd_types import HookReply as Reply
-from atm_bd_types import Refusal
+from atm_bd_types import Refusal, Stage
 from atm_bd_types._stores import PhaseFilesCli
 
 
@@ -139,17 +139,22 @@ def record_phase(root: Path, bead_id: str, phase_root: str) -> None:
         )
 
 
-def prepare_assignment(beads, owner, task_id, agent, caller):
+LITE_STAGES = frozenset({Stage.DEV, Stage.FIX, Stage.QA, Stage.LAND})
+
+
+def prepare_assignment(
+    beads, owner, task_id, agent, caller, *, stages: frozenset[Stage] = LITE_STAGES
+):
     """Apply the shared task.assign checks and guarded bead writes."""
     from atm_bd_types import AssignTransition as Transition
-    from atm_bd_types import BeadPatch, ErrorId, Stage
+    from atm_bd_types import BeadPatch, ErrorId
 
     phase = owner.phase
     if isinstance(bead := beads.show(task_id), Refusal):
         if bead.id == ErrorId.BEAD_NOT_FOUND:
             return False
         return bead
-    if bead.stage not in (Stage.DEV, Stage.FIX, Stage.QA, Stage.LAND):
+    if bead.stage not in stages:
         return False
     if agent is None:
         return Refusal(ErrorId.REQUEST_INVALID, field="assignee")

@@ -82,7 +82,7 @@ py_enum! {
 py_enum! {
     PyStage = Stage as "Stage" in "atm_bd_types", doc Some("The bead's stage label; unknown labels are OTHER."),
     stub "    @staticmethod\n    def parse(value: str) -> Stage: ...\n    def as_str(self) -> str: ...\n";
-    { Dev = "DEV", Fix = "FIX", Qa = "QA", Land = "LAND", Stack = "STACK", Other = "OTHER" }
+    { Dev = "DEV", Fix = "FIX", Qa = "QA", Review = "REVIEW", Land = "LAND", Stack = "STACK", Other = "OTHER" }
     #[staticmethod]
     fn parse(value: &str) -> Self { Stage::parse(value).into() }
     fn as_str(&self) -> &'static str { Stage::from(*self).as_str() }

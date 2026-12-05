@@ -302,7 +302,9 @@ impl CloseTransition {
                 Verdict::Findings(_) => Ok(Self::QaFindings),
             },
             (Outcome::Completed, Stage::Land) => Ok(Self::Land),
-            (Outcome::Completed, Stage::Stack | Stage::Other) => Err(invalid("stage")),
+            (Outcome::Completed, Stage::Review | Stage::Stack | Stage::Other) => {
+                Err(invalid("stage"))
+            }
         }
     }
 }

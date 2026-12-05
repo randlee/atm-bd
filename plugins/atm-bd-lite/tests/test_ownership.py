@@ -443,3 +443,34 @@ def test_multiple_phase_roots_are_refused_with_remedy(tmp_path: Path) -> None:
     assert "remove the extra parent-child links and retry" in result.message(
         Hook.TASK_ASSIGN
     )
+
+
+def test_prepare_assignment_uses_profile_stage_set(tmp_path: Path, monkeypatch) -> None:
+    module = load_script(SCRIPTS / "ownership.py")
+    beads = FakeBeads(stage=Stage.REVIEW, status=Status.OPEN, assignee="dev")
+    calls = []
+    monkeypatch.setattr(module, "record_phase", lambda *args: calls.append(args))
+    assert (
+        module.prepare_assignment(beads, owner(tmp_path), "task", "dev", "lead")
+        is False
+    )
+    assert calls == []
+
+    class Request:
+        task_id, assignee, caller = "task", "dev", "lead"
+
+        def is_phase_task(self):
+            return True
+
+    hook = load_script(SCRIPTS / "atm-bd-task-assign-hook-impl.py")
+    assert "not-applicable" in hook.hook(Request(), beads, owner(tmp_path)).to_json(
+        None
+    )
+    assert beads.writes == 0
+    assert (
+        module.prepare_assignment(
+            beads, owner(tmp_path), "task", "dev", "lead", stages={Stage.REVIEW}
+        )
+        is True
+    )
+    assert calls == [(tmp_path, "task", "phase-root")]

@@ -56,6 +56,7 @@ pub enum Stage {
     Dev,
     Fix,
     Qa,
+    Review,
     Land,
     Stack,
     Other,
@@ -84,7 +85,7 @@ macro_rules! wire_names {
 
 wire_names!(Status { Open => "open", InProgress => "in_progress", Hooked => "hooked", Blocked => "blocked",
                      Deferred => "deferred", Pinned => "pinned", Closed => "closed" });
-wire_names!(Stage { Dev => "dev", Fix => "fix", Qa => "qa", Land => "land", Stack => "stack", Other => "other" });
+wire_names!(Stage { Dev => "dev", Fix => "fix", Qa => "qa", Review => "review", Land => "land", Stack => "stack", Other => "other" });
 
 impl Status {
     pub fn parse(value: &str) -> Option<Self> {
