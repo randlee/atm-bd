@@ -173,17 +173,17 @@ def test_installed_record_version_gate_and_override(tmp_path, monkeypatch):
     installed = tmp_path / ".atm-bd" / "installed.toml"
     installed.parent.mkdir()
     installed.write_text('["atm-bd"]\nversion = "0.21.0"\n', encoding="utf-8")
-    monkeypatch.setattr("atm_bd.__version__", "0.22.0")
+    monkeypatch.setattr("atm_bd.__version__", "0.23.0")
     with pytest.raises(RuntimeError, match=ErrorId.ATM_BD_VERSION_MISMATCH.name) as error:
         cli._check_installed_version(tmp_path, override=False)
     assert "atm-bd upgrade" in str(error.value) and "--override" not in str(error.value)
     cli._check_installed_version(tmp_path, override=True)
-    installed.write_text('["atm-bd"]\nversion = "0.22.0"\n', encoding="utf-8")
+    installed.write_text('["atm-bd"]\nversion = "0.23.0"\n', encoding="utf-8")
     cli._check_installed_version(tmp_path, override=False)
 
 
 def test_missing_install_record_refuses_with_actionable_version_context(tmp_path, monkeypatch):
-    monkeypatch.setattr("atm_bd.__version__", "0.22.0")
+    monkeypatch.setattr("atm_bd.__version__", "0.23.0")
     with pytest.raises(RuntimeError, match=ErrorId.ATM_BD_VERSION_MISMATCH.name) as error:
         cli._check_installed_version(tmp_path, override=False)
     assert "record is missing" in str(error.value)
