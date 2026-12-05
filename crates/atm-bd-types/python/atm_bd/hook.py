@@ -12,7 +12,7 @@ import atm_bd_types as types
 from atm_bd_types import ErrorId as E
 from atm_bd_types import Hook, HookAction, HookReply, PhaseContext, PhaseProfile, Refusal, Stage, Status
 
-from . import git, phase
+from . import git, phase, plugins
 from .beads import BdCli, BeadReader
 from .doctor import doctor_reply
 from .identity import caller_identity
@@ -137,6 +137,14 @@ def run(
         return HookReply.refused(req).to_json(Hook.TASK_CLOSE)
 
     registration_cwd = Path.cwd().resolve() if cwd is None else cwd.resolve()
+    missing = [method for method in plugins.PROFILE_METHODS if not callable(getattr(policy, method, None))]
+    if missing:  # a task hook installed by an older atm-bd passes its own, smaller profile class
+        reason = (
+            f"the installed task hook predates this atm-bd (missing PhaseProfile methods: {', '.join(missing)}); "
+            f"run: atm-bd install <profile> --repo {registration_cwd}"
+        )
+        refusal = Refusal(E.PLUGIN_UNAVAILABLE, plugin=type(policy).__name__, reason=reason)
+        return HookReply.refused(refusal).to_json(Hook.TASK_CLOSE)
     try:
         with caller_identity(req.caller):
             beads = reader or BdCli(registration_cwd, req.phase)

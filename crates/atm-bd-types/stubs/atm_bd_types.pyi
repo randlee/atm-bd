@@ -1,5 +1,5 @@
 # atm-bd-types 0.4.0 plug-in surface: what a profile plug-in imports. The names the lite hooks use, read-only facts,
-# Params, the Actions the cron decide returns, the PhaseProfile contract, and the Profile manifest. Framework names: atm_bd_core.pyi.
+# Params, the Actions the cron decide returns, the PhaseProfile contract, and the Profile manifest.
 import builtins
 import enum
 import pathlib
@@ -501,7 +501,7 @@ class PhaseProfile(typing.Protocol):
     def crons(self) -> list[PhaseCron]:
         r"""The cron schedules `atm-bd start` registers when the phase file declares none."""
     def validate(self, ctx: PhaseContext) -> list[Finding]:
-        r"""Findings shown by `atm-bd validate` and `atm-bd start`; a blocking one refuses the start."""
+        r"""Findings shown by `atm-bd verify` and `atm-bd start`; a blocking one refuses the start."""
     def start(self, ctx: PhaseContext) -> None: ...
     def stop(self, ctx: PhaseContext) -> None: ...
     def install(self, repo: pathlib.Path) -> Refusal | None:

@@ -87,6 +87,7 @@ class ProfileUnavailable(ValueError):
 
     def __init__(self, plugin: str, error: BaseException | str) -> None:
         reason = error if isinstance(error, str) else f"{type(error).__name__}: {error}"
+        self.plugin, self.reason = plugin, reason
         self.refusal = Refusal(ErrorId.PLUGIN_UNAVAILABLE, plugin=plugin, reason=reason)
         super().__init__(
             f"{self.refusal.message()} Install the package that provides {plugin} into this interpreter "
@@ -123,7 +124,7 @@ def profiles() -> tuple[dict[str, PhaseProfile], list[ProfileUnavailable]]:
         try:
             loaded[name] = load_profile(spec)
         except ProfileUnavailable as error:
-            skipped.append(ProfileUnavailable(name, str(error.refusal.message())))
+            skipped.append(ProfileUnavailable(name, f"{spec}: {error.reason}"))
     return loaded, skipped
 
 
@@ -453,7 +454,7 @@ def install(name: str, repo: Path, *, rust: bool = False, ref: str | None = None
     plugins, skipped = profiles()
     if name not in plugins:
         for error in skipped:
-            if error.refusal.context.get("plugin") == name:
+            if error.plugin == name:
                 raise error
         raise ValueError(f"unknown plugin {name!r}; available: {', '.join(sorted(plugins))}")
     for error in skipped:
