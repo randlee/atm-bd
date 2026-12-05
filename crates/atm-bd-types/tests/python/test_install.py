@@ -48,8 +48,10 @@ def test_install_bundled_lite(tmp_path: Path, monkeypatch) -> None:
     assert (tmp_path / ".claude/skills/atm-bd-lite/SKILL.md").is_file()
     assert (tmp_path / ".claude/skills/atm-bd-lite/profile.toml").is_file()
     assert (tmp_path / ".claude/skills/atm-bd-lite/scripts/atm_bd_bootstrap.py").is_file()
+    assert (tmp_path / ".atm-bd-lite/qa/qa-role.md").is_file()
     record = tomllib.loads((tmp_path / ".atm-bd/installed.toml").read_text())
     assert record["atm-bd"]["python"] == str(Path(sys.executable).absolute())
+    assert record["atm-bd"]["plugins"]["atm-bd-lite"]["roles"] == {"qa": "roles/quality-mgr.atm-bd.md"}
     assert (tmp_path / ".atm-bd/python").read_text().strip() == str(Path(sys.executable).absolute())
 
 
@@ -337,3 +339,112 @@ def test_reinstall_formulas_only_preserves_user_files(tmp_path: Path, monkeypatc
         assert not (repo / harness / "formulas").exists()
     record = tomllib.loads((repo / ".atm-bd/installed.toml").read_text())
     assert record["atm-bd"]["plugins"]["example"]["files"] == ["formulas/f2.formula.json"]
+
+
+def test_install_role_manifest_copies_and_replaces_owned_roles(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "plugin"
+    (source / "roles/nested").mkdir(parents=True)
+    (source / "roles/nested/old.md").write_text("plugin v1", encoding="utf-8")
+    (source / "roles/architect.md").write_text("architect", encoding="utf-8")
+    (source / "developer.md").write_text("developer", encoding="utf-8")
+    (source / "roles.toml").write_text(
+        '[roles]\nqa = "roles/nested/old.md"\narchitect = "roles/architect.md"\ndev = "developer.md"\n',
+        encoding="utf-8",
+    )
+    core = tmp_path / "core-roles"
+    core.mkdir()
+    (core / "quality-mgr.md").write_text("base v1", encoding="utf-8")
+    (core / "publisher.md").write_text("publisher", encoding="utf-8")
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    user = repo / ".example/qa/user.md"
+    user.parent.mkdir(parents=True)
+    user.write_text("user", encoding="utf-8")
+    monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
+    monkeypatch.setattr(plugins, "require_cache", lambda: None)
+    monkeypatch.setattr(plugins, "CORE_ROLES_DIR", core)
+    monkeypatch.setattr(plugins, "__version__", "0.24.0")
+
+    plugins.install("example", repo)
+    base = repo / ".atm-bd/base"
+    assert (base / "qa-role.md").read_text() == "base v1"
+    assert (base / "publisher-role.md").read_text() == "publisher"
+    assert (repo / ".example/qa/qa-role.md").read_text() == "plugin v1"
+    assert (repo / ".example/architect/architect-role.md").read_text() == "architect"
+    assert (repo / ".example/dev/dev-role.md").read_text() == "developer"
+    record = tomllib.loads((repo / ".atm-bd/installed.toml").read_text())
+    manifest = record["atm-bd"]["plugins"]["example"]
+    assert manifest["roles"] == {"qa": "roles/nested/old.md", "architect": "roles/architect.md", "dev": "developer.md"}
+    assert manifest["files"] == [
+        ".atm-bd/base/publisher-role.md",
+        ".atm-bd/base/qa-role.md",
+        ".example/architect/architect-role.md",
+        ".example/dev/dev-role.md",
+        ".example/qa/qa-role.md",
+    ]
+
+    (source / "roles/nested/old.md").unlink()
+    (source / "roles/nested").rmdir()
+    (source / "roles/architect.md").unlink()
+    (source / "developer.md").unlink()
+    (source / "roles/new.md").write_text("plugin v2", encoding="utf-8")
+    (source / "roles.toml").write_text('[roles]\nqa = "roles/new.md"\n', encoding="utf-8")
+    (core / "quality-mgr.md").write_text("base v2", encoding="utf-8")
+    (core / "publisher.md").unlink()
+    plugins.install("example", repo)
+    assert (base / "qa-role.md").read_text() == "base v2"
+    assert not (base / "publisher-role.md").exists()
+    assert (repo / ".example/qa/qa-role.md").read_text() == "plugin v2"
+    assert not (repo / ".example/architect").exists()
+    assert not (repo / ".example/dev").exists()
+    assert user.read_text() == "user"
+    record = tomllib.loads((repo / ".atm-bd/installed.toml").read_text())
+    manifest = record["atm-bd"]["plugins"]["example"]
+    assert manifest["roles"] == {"qa": "roles/new.md"}
+    assert manifest["files"] == [".atm-bd/base/qa-role.md", ".example/qa/qa-role.md"]
+
+
+@pytest.mark.parametrize("value", ["roles/missing.md", "../outside.md", "/absolute.md"])
+def test_install_refuses_invalid_role_file_before_writes(tmp_path: Path, monkeypatch, value: str) -> None:
+    source = tmp_path / "plugin"
+    source.mkdir()
+    manifest = source / "roles.toml"
+    manifest.write_text(f'[roles]\nqa = "{value}"\n', encoding="utf-8")
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    sentinel = repo / "user.txt"
+    sentinel.write_text("unchanged", encoding="utf-8")
+    monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
+    monkeypatch.setattr(plugins, "require_cache", lambda: None)
+    reason = (
+        f"role 'qa' file {value!r} is missing or outside the plugin"
+        if value == "roles/missing.md"
+        else "role 'qa' must name a relative file inside the plugin"
+    )
+    with pytest.raises(plugins.RoleManifestError) as caught:
+        plugins.install("example", repo)
+    assert caught.value.refusal.id.name == "PLUGIN_UNAVAILABLE"
+    assert str(caught.value) == (
+        f"PLUGIN_UNAVAILABLE: plugin=example, reason={reason} Fix {manifest} or restore the declared role file, "
+        "then retry `atm-bd install example`."
+    )
+    assert list(repo.iterdir()) == [sentinel] and sentinel.read_text() == "unchanged"
+
+
+def test_install_refuses_role_destination_outside_repo_before_writes(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "plugin"
+    (source / "roles").mkdir(parents=True)
+    (source / "roles/qa.md").write_text("role", encoding="utf-8")
+    (source / "roles.toml").write_text('[roles]\nqa = "roles/qa.md"\n', encoding="utf-8")
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (repo / ".example").symlink_to(outside, target_is_directory=True)
+    monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
+    monkeypatch.setattr(plugins, "require_cache", lambda: None)
+    with pytest.raises(plugins.RoleManifestError, match="outside the repo") as caught:
+        plugins.install("example", repo)
+    assert caught.value.refusal.id.name == "PLUGIN_UNAVAILABLE"
+    assert not (repo / ".atm-bd").exists()
+    assert list(outside.iterdir()) == []
