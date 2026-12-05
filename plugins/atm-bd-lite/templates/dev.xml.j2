@@ -20,6 +20,7 @@ Run this setup block from the primary checkout; it locks the stack and creates a
 
 ```bash
 set -euo pipefail
+: "${ATM_IDENTITY:?ATM_IDENTITY must be set to your agent identity before writing beads}"
 TASK_ID='{{ task_id | string | cdata_escape }}'
 PHASE='{{ phase | string | cdata_escape }}'
 ROW=$(bd show "$TASK_ID" --json | jq -e '.[0]')
@@ -29,8 +30,8 @@ REPO=$(sed -n 's/^repo = "\([^"]*\)"/\1/p' ".atm-bd/phase-$PHASE.toml")
 test -n "$REPO"
 ROOT="${TMPDIR:-/tmp}/lite-repo-$TASK_ID"
 WORKTREE="${TMPDIR:-/tmp}/lite-work-$TASK_ID"
-bd update "$STACK" --if-assignee '' --assignee "$ATM_IDENTITY" --status in_progress
-trap 'bd update "$STACK" --if-assignee "$ATM_IDENTITY" --assignee "" --status open' EXIT
+BEADS_ACTOR="$ATM_IDENTITY" bd update "$STACK" --if-assignee '' --assignee "$ATM_IDENTITY" --status in_progress
+trap 'BEADS_ACTOR="$ATM_IDENTITY" bd update "$STACK" --if-assignee "$ATM_IDENTITY" --assignee "" --status open' EXIT
 TOP=$(bd show "$STACK" --json | jq -er '.[0].metadata | .layers[-1].branch // .trunk')
 git clone --no-checkout "https://github.com/$REPO.git" "$ROOT"
 git -C "$ROOT" fetch origin "$TOP"
@@ -41,6 +42,7 @@ Do the bead's work in the worktree and commit it. Then run this stack block from
 
 ```bash
 set -euo pipefail
+: "${ATM_IDENTITY:?ATM_IDENTITY must be set to your agent identity before writing beads}"
 TASK_ID='{{ task_id | string | cdata_escape }}'
 PHASE='{{ phase | string | cdata_escape }}'
 ROW=$(bd show "$TASK_ID" --json | jq -e '.[0]')
@@ -48,8 +50,8 @@ BRANCH=$(printf '%s' "$ROW" | jq -er '.metadata.branch')
 STACK=$(printf '%s' "$ROW" | jq -er '.metadata.stack_bead')
 REPO=$(sed -n 's/^repo = "\([^"]*\)"/\1/p' ".atm-bd/phase-$PHASE.toml")
 WORKTREE="${TMPDIR:-/tmp}/lite-work-$TASK_ID"
-bd update "$STACK" --if-assignee '' --assignee "$ATM_IDENTITY" --status in_progress
-trap 'bd update "$STACK" --if-assignee "$ATM_IDENTITY" --assignee "" --status open' EXIT
+BEADS_ACTOR="$ATM_IDENTITY" bd update "$STACK" --if-assignee '' --assignee "$ATM_IDENTITY" --status in_progress
+trap 'BEADS_ACTOR="$ATM_IDENTITY" bd update "$STACK" --if-assignee "$ATM_IDENTITY" --assignee "" --status open' EXIT
 META=$(bd show "$STACK" --json | jq -e '.[0].metadata')
 TOP=$(printf '%s' "$META" | jq -er '.layers[-1].branch // .trunk')
 git -C "$WORKTREE" fetch origin "$TOP"
@@ -60,16 +62,18 @@ git -C "$WORKTREE" push --force-with-lease origin "$BRANCH"
 Write `Lite development layer` to `<scratch>/{{ task_id | string | cdata_escape }}-pr-body.md`, create the pull request against `$TOP` with the provider command above, then record its number in `PR` before continuing:
 
 ```bash
+: "${ATM_IDENTITY:?ATM_IDENTITY must be set to your agent identity before writing beads}"
 PR='<created pull request number>'
 HEAD=$(git -C "$WORKTREE" rev-parse HEAD)
 UPDATED=$(printf '%s' "$META" | jq --arg branch "$BRANCH" --arg head "$HEAD" --arg base "$TOP" --argjson pr "$PR" '.layers += [{branch:$branch,head:$head,pr:$pr,base:$base}]')
-bd update "$STACK" --if-assignee "$ATM_IDENTITY" --metadata "$UPDATED"
+BEADS_ACTOR="$ATM_IDENTITY" bd update "$STACK" --if-assignee "$ATM_IDENTITY" --metadata "$UPDATED"
 ```
 
 In the primary checkout, fetch the pushed branch so the close hook can verify the commit. Close your bead, then close the ATM task with both fenced JSON blocks in its inline report. The fix block is {"fixed": "40-hex sha"}; the layer block is {"layer": 1, "base": "main", "head": "0123456789abcdef0123456789abcdef01234567"}, using your recorded layer, base and head:
 
 ```bash
 set -euo pipefail
+: "${ATM_IDENTITY:?ATM_IDENTITY must be set to your agent identity before writing beads}"
 TASK_ID='{{ task_id | string | cdata_escape }}'
 PHASE='{{ phase | string | cdata_escape }}'
 ROW=$(bd show "$TASK_ID" --json | jq -e '.[0]')
@@ -85,7 +89,7 @@ git fetch "https://github.com/$REPO.git" "$BRANCH"
 FIX_BLOCK=$(jq -cn --arg head "$HEAD" '{fixed: $head}')
 LAYER_BLOCK=$(jq -cn --argjson layer "$LAYER" --arg base "$TOP" --arg head "$HEAD" '{layer: $layer, base: $base, head: $head}')
 if [ "$(printf '%s' "$ROW" | jq -er '.status')" != "closed" ]; then
-  bd close "$TASK_ID" --reason "completed"
+  BEADS_ACTOR="$ATM_IDENTITY" bd close "$TASK_ID" --reason "completed"
 fi
 printf 'Completed\n```json\n%s\n```\n```json\n%s\n```\n' "$FIX_BLOCK" "$LAYER_BLOCK" | atm task close "$TASK_ID" completed --stdin
 ```
