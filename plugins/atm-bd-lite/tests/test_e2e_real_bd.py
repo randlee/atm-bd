@@ -194,10 +194,80 @@ def test_review_and_land_on_real_beads(
     assert phase.tick() == []
 
 
-@pytest.mark.skip(
-    reason="installed task.assign/start cannot run against this wheel: "
-    "atm_bd_core 0.3.0 passes open_blockers=None to Bead(), and its phase file "
-    "needs top-level keys that atm-bd's phase file rejects"
-)
-def test_installed_assign_and_start_hooks_accept() -> None:
-    raise NotImplementedError
+def test_installed_assign_and_start_hooks_accept(
+    real_bd: None, tmp_path: Path, monkeypatch
+) -> None:
+    phase = Phase(tmp_path)
+    monkeypatch.chdir(phase.repo)
+    phase_path = phase.repo / ".atm-bd/phase-lite.toml"
+    phase_file = phase_path.read_text(encoding="utf-8")
+    phase_file = phase_file.replace(
+        'team = "test-team"', 'team = "test-team"\nphase-lead = "lead"'
+    )
+    phase_file += '\nroot = "tst-root"\n'
+    phase_path.write_text(phase_file, encoding="utf-8")
+    phase.create("tst-candidate", "candidate", "task", "dev", parent="tst-s1")
+    cache = importlib.import_module("bd_cache_rs").Cache(
+        str(phase.repo), scopes=[PHASE], bd_binary=os.environ["ATM_TEST_BD"]
+    )
+    try:
+        cache.sync(PHASE, 30)
+    finally:
+        cache.close()
+
+    def run_hook(hook: str, caller: str, target: str | None) -> dict:
+        request = {
+            "schema_version": "1.0.0",
+            "hook": hook,
+            "team": TEAM,
+            "phase": PHASE,
+            "caller": {"identity": caller, "team": TEAM, "host": None},
+            "custom": {},
+            "request": {
+                "home_dir": str(phase.repo),
+                "current_dir": str(phase.repo),
+                "caller_identity": caller,
+                "caller_team": TEAM,
+                "to": {"agent": target} if target else None,
+                "message_source": {"Inline": ""},
+                "requires_ack": False,
+                "task_id": "tst-candidate",
+                "task_op": None,
+                "dry_run": False,
+            },
+        }
+        scripts = phase.repo / ".claude/skills/atm-bd-lite/scripts"
+        script = scripts / f"atm-bd-task-{hook.split('.')[1]}-hook.py"
+        result = subprocess.run(
+            [sys.executable, str(script)],
+            cwd=phase.repo,
+            input=json.dumps(request),
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=120,
+        )
+        return json.loads(result.stdout)
+
+    assigned = run_hook("task.assign", "lead", "dev")
+    assert assigned["result"] == "pass-through", assigned
+
+    def drain_and_sync() -> None:
+        cache = importlib.import_module("bd_cache_rs").Cache(
+            str(phase.repo), scopes=[PHASE], bd_binary=os.environ["ATM_TEST_BD"]
+        )
+        try:
+            report = cache.drain(20, 25)
+            assert not report["escalated"], report
+            cache.sync(PHASE, 30)
+        finally:
+            cache.close()
+
+    drain_and_sync()
+    row = json.loads(phase.bd("show", "tst-candidate", "--json"))[0]
+    assert row["assignee"] == "dev"
+    started = run_hook("task.start", "dev", None)
+    assert started["result"] == "pass-through", started
+    drain_and_sync()
+    row = json.loads(phase.bd("show", "tst-candidate", "--json"))[0]
+    assert row["status"] == "in_progress"

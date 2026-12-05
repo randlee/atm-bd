@@ -10,7 +10,6 @@ from atm_bd_types import (
     AssignTransition,
     AssignVars,
     BeadPatch,
-    CacheStore,
     CloseTransition,
     ErrorId,
     FactKind,
@@ -299,19 +298,9 @@ def test_give_back_reason_and_unknown_template() -> None:
     )
 
 
-def test_stores_refuse_without_framework(monkeypatch: pytest.MonkeyPatch) -> None:
-    from atm_bd_types import _stores
-
-    def missing(_name: str):
-        raise ModuleNotFoundError("no framework", name="atm_bd_core")
-
-    monkeypatch.setattr(_stores, "import_module", missing)
-    store = CacheStore.for_phase("bo")
-    assert isinstance(store, Refusal) and store.id == ErrorId.CACHE_UNAVAILABLE
-    assert "atm_bd_core package is missing" in repr(store) and "`uv add atm-bd-core`" in repr(store)
-    phase = PhaseFilesCli().load(".atm-bd/phase-bo.toml", "lite")
+def test_phase_loader_refuses_missing_file(tmp_path) -> None:
+    phase = PhaseFilesCli().load(str(tmp_path / "missing.toml"), "lite")
     assert isinstance(phase, Refusal) and phase.id == ErrorId.PHASE_UNREADABLE
-    assert "atm_bd_core package is missing" in repr(phase) and "`uv add atm-bd-core`" in repr(phase)
 
 
 def test_params_delegate() -> None:
