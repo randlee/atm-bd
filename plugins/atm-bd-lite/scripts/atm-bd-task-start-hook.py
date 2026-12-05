@@ -5,6 +5,8 @@
 # ///
 """task.start: diagrams/task-start.d2. One write: in_progress. Does not read the ledger."""
 
+TIMEOUT_MS = 2500
+
 import sys
 
 from atm_bd_types import (

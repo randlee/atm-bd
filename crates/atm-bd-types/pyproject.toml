@@ -27,7 +27,7 @@ manifest-path = "Cargo.toml"
 features = ["python"]
 module-name = "atm_bd_types._native"
 python-source = "python"
-python-packages = ["atm_bd_types", "atm_bd"]
+python-packages = ["atm_bd_types", "atm_bd", "atm_bd_lite"]
 include = [
     { path = "atm-bd-lite/**/*", from = "out-dir", to = "atm_bd/assets/skills/" },
     { path = "lite-source/**/*", format = "sdist" },
