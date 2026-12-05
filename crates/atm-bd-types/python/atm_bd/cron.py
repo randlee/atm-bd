@@ -62,15 +62,59 @@ def _report_escalation(repo: Path, phase: str, item: dict[str, Any]) -> bool:
     return result.returncode == 0
 
 
-def handle_cron(envelope: dict[str, Any], repo: Path | None = None) -> dict[str, Any]:
-    """Handle the ATM cron envelope; scheduling actions await the item 9 runner."""
+def _phase_context(repo: Path, phase: str):
+    from atm_bd.store.phase import PhaseFilesCli
+
+    path = repo / ".atm-bd" / f"phase-{phase}.toml"
+    value = PhaseFilesCli().load(str(path), "lite")
+    if isinstance(value, Refusal):
+        raise TypeError(value.message())
+    return value
+
+
+def _stop_check(phase: str, phase_file, store) -> dict[str, Any]:
+    root = phase_file.key("root")
+    if not root:
+        raise ValueError("phase file requires plugin.root for cron.stop")
+    store.cache.sync(phase, 4)
+    reply = store.cache.get(root)
+    if reply.get("pending", 0):
+        return {"stop": False}
+    row = reply["row"]["bead"]
+    return {"stop": True, "reason": "phase closed"} if row["status"] == "closed" else {"stop": False}
+
+
+def _tick(phase: str, repo: Path, store, phase_file, decide) -> dict[str, Any]:
+    from atm_bd.cron_collect import collect, load_params
+    from atm_bd.cron_execute import execute
+
+    try:
+        refusal = journal_tick(phase, store, lambda item: _report_escalation(repo, phase, item))
+        if refusal is not None:
+            return {"result": "refused", "message": refusal.message()}
+        facts = collect(phase, phase_file, store, repo)
+    finally:
+        store.cache.close()
+    skill = repo / ".claude" / "skills" / "atm-bd-lite"
+    params = load_params(skill)
+    actions = decide(facts, params)
+    if not isinstance(actions, list):
+        raise TypeError("cron decide must return a list of actions")
+    team = phase_file.key("team")
+    lead = getattr(phase_file, "phase_lead", None) or phase_file.lead
+    if not team or not lead:
+        raise ValueError("phase team and phase-lead are required")
+    execute(actions, repo, skill, repo / ".atm-bd" / "state" / f"phase-{phase}", lead, team)
+    return {"result": "pass-through"}
+
+
+def handle_cron(envelope: dict[str, Any], repo: Path | None = None, decide=None) -> dict[str, Any]:
+    """Handle ATM cron requests using the selected phase's store and lite decision function."""
     hook, phase = envelope.get("hook"), envelope.get("phase")
     if hook not in ("cron.tick", "cron.stop") or not isinstance(phase, str):
         raise ValueError("cron request must contain a supported hook and phase")
     if not re.fullmatch(r"[A-Za-z0-9_.-]+", phase) or phase in {".", ".."}:
         raise ValueError("phase must be a single path component")
-    if hook == "cron.stop":
-        return {"stop": False}
     repo = Path.cwd() if repo is None else repo
     try:
         from atm_bd.store.cache import CacheStore
@@ -83,28 +127,32 @@ def handle_cron(envelope: dict[str, Any], repo: Path | None = None) -> dict[str,
             reason="bd_cache_rs is not on PyPI; install the bd-cache-rs 0.2.0 wheel built from beads-cache, then retry",
         )
         return {"result": "refused", "message": missing.message()}
-
-    store = CacheStore.for_phase(phase)
-    if isinstance(store, Refusal):
-        return {"result": "refused", "message": store.message()}
     try:
-        refusal = journal_tick(phase, store, lambda item: _report_escalation(repo, phase, item))
-    finally:
-        store.cache.close()
-    if refusal is not None:
+        phase_file = _phase_context(repo, phase)
+        store = CacheStore.for_phase(phase)
+        if isinstance(store, Refusal):
+            raise TypeError(store.message())
+        if hook == "cron.stop":
+            try:
+                return _stop_check(phase, phase_file, store)
+            finally:
+                store.cache.close()
+        if not callable(decide):
+            store.cache.close()
+            raise TypeError("lite cron decision function is unavailable")
+        return _tick(phase, repo, store, phase_file, decide)
+    except (KeyError, TypeError, ValueError, OSError, RuntimeError, subprocess.SubprocessError) as error:
+        if hook == "cron.stop":
+            raise ValueError(f"cron stop check failed: {error}") from error
+        refusal = Refusal(
+            ErrorId.CACHE_UNAVAILABLE, phase=phase, reason=f"cron tick failed: {error}; retry after fixing it"
+        )
         return {"result": "refused", "message": refusal.message()}
-    incomplete = Refusal(
-        ErrorId.CACHE_UNAVAILABLE,
-        phase=phase,
-        reason=f"cron fact collector and action executor are not installed; update atm-bd when item 9 is available "
-        f"or stop the schedule with `atm cron end --phase {phase}`",
-    )
-    return {"result": "refused", "message": incomplete.message()}
 
 
-def main() -> None:
+def main(decide) -> None:
     try:
-        print(json.dumps(handle_cron(json.load(sys.stdin))))
+        print(json.dumps(handle_cron(json.load(sys.stdin), decide=decide)))
     except (KeyError, TypeError, ValueError, OSError, RuntimeError) as error:
         print(f"cron entry: {type(error).__name__}: {error}", file=sys.stderr)
         raise SystemExit(1) from error

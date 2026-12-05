@@ -1,0 +1,156 @@
+"""Cron action execution adapted from atm-bd-orchestration 9ab8be4 execute.py.
+
+Successful Assign/Notify keys persist while still decided; successful Report
+keys persist across ticks. Gate-hold reports are always sent and never stored.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+from pathlib import Path
+
+from atm_bd_types import Assign, Notify, Report
+
+PROVIDER_CREATE = "gh pr create --base '{base}' --head '{head}' --title '{title}' --body-file '{body_file}'"
+
+
+def _gate_hold(action) -> bool:
+    return (
+        isinstance(action, Report)
+        and action.key.startswith("dispatch-gate:")
+        and bool(re.search(r"\bProblem: wave-.+ blocked due to ", action.text))
+    )
+
+
+def _read_keys(path: Path) -> set[str]:
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return set()
+    if not isinstance(raw, list) or any(not isinstance(key, str) for key in raw):
+        raise ValueError(f"{path} must contain a JSON array of keys")
+    return set(raw)
+
+
+def _write_json(path: Path, value: object) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_suffix(path.suffix + ".tmp")
+    temp.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
+    os.replace(temp, path)
+
+
+def _load_executed(path: Path) -> tuple[set[str], dict[str, dict]]:
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return set(), {}
+    if not isinstance(raw, dict) or not isinstance(raw.get("sent"), list) or not isinstance(raw.get("failures"), dict):
+        raise TypeError(f"{path} must contain sent and failures")
+    if any(not isinstance(key, str) for key in raw["sent"]):
+        raise ValueError(f"{path} sent must contain string keys")
+    return set(raw["sent"]), raw["failures"]
+
+
+def _save_executed(path: Path, sent: set[str], failures: dict[str, dict]) -> None:
+    _write_json(path, {"sent": sorted(sent), "failures": failures})
+
+
+def _action_key(action) -> str:
+    return f"notify:{action.to}:{','.join(action.keys)}" if isinstance(action, Notify) else action.key
+
+
+def _action_command(action, skill: Path, lead: str, team: str) -> tuple[list[str], str]:
+    if isinstance(action, Assign):
+        values = {"task_id": action.vars.task_id, "phase": action.vars.phase, "profile": action.vars.profile}
+        if Path(action.template).name == "dev.xml.j2":
+            values["provider"] = {"create": PROVIDER_CREATE}
+        if action.vars.review is not None:
+            review = action.vars.review
+            values.update(repo=review.repo, pr_number=review.pr_number, branch=review.branch, commit=review.commit)
+        return (
+            [
+                "atm",
+                "task",
+                "assign",
+                action.to,
+                "--as",
+                lead,
+                "--task-id",
+                action.bead_id,
+                "--template",
+                str((skill / action.template).resolve()),
+                "--vars",
+                "-",
+            ],
+            json.dumps(values),
+        )
+    if isinstance(action, Report):
+        bead = f" ({action.bead_id})" if action.bead_id else ""
+        target = lead if "@" in lead else f"{lead}@{team}"
+        return (
+            ["atm", "send", target, "--as", "atm-bd", "--team", "tool", "--stdin"],
+            f"[{action.queue}]{bead} {action.text}",
+        )
+    if isinstance(action, Notify):
+        target = action.to if "@" in action.to else f"{action.to}@{team}"
+        return (["atm", "send", target, "--as", "atm-bd", "--team", "tool", "--stdin"], "\n".join(action.keys))
+    raise TypeError(f"unsupported cron action {action!r}")
+
+
+def execute(actions: list, repo: Path, skill: Path, state_dir: Path, lead: str, team: str) -> None:
+    """Run actions and persist successful deliveries, following core's retry ledger."""
+    sent_path, reported_path = state_dir / "executed.json", state_dir / "reported-keys.json"
+    sent, failures = _load_executed(sent_path)
+    reported = _read_keys(reported_path)
+    decided = {_action_key(action) for action in actions if not _gate_hold(action)}
+    active = sent & decided
+    remaining = {key: value for key, value in failures.items() if key in decided}
+    if active != sent or remaining != failures:
+        sent, failures = active, remaining
+        _save_executed(sent_path, sent, failures)
+    seen = set()
+    for action in actions:
+        key = _action_key(action)
+        gate = _gate_hold(action)
+        if not gate and (key in seen or (key in reported if isinstance(action, Report) else key in sent)):
+            continue
+        seen.add(key)
+        previous = failures.get(key, {}) if not gate else {}
+        if previous.get("attempts", 0) >= 3:
+            raise RuntimeError(f"retry limit reached for {key}: {previous.get('message', '')}")
+        args, body = _action_command(action, skill, lead, team)
+        try:
+            result = subprocess.run(
+                args,
+                cwd=repo,
+                input=body,
+                text=True,
+                capture_output=True,
+                check=False,
+                timeout=8,
+                env={**os.environ, "ATM_IDENTITY": lead, "ATM_TEAM": team},
+            )
+            error = "" if result.returncode == 0 else result.stderr.strip() or result.stdout.strip() or "command failed"
+        except (OSError, subprocess.SubprocessError) as exc:
+            error = str(exc)
+        if error:
+            if not gate:
+                failures[key] = {
+                    "attempts": previous.get("attempts", 0) + 1,
+                    "error": "REQUEST_INVALID",
+                    "message": error,
+                }
+                _save_executed(sent_path, sent, failures)
+            raise RuntimeError(error)
+        if gate:
+            continue
+        failures.pop(key, None)
+        if isinstance(action, Report):
+            reported.add(key)
+            _write_json(reported_path, sorted(reported))
+        else:
+            sent.add(key)
+        _save_executed(sent_path, sent, failures)

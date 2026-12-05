@@ -283,4 +283,4 @@ def _build_assign(
 
 
 if __name__ == "__main__":
-    shared_cron.main()
+    shared_cron.main(decide)

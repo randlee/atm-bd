@@ -100,10 +100,11 @@ def test_cron_journal_reports_before_acknowledging() -> None:
     assert events == [("drain", 20, 25), ("sync", "lite", 4)]
 
 
-def test_cron_runner_drains_and_returns_stable_incomplete_error(monkeypatch, tmp_path: Path) -> None:
-    from atm_bd.cron import handle_cron
+def test_cron_runner_drains_before_collect_decide_and_execute(monkeypatch, tmp_path: Path) -> None:
+    from atm_bd import cron
 
     calls = []
+    phase_file = SimpleNamespace(key=lambda key: {"team": "team"}.get(key), lead="lead")
     cache = SimpleNamespace(
         sync=lambda phase, timeout: calls.append(("sync", phase, timeout)),
         close=lambda: calls.append(("close",)),
@@ -111,15 +112,36 @@ def test_cron_runner_drains_and_returns_stable_incomplete_error(monkeypatch, tmp
     store = SimpleNamespace(cache=cache, drain=lambda: calls.append(("drain",)) or [])
     fake = SimpleNamespace(CacheStore=SimpleNamespace(for_phase=lambda phase: store))
     monkeypatch.setitem(sys.modules, "atm_bd.store.cache", fake)
-    envelope = {"hook": "cron.tick", "phase": "lite"}
-    first = handle_cron(envelope, tmp_path)
-    second = handle_cron(envelope, tmp_path)
-    assert first == second
-    assert first["result"] == "refused" and "CACHE_UNAVAILABLE" in first["message"]
-    assert "collector and action executor" in first["message"]
-    assert "atm cron end --phase lite" in first["message"]
-    assert calls == [("drain",), ("sync", "lite", 4), ("close",)] * 2
-    assert handle_cron({"hook": "cron.stop", "phase": "lite"}, tmp_path) == {"stop": False}
+    monkeypatch.setattr(cron, "_phase_context", lambda _repo, _phase: phase_file)
+    monkeypatch.setitem(
+        sys.modules,
+        "atm_bd.cron_collect",
+        SimpleNamespace(
+            collect=lambda *_: calls.append(("collect",)) or "facts",
+            load_params=lambda *_: "params",
+        ),
+    )
+    monkeypatch.setitem(
+        sys.modules,
+        "atm_bd.cron_execute",
+        SimpleNamespace(
+            execute=lambda *_: calls.append(("execute",)),
+        ),
+    )
+
+    def decide(facts, params):
+        calls.append(("decide", facts, params))
+        return []
+
+    assert cron.handle_cron({"hook": "cron.tick", "phase": "lite"}, tmp_path, decide) == {"result": "pass-through"}
+    assert calls == [
+        ("drain",),
+        ("sync", "lite", 4),
+        ("collect",),
+        ("close",),
+        ("decide", "facts", "params"),
+        ("execute",),
+    ]
 
 
 def test_lite_store_drains_with_core_budgets_and_filters_phase(monkeypatch) -> None:
@@ -144,3 +166,22 @@ def test_lite_store_drains_with_core_budgets_and_filters_phase(monkeypatch) -> N
     assert store.drain() == [rows[0]]
     store.mark_announced(1)
     assert calls == [(20, 25), ("mark", 1)]
+
+
+def test_cron_stop_syncs_root_and_waits_for_pending_journal() -> None:
+    from atm_bd.cron import _stop_check
+
+    calls = []
+    response = {"pending": 1, "row": {"bead": {"status": "closed"}}}
+    cache = SimpleNamespace(
+        sync=lambda phase, timeout: calls.append((phase, timeout)),
+        get=lambda root: response,
+    )
+    phase_file = SimpleNamespace(key=lambda key: "root" if key == "root" else None)
+    assert _stop_check("lite", phase_file, SimpleNamespace(cache=cache)) == {"stop": False}
+    response["pending"] = 0
+    assert _stop_check("lite", phase_file, SimpleNamespace(cache=cache)) == {
+        "stop": True,
+        "reason": "phase closed",
+    }
+    assert calls == [("lite", 4), ("lite", 4)]
