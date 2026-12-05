@@ -171,10 +171,32 @@ class CacheStore:
         except (bd_cache_rs.CacheError, KeyError, TypeError, ValueError, OSError, RuntimeError) as exc:
             return _refusal(exc, self.phase, patch.bead_id)
 
+    def _resolve_obsolete_start(self, item):
+        """Settle only a stale start whose bead is already closed in bd."""
+        if (
+            item.get("op") != "update"
+            or item.get("args") != {"status": "in_progress"}
+            or (item.get("precondition") or {}).get("status") != "open"
+            or not str(item.get("last_error") or "").startswith("BD_CACHE.PRECONDITION:")
+        ):
+            return False
+        try:
+            self.cache.refresh([item["bead"]], 4)
+            if self.cache.get(item["bead"])["row"]["bead"]["status"] != "closed":
+                return False
+            self.cache.resolve(item["seq"], "start superseded by closed bead", item["actor"])
+            return True
+        except (bd_cache_rs.CacheError, KeyError, TypeError, ValueError, OSError, RuntimeError):
+            return False
+
     def drain(self):
         """Drain the journal and return this phase's unannounced escalations."""
         self.cache.drain(20, 25)
-        return [item for item in self.cache.unannounced_escalations() if item.get("phase") == self.phase]
+        return [
+            item
+            for item in self.cache.unannounced_escalations()
+            if item.get("phase") == self.phase and not self._resolve_obsolete_start(item)
+        ]
 
     def mark_announced(self, seq: int):
         self.cache.mark_announced(seq)

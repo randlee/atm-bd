@@ -63,6 +63,22 @@ def bd_dep_tree(root: Path, task_id: str, phase: str):
         return Refusal(E.CACHE_UNAVAILABLE, phase=phase, reason=str(error))
 
 
+def _parent_path(root_id, task_id, rows_by_id):
+    pending = [root_id]
+    visited = set()
+    while pending:
+        bead_id = pending.pop()
+        if bead_id == task_id:
+            return True
+        if bead_id in visited:
+            continue
+        visited.add(bead_id)
+        for row in rows_by_id.get(bead_id, ()):
+            if row["edge_from_parent"] == "parent-child":
+                pending.append(row["parent_id"])
+    return False
+
+
 def owned_phase(req, phases, root: Path, dep_tree):
     candidates = []
     for path in sorted((root / ".atm-bd").glob("phase-*.toml")):
@@ -78,20 +94,32 @@ def owned_phase(req, phases, root: Path, dep_tree):
         return None if rows.id == E.BEAD_NOT_FOUND else rows
     try:
         task = rows[0]
-        rows_by_id = {row["id"]: row for row in rows}
-        for name, phase, phase_root in candidates:
-            current = rows_by_id.get(phase_root)
-            while current is not None:
-                if current["id"] == task["id"]:
-                    return OwnedPhase(
-                        phase,
-                        name,
-                        root,
-                        task_phase=(task.get("metadata") or {}).get("phase_bead"),
-                    )
-                if current["edge_from_parent"] != "parent-child":
-                    break
-                current = rows_by_id.get(current["parent_id"])
+        task_id = task["id"]
+        rows_by_id = {}
+        for row in rows:
+            rows_by_id.setdefault(row["id"], []).append(row)
+        matches = [
+            (name, phase, phase_root)
+            for name, phase, phase_root in candidates
+            if _parent_path(phase_root, task_id, rows_by_id)
+        ]
+        roots = {match[2] for match in matches}
+        if len(roots) > 1:
+            return Refusal(
+                E.PHASE_CONFIG_INVALID,
+                what=(
+                    f"Task {task_id} belongs to multiple phase roots ({', '.join(sorted(roots))}); "
+                    "remove the extra parent-child links and retry"
+                ),
+            )
+        if matches:
+            name, phase, _ = matches[0]
+            return OwnedPhase(
+                phase,
+                name,
+                root,
+                task_phase=(task.get("metadata") or {}).get("phase_bead"),
+            )
     except (KeyError, TypeError, IndexError) as error:
         return Refusal(E.CACHE_UNAVAILABLE, phase=req.phase, reason=str(error))
     return None

@@ -151,6 +151,10 @@ def test_missing_caller_is_refused_with_remedy(tmp_path: Path) -> None:
     assert reply["result"] == "refused"
     assert "REQUEST_INVALID" in reply["message"]
     assert "Provide caller.identity in the ATM request, then retry." in reply["message"]
+    with pytest.raises(CronFailure) as caught:
+        cron.handle_cron({"hook": "cron.stop", "phase": "lite"}, tmp_path)
+    assert caught.value.refusal.id == ErrorId.REQUEST_INVALID
+    assert "Provide caller.identity in the ATM request, then retry." in str(caught.value)
 
 
 def test_failed_escalation_does_not_block_assign_and_is_retried(monkeypatch, tmp_path: Path) -> None:

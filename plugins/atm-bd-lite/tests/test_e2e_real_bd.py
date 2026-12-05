@@ -350,3 +350,44 @@ def test_installed_cron_ticks_assign_real_dev_qa_land(
     phase.bd("--actor", "lead", "close", "tst-root", "--reason", "done", "--force")
     assert cron()["result"] == "pass-through"
     assert cron("cron.stop")["stop"] is True
+
+
+@pytest.mark.parametrize("closed", [True, False])
+def test_superseded_start_is_resolved_only_if_bead_closed(
+    real_bd: None, tmp_path: Path, monkeypatch, closed: bool
+) -> None:
+    from atm_bd.store.cache import CacheStore
+
+    phase = Phase(tmp_path)
+    monkeypatch.chdir(phase.repo)
+    cache = importlib.import_module("bd_cache_rs").Cache(
+        str(phase.repo), scopes=[PHASE], bd_binary=os.environ["ATM_TEST_BD"]
+    )
+    try:
+        cache.sync(PHASE, 30)
+        result = cache.write(
+            "tst-dev",
+            "update",
+            {"status": "in_progress"},
+            {"status": "open", "assignee": "dev"},
+            "test-start",
+            "dev",
+        )
+        if closed:
+            phase.bd("--actor", "dev", "close", "tst-dev", "--reason", "done")
+        else:
+            phase.bd("update", "tst-dev", "--assignee", "someone-else")
+        escalations = CacheStore(cache, PHASE).drain()
+        entry = cache.entry(result["seq"])
+        bead = json.loads(phase.bd("show", "tst-dev", "--json"))[0]
+        if closed:
+            assert escalations == []
+            assert entry["state"] == "resolved"
+            assert "start superseded by closed bead" in entry["last_error"]
+            assert bead["status"] == "closed"
+        else:
+            assert [item["seq"] for item in escalations] == [result["seq"]]
+            assert entry["state"] == "escalated"
+            assert bead["status"] == "open"
+    finally:
+        cache.close()

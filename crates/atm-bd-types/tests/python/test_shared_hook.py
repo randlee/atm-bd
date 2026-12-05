@@ -387,3 +387,18 @@ def test_main_repo_defaults_to_registration_cwd_and_honors_external_repo(tmp_pat
     assert main_repo(CONFIG, tmp_path) == tmp_path
     external = SimpleNamespace(external_repo="../code", plugin=CONFIG.plugin)
     assert main_repo(external, tmp_path) == (tmp_path / "../code").resolve()
+
+
+def test_close_hook_propagates_request_caller_to_atm_children(monkeypatch, tmp_path: Path) -> None:
+    import os
+
+    monkeypatch.delenv("ATM_IDENTITY", raising=False)
+    seen = []
+    monkeypatch.setattr(
+        "atm_bd.hook.handle", lambda *_: seen.append(os.environ.get("ATM_IDENTITY")) or HookReply.pass_through()
+    )
+    raw = request_json("task.close", FIX, {"op": "close", "outcome": "completed"})
+    caller = json.loads(raw)["caller"]["identity"]
+    assert json.loads(run(FakeProfile(), stdin=raw, cwd=tmp_path, reader=FakeReader()))["result"] == "pass-through"
+    assert seen == [caller]
+    assert "ATM_IDENTITY" not in os.environ
