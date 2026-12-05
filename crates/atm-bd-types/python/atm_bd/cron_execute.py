@@ -92,31 +92,49 @@ def _action_key(action) -> str:
     return f"notify:{action.to}:{','.join(action.keys)}" if isinstance(action, Notify) else action.key
 
 
+def _assignment_action(action: Assign, repo: Path, skill: Path, lead: str, team: str) -> dict:
+    """Build ATM's task.assign request with the original template source and variables."""
+    path = (skill / action.template).resolve(strict=True)
+    values: dict[str, object] = {
+        "task_id": action.vars.task_id,
+        "phase": action.vars.phase,
+        "profile": action.vars.profile,
+    }
+    if path.name == "dev.xml.j2":
+        values["provider"] = {"create": PROVIDER_CREATE}
+    if action.vars.review is not None:
+        review = action.vars.review
+        values.update(repo=review.repo, pr_number=review.pr_number, branch=review.branch, commit=review.commit)
+    source = {
+        "canonical_template_path": str(path),
+        "canonical_template_root": str(path.parent),
+        "raw_file_bytes": list(path.read_bytes()),
+        "input_defaults": {},
+        "var_file_values": values,
+        "explicit_values": {},
+        "environment_values": {},
+    }
+    return {
+        "command": "task.assign",
+        "as": lead,
+        "request": {
+            "home_dir": str(Path.home()),
+            "current_dir": str(repo.resolve()),
+            "caller_identity": lead,
+            "caller_team": team,
+            "to": {"agent": action.to},
+            "message_source": {"Template": source},
+            "classification": {"category": None, "tags": [], "content_format": None},
+            "summary_override": None,
+            "requires_ack": False,
+            "task_id": action.bead_id,
+            "dry_run": False,
+            "nudge_mode": "deferred",
+        },
+    }
+
+
 def _action_command(action, skill: Path, lead: str, team: str) -> tuple[list[str], str]:
-    if isinstance(action, Assign):
-        values = {"task_id": action.vars.task_id, "phase": action.vars.phase, "profile": action.vars.profile}
-        if Path(action.template).name == "dev.xml.j2":
-            values["provider"] = {"create": PROVIDER_CREATE}
-        if action.vars.review is not None:
-            review = action.vars.review
-            values.update(repo=review.repo, pr_number=review.pr_number, branch=review.branch, commit=review.commit)
-        return (
-            [
-                "atm",
-                "task",
-                "assign",
-                action.to,
-                "--as",
-                lead,
-                "--task-id",
-                action.bead_id,
-                "--template",
-                str((skill / action.template).resolve()),
-                "--vars",
-                "-",
-            ],
-            json.dumps(values),
-        )
     if isinstance(action, Report):
         bead = f" ({action.bead_id})" if action.bead_id else ""
         target = lead if "@" in lead else f"{lead}@{team}"
@@ -144,6 +162,7 @@ class ActionOutcome:
     kind: str
     refusal: Refusal | None = None
     output: dict[str, str] | None = None
+    atm_action: dict | None = None
 
 
 def execute(actions: list, repo: Path, skill: Path, state_dir: Path, lead: str, team: str) -> list[ActionOutcome]:
@@ -159,12 +178,30 @@ def execute(actions: list, repo: Path, skill: Path, state_dir: Path, lead: str, 
         _save_executed(sent_path, sent, failures)
     seen = set()
     outcomes = []
+    action_count = 0
     for action in actions:
         key = _action_key(action)
         gate = _ephemeral(action)
         if not gate and (key in seen or (key in reported if isinstance(action, Report) else key in sent)):
             continue
         seen.add(key)
+        if isinstance(action, Assign):
+            if action_count >= 32:
+                continue
+            try:
+                wire = _assignment_action(action, repo, skill, lead, team)
+            except (OSError, ValueError) as error:
+                outcomes.append(
+                    ActionOutcome(
+                        action,
+                        "FAILED",
+                        Refusal(ErrorId.PHASE_UNREADABLE, path=str(skill / action.template), reason=str(error)),
+                    )
+                )
+                continue
+            outcomes.append(ActionOutcome(action, "ACTION", atm_action=wire))
+            action_count += 1
+            continue
         caller = os.environ.get("ATM_IDENTITY", "")
         target = lead if isinstance(action, Report) else action.to if isinstance(action, Notify) else ""
         address = lambda value: value if "@" in value else f"{value}@{team}"
@@ -240,7 +277,8 @@ def acknowledge_outputs(outcomes: list[ActionOutcome], state_dir: Path) -> None:
     notices = [
         _action_key(outcome.action)
         for outcome in outcomes
-        if outcome.kind == "OUTPUT" and isinstance(outcome.action, Notify)
+        if (outcome.kind == "OUTPUT" and isinstance(outcome.action, Notify))
+        or (outcome.kind == "ACTION" and isinstance(outcome.action, Assign))
     ]
     if reports:
         path = state_dir / "reported-keys.json"
@@ -249,4 +287,6 @@ def acknowledge_outputs(outcomes: list[ActionOutcome], state_dir: Path) -> None:
         path = state_dir / "executed.json"
         sent, failures = _load_executed(path)
         sent.update(notices)
+        for key in notices:
+            failures.pop(key, None)
         _save_executed(path, sent, failures)

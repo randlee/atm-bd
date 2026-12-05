@@ -153,7 +153,10 @@ def _tick(phase: str, repo: Path, store, phase_file, decide) -> dict[str, Any]:
         elif outcome.output is not None:
             output.append(outcome.output)
     packed = _pack_output(output)
-    reply = {"result": "pass-through", **({"cron-output": packed} if packed else {})}
+    actions_to_run = [outcome.atm_action for outcome in outcomes if outcome.kind == "ACTION"]
+    reply = {"result": "handled", "atm-action": actions_to_run} if actions_to_run else {"result": "pass-through"}
+    if packed:
+        reply["cron-output"] = packed
     _ack_escalations(phase, escalations)
     acknowledge_outputs(outcomes, state_dir)
     return reply

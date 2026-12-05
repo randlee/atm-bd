@@ -231,3 +231,67 @@ def test_stack_requires_top_level_integration_branch_with_typed_remedy(monkeypat
     assert caught.value.refusal.id == ErrorId.PHASE_CONFIG_INVALID
     assert "top-level integration_branch is required" in str(caught.value)
     assert "set top-level integration_branch in the phase file, then retry" in str(caught.value)
+
+
+def test_handled_assign_and_cron_output_coexist_with_creator_not_lead(monkeypatch, tmp_path: Path) -> None:
+    from atm_bd.cron_execute import PROVIDER_CREATE
+    from atm_bd_types import Assign, AssignVars
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("ATM_IDENTITY", "creator")
+    monkeypatch.setattr("atm_bd.cron_execute.subprocess.run", lambda *_a, **_kw: pytest.fail("assignment subprocess"))
+    item = {"seq": 7, "bead": "dev", "last_error": "BD_CACHE.PRECONDITION: changed"}
+    monkeypatch.setattr(cron, "journal_tick", lambda *_: [item])
+    monkeypatch.setattr(cron, "_ack_escalations", lambda *_: None)
+    monkeypatch.setattr(cron_collect, "collect", lambda *_: ("facts", None))
+    monkeypatch.setattr(cron_collect, "load_params", lambda *_: "params")
+    monkeypatch.setattr("atm_bd.atm.read_team_roles", lambda *_: {"lead": "lead", "creator": "dev"})
+    template = tmp_path / ".claude/skills/atm-bd-lite/templates/dev.xml.j2"
+    template.parent.mkdir(parents=True)
+    template.write_text("task {{ task_id }}")
+    action = Assign("assign:one", "worker", "one", "templates/dev.xml.j2", AssignVars("one", "lite", "lite", None))
+    store = SimpleNamespace(cache=SimpleNamespace(close=lambda: None))
+    phase_file = SimpleNamespace(key=lambda _: "team", phase_lead="lead")
+    reply = cron._tick("lite", tmp_path, store, phase_file, lambda *_: [action])
+    assert reply == {
+        "result": "handled",
+        "atm-action": [
+            {
+                "command": "task.assign",
+                "as": "lead",
+                "request": {
+                    "home_dir": str(tmp_path),
+                    "current_dir": str(tmp_path.resolve()),
+                    "caller_identity": "lead",
+                    "caller_team": "team",
+                    "to": {"agent": "worker"},
+                    "message_source": {
+                        "Template": {
+                            "canonical_template_path": str(template.resolve()),
+                            "canonical_template_root": str(template.parent.resolve()),
+                            "raw_file_bytes": list(template.read_bytes()),
+                            "input_defaults": {},
+                            "var_file_values": {
+                                "task_id": "one",
+                                "phase": "lite",
+                                "profile": "lite",
+                                "provider": {"create": PROVIDER_CREATE},
+                            },
+                            "explicit_values": {},
+                            "environment_values": {},
+                        }
+                    },
+                    "classification": {"category": None, "tags": [], "content_format": None},
+                    "summary_override": None,
+                    "requires_ack": False,
+                    "task_id": "one",
+                    "dry_run": False,
+                    "nudge_mode": "deferred",
+                },
+            }
+        ],
+        "cron-output": [{"kind": "error", "body": "[cache] (dev) BEAD_RACED: BD_CACHE.PRECONDITION: changed"}],
+    }
+    second = cron._tick("lite", tmp_path, store, phase_file, lambda *_: [action])
+    assert second["result"] == "pass-through"
+    assert "atm-action" not in second

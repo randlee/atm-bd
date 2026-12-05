@@ -268,7 +268,7 @@ def test_installed_assign_and_start_hooks_accept(
         timeout=120,
     )
     reply = json.loads(tick.stdout)
-    assert reply["result"] == "pass-through", reply
+    assert reply["result"] in ("pass-through", "handled"), reply
     row = json.loads(phase.bd("show", "tst-candidate", "--json"))[0]
     assert row["assignee"] == "dev" and row["status"] == "in_progress"
 
@@ -291,6 +291,38 @@ def _queue_test_conflict(phase: Phase) -> None:
         phase.bd("update", "tst-conflict", "--assignee", "other")
     finally:
         cache.close()
+
+
+def _dispatch_test_cron(script: Path, repo: Path, state_file: Path, hook: str) -> dict:
+    result = subprocess.run(
+        [sys.executable, str(script)],
+        cwd=repo,
+        input=json.dumps(
+            {"hook": hook, "phase": PHASE, "caller": {"identity": "lead"}}
+        ),
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=120,
+    )
+    assert result.returncode == 0, result.stderr
+    reply = json.loads(result.stdout)
+    if reply.get("result") == "handled":
+        state = json.loads(state_file.read_text())
+        for action in reply["atm-action"]:
+            assert action["command"] == "task.assign" and action["as"] == "lead"
+            request = action["request"]
+            state["tasks"].append(
+                {
+                    "task_id": request["task_id"],
+                    "assignee": request["to"]["agent"],
+                    "assigner": action["as"],
+                    "state": "assigned",
+                    "team": TEAM,
+                }
+            )
+        state_file.write_text(json.dumps(state))
+    return reply
 
 
 def test_installed_cron_ticks_assign_real_dev_qa_land(
@@ -325,19 +357,7 @@ def test_installed_cron_ticks_assign_real_dev_qa_land(
     state_file = bin_dir / "atm-state.json"
 
     def cron(hook: str = "cron.tick") -> dict:
-        result = subprocess.run(
-            [sys.executable, str(script)],
-            cwd=phase.repo,
-            input=json.dumps(
-                {"hook": hook, "phase": PHASE, "caller": {"identity": "lead"}}
-            ),
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=120,
-        )
-        assert result.returncode == 0, result.stderr
-        return json.loads(result.stdout)
+        return _dispatch_test_cron(script, phase.repo, state_file, hook)
 
     def task_ids() -> list[str]:
         return [
@@ -357,7 +377,7 @@ def test_installed_cron_ticks_assign_real_dev_qa_land(
     _queue_test_conflict(phase)
     assert cron("cron.stop") == {"stop": False}
     reply = cron()
-    assert reply["result"] == "pass-through"
+    assert reply["result"] == "handled"
     assert len(reply["cron-output"]) == 1
     assert reply["cron-output"][0]["kind"] == "error"
     assert "BEAD_RACED" in reply["cron-output"][0]["body"]
@@ -369,10 +389,10 @@ def test_installed_cron_ticks_assign_real_dev_qa_land(
     )
     assert task_ids() == ["tst-dev"]
     complete("tst-dev", "dev")
-    assert cron()["result"] == "pass-through"
+    assert cron()["result"] == "handled"
     assert task_ids() == ["tst-qa"]
     complete("tst-qa", "qa")
-    assert cron()["result"] == "pass-through"
+    assert cron()["result"] == "handled"
     assert task_ids() == ["tst-land"]
     complete("tst-land", "lead")
     phase.bd("--actor", "lead", "close", "tst-stack", "--reason", "done")
