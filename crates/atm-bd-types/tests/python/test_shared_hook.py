@@ -10,7 +10,7 @@ from typing import Any
 
 import atm_bd_types as types
 import pytest
-from atm_bd.beads import BdCli
+from atm_bd.beads import BdCli, Cache
 from atm_bd.hook import handle, run
 from atm_bd_types import ErrorId, Hook, HookReply, Refusal, Stage, Status
 from atm_bd_types._native import _bead
@@ -312,6 +312,38 @@ def test_bd_cli_uses_one_injected_runner_for_bead_and_inbox_reads(tmp_path: Path
         ["atm", "list", "qa", "--unread", "--json"],
         ["atm", "list", "qa", "--pending-ack", "--json"],
     ]
+
+
+def test_bd_rows_read_branch_and_stack_bead_from_metadata(tmp_path: Path) -> None:
+    # `bd show --json` rows place these fields inside metadata.
+    row = {
+        "id": "bo-3",
+        "title": "dev task",
+        "status": "open",
+        "priority": 2,
+        "labels": ["phase-bo", "stage:dev"],
+        "assignee": "dev",
+        "dependencies": [],
+        "metadata": {
+            "branch": "feature/work",
+            "stack_bead": "bo-stack",
+            "phase_bead": ROOT_ID,
+        },
+    }
+    show_reader = BdCli(
+        tmp_path,
+        "bo",
+        runner=lambda args, **_kwargs: subprocess.CompletedProcess(args, 0, json.dumps([row]), ""),
+    )
+    shown = show_reader.show("bo-3")
+    assert isinstance(shown, types.Bead)
+    assert shown.branch == "feature/work"
+    assert shown.stack_bead == "bo-stack"
+
+    cache = SimpleNamespace(list=lambda _phase: {"rows": [{"bead": row, "blocked": []}]})
+    listed = Cache("bo", cache).list()
+    assert not isinstance(listed, Refusal)
+    assert [(bead.id, bead.branch) for bead in listed] == [("bo-3", "feature/work")]
 
 
 def test_bd_read_failure_and_inbox_failure_are_cache_unavailable(tmp_path: Path) -> None:
