@@ -15,7 +15,7 @@ metadata:
   </provider-commands>
   <instructions><![CDATA[
 Read your own bead with `bd show {{ task_id | string | cdata_escape }} --json` for the work and metadata. Start with `atm task start {{ task_id | string | cdata_escape }}`.
-Never write your own task bead: only the task hooks do that. Run no cache commands; hooks refresh what they read. The only `bd` writes below are to the stack bead.
+Run no cache commands; hooks refresh what they read. Record the stack layer as shown, and close your task bead before completing the ATM task.
 Run this setup block from the primary checkout; it locks the stack and creates an isolated worktree:
 
 ```bash
@@ -66,6 +66,29 @@ UPDATED=$(printf '%s' "$META" | jq --arg branch "$BRANCH" --arg head "$HEAD" --a
 bd update "$STACK" --if-assignee "$ATM_IDENTITY" --metadata "$UPDATED"
 ```
 
-Close only with `atm task close {{ task_id | string | cdata_escape }} completed --stdin` and an inline report. If close fails, read the error, fix its named cause, and rerun the close; do not end your turn while your ATM task is open. Do not write the task bead.
+In the primary checkout, fetch the pushed branch so the close hook can verify the commit. Close your bead, then close the ATM task with both fenced JSON blocks in its inline report. The fix block is {"fixed": "40-hex sha"}; the layer block is {"layer": 1, "base": "main", "head": "0123456789abcdef0123456789abcdef01234567"}, using your recorded layer, base and head:
+
+```bash
+set -euo pipefail
+TASK_ID='{{ task_id | string | cdata_escape }}'
+PHASE='{{ phase | string | cdata_escape }}'
+ROW=$(bd show "$TASK_ID" --json | jq -e '.[0]')
+BRANCH=$(printf '%s' "$ROW" | jq -er '.metadata.branch')
+STACK=$(printf '%s' "$ROW" | jq -er '.metadata.stack_bead')
+REPO=$(sed -n 's/^repo = "\([^"]*\)"/\1/p' ".atm-bd/phase-$PHASE.toml")
+META=$(bd show "$STACK" --json | jq -e '.[0].metadata')
+LAYER=$(printf '%s' "$META" | jq -er --arg branch "$BRANCH" '[.layers | to_entries[] | select(.value.branch == $branch)] | if length == 1 then .[0].key + 1 else error("expected one stack layer") end')
+TOP=$(printf '%s' "$META" | jq -er --argjson layer "$LAYER" '.layers[$layer - 1].base')
+HEAD=$(printf '%s' "$META" | jq -er --argjson layer "$LAYER" '.layers[$layer - 1].head')
+test -n "$REPO"
+git fetch "https://github.com/$REPO.git" "$BRANCH"
+FIX_BLOCK=$(jq -cn --arg head "$HEAD" '{fixed: $head}')
+LAYER_BLOCK=$(jq -cn --argjson layer "$LAYER" --arg base "$TOP" --arg head "$HEAD" '{layer: $layer, base: $base, head: $head}')
+if [ "$(printf '%s' "$ROW" | jq -er '.status')" != "closed" ]; then
+  bd close "$TASK_ID" --reason "completed"
+fi
+printf 'Completed\n```json\n%s\n```\n```json\n%s\n```\n' "$FIX_BLOCK" "$LAYER_BLOCK" | atm task close "$TASK_ID" completed --stdin
+```
+If close fails, read the error, fix its named cause, and rerun the close; do not end your turn while your ATM task is open.
   ]]></instructions>
 </dev-task>
