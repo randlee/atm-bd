@@ -417,7 +417,7 @@ def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeyp
 
 
 @pytest.mark.parametrize("case", ["missing", "ambiguous"])
-def test_phase_module_resolution_refuses_missing_or_ambiguous_profile_scripts(tmp_path, case):
+def test_phase_module_resolution_refuses_missing_or_ambiguous_profile_scripts(tmp_path, case, monkeypatch):
     root = Path(__file__).resolve().parents[4]
     fixture = root / "plugins" / "atm-bd-lite" / "tests" / "fixtures" / "phase-lite.toml"
     assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
@@ -429,6 +429,9 @@ def test_phase_module_resolution_refuses_missing_or_ambiguous_profile_scripts(tm
         unrelated = tmp_path / ".claude" / "skills" / "unrelated" / "scripts"
         unrelated.mkdir(parents=True)
         (unrelated / "atm-bd-task-assign-hook.py").write_text("TIMEOUT_MS = 2500\n", encoding="utf-8")
+        cwd_shadow = tmp_path / "atm-bd-task-assign-hook.py"
+        cwd_shadow.write_text("TIMEOUT_MS = 2500\n", encoding="utf-8")
+        monkeypatch.setattr("atm_bd.atm.find_spec", lambda _module: SimpleNamespace(origin=str(cwd_shadow)))
     else:
         text = phase_path.read_text(encoding="utf-8").replace(
             'module = "atm-bd-task-assign-hook"', 'module = "ambiguous"', 1
@@ -444,6 +447,14 @@ def test_phase_module_resolution_refuses_missing_or_ambiguous_profile_scripts(tm
     assert isinstance(refusal, Refusal)
     assert refusal is not None
     assert refusal.id == ErrorId.PHASE_CONFIG_INVALID
+
+
+def test_single_component_importable_module_resolves_outside_working_directory(tmp_path, monkeypatch):
+    installed_module = tmp_path.parent / "mypkg.py"
+    installed_module.write_text("VALUE = 1\n", encoding="utf-8")
+    monkeypatch.setattr("atm_bd.atm.find_spec", lambda module: SimpleNamespace(origin=str(installed_module)))
+
+    assert atm._module_path("mypkg", tmp_path, "atm_bd_lite") == installed_module.resolve()
 
 
 def test_phase_loader_rejects_empty_team_and_unsafe_phase(tmp_path, monkeypatch):

@@ -242,7 +242,7 @@ def validate_phase(config: Any, cwd: Path | None = None) -> Refusal | None:
 
 
 def _module_path(module: str, cwd: Path | None = None, profile_package: str | None = None) -> Path:
-    """Resolve a selected profile script first, then a dotted importable module."""
+    """Resolve selected profile scripts first, then normal importable modules."""
     if cwd is not None and profile_package:
         parts = module.split(".")
         if any(not part or part in {".", ".."} or "/" in part or "\\" in part for part in parts):
@@ -260,15 +260,15 @@ def _module_path(module: str, cwd: Path | None = None, profile_package: str | No
                 raise ImportError(f"configured module {module!r} is ambiguous in {scripts}")
             if matches:
                 return matches[0].resolve()
-            if "." not in module:
-                raise ModuleNotFoundError(f"configured script {module!r} is missing from {scripts}")
-    if "." in module:
-        try:
-            spec = find_spec(module)
-        except (ImportError, ModuleNotFoundError, ValueError):
-            spec = None
-        if spec is not None and spec.origin is not None:
-            return Path(spec.origin).resolve()
+    try:
+        spec = find_spec(module)
+    except (ImportError, ModuleNotFoundError, ValueError):
+        spec = None
+    if spec is not None and spec.origin is not None:
+        origin = Path(spec.origin).resolve()
+        if cwd is not None and origin.is_relative_to(cwd.resolve()):
+            raise ModuleNotFoundError(f"configured module {module!r} resolved inside the working directory")
+        return origin
     raise ModuleNotFoundError(f"configured module {module!r} could not be resolved")
 
 
