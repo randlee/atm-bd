@@ -10,6 +10,7 @@ from pathlib import Path
 import tomlkit
 
 from . import __version__
+from .cache_preflight import require_cache
 
 
 def registry() -> dict[str, Path]:
@@ -49,6 +50,7 @@ def install(name: str, repo: Path) -> None:
         raise ValueError(f"unknown plugin {name!r}; available: {', '.join(sorted(plugins))}")
     if not repo.is_dir():
         raise ValueError(f"target repository does not exist: {repo}")
+    require_cache()
     root = plugins[name]
     sources = [(root / kind, repo / ".claude" / kind) for kind in ("skills", "agents", "references")]
     if not any(source.is_dir() for source, _ in sources):
