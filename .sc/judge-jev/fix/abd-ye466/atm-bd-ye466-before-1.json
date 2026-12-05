@@ -1,0 +1,427 @@
+{
+  "success": true,
+  "error": null,
+  "data": {
+    "dry_run": false,
+    "results": [
+      {
+        "record": {
+          "id": "REQ-ABL-0016",
+          "kind": "req",
+          "source": {
+            "raptor_index": "/tmp/atm-bd-ye466-index-before.json"
+          }
+        },
+        "tree": {
+          "id": "quality-req",
+          "sha256": "df4c17559767ae3b03b2dc74cc34ba83d9d540d8d18679d808dc8eedac15e694",
+          "source": "shipped",
+          "path": "/private/tmp/atm-bd-ye466-f2/.codex/skills/judge-jev/assets/questions/quality-req.json"
+        },
+        "definitions": [
+          {
+            "iri": "urn:judge-jev:definition:qa-verdict",
+            "term": "QA verdict",
+            "digest": "6ec0b2bbb483d08beb50893e57c5a50d3f169bb9d13df92edf3a131f1dbbc6b2"
+          },
+          {
+            "iri": "urn:judge-jev:definition:qa-verdict-sha",
+            "term": "QA verdict sha",
+            "digest": "0dafab1392c30afa0cc5ad655dc8c933ad50cb4c60c6c803a5a895c618d8eedd"
+          },
+          {
+            "iri": "urn:judge-jev:definition:qa-not-on-stack",
+            "term": "QA_NOT_ON_STACK",
+            "digest": "8abd440f372c95d99e2c19868825de2c928dcffe7d8179ad8e52472bac0c52c5"
+          },
+          {
+            "iri": "urn:judge-jev:definition:close-hook",
+            "term": "close hook",
+            "digest": "c9314b9aa80380af3deedd90b0202cce5c7f366a9837107f0c22c75c1c3de106"
+          },
+          {
+            "iri": "urn:judge-jev:definition:qa-task-close",
+            "term": "qa task close",
+            "digest": "9ac535c112c28ab4fc56616c075bea3f3d82fe5d473807a1059bde4ac661ea36"
+          },
+          {
+            "iri": "urn:judge-jev:definition:refused",
+            "term": "refused",
+            "digest": "d2550a00ea3b0c4ed36eefb63029d4a6094e9e93799e1cf875d0a47ca10ec6c4"
+          },
+          {
+            "iri": "urn:judge-jev:definition:stack-layer-head",
+            "term": "stack layer head",
+            "digest": "6b64ca9cb486db43f8c6831e1890643e6426e27a88a4363817c20d6ea910c3cf"
+          },
+          {
+            "iri": "urn:judge-jev:definition:task-close",
+            "term": "task close",
+            "digest": "ae307520bc48ced3eaffa34bab70b3ae536ac5aedddf673c36052b48f05c7b27"
+          }
+        ],
+        "verdict": "yes",
+        "path": [
+          "wave-1",
+          "yes"
+        ],
+        "waves": [
+          {
+            "node": "wave-1",
+            "per": "statement",
+            "request_ids": [
+              "quality/REQ-ABL-0016.s1/wave-1/r1",
+              "quality/REQ-ABL-0016.s2/wave-1/r1"
+            ],
+            "reason": [
+              {
+                "statement": {
+                  "index": 1,
+                  "modal": "Must",
+                  "text": "The close hook MUST answer refused for a qa task close that carries no QA verdict."
+                },
+                "answers": [
+                  {
+                    "id": "obligations",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. How many independent obligations does this statement impose?",
+                    "choice": "1",
+                    "criterion": "One obligation.",
+                    "confidence": 0.99,
+                    "probabilities": {
+                      "1": 0.99,
+                      "2": 0.01,
+                      "3": 0.0,
+                      "4+": 0.0
+                    },
+                    "runner_up": {
+                      "choice": "2",
+                      "probability": 0.01,
+                      "criterion": "Two independent obligations."
+                    }
+                  },
+                  {
+                    "id": "checkable",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. Can a tester decide whether this statement holds?",
+                    "choice": "yes",
+                    "criterion": "Yes, by a test, a command run, or reading files.",
+                    "confidence": 0.92,
+                    "probabilities": {
+                      "needs a measure": 0.04,
+                      "no": 0.01,
+                      "yes": 0.95
+                    },
+                    "runner_up": {
+                      "choice": "needs a measure",
+                      "probability": 0.04,
+                      "criterion": "A check exists only once a measure is stated."
+                    }
+                  },
+                  {
+                    "id": "d_term_kind",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What kind of term in this statement is unclear?",
+                    "choice": "none",
+                    "criterion": "Every term is common usage or defined in the record.",
+                    "confidence": 0.79,
+                    "probabilities": {
+                      "none": 0.83,
+                      "project term defined in a linked record": 0.02,
+                      "project term defined nowhere": 0.13,
+                      "undefined acronym": 0.01,
+                      "vague qualifier": 0.01
+                    },
+                    "runner_up": {
+                      "choice": "project term defined nowhere",
+                      "probability": 0.13,
+                      "criterion": "A project term defined neither here nor in a linked record. Fix: define it or link the record."
+                    }
+                  },
+                  {
+                    "id": "d_check_method",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What would check this statement?",
+                    "choice": "unit test",
+                    "criterion": "A unit or integration test.",
+                    "confidence": 0.94,
+                    "probabilities": {
+                      "CLI run": 0.04,
+                      "inspection or grep": 0.01,
+                      "needs a measure": 0.0,
+                      "none": 0.0,
+                      "unit test": 0.95
+                    },
+                    "runner_up": {
+                      "choice": "CLI run",
+                      "probability": 0.04,
+                      "criterion": "Running a command and reading its output or exit code."
+                    }
+                  }
+                ]
+              },
+              {
+                "statement": {
+                  "index": 2,
+                  "modal": "Must",
+                  "text": "The close hook MUST answer refused with QA_NOT_ON_STACK for a qa task close whose QA verdict sha differs from the stack layer head."
+                },
+                "answers": [
+                  {
+                    "id": "obligations",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. How many independent obligations does this statement impose?",
+                    "choice": "1",
+                    "criterion": "One obligation.",
+                    "confidence": 0.89,
+                    "probabilities": {
+                      "1": 0.92,
+                      "2": 0.07,
+                      "3": 0.01,
+                      "4+": 0.0
+                    },
+                    "runner_up": {
+                      "choice": "2",
+                      "probability": 0.07,
+                      "criterion": "Two independent obligations."
+                    }
+                  },
+                  {
+                    "id": "checkable",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. Can a tester decide whether this statement holds?",
+                    "choice": "yes",
+                    "criterion": "Yes, by a test, a command run, or reading files.",
+                    "confidence": 0.91,
+                    "probabilities": {
+                      "needs a measure": 0.05,
+                      "no": 0.01,
+                      "yes": 0.94
+                    },
+                    "runner_up": {
+                      "choice": "needs a measure",
+                      "probability": 0.05,
+                      "criterion": "A check exists only once a measure is stated."
+                    }
+                  },
+                  {
+                    "id": "d_term_kind",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What kind of term in this statement is unclear?",
+                    "choice": "none",
+                    "criterion": "Every term is common usage or defined in the record.",
+                    "confidence": 0.69,
+                    "probabilities": {
+                      "none": 0.75,
+                      "project term defined in a linked record": 0.02,
+                      "project term defined nowhere": 0.11,
+                      "undefined acronym": 0.12,
+                      "vague qualifier": 0.0
+                    },
+                    "runner_up": {
+                      "choice": "undefined acronym",
+                      "probability": 0.12,
+                      "criterion": "An acronym that is never expanded or defined. Fix: define the acronym."
+                    }
+                  },
+                  {
+                    "id": "d_check_method",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What would check this statement?",
+                    "choice": "unit test",
+                    "criterion": "A unit or integration test.",
+                    "confidence": 0.92,
+                    "probabilities": {
+                      "CLI run": 0.05,
+                      "inspection or grep": 0.01,
+                      "needs a measure": 0.0,
+                      "none": 0.0,
+                      "unit test": 0.94
+                    },
+                    "runner_up": {
+                      "choice": "CLI run",
+                      "probability": 0.05,
+                      "criterion": "Running a command and reading its output or exit code."
+                    }
+                  }
+                ]
+              }
+            ],
+            "matched_statements": [
+              1,
+              2
+            ],
+            "next": "yes",
+            "verdict": null,
+            "models": [
+              "jev-1.14.0"
+            ]
+          }
+        ]
+      },
+      {
+        "record": {
+          "id": "REQ-ABL-0017",
+          "kind": "req",
+          "source": {
+            "raptor_index": "/tmp/atm-bd-ye466-index-before.json"
+          }
+        },
+        "tree": {
+          "id": "quality-req",
+          "sha256": "df4c17559767ae3b03b2dc74cc34ba83d9d540d8d18679d808dc8eedac15e694",
+          "source": "shipped",
+          "path": "/private/tmp/atm-bd-ye466-f2/.codex/skills/judge-jev/assets/questions/quality-req.json"
+        },
+        "definitions": [
+          {
+            "iri": "urn:judge-jev:definition:findings-not-poured",
+            "term": "FINDINGS_NOT_POURED",
+            "digest": "3e89bc81a0bd1da57b3a6e6a9b58270f6c985080d86dfcec27a1bf347f85e684"
+          },
+          {
+            "iri": "urn:judge-jev:definition:qa-verdict",
+            "term": "QA verdict",
+            "digest": "6ec0b2bbb483d08beb50893e57c5a50d3f169bb9d13df92edf3a131f1dbbc6b2"
+          },
+          {
+            "iri": "urn:judge-jev:definition:bead",
+            "term": "bead",
+            "digest": "c232d3eaee997b803c13dbbfe1c2ada065532c8a6f95bddf245eb01314acac9c"
+          },
+          {
+            "iri": "urn:judge-jev:definition:close-hook",
+            "term": "close hook",
+            "digest": "c9314b9aa80380af3deedd90b0202cce5c7f366a9837107f0c22c75c1c3de106"
+          },
+          {
+            "iri": "urn:judge-jev:definition:finding",
+            "term": "finding",
+            "digest": "01323e628b727a06f50d3d9b912009e1e79b5db019a96b7bce58ea586cd340b3"
+          },
+          {
+            "iri": "urn:judge-jev:definition:poured-finding-bead",
+            "term": "poured finding bead",
+            "digest": "955b92eac1f4c5fa9b82420d450332fd5b59d7a2754a1a2f1b748ed4b13c3665"
+          },
+          {
+            "iri": "urn:judge-jev:definition:qa-task-close",
+            "term": "qa task close",
+            "digest": "9ac535c112c28ab4fc56616c075bea3f3d82fe5d473807a1059bde4ac661ea36"
+          },
+          {
+            "iri": "urn:judge-jev:definition:refused",
+            "term": "refused",
+            "digest": "d2550a00ea3b0c4ed36eefb63029d4a6094e9e93799e1cf875d0a47ca10ec6c4"
+          },
+          {
+            "iri": "urn:judge-jev:definition:task-close",
+            "term": "task close",
+            "digest": "ae307520bc48ced3eaffa34bab70b3ae536ac5aedddf673c36052b48f05c7b27"
+          }
+        ],
+        "verdict": "yes",
+        "path": [
+          "wave-1",
+          "yes"
+        ],
+        "waves": [
+          {
+            "node": "wave-1",
+            "per": "statement",
+            "request_ids": [
+              "quality/REQ-ABL-0017.s1/wave-1/r1"
+            ],
+            "reason": [
+              {
+                "statement": {
+                  "index": 1,
+                  "modal": "Must",
+                  "text": "The close hook MUST answer refused with FINDINGS_NOT_POURED for a qa task close that lists a finding with no poured finding bead."
+                },
+                "answers": [
+                  {
+                    "id": "obligations",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. How many independent obligations does this statement impose?",
+                    "choice": "1",
+                    "criterion": "One obligation.",
+                    "confidence": 0.92,
+                    "probabilities": {
+                      "1": 0.94,
+                      "2": 0.05,
+                      "3": 0.01,
+                      "4+": 0.0
+                    },
+                    "runner_up": {
+                      "choice": "2",
+                      "probability": 0.05,
+                      "criterion": "Two independent obligations."
+                    }
+                  },
+                  {
+                    "id": "checkable",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. Can a tester decide whether this statement holds?",
+                    "choice": "yes",
+                    "criterion": "Yes, by a test, a command run, or reading files.",
+                    "confidence": 0.96,
+                    "probabilities": {
+                      "needs a measure": 0.03,
+                      "no": 0.0,
+                      "yes": 0.97
+                    },
+                    "runner_up": {
+                      "choice": "needs a measure",
+                      "probability": 0.03,
+                      "criterion": "A check exists only once a measure is stated."
+                    }
+                  },
+                  {
+                    "id": "d_term_kind",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What kind of term in this statement is unclear?",
+                    "choice": "none",
+                    "criterion": "Every term is common usage or defined in the record.",
+                    "confidence": 0.73,
+                    "probabilities": {
+                      "none": 0.78,
+                      "project term defined in a linked record": 0.02,
+                      "project term defined nowhere": 0.12,
+                      "undefined acronym": 0.08,
+                      "vague qualifier": 0.0
+                    },
+                    "runner_up": {
+                      "choice": "project term defined nowhere",
+                      "probability": 0.12,
+                      "criterion": "A project term defined neither here nor in a linked record. Fix: define it or link the record."
+                    }
+                  },
+                  {
+                    "id": "d_check_method",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What would check this statement?",
+                    "choice": "unit test",
+                    "criterion": "A unit or integration test.",
+                    "confidence": 0.98,
+                    "probabilities": {
+                      "CLI run": 0.02,
+                      "inspection or grep": 0.0,
+                      "needs a measure": 0.0,
+                      "none": 0.0,
+                      "unit test": 0.98
+                    },
+                    "runner_up": {
+                      "choice": "CLI run",
+                      "probability": 0.02,
+                      "criterion": "Running a command and reading its output or exit code."
+                    }
+                  }
+                ]
+              }
+            ],
+            "matched_statements": [
+              1
+            ],
+            "next": "yes",
+            "verdict": null,
+            "models": [
+              "jev-1.14.0"
+            ]
+          }
+        ]
+      }
+    ],
+    "log": {
+      "run": "ye466-before-1"
+    }
+  }
+}

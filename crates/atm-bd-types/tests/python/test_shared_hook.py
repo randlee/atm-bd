@@ -402,3 +402,32 @@ def test_close_hook_propagates_request_caller_to_atm_children(monkeypatch, tmp_p
     assert json.loads(run(FakeProfile(), stdin=raw, cwd=tmp_path, reader=FakeReader()))["result"] == "pass-through"
     assert seen == [caller]
     assert "ATM_IDENTITY" not in os.environ
+
+
+def test_open_phase_beads_reads_exact_phase_and_sorts_ids(tmp_path: Path) -> None:
+    calls = []
+    rows = [
+        {"id": "bo-3", "status": "open", "metadata": {"phase_bead": ROOT_ID}},
+        {"id": "bo-1", "status": "in_progress", "metadata": {"phase_bead": ROOT_ID}},
+        {"id": "bo-2", "status": "closed", "metadata": {"phase_bead": ROOT_ID}},
+        {"id": "other", "status": "open", "metadata": {"phase_bead": "other-root"}},
+    ]
+
+    def runner(args, **kwargs):
+        calls.append(args)
+        return subprocess.CompletedProcess(args, 0, json.dumps(rows), "")
+
+    reader = BdCli(tmp_path, "bo", runner=runner)
+    assert reader.open_phase_beads(ROOT_ID) == ["bo-1", "bo-3"]
+    assert calls == [["bd", "list", "--all", "--limit", "0", "--metadata-field", "phase_bead=phase-root", "--json"]]
+
+
+def test_open_phase_beads_fails_closed_on_malformed_rows(tmp_path: Path) -> None:
+    def runner(args, **kwargs):
+        return subprocess.CompletedProcess(
+            args, 0, '[{"id":"bo-1","status":"unknown","metadata":{"phase_bead":"phase-root"}}]', ""
+        )
+
+    result = BdCli(tmp_path, "bo", runner=runner).open_phase_beads(ROOT_ID)
+    assert isinstance(result, Refusal)
+    assert result.id == ErrorId.CACHE_UNAVAILABLE

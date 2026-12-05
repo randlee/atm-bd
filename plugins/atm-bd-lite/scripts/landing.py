@@ -59,12 +59,12 @@ def _merged_layers(repo: Path, repo_name: str, layers) -> bool:
         )
     response = json.loads(result.stdout)
     if not isinstance(response, dict):
-        raise ValueError("provider returned a non-object response")
+        raise TypeError("provider returned a non-object response")
     if response.get("errors"):
         raise ValueError("provider returned GraphQL errors")
     records = response["data"]["repository"]
     if not isinstance(records, dict):
-        raise ValueError("provider did not return a repository")
+        raise TypeError("provider did not return a repository")
     for index, layer in enumerate(layers):
         item = records[f"p{index}"]
         if not isinstance(item, dict) or item.get("state") not in {

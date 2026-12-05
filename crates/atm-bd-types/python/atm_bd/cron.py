@@ -11,7 +11,7 @@ import sys
 from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Protocol, cast
 
 from atm_bd_types import Action, Assign, ErrorId, Refusal, Report, Status, TaskFact, TaskState
 
@@ -505,7 +505,7 @@ def assign_pass(
         listed = cache.list()
         if isinstance(listed, Refusal):
             phase = getattr(cache, "phase", None)
-            text = listed.message()
+            text = cast(Refusal, listed).message()
             return [Report("cron:read", "cache", None, f"{phase}: {text}" if phase else text)]
         beads = listed
     rows = tuple(beads)

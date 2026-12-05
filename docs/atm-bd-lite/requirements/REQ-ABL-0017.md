@@ -34,4 +34,4 @@ Findings that exist only in a verdict are lost when the task closes; requiring t
 
 Source: owner ruling (Rand), relayed by the coordinator on 2026-12-01 for docs/abl-close-rand-rules. Unchanged behaviour, now recorded.
 
-Status note: This draft conflicts with current lite behaviour: QA/LAND closes pass through without these refusals. It is pending Rand's F2/F3 decision in abd-ye4.65 and is not settled.
+Status note: Rand's 2026-12-05 12:58 ruling (abd-ye4.66) requires QA and LAND task closes to refuse while phase beads remain open. The QA finding obligations above remain draft requirements and are not yet enforced by the Lite close hook.

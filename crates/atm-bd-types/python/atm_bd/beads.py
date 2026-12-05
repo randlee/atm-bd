@@ -35,6 +35,7 @@ def _stage(labels: Iterable[object]) -> Stage:
 
 class BeadReader(Protocol):
     def show(self, bead_id: str) -> Bead | Refusal: ...
+    def open_phase_beads(self, root: str) -> list[str] | Refusal: ...
     def inbox_counts(self, caller: str) -> tuple[int, int] | Refusal: ...
 
 
@@ -90,6 +91,35 @@ class BdCli:
                 stack=None,
             )
         except (json.JSONDecodeError, KeyError, TypeError, ValueError) as error:
+            return unavailable(str(error), self.phase)
+
+    def open_phase_beads(self, root: str) -> list[str] | Refusal:
+        """Read nonclosed beads whose phase metadata names the given root."""
+        result = self._run(["bd", "list", "--all", "--limit", "0", "--metadata-field", f"phase_bead={root}", "--json"])
+        if isinstance(result, Refusal):
+            return result
+        if result.returncode:
+            return unavailable(result.stderr.strip(), self.phase)
+        try:
+            rows = json.loads(result.stdout)
+            if not isinstance(rows, list):
+                raise TypeError("bd list did not return an array")
+            open_ids = []
+            for row in rows:
+                if not isinstance(row, dict) or not isinstance(row.get("id"), str):
+                    raise TypeError("bd list returned a bead without an id")
+                metadata = row.get("metadata") or {}
+                if not isinstance(metadata, dict):
+                    raise TypeError("bd list returned invalid metadata")
+                if metadata.get("phase_bead") != root:
+                    continue
+                status = Status.parse(str(row.get("status", "")))
+                if status is None:
+                    raise ValueError(f"bd list returned unknown status {row.get('status')!r}")
+                if status != Status.CLOSED:
+                    open_ids.append(row["id"])
+            return sorted(set(open_ids))
+        except (json.JSONDecodeError, TypeError, ValueError) as error:
             return unavailable(str(error), self.phase)
 
     def inbox_counts(self, caller: str) -> tuple[int, int] | Refusal:
