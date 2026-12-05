@@ -23,6 +23,7 @@ PROVIDER_CREATE = "gh pr create --base '{base}' --head '{head}' --title '{title}
 def _ephemeral(action) -> bool:
     return isinstance(action, Report) and (
         action.key == "cron:ci-read"
+        or action.key.startswith("cron:assign:")
         or (
             action.key.startswith("dispatch-gate:")
             and bool(re.search(r"\bProblem: wave-.+ blocked due to ", action.text))

@@ -21,8 +21,9 @@ def test_policy_error_keeps_id_and_full_remedy(tmp_path: Path) -> None:
 
 
 @pytest.fixture(autouse=True)
-def lite_phase_file(tmp_path: Path) -> None:
+def lite_phase_file(tmp_path: Path, monkeypatch) -> None:
     """The cron reads the phase's profile from its phase file."""
+    monkeypatch.setattr(cron, "prepare_actions", lambda actions, *_: actions)
     (tmp_path / ".atm-bd").mkdir()
     (tmp_path / ".atm-bd/phase-lite.toml").write_text('[plugin]\nprofile = "atm_bd_lite:PhaseProfile"\n')
 
@@ -179,7 +180,7 @@ def test_tick_refuses_missing_phase_lead_with_roster_remedy(monkeypatch, tmp_pat
     monkeypatch.setattr(cron_collect, "collect", lambda *_: ("facts", None))
     monkeypatch.setattr(cron_collect, "load_params", lambda *_: "params")
     monkeypatch.setattr("atm_bd.atm.read_team_roles", lambda *_: {"someone": "dev"})
-    store = SimpleNamespace(cache=SimpleNamespace(close=lambda: None))
+    store = SimpleNamespace(cache=SimpleNamespace(close=lambda: None, list=lambda _: {"rows": []}))
     phase_file = SimpleNamespace(key=lambda _: "team", phase_lead="lead")
     with pytest.raises(CronFailure) as caught:
         cron._tick("lite", tmp_path, store, phase_file, lambda *_: [])
@@ -260,7 +261,7 @@ def test_tick_reports_ci_failure_with_remedy(monkeypatch, tmp_path: Path) -> Non
     monkeypatch.setattr(cron_collect, "load_params", lambda *_: "params")
     monkeypatch.setattr("atm_bd.atm.read_team_roles", lambda *_: {"lead": "lead"})
     monkeypatch.setattr(cron_execute, "execute", lambda actions, *_: sent.extend(actions) or [])
-    store = SimpleNamespace(cache=SimpleNamespace(close=lambda: None))
+    store = SimpleNamespace(cache=SimpleNamespace(close=lambda: None, list=lambda _: {"rows": []}))
     phase_file = SimpleNamespace(key=lambda _: "team", phase_lead="lead")
     assert cron._tick("lite", tmp_path, store, phase_file, lambda *_: []) == {"result": "pass-through"}
     assert len(sent) == 1
@@ -287,7 +288,7 @@ def test_failed_action_reply_matches_atm_cron_tick_contract(monkeypatch, tmp_pat
     monkeypatch.setattr(
         cron_execute, "execute", lambda *_: [SimpleNamespace(refusal=refusal, output=None, kind="FAILED")]
     )
-    store = SimpleNamespace(cache=SimpleNamespace(close=lambda: None))
+    store = SimpleNamespace(cache=SimpleNamespace(close=lambda: None, list=lambda _: {"rows": []}))
     phase_file = SimpleNamespace(key=lambda _: "team", phase_lead="lead")
     reply = cron._tick("lite", tmp_path, store, phase_file, lambda *_: [])
     assert reply == {
@@ -379,7 +380,7 @@ def test_lead_reports_and_escalations_use_exact_cron_output(monkeypatch, tmp_pat
     ]
 
     def tick():
-        store = SimpleNamespace(cache=SimpleNamespace(close=lambda: None))
+        store = SimpleNamespace(cache=SimpleNamespace(close=lambda: None, list=lambda _: {"rows": []}))
         return cron._tick("lite", tmp_path, store, phase_file, lambda *_: actions.copy())
 
     first = tick()
@@ -432,7 +433,7 @@ def test_handled_assign_alternates_report_and_retry(monkeypatch, tmp_path: Path)
     template.parent.mkdir(parents=True)
     template.write_text("task {{ task_id }}")
     action = Assign("assign:one", "worker", "one", "templates/dev.xml.j2", AssignVars("one", "lite", "lite", None))
-    store = SimpleNamespace(cache=SimpleNamespace(close=lambda: None))
+    store = SimpleNamespace(cache=SimpleNamespace(close=lambda: None, list=lambda _: {"rows": []}))
     phase_file = SimpleNamespace(key=lambda _: "team", phase_lead="lead")
     reply = cron._tick("lite", tmp_path, store, phase_file, lambda *_: [action])
     assert reply == {
@@ -523,7 +524,7 @@ def test_unconfirmed_actions_rotate_until_good_bead_is_assigned(monkeypatch, tmp
         Assign(f"assign:{bead}", "dev", bead, "task.j2", AssignVars(bead, "lite", "lite", None))
         for bead in ("a-ghost", "z-dev")
     ]
-    store = SimpleNamespace(cache=SimpleNamespace(close=lambda: None))
+    store = SimpleNamespace(cache=SimpleNamespace(close=lambda: None, list=lambda _: {"rows": []}))
     phase_file = SimpleNamespace(key=lambda _: "team", phase_lead="lead")
     assigned, seen = set(), []
     for _ in range(5):
@@ -565,7 +566,7 @@ def test_completed_task_report_keeps_normal_assignment_rotation(monkeypatch, tmp
     template.parent.mkdir(parents=True)
     template.write_text("task {{ task_id }}")
     state_dir = tmp_path / ".atm-bd/state/phase-lite"
-    store = SimpleNamespace(cache=SimpleNamespace(close=lambda: None))
+    store = SimpleNamespace(cache=SimpleNamespace(close=lambda: None, list=lambda _: {"rows": []}))
     phase_file = SimpleNamespace(key=lambda _: "team", phase_lead="lead")
 
     first_assignment = cron._tick("lite", tmp_path, store, phase_file, lambda *_: [action])

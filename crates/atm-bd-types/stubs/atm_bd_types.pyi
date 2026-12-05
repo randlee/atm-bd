@@ -425,6 +425,7 @@ class PhaseFacts:
     pr_bases: list[PrBase] | None = None
     errors: list[CollectError] = ...
     closed_ids: list[str] = ...
+    agent_roles: dict[str, str] = {}
 
 @_record
 class ReviewTarget:

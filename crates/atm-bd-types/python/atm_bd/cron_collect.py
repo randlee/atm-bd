@@ -155,4 +155,5 @@ def collect(
         stack=stack,
         top_checks=checks,
         closed_ids=sorted(closed_ids),
+        agent_roles=agent_roles or {},
     ), ci_error

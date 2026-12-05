@@ -349,6 +349,8 @@ class SnapshotAssignmentStore:
 def prepare_actions(actions, facts, store, repo, lead):
     from atm_bd.assignment import prepare_assignment
 
+    if not any(isinstance(action, Assign) for action in actions):
+        return actions
     snapshot = SnapshotAssignmentStore(facts.beads or [], store)
     owner = SimpleNamespace(phase=facts.phase_file, repo_root=repo)
     prepared = []

@@ -94,22 +94,15 @@ def load_installed_cron(repo: Path):
 
 def tick(cron, phase: ScratchPhase, repo: Path) -> list[tuple[str, str]]:
     """Run one cron pass and apply its assignments as ATM would."""
-    from types import SimpleNamespace
+    from atm_bd.cron import close_snapshot
 
-    from atm_bd_types import Status
-
-    def show(bead_id):
-        fields = dict(vars(phase.beads[bead_id]))
-        fields["open_blockers"] = tuple(
-            blocker
-            for blocker in fields["open_blockers"]
-            if phase.beads[blocker].status != Status.CLOSED
-        )
-        return SimpleNamespace(**fields, phase="root")
-
-    store = SimpleNamespace(show=show)
-    cron._assignment_store = lambda _cache, _phase: store
-    actions = cron.decide(facts(phase, repo), PARAMS, lambda _phase: phase)
+    close_actions, rows, closed = close_snapshot(phase, phase.list())
+    assert close_actions == []
+    snapshot = facts(phase, repo)
+    snapshot.beads = rows
+    snapshot.closed_ids = sorted(closed)
+    snapshot.agent_roles = {"dev": "dev", "qa": "qa", "lead": "lead"}
+    actions = cron.decide(snapshot, PARAMS)
     assert all(isinstance(action, Assign) for action in actions), actions
     for action in actions:
         phase.assigned(action.bead_id, action.to)

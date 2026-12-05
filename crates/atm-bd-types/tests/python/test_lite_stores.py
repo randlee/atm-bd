@@ -207,9 +207,9 @@ def test_cron_runner_drains_before_collect_decide_and_execute(monkeypatch, tmp_p
         ("drain",),
         ("sync", "lite", 4),
         ("collect",),
-        ("close",),
         ("decide", "facts", "params"),
         ("execute",),
+        ("close",),
     ]
 
 

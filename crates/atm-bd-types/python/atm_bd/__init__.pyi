@@ -45,6 +45,10 @@ def bead(
     phase: str | None = ...,
     checked_bead: str | None = ...,
     stack: Stack | None = ...,
+    title: str = ...,
+    priority: int = ...,
+    parent_id: str | None = ...,
+    base: str | None = ...,
 ) -> Bead: ...
 def layer(branch: str, head: str, pr: int, base: str | None) -> Layer: ...
 def stack(layers: list[Layer]) -> Stack: ...
