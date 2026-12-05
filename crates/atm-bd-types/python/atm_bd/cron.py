@@ -96,7 +96,8 @@ def handle_cron(envelope: dict[str, Any], repo: Path | None = None) -> dict[str,
     incomplete = Refusal(
         ErrorId.CACHE_UNAVAILABLE,
         phase=phase,
-        reason="cron fact collector and action executor are not installed; update atm-bd when item 9 is available",
+        reason=f"cron fact collector and action executor are not installed; update atm-bd when item 9 is available "
+        f"or stop the schedule with `atm cron end --phase {phase}`",
     )
     return {"result": "refused", "message": incomplete.message()}
 

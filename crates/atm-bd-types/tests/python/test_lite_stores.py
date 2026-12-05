@@ -117,6 +117,7 @@ def test_cron_runner_drains_and_returns_stable_incomplete_error(monkeypatch, tmp
     assert first == second
     assert first["result"] == "refused" and "CACHE_UNAVAILABLE" in first["message"]
     assert "collector and action executor" in first["message"]
+    assert "atm cron end --phase lite" in first["message"]
     assert calls == [("drain",), ("sync", "lite", 4), ("close",)] * 2
     assert handle_cron({"hook": "cron.stop", "phase": "lite"}, tmp_path) == {"stop": False}
 
