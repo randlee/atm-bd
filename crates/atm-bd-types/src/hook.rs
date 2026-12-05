@@ -141,6 +141,8 @@ macro_rules! error_ids {
             GitUnavailable = "GIT_UNAVAILABLE",
             ComposeFailed = "COMPOSE_FAILED", ComposeTimeout = "COMPOSE_TIMEOUT",
             ComposeTemplateOutsideRepo = "COMPOSE_TEMPLATE_OUTSIDE_REPO",
+            MarketplaceUnavailable = "MARKETPLACE_UNAVAILABLE", MarketplaceInvalid = "MARKETPLACE_INVALID",
+            LanguageUnavailable = "LANGUAGE_UNAVAILABLE",
         }
     };
 }

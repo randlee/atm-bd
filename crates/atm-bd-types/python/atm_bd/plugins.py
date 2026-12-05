@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
 import shutil
 import sys
@@ -11,11 +12,12 @@ from pathlib import Path, PurePosixPath
 import tomlkit
 from atm_bd_types import ErrorId, Refusal
 
-from . import __version__
+from . import __version__, marketplace
 from .cache_preflight import require_cache
 
 HARNESS_DIRS = (".claude", ".codex", ".cursor")
 ASSET_KINDS = ("skills", "agents", "references")
+RECORD_KINDS = (*ASSET_KINDS, "assets")
 CORE_ROLES_DIR = Path(__file__).with_name("roles")
 
 
@@ -43,7 +45,7 @@ def _role_manifest(root: Path, name: str) -> tuple[Path, dict[str, str]]:
         document = tomlkit.parse(manifest.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, ValueError) as error:
         raise RoleManifestError(name, manifest, f"cannot read roles.toml: {error}") from error
-    roles = document.get("roles")
+    roles = document.get("roles", {})
     if not isinstance(roles, dict):
         raise RoleManifestError(name, manifest, "roles.toml needs a [roles] table")
     parsed = {}
@@ -109,7 +111,7 @@ def _recorded_paths(value: object, plugin: str) -> set[str]:
         parts = path.parts
         if path.is_absolute() or ".." in parts or "\\" in item or len(parts) < 2:
             continue
-        asset = parts[0] in (*ASSET_KINDS, "formulas")
+        asset = parts[0] in (*RECORD_KINDS, "formulas")
         base_role = len(parts) == 3 and parts[:2] == (".atm-bd", "base") and parts[2].endswith("-role.md")
         plugin_role = (
             len(parts) == 3
@@ -240,7 +242,167 @@ def _copy_assets(
     return copied
 
 
-def install(name: str, repo: Path) -> None:
+def _declared_languages(role_root: Path, name: str) -> set[str]:
+    path = role_root / "roles.toml"
+    if not path.exists():
+        return set()
+    document = tomlkit.parse(path.read_text(encoding="utf-8"))
+    languages = document.get("languages", [])
+    if not isinstance(languages, list) or any(not isinstance(item, str) or not item for item in languages):
+        raise RoleManifestError(name, path, "languages must be an array of nonempty strings")
+    return set(languages)
+
+
+def _copy_language(package: marketplace.Package, repo: Path) -> set[str]:
+    copied = set()
+    for harness in HARNESS_DIRS:
+        root = repo / harness
+        for relative in package.files:
+            source = package.root.joinpath(*PurePosixPath(relative).parts)
+            destination = root.joinpath(*PurePosixPath(relative).parts)
+            if not destination.resolve().is_relative_to(root.resolve()) or not root.resolve().is_relative_to(
+                repo.resolve()
+            ):
+                raise marketplace.MarketplaceError(
+                    ErrorId.MARKETPLACE_INVALID,
+                    f"Destination {destination} is outside the harness",
+                    "Fix the destination and retry.",
+                )
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, destination)
+            copied.add(relative)
+    return copied
+
+
+def _language_paths(languages: dict, exclude: str | None = None) -> set[str]:
+    paths = set()
+    for name, manifest in languages.items():
+        if name != exclude and isinstance(manifest, dict):
+            paths.update(_recorded_paths(manifest.get("files"), ""))
+    return paths
+
+
+def _destinations(repo: Path, relative: str) -> list[Path]:
+    parts = PurePosixPath(relative).parts
+    if parts[0] == "formulas":
+        return [repo / ".beads" / relative]
+    if parts[0].startswith("."):
+        return [repo / relative]
+    return [repo / harness / relative for harness in HARNESS_DIRS]
+
+
+def _planned_paths(
+    repo: Path,
+    root: Path,
+    name: str,
+    roles: dict[str, str],
+    base_roles: dict[str, Path],
+    packages: list[marketplace.Package],
+) -> set[str]:
+    planned = set()
+    for kind in (*ASSET_KINDS, "formulas"):
+        source = root / kind
+        if source.is_dir():
+            for item in source.rglob("*"):
+                if item.is_file():
+                    relative = item.relative_to(root).as_posix()
+                    planned.update(path.relative_to(repo).as_posix() for path in _destinations(repo, relative))
+    planned.update(f".{name}/{role}/{role}-role.md" for role in roles)
+    planned.update(f".atm-bd/base/{role}-role.md" for role in base_roles)
+    for package in packages:
+        for relative in package.files:
+            planned.update(path.relative_to(repo).as_posix() for path in _destinations(repo, relative))
+    return planned
+
+
+def _sha256(path: Path) -> str:
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def _warn_local_edits(repo: Path, planned: set[str], manifests: list[object]) -> None:
+    hashes: dict[str, str] = {}
+    for manifest in manifests:
+        if isinstance(manifest, dict) and isinstance(manifest.get("sha256"), dict):
+            hashes.update(manifest["sha256"])
+    for relative in sorted(planned & hashes.keys()):
+        path = repo / relative
+        if path.is_file() and _sha256(path) != hashes[relative]:
+            print(f"{relative} was edited locally; replaced. Put repo-specific rules in quality-policy.md.")
+
+
+def _record_hashes(repo: Path, manifest, plugin: str) -> None:
+    hashes = {}
+    for relative in sorted(_recorded_paths(manifest.get("files"), plugin)):
+        for path in _destinations(repo, relative):
+            if path.is_file():
+                hashes[path.relative_to(repo).as_posix()] = _sha256(path)
+    manifest["sha256"] = hashes
+
+
+def _apply_install(
+    repo: Path,
+    root: Path,
+    name: str,
+    role_root: Path,
+    roles: dict[str, str],
+    base_roles: dict[str, Path],
+    document,
+    packages: list[marketplace.Package],
+) -> None:
+    section = document["atm-bd"]
+    manifests = section["plugins"]
+    languages = document["languages"]
+    previous = manifests.get(name, {})
+    if not isinstance(previous, dict):
+        raise TypeError(f"invalid plugin manifest for {name}")
+    old_paths = _recorded_paths(previous.get("files"), name)
+    planned = _planned_paths(repo, root, name, roles, base_roles, packages)
+    _warn_local_edits(repo, planned, [previous, *(languages.get(package.language, {}) for package in packages)])
+    plugin_paths = set()
+    for plugin_name, manifest in manifests.items():
+        if plugin_name != name and isinstance(manifest, dict):
+            plugin_paths.update(_recorded_paths(manifest.get("files"), plugin_name))
+    other_paths = _language_paths(languages) | plugin_paths
+    current = _copy_assets(root, repo, name, role_root, roles, {})
+    for package in packages:
+        prior = languages.get(package.language, {})
+        old = _recorded_paths(prior.get("files"), "") if isinstance(prior, dict) else set()
+        files = _copy_language(package, repo)
+        _remove_stale(
+            repo,
+            old - files - current - plugin_paths - _language_paths(languages, package.language),
+            files | current | other_paths,
+        )
+        entry = tomlkit.table()
+        for key, value in (
+            ("package", package.name),
+            ("version", package.version),
+            ("url", package.url),
+            ("sha", package.sha),
+            ("ref", package.ref),
+            ("files", sorted(files)),
+        ):
+            entry[key] = value
+        languages[package.language] = entry
+        if isinstance(prior, dict) and prior.get("sha") != package.sha:
+            print(
+                f"{package.name}: {prior.get('version', 'none')} ({prior.get('sha', 'none')}) -> {package.version} ({package.sha})"
+            )
+        other_paths.update(files)
+    _copy_base_roles(repo, current, base_roles)
+    _remove_stale(repo, old_paths - current - other_paths, current | other_paths)
+    manifest = tomlkit.table()
+    manifest["files"] = sorted(current)
+    if roles:
+        manifest["roles"] = roles
+    manifests[name] = manifest
+    _record_hashes(repo, manifest, name)
+    for package in packages:
+        _record_hashes(repo, languages[package.language], "")
+
+
+def install(name: str, repo: Path, *, rust: bool = False, ref: str | None = None) -> None:
     plugins = registry()
     if name not in plugins:
         raise ValueError(f"unknown plugin {name!r}; available: {', '.join(sorted(plugins))}")
@@ -250,37 +412,35 @@ def install(name: str, repo: Path) -> None:
     root = plugins[name]
     role_root, roles = _role_manifest(root, name)
     base_roles = _validate_role_destinations(repo, name, role_root, roles)
+    selected = _declared_languages(role_root, name) | ({"rust"} if rust else set())
     if not any((root / kind).is_dir() for kind in (*ASSET_KINDS, "formulas")) and not roles:
         raise ValueError(f"plugin {name!r} has no installable assets: {root}")
     if __version__ is None:
         raise ValueError("cannot record installation: atm-bd version is unknown")
     record = repo / ".atm-bd" / "installed.toml"
-    document = tomlkit.parse(record.read_text(encoding="utf-8")) if record.exists() else tomlkit.document()
+    original = record.read_bytes() if record.exists() else None
+    document = tomlkit.parse(original.decode("utf-8")) if original is not None else tomlkit.document()
     if "atm-bd" not in document:
         document["atm-bd"] = tomlkit.table()
-    document["atm-bd"]["version"] = __version__
-    document["atm-bd"]["python"] = str(Path(sys.executable).absolute())
     section = document["atm-bd"]
+    section["version"] = __version__
+    section["python"] = str(Path(sys.executable).absolute())
     if "plugins" not in section:
         section["plugins"] = tomlkit.table()
-    manifests = section["plugins"]
-    if not isinstance(manifests, dict):
-        raise TypeError(f"{record} must contain a plugin manifest table")
-    previous = manifests.get(name, {})
-    if not isinstance(previous, dict):
-        raise TypeError(f"{record} has an invalid manifest for {name}")
-    old_paths = _recorded_paths(previous.get("files"), name)
-    other_paths = set()
-    for plugin_name, manifest in manifests.items():
-        if plugin_name != name and isinstance(manifest, dict):
-            other_paths.update(_recorded_paths(manifest.get("files"), plugin_name))
-    current = _copy_assets(root, repo, name, role_root, roles, base_roles)
-    _remove_stale(repo, old_paths - current - other_paths, current | other_paths)
-    manifest = tomlkit.table()
-    manifest["files"] = sorted(current)
-    if roles:
-        manifest["roles"] = roles
-    manifests[name] = manifest
-    record.parent.mkdir(parents=True, exist_ok=True)
-    record.write_text(tomlkit.dumps(document), encoding="utf-8")
-    (record.parent / "python").write_text(f"{Path(sys.executable).absolute()}\n", encoding="utf-8")
+    if "languages" not in document:
+        document["languages"] = tomlkit.table()
+    if not isinstance(section["plugins"], dict) or not isinstance(document["languages"], dict):
+        raise TypeError(f"{record} must contain plugin and language manifest tables")
+    languages = document["languages"]
+    packages = [marketplace.fetch(language, ref, languages.get(language, {})) for language in sorted(selected)]
+    try:
+        _apply_install(repo, root, name, role_root, roles, base_roles, document, packages)
+        record.parent.mkdir(parents=True, exist_ok=True)
+        record.write_text(tomlkit.dumps(document), encoding="utf-8")
+        (record.parent / "python").write_text(f"{Path(sys.executable).absolute()}\n", encoding="utf-8")
+    except Exception:
+        if original is None:
+            record.unlink(missing_ok=True)
+        else:
+            record.write_bytes(original)
+        raise
