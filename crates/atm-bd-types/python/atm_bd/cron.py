@@ -258,9 +258,6 @@ def _tick_snapshot(phase, repo, store, phase_file, decide, sync_timeout_seconds,
         raise start_failure(beads)
     close_actions, _, closed_ids = close_snapshot(cache, beads)
     store.cache.apply_closed(closed_ids)
-    facts, ci_error = collect(phase, phase_file, store, repo, closed_ids)
-    skill = repo / ".claude" / "skills" / (profile or _phase_profile(repo, phase)).skill()
-    params = load_params(skill)
     from atm_bd.atm import read_team_roles
 
     team = phase_file.key("team")
@@ -270,6 +267,9 @@ def _tick_snapshot(phase, repo, store, phase_file, decide, sync_timeout_seconds,
         raise start_failure(roles)
     if lead not in roles:
         raise start_failure(Refusal(ErrorId.PHASE_LEAD_NOT_ON_TEAM, agent=lead, team=team, phase=phase))
+    facts, ci_error = collect(phase, phase_file, store, repo, closed_ids, roles)
+    skill = repo / ".claude" / "skills" / (profile or _phase_profile(repo, phase)).skill()
+    params = load_params(skill)
     actions = decide(facts, params)
     if not isinstance(actions, list):
         raise TypeError("cron decide must return a list of actions")

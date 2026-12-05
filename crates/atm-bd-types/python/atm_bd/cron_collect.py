@@ -120,7 +120,9 @@ def collect_checks(repo: Path, phase_file, stack):
     return TopChecks(layer.head, state)
 
 
-def collect(phase: str, phase_file, store, repo: Path, closed_ids=()) -> tuple[PhaseFacts, Refusal | None]:
+def collect(
+    phase: str, phase_file, store, repo: Path, closed_ids=(), agent_roles=None
+) -> tuple[PhaseFacts, Refusal | None]:
     beads = store.list(phase)
     if isinstance(beads, Refusal):
         raise CronFailure(beads, "Check the beads cache and phase configuration, then retry.")

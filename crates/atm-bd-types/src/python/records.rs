@@ -356,6 +356,7 @@ record! {
         pr_bases: Option<Vec<PrBase>> = None => "None",
         errors: Vec<CollectError> = Vec::new() => "...",
         closed_ids: Vec<String> = Vec::new() => "...",
+        agent_roles: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new() => "{}",
     }
 }
 

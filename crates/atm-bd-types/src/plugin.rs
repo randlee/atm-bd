@@ -128,6 +128,7 @@ pub struct PhaseFacts {
     pub pr_bases: Option<Vec<PrBase>>,
     pub errors: Vec<CollectError>,
     pub closed_ids: Vec<String>,
+    pub agent_roles: BTreeMap<String, String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

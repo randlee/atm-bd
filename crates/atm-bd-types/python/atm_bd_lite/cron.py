@@ -6,7 +6,6 @@ import re
 from pathlib import Path
 from typing import cast
 
-from atm_bd import atm as shared_atm
 from atm_bd import cron as shared_cron
 from atm_bd import git as shared_git
 from atm_bd.beads import CachedBead
@@ -49,10 +48,7 @@ def decide(facts: PhaseFacts, params: Params) -> list[Action]:
         return [Report("cron:read", "cache", None, f"{facts.phase}: cache snapshot unavailable")]
     by_id = {bead.id: bead for bead in beads}
     phase_key = getattr(facts.phase_file, "key", None)
-    team = phase_key("team") if phase_key is not None else None
-    roles = shared_atm.read_team_roles(team, facts.phase, Path.cwd())
-    if isinstance(roles, Refusal):
-        return [Report("cron:roster", "atm", None, f"{facts.phase}: {roles.message()}")]
+    roles = facts.agent_roles
     repo_value = phase_key("repo") if phase_key is not None else None
     repo = Path(repo_value).expanduser().resolve() if repo_value else Path.cwd().resolve()
     gate = _dispatch_gate_factory(facts, by_id, phase_key, repo)
