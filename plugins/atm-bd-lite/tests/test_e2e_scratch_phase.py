@@ -47,6 +47,7 @@ PARAMS = Params(
 def stub_atm(tmp_path: Path, monkeypatch) -> Path:
     directory = install_stub_atm(tmp_path / "bin")
     install_stub_bd(directory)
+    monkeypatch.setenv("ATM_IDENTITY", "lead")
     monkeypatch.setenv("PATH", f"{directory}{os.pathsep}{os.environ['PATH']}")
     # No path help: the installed command must find the installed lite scripts.
     monkeypatch.delenv("PYTHONPATH", raising=False)

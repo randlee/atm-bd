@@ -108,6 +108,18 @@ def _stop_check(phase: str, phase_file, store) -> dict[str, Any]:
         ) from error
 
 
+def _assignment_retry_actions(actions, previous_attempts, previous_retries):
+    """Hold unobserved attempts for a report tick; schedule fresh work first."""
+    decided = {action.bead_id for action in actions if isinstance(action, Assign)}
+    held = decided & previous_attempts
+    retries = (previous_retries | held) & decided
+    other = [action for action in actions if not isinstance(action, Assign)]
+    fresh = [action for action in actions if isinstance(action, Assign) and action.bead_id not in retries]
+    retry = [action for action in actions if isinstance(action, Assign) and action.bead_id in retries]
+    # Delete when atm-core #2664 and #2665 ship.
+    return [*other, *fresh, *([] if held else retry)], retries, held
+
+
 def _tick(phase: str, repo: Path, store, phase_file, decide) -> dict[str, Any]:
     from atm_bd.cron_collect import collect, load_params
     from atm_bd.cron_execute import _read_keys, _write_json, acknowledge_outputs, execute
@@ -145,18 +157,21 @@ def _tick(phase: str, repo: Path, store, phase_file, decide) -> dict[str, Any]:
     if not team or not lead:
         raise ValueError("phase team and phase-lead are required")
     state_dir = repo / ".atm-bd" / "state" / f"phase-{phase}"
-    outcomes = execute(actions, repo, skill, state_dir, lead, team)
     attempted_path = state_dir / "assignment-attempts.json"
+    retries_path = state_dir / "assignment-retries.json"
     previous_attempts = _read_keys(attempted_path)
+    previous_retries = _read_keys(retries_path)
+    actions, retries, held = _assignment_retry_actions(actions, previous_attempts, previous_retries)
+    outcomes = execute(actions, repo, skill, state_dir, lead, team)
     attempted = {outcome.action.bead_id for outcome in outcomes if outcome.kind == "ACTION"}
     output = [_escalation_output(item) for item in escalations]
-    for bead_id in sorted(attempted & previous_attempts):
-        output.append(
-            {
-                "kind": "error",
-                "body": f"Assignment for {bead_id} did not create an open ATM task on the previous tick; check the assignee, template, and ATM action errors. Retrying.",
-            }
-        )
+    output.extend(
+        {
+            "kind": "error",
+            "body": f"Assignment for {bead_id} did not create an open ATM task; check the assignee, template, and ATM action errors. Retrying next tick.",
+        }
+        for bead_id in sorted(held)
+    )
     for outcome in outcomes:
         if outcome.refusal is not None:
             output.append({"kind": "error", "body": start_failure(outcome.refusal).message()})
@@ -171,6 +186,8 @@ def _tick(phase: str, repo: Path, store, phase_file, decide) -> dict[str, Any]:
     acknowledge_outputs(outcomes, state_dir)
     if attempted or previous_attempts:
         _write_json(attempted_path, sorted(attempted))
+    if retries or previous_retries:
+        _write_json(retries_path, sorted(retries))
     return reply
 
 

@@ -31,7 +31,11 @@ SPEC = importlib.util.spec_from_file_location("lite_cron", SCRIPT)
 assert SPEC is not None and SPEC.loader is not None
 cron = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = cron
-SPEC.loader.exec_module(cron)
+sys.path.insert(0, str(SCRIPT.parent))
+try:
+    SPEC.loader.exec_module(cron)
+finally:
+    sys.path.remove(str(SCRIPT.parent))
 assert cron.plan is cron_impl.plan
 assert cron.assign_pass is cron_impl.assign_pass
 assert cron.close_pass is cron_impl.close_pass

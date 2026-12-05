@@ -144,6 +144,7 @@ def real_bd(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setenv("PATH", f"{directory}{os.pathsep}{os.environ['PATH']}")
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("ATM_TEAM", TEAM)
+    monkeypatch.setenv("ATM_IDENTITY", "lead")
     monkeypatch.delenv("PYTHONPATH", raising=False)
 
 
@@ -389,15 +390,18 @@ def test_installed_cron_ticks_assign_real_dev_qa_land(
         == "tst-root"
     )
     second = cron()
-    assert second["result"] == "handled"
+    assert second["result"] == "pass-through"
     assert any(
         "Assignment for tst-dev" in item["body"] for item in second["cron-output"]
     )
-    assert task_ids() == ["tst-dev"]
+    assert task_ids() == []
     third = cron()
-    assert third["result"] == "pass-through"
+    assert third["result"] == "handled"
+    assert task_ids() == ["tst-dev"]
+    fourth = cron()
+    assert fourth["result"] == "pass-through"
     assert all(
-        "BEAD_RACED" not in item["body"] for item in third.get("cron-output", [])
+        "BEAD_RACED" not in item["body"] for item in fourth.get("cron-output", [])
     )
     assert task_ids() == ["tst-dev"]
     complete("tst-dev", "dev")

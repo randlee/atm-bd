@@ -233,12 +233,12 @@ def test_stack_requires_top_level_integration_branch_with_typed_remedy(monkeypat
     assert "set top-level integration_branch in the phase file, then retry" in str(caught.value)
 
 
-def test_handled_assign_and_cron_output_coexist_with_creator_not_lead(monkeypatch, tmp_path: Path) -> None:
+def test_handled_assign_alternates_report_and_retry(monkeypatch, tmp_path: Path) -> None:
     from atm_bd.cron_execute import PROVIDER_CREATE
     from atm_bd_types import Assign, AssignVars
 
     monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setenv("ATM_IDENTITY", "creator")
+    monkeypatch.setenv("ATM_IDENTITY", "lead")
     monkeypatch.setattr("atm_bd.cron_execute.subprocess.run", lambda *_a, **_kw: pytest.fail("assignment subprocess"))
     item = {"seq": 7, "bead": "dev", "last_error": "BD_CACHE.PRECONDITION: changed"}
     monkeypatch.setattr(cron, "journal_tick", lambda *_: [item])
@@ -293,9 +293,27 @@ def test_handled_assign_and_cron_output_coexist_with_creator_not_lead(monkeypatc
         "cron-output": [{"kind": "error", "body": "[cache] (dev) BEAD_RACED: BD_CACHE.PRECONDITION: changed"}],
     }
     second = cron._tick("lite", tmp_path, store, phase_file, lambda *_: [action])
-    assert second["result"] == "handled"
-    assert second["atm-action"] == reply["atm-action"]
+    assert second["result"] == "pass-through"
     assert any("Assignment for one" in item["body"] for item in second["cron-output"])
-    third = cron._tick("lite", tmp_path, store, phase_file, lambda *_: [])
-    assert third["result"] == "pass-through"
-    assert all("Assignment for one" not in item["body"] for item in third.get("cron-output", []))
+    third = cron._tick("lite", tmp_path, store, phase_file, lambda *_: [action])
+    assert third["atm-action"] == reply["atm-action"]
+    fourth = cron._tick("lite", tmp_path, store, phase_file, lambda *_: [])
+    assert fourth["result"] == "pass-through"
+    assert all("Assignment for one" not in item["body"] for item in fourth.get("cron-output", []))
+
+
+def test_assignment_retry_prioritizes_fresh_work_and_alternates():
+    from atm_bd_types import Assign, AssignVars
+
+    def action(bead):
+        return Assign(f"assign:{bead}", "dev", bead, "task", AssignVars(bead, "lite", "lite", None))
+
+    old, fresh = action("old"), action("fresh")
+    report_tick, retries, held = cron._assignment_retry_actions([old, fresh], {"old"}, set())
+    assert [item.bead_id for item in report_tick] == ["fresh"]
+    assert held == {"old"} and retries == {"old"}
+    retry_tick, retries, held = cron._assignment_retry_actions([old, fresh], set(), retries)
+    assert [item.bead_id for item in retry_tick] == ["fresh", "old"]
+    assert not held and retries == {"old"}
+    held_again, _, held = cron._assignment_retry_actions([old], {"old"}, retries)
+    assert held_again == [] and held == {"old"}
