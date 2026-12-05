@@ -137,7 +137,7 @@ def test_missing_bead_is_not_applicable_and_read_failure_is_cache_unavailable(tm
     assert code(handle(request(), FakeProfile(), tmp_path, failed, loader_for({"bo": CONFIG}))) == "CACHE_UNAVAILABLE"
 
 
-@pytest.mark.parametrize("stage", [Stage.OTHER, Stage.QA, Stage.LAND, Stage.STACK])
+@pytest.mark.parametrize("stage", [Stage.OTHER, Stage.QA, Stage.REVIEW, Stage.LAND, Stage.STACK])
 def test_unhandled_bead_roles_are_not_applicable(tmp_path: Path, stage: Stage) -> None:
     reply, _, profile = accepted_handle(tmp_path, bead(stage=stage))
     assert code(reply) == "not-applicable"
