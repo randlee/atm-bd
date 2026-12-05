@@ -175,11 +175,6 @@ def test_plan_start_assign_and_dev_close_on_real_beads(
     atm_bd(phase.repo, "stop", "--phase", PHASE)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="the cron reads a bead's branch from a top-level field, real bd keeps it "
-    "in metadata.branch, so QA never finds its review layer",
-)
 def test_review_and_land_on_real_beads(
     real_bd: None, tmp_path: Path, monkeypatch
 ) -> None:
