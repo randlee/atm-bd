@@ -16,7 +16,7 @@
           "id": "quality-req",
           "sha256": "df4c17559767ae3b03b2dc74cc34ba83d9d540d8d18679d808dc8eedac15e694",
           "source": "shipped",
-          "path": "/Users/randlee/github/atm-bd-worktrees/req-0030/.claude/skills/judge-jev/assets/questions/quality-req.json"
+          "path": ".claude/skills/judge-jev/assets/questions/quality-req.json"
         },
         "definitions": [
           {
@@ -273,7 +273,7 @@
           "id": "quality-req",
           "sha256": "df4c17559767ae3b03b2dc74cc34ba83d9d540d8d18679d808dc8eedac15e694",
           "source": "shipped",
-          "path": "/Users/randlee/github/atm-bd-worktrees/req-0030/.claude/skills/judge-jev/assets/questions/quality-req.json"
+          "path": ".claude/skills/judge-jev/assets/questions/quality-req.json"
         },
         "definitions": [
           {
