@@ -21,7 +21,7 @@
 
 ### Rationale
 
-One shared hook serves every plugin and every role; an outer switch on the role lets the dev/fix handler ship first and the QA close handler be added later without changing it. A role with no handler is another hook's work, so it must not block the close.
+The atm-bd-lite hook dispatches by role, letting the dev/fix handler ship first and a QA close handler be added later without changing it. Each profile owns its own task hooks and cron. A role with no handler is another hook's work, so it must not block the close.
 
 ### Success Criteria
 
