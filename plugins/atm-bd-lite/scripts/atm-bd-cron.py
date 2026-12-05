@@ -53,7 +53,9 @@ def decide(
     try:
         beads = cache.list()
         if isinstance(beads, Refusal):
-            return [Report("cron:read", "cache", None, f"{facts.phase}: {beads.message()}")]
+            return [
+                Report("cron:read", "cache", None, f"{facts.phase}: {beads.message()}")
+            ]
         close_actions, closed_ids = shared_cron.close_pass(cache, beads)
         by_id = {bead.id: bead for bead in beads}
         phase_key = getattr(facts.phase_file, "key", None)
@@ -66,7 +68,11 @@ def decide(
             ]
 
         repo_value = phase_key("repo") if phase_key is not None else None
-        repo = Path(repo_value).expanduser().resolve() if repo_value else Path.cwd().resolve()
+        repo = (
+            Path(repo_value).expanduser().resolve()
+            if repo_value
+            else Path.cwd().resolve()
+        )
         gate_loaded = False
         gate_rows = None
         gate_error: Refusal | None = None
@@ -75,12 +81,21 @@ def decide(
             nonlocal gate_loaded, gate_rows, gate_error
             if bead.stage.as_str() not in GATED_KINDS:
                 return None
-            target = (phase_key("integration_branch") if phase_key is not None else None) or (
-                getattr(facts.stack, "trunk", None) if getattr(facts, "stack", None) is not None else None
+            target = (
+                phase_key("integration_branch") if phase_key is not None else None
+            ) or (
+                getattr(facts.stack, "trunk", None)
+                if getattr(facts, "stack", None) is not None
+                else None
             )
             if not bead.branch:
                 gate_facts = shared_git.dispatch_gate_facts(
-                    repo, "", target or "<target>", bead.base or "", (), phase=facts.phase
+                    repo,
+                    "",
+                    target or "<target>",
+                    bead.base or "",
+                    (),
+                    phase=facts.phase,
                 )
                 if isinstance(gate_facts, Refusal):
                     return Report(
@@ -211,16 +226,28 @@ def _build_assign(
         )
     review = None
     layer = None
-    layers = [] if bead.stage not in (Stage.QA, Stage.LAND) or facts.stack is None else facts.stack.stack.layers
+    layers = (
+        []
+        if bead.stage not in (Stage.QA, Stage.LAND) or facts.stack is None
+        else facts.stack.stack.layers
+    )
     if bead.stage == Stage.QA:
         dev = by_id.get(bead.checked_bead or "")
         branch = None if dev is None else dev.branch
-        layer = next((item for item in layers if branch and item.branch == branch), None)
+        layer = next(
+            (item for item in layers if branch and item.branch == branch), None
+        )
     elif bead.stage == Stage.LAND:
         layer = layers[-1] if layers else None
     if bead.stage in (Stage.QA, Stage.LAND):
         repo = facts.phase_file.key("repo")
-        if not repo or layer is None or not layer.pr or not layer.branch or not layer.head:
+        if (
+            not repo
+            or layer is None
+            or not layer.pr
+            or not layer.branch
+            or not layer.head
+        ):
             return Report(
                 f"lite-cron:review:{bead.id}",
                 "config",
