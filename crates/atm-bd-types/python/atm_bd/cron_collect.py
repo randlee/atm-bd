@@ -41,8 +41,10 @@ def load_params(skill: Path) -> Params:
             raise ValueError("params must be strings or integers")
         return Params(list(values.items()))
     except (OSError, ValueError, KeyError, TypeError) as error:
-        raise CronFailure(Refusal(ErrorId.POLICY_BAD_PARAMS, path=str(path), reason=str(error)),
-                          f"Fix {path} so params contains only strings or integers, then retry.") from error
+        raise CronFailure(
+            Refusal(ErrorId.POLICY_BAD_PARAMS, path=str(path), reason=str(error)),
+            f"Fix {path} so params contains only strings or integers, then retry.",
+        ) from error
 
 
 def collect_tasks(repo: Path, beads: list, team: str) -> list[TaskFact]:
@@ -122,13 +124,18 @@ def collect(phase: str, phase_file, store, repo: Path) -> tuple[PhaseFacts, Refu
         raise CronFailure(beads, "Check the beads cache and phase configuration, then retry.")
     team = phase_file.key("team")
     if not team:
-        raise ValueError("phase file has no team")
+        raise CronFailure(
+            Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="phase file has no team"),
+            "Set team in the phase file, then retry.",
+        )
     tasks = collect_tasks(repo, beads, team)
     try:
         stack = collect_stack(beads, phase_file)
     except (ValueError, TypeError) as error:
-        raise CronFailure(Refusal(ErrorId.PHASE_CONFIG_INVALID, cause=str(error)),
-                          "Fix the stack ledger and plugin.integration_branch, then retry.") from error
+        raise CronFailure(
+            Refusal(ErrorId.PHASE_CONFIG_INVALID, cause=str(error)),
+            "Fix the stack ledger and plugin.integration_branch, then retry.",
+        ) from error
     ci_error = None
     try:
         checks = collect_checks(repo, phase_file, stack)

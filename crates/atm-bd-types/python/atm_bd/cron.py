@@ -66,7 +66,6 @@ def _report_escalation(repo: Path, phase: str, item: dict[str, Any]) -> bool:
         return False
 
 
-
 def _phase_context(repo: Path, phase: str):
     from atm_bd.store.phase import PhaseFilesCli
 
@@ -80,8 +79,10 @@ def _phase_context(repo: Path, phase: str):
 def _stop_check(phase: str, phase_file, store) -> dict[str, Any]:
     root = phase_file.key("root")
     if not root:
-        raise CronFailure(Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="missing plugin.root"),
-                          "Set plugin.root in the phase file, then retry.")
+        raise CronFailure(
+            Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="missing plugin.root"),
+            "Set plugin.root in the phase file, then retry.",
+        )
     try:
         store.cache.sync(phase, 4)
         reply = store.cache.get(root)
@@ -90,8 +91,10 @@ def _stop_check(phase: str, phase_file, store) -> dict[str, Any]:
         row = reply["row"]["bead"]
         return {"stop": True, "reason": "phase closed"} if row["status"] == "closed" else {"stop": False}
     except (OSError, RuntimeError, KeyError, TypeError, ValueError) as error:
-        raise CronFailure(Refusal(ErrorId.CACHE_UNAVAILABLE, phase=phase, reason=str(error)),
-                          "Check the beads cache and phase configuration, then retry.") from error
+        raise CronFailure(
+            Refusal(ErrorId.CACHE_UNAVAILABLE, phase=phase, reason=str(error)),
+            "Check the beads cache and phase configuration, then retry.",
+        ) from error
 
 
 def _tick(phase: str, repo: Path, store, phase_file, decide) -> dict[str, Any]:
@@ -101,8 +104,11 @@ def _tick(phase: str, repo: Path, store, phase_file, decide) -> dict[str, Any]:
     try:
         refusal = journal_tick(phase, store, lambda item: _report_escalation(repo, phase, item))
         if refusal is not None:
-            raise start_failure(refusal) if refusal.id == ErrorId.ATM_UNAVAILABLE else CronFailure(
-                refusal, "Check the beads cache and journal, then retry.")
+            raise (
+                start_failure(refusal)
+                if refusal.id == ErrorId.ATM_UNAVAILABLE
+                else CronFailure(refusal, "Check the beads cache and journal, then retry.")
+            )
         facts, ci_error = collect(phase, phase_file, store, repo)
     finally:
         store.cache.close()
@@ -121,24 +127,40 @@ def _tick(phase: str, repo: Path, store, phase_file, decide) -> dict[str, Any]:
     if not isinstance(actions, list):
         raise TypeError("cron decide must return a list of actions")
     if ci_error is not None:
-        actions.append(Report("cron:ci-read", "provider", None,
-                              ci_error.message() + " Check provider access and pull request checks, then retry."))
+        actions.append(
+            Report(
+                "cron:ci-read",
+                "provider",
+                None,
+                ci_error.message() + " Check provider access and pull request checks, then retry.",
+            )
+        )
     if not team or not lead:
         raise ValueError("phase team and phase-lead are required")
     outcomes = execute(actions, repo, skill, repo / ".atm-bd" / "state" / f"phase-{phase}", lead, team)
     failures = [start_failure(outcome.refusal).message() for outcome in outcomes if outcome.refusal is not None]
-    return {"result": "pass-through", **({"failures": failures} if failures else {})}
+    output = [
+        {"kind": "error", "body": body.encode("utf-8")[:65536].decode("utf-8", errors="ignore")}
+        for body in failures[:31]
+    ]
+    if len(failures) > 31:
+        body = "\n".join(failures[31:]).encode("utf-8")[:65536].decode("utf-8", errors="ignore")
+        output.append({"kind": "error", "body": body})
+    return {"result": "pass-through", **({"cron-output": output} if output else {})}
 
 
 def handle_cron(envelope: dict[str, Any], repo: Path | None = None, decide=None) -> dict[str, Any]:
     """Handle ATM cron requests using the selected phase's store and lite decision function."""
     hook, phase = envelope.get("hook"), envelope.get("phase")
     if hook not in ("cron.tick", "cron.stop") or not isinstance(phase, str):
-        raise CronFailure(Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="unsupported hook or missing phase"),
-                          "Supply a supported cron hook and phase, then retry.")
+        raise CronFailure(
+            Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="unsupported hook or missing phase"),
+            "Supply a supported cron hook and phase, then retry.",
+        )
     if not re.fullmatch(r"[A-Za-z0-9_.-]+", phase) or phase in {".", ".."}:
-        raise CronFailure(Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="invalid phase name"),
-                          "Use a single phase name, then retry.")
+        raise CronFailure(
+            Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="invalid phase name"), "Use a single phase name, then retry."
+        )
     repo = Path.cwd() if repo is None else repo
     try:
         from atm_bd.store.cache import CacheStore

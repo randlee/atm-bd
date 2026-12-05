@@ -77,3 +77,30 @@ def test_delivery_preserves_reported_error_id_after_retry_limit(monkeypatch, tmp
     for _ in range(4):
         outcome = execute([action], tmp_path, tmp_path, tmp_path / "state", "lead", "team")[0]
         assert outcome.refusal.id == ErrorId.BEAD_NOT_READY
+
+
+def test_ci_read_failure_report_is_sent_each_tick_without_state(monkeypatch, tmp_path: Path) -> None:
+    calls = []
+    monkeypatch.setattr(
+        subprocess, "run", lambda args, **kw: calls.append(kw["input"]) or subprocess.CompletedProcess(args, 0)
+    )
+    action = Report("cron:ci-read", "provider", None, "GIT_UNAVAILABLE: provider offline")
+    state = tmp_path / "state"
+    for _ in range(3):
+        assert execute([action], tmp_path, tmp_path, state, "lead", "team")[0].kind == "SENT"
+    assert len(calls) == 3
+    assert not state.exists()
+
+
+def test_corrupt_executed_state_has_typed_repair_remedy(tmp_path: Path) -> None:
+    import pytest
+    from atm_bd.cron_errors import CronFailure
+
+    state = tmp_path / "state"
+    state.mkdir()
+    path = state / "executed.json"
+    path.write_text("{broken")
+    with pytest.raises(CronFailure) as caught:
+        execute([], tmp_path, tmp_path, state, "lead", "team")
+    assert caught.value.refusal.id == ErrorId.PHASE_UNREADABLE
+    assert f"repair or delete {path}, then retry." in str(caught.value)

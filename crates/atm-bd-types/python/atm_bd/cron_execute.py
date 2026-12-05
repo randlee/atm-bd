@@ -15,14 +15,18 @@ from pathlib import Path
 
 from atm_bd_types import Assign, ErrorId, Notify, Refusal, Report
 
+from atm_bd.cron_errors import CronFailure
+
 PROVIDER_CREATE = "gh pr create --base '{base}' --head '{head}' --title '{title}' --body-file '{body_file}'"
 
 
-def _gate_hold(action) -> bool:
-    return (
-        isinstance(action, Report)
-        and action.key.startswith("dispatch-gate:")
-        and bool(re.search(r"\bProblem: wave-.+ blocked due to ", action.text))
+def _ephemeral(action) -> bool:
+    return isinstance(action, Report) and (
+        action.key == "cron:ci-read"
+        or (
+            action.key.startswith("dispatch-gate:")
+            and bool(re.search(r"\bProblem: wave-.+ blocked due to ", action.text))
+        )
     )
 
 
@@ -46,13 +50,33 @@ def _write_json(path: Path, value: object) -> None:
 def _load_executed(path: Path) -> tuple[set[str], dict[str, dict]]:
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
+        if (
+            not isinstance(raw, dict)
+            or not isinstance(raw.get("sent"), list)
+            or not isinstance(raw.get("failures"), dict)
+        ):
+            raise TypeError("expected sent array and failures object")
+        if any(not isinstance(key, str) for key in raw["sent"]):
+            raise ValueError("sent must contain string keys")
+        for key, value in raw["failures"].items():
+            if (
+                not isinstance(key, str)
+                or not isinstance(value, dict)
+                or not isinstance(value.get("attempts"), int)
+                or value["attempts"] < 0
+                or not isinstance(value.get("error"), str)
+                or getattr(ErrorId, value["error"], None) is None
+                or not isinstance(value.get("message"), str)
+            ):
+                raise ValueError("invalid failure record")
+        return set(raw["sent"]), raw["failures"]
     except FileNotFoundError:
         return set(), {}
-    if not isinstance(raw, dict) or not isinstance(raw.get("sent"), list) or not isinstance(raw.get("failures"), dict):
-        raise TypeError(f"{path} must contain sent and failures")
-    if any(not isinstance(key, str) for key in raw["sent"]):
-        raise ValueError(f"{path} sent must contain string keys")
-    return set(raw["sent"]), raw["failures"]
+    except (OSError, UnicodeError, ValueError, KeyError, TypeError) as error:
+        raise CronFailure(
+            Refusal(ErrorId.PHASE_UNREADABLE, path=str(path), reason=str(error)),
+            f"repair or delete {path}, then retry.",
+        ) from error
 
 
 def _save_executed(path: Path, sent: set[str], failures: dict[str, dict]) -> None:
@@ -121,7 +145,7 @@ def execute(actions: list, repo: Path, skill: Path, state_dir: Path, lead: str, 
     sent_path, reported_path = state_dir / "executed.json", state_dir / "reported-keys.json"
     sent, failures = _load_executed(sent_path)
     reported = _read_keys(reported_path)
-    decided = {_action_key(action) for action in actions if not _gate_hold(action)}
+    decided = {_action_key(action) for action in actions if not _ephemeral(action)}
     active = sent & decided
     remaining = {key: value for key, value in failures.items() if key in decided}
     if active != sent or remaining != failures:
@@ -131,15 +155,22 @@ def execute(actions: list, repo: Path, skill: Path, state_dir: Path, lead: str, 
     outcomes = []
     for action in actions:
         key = _action_key(action)
-        gate = _gate_hold(action)
+        gate = _ephemeral(action)
         if not gate and (key in seen or (key in reported if isinstance(action, Report) else key in sent)):
             continue
         seen.add(key)
         previous = failures.get(key, {}) if not gate else {}
         if previous.get("attempts", 0) >= 3:
-            outcomes.append(ActionOutcome(action, "FAILED", Refusal(
-                getattr(ErrorId, previous.get("error", "ATM_UNAVAILABLE"), ErrorId.ATM_UNAVAILABLE),
-                reason=f"retry limit reached for {key}: {previous.get('message', '')}")))
+            outcomes.append(
+                ActionOutcome(
+                    action,
+                    "FAILED",
+                    Refusal(
+                        getattr(ErrorId, previous.get("error", "ATM_UNAVAILABLE"), ErrorId.ATM_UNAVAILABLE),
+                        reason=f"retry limit reached for {key}: {previous.get('message', '')}",
+                    ),
+                )
+            )
             continue
         args, body = _action_command(action, skill, lead, team)
         try:

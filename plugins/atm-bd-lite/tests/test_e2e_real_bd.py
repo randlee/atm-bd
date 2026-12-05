@@ -34,7 +34,9 @@ class Phase:
     """A scratch repo with lite installed, started, and planned in real beads."""
 
     def __init__(self, root: Path, phase_file: str | None = None) -> None:
-        self.repo = scratch_repo(root, phase_file or FIXTURE.read_text(encoding="utf-8"), PHASE)
+        self.repo = scratch_repo(
+            root, phase_file or FIXTURE.read_text(encoding="utf-8"), PHASE
+        )
         subprocess.run(["git", "init", "-q"], cwd=self.repo, check=True, timeout=60)
         self.bd("init", "--prefix", "tst", "--non-interactive", "--quiet")
         self.create("tst-root", "phase lite", "epic", "other")
