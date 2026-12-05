@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import shutil
+import sys
 from importlib.metadata import entry_points
 from pathlib import Path
 
@@ -25,6 +26,17 @@ def registry() -> dict[str, Path]:
     return plugins
 
 
+def record_python(repo: Path) -> None:
+    """Record the interpreter containing atm-bd for installed hook bootstraps."""
+    record = repo / ".atm-bd" / "installed.toml"
+    document = tomlkit.parse(record.read_text(encoding="utf-8"))
+    section = document.get("atm-bd")
+    if not isinstance(section, dict):
+        raise TypeError(f"{record} must contain [atm-bd]")
+    section["python"] = str(Path(sys.executable).absolute())
+    record.write_text(tomlkit.dumps(document), encoding="utf-8")
+
+
 def install(name: str, repo: Path) -> None:
     plugins = registry()
     if name not in plugins:
@@ -42,6 +54,7 @@ def install(name: str, repo: Path) -> None:
     if "atm-bd" not in document:
         document["atm-bd"] = tomlkit.table()
     document["atm-bd"]["version"] = __version__
+    document["atm-bd"]["python"] = str(Path(sys.executable).absolute())
     for source, destination in sources:
         if source.is_dir():
             shutil.copytree(source, destination, dirs_exist_ok=True)

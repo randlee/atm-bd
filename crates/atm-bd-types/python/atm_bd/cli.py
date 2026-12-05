@@ -130,6 +130,7 @@ def start(phase_name: str, *, cwd: Path | None = None, override: bool = False) -
     if phase_lead_finding is not None and phase_lead_finding.id != ErrorId.PHASE_LEAD_NOT_ON_TEAM:
         raise CommandFailure(phase_lead_finding.message(Hook.START))
     _check_installed_version(beads_repo, override=override)
+    plugins.record_python(beads_repo)
     refusal = atm.validate_phase(config, beads_repo)
     if refusal is not None:
         raise CommandFailure(refusal.message(Hook.START))
