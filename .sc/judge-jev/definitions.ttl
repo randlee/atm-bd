@@ -412,14 +412,14 @@ a:fix-evidence-id-abt-0021 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#R
 a:fix-evidence-id-abt-0022 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0022> .
 
 # Q32 (Rand Lee, 3 Dec 2026 15:42); open tasks per Rand 18:09 via arch-ai 18:32 (replaces Q31); shared assignment pass
-# (Rand Lee, 3 Dec 2026 18:00, via arch-ai). Moved from abl-lite-graph.definitions.ttl.
+# (Rand Lee, 3 Dec 2026 18:00, via arch-ai); "assigned + active >= 2" (Rand Lee, 5 Dec 2026 15:37). Moved from abl-lite-graph.definitions.ttl.
 d:assignable-bead a jj:Definition ; jj:term "assignable bead" ;
     jj:text "An assignable bead of a phase is an open bead of that phase whose blockers are all closed, that has no open ATM task, and that is not a held bead (a ready bead that fails the dispatch gate of REQ-ABD-0032); an ATM task in state `COMPLETE` is not open." ;
     jj:source "docs/atm-bd/adr/ADR-ABD-0004.md" ; jj:attachedTo a:ab-0029, a:ab-abd-0030 .
 a:ab-0029 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0029> .
 a:ab-abd-0030 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0030> .
 d:open-task a jj:Definition ; jj:term "open tasks" ;
-    jj:text "The open tasks of an agent are the ATM tasks assigned to that agent that `atm task list` shows as assigned or in progress, that is, every task of that agent not in state `COMPLETE`, including tasks assigned earlier in the same pass." ;
+    jj:text "The open tasks of an agent are the ATM tasks assigned to that agent that `atm task list` shows in state `ASSIGNED` or `ACTIVE`, with or without a bead, that is, every task of that agent not in state `COMPLETE`, including tasks assigned earlier in the same pass." ;
     jj:source "docs/atm-bd/adr/ADR-ABD-0004.md" ; jj:attachedTo a:qt-0029, a:qt-abd-0030 .
 a:qt-0029 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0029> .
 a:qt-abd-0030 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0030> .
