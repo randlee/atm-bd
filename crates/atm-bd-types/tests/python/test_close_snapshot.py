@@ -253,6 +253,15 @@ def test_core_tick_closes_before_two_profiles_decide_from_one_native_snapshot(tm
     assert [action.bead_id for action in captured if isinstance(action, Assign)] == ["work", "work"]
 
 
+def test_public_service_exports():
+    from atm_bd import close_pass, prepare_assignment
+    from atm_bd.assignment import prepare_assignment as implementation
+    from atm_bd.cron import close_pass as close_implementation
+
+    assert close_pass is close_implementation
+    assert prepare_assignment is implementation
+
+
 def test_core_tick_uses_actual_store_conversion_on_one_snapshot(tmp_path, monkeypatch):
     import importlib
     import os
@@ -260,6 +269,8 @@ def test_core_tick_uses_actual_store_conversion_on_one_snapshot(tmp_path, monkey
     from types import SimpleNamespace
 
     from atm_bd import cron, cron_collect, cron_execute
+    from atm_bd_lite import cron as lite_cron
+    from atm_bd_types import Params
     from atm_bd_types._native import _phase_file
 
     monkeypatch.setitem(sys.modules, "bd_cache_rs", SimpleNamespace(CacheError=RuntimeError))
@@ -333,7 +344,7 @@ def test_core_tick_uses_actual_store_conversion_on_one_snapshot(tmp_path, monkey
     wrapper.chmod(0o755)
     monkeypatch.setenv("PATH", str(bin_dir) + os.pathsep + os.environ.get("PATH", ""))
     monkeypatch.setattr(cron_collect, "collect_tasks", lambda *_: [])
-    monkeypatch.setattr(cron_collect, "load_params", lambda *_: None)
+    monkeypatch.setattr(cron_collect, "load_params", lambda *_: Params([("dev_template", "dev.xml")]))
     monkeypatch.setattr("atm_bd.atm.read_team_roles", lambda *_: {"lead": "lead", "dev": "dev"})
     sent = []
     monkeypatch.setattr(cron_execute, "execute", lambda actions, *_: sent.extend(actions) or [])
@@ -349,7 +360,7 @@ def test_core_tick_uses_actual_store_conversion_on_one_snapshot(tmp_path, monkey
         assert facts.agent_roles == {"lead": "lead", "dev": "dev"}
         work = next(item for item in facts.beads if item.id == "work")
         assert (work.title, work.priority, work.parent_id, work.open_blockers) == ("Work", 1, "root", [])
-        return [Assign("work", "dev", "work", "dev.xml", AssignVars("work", "p", "test"))]
+        return lite_cron.decide(facts, params)
 
     assert cron._tick("p", tmp_path, store, phase_file, decide, profile=profile) == {"result": "pass-through"}
     assert native.reads == 1

@@ -4,6 +4,9 @@ from typing import Any, Protocol
 
 from atm_bd_types import Bead, Layer, Merged, QaFail, QaPass, Refusal, Stack, Stage, Status
 
+from .assignment import prepare_assignment as prepare_assignment
+from .cron import close_pass as close_pass
+
 COMMAND_TIMEOUT_SECONDS: float
 DEFAULT_SYNC_TIMEOUT_SECONDS: int
 START_STOP_COMMAND_TIMEOUT_SECONDS: int
@@ -15,9 +18,11 @@ __all__ = [
     "ComposeRefusal",
     "__version__",
     "bead",
+    "close_pass",
     "compose",
     "encode_evidence",
     "layer",
+    "prepare_assignment",
     "refresh",
     "relations",
     "stack",

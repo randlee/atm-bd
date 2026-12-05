@@ -37,6 +37,9 @@ def refresh(cache, phase: str, timeout: float = DEFAULT_SYNC_TIMEOUT_SECONDS) ->
     return True
 
 
+from .assignment import prepare_assignment
+from .cron import close_pass
+
 try:
     __version__ = version("atm-bd")
 except PackageNotFoundError:
@@ -49,9 +52,11 @@ __all__ = [
     "ComposeRefusal",
     "__version__",
     "bead",
+    "close_pass",
     "compose",
     "encode_evidence",
     "layer",
+    "prepare_assignment",
     "refresh",
     "relations",
     "stack",
