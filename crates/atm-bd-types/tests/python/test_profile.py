@@ -265,3 +265,81 @@ def test_install_record_written_before_the_trait_still_resolves_roles_and_reinst
     recorded = tomllib.loads(record.read_text(encoding="utf-8"))["atm-bd"]["plugins"]["atm-bd-lite"]
     assert recorded["roles"] == {"qa": new}
     assert (tmp_path / ".atm-bd-lite/qa/qa-role.md").is_file()
+
+
+def test_duplicate_profile_hook_is_refused_before_registration(tmp_path, monkeypatch) -> None:
+    from atm_bd_types import Hook, PhaseHook
+
+    class DuplicateProfile(StubProfile):
+        def hooks(self) -> list:
+            hook = PhaseHook(Hook.TASK_CLOSE, "close", 2500)
+            return [hook, hook]
+
+    profile = DuplicateProfile(tmp_path)
+    monkeypatch.setattr(atm, "_profile", lambda _: profile)
+    config = SimpleNamespace(hooks=[], cron=[])
+    result = atm.validate_phase(config, tmp_path)
+    assert isinstance(result, Refusal)
+    assert result.id == ErrorId.PHASE_CONFIG_INVALID
+    assert "duplicate hook declarations" in result.message()
+
+
+def test_lite_registration_script_names_come_from_the_existing_manifest(tmp_path, monkeypatch) -> None:
+    profile = plugins.load_profile("atm_bd_lite:PhaseProfile")
+    skill = tmp_path / "skills" / "atm-bd-lite"
+    skill.mkdir(parents=True)
+    (skill / "profile.toml").write_text(
+        'name = "lite"\ncron = "scripts/custom-cron.py"\n[hooks]\n"task.close" = "scripts/custom-close.py"\n',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(profile, "assets", lambda: tmp_path)
+    assert [(item.name.as_str(), item.module) for item in profile.hooks()] == [("task.close", "custom-close")]
+    assert [(item.name, item.module) for item in profile.crons()] == [("lite", "custom-cron")]
+
+
+def test_profile_registers_each_hook_and_cron_once_from_its_contract(tmp_path, monkeypatch) -> None:
+    import subprocess
+
+    from atm_bd_types import Hook, PhaseCron, PhaseHook
+
+    class ScaffoldProfile(StubProfile):
+        def hooks(self) -> list:
+            return [PhaseHook(Hook.TASK_CLOSE, "close", 2500)]
+
+        def crons(self) -> list:
+            return [PhaseCron("demo", "0 * * * * *", "tick", "atm cron stop demo")]
+
+    scripts = tmp_path / ".claude" / "skills" / "stub-skill" / "scripts"
+    scripts.mkdir(parents=True)
+    (scripts / "close.py").write_text("TIMEOUT_MS = 2500\n")
+    (scripts / "tick.py").write_text("CRON_TIMEOUT_MS = 30000\n")
+    monkeypatch.setattr(atm, "_profile", lambda _: ScaffoldProfile(tmp_path))
+    calls = []
+
+    def run(args, team, phase, cwd):
+        calls.append(args)
+        return subprocess.CompletedProcess(args, 0, "", "")
+
+    monkeypatch.setattr(atm, "_run", run)
+    config = SimpleNamespace(team="demo", phase="sample", hooks=[], cron=[])
+    assert atm.register_phase(config, tmp_path) is None
+    assert [args[:3] for args in calls] == [["atm", "hook", "register"], ["atm", "cron", "start"]]
+    assert [args[args.index("--module") + 1] for args in calls] == [
+        str((scripts / "close.py").resolve()),
+        str((scripts / "tick.py").resolve()),
+    ]
+
+
+def test_duplicate_profile_cron_is_refused_before_registration(tmp_path, monkeypatch) -> None:
+    from atm_bd_types import PhaseCron
+
+    class DuplicateProfile(StubProfile):
+        def crons(self) -> list:
+            cron = PhaseCron("demo", "0 * * * * *", "tick", "atm cron stop demo")
+            return [cron, cron]
+
+    monkeypatch.setattr(atm, "_profile", lambda _: DuplicateProfile(tmp_path))
+    result = atm.validate_phase(SimpleNamespace(hooks=[], cron=[]), tmp_path)
+    assert isinstance(result, Refusal)
+    assert result.id == ErrorId.PHASE_CONFIG_INVALID
+    assert "duplicate cron declarations" in result.message()

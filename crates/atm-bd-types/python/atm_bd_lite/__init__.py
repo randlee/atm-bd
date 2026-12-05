@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import tomllib
 from pathlib import Path
 
 import atm_bd
@@ -29,15 +30,20 @@ class PhaseProfile:
     def languages(self) -> list[str]:
         return []
 
+    def _manifest(self) -> dict:
+        # ANC-009: reuse the existing profile manifest; do not add another registration file.
+        with (self.assets() / "skills" / self.skill() / "profile.toml").open("rb") as source:
+            return tomllib.load(source)
+
     def hooks(self) -> list[PhaseHook]:
-        return [
-            PhaseHook(Hook.TASK_ASSIGN, "atm-bd-task-assign-hook", 2500),
-            PhaseHook(Hook.TASK_START, "atm-bd-task-start-hook", 2500),
-            PhaseHook(Hook.TASK_CLOSE, "atm-bd-task-hook", 2500),
-        ]
+        manifest = self._manifest()
+        kinds = {hook.name.lower().replace("_", "."): hook for hook in (Hook.TASK_ASSIGN, Hook.TASK_START, Hook.TASK_CLOSE)}
+        return [PhaseHook(kinds[name], Path(script).stem, 2500) for name, script in manifest["hooks"].items()]
 
     def crons(self) -> list[PhaseCron]:
-        return [PhaseCron("lite", "0 * * * * *", "atm-bd-cron", "atm cron stop lite")]
+        manifest = self._manifest()
+        name = manifest["name"]
+        return [PhaseCron(name, "0 * * * * *", Path(manifest["cron"]).stem, f"atm cron stop {name}")]
 
     def validate(self, _ctx: PhaseContext) -> list[Finding]:
         """Lite has no extra phase state beyond atm-bd's hook and cron registrations."""

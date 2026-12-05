@@ -259,14 +259,25 @@ def validate_phase(config: Any, cwd: Path | None = None) -> Refusal | None:
     try:
         profile = _profile(config)
         skill = profile.skill()
-        for hook in config.hooks or profile.hooks():
+        profile_hooks, profile_crons = profile.hooks(), profile.crons()
+        for label, names in (
+            ("hook", [item.name.as_str() for item in profile_hooks]),
+            ("hook", [item.name.as_str() for item in config.hooks]),
+            ("cron", [item.name for item in profile_crons]),
+            ("cron", [item.name for item in config.cron]),
+        ):
+            if len(names) != len(set(names)):
+                raise ValueError(f"duplicate {label} declarations in the selected profile registration")
+        hooks = config.hooks or profile_hooks
+        crons = config.cron or profile_crons
+        for hook in hooks:
             path = _module_path(hook.module, cwd, skill)
             declared = _declared_timeout(path, "TIMEOUT_MS")
             if declared != hook.timeout_ms:
                 raise ValueError(f"hook {hook.name.as_str()} timeout_ms does not match {path} TIMEOUT_MS")
-        for cron in config.cron or profile.crons():
+        for cron in crons:
             _module_path(cron.module, cwd, skill)
-    except (ImportError, OSError, SyntaxError, TypeError, ValueError) as error:
+    except (ImportError, KeyError, OSError, SyntaxError, TypeError, ValueError) as error:
         return Refusal(ErrorId.PHASE_CONFIG_INVALID, cause=str(error))
     return None
 
