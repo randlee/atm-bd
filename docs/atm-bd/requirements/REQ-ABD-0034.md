@@ -1,7 +1,7 @@
 # Requirement: The assignment pass does not cap agents in the profile's uncapped set
 
 **Status:** Draft  
-**Version:** 0.2.0  
+**Version:** 0.3.0  
 **Created:** 2026-12-04  
 **Last Updated:** 2026-12-04  
 **Owner:** Rand Lee  
@@ -44,4 +44,4 @@ Some roles, such as the quality agent, take many short tasks at once; holding th
 
 ### Implementation Notes
 
-Source: Rand Lee, 3 Dec 2026 18:38, relayed by arch-ab: a profile names roles whose agents are exempt from the 2-open-task cap of REQ-ABD-0030; lite's set is {quality-mgr}. Version 0.2.0 (QA on PR #67, accepted by the coordinator): lite's roster has no quality-mgr; its quality agent has roster type `qa` (`.atm.toml`: `--agent-type qa`), so this record applies arch-ab's "quality-mgr" ruling to lite's roster type `qa`, and statement 1 says only that the cap does not apply. Pending Rand (arch-ab, 4 Dec 2026 15:19): lite's set {qa} is arch-ab's reading of Rand's "quality-mgr" ruling, and Rand has not ruled on it. Open question for Rand: is atm-bd-lite's uncapped set {qa}? This is a new record because REQ-ABD-0030 already holds 2 statements.
+Source: Rand Lee, 3 Dec 2026 18:38, relayed by arch-ab: a profile names roles whose agents are exempt from the 2-open-task cap of REQ-ABD-0030; lite's set is {quality-mgr}. Version 0.3.0 (Rand Lee, 4 Dec 2026 16:38, relayed by arch-ab 16:45, bead abd-zse): the role is the roster type in the atm roster. `atm members --json` gives each member's type (lead, dev, qa, architect or publisher), and the quality-mgr role has type `qa` (on the atm-bd team, `ab-quality` is type `qa`). So lite's uncapped set is {qa}, keyed on the atm roster type: cron reads each agent's type from `atm members --json` and checks the cap by that type. This is a new record because REQ-ABD-0030 already holds 2 statements.
