@@ -20,9 +20,11 @@
 - For a phase config whose shared fields are not valid, the phase config parser MUST return the standard error.
 - Each phase config MUST contain `phase-lead`.
 - The value of `phase-lead` MUST be a non-empty string.
-- When `phase-lead` is missing or empty, the phase config parser MUST return the standard error.
+- When `phase-lead` is missing or empty, the phase config parser MUST return PHASE_CONFIG_INVALID.
+- When `phase-lead` is missing or empty, PHASE_CONFIG_INVALID MUST name `phase-lead`.
+- When `phase-lead` is missing or empty, PHASE_CONFIG_INVALID MUST include the missing phase-lead remedy.
 - Before starting a phase, atm-bd MUST verify that the `phase-lead` agent is a member of the configured team roster.
-- When `phase-lead` is not a member of the configured team roster, atm-bd start MUST refuse the phase.
+- When `phase-lead` is not a member of the configured team roster, atm-bd start MUST report the roster-miss diagnostic.
 - Each phase consumer MUST use `phase-lead` as the phase lead's agent name.
 
 **MUST NOT statements:**
@@ -31,7 +33,7 @@
 
 ### Rationale
 
-atm-bd validates the shared fields once, so plugins do not validate them. `phase-lead` names one roster member for all phase consumers; membership does not depend on the agent's `agent_type`. The [plugin] table is the plugin's own: atm-bd passes it on as a dict without interpreting it. Returning the standard error lets the atm-bd CLI print the same message and remedy as every other atm-bd failure. integration_branch is shared because a step every profile runs, the hot-path diff-base fallback (ADR-ABD-0003, REQ-ABD-0027), reads it; it is optional because a phase whose profile supplies a base does not need it.
+The missing phase-lead remedy tells the user to add `phase-lead = "<agent>"` for an agent on team `<team>` to `.atm-bd/phase-<phase>.toml`, then rerun `atm-bd start --phase <phase>`. The roster-miss diagnostic is a typed ErrorId naming the agent and team, with a remedy to add the agent to the team roster or name an agent already on it. Whether a roster miss blocks start or is a warning awaits arch-ab. atm-bd validates the shared fields once, so plugins do not validate them. `phase-lead` names one roster member for all phase consumers; membership does not depend on the agent's `agent_type`. The [plugin] table is the plugin's own: atm-bd passes it on as a dict without interpreting it. Returning the standard error lets the atm-bd CLI print the same message and remedy as every other atm-bd failure. integration_branch is shared because a step every profile runs, the hot-path diff-base fallback (ADR-ABD-0003, REQ-ABD-0027), reads it; it is optional because a phase whose profile supplies a base does not need it.
 
 ### Success Criteria
 
@@ -42,8 +44,8 @@ atm-bd validates the shared fields once, so plugins do not validate them. `phase
 - [ ] Parse the same phase config with integration_branch = "develop" and without integration_branch, and verify both return a PhaseConfig, the first holding the integration branch "develop" and the second none.
 - [ ] Parse a phase config with integration_branch = "" and one with integration_branch = 1, and verify each returns PHASE_CONFIG_INVALID.
 - [ ] Parse a phase config with a non-empty `phase-lead` and verify the returned PhaseConfig holds that agent name.
-- [ ] Parse a phase config missing `phase-lead`, and one with an empty `phase-lead`, and verify each returns PHASE_CONFIG_INVALID.
-- [ ] Start a phase whose `phase-lead` is absent from the configured team roster and verify start refuses before registering hooks or cron.
+- [ ] Parse a phase config missing `phase-lead`, and one with an empty `phase-lead`, and verify each returns PHASE_CONFIG_INVALID naming `phase-lead` with the missing phase-lead remedy.
+- [ ] Start a phase whose `phase-lead` is absent from the configured team roster and verify the roster-miss diagnostic has a typed ErrorId, names the agent and team, and gives the roster-miss remedy.
 - [ ] Start a phase whose `phase-lead` is on the configured team roster with an agent_type other than lead and verify the roster check accepts it.
 - [ ] Verify each phase consumer reads the phase lead's agent name from `phase-lead`.
 - [ ] Parse a phase config missing team, and one with a hook missing its timeout, and verify each returns an error with an ErrorId, message and remedy.

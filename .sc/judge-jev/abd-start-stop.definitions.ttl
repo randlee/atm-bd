@@ -133,3 +133,13 @@ d:phase-file-name a jj:Definition ; jj:term ".atm-bd/phase-<x>.toml" ;
     jj:text "The TOML phase config file for the phase named x." ;
     jj:source "docs/atm-bd/adr/ADR-ABD-0001.md" ; jj:attachedTo a:phase-file-abt-0023 .
 a:phase-file-abt-0023 a jj:Attachment ; jj:record r:REQ-ABT-0023 .
+
+d:missing-phase-lead-remedy a jj:Definition ; jj:term "missing phase-lead remedy" ;
+    jj:text "The remedy tells the user to add phase-lead = \"<agent>\" for an agent on team <team> to .atm-bd/phase-<phase>.toml, then rerun atm-bd start --phase <phase>." ;
+    jj:source "Rand's typed error and remedy ruling, relayed by ab-lead for abd-ne2.3" ; jj:attachedTo a:missing-phase-lead-abt-0023 .
+a:missing-phase-lead-abt-0023 a jj:Attachment ; jj:record r:REQ-ABT-0023 .
+
+d:roster-miss-diagnostic a jj:Definition ; jj:term "roster-miss diagnostic" ;
+    jj:text "A typed ErrorId naming the phase-lead agent and configured team, with a remedy to add that agent to the team roster or name an agent already on it; whether it blocks start or warns is undecided." ;
+    jj:source "Rand's typed error and remedy ruling, relayed by ab-lead for abd-ne2.3" ; jj:attachedTo a:roster-miss-abt-0023 .
+a:roster-miss-abt-0023 a jj:Attachment ; jj:record r:REQ-ABT-0023 .
