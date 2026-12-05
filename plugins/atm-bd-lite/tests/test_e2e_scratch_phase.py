@@ -8,11 +8,15 @@ from __future__ import annotations
 
 import importlib.util
 import os
+import shutil
+import subprocess
+import uuid
 from pathlib import Path
 
 import pytest
 from atm_bd import atm
 from atm_bd_types import Assign, Params
+from packaging.version import Version
 
 from .e2e_fixtures import (
     PHASE,
@@ -87,3 +91,51 @@ def test_stub_atm_registrations_are_active_only_until_disabled(stub_atm: Path, t
     assert active() == [True, True]
     assert atm.disable_phase(TEAM, PHASE, tmp_path) is None
     assert active() == [False, False]
+
+
+REAL_ATM_MINIMUM = Version("1.7.1")
+
+
+def real_atm_team() -> str:
+    """Return the caller's team, or skip saying why a real-atm run is not possible."""
+    if shutil.which("atm") is None:
+        pytest.skip("real-atm run: no `atm` on PATH")
+    output = subprocess.run(
+        ["atm", "--version"], capture_output=True, text=True, check=True, timeout=30
+    ).stdout
+    installed = Version(output.split()[-1])
+    if installed < REAL_ATM_MINIMUM:
+        pytest.skip(f"real-atm run: needs atm >= {REAL_ATM_MINIMUM}, found {installed}")
+    team = os.environ.get("ATM_TEAM")
+    if not team:
+        pytest.skip("real-atm run: ATM_TEAM is not set")
+    return team
+
+
+def test_real_atm_accepts_and_removes_phase_registrations(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """Registers on the live daemon under a unique phase; the schedule is yearly."""
+    team = real_atm_team()
+    phase = f"e2e-{uuid.uuid4().hex[:12]}"
+    module = tmp_path / "e2e_noop.py"
+    module.write_text("TIMEOUT_MS = 2500\n", encoding="utf-8")
+    monkeypatch.setattr(atm, "_module_path", lambda _module: module)
+
+    def active(kind: str) -> list[bool]:
+        rows = atm._rows(kind, phase, team, tmp_path)
+        assert isinstance(rows, list), rows.message()
+        return [row["active"] for row in rows]
+
+    try:
+        assert atm.register_hook(team, phase, "task.close", "noop", tmp_path) is None
+        assert (
+            atm.start_cron(team, phase, phase, "@yearly", "noop", "stop", tmp_path)
+            is None
+        )
+        assert active("hook") == [True]
+        assert active("cron") == [True]
+    finally:
+        refusal = atm.disable_phase(team, phase, tmp_path)
+    assert refusal is None
+    assert not any(active("hook") + active("cron"))
