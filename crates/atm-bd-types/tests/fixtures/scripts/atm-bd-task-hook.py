@@ -3,7 +3,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["atm-bd-types==0.4.0"]
 # ///
-"""task.close: hooks/task-close.md. One write, to the caller's own bead."""
+"""task.close: diagrams/task-close.d2. One write, to the caller's own bead."""
 
 import sys
 from atm_bd_types import (
