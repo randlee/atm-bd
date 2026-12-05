@@ -28,7 +28,10 @@ features = ["python"]
 module-name = "atm_bd_types._native"
 python-source = "python"
 python-packages = ["atm_bd_types", "atm_bd"]
-include = [{ path = "atm-bd-lite/**/*", from = "out-dir", to = "atm_bd/assets/skills/" }]
+include = [
+    { path = "atm-bd-lite/**/*", from = "out-dir", to = "atm_bd/assets/skills/" },
+    { path = "lite-source/**/*", format = "sdist" },
+]
 
 [tool.uv]
 # Rebuild the wheel when the Rust or the Python package changes, not only pyproject.toml.

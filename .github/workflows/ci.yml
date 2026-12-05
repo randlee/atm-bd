@@ -50,7 +50,7 @@ jobs:
           toolchain: ${{ steps.rust.outputs.version }}
       - uses: astral-sh/setup-uv@v6
       - name: Build wheel
-        run: uvx maturin==1.14.1 build --locked --features python --out dist
+        run: uvx maturin==1.16.0 build --locked --features python --out dist
       - name: Install frozen dependencies and package
         run: uv sync --frozen --no-editable
       - name: Set up Go for embedded beads

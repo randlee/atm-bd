@@ -116,7 +116,7 @@ def test_workflow_reuses_maturin_zig_and_declares_all_build_dependencies():
         declared["env"]["MACOSX_DEPLOYMENT_TARGET"] == "${{ matrix.deployment_target }}"
     )
     assert (
-        "maturin[zig]==1.9.4"
+        "maturin[zig]==1.16.0"
         in (root / "actions/setup-python-release-build/action.yml").read_text()
     )
     assert "has_release_binaries" in release["jobs"]["build"]["if"]
