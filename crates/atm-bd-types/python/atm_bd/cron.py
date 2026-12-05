@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import heapq
 import json
 import math
@@ -11,9 +12,10 @@ import sys
 from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, Protocol
 
-from atm_bd_types import Action, Assign, ErrorId, Refusal, Report, Status, TaskFact, TaskState
+from atm_bd_types import Action, Assign, ErrorId, Refusal, Report, Stage, Status, TaskFact, TaskState
 
 from atm_bd import DEFAULT_SYNC_TIMEOUT_SECONDS, refresh
 from atm_bd.beads import CachedBead
@@ -21,6 +23,7 @@ from atm_bd.cron_errors import CronFailure, start_failure
 from atm_bd.identity import caller_identity
 
 CRON_TIMEOUT_MS = 30000
+ASSIGNABLE_STAGES = frozenset({Stage.DEV, Stage.FIX, Stage.QA, Stage.REVIEW, Stage.LAND})
 
 
 @dataclass(frozen=True)
@@ -195,6 +198,33 @@ def _assignment_retry_actions(
     return [*other, *fresh, *([retry] if retry is not None else [])], retries, held, selected
 
 
+class TickSnapshot:
+    """Reuse the native list filled by refresh for every phase decision."""
+
+    def __init__(self, native):
+        self.native = native
+        self.reply = None
+        self.phase = None
+
+    def __getattr__(self, name):
+        return getattr(self.native, name)
+
+    def list(self, phase):
+        if self.reply is None:
+            self.reply = copy.deepcopy(self.native.list(phase))
+            self.phase = phase
+        elif self.phase != phase:
+            raise ValueError("tick snapshot cannot mix phases")
+        return self.reply
+
+    def apply_closed(self, closed):
+        for view in self.reply["rows"]:
+            if view["bead"]["id"] in closed:
+                view["bead"]["status"] = "closed"
+            if view.get("blocked") is not None:
+                view["blocked"] = [bid for bid in view["blocked"] if bid not in closed]
+
+
 def _tick(
     phase: str,
     repo: Path,
@@ -204,17 +234,31 @@ def _tick(
     sync_timeout_seconds: float = DEFAULT_SYNC_TIMEOUT_SECONDS,
     profile=None,
 ) -> dict[str, Any]:
+    native = store.cache
+    store.cache = TickSnapshot(native)
+    try:
+        return _tick_snapshot(phase, repo, store, phase_file, decide, sync_timeout_seconds, profile)
+    finally:
+        store.cache = native
+        native.close()
+
+
+def _tick_snapshot(phase, repo, store, phase_file, decide, sync_timeout_seconds, profile):
+    from atm_bd.beads import Cache
     from atm_bd.cron_collect import collect, load_params
     from atm_bd.cron_execute import acknowledge_outputs, execute
 
-    try:
-        gate = _tick_sync_gate(phase, store, sync_timeout_seconds)
-        if isinstance(gate, dict):
-            return gate
-        escalations = gate.escalations
-        facts, ci_error = collect(phase, phase_file, store, repo)
-    finally:
-        store.cache.close()
+    gate = _tick_sync_gate(phase, store, sync_timeout_seconds)
+    if isinstance(gate, dict):
+        return gate
+    escalations = gate.escalations
+    cache = Cache(phase, store.cache)
+    beads = cache.list()
+    if isinstance(beads, Refusal):
+        raise start_failure(beads)
+    close_actions, _, closed_ids = close_snapshot(cache, beads)
+    store.cache.apply_closed(closed_ids)
+    facts, ci_error = collect(phase, phase_file, store, repo, closed_ids)
     skill = repo / ".claude" / "skills" / (profile or _phase_profile(repo, phase)).skill()
     params = load_params(skill)
     from atm_bd.atm import read_team_roles
@@ -229,6 +273,7 @@ def _tick(
     actions = decide(facts, params)
     if not isinstance(actions, list):
         raise TypeError("cron decide must return a list of actions")
+    actions = [*close_actions, *actions]
     completed_tasks = {
         task.bead_id
         for task in (getattr(facts, "tasks", None) or ())
@@ -250,6 +295,7 @@ def _tick(
 
     attempts = AssignmentAttempts(state_dir)
     actions, held = attempts.select(actions)
+    actions = prepare_actions(actions, facts, store, repo, lead)
     outcomes = execute(actions, repo, skill, state_dir, lead, team)
     attempted = {
         outcome.action.bead_id
@@ -284,6 +330,39 @@ def _tick(
     acknowledge_outputs(outcomes, state_dir)
     attempts.acknowledge(attempted)
     return reply
+
+
+class SnapshotAssignmentStore:
+    """Use tick facts for reads and the core store for guarded writes."""
+
+    def __init__(self, beads, store):
+        self.beads = {bead.id: bead for bead in beads}
+        self.store = store
+
+    def show(self, bead_id):
+        return self.beads.get(bead_id) or Refusal(ErrorId.BEAD_NOT_FOUND, bead=bead_id)
+
+    def update(self, patch, actor):
+        return self.store.update(patch, actor)
+
+
+def prepare_actions(actions, facts, store, repo, lead):
+    from atm_bd.assignment import prepare_assignment
+
+    snapshot = SnapshotAssignmentStore(facts.beads or [], store)
+    owner = SimpleNamespace(phase=facts.phase_file, repo_root=repo)
+    prepared = []
+    for action in actions:
+        if not isinstance(action, Assign):
+            prepared.append(action)
+            continue
+        result = prepare_assignment(snapshot, owner, action.bead_id, action.to, lead, stages=ASSIGNABLE_STAGES)
+        if result is True:
+            prepared.append(action)
+        else:
+            text = result.message() if isinstance(result, Refusal) else "bead is not an assignable phase task"
+            prepared.append(Report(f"cron:assign:{action.bead_id}", "cache", action.bead_id, text))
+    return prepared
 
 
 def _tick_sync_gate(phase: str, store, sync_timeout_seconds: float) -> JournalTickResult | dict[str, Any]:

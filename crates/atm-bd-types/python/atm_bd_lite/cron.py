@@ -3,14 +3,13 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
 from pathlib import Path
 from typing import cast
 
 from atm_bd import atm as shared_atm
 from atm_bd import cron as shared_cron
 from atm_bd import git as shared_git
-from atm_bd.beads import Cache, CachedBead
+from atm_bd.beads import CachedBead
 from atm_bd_types import (
     Action,
     Assign,
@@ -23,8 +22,6 @@ from atm_bd_types import (
     ReviewTarget,
     Stage,
 )
-
-from .ownership import OwnedPhase, prepare_assignment, repo_root
 
 CRON_TIMEOUT_MS = 30000
 CRON_ACTOR = "atm-bd-lite-cron"
@@ -45,73 +42,30 @@ GATED_KINDS = frozenset()
 UNCAPPED_ROLES = frozenset({"qa"})
 
 
-def decide(
-    facts: PhaseFacts,
-    params: Params,
-    cache_factory: Callable[[str], Cache | Refusal] = lambda phase: Cache.for_phase(phase, CRON_ACTOR),
-) -> list[Action]:
-    cache = cache_factory(facts.phase)
-    if isinstance(cache, Refusal):
-        return [Report("cron:read", "cache", None, f"{facts.phase}: {cache.message()}")]
-    try:
-        beads = cache.list()
-        if isinstance(beads, Refusal):
-            return [Report("cron:read", "cache", None, f"{facts.phase}: {beads.message()}")]
-        close_actions, closed_ids = shared_cron.close_pass(cache, beads)
-        by_id = {bead.id: bead for bead in beads}
-        phase_key = getattr(facts.phase_file, "key", None)
-        team = phase_key("team") if phase_key is not None else None
-        roles = shared_atm.read_team_roles(team, facts.phase, Path.cwd())
-        if isinstance(roles, Refusal):
-            return [
-                *close_actions,
-                Report("cron:roster", "atm", None, f"{facts.phase}: {roles.message()}"),
-            ]
-
-        repo_value = phase_key("repo") if phase_key is not None else None
-        repo = Path(repo_value).expanduser().resolve() if repo_value else Path.cwd().resolve()
-        check_dispatch_gate = _dispatch_gate_factory(facts, by_id, phase_key, repo)
-
-        assignment_actions = shared_cron.assign_pass(
-            cache,
-            facts.tasks,
-            lambda bead, _context: _build_assign(bead, by_id, facts, params, _context),
-            beads=beads,
-            closed_ids=closed_ids,
-            uncapped_roles=UNCAPPED_ROLES,
-            agent_roles=roles,
-            gate_assign=check_dispatch_gate,
-        )
-        prepared = []
-        store = (
-            _assignment_store(cache, facts.phase) if any(isinstance(a, Assign) for a in assignment_actions) else None
-        )
-        cwd = Path.cwd().resolve()
-        owner = OwnedPhase(facts.phase_file, facts.phase, repo_root(cwd) or cwd)
-        for action in assignment_actions:
-            if isinstance(action, Assign):
-                result = prepare_assignment(store, owner, action.bead_id, action.to, facts.phase_file.phase_lead)
-                if result is not True:
-                    text = result.message() if isinstance(result, Refusal) else "bead is not an assignable phase task"
-                    prepared.append(
-                        Report(
-                            f"cron:assign:{action.bead_id}",
-                            "cache",
-                            action.bead_id,
-                            text,
-                        )
-                    )
-                    continue
-            prepared.append(action)
-        return [*close_actions, *prepared]
-    finally:
-        cache.close_handle()
-
-
-def _assignment_store(cache, phase):
-    from atm_bd.store.cache import CacheStore
-
-    return CacheStore(cache.cache, phase)
+def decide(facts: PhaseFacts, params: Params) -> list[Action]:
+    """Choose assignments from the core's post-close snapshot."""
+    beads = facts.beads
+    if beads is None:
+        return [Report("cron:read", "cache", None, f"{facts.phase}: cache snapshot unavailable")]
+    by_id = {bead.id: bead for bead in beads}
+    phase_key = getattr(facts.phase_file, "key", None)
+    team = phase_key("team") if phase_key is not None else None
+    roles = shared_atm.read_team_roles(team, facts.phase, Path.cwd())
+    if isinstance(roles, Refusal):
+        return [Report("cron:roster", "atm", None, f"{facts.phase}: {roles.message()}")]
+    repo_value = phase_key("repo") if phase_key is not None else None
+    repo = Path(repo_value).expanduser().resolve() if repo_value else Path.cwd().resolve()
+    gate = _dispatch_gate_factory(facts, by_id, phase_key, repo)
+    return shared_cron.assign_pass(
+        None,
+        facts.tasks,
+        lambda bead, context: _build_assign(bead, by_id, facts, params, context),
+        beads=beads,
+        closed_ids=set(facts.closed_ids),
+        uncapped_roles=UNCAPPED_ROLES,
+        agent_roles=roles,
+        gate_assign=gate,
+    )
 
 
 def _dispatch_gate_factory(facts, by_id, phase_key, repo):

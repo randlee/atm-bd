@@ -173,6 +173,10 @@ class Bead:
     phase: str | None = None
     checked_bead: str | None = None
     stack: Stack | None = None
+    title: str = ''
+    priority: int = 0
+    parent_id: str | None = None
+    base: str | None = None
     def blocks(self, bead_id: str | None) -> bool: ...
     def layer_for(self, branch: str | None) -> Layer | None:
         r"""On a stack bead: its ledger layer for `branch`."""
@@ -420,6 +424,7 @@ class PhaseFacts:
     top_checks: TopChecks | None = None
     pr_bases: list[PrBase] | None = None
     errors: list[CollectError] = ...
+    closed_ids: list[str] = ...
 
 @_record
 class ReviewTarget:

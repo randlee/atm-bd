@@ -46,8 +46,7 @@ class CacheStore:
         return self.cache.get(bead_id)["row"]
 
     def _views(self, phase: str):
-        rows = self.cache.list(phase)["rows"]
-        return [self._view(row["bead"]["id"]) for row in rows]
+        return self.cache.list(phase)["rows"]
 
     @staticmethod
     def _blocks_index(views):
@@ -91,6 +90,13 @@ class CacheStore:
             phase=metadata.get("phase_bead") or None,
             checked_bead=metadata.get("checked_bead"),
             stack=ledger,
+            title=str(row.get("title") or ""),
+            priority=row.get("priority", 0),
+            parent_id=next(
+                (edge["depends_on_id"] for edge in row.get("dependencies", []) if edge.get("type") == "parent-child"),
+                None,
+            ),
+            base=row.get("base") or metadata.get("base") or None,
         )
 
     def refresh(self, bead_ids: list[str | None]):
