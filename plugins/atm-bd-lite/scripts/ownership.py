@@ -9,10 +9,12 @@ from pathlib import Path
 import atm_bd_types as types
 from atm_bd import COMMAND_TIMEOUT_SECONDS
 from atm_bd.beads import _not_found
+from atm_bd.doctor import doctor_reply
+from atm_bd.identity import caller_identity
 from atm_bd_types import ErrorId as E
 from atm_bd_types import HookReply as Reply
 from atm_bd_types import Refusal
-from atm_bd_types._stores import CacheStore, PhaseFilesCli
+from atm_bd_types._stores import PhaseFilesCli
 
 
 @dataclass(frozen=True)
@@ -132,18 +134,24 @@ def dispatch(req, phases, root, dep_tree, cache_factory, function):
 
 
 def run_hook(stdin: str, hook: types.Hook, function):
+    doctor = doctor_reply(stdin)
+    if doctor is not None:
+        return json.dumps(doctor)
     request = types.HookRequest.parse(stdin)
     if isinstance(request, Refusal):
         reply = Reply.refused(request)
     elif (root := repo_root(Path.cwd())) is None:
         reply = Reply.not_applicable()
     else:
-        reply = dispatch(
-            request,
-            PhaseFilesCli(),
-            root,
-            lambda task_id: bd_dep_tree(root, task_id, request.phase),
-            CacheStore.for_phase,
-            function,
-        )
+        from atm_bd_types._stores import CacheStore
+
+        with caller_identity(request.caller):
+            reply = dispatch(
+                request,
+                PhaseFilesCli(),
+                root,
+                lambda task_id: bd_dep_tree(root, task_id, request.phase),
+                CacheStore.for_phase,
+                function,
+            )
     return reply.to_json(hook)

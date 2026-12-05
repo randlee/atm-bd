@@ -259,7 +259,9 @@ def test_installed_assign_and_start_hooks_accept(
     tick = subprocess.run(
         [sys.executable, str(script)],
         cwd=phase.repo,
-        input=json.dumps({"hook": "cron.tick", "phase": PHASE}),
+        input=json.dumps(
+            {"hook": "cron.tick", "phase": PHASE, "caller": {"identity": "lead"}}
+        ),
         capture_output=True,
         text=True,
         check=True,
@@ -281,6 +283,8 @@ def test_installed_cron_ticks_assign_real_dev_qa_land(
     phase = Phase(tmp_path, phase_file)
     monkeypatch.chdir(phase.repo)
     atm_bd(phase.repo, "start", "--phase", PHASE)
+    (tmp_path / "bin" / "require-identity").touch()
+    monkeypatch.delenv("ATM_IDENTITY", raising=False)
     phase.create(
         "tst-stack",
         "stack",
@@ -304,7 +308,9 @@ def test_installed_cron_ticks_assign_real_dev_qa_land(
         result = subprocess.run(
             [sys.executable, str(script)],
             cwd=phase.repo,
-            input=json.dumps({"hook": hook, "phase": PHASE}),
+            input=json.dumps(
+                {"hook": hook, "phase": PHASE, "caller": {"identity": "lead"}}
+            ),
             capture_output=True,
             text=True,
             check=False,

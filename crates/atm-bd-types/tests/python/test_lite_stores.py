@@ -134,7 +134,9 @@ def test_cron_runner_drains_before_collect_decide_and_execute(monkeypatch, tmp_p
         calls.append(("decide", facts, params))
         return []
 
-    assert cron.handle_cron({"hook": "cron.tick", "phase": "lite"}, tmp_path, decide) == {"result": "pass-through"}
+    assert cron.handle_cron(
+        {"hook": "cron.tick", "phase": "lite", "caller": {"identity": "lead"}}, tmp_path, decide
+    ) == {"result": "pass-through"}
     assert calls == [
         ("drain",),
         ("sync", "lite", 4),

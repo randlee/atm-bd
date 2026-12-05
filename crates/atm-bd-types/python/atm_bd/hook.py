@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -13,6 +14,8 @@ from atm_bd_types import Hook, HookAction, HookReply, Refusal, Stage, Status
 
 from . import git, phase
 from .beads import BdCli, BeadReader
+from .doctor import doctor_reply
+from .identity import caller_identity
 from .profile import ClosePolicy
 
 
@@ -122,7 +125,11 @@ def run(
 ) -> str:
     """Parse one task.close request, run the shared flow, and serialize its reply."""
     try:
-        req = types.HookRequest.parse(sys.stdin.read() if stdin is None else stdin)
+        raw = sys.stdin.read() if stdin is None else stdin
+        doctor = doctor_reply(raw, cwd)
+        if doctor is not None:
+            return json.dumps(doctor)
+        req = types.HookRequest.parse(raw)
     except Exception as error:  # noqa: BLE001 - every hook exception becomes a refusal.
         req = Refusal(E.REQUEST_INVALID, field="request", cause=str(error))
     if isinstance(req, Refusal):
@@ -130,8 +137,9 @@ def run(
 
     registration_cwd = Path.cwd().resolve() if cwd is None else cwd.resolve()
     try:
-        beads = reader or BdCli(registration_cwd, req.phase)
-        reply = handle(req, policy, registration_cwd, beads)
+        with caller_identity(req.caller):
+            beads = reader or BdCli(registration_cwd, req.phase)
+            reply = handle(req, policy, registration_cwd, beads)
     except Exception as error:  # noqa: BLE001 - every hook exception becomes a refusal.
         reply = HookReply.refused(Refusal(E.CACHE_UNAVAILABLE, phase=req.phase, reason=str(error)))
     return reply.to_json(Hook.TASK_CLOSE)

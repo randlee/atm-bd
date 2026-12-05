@@ -18,6 +18,7 @@ from atm_bd_types import Action, Assign, ErrorId, Refusal, Report, Status, TaskF
 
 from atm_bd.beads import CachedBead
 from atm_bd.cron_errors import CronFailure, start_failure
+from atm_bd.identity import caller_identity
 
 CRON_TIMEOUT_MS = 30000
 
@@ -31,11 +32,13 @@ def journal_tick(phase: str, store: Any, report: Callable[[dict[str, Any]], bool
     try:
         escalations = store.drain()
         store.cache.sync(phase, 4)
+        failed = False
         for item in escalations:
             if not report(item):
-                return Refusal(ErrorId.ATM_UNAVAILABLE, reason="journal escalation report failed")
+                failed = True
+                continue
             store.mark_announced(item["seq"])
-        return None
+        return Refusal(ErrorId.ATM_UNAVAILABLE, reason="journal escalation report failed") if failed else None
     except Exception as error:  # noqa: BLE001 - the tick reports cache failures as typed refusals.
         return Refusal(ErrorId.CACHE_UNAVAILABLE, phase=phase, reason=f"journal drain or sync failed: {error}")
 
@@ -53,13 +56,13 @@ def _report_escalation(repo: Path, phase: str, item: dict[str, Any]) -> bool:
     recipient = lead if "@" in lead else f"{lead}@{team}"
     try:
         result = subprocess.run(
-            ["atm", "send", recipient, "--as", "atm-bd", "--team", "tool", "--stdin"],
+            ["atm", "send", recipient, "--stdin"],
             input=message,
             text=True,
             capture_output=True,
             check=False,
             timeout=2.5,
-            env={**os.environ, "ATM_IDENTITY": lead},
+            env=os.environ.copy(),
         )
         return result.returncode == 0
     except (OSError, subprocess.SubprocessError):
@@ -103,12 +106,8 @@ def _tick(phase: str, repo: Path, store, phase_file, decide) -> dict[str, Any]:
 
     try:
         refusal = journal_tick(phase, store, lambda item: _report_escalation(repo, phase, item))
-        if refusal is not None:
-            raise (
-                start_failure(refusal)
-                if refusal.id == ErrorId.ATM_UNAVAILABLE
-                else CronFailure(refusal, "Check the beads cache and journal, then retry.")
-            )
+        if refusal is not None and refusal.id != ErrorId.ATM_UNAVAILABLE:
+            raise CronFailure(refusal, "Check the beads cache and journal, then retry.")
         facts, ci_error = collect(phase, phase_file, store, repo)
     finally:
         store.cache.close()
@@ -139,6 +138,8 @@ def _tick(phase: str, repo: Path, store, phase_file, decide) -> dict[str, Any]:
         raise ValueError("phase team and phase-lead are required")
     outcomes = execute(actions, repo, skill, repo / ".atm-bd" / "state" / f"phase-{phase}", lead, team)
     failures = [start_failure(outcome.refusal).message() for outcome in outcomes if outcome.refusal is not None]
+    if refusal is not None:
+        failures.append(start_failure(refusal).message())
     output = [
         {"kind": "error", "body": body.encode("utf-8")[:65536].decode("utf-8", errors="ignore")}
         for body in failures[:31]
@@ -149,7 +150,7 @@ def _tick(phase: str, repo: Path, store, phase_file, decide) -> dict[str, Any]:
     return {"result": "pass-through", **({"cron-output": output} if output else {})}
 
 
-def handle_cron(envelope: dict[str, Any], repo: Path | None = None, decide=None) -> dict[str, Any]:
+def _handle_cron(envelope: dict[str, Any], repo: Path | None = None, decide=None) -> dict[str, Any]:
     """Handle ATM cron requests using the selected phase's store and lite decision function."""
     hook, phase = envelope.get("hook"), envelope.get("phase")
     if hook not in ("cron.tick", "cron.stop") or not isinstance(phase, str):
@@ -196,9 +197,26 @@ def handle_cron(envelope: dict[str, Any], repo: Path | None = None, decide=None)
         return {"result": "refused", "message": error.message()}
 
 
+def handle_cron(envelope: dict[str, Any], repo: Path | None = None, decide=None) -> dict[str, Any]:
+    caller = envelope.get("caller")
+    identity = caller.get("identity") if isinstance(caller, dict) else None
+    if not isinstance(identity, str) or not identity.strip():
+        refusal = Refusal(ErrorId.REQUEST_INVALID, field="caller.identity", cause="missing caller identity")
+        failure = CronFailure(refusal, "Provide caller.identity in the ATM request, then retry.")
+        if envelope.get("hook") == "cron.stop":
+            raise failure
+        return {"result": "refused", "message": failure.message()}
+    with caller_identity(identity):
+        return _handle_cron(envelope, repo, decide)
+
+
 def main(decide) -> None:
     try:
-        print(json.dumps(handle_cron(json.load(sys.stdin), decide=decide)))
+        from atm_bd.doctor import doctor_reply
+
+        raw = sys.stdin.read()
+        doctor = doctor_reply(raw)
+        print(json.dumps(doctor if doctor is not None else handle_cron(json.loads(raw), decide=decide)))
     except (CronFailure, KeyError, TypeError, ValueError, OSError, RuntimeError) as error:
         print(f"cron entry: {type(error).__name__}: {error}", file=sys.stderr)
         raise SystemExit(1) from error

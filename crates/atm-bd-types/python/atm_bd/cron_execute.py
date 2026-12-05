@@ -33,11 +33,16 @@ def _ephemeral(action) -> bool:
 def _read_keys(path: Path) -> set[str]:
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(raw, list) or any(not isinstance(key, str) for key in raw):
+            raise TypeError("reported keys must contain a JSON array of strings")
+        return set(raw)
     except FileNotFoundError:
         return set()
-    if not isinstance(raw, list) or any(not isinstance(key, str) for key in raw):
-        raise ValueError(f"{path} must contain a JSON array of keys")
-    return set(raw)
+    except (OSError, UnicodeError, ValueError, TypeError) as error:
+        raise CronFailure(
+            Refusal(ErrorId.PHASE_UNREADABLE, path=str(path), reason=str(error)),
+            f"repair or delete {path}, then retry.",
+        ) from error
 
 
 def _write_json(path: Path, value: object) -> None:
@@ -116,12 +121,12 @@ def _action_command(action, skill: Path, lead: str, team: str) -> tuple[list[str
         bead = f" ({action.bead_id})" if action.bead_id else ""
         target = lead if "@" in lead else f"{lead}@{team}"
         return (
-            ["atm", "send", target, "--as", "atm-bd", "--team", "tool", "--stdin"],
+            ["atm", "send", target, "--stdin"],
             f"[{action.queue}]{bead} {action.text}",
         )
     if isinstance(action, Notify):
         target = action.to if "@" in action.to else f"{action.to}@{team}"
-        return (["atm", "send", target, "--as", "atm-bd", "--team", "tool", "--stdin"], "\n".join(action.keys))
+        return (["atm", "send", target, "--stdin"], "\n".join(action.keys))
     raise TypeError(f"unsupported cron action {action!r}")
 
 
@@ -182,7 +187,7 @@ def execute(actions: list, repo: Path, skill: Path, state_dir: Path, lead: str, 
                 capture_output=True,
                 check=False,
                 timeout=8,
-                env={**os.environ, "ATM_IDENTITY": lead, "ATM_TEAM": team},
+                env={**os.environ, "ATM_TEAM": team},
             )
             error = "" if result.returncode == 0 else result.stderr.strip() or result.stdout.strip() or "command failed"
         except (OSError, subprocess.SubprocessError) as exc:

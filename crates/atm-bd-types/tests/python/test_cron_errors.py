@@ -23,11 +23,11 @@ def test_phase_failure_and_stop_keep_typed_error(monkeypatch, tmp_path: Path) ->
     refusal = Refusal(ErrorId.PHASE_UNREADABLE, path="phase", reason="bad toml")
     monkeypatch.setattr("atm_bd.store.phase.PhaseFilesCli.load", lambda *_: refusal)
     monkeypatch.setitem(sys.modules, "atm_bd.store.cache", SimpleNamespace(CacheStore=object))
-    tick = cron.handle_cron({"hook": "cron.tick", "phase": "lite"}, tmp_path)
+    tick = cron.handle_cron({"hook": "cron.tick", "phase": "lite", "caller": {"identity": "lead"}}, tmp_path)
     assert "PHASE_UNREADABLE" in tick["message"]
     assert "Fix the phase file and installed lite profile, then retry." in tick["message"]
     with pytest.raises(CronFailure) as caught:
-        cron.handle_cron({"hook": "cron.stop", "phase": "lite"}, tmp_path)
+        cron.handle_cron({"hook": "cron.stop", "phase": "lite", "caller": {"identity": "lead"}}, tmp_path)
     assert caught.value.refusal.id == ErrorId.PHASE_UNREADABLE
 
 
@@ -144,3 +144,43 @@ def test_failed_action_reply_matches_atm_cron_tick_contract(monkeypatch, tmp_pat
     assert all(
         set(item) == {"kind", "body"} and item["kind"] == "error" and item["body"] for item in reply["cron-output"]
     )
+
+
+def test_missing_caller_is_refused_with_remedy(tmp_path: Path) -> None:
+    reply = cron.handle_cron({"hook": "cron.tick", "phase": "lite"}, tmp_path)
+    assert reply["result"] == "refused"
+    assert "REQUEST_INVALID" in reply["message"]
+    assert "Provide caller.identity in the ATM request, then retry." in reply["message"]
+
+
+def test_failed_escalation_does_not_block_assign_and_is_retried(monkeypatch, tmp_path: Path) -> None:
+    from atm_bd import cron_execute
+
+    phase_dir = tmp_path / ".atm-bd"
+    phase_dir.mkdir()
+    (phase_dir / "phase-lite.toml").write_text('team = "team"\nphase-lead = "lead"\n')
+    events = []
+    item = {"seq": 1, "bead": "one", "last_error": "raced"}
+    store = SimpleNamespace(
+        drain=lambda: [item],
+        cache=SimpleNamespace(sync=lambda *_: None, close=lambda: None),
+        mark_announced=lambda seq: events.append(("marked", seq)),
+    )
+    monkeypatch.setattr(cron_collect, "collect", lambda *_: ("facts", None))
+    monkeypatch.setattr(cron_collect, "load_params", lambda *_: "params")
+    monkeypatch.setattr("atm_bd.atm.read_team_roles", lambda *_: {"lead": "lead"})
+    monkeypatch.setattr(cron_execute, "execute", lambda actions, *_: events.append(("assign", actions)) or [])
+
+    def send(args, **kwargs):
+        events.append(("send", args, kwargs["env"].get("ATM_IDENTITY")))
+        return SimpleNamespace(returncode=3)
+
+    monkeypatch.setattr("atm_bd.cron.subprocess.run", send)
+    phase_file = SimpleNamespace(key=lambda _: "team", phase_lead="lead")
+    monkeypatch.setenv("ATM_IDENTITY", "caller")
+    for _ in range(2):
+        reply = cron._tick("lite", tmp_path, store, phase_file, lambda *_: ["assignment"])
+        assert reply["result"] == "pass-through"
+        assert reply["cron-output"][0]["kind"] == "error"
+    assert [event[0] for event in events] == ["send", "assign", "send", "assign"]
+    assert all(event[2] == "caller" and "--as" not in event[1] for event in events if event[0] == "send")

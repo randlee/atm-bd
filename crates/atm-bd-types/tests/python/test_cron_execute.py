@@ -5,6 +5,7 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
+import pytest
 from atm_bd.cron_execute import execute
 from atm_bd_types import Assign, AssignVars, ErrorId, Hook, Report
 
@@ -99,6 +100,31 @@ def test_corrupt_executed_state_has_typed_repair_remedy(tmp_path: Path) -> None:
     state = tmp_path / "state"
     state.mkdir()
     path = state / "executed.json"
+    path.write_text("{broken")
+    with pytest.raises(CronFailure) as caught:
+        execute([], tmp_path, tmp_path, state, "lead", "team")
+    assert caught.value.refusal.id == ErrorId.PHASE_UNREADABLE
+    assert f"repair or delete {path}, then retry." in str(caught.value)
+
+
+def test_send_uses_request_caller_without_as_override(monkeypatch, tmp_path: Path) -> None:
+    calls = []
+    monkeypatch.setenv("ATM_IDENTITY", "creator")
+    monkeypatch.setattr(
+        subprocess, "run", lambda args, **kw: calls.append((args, kw["env"])) or subprocess.CompletedProcess(args, 0)
+    )
+    action = Report("cron:ci-read", "provider", None, "problem")
+    execute([action], tmp_path, tmp_path, tmp_path / "state", "lead", "team")
+    assert calls[0][1]["ATM_IDENTITY"] == "creator"
+    assert "--as" not in calls[0][0]
+
+
+def test_corrupt_reported_keys_has_typed_repair_remedy(tmp_path: Path) -> None:
+    from atm_bd.cron_errors import CronFailure
+
+    state = tmp_path / "state"
+    state.mkdir()
+    path = state / "reported-keys.json"
     path.write_text("{broken")
     with pytest.raises(CronFailure) as caught:
         execute([], tmp_path, tmp_path, state, "lead", "team")

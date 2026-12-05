@@ -31,6 +31,8 @@ def option(name):
     return args[args.index(name) + 1]
 
 team = os.environ.get("ATM_TEAM")
+if Path(__file__).with_name("require-identity").exists() and os.environ.get("ATM_IDENTITY") != "lead":
+    sys.exit("caller identity missing from atm child")
 state.setdefault("tasks", [])
 state.setdefault("messages", [])
 if args[:2] == ["task", "list"]:
