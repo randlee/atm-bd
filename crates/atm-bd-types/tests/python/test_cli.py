@@ -316,41 +316,71 @@ def test_stop_disables_registrations_before_plugin_stop_and_is_repeatable(tmp_pa
 
 
 def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeypatch):
-    """Drive the profile and ATM boundaries with explicit state; no timing or subprocesses."""
+    """Exercise real phase registration against a deterministic ATM command fake."""
     cfg, events = config(tmp_path), []
-    active = {"hooks": set(), "cron": set()}
+    other = ("other-team", "other-phase")
+    rows = {
+        "hook": [{"team": other[0], "phase": other[1], "hook": "task.close", "active": True}],
+        "cron": [{"team": other[0], "phase": other[1], "name": "other", "active": True}],
+    }
     profile = SimpleNamespace(
         validate=lambda _ctx: [],
         start=lambda _ctx: events.append("profile-start"),
         stop=lambda _ctx: events.append("profile-stop"),
     )
 
-    def register_phase(_config, _cwd):
-        for hook in _config.hooks:
-            active["hooks"].add(hook.name)
-        for cron in _config.cron:
-            active["cron"].add(cron.name)
-        events.append("register-phase")
+    def run(args, team, phase, cwd):
+        assert args[0] == "atm" and cwd == tmp_path
+        kind, operation = args[1:3]
+        assert kind in rows
+        assert args[args.index("--phase") + 1] == phase
+        events.append(f"{kind}-{operation}")
+        active = [r for r in rows[kind] if r["team"] == team and r["phase"] == phase and r["active"]]
+        if operation == "list":
+            return subprocess.CompletedProcess(args, 0, json.dumps(active), "")
+        if operation in ("register", "start"):
+            name_key = "hook" if kind == "hook" else "name"
+            name = args[3]
+            if any(r[name_key] == name for r in active):
+                return subprocess.CompletedProcess(args, 1, "", "already active")
+            row = {
+                "team": team, "phase": phase, name_key: name, "active": True,
+                "module_path": args[args.index("--module") + 1], "cwd": str(cwd.resolve()),
+            }
+            if kind == "cron":
+                row["cron_expr"] = args[args.index("--cron") + 1]
+                row["custom"] = json.loads(args[args.index("--custom") + 1])
+            rows[kind].append(row)
+            return subprocess.CompletedProcess(args, 0, "", "")
+        assert (kind, operation) in (("hook", "disable"), ("cron", "end"))
+        for row in active:
+            row["active"] = False
+        return subprocess.CompletedProcess(args, 0 if active else 1, "", "")
 
-    def disable_phase(_team, _phase, _cwd):
-        active["hooks"].clear()
-        active["cron"].clear()
-        events.append("disable-phase")
+    def active(kind, team, phase):
+        return [r for r in rows[kind] if r["team"] == team and r["phase"] == phase and r["active"]]
 
     monkeypatch.setattr(cli.phase, "load", lambda *_: cfg)
     monkeypatch.setattr(cli, "_check_installed_version", lambda *args, **kwargs: None)
-    monkeypatch.setattr(cli.atm, "validate_phase", lambda *_: None)
+    monkeypatch.setattr(atm, "validate_phase", lambda *_: None)
+    monkeypatch.setattr(atm, "_module_path", lambda module: tmp_path / f"{module}.py")
+    monkeypatch.setattr(atm, "_run", run)
     monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
     monkeypatch.setattr(cli, "_load_profile", lambda *_: SimpleNamespace(config=cfg, profile=profile, context=object()))
-    monkeypatch.setattr(cli.atm, "register_phase", register_phase)
-    monkeypatch.setattr(cli.atm, "disable_phase", disable_phase)
 
-    assert active == {"hooks": set(), "cron": set()}
+    assert not active("hook", cfg.team, cfg.phase) and not active("cron", cfg.team, cfg.phase)
     cli.start("sample", cwd=tmp_path)
-    assert active == {"hooks": {Hook.TASK_ASSIGN}, "cron": {"sample"}}
+    assert [r["hook"] for r in active("hook", cfg.team, cfg.phase)] == ["task.assign"]
+    assert [r["name"] for r in active("cron", cfg.team, cfg.phase)] == ["sample"]
+    cli.start("sample", cwd=tmp_path)  # duplicate registration exercises list and idempotence
+    assert len(active("hook", cfg.team, cfg.phase)) == len(active("cron", cfg.team, cfg.phase)) == 1
     cli.stop("sample", cwd=tmp_path)
-    assert active == {"hooks": set(), "cron": set()}
-    assert events == ["profile-start", "register-phase", "disable-phase", "profile-stop"]
+    assert not active("hook", cfg.team, cfg.phase) and not active("cron", cfg.team, cfg.phase)
+    cli.stop("sample", cwd=tmp_path)  # already inactive exercises list and idempotence
+    assert len(active("hook", *other)) == len(active("cron", *other)) == 1
+    assert events.index("profile-start") < events.index("hook-register") < events.index("cron-start")
+    assert events.index("hook-disable") < events.index("cron-end") < events.index("profile-stop")
+    assert "hook-list" in events and "cron-list" in events
 
 
 def test_phase_loader_rejects_empty_team_and_unsafe_phase(tmp_path, monkeypatch):
