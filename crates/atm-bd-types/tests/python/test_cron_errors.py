@@ -366,38 +366,38 @@ def test_unconfirmed_actions_rotate_until_good_bead_is_assigned(monkeypatch, tmp
     assert assigned == {"z-dev"}
 
 
-def test_completed_task_on_open_bead_is_reported_once_and_not_reassigned(monkeypatch, tmp_path: Path) -> None:
-    from atm_bd_types import Assign, AssignVars, Status, TaskFact, TaskState
+def test_completed_task_report_keeps_normal_assignment_rotation(monkeypatch, tmp_path: Path) -> None:
+    from atm_bd_types import Assign, AssignVars, TaskFact, TaskState
 
     monkeypatch.setenv("ATM_IDENTITY", "lead")
     monkeypatch.setattr(cron, "journal_tick", lambda *_: [])
     monkeypatch.setattr(cron, "_ack_escalations", lambda *_: None)
     facts = SimpleNamespace(
         tasks=[TaskFact("land-task", "dev", TaskState.COMPLETE, "land")],
-        beads=[SimpleNamespace(id="land", status=Status.OPEN)],
     )
     monkeypatch.setattr(cron_collect, "collect", lambda *_: (facts, None))
     monkeypatch.setattr(cron_collect, "load_params", lambda *_: None)
     monkeypatch.setattr("atm_bd.atm.read_team_roles", lambda *_: {"lead": "lead"})
     action = Assign("assign:land", "dev", "land", "land.j2", AssignVars("land", "lite", "lite", None))
+    template = tmp_path / ".claude/skills/atm-bd-lite/land.j2"
+    template.parent.mkdir(parents=True)
+    template.write_text("task {{ task_id }}")
+    state_dir = tmp_path / ".atm-bd/state/phase-lite"
     store = SimpleNamespace(cache=SimpleNamespace(close=lambda: None))
     phase_file = SimpleNamespace(key=lambda _: "team", phase_lead="lead")
 
-    reply = cron._tick("lite", tmp_path, store, phase_file, lambda *_: [action])
-    assert reply == {
+    first_assignment = cron._tick("lite", tmp_path, store, phase_file, lambda *_: [action])
+    assert first_assignment["result"] == "handled"
+    assert first_assignment["atm-action"][0]["request"]["task_id"] == "land"
+
+    held = cron._tick("lite", tmp_path, store, phase_file, lambda *_: [action])
+    assert held == {
         "result": "pass-through",
-        "cron-output": [{"kind": "message", "body": "land: task complete, bead still open"}],
+        "cron-output": [{"kind": "message", "body": "land: previous task complete, bead still open; assigning again"}],
     }
-    again = cron._tick("lite", tmp_path, store, phase_file, lambda *_: [action])
-    assert again == {"result": "pass-through"}
+    assert not (state_dir / "completed-task-reports.json").exists()
 
-
-def test_completed_task_for_closed_bead_does_not_report() -> None:
-    from atm_bd.cron import _completed_open_task_beads
-    from atm_bd_types import Status, TaskFact, TaskState
-
-    facts = SimpleNamespace(
-        tasks=[TaskFact("land-task", "dev", TaskState.COMPLETE, "land")],
-        beads=[SimpleNamespace(id="land", status=Status.CLOSED)],
-    )
-    assert _completed_open_task_beads(facts) == set()
+    retry = cron._tick("lite", tmp_path, store, phase_file, lambda *_: [action])
+    assert retry["result"] == "handled"
+    assert retry["atm-action"][0]["request"]["task_id"] == "land"
+    assert "cron-output" not in retry

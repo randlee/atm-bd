@@ -134,17 +134,6 @@ def _assignment_retry_actions(
     return [*other, *fresh, *([retry] if retry is not None else [])], retries, held, selected
 
 
-def _completed_open_task_beads(facts) -> set[str]:
-    tasks = getattr(facts, "tasks", None) or ()
-    beads = getattr(facts, "beads", None) or ()
-    open_beads = {bead.id for bead in beads if bead.status != Status.CLOSED}
-    return {
-        task.bead_id
-        for task in tasks
-        if task.state == TaskState.COMPLETE and task.bead_id is not None and task.bead_id in open_beads
-    }
-
-
 def _tick(phase: str, repo: Path, store, phase_file, decide) -> dict[str, Any]:
     from atm_bd.cron_collect import collect, load_params
     from atm_bd.cron_execute import _read_keys, _write_json, acknowledge_outputs, execute
@@ -170,8 +159,11 @@ def _tick(phase: str, repo: Path, store, phase_file, decide) -> dict[str, Any]:
     actions = decide(facts, params)
     if not isinstance(actions, list):
         raise TypeError("cron decide must return a list of actions")
-    completed_open = _completed_open_task_beads(facts)
-    actions = [action for action in actions if not isinstance(action, Assign) or action.bead_id not in completed_open]
+    completed_tasks = {
+        task.bead_id
+        for task in (getattr(facts, "tasks", None) or ())
+        if task.state == TaskState.COMPLETE and task.bead_id is not None
+    }
     if ci_error is not None:
         actions.append(
             Report(
@@ -187,14 +179,11 @@ def _tick(phase: str, repo: Path, store, phase_file, decide) -> dict[str, Any]:
     attempted_path = state_dir / "assignment-attempts.json"
     retries_path = state_dir / "assignment-retries.json"
     cursor_path = state_dir / "assignment-cursor.json"
-    completed_reports_path = state_dir / "completed-task-reports.json"
     previous_cursor = _read_keys(cursor_path)
     cursor = min(previous_cursor, default=None)
     previous_attempts = _read_keys(attempted_path)
     previous_retries = _read_keys(retries_path)
     actions, retries, held, selected = _assignment_retry_actions(actions, previous_attempts, previous_retries, cursor)
-    completed_reported = _read_keys(completed_reports_path)
-    completed_to_report = completed_open - completed_reported
     outcomes = execute(actions, repo, skill, state_dir, lead, team)
     attempted = {
         outcome.action.bead_id
@@ -203,13 +192,13 @@ def _tick(phase: str, repo: Path, store, phase_file, decide) -> dict[str, Any]:
     }
     output = [_escalation_output(item) for item in escalations]
     output.extend(
-        {"kind": "message", "body": f"{bead_id}: task complete, bead still open"}
-        for bead_id in sorted(completed_to_report)
-    )
-    output.extend(
         {
-            "kind": "error",
-            "body": f"Assignment for {bead_id} is not confirmed: no open ATM task was found. Check the assignee, template, and ATM action errors; retrying on a later tick.",
+            "kind": "message" if bead_id in completed_tasks else "error",
+            "body": (
+                f"{bead_id}: previous task complete, bead still open; assigning again"
+                if bead_id in completed_tasks
+                else f"Assignment for {bead_id} is not confirmed: no open ATM task was found. Check the assignee, template, and ATM action errors; retrying on a later tick."
+            ),
         }
         for bead_id in sorted(held)
     )
@@ -231,8 +220,6 @@ def _tick(phase: str, repo: Path, store, phase_file, decide) -> dict[str, Any]:
         _write_json(attempted_path, sorted(attempted))
     if retries or previous_retries:
         _write_json(retries_path, sorted(retries))
-    if completed_to_report or completed_reported:
-        _write_json(completed_reports_path, sorted(completed_reported | completed_open))
     if selected in attempted:
         _write_json(cursor_path, [selected])
     return reply
