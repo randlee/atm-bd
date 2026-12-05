@@ -85,16 +85,20 @@ name = pathlib.Path(sys.argv[0]).name
 args = sys.argv[1:]
 root = pathlib.Path(os.environ["TEST_ROOT"])
 if name == "bd" and args[:2] == ["show", "task-1"]:
-    print(json.dumps([{"metadata": {"branch": "feature/x", "stack_bead": "stack-1"}}]))
+    print(json.dumps([{"status": "closed" if (root / "closed").exists() else "in_progress", "metadata": {"branch": "feature/x", "stack_bead": "stack-1"}}]))
 elif name == "bd" and args[:2] == ["show", "stack-1"]:
     print(json.dumps([{"metadata": {"layers": [{"branch": "feature/x", "base": 'base/"quoted', "head": "0123456789abcdef0123456789abcdef01234567"}]}}]))
 elif name == "git" and args == ["fetch", "https://github.com/owner/repo.git", "feature/x"]:
-    (root / "log").write_text("fetch\\n")
+    with (root / "log").open("a") as out: out.write("fetch\\n")
 elif name == "bd" and args == ["close", "task-1", "--reason", "completed"]:
     with (root / "log").open("a") as out: out.write("close-bead\\n")
+    (root / "closed").touch()
 elif name == "atm" and args == ["task", "close", "task-1", "completed", "--stdin"]:
     with (root / "log").open("a") as out: out.write("close-task\\n")
     (root / "report").write_text(sys.stdin.read())
+    if not (root / "attempted").exists():
+        (root / "attempted").touch()
+        raise SystemExit(1)
 else:
     raise SystemExit(f"unexpected command: {name} {args!r}")
 """,
@@ -104,6 +108,15 @@ else:
     for name in ("bd", "git", "atm"):
         (bindir / name).symlink_to(stub)
     env = {**os.environ, "PATH": f"{bindir}:/usr/bin:/bin", "TEST_ROOT": str(tmp_path)}
+    first = subprocess.run(
+        ["/bin/bash", "-c", script],
+        cwd=tmp_path,
+        env=env,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert first.returncode == 1
     subprocess.run(
         ["/bin/bash", "-c", script],
         cwd=tmp_path,
@@ -115,6 +128,8 @@ else:
     assert (tmp_path / "log").read_text().splitlines() == [
         "fetch",
         "close-bead",
+        "close-task",
+        "fetch",
         "close-task",
     ]
     report = (tmp_path / "report").read_text()

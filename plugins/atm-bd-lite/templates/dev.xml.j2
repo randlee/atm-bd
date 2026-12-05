@@ -84,7 +84,9 @@ test -n "$REPO"
 git fetch "https://github.com/$REPO.git" "$BRANCH"
 FIX_BLOCK=$(jq -cn --arg head "$HEAD" '{fixed: $head}')
 LAYER_BLOCK=$(jq -cn --argjson layer "$LAYER" --arg base "$TOP" --arg head "$HEAD" '{layer: $layer, base: $base, head: $head}')
-bd close "$TASK_ID" --reason "completed"
+if [ "$(printf '%s' "$ROW" | jq -er '.status')" != "closed" ]; then
+  bd close "$TASK_ID" --reason "completed"
+fi
 printf 'Completed\n```json\n%s\n```\n```json\n%s\n```\n' "$FIX_BLOCK" "$LAYER_BLOCK" | atm task close "$TASK_ID" completed --stdin
 ```
 If close fails, read the error, fix its named cause, and rerun the close; do not end your turn while your ATM task is open.
