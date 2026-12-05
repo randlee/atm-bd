@@ -8,8 +8,8 @@ TIMEOUT_MS = 2500
 
 import sys
 
+from atm_bd_lite.ownership import OwnedPhase, prepare_assignment, run_hook
 from atm_bd_types import BeadStore, Hook, HookReply, HookRequest, Refusal
-from ownership import OwnedPhase, prepare_assignment, run_hook
 
 
 def hook(req: HookRequest, beads: BeadStore, owner: OwnedPhase) -> HookReply:

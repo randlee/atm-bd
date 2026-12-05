@@ -13,7 +13,7 @@ from typing import Any
 
 from atm_bd_types import ErrorId, Refusal
 
-from . import COMMAND_TIMEOUT_SECONDS, START_STOP_COMMAND_TIMEOUT_SECONDS
+from . import COMMAND_TIMEOUT_SECONDS, START_STOP_COMMAND_TIMEOUT_SECONDS, plugins
 from .command import CommandRunner
 from .command import run as run_command
 
@@ -136,9 +136,9 @@ def _already_registered(kind: str, team: str, phase: str, cwd: Path, expected: d
 
 
 def register_hook(
-    team: str, phase: str, hook: str, module: str, cwd: Path, *, profile_package: str | None = None
+    team: str, phase: str, hook: str, module: str, cwd: Path, *, skill: str | None = None
 ) -> Refusal | None:
-    module_path = _module_path(module, cwd, profile_package)
+    module_path = _module_path(module, cwd, skill)
     args = [
         "atm",
         "hook",
@@ -178,9 +178,9 @@ def start_cron(
     stop: str,
     cwd: Path,
     *,
-    profile_package: str | None = None,
+    skill: str | None = None,
 ) -> Refusal | None:
-    module_path = _module_path(module, cwd, profile_package)
+    module_path = _module_path(module, cwd, skill)
     custom = json.dumps({"stop": stop}, separators=(",", ":"))
     args = [
         "atm",
@@ -226,14 +226,13 @@ def register_phase(config: Any, cwd: Path) -> Refusal | None:
     refusal = validate_phase(config, cwd)
     if refusal is not None:
         return refusal
-    profile_package = config.plugin.profile.package
-    for hook in config.hooks:
-        refusal = register_hook(
-            config.team, config.phase, hook.name.as_str(), hook.module, cwd, profile_package=profile_package
-        )
+    profile = _profile(config)
+    skill = profile.skill()
+    for hook in config.hooks or profile.hooks():
+        refusal = register_hook(config.team, config.phase, hook.name.as_str(), hook.module, cwd, skill=skill)
         if refusal is not None:
             return refusal
-    for cron in config.cron:
+    for cron in config.cron or profile.crons():
         refusal = start_cron(
             config.team,
             config.phase,
@@ -242,37 +241,43 @@ def register_phase(config: Any, cwd: Path) -> Refusal | None:
             cron.module,
             cron.stop,
             cwd,
-            profile_package=profile_package,
+            skill=skill,
         )
         if refusal is not None:
             return refusal
     return None
 
 
+def _profile(config: Any) -> Any:
+    """The phase's profile: it names the skill directory and the hooks and crons a phase file omits."""
+    entry = config.plugin.profile
+    return plugins.load_profile(f"{entry.package}:{entry.class_name}")
+
+
 def validate_phase(config: Any, cwd: Path | None = None) -> Refusal | None:
     """Resolve entry points and compare config hook timeouts before plugin start."""
     try:
-        profile_package = config.plugin.profile.package
-        for hook in config.hooks:
-            path = _module_path(hook.module, cwd, profile_package)
+        profile = _profile(config)
+        skill = profile.skill()
+        for hook in config.hooks or profile.hooks():
+            path = _module_path(hook.module, cwd, skill)
             declared = _declared_timeout(path, "TIMEOUT_MS")
             if declared != hook.timeout_ms:
                 raise ValueError(f"hook {hook.name.as_str()} timeout_ms does not match {path} TIMEOUT_MS")
-        for cron in config.cron:
-            _module_path(cron.module, cwd, profile_package)
+        for cron in config.cron or profile.crons():
+            _module_path(cron.module, cwd, skill)
     except (ImportError, OSError, SyntaxError, TypeError, ValueError) as error:
         return Refusal(ErrorId.PHASE_CONFIG_INVALID, cause=str(error))
     return None
 
 
-def _module_path(module: str, cwd: Path | None = None, profile_package: str | None = None) -> Path:
+def _module_path(module: str, cwd: Path | None = None, skill: str | None = None) -> Path:
     """Resolve selected profile scripts first, then normal importable modules."""
-    if cwd is not None and profile_package:
+    if cwd is not None and skill:
         parts = module.split(".")
         if any(not part or part in {".", ".."} or "/" in part or "\\" in part for part in parts):
             raise ImportError(f"configured module {module!r} is not a safe module path")
-        skill_name = profile_package.rsplit(".", 1)[-1].replace("_", "-")
-        scripts = cwd / ".claude" / "skills" / skill_name / "scripts"
+        scripts = cwd / ".claude" / "skills" / skill / "scripts"
         if scripts.is_dir():
             relative = Path(*parts)
             matches = [

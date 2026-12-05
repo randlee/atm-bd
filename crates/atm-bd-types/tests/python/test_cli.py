@@ -14,6 +14,7 @@ import atm_bd_lite
 import pytest
 from atm_bd import COMMAND_TIMEOUT_SECONDS, START_STOP_COMMAND_TIMEOUT_SECONDS, atm, cli, command, phase
 from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, Refusal, load_phase_config
+from conftest import StubProfile
 
 
 @pytest.fixture(autouse=True)
@@ -653,14 +654,7 @@ def test_phase_loader_rejects_empty_team_and_unsafe_phase(tmp_path, monkeypatch)
 
 def test_phase_profile_context_resolves_main_repo_from_beads_repo(tmp_path, monkeypatch):
     cfg = config(tmp_path, external_repo="../main")
-    plugin = SimpleNamespace(
-        PhaseProfile=type(
-            "PhaseProfile",
-            (),
-            {"validate": lambda _self, _ctx: [], "start": lambda _self, _ctx: None, "stop": lambda _self, _ctx: None},
-        )
-    )
-    monkeypatch.setattr("importlib.import_module", lambda _name: plugin)
+    monkeypatch.setattr("atm_bd.plugins.load_profile", lambda _spec: StubProfile(tmp_path))
     loaded = cli._load_profile(cfg, tmp_path)
     assert loaded.context.config is cfg and loaded.context.plugin == {"flag": True}
     assert loaded.context.team == "test-team" and loaded.context.beads_repo == tmp_path

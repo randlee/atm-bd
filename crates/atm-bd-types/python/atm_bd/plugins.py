@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import importlib
 import re
 import shutil
 import sys
@@ -10,7 +11,7 @@ from importlib.metadata import entry_points
 from pathlib import Path, PurePosixPath
 
 import tomlkit
-from atm_bd_types import ErrorId, Refusal
+from atm_bd_types import ErrorId, PhaseProfile, Refusal
 
 from . import __version__, marketplace
 from .cache_preflight import require_cache
@@ -27,27 +28,20 @@ class RoleManifestError(ValueError):
     def __init__(self, plugin: str, manifest: Path, reason: str) -> None:
         self.refusal = Refusal(ErrorId.PLUGIN_UNAVAILABLE, plugin=plugin, reason=reason)
         super().__init__(
-            f"{self.refusal.message()} Fix {manifest} or restore the declared role file, "
-            f"then retry `atm-bd install {plugin}`."
+            f"{self.refusal.message()} Fix roles() or languages() in the {plugin} profile, or restore the declared "
+            f"role file under {manifest}, then retry `atm-bd install {plugin}`."
         )
 
 
-def _role_manifest(root: Path, name: str) -> tuple[Path, dict[str, str]]:
-    """Read an optional role map from the asset root or its packaged skill root."""
-    direct = root / "roles.toml"
+def _role_manifest(profile: PhaseProfile, name: str) -> tuple[Path, dict[str, str]]:
+    """Validate the profile's role map; its files are relative to the asset root."""
+    base = Path(profile.assets())
+    manifest = base
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", name) or name in {".", ".."}:
-        raise RoleManifestError(name, direct, "invalid plugin name for role directory")
-    base = root if direct.exists() or direct.is_symlink() else root / "skills" / name
-    manifest = base / "roles.toml"
-    if not manifest.exists() and not manifest.is_symlink():
-        return base, {}
-    try:
-        document = tomlkit.parse(manifest.read_text(encoding="utf-8"))
-    except (OSError, UnicodeError, ValueError) as error:
-        raise RoleManifestError(name, manifest, f"cannot read roles.toml: {error}") from error
-    roles = document.get("roles", {})
+        raise RoleManifestError(name, manifest, "invalid plugin name for role directory")
+    roles = profile.roles()
     if not isinstance(roles, dict):
-        raise RoleManifestError(name, manifest, "roles.toml needs a [roles] table")
+        raise RoleManifestError(name, manifest, "roles() must return a role -> file map")
     parsed = {}
     for role, value in roles.items():
         if not isinstance(role, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", role):
@@ -68,18 +62,77 @@ def _role_manifest(root: Path, name: str) -> tuple[Path, dict[str, str]]:
     return base, parsed
 
 
-def registry() -> dict[str, Path]:
-    """Resolve plugin names to asset roots; extensions register an entry point.
+BUILTIN_PROFILES = {"atm-bd-lite": "atm_bd_lite:PhaseProfile"}
+PROFILE_METHODS = (
+    "name",
+    "skill",
+    "assets",
+    "roles",
+    "languages",
+    "hooks",
+    "crons",
+    "validate",
+    "start",
+    "stop",
+    "install",
+    "verify_dev_evidence",
+    "decide",
+    "commands",
+    "run_command",
+)
 
-    An ``atm_bd.plugins`` entry point names a module attribute containing the
-    local directory with optional ``skills``, ``agents``, ``references`` and ``formulas`` subdirectories.
+
+class ProfileUnavailable(ValueError):
+    """A profile that cannot be imported, constructed or does not implement PhaseProfile."""
+
+    def __init__(self, plugin: str, error: BaseException | str) -> None:
+        reason = error if isinstance(error, str) else f"{type(error).__name__}: {error}"
+        self.refusal = Refusal(ErrorId.PLUGIN_UNAVAILABLE, plugin=plugin, reason=reason)
+        super().__init__(
+            f"{self.refusal.message()} Install the package that provides {plugin} into this interpreter "
+            f"({sys.executable}), or fix the error above, then retry."
+        )
+
+
+def load_profile(spec: str) -> PhaseProfile:
+    """Import and construct the `package:Class` profile; refuse with the cause when it is unusable."""
+    package, _, class_name = spec.partition(":")
+    try:
+        profile = getattr(importlib.import_module(package), class_name)()
+    except Exception as error:
+        raise ProfileUnavailable(spec, error) from error
+    missing = [method for method in PROFILE_METHODS if not callable(getattr(profile, method, None))]
+    if missing:
+        raise ProfileUnavailable(spec, f"missing PhaseProfile methods: {', '.join(missing)}")
+    return profile
+
+
+def profiles() -> tuple[dict[str, PhaseProfile], list[ProfileUnavailable]]:
+    """Load the built-in profile and every `atm_bd.plugins` entry point, each naming a PhaseProfile class.
+
+    A broken or duplicate entry is skipped and returned as a typed refusal; it never hides the others.
     """
-    plugins = {"atm-bd-lite": Path(__file__).parent / "assets"}
-    for entry in entry_points(group="atm_bd.plugins"):
-        if entry.name in plugins:
-            raise ValueError(f"duplicate plugin: {entry.name}")
-        plugins[entry.name] = Path(entry.load())
-    return plugins
+    specs = list(BUILTIN_PROFILES.items())
+    specs.extend((entry.name, entry.value) for entry in entry_points(group="atm_bd.plugins"))
+    loaded: dict[str, PhaseProfile] = {}
+    skipped: list[ProfileUnavailable] = []
+    for name, spec in specs:
+        if name in loaded:
+            skipped.append(ProfileUnavailable(name, f"duplicate plugin name; {spec} is ignored"))
+            continue
+        try:
+            loaded[name] = load_profile(spec)
+        except ProfileUnavailable as error:
+            skipped.append(ProfileUnavailable(name, str(error.refusal.message())))
+    return loaded, skipped
+
+
+def registry() -> dict[str, Path]:
+    """Resolve plugin names to the asset roots their profiles name, warning about each skipped plugin."""
+    loaded, skipped = profiles()
+    for error in skipped:
+        print(f"warning: {error}", file=sys.stderr)
+    return {name: Path(profile.assets()) for name, profile in loaded.items()}
 
 
 def record_python(repo: Path) -> None:
@@ -210,9 +263,7 @@ def _validate_role_destinations(repo: Path, name: str, role_root: Path, roles: d
         except (OSError, RuntimeError):
             valid = False
         if not valid:
-            raise RoleManifestError(
-                name, role_root / "roles.toml", f"role destination {destination} is outside the repo"
-            )
+            raise RoleManifestError(name, role_root, f"role destination {destination} is outside the repo")
     return base_roles
 
 
@@ -242,14 +293,10 @@ def _copy_assets(
     return copied
 
 
-def _declared_languages(role_root: Path, name: str) -> set[str]:
-    path = role_root / "roles.toml"
-    if not path.exists():
-        return set()
-    document = tomlkit.parse(path.read_text(encoding="utf-8"))
-    languages = document.get("languages", [])
+def _declared_languages(profile: PhaseProfile, name: str) -> set[str]:
+    languages = profile.languages()
     if not isinstance(languages, list) or any(not isinstance(item, str) or not item for item in languages):
-        raise RoleManifestError(name, path, "languages must be an array of nonempty strings")
+        raise RoleManifestError(name, Path(profile.assets()), "languages() must return a list of nonempty strings")
     return set(languages)
 
 
@@ -403,16 +450,22 @@ def _apply_install(
 
 
 def install(name: str, repo: Path, *, rust: bool = False, ref: str | None = None) -> None:
-    plugins = registry()
+    plugins, skipped = profiles()
     if name not in plugins:
+        for error in skipped:
+            if error.refusal.context.get("plugin") == name:
+                raise error
         raise ValueError(f"unknown plugin {name!r}; available: {', '.join(sorted(plugins))}")
+    for error in skipped:
+        print(f"warning: {error}", file=sys.stderr)
+    profile = plugins[name]
     if not repo.is_dir():
         raise ValueError(f"target repository does not exist: {repo}")
     require_cache()
-    root = plugins[name]
-    role_root, roles = _role_manifest(root, name)
+    root = Path(profile.assets())
+    role_root, roles = _role_manifest(profile, name)
     base_roles = _validate_role_destinations(repo, name, role_root, roles)
-    selected = _declared_languages(role_root, name) | ({"rust"} if rust else set())
+    selected = _declared_languages(profile, name) | ({"rust"} if rust else set())
     if ref is not None and not selected:
         raise marketplace.MarketplaceError(
             ErrorId.LANGUAGE_UNAVAILABLE,
@@ -441,6 +494,9 @@ def install(name: str, repo: Path, *, rust: bool = False, ref: str | None = None
     packages = [marketplace.fetch(language, ref, languages.get(language, {})) for language in sorted(selected)]
     try:
         _apply_install(repo, root, name, role_root, roles, base_roles, document, packages)
+        refusal = profile.install(repo)
+        if refusal is not None:
+            raise ValueError(f"{refusal.message()} Fix the cause above, then retry `atm-bd install {name}`.")
         record.parent.mkdir(parents=True, exist_ok=True)
         record.write_text(tomlkit.dumps(document), encoding="utf-8")
         (record.parent / "python").write_text(f"{Path(sys.executable).absolute()}\n", encoding="utf-8")

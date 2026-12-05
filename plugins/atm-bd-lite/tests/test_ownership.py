@@ -152,7 +152,7 @@ class FakeBeads:
 
 
 def owner(root: Path, *, name: str = "bo"):
-    return load_script(SCRIPTS / "ownership.py").OwnedPhase(
+    return importlib.import_module("atm_bd_lite.ownership").OwnedPhase(
         _phase_file("lite", "lead", TEMPLATES, [("root", "phase-root")]),
         name,
         root,
@@ -165,7 +165,7 @@ def test_phase_files_are_read_before_bd_and_no_lite_profile_skips_bd(
     phase_files(tmp_path, "other")
     phases = FakePhases(mismatched={"other"})
     called = []
-    result = load_script(SCRIPTS / "ownership.py").owned_phase(
+    result = importlib.import_module("atm_bd_lite.ownership").owned_phase(
         request(), phases, tmp_path, lambda _task: called.append(True)
     )
     assert result is None
@@ -174,7 +174,7 @@ def test_phase_files_are_read_before_bd_and_no_lite_profile_skips_bd(
 
 
 def test_bd_missing_issue_diagnostic_maps_to_bead_not_found() -> None:
-    ownership = load_script(SCRIPTS / "ownership.py")
+    ownership = importlib.import_module("atm_bd_lite.ownership")
     assert ownership._not_found('resolving issue ID x: no issue found matching "x"')
 
 
@@ -192,7 +192,7 @@ def test_parent_chain_selects_phase_without_using_labels(tmp_path: Path) -> None
         },
     ]
     calls = []
-    result = load_script(SCRIPTS / "ownership.py").owned_phase(
+    result = importlib.import_module("atm_bd_lite.ownership").owned_phase(
         request(), phases, tmp_path, lambda task_id: calls.append(task_id) or rows
     )
     assert result.name == "bo"
@@ -202,7 +202,7 @@ def test_parent_chain_selects_phase_without_using_labels(tmp_path: Path) -> None
 def test_broken_non_owner_phase_is_skipped(tmp_path: Path) -> None:
     phase_files(tmp_path, "broken", "bo")
     phases = FakePhases(roots={"bo": "phase-root"}, broken={"broken"})
-    result = load_script(SCRIPTS / "ownership.py").owned_phase(
+    result = importlib.import_module("atm_bd_lite.ownership").owned_phase(
         request(), phases, tmp_path, lambda _task: rows_for()
     )
     assert result.name == "bo"
@@ -216,7 +216,7 @@ def test_malformed_bd_rows_return_refusal_not_exception(
 ) -> None:
     phase_files(tmp_path, "bo")
     phases = FakePhases(roots={"bo": "phase-root"})
-    result = load_script(SCRIPTS / "ownership.py").owned_phase(
+    result = importlib.import_module("atm_bd_lite.ownership").owned_phase(
         request(), phases, tmp_path, lambda _task: rows
     )
     assert isinstance(result, Refusal)
@@ -300,7 +300,7 @@ def test_real_bd_dep_tree_shape_is_isolated_and_hang_guarded(tmp_path: Path) -> 
     assert child not in by_id
     phase_files(tmp_path, "bo")
     phases = FakePhases(roots={"bo": "tst-root"})
-    owner = load_script(SCRIPTS / "ownership.py").owned_phase(
+    owner = importlib.import_module("atm_bd_lite.ownership").owned_phase(
         request(task_id=task),
         phases,
         tmp_path,
@@ -315,7 +315,7 @@ def test_real_bd_dep_tree_shape_is_isolated_and_hang_guarded(tmp_path: Path) -> 
     )["id"]
     bd("dep", "add", qa, task, "--type", "blocks", "--quiet")
     qa_rows = json.loads(bd("dep", "tree", qa, "--max-depth", "50", "--json"))
-    qa_owner = load_script(SCRIPTS / "ownership.py").owned_phase(
+    qa_owner = importlib.import_module("atm_bd_lite.ownership").owned_phase(
         request(task_id=qa), phases, tmp_path, lambda _: qa_rows
     )
     assert qa_owner.name == "bo"
@@ -328,7 +328,7 @@ def test_assign_start_without_request_phase_file_are_not_applicable(
     tmp_path: Path, script: str
 ) -> None:
     phase_files(tmp_path, "bo")
-    module = load_script(SCRIPTS / "ownership.py")
+    module = importlib.import_module("atm_bd_lite.ownership")
     reply = module.dispatch(
         request(phase="missing"),
         FakePhases(roots={"bo": "phase-root"}),
@@ -343,7 +343,7 @@ def test_assign_start_without_request_phase_file_are_not_applicable(
 def test_record_phase_warns_but_does_not_raise_on_failed_update(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
-    module = load_script(SCRIPTS / "ownership.py")
+    module = importlib.import_module("atm_bd_lite.ownership")
     calls = []
 
     class Result:
@@ -422,7 +422,7 @@ def test_ownership_follows_parent_child_when_bd_repeats_parent_ids(
             {"id": sibling, "parent_id": task_id, "edge_from_parent": "blocks"},
             {"id": "tst-s1", "parent_id": sibling, "edge_from_parent": "blocks"},
         ]
-    result = load_script(SCRIPTS / "ownership.py").owned_phase(
+    result = importlib.import_module("atm_bd_lite.ownership").owned_phase(
         request(task_id=task_id), phases, tmp_path, lambda _: rows
     )
     assert result.name == "bo"
@@ -436,7 +436,7 @@ def test_multiple_phase_roots_are_refused_with_remedy(tmp_path: Path) -> None:
         {"id": "root-1", "parent_id": "task", "edge_from_parent": "parent-child"},
         {"id": "root-2", "parent_id": "task", "edge_from_parent": "parent-child"},
     ]
-    result = load_script(SCRIPTS / "ownership.py").owned_phase(
+    result = importlib.import_module("atm_bd_lite.ownership").owned_phase(
         request(), phases, tmp_path, lambda _: rows
     )
     assert isinstance(result, Refusal) and result.id == ErrorId.PHASE_CONFIG_INVALID
@@ -446,7 +446,7 @@ def test_multiple_phase_roots_are_refused_with_remedy(tmp_path: Path) -> None:
 
 
 def test_prepare_assignment_uses_profile_stage_set(tmp_path: Path, monkeypatch) -> None:
-    module = load_script(SCRIPTS / "ownership.py")
+    module = importlib.import_module("atm_bd_lite.ownership")
     beads = FakeBeads(stage=Stage.REVIEW, status=Status.OPEN, assignee="dev")
     calls = []
     monkeypatch.setattr(module, "record_phase", lambda *args: calls.append(args))

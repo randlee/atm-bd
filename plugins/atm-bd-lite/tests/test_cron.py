@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import importlib.util
 import shlex
-import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -26,16 +25,7 @@ from atm_bd_types import (
     TaskState,
 )
 
-SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "atm-bd-cron-impl.py"
-SPEC = importlib.util.spec_from_file_location("lite_cron", SCRIPT)
-assert SPEC is not None and SPEC.loader is not None
-cron = importlib.util.module_from_spec(SPEC)
-sys.modules[SPEC.name] = cron
-sys.path.insert(0, str(SCRIPT.parent))
-try:
-    SPEC.loader.exec_module(cron)
-finally:
-    sys.path.remove(str(SCRIPT.parent))
+cron = importlib.import_module("atm_bd_lite.cron")
 assert cron.plan is cron_impl.plan
 assert cron.assign_pass is cron_impl.assign_pass
 assert cron.close_pass is cron_impl.close_pass
@@ -843,7 +833,7 @@ def test_shared_assign_pass_uses_native_cache_without_bd_cli(
         revision="r1",
     )
     monkeypatch.setenv("PATH", "")
-    cache = Cache("bo", raw)
+    cache = Cache("bo", raw, cron.CRON_ACTOR)
     try:
         actions = cron.assign_pass(
             cache,
@@ -951,7 +941,7 @@ def test_cache_adapter_preserves_parent_edges_and_uses_guarded_close_write() -> 
             pass
 
     raw = RawCache()
-    cache = Cache("bo", raw)
+    cache = Cache("bo", raw, cron.CRON_ACTOR)
     beads = cache.list()
     assert not isinstance(beads, Refusal)
     child = next(item for item in beads if item.id == "child")

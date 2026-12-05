@@ -1,6 +1,7 @@
-//! The plug-in surface: task-hook types, read-only facts, `Params`, `Action`, `Cron`, `Profile`.
+//! The plug-in surface: task-hook types, read-only facts, `Params`, `Action`, `PhaseProfile`, `Profile`.
 //! A plug-in decides; it does no I/O. Times are unix seconds.
 use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
 
@@ -202,11 +203,59 @@ impl Params {
     }
 }
 
-/// The profile's cron script, the plug-in's one cron entry point: pure, no I/O. The framework collects
-/// every fact, calls `decide` once per tick, then dedupes and executes the returned actions.
-/// Intentionally open: each plug-in supplies its own decision logic.
-pub trait Cron {
+/// Resolved shared inputs passed to the profile's phase methods.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PhaseContext {
+    pub config: PhaseConfig,
+    pub plugin: PluginSettings,
+    pub team: String,
+    pub beads_repo: PathBuf,
+    pub main_repo: PathBuf,
+}
+
+/// The one contract a profile plug-in implements: every extension point the shared core calls.
+/// The `atm_bd.plugins` entry point names the implementing class; the shared core calls nothing else
+/// on a profile. Intentionally open: each plug-in supplies its own implementation.
+pub trait PhaseProfile {
+    /// The profile name its `profile.toml` and phase files carry, e.g. `lite`.
+    fn name(&self) -> String;
+    /// The installed skill directory under `.claude/skills`, e.g. `atm-bd-lite`.
+    fn skill(&self) -> String;
+    /// The directory holding the optional `skills`, `agents`, `references` and `formulas` to install.
+    fn assets(&self) -> PathBuf;
+    /// Role -> its instruction file, relative to `assets()`: the startup context each roster role gets.
+    fn roles(&self) -> BTreeMap<String, String>;
+    /// Marketplace language packages installed with the profile, e.g. `rust`.
+    fn languages(&self) -> Vec<String>;
+    /// The ATM task hooks `atm-bd start` registers when the phase file declares none.
+    fn hooks(&self) -> Vec<PhaseHook>;
+    /// The cron schedules `atm-bd start` registers when the phase file declares none.
+    fn crons(&self) -> Vec<PhaseCron>;
+
+    /// Findings shown by `atm-bd validate` and `atm-bd start`; a blocking one refuses the start.
+    fn validate(&self, ctx: &PhaseContext) -> Vec<Finding>;
+    fn start(&self, ctx: &PhaseContext);
+    fn stop(&self, ctx: &PhaseContext);
+
+    /// Runs in `atm-bd install` after the asset copy.
+    fn install(&self, repo: &Path) -> Result<(), Refusal>;
+
+    /// The profile's check of a dev or fix close's evidence in the shared `task.close` flow.
+    fn verify_dev_evidence(
+        &self,
+        ctx: &PhaseContext,
+        req: &HookRequest,
+        bead: &Bead,
+    ) -> Result<(), Refusal>;
+
+    /// The cron decision: pure, no I/O. The framework collects every fact, calls `decide` once per
+    /// tick, then dedupes and executes the returned actions.
     fn decide(&self, facts: &PhaseFacts, params: &Params) -> Vec<Action>;
+
+    /// `(name, one-line summary)` of each subcommand the profile mounts under `atm-bd`.
+    fn commands(&self) -> Vec<(String, String)>;
+    /// Runs one of `commands()` and returns its exit status.
+    fn run_command(&self, name: &str, argv: &[String]) -> i32;
 }
 
 #[cfg(test)]

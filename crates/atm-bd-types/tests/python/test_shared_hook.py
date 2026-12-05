@@ -18,6 +18,7 @@ from conftest import SHA, request_json
 
 ROOT_ID = "phase-root"
 CONFIG = SimpleNamespace(
+    team="t",
     external_repo=None,
     plugin=SimpleNamespace(settings={"root": ROOT_ID}),
 )
@@ -62,7 +63,7 @@ class FakeProfile:
         self.refusal = refusal
         self.calls = 0
 
-    def verify_dev_evidence(self, req: types.HookRequest, task: types.Bead) -> Refusal | None:
+    def verify_dev_evidence(self, _ctx: Any, req: types.HookRequest, task: types.Bead) -> Refusal | None:
         self.calls += 1
         return self.refusal
 
@@ -251,8 +252,8 @@ def test_phase_bead_selects_phase_and_invalid_matching_config_is_refused(
 ) -> None:
     monkeypatch.setattr("atm_bd.hook.git.sha_exists", lambda *_: True)
     write_phase(tmp_path, "a", "b")
-    cfg_a = SimpleNamespace(external_repo=None, plugin=SimpleNamespace(settings={"root": "root-a"}))
-    cfg_b = SimpleNamespace(external_repo=None, plugin=SimpleNamespace(settings={"root": "root-b"}))
+    cfg_a = SimpleNamespace(team="t", external_repo=None, plugin=SimpleNamespace(settings={"root": "root-a"}))
+    cfg_b = SimpleNamespace(team="t", external_repo=None, plugin=SimpleNamespace(settings={"root": "root-b"}))
     task = bead(phase="root-a")
     reader = FakeReader(task)
     req = request()

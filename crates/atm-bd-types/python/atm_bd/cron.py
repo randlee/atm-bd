@@ -108,13 +108,32 @@ def _pack_output(items: list[dict[str, str]]) -> list[dict[str, str]]:
     return result
 
 
-def _phase_context(repo: Path, phase: str):
-    from atm_bd.store.phase import PhaseFilesCli
+def _phase_profile(repo: Path, phase: str):
+    """Load the profile the phase file names; every profile-specific value comes from it."""
+    import tomllib
+
+    from atm_bd import plugins
 
     path = repo / ".atm-bd" / f"phase-{phase}.toml"
-    value = PhaseFilesCli().load(str(path), "lite")
+    try:
+        with path.open("rb") as source:
+            spec = tomllib.load(source)["plugin"]["profile"]
+        return plugins.load_profile(spec)
+    except plugins.ProfileUnavailable as error:
+        raise CronFailure(error.refusal, "Install the profile's package into this interpreter, then retry.") from error
+    except (OSError, KeyError, TypeError, ValueError) as error:
+        refusal = Refusal(ErrorId.PHASE_CONFIG_INVALID, cause=f"cannot read plugin.profile from {path}: {error}")
+        raise CronFailure(refusal, 'Set [plugin] profile = "package:Class" in the phase file, then retry.') from error
+
+
+def _phase_context(repo: Path, phase: str, profile=None):
+    from atm_bd.store.phase import PhaseFilesCli
+
+    profile = profile or _phase_profile(repo, phase)
+    path = repo / ".atm-bd" / f"phase-{phase}.toml"
+    value = PhaseFilesCli().load(str(path), profile.name())
     if isinstance(value, Refusal):
-        raise CronFailure(value, "Fix the phase file and installed lite profile, then retry.")
+        raise CronFailure(value, f"Fix the phase file and the installed {profile.skill()} skill, then retry.")
     return value
 
 
@@ -183,6 +202,7 @@ def _tick(
     phase_file,
     decide,
     sync_timeout_seconds: float = DEFAULT_SYNC_TIMEOUT_SECONDS,
+    profile=None,
 ) -> dict[str, Any]:
     from atm_bd.cron_collect import collect, load_params
     from atm_bd.cron_execute import _read_keys, _write_json, acknowledge_outputs, execute
@@ -195,7 +215,7 @@ def _tick(
         facts, ci_error = collect(phase, phase_file, store, repo)
     finally:
         store.cache.close()
-    skill = repo / ".claude" / "skills" / "atm-bd-lite"
+    skill = repo / ".claude" / "skills" / (profile or _phase_profile(repo, phase)).skill()
     params = load_params(skill)
     from atm_bd.atm import read_team_roles
 
@@ -302,7 +322,7 @@ def _handle_cron(
     decide=None,
     sync_timeout_seconds: float = DEFAULT_SYNC_TIMEOUT_SECONDS,
 ) -> dict[str, Any]:
-    """Handle ATM cron requests using the selected phase's store and lite decision function."""
+    """Handle ATM cron requests using the selected phase's store and its profile's decision function."""
     hook, phase = envelope.get("hook"), envelope.get("phase")
     if hook not in ("cron.tick", "cron.stop") or not isinstance(phase, str):
         raise CronFailure(
@@ -329,7 +349,8 @@ def _handle_cron(
             raise failure
         return {"result": "refused", "message": failure.message()}
     try:
-        phase_file = _phase_context(repo, phase)
+        profile = _phase_profile(repo, phase)
+        phase_file = _phase_context(repo, phase, profile)
         store = CacheStore.for_phase(phase)
         if isinstance(store, Refusal):
             raise CronFailure(store, "Check the beads cache and phase configuration, then retry.")
@@ -338,10 +359,7 @@ def _handle_cron(
                 return _stop_check(phase, phase_file, store, sync_timeout_seconds)
             finally:
                 store.cache.close()
-        if not callable(decide):
-            store.cache.close()
-            raise TypeError("lite cron decision function is unavailable")
-        return _tick(phase, repo, store, phase_file, decide, sync_timeout_seconds)
+        return _tick(phase, repo, store, phase_file, decide or profile.decide, sync_timeout_seconds, profile)
     except CronFailure as error:
         if hook == "cron.stop":
             raise
@@ -366,7 +384,7 @@ def handle_cron(
         return _handle_cron(envelope, repo, decide, sync_timeout_seconds)
 
 
-def main(decide, sync_timeout_seconds: float | Refusal = DEFAULT_SYNC_TIMEOUT_SECONDS) -> None:
+def main(decide=None, sync_timeout_seconds: float | Refusal = DEFAULT_SYNC_TIMEOUT_SECONDS) -> None:
     try:
         from atm_bd.doctor import doctor_reply
 

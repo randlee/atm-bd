@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
+import atm_bd_lite
 import pytest
 from atm_bd import cli, refresh
 from atm_bd_types import ErrorId, Refusal
@@ -173,7 +174,8 @@ def test_cron_runner_drains_before_collect_decide_and_execute(monkeypatch, tmp_p
     store = SimpleNamespace(cache=cache, drain=lambda: calls.append(("drain",)) or [])
     fake = SimpleNamespace(CacheStore=SimpleNamespace(for_phase=lambda phase: store))
     monkeypatch.setitem(sys.modules, "atm_bd.store.cache", fake)
-    monkeypatch.setattr(cron, "_phase_context", lambda _repo, _phase: phase_file)
+    monkeypatch.setattr(cron, "_phase_context", lambda *_: phase_file)
+    monkeypatch.setattr(cron, "_phase_profile", lambda *_: atm_bd_lite.PhaseProfile())
     monkeypatch.setattr("atm_bd.atm.read_team_roles", lambda *_: {"lead": "lead"})
     monkeypatch.setitem(
         sys.modules,

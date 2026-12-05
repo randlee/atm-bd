@@ -1,10 +1,12 @@
-"""Phase-file loader copied from atm-bd-orchestration 9ab8be4; adapted for lite."""
+"""Phase-file loader copied from atm-bd-orchestration 9ab8be4; the profile names itself and its skill."""
 
 import tomllib
 from pathlib import Path
 
 from atm_bd_types import ErrorId, Refusal
 from atm_bd_types._native import _phase_file
+
+from atm_bd import plugins
 
 
 class PhaseFilesCli:
@@ -24,10 +26,16 @@ class PhaseFilesCli:
                     remedy="Set integration_branch at the top level of the phase file, then retry.",
                 )
             plugin = config.get("plugin", {})
-            if not isinstance(plugin, dict) or plugin.get("profile") != "atm_bd_lite:PhaseProfile" or profile != "lite":
+            if not isinstance(plugin, dict) or not isinstance(plugin.get("profile"), str):
+                return Refusal(ErrorId.PROFILE_MISMATCH, path=path, profile=profile)
+            try:
+                loaded = plugins.load_profile(plugin["profile"])
+            except plugins.ProfileUnavailable as error:
+                return error.refusal
+            if loaded.name() != profile:
                 return Refusal(ErrorId.PROFILE_MISMATCH, path=path, profile=profile)
             root = file.parent.parent
-            skill = root / ".claude" / "skills" / "atm-bd-lite"
+            skill = root / ".claude" / "skills" / loaded.skill()
             with (skill / "profile.toml").open("rb") as source:
                 manifest = tomllib.load(source)
             if manifest.get("name") != profile:

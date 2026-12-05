@@ -10,13 +10,12 @@ from typing import Any
 
 import atm_bd_types as types
 from atm_bd_types import ErrorId as E
-from atm_bd_types import Hook, HookAction, HookReply, Refusal, Stage, Status
+from atm_bd_types import Hook, HookAction, HookReply, PhaseContext, PhaseProfile, Refusal, Stage, Status
 
 from . import git, phase
 from .beads import BdCli, BeadReader
 from .doctor import doctor_reply
 from .identity import caller_identity
-from .profile import ClosePolicy
 
 
 def _load_phase_config_for_hook(path: str) -> Any:
@@ -29,7 +28,7 @@ def _close_dev_fix(
     bead: types.Bead,
     config: types.PhaseConfig,
     reader: BeadReader,
-    policy: ClosePolicy,
+    policy: PhaseProfile,
     registration_cwd: Path,
     phase_name: str,
 ) -> HookReply:
@@ -53,7 +52,9 @@ def _close_dev_fix(
         if not exists:
             return HookReply.refused(Refusal(E.FIX_EVIDENCE, cause="fixed sha is not present in the local repository"))
 
-    refusal = policy.verify_dev_evidence(req, bead)
+    main_repo = phase.main_repo(config, registration_cwd)
+    ctx = PhaseContext(config, config.plugin.settings, config.team, registration_cwd, main_repo)
+    refusal = policy.verify_dev_evidence(ctx, req, bead)
     if refusal is not None:
         return HookReply.refused(refusal)
     if bead.status != Status.CLOSED:
@@ -74,7 +75,7 @@ def _accepted_close(req: types.HookRequest, phase_name: str) -> HookReply:
 
 def handle(
     req: types.HookRequest,
-    policy: ClosePolicy,
+    policy: PhaseProfile,
     registration_cwd: Path,
     reader: BeadReader,
     config_loader: Callable[[str], Any] = _load_phase_config_for_hook,
@@ -118,7 +119,7 @@ def handle(
 
 
 def run(
-    policy: ClosePolicy,
+    policy: PhaseProfile,
     stdin: str | None = None,
     cwd: Path | None = None,
     reader: BeadReader | None = None,

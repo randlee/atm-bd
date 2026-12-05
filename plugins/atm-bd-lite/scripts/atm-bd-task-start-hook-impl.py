@@ -8,6 +8,7 @@ TIMEOUT_MS = 2500
 
 import sys
 
+from atm_bd_lite.ownership import OwnedPhase, run_hook
 from atm_bd_types import (
     BeadPatch,
     BeadStore,
@@ -19,7 +20,6 @@ from atm_bd_types import (
     Stage,
 )
 from atm_bd_types import StartTransition as Transition
-from ownership import OwnedPhase, run_hook
 
 
 def hook(req: HookRequest, beads: BeadStore, owner: OwnedPhase) -> HookReply:

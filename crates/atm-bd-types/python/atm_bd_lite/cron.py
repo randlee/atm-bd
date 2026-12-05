@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 import re
 from collections.abc import Callable
 from pathlib import Path
@@ -24,9 +23,11 @@ from atm_bd_types import (
     ReviewTarget,
     Stage,
 )
-from ownership import OwnedPhase, prepare_assignment, repo_root
+
+from .ownership import OwnedPhase, prepare_assignment, repo_root
 
 CRON_TIMEOUT_MS = 30000
+CRON_ACTOR = "atm-bd-lite-cron"
 plan = shared_cron.plan
 close_pass = shared_cron.close_pass
 assign_pass = shared_cron.assign_pass
@@ -47,7 +48,7 @@ UNCAPPED_ROLES = frozenset({"qa"})
 def decide(
     facts: PhaseFacts,
     params: Params,
-    cache_factory: Callable[[str], Cache | Refusal] = Cache.for_phase,
+    cache_factory: Callable[[str], Cache | Refusal] = lambda phase: Cache.for_phase(phase, CRON_ACTOR),
 ) -> list[Action]:
     cache = cache_factory(facts.phase)
     if isinstance(cache, Refusal):
@@ -55,9 +56,7 @@ def decide(
     try:
         beads = cache.list()
         if isinstance(beads, Refusal):
-            return [
-                Report("cron:read", "cache", None, f"{facts.phase}: {beads.message()}")
-            ]
+            return [Report("cron:read", "cache", None, f"{facts.phase}: {beads.message()}")]
         close_actions, closed_ids = shared_cron.close_pass(cache, beads)
         by_id = {bead.id: bead for bead in beads}
         phase_key = getattr(facts.phase_file, "key", None)
@@ -70,11 +69,7 @@ def decide(
             ]
 
         repo_value = phase_key("repo") if phase_key is not None else None
-        repo = (
-            Path(repo_value).expanduser().resolve()
-            if repo_value
-            else Path.cwd().resolve()
-        )
+        repo = Path(repo_value).expanduser().resolve() if repo_value else Path.cwd().resolve()
         check_dispatch_gate = _dispatch_gate_factory(facts, by_id, phase_key, repo)
 
         assignment_actions = shared_cron.assign_pass(
@@ -89,23 +84,15 @@ def decide(
         )
         prepared = []
         store = (
-            _assignment_store(cache, facts.phase)
-            if any(isinstance(a, Assign) for a in assignment_actions)
-            else None
+            _assignment_store(cache, facts.phase) if any(isinstance(a, Assign) for a in assignment_actions) else None
         )
         cwd = Path.cwd().resolve()
         owner = OwnedPhase(facts.phase_file, facts.phase, repo_root(cwd) or cwd)
         for action in assignment_actions:
             if isinstance(action, Assign):
-                result = prepare_assignment(
-                    store, owner, action.bead_id, action.to, facts.phase_file.phase_lead
-                )
+                result = prepare_assignment(store, owner, action.bead_id, action.to, facts.phase_file.phase_lead)
                 if result is not True:
-                    text = (
-                        result.message()
-                        if isinstance(result, Refusal)
-                        else "bead is not an assignable phase task"
-                    )
+                    text = result.message() if isinstance(result, Refusal) else "bead is not an assignable phase task"
                     prepared.append(
                         Report(
                             f"cron:assign:{action.bead_id}",
@@ -135,12 +122,8 @@ def _dispatch_gate_factory(facts, by_id, phase_key, repo):
         nonlocal gate_loaded, gate_rows, gate_error
         if bead.stage.as_str() not in GATED_KINDS:
             return None
-        target = (
-            phase_key("integration_branch") if phase_key is not None else None
-        ) or (
-            getattr(facts.stack, "trunk", None)
-            if getattr(facts, "stack", None) is not None
-            else None
+        target = (phase_key("integration_branch") if phase_key is not None else None) or (
+            getattr(facts.stack, "trunk", None) if getattr(facts, "stack", None) is not None else None
         )
         if not bead.branch:
             gate_facts = shared_git.dispatch_gate_facts(
@@ -268,28 +251,16 @@ def _build_assign(
         )
     review = None
     layer = None
-    layers = (
-        []
-        if bead.stage not in (Stage.QA, Stage.LAND) or facts.stack is None
-        else facts.stack.stack.layers
-    )
+    layers = [] if bead.stage not in (Stage.QA, Stage.LAND) or facts.stack is None else facts.stack.stack.layers
     if bead.stage == Stage.QA:
         dev = by_id.get(bead.checked_bead or "")
         branch = None if dev is None else dev.branch
-        layer = next(
-            (item for item in layers if branch and item.branch == branch), None
-        )
+        layer = next((item for item in layers if branch and item.branch == branch), None)
     elif bead.stage == Stage.LAND:
         layer = layers[-1] if layers else None
     if bead.stage in (Stage.QA, Stage.LAND):
         repo = facts.phase_file.key("repo")
-        if (
-            not repo
-            or layer is None
-            or not layer.pr
-            or not layer.branch
-            or not layer.head
-        ):
+        if not repo or layer is None or not layer.pr or not layer.branch or not layer.head:
             return Report(
                 f"lite-cron:review:{bead.id}",
                 "config",
@@ -317,9 +288,3 @@ def _build_assign(
         template,
         AssignVars(bead.id, facts.phase, facts.phase_file.profile, review),
     )
-
-
-if __name__ == "__main__":
-    # Test-only override: the cron daemon clears this variable and uses the default 4s timeout.
-    timeout_seconds = shared_cron.sync_timeout_from_env(os.environ)
-    shared_cron.main(decide, sync_timeout_seconds=timeout_seconds)

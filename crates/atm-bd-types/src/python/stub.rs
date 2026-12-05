@@ -8,9 +8,10 @@ use super::hook::*;
 use super::records::*;
 
 const PLUGIN_HEADER: &str = r#"# atm-bd-types 0.4.0 plug-in surface: what a profile plug-in imports. The names the lite hooks use, read-only facts,
-# Params, the Actions the cron decide returns (Cron), and the Profile manifest. Framework names: atm_bd_core.pyi.
+# Params, the Actions the cron decide returns, the PhaseProfile contract, and the Profile manifest. Framework names: atm_bd_core.pyi.
 import builtins
 import enum
+import pathlib
 import typing
 
 Sha: typing.TypeAlias = str
@@ -30,7 +31,7 @@ const PHASE_FILES: &str = "class PhaseFiles(typing.Protocol):
 ";
 
 const PLUGIN_RECORD_HEADER: &str =
-    "# ---- Cron: PhaseFacts -> decide -> Action. Times: unix seconds.\n\n";
+    "# ---- Decide: PhaseFacts -> decide -> Action. Times: unix seconds.\n\n";
 
 const RECORD_DECORATOR: &str = r#"_T = typing.TypeVar("_T")
 
@@ -41,9 +42,45 @@ def _record(cls: type[_T]) -> type[_T]:
 
 const ACTION: &str = "Action: typing.TypeAlias = Assign | Report | Notify\n";
 
-const CRON: &str = r#"class Cron(typing.Protocol):
-    r"""The profile's cron script (a module): pure, no I/O, imports only atm_bd_types. Called once per tick with every fact."""
-    def decide(self, facts: PhaseFacts, params: Params) -> list[Action]: ...
+const PHASE_PROFILE: &str = r#"@_record
+class PhaseContext:
+    r"""Resolved shared inputs passed to the profile's phase methods."""
+    config: PhaseConfig
+    plugin: dict[str, object]
+    team: str
+    beads_repo: pathlib.Path
+    main_repo: pathlib.Path
+
+class PhaseProfile(typing.Protocol):
+    r"""The one contract a profile plug-in implements: every extension point the shared core calls."""
+    def name(self) -> str:
+        r"""The profile name its profile.toml and phase files carry, e.g. `lite`."""
+    def skill(self) -> str:
+        r"""The installed skill directory under .claude/skills, e.g. `atm-bd-lite`."""
+    def assets(self) -> pathlib.Path:
+        r"""The directory holding the optional skills, agents, references and formulas to install."""
+    def roles(self) -> dict[str, str]:
+        r"""Role -> its instruction file, relative to assets(): the startup context each roster role gets."""
+    def languages(self) -> list[str]:
+        r"""Marketplace language packages installed with the profile, e.g. `rust`."""
+    def hooks(self) -> list[PhaseHook]:
+        r"""The ATM task hooks `atm-bd start` registers when the phase file declares none."""
+    def crons(self) -> list[PhaseCron]:
+        r"""The cron schedules `atm-bd start` registers when the phase file declares none."""
+    def validate(self, ctx: PhaseContext) -> list[Finding]:
+        r"""Findings shown by `atm-bd validate` and `atm-bd start`; a blocking one refuses the start."""
+    def start(self, ctx: PhaseContext) -> None: ...
+    def stop(self, ctx: PhaseContext) -> None: ...
+    def install(self, repo: pathlib.Path) -> Refusal | None:
+        r"""Runs in `atm-bd install` after the asset copy."""
+    def verify_dev_evidence(self, ctx: PhaseContext, req: HookRequest, bead: Bead) -> Refusal | None:
+        r"""The profile's check of a dev or fix close's evidence in the shared task.close flow."""
+    def decide(self, facts: PhaseFacts, params: Params) -> list[Action]:
+        r"""The cron decision. Called once per tick with every fact."""
+    def commands(self) -> list[tuple[str, str]]:
+        r"""(name, one-line summary) of each subcommand the profile mounts under `atm-bd`."""
+    def run_command(self, name: str, argv: list[str]) -> int:
+        r"""Runs one of commands() and returns its exit status."""
 "#;
 
 const FRAMEWORK_HEADER: &str = r#"# atm-bd-types 0.4.0 framework surface: the same for every profile. Policy loading, decision record, view,
@@ -123,7 +160,7 @@ pub(crate) fn plugin() -> String {
         PyNotify::stub(),
         ACTION.to_owned(),
         PARAMS_STUB.to_owned(),
-        CRON.to_owned(),
+        PHASE_PROFILE.to_owned(),
         PyProfile::stub(),
     ]
     .join("\n")

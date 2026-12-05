@@ -88,16 +88,8 @@ def scratch_repo(root: Path, phase_file: str, name: str) -> Path:
 
 
 def load_installed_cron(repo: Path):
-    script = repo / ".claude/skills/atm-bd-lite/scripts/atm-bd-cron-impl.py"
-    spec = importlib.util.spec_from_file_location("lite_e2e_cron", script)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.path.insert(0, str(script.parent))
-    try:
-        spec.loader.exec_module(module)
-    finally:
-        sys.path.remove(str(script.parent))
-    return module
+    assert (repo / ".claude/skills/atm-bd-lite/scripts/atm-bd-cron-impl.py").is_file()
+    return importlib.import_module("atm_bd_lite.cron")
 
 
 def tick(cron, phase: ScratchPhase, repo: Path) -> list[tuple[str, str]]:
@@ -199,7 +191,7 @@ def test_real_atm_registers_and_disables_the_installed_hooks(tmp_path: Path) -> 
     try:
         for hook, module in modules.items():
             refusal = atm.register_hook(
-                team, name, hook, module, repo, profile_package="atm_bd_lite"
+                team, name, hook, module, repo, skill="atm-bd-lite"
             )
             assert refusal is None, refusal.message()
         assert active() == dict.fromkeys(HOOKS, True)

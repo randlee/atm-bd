@@ -81,7 +81,11 @@ pub struct PhaseConfig {
     pub team: String,
     #[serde(rename = "phase-lead")]
     pub phase_lead: String,
+    /// Empty: the profile's `hooks()` are registered.
+    #[serde(default)]
     pub hooks: Vec<PhaseHook>,
+    /// Empty: the profile's `crons()` are registered.
+    #[serde(default)]
     pub cron: Vec<PhaseCron>,
     #[serde(default)]
     pub external_repo: Option<String>,

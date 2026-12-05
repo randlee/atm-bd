@@ -1,0 +1,225 @@
+"""The PhaseProfile contract: loading, command mounting, validate, and the hooks and crons a phase file omits."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from atm_bd import atm, cli, plugins
+from atm_bd_types import ErrorId, Finding, Refusal, load_phase_config
+from conftest import StubProfile, stub_profiles
+
+LITE_PHASE = Path(__file__).resolve().parents[4] / "plugins/atm-bd-lite/tests/fixtures/phase-lite.toml"
+REMEDY = f"Install the package that provides {{}} into this interpreter ({sys.executable}), or fix the error above, then retry."
+
+
+def test_lite_implements_the_whole_contract() -> None:
+    profile = plugins.load_profile("atm_bd_lite:PhaseProfile")
+    assert (profile.name(), profile.skill()) == ("lite", "atm-bd-lite")
+    assert (profile.assets() / profile.roles()["qa"]).is_file()
+    assert profile.languages() == [] and profile.commands() == []
+
+
+def test_unimportable_profile_names_the_cause_and_remedy() -> None:
+    with pytest.raises(plugins.ProfileUnavailable) as caught:
+        plugins.load_profile("no_such_profile_package:Profile")
+    assert str(caught.value) == (
+        "PLUGIN_UNAVAILABLE: plugin=no_such_profile_package:Profile, "
+        "reason=ModuleNotFoundError: No module named 'no_such_profile_package' "
+        + REMEDY.format("no_such_profile_package:Profile")
+    )
+
+
+def test_profile_missing_methods_is_refused_with_their_names(monkeypatch) -> None:
+    partial = SimpleNamespace(Profile=type("Profile", (), {"name": lambda _self: "partial"}))
+    monkeypatch.setattr(plugins.importlib, "import_module", lambda _name: partial)
+    with pytest.raises(plugins.ProfileUnavailable) as caught:
+        plugins.load_profile("partial:Profile")
+    missing = ", ".join(method for method in plugins.PROFILE_METHODS if method != "name")
+    assert str(caught.value) == (
+        f"PLUGIN_UNAVAILABLE: plugin=partial:Profile, reason=missing PhaseProfile methods: {missing} "
+        + REMEDY.format("partial:Profile")
+    )
+
+
+def test_broken_and_duplicate_entry_points_are_skipped_and_named(monkeypatch) -> None:
+    entries = [
+        SimpleNamespace(name="broken", value="no_such_profile_package:Profile"),
+        SimpleNamespace(name="atm-bd-lite", value="other:Profile"),
+    ]
+    monkeypatch.setattr(plugins, "entry_points", lambda group: entries if group == "atm_bd.plugins" else [])
+    loaded, skipped = plugins.profiles()
+    assert list(loaded) == ["atm-bd-lite"]
+    assert [error.refusal.message() for error in skipped] == [
+        (
+            "PLUGIN_UNAVAILABLE: plugin=broken, reason=PLUGIN_UNAVAILABLE: plugin=no_such_profile_package:Profile, "
+            "reason=ModuleNotFoundError: No module named 'no_such_profile_package'"
+        ),
+        "PLUGIN_UNAVAILABLE: plugin=atm-bd-lite, reason=duplicate plugin name; other:Profile is ignored",
+    ]
+
+
+class CommandProfile(StubProfile):
+    def __init__(self, assets: Path, declared: list[tuple[str, str]]) -> None:
+        super().__init__(assets)
+        self.declared, self.ran = declared, []
+
+    def commands(self) -> list[tuple[str, str]]:
+        return self.declared
+
+    def run_command(self, name: str, argv: list[str]) -> int:
+        if name == "boom":
+            raise RuntimeError("queue store is locked")
+        self.ran.append((name, argv))
+        return 7
+
+
+def test_profile_commands_mount_and_colliding_names_are_skipped_and_named(tmp_path, monkeypatch, capsys) -> None:
+    first = CommandProfile(tmp_path, [("queues", "Show the queues"), ("install", "taken by the core")])
+    second = CommandProfile(tmp_path, [("queues", "taken by the first profile"), ("doctor", "reserved")])
+    monkeypatch.setattr(plugins, "profiles", lambda: ({"orchestration": first, "other": second}, []))
+    assert cli.main(["queues", "--phase", "bo"]) == 7
+    assert first.ran == [("queues", ["--phase", "bo"])] and second.ran == []
+    assert capsys.readouterr().err.splitlines() == [
+        (
+            "warning: PLUGIN_UNAVAILABLE: plugin=orchestration, reason=command 'install' is already provided by atm-bd; "
+            "it is not mounted Rename the command in orchestration."
+        ),
+        (
+            "warning: PLUGIN_UNAVAILABLE: plugin=other, reason=command 'queues' is already provided by orchestration; "
+            "it is not mounted Rename the command in other."
+        ),
+        (
+            "warning: PLUGIN_UNAVAILABLE: plugin=other, reason=command 'doctor' is already provided by atm-bd; "
+            "it is not mounted Rename the command in other."
+        ),
+    ]
+
+
+def test_profile_command_exception_is_a_typed_refusal_with_the_cause(tmp_path, monkeypatch, capsys) -> None:
+    profile = CommandProfile(tmp_path, [("boom", "Fails")])
+    monkeypatch.setattr(plugins, "profiles", lambda: ({"orchestration": profile}, []))
+    assert cli.main(["boom"]) != 0
+    assert capsys.readouterr().err.strip() == (
+        "PLUGIN_UNAVAILABLE: plugin=orchestration, reason=RuntimeError: queue store is locked "
+        "`atm-bd boom` is provided by orchestration; fix the error above or report it to that plugin."
+    )
+
+
+class RegisteringProfile(StubProfile):
+    def hooks(self) -> list:
+        return load_phase_config(str(LITE_PHASE)).hooks
+
+    def crons(self) -> list:
+        return load_phase_config(str(LITE_PHASE)).cron
+
+
+def _registrations(monkeypatch, tmp_path: Path, phase_text: str) -> list[tuple]:
+    path = tmp_path / "phase-lite.toml"
+    path.write_text(phase_text, encoding="utf-8")
+    calls: list[tuple] = []
+    monkeypatch.setattr(atm, "validate_phase", lambda *_: None)
+    monkeypatch.setattr(plugins, "load_profile", lambda _spec: RegisteringProfile(tmp_path, skill="atm-bd-lite"))
+    monkeypatch.setattr(
+        atm, "register_hook", lambda _team, _phase, hook, module, _cwd, skill: calls.append((hook, module, skill))
+    )
+    monkeypatch.setattr(
+        atm,
+        "start_cron",
+        lambda _team, _phase, name, expression, module, stop, _cwd, skill: calls.append(
+            (name, expression, module, stop, skill)
+        ),
+    )
+    assert atm.register_phase(load_phase_config(str(path)), tmp_path) is None
+    return calls
+
+
+def test_phase_file_without_hook_tables_registers_the_profiles_hooks_and_crons(tmp_path, monkeypatch) -> None:
+    text = LITE_PHASE.read_text(encoding="utf-8")
+    without = text[: text.index("[[hooks]]")] + text[text.index("[plugin]") :]
+    expected = [
+        ("task.assign", "atm-bd-task-assign-hook", "atm-bd-lite"),
+        ("task.start", "atm-bd-task-start-hook", "atm-bd-lite"),
+        ("task.close", "atm-bd-task-hook", "atm-bd-lite"),
+        ("lite", "0 * * * * *", "atm-bd-cron", "atm cron stop lite", "atm-bd-lite"),
+    ]
+    assert _registrations(monkeypatch, tmp_path, without) == expected
+    assert _registrations(monkeypatch, tmp_path, text) == expected
+
+
+def test_phase_file_hook_tables_win_over_the_profile(tmp_path, monkeypatch) -> None:
+    text = LITE_PHASE.read_text(encoding="utf-8").replace('"atm-bd-task-hook"', '"my-close-hook"')
+    assert ("task.close", "my-close-hook", "atm-bd-lite") in _registrations(monkeypatch, tmp_path, text)
+
+
+def test_lite_profile_declares_what_its_phase_file_declares() -> None:
+    profile, config = plugins.load_profile("atm_bd_lite:PhaseProfile"), load_phase_config(str(LITE_PHASE))
+    assert [(h.name, h.module, h.timeout_ms) for h in profile.hooks()] == [
+        (h.name, h.module, h.timeout_ms) for h in config.hooks
+    ]
+    assert [(c.name, c.expression, c.module, c.stop) for c in profile.crons()] == [
+        (c.name, c.expression, c.module, c.stop) for c in config.cron
+    ]
+
+
+class ValidatingProfile(StubProfile):
+    def validate(self, ctx) -> list:
+        self.seen = ctx
+        return self.findings
+
+
+def _validate(monkeypatch, tmp_path: Path, findings: list) -> tuple[int, ValidatingProfile]:
+    config = SimpleNamespace(
+        phase="sample",
+        team="test-team",
+        phase_lead="lead",
+        external_repo=None,
+        plugin=SimpleNamespace(profile=SimpleNamespace(package="stub", class_name="Profile"), settings={}),
+    )
+    profile = ValidatingProfile(tmp_path)
+    profile.findings = findings
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kw: config)
+    monkeypatch.setattr(atm, "validate_phase_lead", lambda *_: None)
+    monkeypatch.setattr(atm, "validate_phase", lambda *_: None)
+    monkeypatch.setattr(cli, "_check_installed_version", lambda *_args, **_kw: None)
+    monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
+    monkeypatch.setattr(atm, "register_phase", lambda *_: pytest.fail("validate must not register anything"))
+    stub_profiles(monkeypatch, {})
+    monkeypatch.setattr(plugins, "load_profile", lambda _spec: profile)
+    return cli.main(["validate", "--phase", "sample"]), profile
+
+
+def test_validate_subcommand_runs_the_profiles_validate_without_starting(tmp_path, monkeypatch, capsys) -> None:
+    code, profile = _validate(monkeypatch, tmp_path, [Finding("STUB_NOTE", False)])
+    assert code == 0 and profile.seen.team == "test-team" and profile.seen.beads_repo == tmp_path.resolve()
+    captured = capsys.readouterr()
+    assert captured.out == "phase sample: valid\n"
+    assert captured.err == "Finding STUB_NOTE (blocking=false)\n"
+
+
+def test_validate_subcommand_refuses_a_blocking_finding(tmp_path, monkeypatch, capsys) -> None:
+    code, _profile = _validate(monkeypatch, tmp_path, [Finding("STUB_NOTE", True)])
+    assert code != 0
+    assert "PLUGIN_FINDINGS" in capsys.readouterr().err
+
+
+def test_install_runs_the_profiles_install_after_the_copy_and_reports_its_refusal(tmp_path, monkeypatch) -> None:
+    source, repo = tmp_path / "plugin", tmp_path / "repo"
+    (source / "skills/example").mkdir(parents=True)
+    (source / "skills/example/SKILL.md").write_text("skill", encoding="utf-8")
+    repo.mkdir()
+    monkeypatch.setattr(plugins, "require_cache", lambda: None)
+    profile = stub_profiles(monkeypatch, {"example": source})["example"]
+    seen: list[bool] = []
+    profile.install = lambda target: seen.append((target / ".claude/skills/example/SKILL.md").is_file())
+    plugins.install("example", repo)
+    assert seen == [True]
+    profile.install = lambda _target: Refusal(ErrorId.PLUGIN_UNAVAILABLE, plugin="example", reason="no config")
+    with pytest.raises(ValueError) as caught:
+        plugins.install("example", repo)
+    assert str(caught.value) == (
+        "PLUGIN_UNAVAILABLE: plugin=example, reason=no config Fix the cause above, then retry `atm-bd install example`."
+    )

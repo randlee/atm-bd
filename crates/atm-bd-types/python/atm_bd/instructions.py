@@ -35,7 +35,7 @@ def _read_installed(repo: Path) -> dict[str, Any]:
         return {}
     except (OSError, ValueError, KeyError, TypeError) as error:
         raise InstructionsFailure(
-            "installed plugins", f"Run `atm-bd install atm-bd-lite --repo {shlex.quote(str(repo))}` and retry."
+            "installed plugins", f"Run `atm-bd install <plugin> --repo {shlex.quote(str(repo))}` and retry."
         ) from error
 
 
