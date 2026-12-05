@@ -481,24 +481,24 @@ record! {
 }
 
 record! {
-    PyPolicy = Policy as "Policy" in "atm_bd_core",
+    PyPolicy = Policy as "Policy" in "atm_bd_types",
     doc Some("policy.toml, loaded before any read: POLICY_BAD_PARAMS (a param neither int nor text), PROFILE_MISMATCH.");
     { profile: String, params: Params, notify_template: String }
 }
 
 record! {
-    PyViewRow = ViewRow as "ViewRow" in "atm_bd_core", doc None;
+    PyViewRow = ViewRow as "ViewRow" in "atm_bd_types", doc None;
     { queue: String, key: String, bead_id: Option<String>, text: String, since: Option<i64> }
 }
 
 record! {
-    PyDecision = Decision as "Decision" in "atm_bd_core",
+    PyDecision = Decision as "Decision" in "atm_bd_types",
     doc Some("One tick's decide result after dedupe: actions to execute; Reports already sent stay rows only.");
     { actions: Vec<Action>, rows: Vec<ViewRow> }
 }
 
 record! {
-    PyViewStep = ViewStep as "ViewStep" in "atm_bd_core", doc None;
+    PyViewStep = ViewStep as "ViewStep" in "atm_bd_types", doc None;
     {
         bead_id: String,
         stage: crate::plugin::Stage,
@@ -509,17 +509,17 @@ record! {
 }
 
 record! {
-    PyViewSprint = ViewSprint as "ViewSprint" in "atm_bd_core", doc None;
+    PyViewSprint = ViewSprint as "ViewSprint" in "atm_bd_types", doc None;
     { id: String, title: String, status: crate::plugin::Status, depends_on: Vec<String>, steps: Vec<ViewStep> }
 }
 
 record! {
-    PyViewTask = ViewTask as "ViewTask" in "atm_bd_core", doc None;
+    PyViewTask = ViewTask as "ViewTask" in "atm_bd_types", doc None;
     { task_id: String, assignee: String, state: crate::plugin::TaskState, reminders: u32, since: Option<i64> }
 }
 
 record! {
-    PyViewAction = ViewAction as "ViewAction" in "atm_bd_core", doc Some("outcome None: planned, not executed.");
+    PyViewAction = ViewAction as "ViewAction" in "atm_bd_types", doc Some("outcome None: planned, not executed.");
     {
         kind: crate::framework::ActionKind,
         to: String,
@@ -530,7 +530,7 @@ record! {
 }
 
 record! {
-    PyPhaseView = PhaseView as "PhaseView" in "atm_bd_core", doc None;
+    PyPhaseView = PhaseView as "PhaseView" in "atm_bd_types", doc None;
     {
         phase: String,
         root_id: String,
@@ -547,22 +547,22 @@ record! {
 }
 
 record! {
-    PyActionOutcome = ActionOutcome as "ActionOutcome" in "atm_bd_core", doc None;
+    PyActionOutcome = ActionOutcome as "ActionOutcome" in "atm_bd_types", doc None;
     { action: Action, kind: crate::framework::OutcomeKind, failure: Option<crate::plugin::Refusal> }
 }
 
 record! {
-    PyTickResult = TickResult as "TickResult" in "atm_bd_core", doc None;
+    PyTickResult = TickResult as "TickResult" in "atm_bd_types", doc None;
     { facts: PhaseFacts, decision: Decision, view: PhaseView, outcomes: Vec<ActionOutcome> }
 }
 
 record! {
-    PyCommandResult = CommandResult as "CommandResult" in "atm_bd_core", doc None;
+    PyCommandResult = CommandResult as "CommandResult" in "atm_bd_types", doc None;
     { code: i32, stdout: String, stderr: String }
 }
 
 /// The framework's ports: a `CommandRunner` and a `BeadsCache`, both Python objects.
-#[pyclass(frozen, name = "Ports", module = "atm_bd_core")]
+#[pyclass(frozen, name = "Ports", module = "atm_bd_types")]
 #[derive(Debug)]
 pub(crate) struct PyPorts {
     #[pyo3(get)]

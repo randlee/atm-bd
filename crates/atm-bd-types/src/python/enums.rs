@@ -183,11 +183,11 @@ py_enum! {
 }
 
 py_enum! {
-    PyActionKind = ActionKind as "ActionKind" in "atm_bd_core", doc None, stub "";
+    PyActionKind = ActionKind as "ActionKind" in "atm_bd_types", doc None, stub "";
     { Assign = "ASSIGN", Report = "REPORT", Notify = "NOTIFY" }
 }
 
 py_enum! {
-    PyOutcomeKind = OutcomeKind as "OutcomeKind" in "atm_bd_core", doc None, stub "";
+    PyOutcomeKind = OutcomeKind as "OutcomeKind" in "atm_bd_types", doc None, stub "";
     { Sent = "SENT", Failed = "FAILED", DryRun = "DRY_RUN" }
 }

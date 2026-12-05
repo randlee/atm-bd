@@ -90,3 +90,25 @@ def test_record_constructors_publish_real_field_signatures() -> None:
     assert params["phase"].default is inspect.Parameter.empty
     assert params["tasks"].default is None
     assert params["errors"].default == []
+
+
+def test_native_framework_bindings_identify_installed_module() -> None:
+    from atm_bd_types import _native
+
+    for name in (
+        "ActionKind",
+        "OutcomeKind",
+        "Policy",
+        "ViewRow",
+        "Decision",
+        "ViewStep",
+        "ViewSprint",
+        "ViewTask",
+        "ViewAction",
+        "PhaseView",
+        "ActionOutcome",
+        "TickResult",
+        "CommandResult",
+        "Ports",
+    ):
+        assert getattr(_native, name).__module__ == "atm_bd_types"
