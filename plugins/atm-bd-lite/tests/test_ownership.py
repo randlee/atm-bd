@@ -384,7 +384,11 @@ def test_assign_records_phase_after_success(
     beads = FakeBeads(status=Status.OPEN, assignee=assignee)
     beads.update = lambda _patch, actor: None
     calls = []
-    monkeypatch.setattr(module, "record_phase", lambda *args: calls.append(args))
+    monkeypatch.setattr(
+        sys.modules[module.prepare_assignment.__module__],
+        "record_phase",
+        lambda *args: calls.append(args),
+    )
     reply = module.hook(Request(), beads, owner(tmp_path))
     assert "pass-through" in reply.to_json(None)
     assert calls == [(tmp_path, "task", "phase-root")]

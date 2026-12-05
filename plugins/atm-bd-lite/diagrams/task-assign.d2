@@ -30,7 +30,7 @@ cache: "open phase cache\n(CacheStore.for_phase)" {shape: diamond; class: fw}
 r_cache: "refused (cache refusal)" {class: refuse}
 pt: "req.phase non-empty?\n(is_phase_task)" {shape: diamond; class: lite}
 na_pt: "not-applicable" {class: end}
-show: "read bead with pending journal overlay\n(beads.show)" {shape: diamond; class: lite}
+show: "read bead with pending journal overlay\n(prepare_assignment; beads.show)" {shape: diamond; class: lite}
 na_show: "not-applicable\n(BEAD_NOT_FOUND)" {class: end}
 r_show: "refused (read refusal)" {class: refuse}
 stage: "stage in dev/fix/qa/land?" {shape: diamond; class: lite}

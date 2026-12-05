@@ -157,9 +157,10 @@ class _PhaseFile:
     repo: str
     profile: str = "lite"
     phase_lead: str = "lead"
+    root: str = "root"
 
     def key(self, name: str) -> str | None:
-        return {"repo": self.repo, "team": TEAM}.get(name)
+        return {"repo": self.repo, "team": TEAM, "root": self.root}.get(name)
 
 
 def facts(phase: ScratchPhase, repo: Path):

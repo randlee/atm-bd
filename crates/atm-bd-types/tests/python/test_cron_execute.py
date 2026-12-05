@@ -25,7 +25,7 @@ def test_gate_hold_is_output_every_tick_without_state(monkeypatch, tmp_path: Pat
     assert not state.exists()
 
 
-def test_assignment_is_deduplicated_only_after_reply_is_built(monkeypatch, tmp_path: Path) -> None:
+def test_assignment_is_retried_after_reply_is_built(monkeypatch, tmp_path: Path) -> None:
     monkeypatch.setattr(subprocess, "run", lambda *_a, **_kw: pytest.fail("assignment spawned a subprocess"))
     template = tmp_path / "templates/dev.xml.j2"
     template.parent.mkdir()
@@ -36,7 +36,7 @@ def test_assignment_is_deduplicated_only_after_reply_is_built(monkeypatch, tmp_p
     assert first[0].kind == "ACTION"
     assert execute([action], tmp_path, tmp_path, state, "lead", "team")[0].kind == "ACTION"
     acknowledge_outputs(first, state)
-    assert execute([action], tmp_path, tmp_path, state, "lead", "team") == []
+    assert execute([action], tmp_path, tmp_path, state, "lead", "team")[0].kind == "ACTION"
     execute([], tmp_path, tmp_path, state, "lead", "team")
     assert execute([action], tmp_path, tmp_path, state, "lead", "team")[0].kind == "ACTION"
 
@@ -187,7 +187,7 @@ def test_action_limit_defers_remaining_assignments(monkeypatch, tmp_path: Path) 
     assert len(first) == 32 and all(outcome.kind == "ACTION" for outcome in first)
     acknowledge_outputs(first, state)
     second = execute(actions, tmp_path, tmp_path, state, "lead", "team")
-    assert len(second) == 1 and second[0].action.bead_id == "task-32"
+    assert len(second) == 32 and second[0].action.bead_id == "task-0"
 
 
 def test_qa_action_carries_review_variables_and_template_source(monkeypatch, tmp_path: Path) -> None:

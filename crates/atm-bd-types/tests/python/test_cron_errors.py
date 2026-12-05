@@ -293,5 +293,9 @@ def test_handled_assign_and_cron_output_coexist_with_creator_not_lead(monkeypatc
         "cron-output": [{"kind": "error", "body": "[cache] (dev) BEAD_RACED: BD_CACHE.PRECONDITION: changed"}],
     }
     second = cron._tick("lite", tmp_path, store, phase_file, lambda *_: [action])
-    assert second["result"] == "pass-through"
-    assert "atm-action" not in second
+    assert second["result"] == "handled"
+    assert second["atm-action"] == reply["atm-action"]
+    assert any("Assignment for one" in item["body"] for item in second["cron-output"])
+    third = cron._tick("lite", tmp_path, store, phase_file, lambda *_: [])
+    assert third["result"] == "pass-through"
+    assert all("Assignment for one" not in item["body"] for item in third.get("cron-output", []))

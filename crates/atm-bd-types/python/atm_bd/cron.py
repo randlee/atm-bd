@@ -110,7 +110,7 @@ def _stop_check(phase: str, phase_file, store) -> dict[str, Any]:
 
 def _tick(phase: str, repo: Path, store, phase_file, decide) -> dict[str, Any]:
     from atm_bd.cron_collect import collect, load_params
-    from atm_bd.cron_execute import acknowledge_outputs, execute
+    from atm_bd.cron_execute import _read_keys, _write_json, acknowledge_outputs, execute
 
     try:
         escalations = journal_tick(phase, store)
@@ -146,7 +146,17 @@ def _tick(phase: str, repo: Path, store, phase_file, decide) -> dict[str, Any]:
         raise ValueError("phase team and phase-lead are required")
     state_dir = repo / ".atm-bd" / "state" / f"phase-{phase}"
     outcomes = execute(actions, repo, skill, state_dir, lead, team)
+    attempted_path = state_dir / "assignment-attempts.json"
+    previous_attempts = _read_keys(attempted_path)
+    attempted = {outcome.action.bead_id for outcome in outcomes if outcome.kind == "ACTION"}
     output = [_escalation_output(item) for item in escalations]
+    for bead_id in sorted(attempted & previous_attempts):
+        output.append(
+            {
+                "kind": "error",
+                "body": f"Assignment for {bead_id} did not create an open ATM task on the previous tick; check the assignee, template, and ATM action errors. Retrying.",
+            }
+        )
     for outcome in outcomes:
         if outcome.refusal is not None:
             output.append({"kind": "error", "body": start_failure(outcome.refusal).message()})
@@ -159,6 +169,8 @@ def _tick(phase: str, repo: Path, store, phase_file, decide) -> dict[str, Any]:
         reply["cron-output"] = packed
     _ack_escalations(phase, escalations)
     acknowledge_outputs(outcomes, state_dir)
+    if attempted or previous_attempts:
+        _write_json(attempted_path, sorted(attempted))
     return reply
 
 

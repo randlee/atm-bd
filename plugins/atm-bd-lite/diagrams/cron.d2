@@ -16,7 +16,7 @@ drain: "drain journal (20s start / 25s hard);\nsync phase cache" {shape: diamond
 escalations: "collect unannounced escalations" {shape: diamond; class: fw}
 r_journal: "refused CACHE_UNAVAILABLE\n(cache failure)" {class: refuse}
 collect: "collect phase, tasks, stack and CI facts" {class: fw}
-execute: "return task.assign actions as phase-lead; add reports\nand escalations to cron-output; mark after reply assembly" {class: fw}
+execute: "return task.assign actions as phase-lead; add reports\nand escalations to cron-output; retry until task exists" {class: fw}
 stop: "cron.stop: sync and stop when root closed\nand journal has no pending writes" {class: fw}
 cache: "open phase cache\n(Cache.for_phase)" {shape: diamond; class: lite}
 r_cache: "Report cron:read (cache)" {class: refuse}
@@ -49,7 +49,7 @@ ci: "top_checks for layer head?" {shape: diamond; class: lite}
 r_ci: "Report lite-cron:ci:<id>" {class: refuse}
 match: "Assign.to == bead.assignee?\n(assign_pass)" {shape: diamond; class: fw}
 r_match: "Report cron:assign-mismatch:<id>" {class: refuse}
-assign: "emit Assign(assignee, template, vars);\nqueued[agent] += 1" {class: end}
+assign: "prepare_assignment (shared with task.assign hook);\nemit Assign; queued[agent] += 1" {class: end}
 fin: "close cache handle\n(cache.close_handle)" {class: lite}
 
 entry -> open_journal

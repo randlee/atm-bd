@@ -82,7 +82,7 @@ class Phase:
         facts = SimpleNamespace(
             phase=PHASE,
             tasks=[],
-            phase_file=_PhaseFile(str(self.repo)),
+            phase_file=_PhaseFile(str(self.repo), root="tst-root"),
             stack=SimpleNamespace(stack=SimpleNamespace(layers=[layer]), trunk="main"),
             top_checks=SimpleNamespace(head=HEAD, state=CheckState.PASSING),
         )
@@ -293,7 +293,9 @@ def _queue_test_conflict(phase: Phase) -> None:
         cache.close()
 
 
-def _dispatch_test_cron(script: Path, repo: Path, state_file: Path, hook: str) -> dict:
+def _dispatch_test_cron(
+    script: Path, repo: Path, state_file: Path, hook: str, apply: bool = True
+) -> dict:
     result = subprocess.run(
         [sys.executable, str(script)],
         cwd=repo,
@@ -307,7 +309,7 @@ def _dispatch_test_cron(script: Path, repo: Path, state_file: Path, hook: str) -
     )
     assert result.returncode == 0, result.stderr
     reply = json.loads(result.stdout)
-    if reply.get("result") == "handled":
+    if apply and reply.get("result") == "handled":
         state = json.loads(state_file.read_text())
         for action in reply["atm-action"]:
             assert action["command"] == "task.assign" and action["as"] == "lead"
@@ -356,8 +358,8 @@ def test_installed_cron_ticks_assign_real_dev_qa_land(
     script = phase.repo / ".claude/skills/atm-bd-lite/scripts/atm-bd-cron.py"
     state_file = bin_dir / "atm-state.json"
 
-    def cron(hook: str = "cron.tick") -> dict:
-        return _dispatch_test_cron(script, phase.repo, state_file, hook)
+    def cron(hook: str = "cron.tick", apply: bool = True) -> dict:
+        return _dispatch_test_cron(script, phase.repo, state_file, hook, apply)
 
     def task_ids() -> list[str]:
         return [
@@ -376,16 +378,26 @@ def test_installed_cron_ticks_assign_real_dev_qa_land(
 
     _queue_test_conflict(phase)
     assert cron("cron.stop") == {"stop": False}
-    reply = cron()
+    reply = cron(apply=False)
     assert reply["result"] == "handled"
     assert len(reply["cron-output"]) == 1
     assert reply["cron-output"][0]["kind"] == "error"
     assert "BEAD_RACED" in reply["cron-output"][0]["body"]
-    assert task_ids() == ["tst-dev"]
+    assert task_ids() == []
+    assert (
+        json.loads(phase.bd("show", "tst-dev", "--json"))[0]["metadata"]["phase_bead"]
+        == "tst-root"
+    )
     second = cron()
-    assert second["result"] == "pass-through"
+    assert second["result"] == "handled"
+    assert any(
+        "Assignment for tst-dev" in item["body"] for item in second["cron-output"]
+    )
+    assert task_ids() == ["tst-dev"]
+    third = cron()
+    assert third["result"] == "pass-through"
     assert all(
-        "BEAD_RACED" not in item["body"] for item in second.get("cron-output", [])
+        "BEAD_RACED" not in item["body"] for item in third.get("cron-output", [])
     )
     assert task_ids() == ["tst-dev"]
     complete("tst-dev", "dev")

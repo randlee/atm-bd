@@ -1,6 +1,6 @@
 """Cron action execution adapted from atm-bd-orchestration 9ab8be4 execute.py.
 
-Successful Assign/Notify keys persist while still decided; successful Report
+Successful Notify keys persist while still decided; successful Report
 keys persist across ticks. Gate-hold reports are always sent and never stored.
 """
 
@@ -171,7 +171,8 @@ def execute(actions: list, repo: Path, skill: Path, state_dir: Path, lead: str, 
     sent, failures = _load_executed(sent_path)
     reported = _read_keys(reported_path)
     decided = {_action_key(action) for action in actions if not _ephemeral(action)}
-    active = sent & decided
+    assignment_keys = {_action_key(action) for action in actions if isinstance(action, Assign)}
+    active = (sent & decided) - assignment_keys
     remaining = {key: value for key, value in failures.items() if key in decided}
     if active != sent or remaining != failures:
         sent, failures = active, remaining
@@ -278,7 +279,6 @@ def acknowledge_outputs(outcomes: list[ActionOutcome], state_dir: Path) -> None:
         _action_key(outcome.action)
         for outcome in outcomes
         if (outcome.kind == "OUTPUT" and isinstance(outcome.action, Notify))
-        or (outcome.kind == "ACTION" and isinstance(outcome.action, Assign))
     ]
     if reports:
         path = state_dir / "reported-keys.json"
