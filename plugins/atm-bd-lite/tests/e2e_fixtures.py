@@ -34,6 +34,8 @@ team = os.environ.get("ATM_TEAM")
 if args[0] == "members":
     members = __MEMBERS__
     print(json.dumps({"members": [{"name": n, "agent_type": t} for n, t in members.items()]}))
+elif args[0] == "list":
+    print(json.dumps({"count": 0}))
 elif args[0] in ("hook", "cron") and args[1] == "list":
     print(json.dumps([r for r in state[args[0]] if r["phase"] == option("--phase")]))
 elif args[:2] in (["hook", "register"], ["cron", "start"]):

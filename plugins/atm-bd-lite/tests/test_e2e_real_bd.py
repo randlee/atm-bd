@@ -1,0 +1,208 @@
+"""Lite phase on real beads: plan with `bd`, close through the installed
+task.close hook, and drive the installed cron from the real cache.
+
+Needs `ATM_TEST_BD` (CI's pinned bd) and `bd_cache_rs`; skips without them.
+Nothing waits: every hook call and cron pass is run once, directly.
+"""
+
+from __future__ import annotations
+
+import importlib
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from atm_bd_types import Assign, CheckState
+
+from .e2e_fixtures import HEAD, PHASE, TEAM, _PhaseFile, install_stub_atm
+from .test_e2e_scratch_phase import (
+    FIXTURE,
+    PARAMS,
+    atm_bd,
+    load_installed_cron,
+    scratch_repo,
+)
+
+LAYER = {"layer": 1, "base": "main", "head": HEAD}
+
+
+class Phase:
+    """A scratch repo with lite installed, started, and planned in real beads."""
+
+    def __init__(self, root: Path) -> None:
+        self.repo = scratch_repo(root, FIXTURE.read_text(encoding="utf-8"), PHASE)
+        subprocess.run(["git", "init", "-q"], cwd=self.repo, check=True, timeout=60)
+        self.bd("init", "--prefix", "tst", "--non-interactive", "--quiet")
+        self.create("tst-root", "phase lite", "epic", "other")
+        self.create("tst-s1", "sprint 1", "epic", "other", parent="tst-root")
+        self.create("tst-dev", "dev", "task", "dev", "dev", "tst-s1", branch="f/s1")
+        self.create(
+            "tst-qa", "qa", "task", "qa", "qa", "tst-s1", checked_bead="tst-dev"
+        )
+        self.create("tst-land", "land", "task", "land", "lead", "tst-root")
+        self.bd("dep", "add", "tst-qa", "tst-dev", "--type", "blocks")
+        self.bd("dep", "add", "tst-land", "tst-qa", "--type", "blocks")
+        self.tasks: set[str] = set()
+
+    def bd(self, *args: str) -> str:
+        result = subprocess.run(
+            ["bd", *args],
+            cwd=self.repo,
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=60,
+            stdin=subprocess.DEVNULL,
+        )
+        assert result.returncode == 0, result.stderr or result.stdout
+        return result.stdout
+
+    def create(
+        self, bead_id, title, kind, stage, assignee=None, parent=None, **metadata
+    ) -> None:
+        labels = f"phase-{PHASE},stage:{stage}"
+        args = ["create", title, "--id", bead_id, "--type", kind, "--labels", labels]
+        if assignee:
+            args += ["--assignee", assignee]
+        if metadata:
+            args += ["--metadata", json.dumps(metadata)]
+        self.bd(*args, "--quiet")
+        if parent:
+            self.bd("update", bead_id, "--parent", parent)
+
+    def tick(self) -> list[tuple[str, str]]:
+        """One pass of the installed cron over the real bead cache."""
+        layer = SimpleNamespace(pr=1, branch="f/s1", head=HEAD)
+        facts = SimpleNamespace(
+            phase=PHASE,
+            tasks=[],
+            phase_file=_PhaseFile(str(self.repo)),
+            stack=SimpleNamespace(stack=SimpleNamespace(layers=[layer]), trunk="main"),
+            top_checks=SimpleNamespace(head=HEAD, state=CheckState.PASSING),
+        )
+        # The cron host syncs the cache before the profile decides.
+        cache = importlib.import_module("bd_cache_rs").Cache(
+            str(self.repo), scopes=[PHASE], bd_binary=os.environ["ATM_TEST_BD"]
+        )
+        try:
+            cache.sync(PHASE, 30)
+        finally:
+            cache.close()
+        actions = load_installed_cron(self.repo).decide(facts, PARAMS)
+        assert all(isinstance(action, Assign) for action in actions), actions
+        return [(action.bead_id, action.to) for action in actions]
+
+    def close_hook(self, bead_id: str, caller: str, report: str) -> dict:
+        """Run the installed task.close hook on the request ATM would send."""
+        request = {
+            "schema_version": "1.0.0",
+            "hook": "task.close",
+            "team": TEAM,
+            "phase": PHASE,
+            "caller": {"identity": caller, "team": TEAM, "host": None},
+            "custom": {},
+            "request": {
+                "home_dir": str(self.repo),
+                "current_dir": str(self.repo),
+                "caller_identity": caller,
+                "caller_team": TEAM,
+                "to": None,
+                "message_source": {"Inline": report},
+                "requires_ack": False,
+                "task_id": bead_id,
+                "task_op": {"op": "close", "outcome": "completed"},
+                "dry_run": False,
+            },
+        }
+        script = self.repo / ".claude/skills/atm-bd-lite/scripts/atm-bd-task-hook.py"
+        result = subprocess.run(
+            [sys.executable, str(script)],
+            cwd=self.repo,
+            input=json.dumps(request),
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=120,
+        )
+        return json.loads(result.stdout)
+
+
+@pytest.fixture
+def real_bd(tmp_path: Path, monkeypatch) -> None:
+    binary = os.environ.get("ATM_TEST_BD")
+    if not binary:
+        pytest.skip("real-bd run: ATM_TEST_BD (the pinned bd) is not set")
+    pytest.importorskip("bd_cache_rs", reason="real-bd run: bd_cache_rs not installed")
+    directory = install_stub_atm(tmp_path / "bin")
+    (directory / "bd").symlink_to(Path(binary).resolve())
+    monkeypatch.setenv("PATH", f"{directory}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("ATM_TEAM", TEAM)
+    monkeypatch.delenv("PYTHONPATH", raising=False)
+
+
+def close_dev(phase: Phase) -> None:
+    """Close the dev bead, then run the close hook and check it accepts."""
+    phase.bd("--actor", "dev", "close", "tst-dev", "--reason", "done")
+    # A dev close needs a fix block as well as the layer block today.
+    report = "\n".join(
+        f"```json\n{json.dumps(block)}\n```"
+        for block in (LAYER, {"not_reproducible": "n/a"})
+    )
+    reply = phase.close_hook("tst-dev", "dev", report)
+    assert reply["result"] == "handled", reply
+    close, trigger = reply["atm-action"]
+    assert close["command"] == "task.close"
+    assert close["request"]["task_id"] == "tst-dev"
+    assert trigger == {
+        "command": "cron.trigger",
+        "request": {"phase": PHASE, "delay_secs": 0},
+    }
+
+
+def test_plan_start_assign_and_dev_close_on_real_beads(
+    real_bd: None, tmp_path: Path, monkeypatch
+) -> None:
+    phase = Phase(tmp_path)
+    monkeypatch.chdir(phase.repo)
+    atm_bd(phase.repo, "start", "--phase", PHASE)
+    assert phase.tick() == [("tst-dev", "dev")]
+    close_dev(phase)
+    atm_bd(phase.repo, "stop", "--phase", PHASE)
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="the cron reads a bead's branch from a top-level field, real bd keeps it "
+    "in metadata.branch, so QA never finds its review layer",
+)
+def test_review_and_land_on_real_beads(
+    real_bd: None, tmp_path: Path, monkeypatch
+) -> None:
+    phase = Phase(tmp_path)
+    monkeypatch.chdir(phase.repo)
+    assert phase.tick() == [("tst-dev", "dev")]
+    close_dev(phase)
+
+    assert phase.tick() == [("tst-qa", "qa")]
+    # The lite close hook leaves QA and LAND to ATM: no cron.trigger from it.
+    phase.bd("--actor", "qa", "close", "tst-qa", "--reason", "pass")
+    assert phase.close_hook("tst-qa", "qa", "pass")["result"] == "not-applicable"
+
+    assert phase.tick() == [("tst-land", "lead")]
+    phase.bd("--actor", "lead", "close", "tst-land", "--reason", "landed")
+    assert phase.close_hook("tst-land", "lead", "ok")["result"] == "not-applicable"
+    assert phase.tick() == []
+
+
+@pytest.mark.skip(
+    reason="installed task.assign/start cannot run against this wheel: "
+    "atm_bd_core 0.3.0 passes open_blockers=None to Bead(), and its phase file "
+    "needs top-level keys that atm-bd's phase file rejects"
+)
+def test_installed_assign_and_start_hooks_accept() -> None:
+    raise NotImplementedError
