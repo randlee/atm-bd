@@ -294,7 +294,7 @@ def test_handled_assign_alternates_report_and_retry(monkeypatch, tmp_path: Path)
     }
     second = cron._tick("lite", tmp_path, store, phase_file, lambda *_: [action])
     assert second["result"] == "pass-through"
-    assert any("Assignment for one" in item["body"] for item in second["cron-output"])
+    assert second["cron-output"] == [{"kind": "error", "body": "[cache] (dev) BEAD_RACED: BD_CACHE.PRECONDITION: changed"}]
     third = cron._tick("lite", tmp_path, store, phase_file, lambda *_: [action])
     assert third["atm-action"] == reply["atm-action"]
     fourth = cron._tick("lite", tmp_path, store, phase_file, lambda *_: [])
@@ -345,11 +345,30 @@ def test_unconfirmed_actions_rotate_until_good_bead_is_assigned(monkeypatch, tmp
         sent = [item["request"]["task_id"] for item in reply.get("atm-action", [])]
         seen.append(sent)
         if len(seen) == 2:
-            assert len(reply["cron-output"]) == 2
-            assert all("not confirmed" in item["body"] for item in reply["cron-output"])
+            assert "cron-output" not in reply
         for bead in sent:
             if bead == "a-ghost":
                 break  # ATM stops at the first rejected action.
             assigned.add(bead)
     assert seen == [["a-ghost", "z-dev"], [], ["a-ghost"], [], ["z-dev"]]
     assert assigned == {"z-dev"}
+
+
+def test_completed_assignment_hold_emits_no_unconfirmed_warning(monkeypatch, tmp_path: Path) -> None:
+    from atm_bd_types import Assign, AssignVars
+
+    monkeypatch.setenv("ATM_IDENTITY", "lead")
+    monkeypatch.setattr(cron, "journal_tick", lambda *_: [])
+    monkeypatch.setattr(cron, "_ack_escalations", lambda *_: None)
+    monkeypatch.setattr(cron_collect, "collect", lambda *_: (None, None))
+    monkeypatch.setattr(cron_collect, "load_params", lambda *_: None)
+    monkeypatch.setattr("atm_bd.atm.read_team_roles", lambda *_: {"lead": "lead"})
+    action = Assign("assign:land", "dev", "land", "land.j2", AssignVars("land", "lite", "lite", None))
+    state_dir = tmp_path / ".atm-bd/state/phase-lite"
+    state_dir.mkdir(parents=True)
+    (state_dir / "assignment-attempts.json").write_text('["land"]')
+    store = SimpleNamespace(cache=SimpleNamespace(close=lambda: None))
+    phase_file = SimpleNamespace(key=lambda _: "team", phase_lead="lead")
+
+    reply = cron._tick("lite", tmp_path, store, phase_file, lambda *_: [action])
+    assert reply == {"result": "pass-through"}

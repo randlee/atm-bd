@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
 from atm_bd import cli
 from atm_bd_types import ErrorId, Refusal
 from atm_bd_types._stores import PhaseFilesCli
@@ -198,3 +199,20 @@ def test_cron_stop_syncs_root_and_waits_for_pending_journal() -> None:
         "reason": "phase closed",
     }
     assert calls == [("lite", 4), ("lite", 4)]
+
+
+def test_cron_stop_missing_root_bead_is_typed_phase_refusal() -> None:
+    from atm_bd.cron import CronFailure, _stop_check
+
+    class MissingRoot(Exception):
+        code = "BD_CACHE.NOT_FOUND"
+
+    cache = SimpleNamespace(sync=lambda *_: None, get=lambda _: (_ for _ in ()).throw(MissingRoot("not found")))
+    phase_file = SimpleNamespace(key=lambda key: "missing-root" if key == "root" else None)
+    with pytest.raises(CronFailure) as caught:
+        _stop_check("lite", phase_file, SimpleNamespace(cache=cache))
+    assert caught.value.refusal.id == ErrorId.PHASE_CONFIG_INVALID
+    assert caught.value.message() == (
+        "PHASE_CONFIG_INVALID: cause=plugin.root names missing bead missing-root "
+        "Set plugin.root in the phase file to the id of an existing bead, then retry."
+    )
