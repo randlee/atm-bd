@@ -27,6 +27,7 @@ metadata:
 
 ```bash
 set -euo pipefail
+: "${ATM_IDENTITY:?ATM_IDENTITY must be set to your agent identity before writing beads}"
 TASK_ID='{{ task_id | string | cdata_escape }}'
 PHASE='{{ phase | string | cdata_escape }}'
 FINDINGS_FILE="${TMPDIR:-/tmp}/$TASK_ID-findings.json"
@@ -38,10 +39,10 @@ jq -ce '.[]' "$FINDINGS_FILE" | while IFS= read -r finding; do
   TITLE=$(printf '%s' "$finding" | jq -er '.title')
   DESCRIPTION=$(printf '%s' "$finding" | jq -er '.description')
   BLOCKING=$(printf '%s' "$finding" | jq -er '.blocking | if type == "boolean" then tostring else error("blocking must be boolean") end')
-  bd create "$TITLE" --id "$ID" --force --type bug --parent "$ROOT" --description "$DESCRIPTION" --labels "phase-$PHASE,stage:finding" \
+  BEADS_ACTOR="$ATM_IDENTITY" bd create "$TITLE" --id "$ID" --force --type bug --parent "$ROOT" --description "$DESCRIPTION" --labels "phase-$PHASE,stage:finding" \
     --metadata "$(jq -cn --arg sprint "$SPRINT" --arg phase "$ROOT" --argjson blocking "$BLOCKING" '{sprint_bead:$sprint,phase_bead:$phase,blocking:$blocking}')"
   if [ "$BLOCKING" = true ]; then
-    bd dep add "$SPRINT" --blocked-by "$ID"
+    BEADS_ACTOR="$ATM_IDENTITY" bd dep add "$SPRINT" --blocked-by "$ID"
   fi
 done
 ```
