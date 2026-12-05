@@ -1,0 +1,107 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d:  <urn:judge-jev:definition:> .
+@prefix a:  <urn:judge-jev:attachment:> .
+
+# Terms from abd-ye4.91 and the explicitly referenced abd-ye4.88 REVISED 2.
+d:abd91-global-user-hook a jj:Definition ; jj:term "global user-level session hook" ;
+    jj:text "The startup/compact session hook that atm-bd ships and installs for claude, codex and cursor at user level." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0007.md" ; jj:attachedTo a:abd91-global-user-hook .
+a:abd91-global-user-hook a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#ADR-ABD-0007> .
+
+d:abd91-atm-session-lines a jj:Definition ; jj:term "ATM+SESSION" ;
+    jj:text "The mandatory ATM and SESSION output lines emitted before the role-prompt pointer lines." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0007.md" ; jj:attachedTo a:abd91-atm-session-lines .
+a:abd91-atm-session-lines a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#ADR-ABD-0007> .
+
+d:abd91-plugin a jj:Definition ; jj:term "plugin" ;
+    jj:text "A package that owns one current set of role text." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0007.md" ; jj:attachedTo a:abd91-plugin .
+a:abd91-plugin a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#ADR-ABD-0007> .
+
+d:abd91-role-text a jj:Definition ; jj:term "role text" ;
+    jj:text "The text of the prompt for a role." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0007.md" ; jj:attachedTo a:abd91-role-text .
+a:abd91-role-text a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#ADR-ABD-0007> .
+
+d:abd91-role-text-variant a jj:Definition ; jj:term "variant" ;
+    jj:text "A separate version of role text." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0007.md" ; jj:attachedTo a:abd91-role-text-variant .
+a:abd91-role-text-variant a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#ADR-ABD-0007> .
+
+# Reuse the established phase-file and phase-lead definitions.
+<urn:judge-jev:attachment:atm-bd/ADR-ABD-0007/phase-file> a jj:Attachment ;
+    jj:definition <urn:judge-jev:definition:phase-file> ;
+    jj:record <urn:raptor:repo:atm-bd#ADR-ABD-0007> .
+<urn:judge-jev:attachment:atm-bd/ADR-ABD-0007/phase-lead> a jj:Attachment ;
+    jj:definition <urn:judge-jev:definition:phase-lead-key> ;
+    jj:record <urn:raptor:repo:atm-bd#ADR-ABD-0007> .
+
+d:abd91-roster a jj:Definition ; jj:term "roster" ;
+    jj:text "The configured team's list of agents." ;
+    jj:source "docs/atm-bd-types/requirements/REQ-ABT-0023.md" ; jj:attachedTo a:abd91-roster .
+a:abd91-roster a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#ADR-ABD-0007> .
+
+d:abd91-agent-type a jj:Definition ; jj:term "agent_type" ;
+    jj:text "The roster field used to resolve the dev, architect and qa roles after checking phase-lead." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0007.md" ; jj:attachedTo a:abd91-agent-type .
+a:abd91-agent-type a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#ADR-ABD-0007> .
+
+d:abd91-publisher a jj:Definition ; jj:term "publisher" ;
+    jj:text "The role whose default file is publisher.md." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0007.md" ; jj:attachedTo a:abd91-publisher .
+a:abd91-publisher a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#ADR-ABD-0007> .
+
+d:abd91-base-file a jj:Definition ; jj:term "base file" ;
+    jj:text "The default role file used when no phase is active." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0007.md" ; jj:attachedTo a:abd91-base-file .
+a:abd91-base-file a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#ADR-ABD-0007> .
+
+d:abd91-active-phase a jj:Definition ; jj:term "active phase" ;
+    jj:text "A phase whose hooks have been registered after phase start." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0001.md" ; jj:attachedTo a:abd91-active-phase .
+a:abd91-active-phase a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#ADR-ABD-0007> .
+
+d:abd91-pointer-line a jj:Definition ; jj:term "pointer line" ;
+    jj:text "A line emitted by the session hook that points to the role text for one phase." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0007.md" ; jj:attachedTo a:abd91-pointer-line .
+a:abd91-pointer-line a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#ADR-ABD-0007> .
+
+d:abd91-session-records a jj:Definition ; jj:term "session records" ;
+    jj:text "The records about a session written by the old session hook." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0007.md" ; jj:attachedTo a:abd91-session-records .
+a:abd91-session-records a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#ADR-ABD-0007> .
+
+d:abd91-mru a jj:Definition ; jj:term "MRU" ;
+    jj:text "The old hook's most-recently-used tracking behavior." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0007.md" ; jj:attachedTo a:abd91-mru .
+a:abd91-mru a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#ADR-ABD-0007> .
+
+d:abd91-startup-extras a jj:Definition ; jj:term ".atm.toml [startup] extras" ;
+    jj:text "Additional startup context configured under the startup section of .atm.toml and handled by the old hook." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0007.md" ; jj:attachedTo a:abd91-startup-extras .
+a:abd91-startup-extras a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#ADR-ABD-0007> .
+
+d:abd91-tmux-warning a jj:Definition ; jj:term "tmux warning" ;
+    jj:text "The warning about tmux emitted by the old session hook." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0007.md" ; jj:attachedTo a:abd91-tmux-warning .
+a:abd91-tmux-warning a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#ADR-ABD-0007> .
+
+d:abd91-harness a jj:Definition ; jj:term "harness" ;
+    jj:text "One of claude, codex or cursor, selected through the --harness option." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0007.md" ; jj:attachedTo a:abd91-harness .
+a:abd91-harness a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#ADR-ABD-0007> .
+
+d:abd91-sessionstart a jj:Definition ; jj:term "SessionStart" ;
+    jj:text "The configuration key for the claude and codex session-start hooks." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0007.md" ; jj:attachedTo a:abd91-sessionstart .
+a:abd91-sessionstart a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#ADR-ABD-0007> .
+
+d:abd91-sessionstart-cursor a jj:Definition ; jj:term "sessionStart" ;
+    jj:text "The configuration key for the cursor session-start hook." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0007.md" ; jj:attachedTo a:abd91-sessionstart-cursor .
+a:abd91-sessionstart-cursor a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#ADR-ABD-0007> .
+
+d:abd91-codex-trust-step a jj:Definition ; jj:term "Codex trust step" ;
+    jj:text "The instruction printed for the user to trust the installed Codex hook." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0007.md" ; jj:attachedTo a:abd91-codex-trust-step .
+a:abd91-codex-trust-step a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#ADR-ABD-0007> .
