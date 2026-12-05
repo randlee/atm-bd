@@ -16,6 +16,7 @@ from atm_bd_types import (
     Assign,
     AssignVars,
     CheckState,
+    DispatchGate,
     ErrorId,
     Params,
     Refusal,
@@ -458,16 +459,16 @@ def test_gated_test_profile_holds_unpublished_dev_bead_and_reports_per_bead(
         tasks=[],
         stack=None,
         phase_file=SimpleNamespace(profile="lite", key=phase_key, phase_lead="lead"),
+        dispatch_gates={
+            key: DispatchGate(False, True, True, []) for key in ("dev-a", "dev-b")
+        },
     )
 
     actions = run_decide(facts, Params([("dev_template", "dev.xml")]), lambda _: cache)
     reports = [action for action in actions if isinstance(action, Report)]
 
-    assert fetched == [True]
-    assert checked == [
-        (Path("/repo").resolve(), "feature/a", "main", "develop", ()),
-        (Path("/repo").resolve(), "feature/b", "main", "develop", ()),
-    ]
+    assert fetched == []
+    assert checked == []
     assert [report.key for report in reports] == [
         "dispatch-gate:dev-a:123",
         "dispatch-gate:dev-b:123",
@@ -523,6 +524,7 @@ def test_missing_branch_gate_reports_even_at_cap_or_without_assignee(
         phase="g",
         now=456,
         tasks=tasks,
+        dispatch_gates={"dev-held": DispatchGate(False, False, True, [])},
         phase_file=SimpleNamespace(
             profile="lite",
             key=lambda name: {"integration_branch": "main"}.get(name),
@@ -610,6 +612,15 @@ def test_dispatch_gate_fetch_failure_reports_git_unavailable(monkeypatch) -> Non
         now=123,
         tasks=[],
         stack=None,
+        dispatch_gates={
+            "ready": DispatchGate(
+                False,
+                False,
+                False,
+                [],
+                Refusal(ErrorId.GIT_UNAVAILABLE, phase="g", reason="timed out"),
+            )
+        },
         phase_file=SimpleNamespace(
             profile="lite",
             key=lambda key: {"repo": "/repo", "integration_branch": "main"}.get(key),
@@ -1050,3 +1061,27 @@ def test_native_cache_list_includes_parent_child_dependencies(tmp_path: Path) ->
         assert child.parent_id == "parent"
     finally:
         raw.close()
+
+
+def test_dispatch_gate_holds_missing_base_from_collected_facts(monkeypatch):
+    monkeypatch.setattr(cron, "GATED_KINDS", frozenset({"dev"}))
+    cache = FakeCache(
+        [bead("work", stage=Stage.DEV, assignee="dev", branch="topic", base="missing")]
+    )
+    facts = SimpleNamespace(
+        phase="p",
+        now=1,
+        tasks=[],
+        stack=None,
+        dispatch_gates={"work": DispatchGate(True, True, False, [])},
+        phase_file=SimpleNamespace(
+            profile="lite",
+            phase_lead="lead",
+            key=lambda key: "main" if key == "integration_branch" else None,
+        ),
+    )
+    actions = run_decide(facts, Params([("dev_template", "dev.xml")]), lambda _: cache)
+    assert not any(isinstance(action, Assign) for action in actions)
+    [report] = [action for action in actions if isinstance(action, Report)]
+    assert "base branch missing" in report.text
+    assert "Push or create base missing." in report.text

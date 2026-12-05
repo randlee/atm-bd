@@ -117,6 +117,7 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyTopChecks>()?;
     m.add_class::<PyPrBase>()?;
     m.add_class::<PyCollectError>()?;
+    m.add_class::<PyDispatchGate>()?;
     m.add_class::<PyPhaseFacts>()?;
     m.add_class::<PyReviewTarget>()?;
     m.add_class::<PyMerged>()?;

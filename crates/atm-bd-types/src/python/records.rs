@@ -17,10 +17,10 @@ use crate::phase_config::{
     PhaseConfig, PhaseCron, PhaseHook, Plugin, PluginEntryPoint, PluginSettings,
 };
 use crate::plugin::{
-    Action, Assign as ActionAssign, AssignVars, Bead, BeadId, BranchName, CollectError, Finding,
-    Layer, Merged, Notify as ActionNotify, ParamValue, Params, PhaseFacts, PrBase, Profile, QaFail,
-    QaPass, RemoteBranch, Report as ActionReport, ReviewTarget, Sha, Stack, StackFact, TaskEvents,
-    TaskFact, TopChecks,
+    Action, Assign as ActionAssign, AssignVars, Bead, BeadId, BranchName, CollectError,
+    DispatchGate, Finding, Layer, Merged, Notify as ActionNotify, ParamValue, Params, PhaseFacts,
+    PrBase, Profile, QaFail, QaPass, RemoteBranch, Report as ActionReport, ReviewTarget, Sha,
+    Stack, StackFact, TaskEvents, TaskFact, TopChecks,
 };
 
 /// A record constructor's arguments, matched to its fields by position, then by name.
@@ -339,6 +339,12 @@ record! {
 }
 
 record! {
+    PyDispatchGate = DispatchGate as "DispatchGate" in "atm_bd_types", doc None;
+    { branch_on_origin: bool, worktree_exists: bool, base_branch_exists: bool,
+      conflicting_files: Vec<String>, error: Option<crate::plugin::Refusal> = None => "None" }
+}
+
+record! {
     PyPhaseFacts = PhaseFacts as "PhaseFacts" in "atm_bd_types",
     doc Some("A fact is None when its read failed this tick (see errors).");
     {
@@ -357,6 +363,7 @@ record! {
         errors: Vec<CollectError> = Vec::new() => "...",
         closed_ids: Vec<String> = Vec::new() => "...",
         agent_roles: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new() => "{}",
+        dispatch_gates: std::collections::BTreeMap<String, DispatchGate> = std::collections::BTreeMap::new() => "{}",
     }
 }
 

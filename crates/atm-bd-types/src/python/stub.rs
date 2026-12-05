@@ -150,6 +150,7 @@ pub(crate) fn plugin() -> String {
         PyStackFact::stub(),
         PyTopChecks::stub(),
         PyPrBase::stub(),
+        PyDispatchGate::stub(),
         PyCollectError::stub(),
         PyPhaseFacts::stub(),
         PyReviewTarget::stub(),

@@ -276,7 +276,16 @@ def test_core_tick_uses_actual_store_conversion_on_one_snapshot(tmp_path, monkey
     monkeypatch.setitem(sys.modules, "bd_cache_rs", SimpleNamespace(CacheError=RuntimeError))
     store_module = importlib.import_module("atm_bd.store.cache")
     rows = [
-        {"bead": {"id": "root", "status": "open", "priority": 2, "labels": ["stage:other"]}, "blocked": []},
+        {
+            "bead": {
+                "id": "root",
+                "status": "open",
+                "priority": 2,
+                "labels": ["stage:other"],
+                "metadata": {"branch": "topic", "base_commit": "develop"},
+            },
+            "blocked": [],
+        },
         {
             "bead": {
                 "id": "parent",
@@ -344,6 +353,7 @@ def test_core_tick_uses_actual_store_conversion_on_one_snapshot(tmp_path, monkey
     wrapper.chmod(0o755)
     monkeypatch.setenv("PATH", str(bin_dir) + os.pathsep + os.environ.get("PATH", ""))
     monkeypatch.setattr(cron_collect, "collect_tasks", lambda *_: [])
+    monkeypatch.setattr(cron_collect, "collect_dispatch_gates", lambda *_: {})
     monkeypatch.setattr(cron_collect, "load_params", lambda *_: Params([("dev_template", "dev.xml")]))
     monkeypatch.setattr("atm_bd.atm.read_team_roles", lambda *_: {"lead": "lead", "dev": "dev"})
     sent = []
@@ -360,6 +370,7 @@ def test_core_tick_uses_actual_store_conversion_on_one_snapshot(tmp_path, monkey
         assert facts.agent_roles == {"lead": "lead", "dev": "dev"}
         work = next(item for item in facts.beads if item.id == "work")
         assert (work.title, work.priority, work.parent_id, work.open_blockers) == ("Work", 1, "root", [])
+        assert (work.branch, work.base) == ("topic", "develop")
         return lite_cron.decide(facts, params)
 
     assert cron._tick("p", tmp_path, store, phase_file, decide, profile=profile) == {"result": "pass-through"}

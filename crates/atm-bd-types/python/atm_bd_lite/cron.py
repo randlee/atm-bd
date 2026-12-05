@@ -16,7 +16,6 @@ from atm_bd_types import (
     CheckState,
     Params,
     PhaseFacts,
-    Refusal,
     Report,
     ReviewTarget,
     Stage,
@@ -65,95 +64,42 @@ def decide(facts: PhaseFacts, params: Params) -> list[Action]:
 
 
 def _dispatch_gate_factory(facts, by_id, phase_key, repo):
-    gate_loaded, gate_rows = False, None
-    gate_error: Refusal | None = None
+    del repo
 
     def check_dispatch_gate(bead: CachedBead) -> Report | None:
-        nonlocal gate_loaded, gate_rows, gate_error
         if bead.stage.as_str() not in GATED_KINDS:
             return None
         target = (phase_key("integration_branch") if phase_key is not None else None) or (
             getattr(facts.stack, "trunk", None) if getattr(facts, "stack", None) is not None else None
         )
-        if not bead.branch:
-            gate_facts = shared_git.dispatch_gate_facts(
-                repo,
-                "",
-                target or "<target>",
-                bead.base or "",
-                (),
-                phase=facts.phase,
-            )
-            if isinstance(gate_facts, Refusal):
-                return Report(
-                    f"dispatch-gate:{bead.id}:{getattr(facts, 'now', 0)}",
-                    "git",
-                    bead.id,
-                    f"{facts.phase}: {cast(Refusal, gate_facts).message()}",
-                )
-            return shared_git.dispatch_gate_report(
-                gate_facts,
-                bead_kind=bead.stage.as_str(),
-                gated_kinds=GATED_KINDS,
-                bead_id=bead.id,
-                phase=facts.phase,
-                wave=_wave_label(bead, by_id),
-                target=target or "<target>",
-                phase_lead=facts.phase_file.phase_lead,
-                tick=getattr(facts, "now", 0),
-                branch="",
-                base=bead.base or "",
-                assignee=bead.assignee,
-            )
-        if not gate_loaded:
-            gate_loaded = True
-            gate_error = shared_git.dispatch_gate_fetch(repo, phase=facts.phase)
-            if gate_error is None:
-                rows = shared_git.dispatch_gate_worktrees(repo, phase=facts.phase)
-                if isinstance(rows, Refusal):
-                    gate_error = rows
-                else:
-                    gate_rows = rows
-        if gate_error is not None:
+        observed = facts.dispatch_gates.get(bead.id)
+        if observed is None:
             return Report(
-                f"dispatch-gate:{bead.id}:{getattr(facts, 'now', 0)}",
+                f"dispatch-gate:{bead.id}:{facts.now}",
                 "git",
                 bead.id,
-                f"{facts.phase}: {gate_error.message()}",
+                f"{facts.phase}: dispatch gate facts unavailable",
             )
-        if not target:
+        if observed.error is not None:
             return Report(
-                f"cron:params:{bead.id}",
-                "config",
-                bead.id,
-                f"{facts.phase}: PHASE_CONFIG_INVALID: integration_branch is required; set top-level integration_branch in the phase file and retry.",
+                f"dispatch-gate:{bead.id}:{facts.now}", "git", bead.id, f"{facts.phase}: {observed.error.message()}"
             )
-        gate_facts = shared_git.dispatch_gate_facts(
-            repo,
-            bead.branch or "",
-            target,
-            bead.base or "",
-            gate_rows or (),
-            phase=facts.phase,
+        gate = shared_git.DispatchGateFacts(
+            observed.branch_on_origin,
+            observed.worktree_exists,
+            tuple(observed.conflicting_files),
+            observed.base_branch_exists,
         )
-        if isinstance(gate_facts, Refusal):
-            return Report(
-                f"dispatch-gate:{bead.id}:{getattr(facts, 'now', 0)}",
-                "git",
-                bead.id,
-                f"{facts.phase}: {cast(Refusal, gate_facts).message()}",
-            )
-        wave = _wave_label(bead, by_id)
         return shared_git.dispatch_gate_report(
-            gate_facts,
+            gate,
             bead_kind=bead.stage.as_str(),
             gated_kinds=GATED_KINDS,
             bead_id=bead.id,
             phase=facts.phase,
-            wave=wave,
-            target=target,
+            wave=_wave_label(bead, by_id),
+            target=target or "<target>",
             phase_lead=facts.phase_file.phase_lead,
-            tick=getattr(facts, "now", 0),
+            tick=facts.now,
             branch=bead.branch or "",
             base=bead.base or "",
             assignee=bead.assignee,

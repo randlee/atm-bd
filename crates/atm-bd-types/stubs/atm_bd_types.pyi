@@ -401,6 +401,14 @@ class PrBase:
     base: str
 
 @_record
+class DispatchGate:
+    branch_on_origin: bool
+    worktree_exists: bool
+    base_branch_exists: bool
+    conflicting_files: list[str]
+    error: Refusal | None = None
+
+@_record
 class CollectError:
     r"""A failed read; its fact is None this tick."""
     kind: FactKind
@@ -426,6 +434,7 @@ class PhaseFacts:
     errors: list[CollectError] = ...
     closed_ids: list[str] = ...
     agent_roles: dict[str, str] = {}
+    dispatch_gates: dict[str, DispatchGate] = {}
 
 @_record
 class ReviewTarget:

@@ -111,6 +111,16 @@ pub struct CollectError {
     pub fix: String,
 }
 
+/// Git observations for one bead; `error` preserves a failed collection as a refusal.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DispatchGate {
+    pub branch_on_origin: bool,
+    pub worktree_exists: bool,
+    pub base_branch_exists: bool,
+    pub conflicting_files: Vec<String>,
+    pub error: Option<Refusal>,
+}
+
 /// One optional field per kind; `None` when its read failed this tick (see `errors`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PhaseFacts {
@@ -129,6 +139,7 @@ pub struct PhaseFacts {
     pub errors: Vec<CollectError>,
     pub closed_ids: Vec<String>,
     pub agent_roles: BTreeMap<String, String>,
+    pub dispatch_gates: BTreeMap<String, DispatchGate>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

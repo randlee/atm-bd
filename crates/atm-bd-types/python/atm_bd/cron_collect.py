@@ -10,19 +10,51 @@ from pathlib import Path
 
 from atm_bd_types import (
     CheckState,
+    DispatchGate,
     ErrorId,
     Params,
     PhaseFacts,
     Refusal,
     StackFact,
     Stage,
+    Status,
     TaskFact,
     TaskState,
     TopChecks,
 )
 from atm_bd_types._native import stack_of
 
+from atm_bd import git
 from atm_bd.cron_errors import CronFailure, start_failure
+
+
+def collect_dispatch_gates(repo, phase, target, beads):
+    """Collect the existing hexide gate checks once from the cached bead snapshot.
+
+    Source: hexide-bd 44beae4 phase_cron_impl.py:363-395 and hexide_git_gate.py.
+    """
+    open_beads = [bead for bead in beads if bead.status == Status.OPEN]
+    if not open_beads:
+        return {}
+    error = git.dispatch_gate_fetch(repo, phase=phase)
+    rows = git.dispatch_gate_worktrees(repo, phase=phase) if error is None else error
+    result = {}
+    for bead in open_beads:
+        observation = (
+            rows
+            if isinstance(rows, Refusal)
+            else git.dispatch_gate_facts(repo, bead.branch or "", target or "", bead.base or "", rows, phase=phase)
+        )
+        if isinstance(observation, Refusal):
+            result[bead.id] = DispatchGate(False, False, False, [], observation)
+        else:
+            result[bead.id] = DispatchGate(
+                observation.branch_on_origin,
+                observation.worktree_exists,
+                observation.base_branch_exists,
+                list(observation.conflicting_files),
+            )
+    return result
 
 
 def _command(args: list[str], repo: Path) -> str:
@@ -156,4 +188,7 @@ def collect(
         top_checks=checks,
         closed_ids=sorted(closed_ids),
         agent_roles=agent_roles or {},
+        dispatch_gates=collect_dispatch_gates(
+            repo, phase, phase_file.key("integration_branch") or (stack.trunk if stack else ""), beads
+        ),
     ), ci_error

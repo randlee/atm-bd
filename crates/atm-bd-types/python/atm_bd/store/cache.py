@@ -58,9 +58,10 @@ class CacheStore:
                     index.setdefault(edge.get("depends_on_id"), []).append(bead["id"])
         return index
 
-    def _convert(self, view, blocks_index):
+    def _convert(self, view, blocks_index, inherited=None):
         row = view["bead"]
         metadata = row.get("metadata") or {}
+        gate_metadata = inherited if inherited is not None else metadata
         labels = row.get("labels") or []
         status = Status.parse(row["status"])
         if status is None:
@@ -84,7 +85,7 @@ class CacheStore:
             row.get("assignee") or None,
             open_blockers=open_blockers,
             blocks_ids=blocks_ids,
-            branch=metadata.get("branch") or None,
+            branch=row.get("branch") or gate_metadata.get("branch") or None,
             stack_bead=metadata.get("stack_bead") or None,
             sprint=metadata.get("sprint_bead") or None,
             phase=metadata.get("phase_bead") or None,
@@ -96,7 +97,7 @@ class CacheStore:
                 (edge["depends_on_id"] for edge in row.get("dependencies", []) if edge.get("type") == "parent-child"),
                 None,
             ),
-            base=row.get("base") or metadata.get("base") or None,
+            base=row.get("base") or gate_metadata.get("base_commit") or gate_metadata.get("base") or None,
         )
 
     def refresh(self, bead_ids: list[str | None]):
@@ -126,7 +127,29 @@ class CacheStore:
         try:
             views = self._views(phase)
             blocks_index = self._blocks_index(views)
-            return [self._convert(view, blocks_index) for view in views]
+            # Copy hexide's parent metadata inheritance from the same cached snapshot.
+            rows = {view["bead"]["id"]: view["bead"] for view in views}
+
+            def metadata(bead_id):
+                chain, seen = [], set()
+                while bead_id in rows and bead_id not in seen:
+                    seen.add(bead_id)
+                    row = rows[bead_id]
+                    chain.append(row.get("metadata") or {})
+                    bead_id = next(
+                        (
+                            edge["depends_on_id"]
+                            for edge in row.get("dependencies", [])
+                            if edge.get("type") == "parent-child"
+                        ),
+                        None,
+                    )
+                result = {}
+                for values in reversed(chain):
+                    result.update(values)
+                return result
+
+            return [self._convert(view, blocks_index, metadata(view["bead"]["id"])) for view in views]
         except (bd_cache_rs.CacheError, KeyError, TypeError, ValueError, OSError, RuntimeError) as exc:
             return _refusal(exc, phase)
 
