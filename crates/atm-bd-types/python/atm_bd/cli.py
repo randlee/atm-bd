@@ -272,6 +272,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     session_parser.add_argument("--harness", choices=("claude", "codex", "cursor"), required=True)
     hooks_parser = commands.add_parser("install-hooks")
     hooks_parser.add_argument("--dry-run", action="store_true")
+    stack_parser = commands.add_parser("stack")
+    stack_commands = stack_parser.add_subparsers(dest="stack_command", required=True)
+    append_parser = stack_commands.add_parser("append")
+    append_parser.add_argument("--bead", required=True)
+    append_parser.add_argument("--branch", required=True)
+    append_parser.add_argument("--head", required=True)
+    append_parser.add_argument("--pr", required=True, type=int)
+    append_parser.add_argument("--repo", type=Path, default=Path.cwd())
     args = parser.parse_args(argv)
     try:
         if args.command == "start":
@@ -293,6 +301,29 @@ def main(argv: Sequence[str] | None = None) -> int:
         elif args.command == "instructions":
             for line in instructions.resolve(Path.cwd(), args.identity):
                 print(line)
+        elif args.command == "stack" and args.stack_command == "append":
+            from .stack_api import StackAppendError, append_layer
+
+            try:
+                result = append_layer(
+                    args.bead,
+                    args.branch,
+                    args.head,
+                    args.pr,
+                    repo=args.repo,
+                )
+            except StackAppendError as error:
+                raise CommandFailure(str(error)) from error
+            print(
+                json.dumps(
+                    {
+                        "branch": result.branch,
+                        "head": result.head,
+                        "pr": result.pr,
+                        "base": result.base,
+                    }
+                )
+            )
         else:
             plugins.install(args.plugin, args.repo, rust=args.rust, ref=args.ref)
     except Exception as error:  # noqa: BLE001 - CLI failures are standard text errors with nonzero status.

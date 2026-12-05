@@ -242,7 +242,7 @@ def test_reinstall_removes_only_recorded_stale_files_in_all_harnesses(tmp_path: 
     (repo / ".atm-bd/installed.toml").write_text('[atm-bd]\nversion = "0.1"\n', encoding="utf-8")
     monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
     monkeypatch.setattr(plugins, "require_cache", lambda: None)
-    monkeypatch.setattr(plugins, "__version__", "0.24.0")
+    monkeypatch.setattr(plugins, "__version__", "0.25.0")
     for kind in ("skills", "agents", "references"):
         (source / kind / "example").mkdir(parents=True)
         (source / kind / "example/a.md").write_text("v1", encoding="utf-8")
@@ -312,7 +312,7 @@ def test_reinstall_formulas_only_preserves_user_files(tmp_path: Path, monkeypatc
     (target / "user.formula.json").write_text("mine", encoding="utf-8")
     monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
     monkeypatch.setattr(plugins, "require_cache", lambda: None)
-    monkeypatch.setattr(plugins, "__version__", "0.24.0")
+    monkeypatch.setattr(plugins, "__version__", "0.25.0")
     copies = []
     copy_file = plugins.shutil.copy2
 
@@ -363,7 +363,7 @@ def test_install_role_manifest_copies_and_replaces_owned_roles(tmp_path: Path, m
     monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
     monkeypatch.setattr(plugins, "require_cache", lambda: None)
     monkeypatch.setattr(plugins, "CORE_ROLES_DIR", core)
-    monkeypatch.setattr(plugins, "__version__", "0.24.0")
+    monkeypatch.setattr(plugins, "__version__", "0.25.0")
 
     plugins.install("example", repo)
     base = repo / ".atm-bd/base"

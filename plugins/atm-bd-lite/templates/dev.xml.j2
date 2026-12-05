@@ -52,8 +52,7 @@ REPO=$(sed -n 's/^repo = "\([^"]*\)"/\1/p' ".atm-bd/phase-$PHASE.toml")
 WORKTREE="${TMPDIR:-/tmp}/lite-work-$TASK_ID"
 BEADS_ACTOR="$ATM_IDENTITY" bd update "$STACK" --if-assignee '' --assignee "$ATM_IDENTITY" --status in_progress
 trap 'BEADS_ACTOR="$ATM_IDENTITY" bd update "$STACK" --if-assignee "$ATM_IDENTITY" --assignee "" --status open' EXIT
-META=$(bd show "$STACK" --json | jq -e '.[0].metadata')
-TOP=$(printf '%s' "$META" | jq -er '.layers[-1].branch // .trunk')
+TOP=$(bd show "$STACK" --json | jq -er '.[0].metadata | .layers[-1].branch // .trunk')
 git -C "$WORKTREE" fetch origin "$TOP"
 git -C "$WORKTREE" rebase "origin/$TOP"
 git -C "$WORKTREE" push --force-with-lease origin "$BRANCH"
@@ -65,8 +64,7 @@ Write `Lite development layer` to `<scratch>/{{ task_id | string | cdata_escape 
 : "${ATM_IDENTITY:?ATM_IDENTITY must be set to your agent identity before writing beads}"
 PR='<created pull request number>'
 HEAD=$(git -C "$WORKTREE" rev-parse HEAD)
-UPDATED=$(printf '%s' "$META" | jq --arg branch "$BRANCH" --arg head "$HEAD" --arg base "$TOP" --argjson pr "$PR" '.layers += [{branch:$branch,head:$head,pr:$pr,base:$base}]')
-BEADS_ACTOR="$ATM_IDENTITY" bd update "$STACK" --if-assignee "$ATM_IDENTITY" --metadata "$UPDATED"
+atm-bd stack append --bead "$STACK" --branch "$BRANCH" --head "$HEAD" --pr "$PR"
 ```
 
 In the primary checkout, fetch the pushed branch so the close hook can verify the commit. Close your bead, then close the ATM task with both fenced JSON blocks in its inline report. The fix block is {"fixed": "40-hex sha"}; the layer block is {"layer": 1, "base": "main", "head": "0123456789abcdef0123456789abcdef01234567"}, using your recorded layer, base and head:

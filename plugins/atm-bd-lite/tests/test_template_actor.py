@@ -34,7 +34,7 @@ def _block(name: str, index: int) -> str:
     )
 
 
-def _environment(tmp_path: Path) -> dict[str, str]:
+def _environment(tmp_path: Path, *, existing_layer: bool = False) -> dict[str, str]:
     jq = shutil.which("jq")
     if jq is None:
         pytest.skip("jq is required by the Lite task templates")
@@ -44,17 +44,22 @@ def _environment(tmp_path: Path) -> dict[str, str]:
     stub = bindir / "stub"
     stub.write_text(
         f"#!{sys.executable}\n"
-        + """import json, os, pathlib, sys
+        + """import json, os, pathlib, subprocess, sys
 name = pathlib.Path(sys.argv[0]).name
 args = sys.argv[1:]
 root = pathlib.Path(os.environ["TEST_ROOT"])
 if name == "bd" and args[:2] == ["show", "task-1"]:
     print(json.dumps([{"status": "open", "metadata": {"branch": "feature/x", "stack_bead": "stack-1", "sprint_bead": "sprint-1", "phase_bead": "root-1"}}]))
 elif name == "bd" and args[:2] == ["show", "stack-1"]:
-    print(json.dumps([{"metadata": {"trunk": "main", "layers": [{"branch": "feature/x", "base": "main", "head": "0123456789abcdef0123456789abcdef01234567", "pr": 1}]}}]))
+    print(json.dumps([{"metadata": json.loads((root / "ledger.json").read_text())}]))
 elif name == "bd":
+    if args[:2] == ["update", "stack-1"] and "--metadata" in args:
+        (root / "ledger.json").write_text(args[args.index("--metadata") + 1])
     with (root / "writes.jsonl").open("a") as out:
         out.write(json.dumps({"op": args[0], "actor": os.environ.get("BEADS_ACTOR"), "identity": os.environ.get("ATM_IDENTITY")}) + "\\n")
+elif name == "atm-bd":
+    result = subprocess.run([sys.executable, "-m", "atm_bd", *args], cwd=root, check=False)
+    raise SystemExit(result.returncode)
 elif name == "git" and args[-2:] == ["rev-parse", "HEAD"]:
     print("0123456789abcdef0123456789abcdef01234567")
 elif name == "git":
@@ -67,7 +72,15 @@ else:
         encoding="utf-8",
     )
     stub.chmod(0o755)
-    for name in ("bd", "git", "atm"):
+    layers = (
+        [{"branch": "feature/x", "head": HEAD, "pr": 1, "base": "main"}]
+        if existing_layer
+        else []
+    )
+    (tmp_path / "ledger.json").write_text(
+        json.dumps({"trunk": "main", "layers": layers})
+    )
+    for name in ("bd", "git", "atm", "atm-bd"):
         (bindir / name).symlink_to(stub)
     (tmp_path / ".atm-bd").mkdir()
     (tmp_path / ".atm-bd/phase-lite.toml").write_text('repo = "owner/repo"\n')
@@ -103,7 +116,7 @@ else:
 def test_template_writes_use_atm_identity(
     tmp_path: Path, name: str, index: int, expected: list[str]
 ) -> None:
-    env = _environment(tmp_path)
+    env = _environment(tmp_path, existing_layer=name == "dev" and index == 3)
     result = subprocess.run(
         ["/bin/bash", "-c", _block(name, index)],
         cwd=tmp_path,
@@ -119,6 +132,34 @@ def test_template_writes_use_atm_identity(
     ]
     assert [write["op"] for write in writes] == expected
     assert all(write["actor"] == write["identity"] == "dev" for write in writes)
+
+
+def test_dev_template_appends_ledger_layer_through_atm_bd_cli(tmp_path: Path) -> None:
+    env = _environment(tmp_path)
+    result = subprocess.run(
+        ["/bin/bash", "-c", _block("dev", 2)],
+        cwd=tmp_path,
+        check=False,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert json.loads((tmp_path / "ledger.json").read_text())["layers"] == [
+        {
+            "branch": "feature/x",
+            "head": HEAD,
+            "pr": 42,
+            "base": "main",
+        }
+    ]
+    assert json.loads(result.stdout) == {
+        "branch": "feature/x",
+        "head": HEAD,
+        "pr": 42,
+        "base": "main",
+    }
 
 
 @pytest.mark.parametrize(("name", "index", "_expected"), CASES)
