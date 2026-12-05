@@ -35,7 +35,7 @@ def _stage(labels: Iterable[object]) -> Stage:
 
 class BeadReader(Protocol):
     def show(self, bead_id: str) -> Bead | Refusal: ...
-    def open_phase_beads(self, root: str) -> list[str] | Refusal: ...
+    def phase_tree(self, root: str) -> list[PhaseTreeBead] | Refusal: ...
     def inbox_counts(self, caller: str) -> tuple[int, int] | Refusal: ...
 
 
@@ -93,32 +93,64 @@ class BdCli:
         except (json.JSONDecodeError, KeyError, TypeError, ValueError) as error:
             return unavailable(str(error), self.phase)
 
-    def open_phase_beads(self, root: str) -> list[str] | Refusal:
-        """Read nonclosed beads whose phase metadata names the given root."""
-        result = self._run(["bd", "list", "--all", "--limit", "0", "--metadata-field", f"phase_bead={root}", "--json"])
+    def phase_tree(self, root: str) -> list[PhaseTreeBead] | Refusal:
+        """Read a bounded dependency tree, retaining only parent-child descendants."""
+        result = self._run(["bd", "dep", "tree", root, "--direction", "up", "--max-depth", "50", "--json"])
         if isinstance(result, Refusal):
             return result
         if result.returncode:
             return unavailable(result.stderr.strip(), self.phase)
         try:
-            rows = json.loads(result.stdout)
-            if not isinstance(rows, list):
-                raise TypeError("bd list did not return an array")
-            open_ids = []
+            tree = json.loads(result.stdout)
+            if not isinstance(tree, list) or not tree:
+                raise TypeError("bd dep tree did not return a nonempty array")
+            if any(not isinstance(row, dict) or not isinstance(row.get("id"), str) for row in tree):
+                raise TypeError("bd dep tree returned a bead without an id")
+            if any(row.get("truncated") is True for row in tree):
+                raise ValueError("bd dep tree is truncated")
+            ids = sorted({row["id"] for row in tree})
+            if root not in ids:
+                raise ValueError("bd dep tree omitted the phase root")
+        except (json.JSONDecodeError, TypeError, ValueError) as error:
+            return unavailable(str(error), self.phase)
+        details = self._run(["bd", "show", "--json", "--", *ids])
+        if isinstance(details, Refusal):
+            return details
+        if details.returncode:
+            return unavailable(details.stderr.strip(), self.phase)
+        try:
+            rows = json.loads(details.stdout)
+            if not isinstance(rows, list) or any(
+                not isinstance(row, dict) or not isinstance(row.get("id"), str) for row in rows
+            ):
+                raise TypeError("bd show did not return bead objects with ids")
+            by_id = {row["id"]: row for row in rows}
+            if len(by_id) != len(rows) or set(by_id) != set(ids):
+                raise ValueError("bd show did not return every requested bead exactly once")
+            children: dict[str, list[str]] = {}
             for row in rows:
-                if not isinstance(row, dict) or not isinstance(row.get("id"), str):
-                    raise TypeError("bd list returned a bead without an id")
-                metadata = row.get("metadata") or {}
-                if not isinstance(metadata, dict):
-                    raise TypeError("bd list returned invalid metadata")
-                if metadata.get("phase_bead") != root:
-                    continue
+                parent = row.get("parent")
+                if parent is not None and not isinstance(parent, str):
+                    raise TypeError("bd show returned an invalid parent")
+                if parent:
+                    children.setdefault(parent, []).append(row["id"])
+            pending, seen = [root], {root}
+            while pending:
+                parent = pending.pop()
+                for bead_id in children.get(parent, []):
+                    if bead_id in seen:
+                        raise ValueError(f"phase hierarchy contains a cycle at {bead_id}")
+                    seen.add(bead_id)
+                    pending.append(bead_id)
+            found = []
+            for bead_id in sorted(seen - {root}):
+                row = by_id[bead_id]
                 status = Status.parse(str(row.get("status", "")))
-                if status is None:
-                    raise ValueError(f"bd list returned unknown status {row.get('status')!r}")
-                if status != Status.CLOSED:
-                    open_ids.append(row["id"])
-            return sorted(set(open_ids))
+                labels = row.get("labels") or []
+                if status is None or not isinstance(labels, list):
+                    raise ValueError(f"bd show returned invalid status or labels for {bead_id}")
+                found.append(PhaseTreeBead(bead_id, status, _stage(labels)))
+            return found
         except (json.JSONDecodeError, TypeError, ValueError) as error:
             return unavailable(str(error), self.phase)
 
@@ -138,6 +170,15 @@ class BdCli:
             except (json.JSONDecodeError, TypeError, ValueError) as error:
                 return unavailable(str(error), self.phase)
         return counts[0], counts[1]
+
+
+@dataclass(frozen=True)
+class PhaseTreeBead:
+    """Minimal authoritative descendant data for phase scoping."""
+
+    id: str
+    status: Status
+    stage: Stage
 
 
 @dataclass(frozen=True)
@@ -184,17 +225,21 @@ class Cache:
         return Refusal(error_id, **context)
 
     def list(self) -> list[CachedBead] | Refusal:
-        """Read all cached beads, refusing a view with no ready-base blocked set."""
-        result = self._list(allow_missing_base=False)
+        result = self._list(None, allow_missing_base=False)
+        if result is None:
+            return self._refusal(self.phase, RuntimeError("missing ready base"))
+        return result
+
+    def list_scoped(self, ids: set[str]) -> list[CachedBead] | Refusal:
+        result = self._list(ids, allow_missing_base=False)
         if result is None:
             return self._refusal(self.phase, RuntimeError("missing ready base"))
         return result
 
     def list_for_sync(self) -> list[CachedBead] | Refusal | None:
-        """Read rows for freshness checks; ``None`` marks a cut ready-base view."""
-        return self._list(allow_missing_base=True)
+        return self._list(None, allow_missing_base=True)
 
-    def _list(self, *, allow_missing_base: bool) -> list[CachedBead] | Refusal | None:
+    def _list(self, ids: set[str] | None, *, allow_missing_base: bool) -> list[CachedBead] | Refusal | None:
         try:
             reply = self.cache.list(self.phase)
             rows = reply["rows"]
@@ -211,6 +256,8 @@ class Cache:
                 bead_id = row["id"]
                 if not isinstance(bead_id, str) or not bead_id:
                     raise TypeError("cached bead id must be a non-empty string")
+                if ids is not None and bead_id not in ids:
+                    continue
                 status = Status.parse(str(row["status"]))
                 if status is None:
                     raise ValueError(f"unknown cached status {row['status']!r}")

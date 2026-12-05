@@ -124,6 +124,25 @@ class CacheStore:
         except (bd_cache_rs.CacheError, KeyError, TypeError, ValueError, OSError, RuntimeError) as exc:
             return _refusal(exc, phase)
 
+    def list_scoped(self, phase: str, ids: set[str]):
+        """Convert only descendants, ignoring outside cache rows and blockers."""
+        try:
+            rows = self.cache.list(phase)["rows"]
+            views = [self._view(row["bead"]["id"]) for row in rows if row["bead"]["id"] in ids]
+            filtered = [
+                {
+                    **view,
+                    "blocked": [item for item in view["blocked"] if item in ids]
+                    if view["blocked"] is not None
+                    else None,
+                }
+                for view in views
+            ]
+            index = self._blocks_index(filtered)
+            return [self._convert(view, index) for view in filtered]
+        except (bd_cache_rs.CacheError, KeyError, TypeError, ValueError, OSError, RuntimeError) as exc:
+            return _refusal(exc, phase)
+
     def ready(self, phase: str):
         try:
             ready = self.cache.ready(phase)["ready"]

@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import re
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 from typing import cast
 
@@ -54,10 +55,49 @@ def decide(
     if isinstance(cache, Refusal):
         return [Report("cron:read", "cache", None, f"{facts.phase}: {cache.message()}")]
     try:
-        beads = cache.list()
+        scoped = getattr(facts, "beads", None)
+        if scoped is None and isinstance(facts, PhaseFacts):
+            return [
+                Report(
+                    "cron:read",
+                    "cache",
+                    None,
+                    "Phase bead scope is unavailable; retry the tick.",
+                )
+            ]
+        ids = {bead.id for bead in scoped} if scoped is not None else None
+        scoped_reader = getattr(cache, "list_scoped", None)
+        beads = (
+            scoped_reader(ids)
+            if ids is not None and scoped_reader is not None
+            else cache.list()
+        )
         if isinstance(beads, Refusal):
             return [
                 Report("cron:read", "cache", None, f"{facts.phase}: {beads.message()}")
+            ]
+        if ids is not None:
+            beads = [
+                replace(
+                    bead,
+                    open_blockers=tuple(
+                        value for value in bead.open_blockers if value in ids
+                    ),
+                    checked_bead=bead.checked_bead
+                    if bead.checked_bead in ids
+                    else None,
+                )
+                for bead in beads
+                if bead.id in ids
+            ]
+        elif isinstance(facts, PhaseFacts):
+            return [
+                Report(
+                    "cron:read",
+                    "cache",
+                    None,
+                    "Phase bead scope is unavailable; retry the tick.",
+                )
             ]
         stacks = frozenset(bead.id for bead in beads if bead.stage == Stage.STACK)
         close_actions, closed_ids = shared_cron.close_pass(

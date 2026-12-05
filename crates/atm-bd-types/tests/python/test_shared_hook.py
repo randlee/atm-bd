@@ -10,7 +10,7 @@ from typing import Any
 
 import atm_bd_types as types
 import pytest
-from atm_bd.beads import BdCli, Cache
+from atm_bd.beads import BdCli, Cache, PhaseTreeBead
 from atm_bd.hook import handle, run
 from atm_bd_types import ErrorId, Hook, HookReply, Refusal, Stage, Status
 from atm_bd_types._native import _bead
@@ -51,6 +51,9 @@ class FakeReader:
     def show(self, bead_id: str) -> types.Bead | Refusal:
         self.calls.append(f"show:{bead_id}")
         return self.task
+
+    def phase_tree(self, root: str) -> list[PhaseTreeBead] | Refusal:
+        return [PhaseTreeBead(self.task.id, self.task.status, self.task.stage)]
 
     def inbox_counts(self, caller: str) -> tuple[int, int] | Refusal:
         self.calls.append(f"inbox:{caller}")
@@ -404,30 +407,114 @@ def test_close_hook_propagates_request_caller_to_atm_children(monkeypatch, tmp_p
     assert "ATM_IDENTITY" not in os.environ
 
 
-def test_open_phase_beads_reads_exact_phase_and_sorts_ids(tmp_path: Path) -> None:
+def test_phase_tree_filters_outside_even_when_tree_reaches_it_through_blocks(tmp_path: Path) -> None:
     calls = []
+    tree = [{"id": value, "truncated": False} for value in (ROOT_ID, "bo-1", "bo-2", "bo-3", "outside")]
     rows = [
-        {"id": "bo-3", "status": "open", "metadata": {"phase_bead": ROOT_ID}},
-        {"id": "bo-1", "status": "in_progress", "metadata": {"phase_bead": ROOT_ID}},
-        {"id": "bo-2", "status": "closed", "metadata": {"phase_bead": ROOT_ID}},
-        {"id": "other", "status": "open", "metadata": {"phase_bead": "other-root"}},
+        {"id": ROOT_ID, "status": "open"},
+        {"id": "bo-3", "parent": ROOT_ID, "status": "open", "labels": ["stage:qa"]},
+        {"id": "bo-1", "parent": ROOT_ID, "status": "closed", "labels": []},
+        {"id": "bo-2", "parent": "bo-1", "status": "in_progress", "labels": []},
+        {"id": "outside", "parent": "other-root", "status": "open", "labels": []},
     ]
 
     def runner(args, **kwargs):
         calls.append(args)
-        return subprocess.CompletedProcess(args, 0, json.dumps(rows), "")
+        return subprocess.CompletedProcess(args, 0, json.dumps(tree if args[1] == "dep" else rows), "")
 
-    reader = BdCli(tmp_path, "bo", runner=runner)
-    assert reader.open_phase_beads(ROOT_ID) == ["bo-1", "bo-3"]
-    assert calls == [["bd", "list", "--all", "--limit", "0", "--metadata-field", "phase_bead=phase-root", "--json"]]
+    result = BdCli(tmp_path, "bo", runner=runner).phase_tree(ROOT_ID)
+    assert not isinstance(result, Refusal)
+    assert [(row.id, row.status, row.stage) for row in result] == [
+        ("bo-1", Status.CLOSED, Stage.OTHER),
+        ("bo-2", Status.IN_PROGRESS, Stage.OTHER),
+        ("bo-3", Status.OPEN, Stage.QA),
+    ]
+    assert calls == [
+        ["bd", "dep", "tree", ROOT_ID, "--direction", "up", "--max-depth", "50", "--json"],
+        ["bd", "show", "--json", "--", "bo-1", "bo-2", "bo-3", "outside", ROOT_ID],
+    ]
 
 
-def test_open_phase_beads_fails_closed_on_malformed_rows(tmp_path: Path) -> None:
+def test_phase_tree_fails_closed_on_truncation_or_missing_details(tmp_path: Path) -> None:
     def runner(args, **kwargs):
-        return subprocess.CompletedProcess(
-            args, 0, '[{"id":"bo-1","status":"unknown","metadata":{"phase_bead":"phase-root"}}]', ""
-        )
+        return subprocess.CompletedProcess(args, 0, '[{"id":"phase-root","truncated":true}]', "")
 
-    result = BdCli(tmp_path, "bo", runner=runner).open_phase_beads(ROOT_ID)
+    result = BdCli(tmp_path, "bo", runner=runner).phase_tree(ROOT_ID)
     assert isinstance(result, Refusal)
     assert result.id == ErrorId.CACHE_UNAVAILABLE
+
+
+@pytest.mark.parametrize("stage", [Stage.QA, Stage.LAND])
+def test_qa_land_close_refuses_open_descendants_with_exact_remedy(tmp_path: Path, stage: Stage) -> None:
+    write_phase(tmp_path, "bo")
+    task = _bead("bo-3", Status.OPEN, stage, "qa", phase=ROOT_ID, stack_bead="bo-stack")
+    reader = FakeReader(task)
+    reader.phase_tree = lambda root: [
+        PhaseTreeBead("bo-3", Status.OPEN, stage),
+        PhaseTreeBead("bo-stack", Status.OPEN, Stage.STACK),
+        PhaseTreeBead("bo-2", Status.IN_PROGRESS, Stage.DEV),
+        PhaseTreeBead("bo-1", Status.OPEN, Stage.FIX),
+        PhaseTreeBead("bo-done", Status.CLOSED, Stage.DEV),
+    ]
+    reply = handle(request(), FakeProfile(), tmp_path, reader, loader_for({"bo": CONFIG}))
+    wire = json.loads(reply.to_json(Hook.TASK_CLOSE))
+    assert wire == {
+        "result": "refused",
+        "message": "PHASE_BEADS_OPEN: Phase beads are open: bo-1, bo-2. Close them with `bd close bo-1 bo-2` or reassign them to another phase, then retry.",
+    }
+
+
+@pytest.mark.parametrize("stage", [Stage.QA, Stage.LAND])
+def test_qa_land_close_excludes_current_root_and_unique_stack(tmp_path: Path, stage: Stage) -> None:
+    write_phase(tmp_path, "bo")
+    task = _bead("bo-3", Status.OPEN, stage, "qa", phase=ROOT_ID)
+    reader = FakeReader(task)
+    reader.phase_tree = lambda root: [
+        PhaseTreeBead("bo-3", Status.OPEN, stage),
+        PhaseTreeBead("bo-stack", Status.OPEN, Stage.STACK),
+        PhaseTreeBead("bo-done", Status.CLOSED, Stage.DEV),
+    ]
+    assert code(handle(request(), FakeProfile(), tmp_path, reader, loader_for({"bo": CONFIG}))) == "not-applicable"
+
+
+def test_task_outside_current_phase_tree_is_never_decided(tmp_path: Path) -> None:
+    write_phase(tmp_path, "bo")
+    reader = FakeReader(bead())
+    reader.phase_tree = lambda root: [PhaseTreeBead("inside", Status.OPEN, Stage.DEV)]
+    profile = FakeProfile()
+    assert code(handle(request(), profile, tmp_path, reader, loader_for({"bo": CONFIG}))) == "not-applicable"
+    assert profile.calls == 0 and reader.calls == ["show:bo-3"]
+
+
+def test_lite_cache_scope_skips_invalid_outside_rows_before_deciding() -> None:
+    inside = {"id": "inside", "status": "open", "priority": 1, "labels": ["stage:dev"], "dependencies": []}
+    outside = {"id": "outside", "status": "invalid", "priority": "invalid"}
+    native = SimpleNamespace(
+        list=lambda phase: {
+            "rows": [
+                {"bead": inside, "blocked": ["outside"]},
+                {"bead": outside, "blocked": None},
+            ]
+        }
+    )
+    result = Cache("lite", native).list_scoped({"inside"})
+    assert not isinstance(result, Refusal)
+    assert [row.id for row in result] == ["inside"] and result[0].open_blockers == ()
+
+
+def test_qa_close_also_blocks_on_open_downstream_land(tmp_path: Path) -> None:
+    write_phase(tmp_path, "bo")
+    task = _bead("bo-qa", Status.OPEN, Stage.QA, "qa", phase=ROOT_ID)
+    reader = FakeReader(task)
+    reader.phase_tree = lambda root: [
+        PhaseTreeBead("bo-qa", Status.OPEN, Stage.QA),
+        PhaseTreeBead("bo-stack", Status.OPEN, Stage.STACK),
+        PhaseTreeBead("bo-land", Status.OPEN, Stage.LAND),
+    ]
+    wire = json.loads(
+        handle(request(), FakeProfile(), tmp_path, reader, loader_for({"bo": CONFIG})).to_json(Hook.TASK_CLOSE)
+    )
+    assert wire == {
+        "result": "refused",
+        "message": "PHASE_BEADS_OPEN: Phase beads are open: bo-land. Close them with `bd close bo-land` or reassign them to another phase, then retry.",
+    }

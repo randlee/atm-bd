@@ -306,3 +306,32 @@ def test_cron_stop_missing_root_bead_is_typed_phase_refusal() -> None:
         "PHASE_CONFIG_INVALID: cause=plugin.root names missing bead missing-root "
         "Set plugin.root in the phase file to the id of an existing bead, then retry."
     )
+
+
+def test_scoped_cache_store_never_reads_or_interprets_outside_beads(monkeypatch) -> None:
+    binding = SimpleNamespace(cache_module=SimpleNamespace(CacheError=type("CacheError", (Exception,), {})))
+    monkeypatch.setitem(sys.modules, "atm_bd.store._cache_binding", binding)
+    import atm_bd.store
+
+    spec = importlib.util.spec_from_file_location(
+        "atm_bd.store._test_scoped", Path(atm_bd.store.__file__).with_name("cache.py")
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    calls = []
+    inside = {"id": "inside", "status": "open", "labels": ["stage:dev"], "metadata": {}, "dependencies": []}
+
+    def get(bead_id):
+        calls.append(bead_id)
+        assert bead_id == "inside"
+        return {"row": {"bead": inside, "blocked": ["outside"]}}
+
+    native = SimpleNamespace(
+        list=lambda phase: {"rows": [{"bead": {"id": "inside"}}, {"bead": {"id": "outside"}}]},
+        get=get,
+    )
+    result = module.CacheStore(native, "lite").list_scoped("lite", {"inside"})
+    assert not isinstance(result, Refusal)
+    assert [item.id for item in result] == ["inside"] and result[0].open_blockers == []
+    assert calls == ["inside"]

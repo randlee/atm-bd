@@ -153,6 +153,7 @@ def test_start_remedy_for_phase_lead_and_atm_failure() -> None:
 
 
 def test_ci_read_error_is_retained(monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(cron_collect, "BdCli", lambda *_: SimpleNamespace(phase_tree=lambda _: []))
     monkeypatch.setattr(cron_collect, "collect_tasks", lambda *_: [])
     monkeypatch.setattr(cron_collect, "collect_stack", lambda *_: object())
     monkeypatch.setattr(
@@ -398,7 +399,11 @@ def test_stack_requires_top_level_integration_branch_with_typed_remedy(monkeypat
 
     bead = SimpleNamespace(id="stack", stage=Stage.STACK)
     store = SimpleNamespace(list=lambda _: [bead])
-    phase_file = SimpleNamespace(key=lambda key: "team" if key == "team" else None)
+    phase_file = SimpleNamespace(key=lambda key: {"team": "team", "root": "phase-root"}.get(key))
+    monkeypatch.setattr(
+        cron_collect, "BdCli", lambda *_: SimpleNamespace(phase_tree=lambda _: [SimpleNamespace(id="stack")])
+    )
+    monkeypatch.setattr(cron_collect, "_scoped_beads", lambda rows, ids: [row for row in rows if row.id in ids])
     monkeypatch.setattr(cron_collect, "collect_tasks", lambda *_: [])
     monkeypatch.setattr(cron_collect, "stack_of", lambda _: object())
     with pytest.raises(CronFailure) as caught:
@@ -576,3 +581,66 @@ def test_completed_task_report_keeps_normal_assignment_rotation(monkeypatch, tmp
     assert retry["result"] == "handled"
     assert retry["atm-action"][0]["request"]["task_id"] == "land"
     assert "cron-output" not in retry
+
+
+def test_collect_filters_outside_beads_and_links_before_all_profile_facts(monkeypatch, tmp_path: Path) -> None:
+    from atm_bd.beads import PhaseTreeBead
+    from atm_bd_types import Stage, Status
+    from atm_bd_types._native import _bead
+
+    inside = _bead(
+        "inside",
+        Status.OPEN,
+        Stage.DEV,
+        "dev",
+        open_blockers=["outside", "inside2"],
+        blocks_ids=["outside"],
+        checked_bead="outside",
+        stack_bead="outside",
+        sprint="outside",
+    )
+    inside2 = _bead("inside2", Status.CLOSED, Stage.DEV, None)
+    outside = _bead("outside", Status.OPEN, Stage.STACK, None)
+    store = SimpleNamespace(list=lambda _: [inside, outside, inside2])
+    tree = [PhaseTreeBead("inside", Status.OPEN, Stage.DEV), PhaseTreeBead("inside2", Status.CLOSED, Stage.DEV)]
+    monkeypatch.setattr(cron_collect, "BdCli", lambda *_: SimpleNamespace(phase_tree=lambda _: tree))
+    seen = []
+    monkeypatch.setattr(
+        cron_collect, "collect_tasks", lambda repo, beads, team: seen.extend(bead.id for bead in beads) or []
+    )
+    monkeypatch.setattr(cron_collect, "collect_checks", lambda *_: None)
+    monkeypatch.setattr(cron_collect, "PhaseFacts", lambda *args, **kwargs: SimpleNamespace(**kwargs))
+    phase_file = SimpleNamespace(key=lambda key: {"root": "phase-root", "team": "team"}.get(key))
+    facts, _ = cron_collect.collect("lite", phase_file, store, tmp_path)
+    assert seen == ["inside", "inside2"]
+    assert [item.id for item in facts.beads] == ["inside", "inside2"]
+    row = facts.beads[0]
+    assert row.open_blockers == ["inside2"] and row.blocks_ids == []
+    assert row.checked_bead is None and row.stack_bead is None and row.sprint is None
+    assert facts.stack is None
+
+
+def test_tick_never_executes_profile_actions_for_outside_beads(monkeypatch, tmp_path: Path) -> None:
+    from atm_bd import cron_execute
+    from atm_bd_types import Assign, AssignVars, Report
+
+    monkeypatch.setattr(cron, "journal_tick", lambda *_: [])
+    monkeypatch.setattr(cron, "_ack_escalations", lambda *_: None)
+    facts = SimpleNamespace(beads=[SimpleNamespace(id="inside")], tasks=[])
+    monkeypatch.setattr(cron_collect, "collect", lambda *_: (facts, None))
+    monkeypatch.setattr(cron_collect, "load_params", lambda *_: None)
+    monkeypatch.setattr("atm_bd.atm.read_team_roles", lambda *_: {"lead": "lead"})
+    sent = []
+    monkeypatch.setattr(cron_execute, "execute", lambda actions, *_: sent.extend(actions) or [])
+    monkeypatch.setattr(cron_execute, "acknowledge_outputs", lambda *_: None)
+    monkeypatch.setattr(cron_execute, "_read_keys", lambda *_: set())
+    monkeypatch.setattr(cron_execute, "_write_json", lambda *_: None)
+    phase_file = SimpleNamespace(key=lambda _: "team", phase_lead="lead")
+    store = SimpleNamespace(cache=SimpleNamespace(close=lambda: None))
+    actions = [
+        Assign("out", "dev", "outside", "dev.xml", AssignVars("outside", "lite", "lite", None)),
+        Report("external", "cache", "outside", "outside report"),
+        Report("internal", "cache", "inside", "inside report"),
+    ]
+    assert cron._tick("lite", tmp_path, store, phase_file, lambda *_: actions) == {"result": "pass-through"}
+    assert [action.key for action in sent] == ["internal"]

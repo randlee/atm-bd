@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shlex
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -72,6 +73,27 @@ def _accepted_close(req: types.HookRequest, phase_name: str) -> HookReply:
     return HookReply.handled([HookAction.close_original(req), HookAction.cron_trigger(phase_name)])
 
 
+def _phase_scope(bead: types.Bead, config: types.PhaseConfig, reader: BeadReader) -> tuple[list[Any], str] | Refusal:
+    root = config.plugin.settings.get("root")
+    if not isinstance(root, str) or not root:
+        return Refusal(E.PHASE_CONFIG_INVALID, cause="missing plugin.root")
+    tree = reader.phase_tree(root)
+    if isinstance(tree, Refusal):
+        return tree
+    return tree, root
+
+
+def _qa_land_gate(bead: types.Bead, tree: list[Any], root: str) -> Refusal | None:
+    stacks = [item.id for item in tree if item.stage == Stage.STACK]
+    stack = bead.stack_bead if bead.stack_bead in stacks else (stacks[0] if len(stacks) == 1 else None)
+    excluded = {bead.id, root, stack}
+    blocked = sorted(item.id for item in tree if item.status != Status.CLOSED and item.id not in excluded)
+    if not blocked:
+        return None
+    command = shlex.join(["bd", "close", *blocked])
+    return Refusal(E.PHASE_BEADS_OPEN, ids=blocked, close_cmd=command)
+
+
 def handle(
     req: types.HookRequest,
     policy: ClosePolicy,
@@ -112,6 +134,15 @@ def handle(
         if phase_name in errors:
             return HookReply.refused(errors[phase_name])
         return HookReply.not_applicable()
+    scope = _phase_scope(bead, config, reader)
+    if isinstance(scope, Refusal):
+        return HookReply.refused(scope)
+    tree, root = scope
+    if bead.id != root and all(item.id != bead.id for item in tree):
+        return HookReply.not_applicable()
+    if bead.stage in (Stage.QA, Stage.LAND):
+        refusal = _qa_land_gate(bead, tree, root)
+        return HookReply.refused(refusal) if refusal is not None else HookReply.not_applicable()
     if bead.stage not in (Stage.DEV, Stage.FIX):
         return HookReply.not_applicable()
     return _close_dev_fix(req, bead, config, reader, policy, registration_cwd, phase_name)

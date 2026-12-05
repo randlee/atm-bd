@@ -26,6 +26,12 @@ named: "phase name selected?" {shape: diamond; class: fw}
 na_named: "not-applicable" {class: end}
 cfg: "config loaded for phase?" {shape: diamond; class: fw}
 r_cfg: "refused (config refusal)\nif load failed, else not-applicable" {class: refuse}
+scope: "read parent-child descendants of phase root\n(scope phase beads)" {shape: diamond; class: fw}
+r_scope: "refused (phase tree read error)" {class: refuse}
+inside: "task bead belongs to phase tree?" {shape: diamond; class: fw}
+qa_land: "stage QA or LAND?" {shape: diamond; class: fw}
+phase_open: "another phase bead open?\n(exclude task, root, stack)" {shape: diamond; class: fw}
+r_phase_open: "refused PHASE_BEADS_OPEN\n(list IDs; close or reassign)" {class: refuse}
 stage: "stage dev or fix?" {shape: diamond; class: fw}
 na_stage: "not-applicable" {class: end}
 tr: "transition\n(CloseTransition.select)" {shape: diamond; class: fw}
@@ -62,7 +68,15 @@ badroot -> named: no
 named -> na_named: empty
 named -> cfg: yes
 cfg -> r_cfg: no
-cfg -> stage: yes
+cfg -> scope: yes
+scope -> r_scope: refusal
+scope -> inside: ok
+inside -> na_stage: no
+inside -> qa_land: yes
+qa_land -> phase_open: yes
+phase_open -> r_phase_open: yes
+phase_open -> na_stage: no
+qa_land -> stage: no
 stage -> na_stage: no
 stage -> tr: yes
 tr -> r_tr: "refusal (no outcome)"

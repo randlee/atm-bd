@@ -209,6 +209,15 @@ def _tick(
     actions = decide(facts, params)
     if not isinstance(actions, list):
         raise TypeError("cron decide must return a list of actions")
+    scoped = getattr(facts, "beads", None)
+    if scoped is not None:
+        ids = {bead.id for bead in scoped}
+        actions = [
+            action
+            for action in actions
+            if not isinstance(action, (Assign, Report)) or action.bead_id is None or action.bead_id in ids
+        ]
+        escalations = [item for item in escalations if item.get("bead") in ids]
     completed_tasks = {
         task.bead_id
         for task in (getattr(facts, "tasks", None) or ())

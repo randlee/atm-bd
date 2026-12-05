@@ -22,6 +22,8 @@ from atm_bd_types import (
 )
 from atm_bd_types._native import stack_of
 
+from atm_bd import bead as make_bead
+from atm_bd.beads import BdCli
 from atm_bd.cron_errors import CronFailure, start_failure
 
 
@@ -120,16 +122,50 @@ def collect_checks(repo: Path, phase_file, stack):
     return TopChecks(layer.head, state)
 
 
+def _scoped_beads(beads: list, ids: set[str]) -> list:
+    """Discard outside beads and links before exposing facts to any profile."""
+    return [
+        make_bead(
+            item.id,
+            item.status,
+            item.stage,
+            item.assignee,
+            open_blockers=[value for value in item.open_blockers if value in ids],
+            blocks_ids=[value for value in item.blocks_ids if value in ids],
+            branch=item.branch,
+            stack_bead=item.stack_bead if item.stack_bead in ids else None,
+            sprint=item.sprint if item.sprint in ids else None,
+            phase=item.phase,
+            checked_bead=item.checked_bead if item.checked_bead in ids else None,
+            stack=item.stack,
+        )
+        for item in beads
+        if item.id in ids
+    ]
+
+
 def collect(phase: str, phase_file, store, repo: Path) -> tuple[PhaseFacts, Refusal | None]:
-    beads = store.list(phase)
-    if isinstance(beads, Refusal):
-        raise CronFailure(beads, "Check the beads cache and phase configuration, then retry.")
     team = phase_file.key("team")
     if not team:
         raise CronFailure(
             Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="phase file has no team"),
             "Set team in the phase file, then retry.",
         )
+    root = phase_file.key("root")
+    if not isinstance(root, str) or not root:
+        raise CronFailure(
+            Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="missing plugin.root"),
+            "Set plugin.root in the phase file, then retry.",
+        )
+    tree = BdCli(repo, phase).phase_tree(root)
+    if isinstance(tree, Refusal):
+        raise CronFailure(tree, "Check the phase bead hierarchy and retry.")
+    ids = {root, *(item.id for item in tree)}
+    scoped_reader = getattr(store, "list_scoped", None)
+    beads = scoped_reader(phase, ids) if scoped_reader is not None else store.list(phase)
+    if isinstance(beads, Refusal):
+        raise CronFailure(beads, "Check the beads cache and phase configuration, then retry.")
+    beads = _scoped_beads(beads, ids)
     tasks = collect_tasks(repo, beads, team)
     try:
         stack = collect_stack(beads, phase_file)
@@ -144,4 +180,6 @@ def collect(phase: str, phase_file, store, repo: Path) -> tuple[PhaseFacts, Refu
     except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError) as error:
         checks = None
         ci_error = Refusal(ErrorId.GIT_UNAVAILABLE, reason=str(error))
-    return PhaseFacts(phase, int(time.time()), phase_file, tasks=tasks, stack=stack, top_checks=checks), ci_error
+    return PhaseFacts(
+        phase, int(time.time()), phase_file, tasks=tasks, beads=beads, stack=stack, top_checks=checks
+    ), ci_error
