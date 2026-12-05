@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -178,7 +179,7 @@ def test_installed_record_version_gate_and_override(tmp_path, monkeypatch):
         cli._check_installed_version(tmp_path, override=False)
     assert str(error.value) == (
         "ATM_BD_VERSION_MISMATCH: This repo's atm-bd record is 0.21.0, but the machine "
-        "has 0.23.0. Run `atm-bd install`."
+        f"has 0.23.0. Run `atm-bd install <plugin> --repo {tmp_path.resolve()}`."
     )
     cli._check_installed_version(tmp_path, override=True)
     installed.write_text('["atm-bd"]\nversion = "0.23.0"\n', encoding="utf-8")
@@ -191,7 +192,28 @@ def test_missing_install_record_refuses_with_actionable_version_context(tmp_path
         cli._check_installed_version(tmp_path, override=False)
     assert str(error.value) == (
         "ATM_BD_VERSION_MISMATCH: This repo's atm-bd record is missing, but the machine "
-        "has 0.23.0. Run `atm-bd install`."
+        f"has 0.23.0. Run `atm-bd install <plugin> --repo {tmp_path.resolve()}`."
+    )
+
+
+def test_version_mismatch_remedy_uses_plugin_and_repo_from_phase_config(tmp_path, monkeypatch):
+    repo = tmp_path / "repo with spaces"
+    installed = repo / ".atm-bd" / "installed.toml"
+    installed.parent.mkdir(parents=True)
+    installed.write_text('["atm-bd"]\nversion = "0.21.0"\n', encoding="utf-8")
+    cfg = config(repo)
+    cfg.plugin.profile.package = "atm_bd_lite"
+    monkeypatch.setattr(cli.phase, "load", lambda *_: cfg)
+    monkeypatch.setattr(atm, "validate_phase_lead", lambda *_: None)
+    monkeypatch.setattr("atm_bd.__version__", "0.23.0")
+
+    with pytest.raises(cli.CommandFailure) as error:
+        cli.start("sample", cwd=repo)
+
+    assert str(error.value) == (
+        "ATM_BD_VERSION_MISMATCH: This repo's atm-bd record is 0.21.0, but the machine "
+        "has 0.23.0. Run `atm-bd install atm-bd-lite --repo "
+        f"{shlex.quote(str(repo.resolve()))}`."
     )
 
 

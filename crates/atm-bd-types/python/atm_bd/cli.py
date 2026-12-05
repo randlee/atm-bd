@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import importlib
 import json
+import shlex
 import sys
 import tomllib
 from collections.abc import Sequence
@@ -34,7 +35,20 @@ def _refusal(id: ErrorId, hook: Hook, **context: str) -> CommandFailure:
     return CommandFailure(Refusal(id, **context).message(hook))
 
 
-def _check_installed_version(beads_repo: Path, *, override: bool) -> None:
+def _plugin_install_name(config: PhaseConfig) -> str:
+    """Return a registered install name for the phase profile when it is known."""
+    try:
+        available = plugins.registry()
+    except Exception:  # noqa: BLE001 - retain the placeholder if plugin discovery fails.
+        return "<plugin>"
+    package = config.plugin.profile.package
+    for candidate in (package, package.replace("_", "-")):
+        if candidate in available:
+            return candidate
+    return "<plugin>"
+
+
+def _check_installed_version(beads_repo: Path, *, override: bool, plugin_name: str = "<plugin>") -> None:
     if override:
         return
     path = beads_repo / ".atm-bd" / "installed.toml"
@@ -54,12 +68,18 @@ def _check_installed_version(beads_repo: Path, *, override: bool) -> None:
         raise _refusal(ErrorId.PHASE_CONFIG_INVALID, Hook.START, cause=f"{path} must contain [atm-bd] version")
     from . import __version__
 
+    install_context = {
+        "plugin": plugin_name,
+        "repo": shlex.quote(str(beads_repo.resolve())),
+    }
+
     if installed is None:
         raise _refusal(
             ErrorId.ATM_BD_VERSION_MISMATCH,
             Hook.START,
             installed="missing",
             current=__version__ or "unknown",
+            **install_context,
         )
     if __version__ is None:
         raise _refusal(
@@ -67,6 +87,7 @@ def _check_installed_version(beads_repo: Path, *, override: bool) -> None:
             Hook.START,
             installed=installed,
             current="unknown",
+            **install_context,
         )
     try:
         if Version(installed) < Version(__version__):
@@ -75,6 +96,7 @@ def _check_installed_version(beads_repo: Path, *, override: bool) -> None:
                 Hook.START,
                 installed=installed,
                 current=__version__,
+                **install_context,
             )
     except InvalidVersion as error:
         raise _refusal(ErrorId.PHASE_CONFIG_INVALID, Hook.START, cause=f"invalid version in {path}: {error}") from error
@@ -157,7 +179,11 @@ def start(phase_name: str, *, cwd: Path | None = None, override: bool = False) -
     phase_lead_finding = atm.validate_phase_lead(config, beads_repo)
     if phase_lead_finding is not None and phase_lead_finding.id != ErrorId.PHASE_LEAD_NOT_ON_TEAM:
         raise CommandFailure(phase_lead_finding.message(Hook.START))
-    _check_installed_version(beads_repo, override=override)
+    _check_installed_version(
+        beads_repo,
+        override=override,
+        plugin_name=_plugin_install_name(config),
+    )
     refusal = atm.validate_phase(config, beads_repo)
     if refusal is not None:
         raise CommandFailure(refusal.message(Hook.START))
