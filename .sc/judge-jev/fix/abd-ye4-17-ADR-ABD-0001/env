@@ -1,0 +1,7 @@
+J=/private/tmp/atm-bd-abd-ye4-17/.codex/skills/judge-jev/scripts/jev_judge.py
+RAPTOR=/tmp/raptor-abd-ye4-17
+ID=ADR-ABD-0001
+KIND=adr
+F=docs/atm-bd/adr/ADR-ABD-0001.md
+W=.sc/judge-jev/fix/abd-ye4-17-ADR-ABD-0001
+T=0.6

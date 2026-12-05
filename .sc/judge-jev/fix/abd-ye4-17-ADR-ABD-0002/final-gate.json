@@ -1,0 +1,198 @@
+{
+  "data": {
+    "failed": 0,
+    "passed": 1,
+    "records": [
+      {
+        "answers": [
+          {
+            "asked": 3,
+            "choice": "named with reasons rejected",
+            "confidences": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "criterion": "Names alternatives and why each was rejected.",
+            "gating": true,
+            "median": 1.0,
+            "question": "alternatives",
+            "runner_up": null,
+            "runs": [
+              {
+                "choice": "named with reasons rejected",
+                "confidence": 1.0,
+                "criterion": "Names alternatives and why each was rejected.",
+                "runner_up": null
+              },
+              {
+                "choice": "named with reasons rejected",
+                "confidence": 1.0,
+                "criterion": "Names alternatives and why each was rejected.",
+                "runner_up": null
+              },
+              {
+                "choice": "named with reasons rejected",
+                "confidence": 1.0,
+                "criterion": "Names alternatives and why each was rejected.",
+                "runner_up": null
+              }
+            ],
+            "statement": null
+          },
+          {
+            "asked": 3,
+            "choice": "positive and negative",
+            "confidences": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "criterion": "Names benefits and costs.",
+            "gating": true,
+            "median": 1.0,
+            "question": "consequences",
+            "runner_up": null,
+            "runs": [
+              {
+                "choice": "positive and negative",
+                "confidence": 1.0,
+                "criterion": "Names benefits and costs.",
+                "runner_up": null
+              },
+              {
+                "choice": "positive and negative",
+                "confidence": 1.0,
+                "criterion": "Names benefits and costs.",
+                "runner_up": null
+              },
+              {
+                "choice": "positive and negative",
+                "confidence": 1.0,
+                "criterion": "Names benefits and costs.",
+                "runner_up": null
+              }
+            ],
+            "statement": null
+          },
+          {
+            "asked": 3,
+            "choice": "problem and forces",
+            "confidences": [
+              0.96,
+              0.97,
+              0.96
+            ],
+            "criterion": "Names the problem and the forces or constraints that shaped the decision.",
+            "gating": true,
+            "median": 0.96,
+            "question": "context",
+            "runner_up": {
+              "choice": "background only",
+              "criterion": "Gives background but no problem. Fix: state the problem.",
+              "probability": 0.03
+            },
+            "runs": [
+              {
+                "choice": "problem and forces",
+                "confidence": 0.96,
+                "criterion": "Names the problem and the forces or constraints that shaped the decision.",
+                "runner_up": {
+                  "choice": "background only",
+                  "criterion": "Gives background but no problem. Fix: state the problem.",
+                  "probability": 0.03
+                }
+              },
+              {
+                "choice": "problem and forces",
+                "confidence": 0.97,
+                "criterion": "Names the problem and the forces or constraints that shaped the decision.",
+                "runner_up": {
+                  "choice": "background only",
+                  "criterion": "Gives background but no problem. Fix: state the problem.",
+                  "probability": 0.02
+                }
+              },
+              {
+                "choice": "problem and forces",
+                "confidence": 0.96,
+                "criterion": "Names the problem and the forces or constraints that shaped the decision.",
+                "runner_up": {
+                  "choice": "background only",
+                  "criterion": "Gives background but no problem. Fix: state the problem.",
+                  "probability": 0.03
+                }
+              }
+            ],
+            "statement": null
+          }
+        ],
+        "comparable": true,
+        "id": "ADR-ABD-0002",
+        "kind": "adr",
+        "low": [],
+        "lowest": {
+          "asked": 3,
+          "choice": "problem and forces",
+          "confidences": [
+            0.96,
+            0.97,
+            0.96
+          ],
+          "criterion": "Names the problem and the forces or constraints that shaped the decision.",
+          "gating": true,
+          "median": 0.96,
+          "question": "context",
+          "runner_up": {
+            "choice": "background only",
+            "criterion": "Gives background but no problem. Fix: state the problem.",
+            "probability": 0.03
+          },
+          "runs": [
+            {
+              "choice": "problem and forces",
+              "confidence": 0.96,
+              "criterion": "Names the problem and the forces or constraints that shaped the decision.",
+              "runner_up": {
+                "choice": "background only",
+                "criterion": "Gives background but no problem. Fix: state the problem.",
+                "probability": 0.03
+              }
+            },
+            {
+              "choice": "problem and forces",
+              "confidence": 0.97,
+              "criterion": "Names the problem and the forces or constraints that shaped the decision.",
+              "runner_up": {
+                "choice": "background only",
+                "criterion": "Gives background but no problem. Fix: state the problem.",
+                "probability": 0.02
+              }
+            },
+            {
+              "choice": "problem and forces",
+              "confidence": 0.96,
+              "criterion": "Names the problem and the forces or constraints that shaped the decision.",
+              "runner_up": {
+                "choice": "background only",
+                "criterion": "Gives background but no problem. Fix: state the problem.",
+                "probability": 0.03
+              }
+            }
+          ],
+          "statement": null
+        },
+        "pass": true,
+        "verdicts": [
+          "yes",
+          "yes",
+          "yes"
+        ]
+      }
+    ],
+    "runs": 3,
+    "threshold": 0.6
+  },
+  "error": null,
+  "success": true
+}

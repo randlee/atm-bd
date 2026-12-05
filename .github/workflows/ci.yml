@@ -50,11 +50,69 @@ jobs:
           toolchain: ${{ steps.rust.outputs.version }}
       - uses: astral-sh/setup-uv@v6
       - name: Build wheel
-        run: uvx maturin==1.14.1 build --locked --features python --out dist
+        run: uvx maturin==1.16.0 build --locked --features python --out dist
       - name: Install frozen dependencies and package
         run: uv sync --frozen --no-editable
+      - name: Set up Go for embedded beads
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.3"
+      - name: Build pinned embedded-capable bd
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init "$RUNNER_TEMP/beads"
+          git -C "$RUNNER_TEMP/beads" remote add origin https://github.com/gastownhall/beads
+          git -C "$RUNNER_TEMP/beads" fetch --depth 1 origin 22e91788612dfe46f9d3f2ca831aa1ced6602bb1
+          git -C "$RUNNER_TEMP/beads" checkout --detach FETCH_HEAD
+          cd "$RUNNER_TEMP/beads"
+          CGO_ENABLED=1 go build -tags gms_pure_go -o "$RUNNER_TEMP/embedded-bd" ./cmd/bd
+          echo "ATM_TEST_BD=$RUNNER_TEMP/embedded-bd" >> "$GITHUB_ENV"
+      - name: Install pinned sc-compose
+        shell: bash
+        run: |
+          set -euo pipefail
+          asset=sc-compose_1.9.0_x86_64-unknown-linux-gnu.tar.gz
+          curl -fsSL "https://github.com/randlee/sc-compose/releases/download/v1.9.0/$asset" -o "$RUNNER_TEMP/$asset"
+          echo "0f98747d9c1cba60a60f6e37d3eca2ccd2aa2f733348883b57705fe6a8d1b108  $RUNNER_TEMP/$asset" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$asset" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/sc-compose_1.9.0_x86_64-unknown-linux-gnu/bin" >> "$GITHUB_PATH"
+      - name: Verify real sc-compose previews
+        run: |
+          test "$(sc-compose --version)" = "sc-compose 1.9.0"
+          uv run --frozen --no-sync pytest -v tests/python/test_compose.py -k real_sc_compose_preview
       - name: Run Python tests
         # TODO: restore the network-dependent pyright test after deterministic redesign: https://github.com/randlee/atm-bd/issues/5
-        run: uv run --frozen --no-sync pytest -q --ignore=tests/python/test_pyright.py
+        run: |
+          test -x "$ATM_TEST_BD"
+          uv run --frozen --no-sync pytest -q --ignore=tests/python/test_pyright.py tests/python ../../plugins/atm-bd-lite/tests
       - name: Ruff
         run: uv run --frozen --no-sync ruff check .
+      - name: Pyright atm_bd package
+        run: uv run --frozen --no-sync pyright python/atm_bd
+      - name: Ruff format
+        working-directory: .
+        # Excluded generated/copied stubs: crates/atm-bd-types/stubs/{atm_bd_core,atm_bd_types}.pyi and
+        # crates/atm-bd-types/tests/fixtures/contract/{atm_bd_core,atm_bd_types}.pyi.
+        # Excluded installer-managed copies are hash-locked in these manifests:
+        # .sc/judge-jev/install-lock.json and .sc/plan-anchor/install-lock.json.
+        # Root install.py is maintained source for sc-publish, so it stays included.
+        run: |
+          git ls-files -z -- '*.py' \
+            ':!.claude/skills/judge-jev/**' ':!.claude/skills/plan-anchoring/**' \
+            ':!.codex/skills/judge-jev/**' ':!.codex/skills/plan-anchoring/**' \
+            ':!.cursor/skills/judge-jev/**' ':!.cursor/skills/plan-anchoring/**' \
+            | xargs -0 uv run --project crates/atm-bd-types --frozen --no-sync ruff format --check
+
+  diagram-pages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned d2
+        run: |
+          curl -fsSL https://github.com/terrastruct/d2/releases/download/v0.9.0/d2-v0.9.0-linux-amd64.tar.gz | tar -xz
+          echo "$PWD/d2-v0.9.0/bin" >> "$GITHUB_PATH"
+      - name: Diagram pages match their .d2 sources
+        run: python3 scripts/gen_diagram_pages.py --check
+      - name: Generator test
+        run: pipx run pytest -q scripts/tests

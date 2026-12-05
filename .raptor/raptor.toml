@@ -1,0 +1,6 @@
+schema_version = "1.0.0"
+repository_id = "urn:raptor:repo:atm-bd"
+[files]
+scan = "sources.toml"
+routing = "routing.toml"
+identity = "identity.json"

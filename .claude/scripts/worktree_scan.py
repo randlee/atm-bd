@@ -84,8 +84,6 @@ class WorktreeStatus:
     issues: List[str] = field(default_factory=list)
 
 
-
-
 # =============================================================================
 # Git Operations
 # =============================================================================
@@ -197,7 +195,9 @@ def get_worktree_list() -> List[WorktreeInfo]:
         raise RuntimeError(f"Failed to list worktrees: {e.stderr}") from e
 
 
-def batch_get_worktree_statuses(worktrees: List[WorktreeInfo]) -> Dict[str, Tuple[str, List[str], Optional[str]]]:
+def batch_get_worktree_statuses(
+    worktrees: List[WorktreeInfo],
+) -> Dict[str, Tuple[str, List[str], Optional[str]]]:
     """Get status for all worktrees in a batched manner.
 
     This function runs git status for each worktree but does so efficiently
@@ -246,8 +246,6 @@ def batch_get_worktree_statuses(worktrees: List[WorktreeInfo]) -> Dict[str, Tupl
             results[wt.path] = ("error", [], f"Unexpected error: {str(e)}")
 
     return results
-
-
 
 
 # =============================================================================
@@ -356,7 +354,9 @@ def scan_worktrees(
             protected = get_protected_branches(
                 repo_root,
                 cache_shared=cache_protected_branches,
-                log_fn=lambda msg: transcript.step_ok(step="protected branches", message=msg),
+                log_fn=lambda msg: transcript.step_ok(
+                    step="protected branches", message=msg
+                ),
             )
         except ValueError as e:
             transcript.step_failed(
@@ -426,7 +426,8 @@ def scan_worktrees(
 
     # Find untracked local worktrees
     untracked_worktrees = [
-        wt.branch for wt in non_bare_worktrees
+        wt.branch
+        for wt in non_bare_worktrees
         if wt.branch not in tracked_branches and wt.path != str(repo_root)
     ]
 
@@ -435,7 +436,9 @@ def scan_worktrees(
     recommendations: List[str] = []
 
     for wt in non_bare_worktrees:
-        status, dirty_files, error_msg = statuses.get(wt.path, ("error", [], "Status not found"))
+        status, dirty_files, error_msg = statuses.get(
+            wt.path, ("error", [], "Status not found")
+        )
 
         # Find matching tracking entry
         tracking_entry_data = None
@@ -471,40 +474,52 @@ def scan_worktrees(
         if remote_ahead > 0:
             issues.append(f"remote_ahead: {remote_ahead} commit(s)")
 
-        worktree_results.append({
-            "branch": wt.branch,
-            "path": wt.path,
-            "head": wt.head[:8] if wt.head else "",
-            "status": status,
-            "dirty_files": dirty_files if dirty_files else None,
-            "tracked": wt.branch in tracked_branches,
-            "tracking_entry": tracking_entry_data,
-            "issues": issues if issues else None,
-            "is_detached": wt.is_detached,
-            "is_locked": wt.is_locked,
-            "prunable": wt.prunable,
-            "remote_ahead": remote_ahead if remote_ahead > 0 else None,
-        })
+        worktree_results.append(
+            {
+                "branch": wt.branch,
+                "path": wt.path,
+                "head": wt.head[:8] if wt.head else "",
+                "status": status,
+                "dirty_files": dirty_files if dirty_files else None,
+                "tracked": wt.branch in tracked_branches,
+                "tracking_entry": tracking_entry_data,
+                "issues": issues if issues else None,
+                "is_detached": wt.is_detached,
+                "is_locked": wt.is_locked,
+                "prunable": wt.prunable,
+                "remote_ahead": remote_ahead if remote_ahead > 0 else None,
+            }
+        )
 
     # Generate recommendations
     dirty_count = sum(1 for wt in worktree_results if wt["status"] == "dirty")
     if dirty_count > 0:
-        recommendations.append(f"commit or stash changes in {dirty_count} dirty worktree(s)")
+        recommendations.append(
+            f"commit or stash changes in {dirty_count} dirty worktree(s)"
+        )
 
     if orphaned_remotes:
-        recommendations.append(f"run cleanup to delete {len(orphaned_remotes)} orphaned remote branch(es)")
+        recommendations.append(
+            f"run cleanup to delete {len(orphaned_remotes)} orphaned remote branch(es)"
+        )
 
     if untracked_worktrees:
-        recommendations.append(f"{len(untracked_worktrees)} worktree(s) not in tracking")
+        recommendations.append(
+            f"{len(untracked_worktrees)} worktree(s) not in tracking"
+        )
 
     prunable_count = sum(1 for wt in non_bare_worktrees if wt.prunable)
     if prunable_count > 0:
-        recommendations.append(f"run 'git worktree prune' to clean {prunable_count} stale reference(s)")
+        recommendations.append(
+            f"run 'git worktree prune' to clean {prunable_count} stale reference(s)"
+        )
 
     # Warn about remote-ahead branches
     remote_ahead_count = sum(1 for wt in worktree_results if wt.get("remote_ahead"))
     if remote_ahead_count > 0:
-        recommendations.append(f"pull changes in {remote_ahead_count} branch(es) where remote is ahead")
+        recommendations.append(
+            f"pull changes in {remote_ahead_count} branch(es) where remote is ahead"
+        )
 
     return Envelope.success_response(
         data={

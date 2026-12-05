@@ -10,10 +10,10 @@ from atm_bd_types import (
     AssignTransition,
     AssignVars,
     BeadPatch,
-    CacheStore,
     CloseTransition,
     ErrorId,
     FactKind,
+    FixEvidence,
     Hook,
     HookAction,
     HookReply,
@@ -22,6 +22,7 @@ from atm_bd_types import (
     Notify,
     Params,
     PatchKind,
+    PhaseConfig,
     PhaseFacts,
     PhaseFilesCli,
     Profile,
@@ -34,12 +35,15 @@ from atm_bd_types import (
     StartTransition,
     Status,
     Template,
+    load_phase_config,
 )
 from atm_bd_types._native import _bead, _layer, _phase_file
 from conftest import SHA, pass_report, request_json
 
 S = Status
-TEMPLATES = [(f"/r/t/{n}.md.j2", "/r/t", b"ok") for n in ("refuse", "dev-close", "qa-pass", "qa-findings", "land-close")]
+TEMPLATES = [
+    (f"/r/t/{n}.md.j2", "/r/t", b"ok") for n in ("refuse", "dev-close", "qa-pass", "qa-findings", "land-close")
+]
 
 
 def parse(hook: str, report: str = "", op: dict[str, str] | None = None, to: str | None = None) -> HookRequest:
@@ -48,18 +52,28 @@ def parse(hook: str, report: str = "", op: dict[str, str] | None = None, to: str
     return req
 
 
-@pytest.mark.parametrize(("status", "assignee", "expected"), [
-    (S.OPEN, "dev", AssignTransition.ASSIGN_SAME), (S.IN_PROGRESS, None, AssignTransition.ASSIGN),
-    (S.CLOSED, "dev", AssignTransition.ASSIGN_CLOSED), (S.DEFERRED, None, AssignTransition.ASSIGN_NOT_READY),
-])
+@pytest.mark.parametrize(
+    ("status", "assignee", "expected"),
+    [
+        (S.OPEN, "dev", AssignTransition.ASSIGN_SAME),
+        (S.IN_PROGRESS, None, AssignTransition.ASSIGN),
+        (S.CLOSED, "dev", AssignTransition.ASSIGN_CLOSED),
+        (S.DEFERRED, None, AssignTransition.ASSIGN_NOT_READY),
+    ],
+)
 def test_assign_select(status: Status, assignee: str | None, expected: AssignTransition) -> None:
     assert AssignTransition.select(status, assignee, "dev") == expected
 
 
-@pytest.mark.parametrize(("status", "expected"), [
-    (S.OPEN, StartTransition.START), (S.IN_PROGRESS, StartTransition.START_AGAIN),
-    (S.CLOSED, StartTransition.START_CLOSED), (S.BLOCKED, StartTransition.START_NOT_READY),
-])
+@pytest.mark.parametrize(
+    ("status", "expected"),
+    [
+        (S.OPEN, StartTransition.START),
+        (S.IN_PROGRESS, StartTransition.START_AGAIN),
+        (S.CLOSED, StartTransition.START_CLOSED),
+        (S.BLOCKED, StartTransition.START_NOT_READY),
+    ],
+)
 def test_start_select(status: Status, expected: StartTransition) -> None:
     assert StartTransition.select(status) == expected
 
@@ -67,8 +81,10 @@ def test_start_select(status: Status, expected: StartTransition) -> None:
 def test_close_select_by_outcome_stage_and_verdict() -> None:
     qa, dev = _bead("q", S.IN_PROGRESS, Stage.QA), _bead("d", S.IN_PROGRESS, Stage.DEV)
     completed = {"op": "close", "outcome": "completed"}
-    assert CloseTransition.select(parse("task.close", "", {"op": "close", "outcome": "refused"}), qa) \
+    assert (
+        CloseTransition.select(parse("task.close", "", {"op": "close", "outcome": "refused"}), qa)
         == CloseTransition.GIVE_BACK
+    )
     assert CloseTransition.select(parse("task.close", "done", completed), dev) == CloseTransition.WORK_CLOSE
     assert CloseTransition.select(parse("task.close", pass_report(), completed), qa) == CloseTransition.QA_PASS
     no_verdict = CloseTransition.select(parse("task.close", "no block", completed), qa)
@@ -79,7 +95,12 @@ def test_close_select_by_outcome_stage_and_verdict() -> None:
 def test_request_fields_and_bad_stdin() -> None:
     req = parse("task.assign", "hi", to="dev")
     assert (req.phase, req.phase_config_path, req.caller, req.task_id, req.assignee) == (
-        "bo", ".atm-bd/phase-bo.toml", "qa", "bo-3", "dev")
+        "bo",
+        ".atm-bd/phase-bo.toml",
+        "qa",
+        "bo-3",
+        "dev",
+    )
     assert req.is_phase_task() and req.close_report == "hi" and req.close_reason == "hi"
     bad = HookRequest.parse("{")
     assert isinstance(bad, Refusal) and bad.id == ErrorId.REQUEST_INVALID
@@ -98,6 +119,91 @@ def test_verdicts() -> None:
     assert isinstance(wrong, Refusal) and wrong.id == ErrorId.QA_VERDICT
 
 
+def test_fix_evidence_and_refusal_fix() -> None:
+    completed = {"op": "close", "outcome": "completed"}
+    fixed = parse("task.close", f'```json\n{{"fixed":"{SHA}"}}\n```', completed).fix_evidence()
+    assert isinstance(fixed, FixEvidence) and fixed.sha == SHA and fixed.not_reproducible is None
+    unreproducible = parse(
+        "task.close", '```json\n{"not_reproducible":"could not reproduce"}\n```', completed
+    ).fix_evidence()
+    assert isinstance(unreproducible, FixEvidence)
+    assert unreproducible.sha is None and unreproducible.not_reproducible == "could not reproduce"
+
+    bad_reports = [
+        "no block",
+        f'```json\n{{"fixed":"{SHA}"}}\n```\n```json\n{{"fixed":"{SHA}"}}\n```',
+        f'```json\n{{"fixed":"{SHA}","extra":true}}\n```',
+    ]
+    for report in bad_reports:
+        refusal = parse("task.close", report, completed).fix_evidence()
+        assert isinstance(refusal, Refusal) and refusal.id == ErrorId.FIX_EVIDENCE
+    message = HookReply.refused(refusal).to_json(Hook.TASK_CLOSE)
+    assert "FIX_EVIDENCE" in message and "--stdin" in message and "not_reproducible" in message
+
+
+def test_phase_config_parser_returns_typed_config_or_standard_refusal(tmp_path) -> None:
+    text = """
+phase = "lite"
+team = "atm-bd"
+phase-lead = "quality-owner"
+
+[[hooks]]
+name = "task.assign"
+module = "atm_bd_lite.hooks.assign"
+timeout_ms = 2500
+
+[[cron]]
+name = "lite"
+expression = "*/5 * * * *"
+module = "atm_bd_lite.cron"
+stop = "atm cron stop lite"
+
+[plugin]
+profile = "atm_bd_lite:PhaseProfile"
+enabled = true
+tags = ["one", "two"]
+when = 2026-12-02T11:30:00Z
+"""
+    path = tmp_path / "phase.toml"
+    path.write_text(text)
+    config = load_phase_config(str(path))
+    assert isinstance(config, PhaseConfig)
+    assert (config.phase, config.team, config.phase_lead) == ("lite", "atm-bd", "quality-owner")
+    assert (config.plugin.profile.package, config.plugin.profile.class_name) == ("atm_bd_lite", "PhaseProfile")
+    assert config.external_repo is None
+    assert config.integration_branch is None
+    path.write_text(
+        text.replace('phase-lead = "quality-owner"', 'phase-lead = "quality-owner"\nintegration_branch = "develop"')
+    )
+    with_branch = load_phase_config(str(path))
+    assert isinstance(with_branch, PhaseConfig) and with_branch.integration_branch == "develop"
+    assert "integration_branch" not in with_branch.plugin.settings
+    for value in ('""', '"   "', "1"):
+        path.write_text(
+            text.replace('phase-lead = "quality-owner"', f'phase-lead = "quality-owner"\nintegration_branch = {value}')
+        )
+        invalid_branch = load_phase_config(str(path))
+        assert isinstance(invalid_branch, Refusal) and invalid_branch.id == ErrorId.PHASE_CONFIG_INVALID
+        assert "integration_branch" in invalid_branch.message(Hook.START)
+        assert "Fix it, then run atm-bd start again" in invalid_branch.message(Hook.START)
+    assert [(hook.name, hook.module, hook.timeout_ms) for hook in config.hooks] == [
+        (Hook.TASK_ASSIGN, "atm_bd_lite.hooks.assign", 2500)
+    ]
+    assert config.cron[0].stop == "atm cron stop lite"
+    assert config.plugin.settings == {
+        "enabled": True,
+        "tags": ["one", "two"],
+        "when": "2026-12-02T11:30:00Z",
+    }
+
+    path.write_text(text.replace('team = "atm-bd"\n', ""))
+    invalid = load_phase_config(str(path))
+    assert isinstance(invalid, Refusal)
+    assert invalid.id is ErrorId.PHASE_CONFIG_INVALID
+    assert "Invalid phase config" in invalid.message(Hook.START)
+    assert "team" in invalid.message(Hook.START)
+
+
 def test_merged_sha_keeps_string_python_surface_and_validates_constructor() -> None:
     merged = Merged(sha=SHA)
     assert merged.sha == SHA
@@ -107,8 +213,9 @@ def test_merged_sha_keeps_string_python_surface_and_validates_constructor() -> N
 
 def test_bead_patch_guards_the_snapshot() -> None:
     bead = _bead("b", S.OPEN, Stage.DEV, "dev")
-    assert "Assign { guard: Guard { bead_id: BeadId(\"b\"), status: Open, assignee: Some(\"dev\") }, agent: \"qa\" }" \
-        == repr(BeadPatch.assign(bead, "qa"))
+    assert 'Assign { guard: Guard { bead_id: BeadId("b"), status: Open, assignee: Some("dev") }, agent: "qa" }' == repr(
+        BeadPatch.assign(bead, "qa")
+    )
     assert BeadPatch.start(bead) == BeadPatch.start(bead) != BeadPatch.reopen(bead)
     verdict = parse("task.close", pass_report(), {"op": "close", "outcome": "completed"}).qa_pass()
     assert isinstance(verdict, QaPass)
@@ -117,20 +224,33 @@ def test_bead_patch_guards_the_snapshot() -> None:
         BeadPatch.close(bead, "not evidence")  # type: ignore[arg-type]
 
 
-
-@pytest.mark.parametrize(("status", "text"), [
-    (Status.OPEN, "open"), (Status.IN_PROGRESS, "in_progress"), (Status.BLOCKED, "blocked"),
-    (Status.DEFERRED, "deferred"), (Status.CLOSED, "closed"),
-])
+@pytest.mark.parametrize(
+    ("status", "text"),
+    [
+        (Status.OPEN, "open"),
+        (Status.IN_PROGRESS, "in_progress"),
+        (Status.BLOCKED, "blocked"),
+        (Status.DEFERRED, "deferred"),
+        (Status.CLOSED, "closed"),
+    ],
+)
 def test_status_roundtrip(status: Status, text: str) -> None:
     assert status.as_str() == text and Status.parse(text) == status
     assert Status.parse("unknown") is None
 
 
-@pytest.mark.parametrize(("stage", "text"), [
-    (Stage.DEV, "dev"), (Stage.FIX, "fix"), (Stage.QA, "qa"), (Stage.LAND, "land"),
-    (Stage.STACK, "stack"), (Stage.OTHER, "other"),
-])
+@pytest.mark.parametrize(
+    ("stage", "text"),
+    [
+        (Stage.DEV, "dev"),
+        (Stage.FIX, "fix"),
+        (Stage.QA, "qa"),
+        (Stage.REVIEW, "review"),
+        (Stage.LAND, "land"),
+        (Stage.STACK, "stack"),
+        (Stage.OTHER, "other"),
+    ],
+)
 def test_stage_roundtrip(stage: Stage, text: str) -> None:
     assert stage.as_str() == text and Stage.parse(text) == stage
     assert Stage.parse("unknown") == Stage.OTHER
@@ -140,7 +260,12 @@ def test_patch_exposes_typed_snapshot_operation_and_evidence() -> None:
     bead = _bead("b", S.IN_PROGRESS, Stage.DEV, "dev")
     assigned = BeadPatch.assign(bead, "qa")
     assert (assigned.kind, assigned.bead_id, assigned.expected_status, assigned.expected_assignee, assigned.agent) == (
-        PatchKind.ASSIGN, "b", S.IN_PROGRESS, "dev", "qa")
+        PatchKind.ASSIGN,
+        "b",
+        S.IN_PROGRESS,
+        "dev",
+        "qa",
+    )
     assert assigned.evidence is None
     assert BeadPatch.start(bead).kind == PatchKind.START
     assert BeadPatch.reopen(bead).kind == PatchKind.REOPEN
@@ -148,6 +273,7 @@ def test_patch_exposes_typed_snapshot_operation_and_evidence() -> None:
     assert isinstance(verdict, QaPass)
     closed = BeadPatch.close(bead, verdict)
     assert closed.kind == PatchKind.CLOSE and closed.evidence == verdict and closed.agent is None
+
 
 def test_bead_blocks_accepts_an_unset_id() -> None:
     bead = _bead("b", S.OPEN, Stage.DEV, blocks_ids=["blocked"])
@@ -157,8 +283,7 @@ def test_bead_blocks_accepts_an_unset_id() -> None:
 
 def test_bead_unset_scope_is_none_and_ids_are_nonempty() -> None:
     bead = _bead("b", S.OPEN, Stage.DEV)
-    assert (bead.branch, bead.stack_bead, bead.sprint, bead.phase, bead.checked_bead) == (
-        None, None, None, None, None)
+    assert (bead.branch, bead.stack_bead, bead.sprint, bead.phase, bead.checked_bead) == (None, None, None, None, None)
     assert bead.layer_for(None) is None
     layer = _layer("", SHA, 7, None)
     assert layer.branch is None and layer.base is None
@@ -173,7 +298,8 @@ def test_bead_unset_scope_is_none_and_ids_are_nonempty() -> None:
 def test_refused_message_uses_the_parsed_hooks_fix_table() -> None:
     parse("task.assign")
     assert HookReply.refused(Refusal(ErrorId.ASSIGN_NOT_LEAD, lead="fenix")).to_json(Hook.TASK_ASSIGN) == (
-        '{"result":"refused","message":"ASSIGN_NOT_LEAD: Only the lead (fenix) assigns. Ask the lead."}')
+        '{"result":"refused","message":"ASSIGN_NOT_LEAD: Only the lead (fenix) assigns. Ask the lead."}'
+    )
 
 
 def test_give_back_reason_and_unknown_template() -> None:
@@ -184,28 +310,23 @@ def test_give_back_reason_and_unknown_template() -> None:
     assert '"var_file_values":{"reason":"blocked"}' in reply and '"outcome":"refused"' in reply
     unknown = HookReply.handled([HookAction.close(req, phase, "/elsewhere.j2", "blocked")]).to_json(Hook.TASK_CLOSE)
     assert unknown == (
-        '{"result":"refused","message":"REQUEST_INVALID: Not yours to fix: field=template. The lead has it."}')
+        '{"result":"refused","message":"REQUEST_INVALID: Not yours to fix: field=template. The lead has it."}'
+    )
 
 
-def test_stores_refuse_without_framework(monkeypatch: pytest.MonkeyPatch) -> None:
-    from atm_bd_types import _stores
-
-    def missing(_name: str):
-        raise ModuleNotFoundError("no framework", name="atm_bd_core")
-
-    monkeypatch.setattr(_stores, "import_module", missing)
-    store = CacheStore.for_phase("bo")
-    assert isinstance(store, Refusal) and store.id == ErrorId.CACHE_UNAVAILABLE
-    assert "atm_bd_core package is missing" in repr(store) and "`uv add atm-bd-core`" in repr(store)
-    phase = PhaseFilesCli().load(".atm-bd/phase-bo.toml", "lite")
+def test_phase_loader_refuses_missing_file(tmp_path) -> None:
+    phase = PhaseFilesCli().load(str(tmp_path / "missing.toml"), "lite")
     assert isinstance(phase, Refusal) and phase.id == ErrorId.PHASE_UNREADABLE
-    assert "atm_bd_core package is missing" in repr(phase) and "`uv add atm-bd-core`" in repr(phase)
 
 
 def test_params_delegate() -> None:
     params = Params([("qa_agent", "qa"), ("max", 3)])
     assert (params.text("qa_agent"), params.int("max"), params.int("qa_agent"), params.text("none")) == (
-        "qa", 3, None, None)
+        "qa",
+        3,
+        None,
+        None,
+    )
     with pytest.raises(TypeError):
         Params([("bad", 1.5)])  # type: ignore[list-item]
 
@@ -228,5 +349,18 @@ def test_records_construct_positionally_and_by_name() -> None:
 
 
 def test_wheel_is_abi3() -> None:
-    wheel = importlib.metadata.distribution("atm-bd-types").read_text("WHEEL") or ""
+    wheel = importlib.metadata.distribution("atm-bd").read_text("WHEEL") or ""
     assert "-abi3-" in wheel, wheel
+
+
+def test_close_error_ids_are_available() -> None:
+    assert (
+        HookReply.refused(Refusal(ErrorId.BEAD_NOT_CLOSED, bead="bo-3")).to_json(Hook.TASK_CLOSE).find("not closed") > 0
+    )
+    assert HookReply.refused(Refusal(ErrorId.INBOX_NOT_CLEAR)).to_json(Hook.TASK_CLOSE).find("acknowledge") > 0
+
+
+def test_review_stage_decodes_from_bead_label():
+    from atm_bd.beads import _stage
+
+    assert _stage(["phase-lite", "stage:review"]) == Stage.REVIEW

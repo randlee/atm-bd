@@ -2,9 +2,11 @@
 use pyo3::prelude::*;
 
 use super::conv::Conv;
-use super::hook::{PyBead, PyHookRequest};
+use super::hook::PyHookRequest;
+use super::records::PyBead;
 use super::{either, enum_stub};
 use crate::framework::{ActionKind, OutcomeKind};
+use crate::hook::error_ids;
 use crate::plugin::{
     AssignTransition, CheckState, CloseTransition, ErrorId, FactKind, Hook, PatchKind, Stage,
     StartTransition, Status, TaskState, Template,
@@ -46,7 +48,7 @@ macro_rules! py_enum {
         impl Conv for $rust {
             type Py = $py;
             fn py_type() -> String { $name.to_owned() }
-            fn to_py(&self) -> $py { (*self).into() }
+            fn to_py(&self) -> PyResult<$py> { Ok((*self).into()) }
             fn from_py(value: $py) -> PyResult<Self> { Ok(value.into()) }
         }
 
@@ -71,7 +73,7 @@ macro_rules! py_enum {
 py_enum! {
     PyStatus = Status as "Status" in "atm_bd_types", doc None,
     stub "    @staticmethod\n    def parse(value: str) -> Status | None: ...\n    def as_str(self) -> str: ...\n";
-    { Open = "OPEN", InProgress = "IN_PROGRESS", Blocked = "BLOCKED", Deferred = "DEFERRED", Closed = "CLOSED" }
+    { Open = "OPEN", InProgress = "IN_PROGRESS", Hooked = "HOOKED", Blocked = "BLOCKED", Deferred = "DEFERRED", Pinned = "PINNED", Closed = "CLOSED" }
     #[staticmethod]
     fn parse(value: &str) -> Option<Self> { Status::parse(value).map(Into::into) }
     fn as_str(&self) -> &'static str { Status::from(*self).as_str() }
@@ -80,7 +82,7 @@ py_enum! {
 py_enum! {
     PyStage = Stage as "Stage" in "atm_bd_types", doc Some("The bead's stage label; unknown labels are OTHER."),
     stub "    @staticmethod\n    def parse(value: str) -> Stage: ...\n    def as_str(self) -> str: ...\n";
-    { Dev = "DEV", Fix = "FIX", Qa = "QA", Land = "LAND", Stack = "STACK", Other = "OTHER" }
+    { Dev = "DEV", Fix = "FIX", Qa = "QA", Review = "REVIEW", Land = "LAND", Stack = "STACK", Other = "OTHER" }
     #[staticmethod]
     fn parse(value: &str) -> Self { Stage::parse(value).into() }
     fn as_str(&self) -> &'static str { Stage::from(*self).as_str() }
@@ -140,29 +142,31 @@ py_enum! {
     { Refuse = "REFUSE", DevClose = "DEV_CLOSE", QaPass = "QA_PASS", QaFindings = "QA_FINDINGS", LandClose = "LAND_CLOSE" }
 }
 
-py_enum! {
-    PyErrorId = ErrorId as "ErrorId" in "atm_bd_types", doc None, stub "";
-    {
-        RequestInvalid = "REQUEST_INVALID", PhaseUnreadable = "PHASE_UNREADABLE", ProfileMismatch = "PROFILE_MISMATCH",
-        CacheUnavailable = "CACHE_UNAVAILABLE", BeadNotFound = "BEAD_NOT_FOUND", BeadNotReady = "BEAD_NOT_READY",
-        BeadClosed = "BEAD_CLOSED", BeadRaced = "BEAD_RACED", AssignNotLead = "ASSIGN_NOT_LEAD",
-        TaskNotAssignee = "TASK_NOT_ASSIGNEE", CloseReasonEmpty = "CLOSE_REASON_EMPTY",
-        CloseReportNotInline = "CLOSE_REPORT_NOT_INLINE", StackNotRecorded = "STACK_NOT_RECORDED",
-        QaVerdict = "QA_VERDICT", QaNotOnStack = "QA_NOT_ON_STACK", QaNothingToReview = "QA_NOTHING_TO_REVIEW",
-        FindingsNotPoured = "FINDINGS_NOT_POURED", PolicyBadParams = "POLICY_BAD_PARAMS", LandEvidence = "LAND_EVIDENCE",
-    }
+macro_rules! declare_python_error_ids {
+    ($($id:ident = $code:literal),* $(,)?) => {
+        py_enum! {
+            PyErrorId = ErrorId as "ErrorId" in "atm_bd_types", doc None, stub "";
+            { $($id = $code),* }
+        }
+    };
 }
+
+error_ids!(declare_python_error_ids);
 
 py_enum! {
     PyHook = Hook as "Hook" in "atm_bd_types", doc Some("The ATM task hook a script is registered for."), stub "";
-    { Assign => TaskAssign = "TASK_ASSIGN", Start => TaskStart = "TASK_START", Close => TaskClose = "TASK_CLOSE" }
+    {
+        Assign => TaskAssign = "TASK_ASSIGN", Start => TaskStart = "TASK_START", Close => TaskClose = "TASK_CLOSE",
+        CommandStart => Start = "START", CommandStop => Stop = "STOP"
+    }
+    fn as_str(&self) -> &'static str { Hook::from(*self).as_str() }
 }
 
 py_enum! {
     PyFactKind = FactKind as "FactKind" in "atm_bd_types", doc None, stub "";
     {
         Tasks = "TASKS", TaskEvents = "TASK_EVENTS", ReportedKeys = "REPORTED_KEYS", RemoteBranches = "REMOTE_BRANCHES",
-        Ancestry = "ANCESTRY", Beads = "BEADS", Ready = "READY", Stack = "STACK", TopChecks = "TOP_CHECKS",
+        Beads = "BEADS", Ready = "READY", Stack = "STACK", TopChecks = "TOP_CHECKS",
         PrBases = "PR_BASES",
     }
 }

@@ -80,16 +80,26 @@ except ImportError:
 class CleanupInput(BaseModel):
     """Input schema for worktree cleanup."""
 
-    branch: Optional[str] = Field(None, description="Branch to clean up (if omitted, clean all merged)")
-    protected_branches: Optional[List[str]] = Field(None, description="List of protected branch names (auto-detected if omitted)")
+    branch: Optional[str] = Field(
+        None, description="Branch to clean up (if omitted, clean all merged)"
+    )
+    protected_branches: Optional[List[str]] = Field(
+        None, description="List of protected branch names (auto-detected if omitted)"
+    )
     path: Optional[str] = Field(None, description="Worktree path")
     merged: Optional[bool] = Field(None, description="Whether branch is merged")
-    require_clean: bool = Field(True, description="Require clean worktree (set false to force)")
+    require_clean: bool = Field(
+        True, description="Require clean worktree (set false to force)"
+    )
     repo_root: Optional[str] = Field(None, description="Repo root directory")
     tracking_enabled: bool = Field(True, description="Whether to update tracking doc")
     tracking_path: Optional[str] = Field(None, description="Path to tracking document")
-    worktree_base: Optional[str] = Field(None, description="Base directory for worktrees")
-    cache_protected_branches: bool = Field(True, description="Cache protected branches to shared settings")
+    worktree_base: Optional[str] = Field(
+        None, description="Base directory for worktrees"
+    )
+    cache_protected_branches: bool = Field(
+        True, description="Cache protected branches to shared settings"
+    )
 
     @field_validator("branch")
     @classmethod
@@ -106,8 +116,6 @@ class CleanupInput(BaseModel):
         if v is None:
             return None
         return [b.strip() for b in v if b.strip()]
-
-
 
 
 # =============================================================================
@@ -181,7 +189,9 @@ def cleanup_all_merged(input_data: CleanupInput) -> Envelope:
                 repo_root,
                 user_provided=input_data.protected_branches,
                 cache_shared=input_data.cache_protected_branches,
-                log_fn=lambda msg: transcript.step_ok(step="protected branches", message=msg),
+                log_fn=lambda msg: transcript.step_ok(
+                    step="protected branches", message=msg
+                ),
             )
         except ValueError as e:
             transcript.step_failed(
@@ -205,7 +215,9 @@ def cleanup_all_merged(input_data: CleanupInput) -> Envelope:
             cwd=repo_root,
             user_provided=protected_branches,
             cache_shared=input_data.cache_protected_branches,
-            log_fn=lambda msg: transcript.step_ok(step="protected branches", message=msg),
+            log_fn=lambda msg: transcript.step_ok(
+                step="protected branches", message=msg
+            ),
         )
         if merge_base:
             transcript.step_ok(
@@ -274,7 +286,8 @@ def cleanup_all_merged(input_data: CleanupInput) -> Envelope:
 
         # Filter out bare/detached and main repo
         worktrees = [
-            wt for wt in all_worktrees
+            wt
+            for wt in all_worktrees
             if not wt.get("bare")
             and not wt.get("detached")
             and wt.get("path") != str(repo_root)
@@ -294,7 +307,11 @@ def cleanup_all_merged(input_data: CleanupInput) -> Envelope:
                     continue
 
                 remote_exists = check_remote_branch_exists(branch, cwd=repo_root)
-                remote_ahead = get_remote_ahead_count(branch, cwd=repo_root) if remote_exists else 0
+                remote_ahead = (
+                    get_remote_ahead_count(branch, cwd=repo_root)
+                    if remote_exists
+                    else 0
+                )
 
                 entry = TrackingEntry(
                     branch=branch,
@@ -359,11 +376,13 @@ def cleanup_all_merged(input_data: CleanupInput) -> Envelope:
 
             if not entry.local_worktree or not wt_path.exists():
                 if entry.remote_exists:
-                    orphaned_remotes.append({
-                        "branch": branch,
-                        "path": entry.path,
-                        "reason": "no local worktree",
-                    })
+                    orphaned_remotes.append(
+                        {
+                            "branch": branch,
+                            "path": entry.path,
+                            "reason": "no local worktree",
+                        }
+                    )
                 continue
 
             # Skip protected branches
@@ -375,11 +394,13 @@ def cleanup_all_merged(input_data: CleanupInput) -> Envelope:
             is_clean, dirty_files = get_worktree_status(wt_path)
 
             if not is_clean:
-                dirty.append({
-                    "branch": branch,
-                    "path": str(wt_path),
-                    "files": dirty_files,
-                })
+                dirty.append(
+                    {
+                        "branch": branch,
+                        "path": str(wt_path),
+                        "files": dirty_files,
+                    }
+                )
                 transcript.step_ok(
                     step=f"git -C {wt_path} status --porcelain",
                     message=f"dirty: {len(dirty_files)} file(s)",
@@ -388,16 +409,20 @@ def cleanup_all_merged(input_data: CleanupInput) -> Envelope:
 
             # Check merge state (using protected base, not HEAD)
             is_merged = is_branch_merged(branch, base=merge_base, cwd=repo_root)
-            unique_commits = count_unique_commits(branch, base=merge_base, cwd=repo_root)
+            unique_commits = count_unique_commits(
+                branch, base=merge_base, cwd=repo_root
+            )
 
             # Fail closed: if we can't determine merge state, skip cleanup
             if unique_commits < 0:
-                unmerged.append({
-                    "branch": branch,
-                    "path": str(wt_path),
-                    "unique_commits": None,
-                    "reason": "unable to determine merge state",
-                })
+                unmerged.append(
+                    {
+                        "branch": branch,
+                        "path": str(wt_path),
+                        "unique_commits": None,
+                        "reason": "unable to determine merge state",
+                    }
+                )
                 transcript.step_ok(
                     step=f"git rev-list --count {merge_base}..{branch}",
                     message="unknown (fail closed)",
@@ -405,11 +430,13 @@ def cleanup_all_merged(input_data: CleanupInput) -> Envelope:
                 continue
 
             if not is_merged and unique_commits > 0:
-                unmerged.append({
-                    "branch": branch,
-                    "path": str(wt_path),
-                    "unique_commits": unique_commits,
-                })
+                unmerged.append(
+                    {
+                        "branch": branch,
+                        "path": str(wt_path),
+                        "unique_commits": unique_commits,
+                    }
+                )
                 transcript.step_ok(
                     step=f"git rev-list --count {merge_base}..{branch}",
                     message=f"unmerged: {unique_commits} commit(s)",
@@ -458,7 +485,9 @@ def cleanup_all_merged(input_data: CleanupInput) -> Envelope:
                 remote_msg = f"preserved (remote ahead by {remote_ahead})"
             else:
                 # Safe to delete remote
-                branch_deleted_remote, remote_msg = delete_remote_branch(branch, cwd=repo_root)
+                branch_deleted_remote, remote_msg = delete_remote_branch(
+                    branch, cwd=repo_root
+                )
                 if branch_deleted_remote:
                     transcript.step_ok(
                         step=f"git push origin --delete {branch}",
@@ -479,22 +508,28 @@ def cleanup_all_merged(input_data: CleanupInput) -> Envelope:
                     )
                 else:
                     # Remote still exists - update entry to track orphaned remote
-                    update_tracking_entry(tracking_path, branch, {
-                        "local_worktree": False,
-                        "remote_exists": True,
-                    })
+                    update_tracking_entry(
+                        tracking_path,
+                        branch,
+                        {
+                            "local_worktree": False,
+                            "remote_exists": True,
+                        },
+                    )
                     transcript.step_ok(
                         step=f"update {tracking_path.name}",
                         message=f"{branch} (orphaned remote)",
                     )
 
-            cleaned.append({
-                "branch": branch,
-                "path": str(wt_path),
-                "branch_deleted_local": branch_deleted_local,
-                "branch_deleted_remote": branch_deleted_remote,
-                "remote_ahead": remote_ahead if remote_ahead > 0 else None,
-            })
+            cleaned.append(
+                {
+                    "branch": branch,
+                    "path": str(wt_path),
+                    "branch_deleted_local": branch_deleted_local,
+                    "branch_deleted_remote": branch_deleted_remote,
+                    "remote_ahead": remote_ahead if remote_ahead > 0 else None,
+                }
+            )
 
         # Clean up empty directories
         removed_dirs = cleanup_empty_directories(worktree_base)
@@ -572,7 +607,9 @@ def cleanup_single_branch(input_data: CleanupInput) -> Envelope:
                 repo_root,
                 user_provided=input_data.protected_branches,
                 cache_shared=input_data.cache_protected_branches,
-                log_fn=lambda msg: transcript.step_ok(step="protected branches", message=msg),
+                log_fn=lambda msg: transcript.step_ok(
+                    step="protected branches", message=msg
+                ),
             )
         except ValueError as e:
             transcript.step_failed(
@@ -597,7 +634,9 @@ def cleanup_single_branch(input_data: CleanupInput) -> Envelope:
             cwd=repo_root,
             user_provided=protected_branches,
             cache_shared=input_data.cache_protected_branches,
-            log_fn=lambda msg: transcript.step_ok(step="protected branches", message=msg),
+            log_fn=lambda msg: transcript.step_ok(
+                step="protected branches", message=msg
+            ),
         )
         if merge_base:
             transcript.step_ok(
@@ -666,15 +705,21 @@ def cleanup_single_branch(input_data: CleanupInput) -> Envelope:
         # Check merge state (using protected base, not HEAD)
         if input_data.merged is not None:
             is_merged = input_data.merged
-            transcript.step_skipped(step="git branch --merged", message="provided by caller")
+            transcript.step_skipped(
+                step="git branch --merged", message="provided by caller"
+            )
         else:
-            is_merged = is_branch_merged(input_data.branch, base=merge_base, cwd=repo_root)
+            is_merged = is_branch_merged(
+                input_data.branch, base=merge_base, cwd=repo_root
+            )
             transcript.step_ok(
                 step=f"git branch --merged {merge_base} | grep {input_data.branch}",
                 message=str(is_merged),
             )
 
-        unique_commits = count_unique_commits(input_data.branch, base=merge_base, cwd=repo_root)
+        unique_commits = count_unique_commits(
+            input_data.branch, base=merge_base, cwd=repo_root
+        )
 
         # Fail closed: if we can't determine merge state, refuse to cleanup
         if unique_commits < 0:
@@ -710,7 +755,9 @@ def cleanup_single_branch(input_data: CleanupInput) -> Envelope:
         # Remove worktree
         force = not input_data.require_clean
         force_flag = " --force" if force else ""
-        with transcript.timed_step(f"git worktree remove{force_flag} {worktree_path}") as t:
+        with transcript.timed_step(
+            f"git worktree remove{force_flag} {worktree_path}"
+        ) as t:
             success = remove_worktree(worktree_path, force=force, cwd=repo_root)
             if not success:
                 raise RuntimeError(f"Failed to remove worktree at: {worktree_path}")
@@ -729,7 +776,9 @@ def cleanup_single_branch(input_data: CleanupInput) -> Envelope:
         else:
             # Delete non-protected branch if merged
             if is_merged or unique_commits == 0:
-                branch_deleted_local = delete_local_branch(input_data.branch, cwd=repo_root)
+                branch_deleted_local = delete_local_branch(
+                    input_data.branch, cwd=repo_root
+                )
                 transcript.step_ok(
                     step=f"git branch -d {input_data.branch}",
                     message="deleted" if branch_deleted_local else "not found",
@@ -747,7 +796,9 @@ def cleanup_single_branch(input_data: CleanupInput) -> Envelope:
                     message = "worktree removed, local branch deleted, remote preserved (has unpulled commits)"
                 else:
                     # Safe to delete remote
-                    branch_deleted_remote, remote_message = delete_remote_branch(input_data.branch, cwd=repo_root)
+                    branch_deleted_remote, remote_message = delete_remote_branch(
+                        input_data.branch, cwd=repo_root
+                    )
                     transcript.step_ok(
                         step=f"git push origin --delete {input_data.branch}",
                         message="deleted" if branch_deleted_remote else remote_message,
@@ -767,27 +818,41 @@ def cleanup_single_branch(input_data: CleanupInput) -> Envelope:
 
             if tracking_path.exists():
                 # Check current remote status
-                remote_still_exists = check_remote_branch_exists(input_data.branch, cwd=repo_root)
+                remote_still_exists = check_remote_branch_exists(
+                    input_data.branch, cwd=repo_root
+                )
 
                 if not remote_still_exists:
                     # Both local worktree and remote are gone - remove entry
-                    tracking_updated = remove_tracking_entry(tracking_path, input_data.branch)
+                    tracking_updated = remove_tracking_entry(
+                        tracking_path, input_data.branch
+                    )
                     transcript.step_ok(
                         step=f"remove from {tracking_path.name}",
-                        message=f"{input_data.branch} (fully cleaned)" if tracking_updated else "not found",
+                        message=f"{input_data.branch} (fully cleaned)"
+                        if tracking_updated
+                        else "not found",
                     )
                 else:
                     # Remote still exists - update entry to track orphaned remote
-                    tracking_updated = update_tracking_entry(tracking_path, input_data.branch, {
-                        "local_worktree": False,
-                        "remote_exists": True,
-                    })
+                    tracking_updated = update_tracking_entry(
+                        tracking_path,
+                        input_data.branch,
+                        {
+                            "local_worktree": False,
+                            "remote_exists": True,
+                        },
+                    )
                     transcript.step_ok(
                         step=f"update {tracking_path.name}",
-                        message=f"{input_data.branch} (orphaned remote)" if tracking_updated else "not found",
+                        message=f"{input_data.branch} (orphaned remote)"
+                        if tracking_updated
+                        else "not found",
                     )
             else:
-                transcript.step_skipped(step="update_tracking", message="file not found")
+                transcript.step_skipped(
+                    step="update_tracking", message="file not found"
+                )
         else:
             transcript.step_skipped(step="update_tracking", message="disabled")
 

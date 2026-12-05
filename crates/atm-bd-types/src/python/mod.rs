@@ -6,6 +6,7 @@
 mod conv;
 mod enums;
 mod hook;
+mod phase;
 mod records;
 mod stub;
 
@@ -39,7 +40,12 @@ fn enum_stub(name: &str, doc: Option<&str>, members: &[&str], extra: &str) -> St
 }
 
 /// `@_record class <name>:` with one annotated field per `(name, annotation, default)`.
-fn record_stub(name: &str, doc: Option<&str>, fields: &[(&str, String, Option<&str>)]) -> String {
+fn record_stub(
+    name: &str,
+    doc: Option<&str>,
+    fields: &[(&str, String, Option<&str>)],
+    extra: &str,
+) -> String {
     let mut out = format!("@_record\nclass {name}:\n");
     if let Some(doc) = doc {
         out.push_str(&format!("    r\"\"\"{doc}\"\"\"\n"));
@@ -50,6 +56,7 @@ fn record_stub(name: &str, doc: Option<&str>, fields: &[(&str, String, Option<&s
             None => out.push_str(&format!("    {field}: {annotation}\n")),
         }
     }
+    out.push_str(extra);
     out
 }
 
@@ -70,6 +77,7 @@ fn stub_text(module: &str) -> PyResult<String> {
 fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     use enums::*;
     use hook::*;
+    use phase::*;
     use records::*;
 
     m.add_class::<PyStatus>()?;
@@ -85,9 +93,15 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyStack>()?;
     m.add_class::<PyFinding>()?;
     m.add_class::<PyQaPass>()?;
+    m.add_class::<PyFixEvidence>()?;
     m.add_class::<PyQaFail>()?;
     m.add_class::<PyBead>()?;
     m.add_class::<PyPhaseFile>()?;
+    m.add_class::<PyPhaseConfig>()?;
+    m.add_class::<PyPhaseHook>()?;
+    m.add_class::<PyPhaseCron>()?;
+    m.add_class::<PyPlugin>()?;
+    m.add_class::<PyPluginEntryPoint>()?;
     m.add_class::<PyBeadPatch>()?;
     m.add_class::<PyHookRequest>()?;
     m.add_class::<PyHookAction>()?;
@@ -99,7 +113,6 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyTaskFact>()?;
     m.add_class::<PyTaskEvents>()?;
     m.add_class::<PyRemoteBranch>()?;
-    m.add_class::<PyAncestry>()?;
     m.add_class::<PyStackFact>()?;
     m.add_class::<PyTopChecks>()?;
     m.add_class::<PyPrBase>()?;
@@ -132,9 +145,10 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(stack_of, m)?)?;
     m.add_function(wrap_pyfunction!(encode_evidence, m)?)?;
     m.add_function(wrap_pyfunction!(_layer, m)?)?;
-    m.add_function(wrap_pyfunction!(_stack, m)?)?;
+    m.add("_stack", m.getattr("Stack")?)?;
+    m.add("_bead", m.getattr("Bead")?)?;
     m.add_function(wrap_pyfunction!(phase_file, m)?)?;
-    m.add_function(wrap_pyfunction!(bead, m)?)?;
+    m.add_function(wrap_pyfunction!(load_phase_config_py, m)?)?;
     m.add_function(wrap_pyfunction!(stub_text, m)?)?;
     Ok(())
 }

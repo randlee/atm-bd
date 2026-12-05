@@ -61,15 +61,23 @@ class AbortInput(BaseModel):
     """Input schema for worktree abort."""
 
     branch: str = Field(..., description="Branch/worktree name to abandon")
-    protected_branches: Optional[List[str]] = Field(None, description="List of protected branch names (auto-detected if omitted)")
+    protected_branches: Optional[List[str]] = Field(
+        None, description="List of protected branch names (auto-detected if omitted)"
+    )
     path: Optional[str] = Field(None, description="Worktree path")
     allow_delete_branch: bool = Field(False, description="Approval to delete branch")
-    allow_force: bool = Field(False, description="Approval to force-remove dirty worktree")
+    allow_force: bool = Field(
+        False, description="Approval to force-remove dirty worktree"
+    )
     repo_root: Optional[str] = Field(None, description="Repo root directory")
     tracking_enabled: bool = Field(True, description="Whether to update tracking doc")
     tracking_path: Optional[str] = Field(None, description="Path to tracking document")
-    worktree_base: Optional[str] = Field(None, description="Base directory for worktrees")
-    cache_protected_branches: bool = Field(True, description="Cache protected branches to shared settings")
+    worktree_base: Optional[str] = Field(
+        None, description="Base directory for worktrees"
+    )
+    cache_protected_branches: bool = Field(
+        True, description="Cache protected branches to shared settings"
+    )
 
     @field_validator("branch")
     @classmethod
@@ -84,8 +92,6 @@ class AbortInput(BaseModel):
         if v is None:
             return None
         return [b.strip() for b in v if b.strip()]
-
-
 
 
 # =============================================================================
@@ -116,7 +122,9 @@ def abort_worktree_main(input_data: AbortInput) -> Envelope:
                 repo_root,
                 user_provided=input_data.protected_branches,
                 cache_shared=input_data.cache_protected_branches,
-                log_fn=lambda msg: transcript.step_ok(step="protected branches", message=msg),
+                log_fn=lambda msg: transcript.step_ok(
+                    step="protected branches", message=msg
+                ),
             )
         except ValueError as e:
             transcript.step_failed(
@@ -184,8 +192,12 @@ def abort_worktree_main(input_data: AbortInput) -> Envelope:
 
         # Remove worktree
         force_flag = " --force" if input_data.allow_force else ""
-        with transcript.timed_step(f"git worktree remove{force_flag} {worktree_path}") as t:
-            success = remove_worktree(worktree_path, force=input_data.allow_force, cwd=repo_root)
+        with transcript.timed_step(
+            f"git worktree remove{force_flag} {worktree_path}"
+        ) as t:
+            success = remove_worktree(
+                worktree_path, force=input_data.allow_force, cwd=repo_root
+            )
             if not success:
                 raise RuntimeError(f"Failed to remove worktree at: {worktree_path}")
             t.message = "removed"
@@ -201,13 +213,17 @@ def abort_worktree_main(input_data: AbortInput) -> Envelope:
             transcript.step_skipped(step="git branch -D", message="protected")
         elif input_data.allow_delete_branch:
             # Delete non-protected branch with explicit approval
-            branch_deleted_local = delete_local_branch(input_data.branch, force=True, cwd=repo_root)
+            branch_deleted_local = delete_local_branch(
+                input_data.branch, force=True, cwd=repo_root
+            )
             transcript.step_ok(
                 step=f"git branch -D {input_data.branch}",
                 message="deleted" if branch_deleted_local else "not found",
             )
 
-            branch_deleted_remote, remote_message = delete_remote_branch(input_data.branch, cwd=repo_root)
+            branch_deleted_remote, remote_message = delete_remote_branch(
+                input_data.branch, cwd=repo_root
+            )
             transcript.step_ok(
                 step=f"git push origin --delete {input_data.branch}",
                 message="deleted" if branch_deleted_remote else remote_message,
@@ -227,27 +243,41 @@ def abort_worktree_main(input_data: AbortInput) -> Envelope:
 
             if tracking_path.exists():
                 # Check current remote status
-                remote_still_exists = check_remote_branch_exists(input_data.branch, cwd=repo_root)
+                remote_still_exists = check_remote_branch_exists(
+                    input_data.branch, cwd=repo_root
+                )
 
                 if not remote_still_exists:
                     # Both local worktree and remote are gone - remove entry
-                    tracking_updated = remove_tracking_entry(tracking_path, input_data.branch)
+                    tracking_updated = remove_tracking_entry(
+                        tracking_path, input_data.branch
+                    )
                     transcript.step_ok(
                         step=f"remove from {tracking_path.name}",
-                        message=f"{input_data.branch} (fully cleaned)" if tracking_updated else "not found",
+                        message=f"{input_data.branch} (fully cleaned)"
+                        if tracking_updated
+                        else "not found",
                     )
                 else:
                     # Remote still exists - update entry to track orphaned remote
-                    tracking_updated = update_tracking_entry(tracking_path, input_data.branch, {
-                        "local_worktree": False,
-                        "remote_exists": True,
-                    })
+                    tracking_updated = update_tracking_entry(
+                        tracking_path,
+                        input_data.branch,
+                        {
+                            "local_worktree": False,
+                            "remote_exists": True,
+                        },
+                    )
                     transcript.step_ok(
                         step=f"update {tracking_path.name}",
-                        message=f"{input_data.branch} (orphaned remote)" if tracking_updated else "not found",
+                        message=f"{input_data.branch} (orphaned remote)"
+                        if tracking_updated
+                        else "not found",
                     )
             else:
-                transcript.step_skipped(step="update_tracking", message="file not found")
+                transcript.step_skipped(
+                    step="update_tracking", message="file not found"
+                )
         else:
             transcript.step_skipped(step="update_tracking", message="disabled")
 

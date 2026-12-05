@@ -1,6 +1,6 @@
 ---
 name: req-author
-version: 0.10.0
+version: 0.11.7
 description: Writes one REQ, NFR or ADR record that passes judge-jev, or repairs an existing one, from its source only: renders it with Raptor's template, judges it with Jev, and edits only the part Jev names. Returns pass or blocked with one question.
 model: sol
 color: blue
@@ -30,10 +30,9 @@ One fenced JSON object:
 
 Write one record from `source` only. Nothing the source does not say.
 
-Jev judges each MUST and MUST NOT statement with these gate questions (REQ and NFR; quoted from `quality-<mode>.json`):
+Jev judges each MUST and MUST NOT statement with these gate questions (REQ and NFR; quoted from `quality-<mode>.json`). `term` is not a gate question (REQ-JEV-0226), but defined terms (next section) still help the others:
 
 - `obligations`: "How many independent obligations does this statement impose?" `1` passes; `2`, `3`, `4+` lead to `joined_by` ("none" and "condition+obligation" pass; "and-list", "alternatives", "obligation+rationale" fail). Write one obligation per statement.
-- `term`: "Is every term in this statement common usage, defined in this record, or defined in a linked record?" `yes` passes, `no` fails. Use defined terms (next section).
 - `checkable`: "Can a tester decide whether this statement holds?" `yes` passes; `needs a measure` and `no` fail. Say what a tester observes.
 
 For an ADR, one judgement per record: `context` must be "problem and forces", `alternatives` "named with reasons rejected", `consequences` "positive and negative".
@@ -42,7 +41,7 @@ For an ADR, one judgement per record: `context` must be "problem and forces", `a
 
 Before writing, look up every term as [definitions.md](../skills/judge-jev/references/definitions.md) says ("Look a term up"), and define or attach each one as it says ("Add a term"). If that would change another record's text, return `blocked` naming the term and that record.
 
-A statement is one or two short sentences. Context goes in Definitions; the reason goes in the rationale.
+Every project term a statement uses is a `jj:term` in a definitions file attached to this record, spelled exactly as the statement uses it; Jev does not reliably credit a term defined only in a `Definitions:` paragraph (#170). A statement is one or two short sentences with as few project terms as it needs; the reason goes in the rationale.
 
 ## Execution Steps
 
@@ -53,7 +52,7 @@ Set once: `S=<this skill's directory>`, `A=$S/assets/templates`, `J=$S/scripts/j
    "$R/.venv/bin/python" -c "import raptor_schema, sys; raptor_schema.validate_scalar('Id', sys.argv[1])" "<record_id>"
    ```
 2. Look up the defined terms ("Defined terms" above). Then write the record.
-   - New record: `$F` must not exist. Write `$W/vars.json` with the header `vars` plus the content variables the template's `defaults` list. REQ and NFR: `definitions` (one paragraph), `must` and `must_not` (lists of statements), `rationale`, `acceptance_criteria`, and any other default the source supports. ADR: `context`, `decision`, `rationale`, `positive`, `negative`, `alternatives` and the others the source supports. Do not write `should`: Jev judges only MUST and MUST NOT. Then render:
+   - New record: `$F` must not exist. Write `$W/vars.json` with the header `vars` plus the content variables the template's `defaults` list. REQ and NFR: `definitions` set to `""` (terms go in the definitions file), `must` and `must_not` (lists of statements), `rationale`, `acceptance_criteria`, and any other default the source supports. ADR: `context`, `decision`, `rationale`, `positive`, `negative`, `alternatives` and the others the source supports. Do not write `should`: Jev judges only MUST and MUST NOT. Then render:
      ```bash
      sc-compose render --root "$A" --file "raptor-$K-record.md.j2" --var-file "$W/vars.json" --strict --unknown-var-mode error --output "$F"
      ```
@@ -68,7 +67,7 @@ Set once: `S=<this skill's directory>`, `A=$S/assets/templates`, `J=$S/scripts/j
    python3 "$G" --threshold 0.6 "$W"/<n>-r*.json
    ```
    Rule: run once. If every gating answer's score is below 0.50 or above 0.70, that run decides. If any is from 0.50 to 0.70, run `-r2` and `-r3` the same way and rerun the gate on all three: their medians decide. `pass=true` means done: return `pass`.
-5. Find what to fix. A failing statement (REQ, NFR) is one with a gating answer whose median is under 0.6, or whose choice takes the tree's no path (`term` = no, `checkable` = needs a measure or no, `joined_by` = and-list, alternatives or obligation+rationale), even when confident.
+5. Find what to fix. A failing statement (REQ, NFR) is one with a gating answer whose median is under 0.6, or whose choice takes the tree's no path (`checkable` = needs a measure or no, `joined_by` = and-list, alternatives or obligation+rationale), even when confident.
    - REQ, NFR: for each failing statement, copy `$S/assets/questions/diag-$K.json` to `$W/which-<n>-s<i>.json` and add under `.nodes["wave-1"].questions`:
      ```json
      "d_which_part": {"type": "choice",
@@ -77,6 +76,7 @@ Set once: `S=<this skill's directory>`, `A=$S/assets/templates`, `J=$S/scripts/j
      ```
      One choice per term or clause of that statement, plus `none`. Run `quality --questions "$W/which-<n>-s<i>.json" --run-name "<record_id>-<n>-which-s<i>" > "$W/which-<n>-s<i>.out.json"` and read `d_which_part` for statement `<i>` only.
    - ADR: run `quality --questions "$S/assets/questions/diag-adr.json" --run-name "<record_id>-<n>-diag" > "$W/diag-<n>.out.json"` and read `d_ctx_gap`, `d_alt_gap`, `d_cons_gap` and `d_cons_weak`: each names what its section lacks.
+   - When `d_which_part` blames a term: walk "Terms are not gated" in [fix-strategy.md](../skills/judge-jev/references/fix-strategy.md) first; its step 4 is a stop, not a reason to reword.
 6. Edit only the part Jev named (ADR: only the section it named). If Jev says `none`, reason from the answer probabilities (the runner-up choice and its score) about why, check that reason against the record, then edit. Write the cause in one sentence.
    - Repair: run this guard on `$W/original.md` against `$F`. A loss is a changed obligation: undo the edit and return `blocked` with the question it raises.
      ```bash
@@ -109,7 +109,7 @@ Return fenced JSON:
     "outcome": "pass",
     "file": "docs/requirements/REQ-ABC-0001.md",
     "document": "<the record text as written>",
-    "deciding_runs": [{"run": "REQ-ABC-0001-2-r1", "answers": [{"statement": 1, "question": "term", "choice": "yes", "score": 0.82}]}],
+    "deciding_runs": [{"run": "REQ-ABC-0001-2-r1", "answers": [{"statement": 1, "question": "checkable", "choice": "yes", "score": 0.82}]}],
     "edits": [{"statement": 1, "cause": "<Jev's d_which_part answer, or your reason when it said none>", "old": "<text>", "new": "<text>"}],
     "blocking_question": null
   },

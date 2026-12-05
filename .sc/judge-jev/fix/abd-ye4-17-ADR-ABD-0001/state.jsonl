@@ -1,0 +1,2 @@
+{"id": "ADR-ABD-0001", "step": "accept", "lowest": 0.98, "runs": [".sc/judge-jev/fix/abd-ye4-17-ADR-ABD-0001/candidate-r1.json", ".sc/judge-jev/fix/abd-ye4-17-ADR-ABD-0001/candidate-r2.json", ".sc/judge-jev/fix/abd-ye4-17-ADR-ABD-0001/candidate-r3.json"]}
+{"id": "ADR-ABD-0001", "step": "accept-final3", "lowest": 1.0, "runs": [".sc/judge-jev/fix/abd-ye4-17-ADR-ABD-0001/final3-r1.json", ".sc/judge-jev/fix/abd-ye4-17-ADR-ABD-0001/final3-r2.json", ".sc/judge-jev/fix/abd-ye4-17-ADR-ABD-0001/final3-r3.json"]}

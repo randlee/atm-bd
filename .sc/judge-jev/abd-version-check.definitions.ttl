@@ -1,0 +1,123 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d:  <urn:judge-jev:definition:> .
+@prefix a:  <urn:judge-jev:attachment:> .
+@prefix r:  <urn:raptor:repo:atm-bd#> .
+
+# Terms of the atm-bd version check records (share/atm-bd/atm-bd-version-check.md; approved by arch-ai and Rand 2 Dec).
+
+d:extension a jj:Definition ; jj:term "extension" ;
+    jj:text "An extension is a package built on the atm-bd wheel and installed with atm-bd install, such as atm-bd-orchestration or hexide." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0002.md" ; jj:attachedTo a:extension-0018, a:extension-0020 .
+a:extension-0018 a jj:Attachment ; jj:record r:REQ-ABD-0018 .
+a:extension-0020 a jj:Attachment ; jj:record r:REQ-ABD-0020 .
+
+d:extension-wheel a jj:Definition ; jj:term "extension wheel" ;
+    jj:text "An extension wheel is the Python wheel an extension publishes on PyPI." ;
+    jj:source "share/atm-bd/atm-bd-version-check.md" ; jj:attachedTo a:extension-wheel-0018 .
+a:extension-wheel-0018 a jj:Attachment ; jj:record r:REQ-ABD-0018 .
+
+d:release-ci a jj:Definition ; jj:term "release CI" ;
+    jj:text "The release CI of an extension is the CI job that builds the extension wheel for publishing to PyPI and writes its atm-bd pin." ;
+    jj:source "share/atm-bd/atm-bd-version-check.md" ; jj:attachedTo a:release-ci-0018 .
+a:release-ci-0018 a jj:Attachment ; jj:record r:REQ-ABD-0018 .
+
+d:newest-atm-bd-version a jj:Definition ; jj:term "newest atm-bd version" ;
+    jj:text "The newest atm-bd version is the newest non-prerelease version of the atm-bd package published on PyPI at the time the release CI runs; prerelease versions do not count." ;
+    jj:source "share/atm-bd/atm-bd-version-check.md" ; jj:attachedTo a:newest-0018 .
+a:newest-0018 a jj:Attachment ; jj:record r:REQ-ABD-0018 .
+
+d:extension-entry-point a jj:Definition ; jj:term "extension entry point" ;
+    jj:text "An extension entry point is any hook, cron or skill entry point of an extension: the code ATM or the agent runs first when that hook, cron or skill starts." ;
+    jj:source "share/atm-bd/atm-bd-version-check.md" ; jj:attachedTo a:entry-0020 .
+a:entry-0020 a jj:Attachment ; jj:record r:REQ-ABD-0020 .
+
+d:atm-bd-require a jj:Definition ; jj:term "atm_bd.require()" ;
+    jj:text "atm_bd.require() is the function of the atm_bd package that takes an atm-bd floor and compares it with the installed atm_bd.__version__." ;
+    jj:source "share/atm-bd/atm-bd-version-check.md" ; jj:attachedTo a:require-0020, a:require-0021, a:require-0022, a:require-0023 .
+a:require-0020 a jj:Attachment ; jj:record r:REQ-ABD-0020 .
+a:require-0021 a jj:Attachment ; jj:record r:REQ-ABD-0021 .
+a:require-0022 a jj:Attachment ; jj:record r:REQ-ABD-0022 .
+a:require-0023 a jj:Attachment ; jj:record r:REQ-ABD-0023 .
+
+d:atm-bd-floor a jj:Definition ; jj:term "atm-bd floor" ;
+    jj:text "The atm-bd floor of an extension is the X.Y.Z of the atm-bd>=X.Y.Z,<N.0.0 requirement in its extension wheel: the newest non-prerelease atm-bd version on PyPI when that extension release was created." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0005.md" ; jj:attachedTo a:floor-0018, a:floor-0020, a:floor-0021, a:floor-0023 .
+a:floor-0018 a jj:Attachment ; jj:record r:REQ-ABD-0018 .
+a:floor-0020 a jj:Attachment ; jj:record r:REQ-ABD-0020 .
+a:floor-0021 a jj:Attachment ; jj:record r:REQ-ABD-0021 .
+a:floor-0023 a jj:Attachment ; jj:record r:REQ-ABD-0023 .
+
+d:pep-440-ordering a jj:Definition ; jj:term "PEP 440 ordering" ;
+    jj:text "PEP 440 ordering is the Python packaging version order, as implemented by packaging.version.Version, in which 1.10.0 is newer than 1.9.0." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0005.md" ; jj:attachedTo a:pep440-0021 .
+a:pep440-0021 a jj:Attachment ; jj:record r:REQ-ABD-0021 .
+
+d:version-mismatch-error a jj:Definition ; jj:term "version mismatch error" ;
+    jj:text "The version mismatch error is the standard error whose ErrorId is ATM_BD_VERSION_MISMATCH and whose remedy is to run atm-bd upgrade." ;
+    jj:source "share/atm-bd/atm-bd-version-check.md" ; jj:attachedTo a:mismatch-0021 .
+a:mismatch-0021 a jj:Attachment ; jj:record r:REQ-ABD-0021 .
+
+d:atm-bd-lite a jj:Definition ; jj:term "atm-bd-lite" ;
+    jj:text "atm-bd-lite is the lite skill, with its hooks and cron, that ships inside the atm-bd wheel at atm_bd/skills/atm-bd-lite/." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0002.md" ; jj:attachedTo a:lite-0022 .
+a:lite-0022 a jj:Attachment ; jj:record r:REQ-ABD-0022 .
+
+<urn:judge-jev:attachment:abd-version-check/network-call-0021> a jj:Attachment ; jj:definition d:network-call ; jj:record r:REQ-ABD-0021 .
+<urn:judge-jev:attachment:abd-version-check/standard-error-0021> a jj:Attachment ; jj:definition d:standard-error ; jj:record r:REQ-ABD-0021 .
+
+# Q28 (Rand, 3 Dec 15:26 and 15:51): semver range and per-repo upgrade.
+
+d:supported-range a jj:Definition ; jj:term "supported range" ;
+    jj:text "The supported range of an atm-bd floor X.Y.Z is the requirement atm-bd>=X.Y.Z,<N.0.0, where N is X plus one: every atm-bd version from the floor up to, but not including, the next major version." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0005.md" ; jj:attachedTo a:range-0018, a:range-0021, a:range-0023 .
+a:range-0018 a jj:Attachment ; jj:record r:REQ-ABD-0018 .
+a:range-0021 a jj:Attachment ; jj:record r:REQ-ABD-0021 .
+a:range-0023 a jj:Attachment ; jj:record r:REQ-ABD-0023 .
+
+d:installed-file a jj:Definition ; jj:term "installed files" ;
+    jj:text "The installed files of a repo are the skill, hook and cron files that atm-bd writes into that repo for atm-bd-lite and for each extension." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0006.md" ; jj:attachedTo a:inst-file-0024, a:inst-file-0026 .
+a:inst-file-0024 a jj:Attachment ; jj:record r:REQ-ABD-0024 .
+a:inst-file-0026 a jj:Attachment ; jj:record r:REQ-ABD-0026 .
+
+d:installed-record a jj:Definition ; jj:term "installed record" ;
+    jj:text "The installed record of a repo is the file .atm-bd/installed.toml in that repo, which lists the atm-bd version and the version of each extension whose installed files are in that repo." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0006.md" ; jj:attachedTo a:inst-rec-0024, a:inst-rec-0025 .
+a:inst-rec-0024 a jj:Attachment ; jj:record r:REQ-ABD-0024 .
+a:inst-rec-0025 a jj:Attachment ; jj:record r:REQ-ABD-0025 .
+
+d:machine-atm-bd a jj:Definition ; jj:term "machine atm-bd" ;
+    jj:text "The machine atm-bd is the atm-bd package installed on the computer; its version is atm_bd.__version__." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0006.md" ; jj:attachedTo a:machine-0025, a:machine-0026 .
+a:machine-0025 a jj:Attachment ; jj:record r:REQ-ABD-0025 .
+a:machine-0026 a jj:Attachment ; jj:record r:REQ-ABD-0026 .
+
+d:atm-bd-upgrade a jj:Definition ; jj:term "atm-bd upgrade" ;
+    jj:text "atm-bd upgrade is the command that upgrades the installed files and installed record of the current repo to the machine atm-bd and its installed extensions." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0006.md" ; jj:attachedTo a:upgrade-0026 .
+a:upgrade-0026 a jj:Attachment ; jj:record r:REQ-ABD-0026 .
+
+d:modified-installed-file a jj:Definition ; jj:term "modified installed file" ;
+    jj:text "A modified installed file is one of the installed files whose content differs from the content atm-bd last wrote to it." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0006.md" ; jj:attachedTo a:modified-0026 .
+a:modified-0026 a jj:Attachment ; jj:record r:REQ-ABD-0026 .
+
+a:extension-0024 a jj:Attachment ; jj:definition d:extension ; jj:record r:REQ-ABD-0024 .
+a:extension-0026 a jj:Attachment ; jj:definition d:extension ; jj:record r:REQ-ABD-0026 .
+a:mismatch-0025 a jj:Attachment ; jj:definition d:version-mismatch-error ; jj:record r:REQ-ABD-0025 .
+a:start-abd-0025 a jj:Attachment ; jj:definition d:atm-bd-start ; jj:record r:REQ-ABD-0025 .
+
+d:installed-record-version-check a jj:Definition ; jj:term "installed-record version check" ;
+    jj:text "The installed-record version check is the step of atm-bd start that decides whether the repo is out of date." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0006.md" ; jj:attachedTo a:irvc-0025 .
+a:irvc-0025 a jj:Attachment ; jj:record r:REQ-ABD-0025 .
+
+d:override-flag a jj:Definition ; jj:term "--override" ;
+    jj:text "--override is the flag of atm-bd start that lets it run in a repo that is out of date." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0006.md" ; jj:attachedTo a:override-0025 .
+a:override-0025 a jj:Attachment ; jj:record r:REQ-ABD-0025 .
+
+d:out-of-date a jj:Definition ; jj:term "out of date" ;
+    jj:text "A repo is out of date when it has no installed record, or when its installed record holds an atm-bd version lower than the machine atm-bd version." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0006.md" ; jj:attachedTo a:out-of-date-0025 .
+a:out-of-date-0025 a jj:Attachment ; jj:record r:REQ-ABD-0025 .

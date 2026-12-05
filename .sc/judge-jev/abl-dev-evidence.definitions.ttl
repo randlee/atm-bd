@@ -1,0 +1,31 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d:  <urn:judge-jev:definition:> .
+@prefix a:  <urn:judge-jev:attachment:> .
+@prefix r:  <urn:raptor:repo:atm-bd#> .
+
+# Terms of atm-bd-lite's verify_dev_evidence (Rand Lee, 2 Dec 2026 15:01 PT, relayed by arch-ai).
+
+d:lite-verify-dev-evidence a jj:Definition ; jj:term "lite's verify_dev_evidence" ;
+    jj:text "Lite's verify_dev_evidence is atm-bd-lite's implementation of the PhaseProfile method verify_dev_evidence(req, bead); it checks the evidence of a dev or fix close and returns a refusal or None." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0012.md" ;
+    jj:attachedTo a:lvde-abl-0021 .
+a:lvde-abl-0021 a jj:Attachment ; jj:record r:REQ-ABL-0021 .
+
+d:layer-block a jj:Definition ; jj:term "layer block" ;
+    jj:text "A layer block is a fenced JSON block whose object is {\"layer\": <n>, \"base\": \"<branch>\", \"head\": \"<sha>\"} with no other key, where n is a positive integer, branch is non-empty text and sha is 40 lowercase hexadecimal characters." ;
+    jj:source "plugins/atm-bd-lite/templates/dev.xml.j2" ; jj:attachedTo a:lb-abl-0021 .
+a:lb-abl-0021 a jj:Attachment ; jj:record r:REQ-ABL-0021 .
+
+d:stack-not-recorded-id a jj:Definition ; jj:term "STACK_NOT_RECORDED" ;
+    jj:text "STACK_NOT_RECORDED is the error identifier of a refusal whose dev or fix close does not record its stack layer." ;
+    jj:source "crates/atm-bd-types/src/hook.rs" ; jj:attachedTo a:snr-abl-0021 .
+a:snr-abl-0021 a jj:Attachment ; jj:record r:REQ-ABL-0021 .
+
+d:stack-bead a jj:Definition ; jj:term "stack bead" ;
+    jj:text "The stack bead of a bead is the bead its metadata key stack_bead names; that bead's metadata key layers lists each stack layer as {branch, base, head, pr}." ;
+    jj:source "plugins/atm-bd-lite/templates/dev.xml.j2" ; jj:attachedTo a:sb-abl-0021 .
+a:sb-abl-0021 a jj:Attachment ; jj:record r:REQ-ABL-0021 .
+
+<urn:judge-jev:attachment:abl-dev-evidence/refusal-0021> a jj:Attachment ; jj:definition d:refusal ; jj:record r:REQ-ABL-0021 .
+<urn:judge-jev:attachment:abl-dev-evidence/icr-0021> a jj:Attachment ; jj:definition d:inline-close-report ; jj:record r:REQ-ABL-0021 .
+<urn:judge-jev:attachment:abl-dev-evidence/cc-0021> a jj:Attachment ; jj:definition d:completed-close ; jj:record r:REQ-ABL-0021 .

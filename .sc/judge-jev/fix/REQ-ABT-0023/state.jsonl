@@ -1,0 +1,2 @@
+{"round": 1, "step": "verify", "accepted": true, "run_files": [".sc/judge-jev/fix/abd-ye4-26/checked-r1.json", ".sc/judge-jev/fix/abd-ye4-26/checked-r2.json", ".sc/judge-jev/fix/abd-ye4-26/checked-r3.json"]}
+{"round": 2, "step": "verify", "accepted": true, "run_files": [".sc/judge-jev/fix/abd-ye4-26/ready-r1.json", ".sc/judge-jev/fix/abd-ye4-26/ready-r2.json", ".sc/judge-jev/fix/abd-ye4-26/ready-r3.json"], "lowest": 0.67}

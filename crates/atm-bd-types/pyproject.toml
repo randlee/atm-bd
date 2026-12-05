@@ -1,10 +1,18 @@
 [project]
-name = "atm-bd-types"
-version = "0.4.0"
+name = "atm-bd"
+version = "0.24.0"
 description = "atm-bd framework contract: hook and monitor types, ATM hook wire (pyo3 bindings)"
 license = "MIT"
 authors = [{ name = "Rand Lee" }]
 requires-python = ">=3.11"
+dependencies = [
+    "packaging>=24",
+    "pyyaml>=6.0,<7",
+    "tomlkit>=0.13",
+]
+
+[project.scripts]
+atm-bd = "atm_bd.cli:main"
 
 [dependency-groups]
 dev = [
@@ -14,7 +22,7 @@ dev = [
 ]
 
 [build-system]
-requires = ["maturin>=1.9,<2"]
+requires = ["maturin>=1.16,<2"]
 build-backend = "maturin"
 
 [tool.maturin]
@@ -23,6 +31,11 @@ manifest-path = "Cargo.toml"
 features = ["python"]
 module-name = "atm_bd_types._native"
 python-source = "python"
+python-packages = ["atm_bd_types", "atm_bd", "atm_bd_lite"]
+include = [
+    { path = "atm-bd-lite/**/*", from = "out-dir", to = "atm_bd/assets/skills/" },
+    { path = "lite-source/**/*", format = "sdist" },
+]
 
 [tool.uv]
 # Rebuild the wheel when the Rust or the Python package changes, not only pyproject.toml.
@@ -31,6 +44,8 @@ cache-keys = [
     { file = "Cargo.toml" },
     { file = "src/**/*.rs" },
     { file = "python/**/*.py" },
+    { file = "build.rs" },
+    { file = "../../plugins/atm-bd-lite/**/*" },
     { file = "../../Cargo.lock" },
 ]
 

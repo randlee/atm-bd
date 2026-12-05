@@ -1,6 +1,7 @@
 //! ATM's task-hook wire: atm-core `hook/request.rs` HookRequest in, `hook/reply.rs` HookReply::parse out.
-use serde::de::IgnoredAny;
-use serde::{Deserialize, Serialize};
+use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize, Serializer};
+use serde_json::Value;
 
 use crate::hook::*;
 
@@ -26,8 +27,8 @@ enum TaskOp {
 #[derive(Clone, Debug, Deserialize)]
 enum Source {
     Inline(String),
-    File(IgnoredAny),
-    Template(IgnoredAny),
+    File(Value),
+    Template(Value),
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -79,11 +80,14 @@ pub struct HookRequest {
     body: Body,
 }
 
-fn invalid(field: &str) -> Refusal {
+pub(crate) fn invalid(field: &str) -> Refusal {
     Refusal::new(ErrorId::RequestInvalid).with("field", Ctx::One(field.to_owned()))
 }
 fn bad_verdict(cause: impl Into<String>) -> Refusal {
     Refusal::new(ErrorId::QaVerdict).with("cause", Ctx::One(cause.into()))
+}
+fn bad_fix(cause: impl Into<String>) -> Refusal {
+    Refusal::new(ErrorId::FixEvidence).with("cause", Ctx::One(cause.into()))
 }
 
 enum Verdict {
@@ -101,6 +105,25 @@ struct RawVerdict {
 }
 
 #[derive(Deserialize)]
+#[serde(untagged)]
+enum RawFix {
+    Fixed(RawFixed),
+    NotReproducible(RawNotReproducible),
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawFixed {
+    fixed: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawNotReproducible {
+    not_reproducible: String,
+}
+
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RawMerged {
     merged: String,
@@ -110,6 +133,32 @@ struct RawMerged {
 struct RawFinding {
     id: String,
     blocking: bool,
+}
+
+fn fenced_json<T: DeserializeOwned>(report: &str, label: &str) -> Result<T, String> {
+    let mut errors = Vec::new();
+    let mut blocks: Vec<T> = report
+        .split("```")
+        .skip(1)
+        .step_by(2)
+        .filter_map(|block| {
+            match serde_json::from_str(block.strip_prefix("json").unwrap_or(block).trim()) {
+                Ok(value) => Some(value),
+                Err(error) => {
+                    errors.push(error.to_string());
+                    None
+                }
+            }
+        })
+        .collect();
+    if blocks.len() != 1 {
+        return Err(match (blocks.len(), errors.first()) {
+            (0, Some(error)) => format!("no valid {label} block: {error}"),
+            (0, None) => format!("no fenced {label} block"),
+            (count, _) => format!("expected one {label} block, found {count}"),
+        });
+    }
+    Ok(blocks.remove(0))
 }
 
 impl HookRequest {
@@ -163,14 +212,11 @@ impl HookRequest {
             _ => None,
         }
     }
-    fn inline(&self) -> Option<&str> {
+    pub fn inline(&self) -> Option<&str> {
         match &self.body.message_source {
             Source::Inline(t) if !t.trim().is_empty() => Some(t),
             _ => None,
         }
-    }
-    pub fn close_report(&self) -> Option<&str> {
-        self.inline()
     }
     pub fn close_reason(&self) -> Option<&str> {
         match &self.body.task_op {
@@ -182,30 +228,8 @@ impl HookRequest {
     }
 
     fn verdict(&self) -> Result<Verdict, Refusal> {
-        let report = self.close_report().unwrap_or("");
-        let mut errors = Vec::new();
-        let blocks: Vec<RawVerdict> = report
-            .split("```")
-            .skip(1)
-            .step_by(2)
-            .filter_map(|block| {
-                match serde_json::from_str(block.strip_prefix("json").unwrap_or(block).trim()) {
-                    Ok(verdict) => Some(verdict),
-                    Err(error) => {
-                        errors.push(error.to_string());
-                        None
-                    }
-                }
-            })
-            .collect();
-        let [raw] = blocks.as_slice() else {
-            let cause = match (blocks.len(), errors.first()) {
-                (0, Some(error)) => format!("no valid verdict block: {error}"),
-                (0, None) => "no fenced verdict block".to_owned(),
-                (count, _) => format!("expected one verdict block, found {count}"),
-            };
-            return Err(bad_verdict(cause));
-        };
+        let report = self.inline().unwrap_or("");
+        let raw: RawVerdict = fenced_json(report, "verdict").map_err(bad_verdict)?;
         let sha = Sha::parse(&raw.sha).ok_or_else(|| bad_verdict("invalid verdict sha"))?;
         let findings = raw
             .findings
@@ -224,6 +248,24 @@ impl HookRequest {
             _ => Err(bad_verdict(format!("unknown verdict {:?}", raw.verdict))),
         }
     }
+
+    pub fn fix_evidence(&self) -> Result<FixEvidence, Refusal> {
+        let report = self.inline().unwrap_or("");
+        let raw: RawFix = fenced_json(report, "fix").map_err(bad_fix)?;
+        match raw {
+            RawFix::Fixed(raw) => Sha::parse(&raw.fixed)
+                .map(FixEvidence::Fixed)
+                .ok_or_else(|| bad_fix("invalid fixed sha")),
+            RawFix::NotReproducible(raw) => {
+                if raw.not_reproducible.trim().is_empty() {
+                    Err(bad_fix("not_reproducible must be non-empty text"))
+                } else {
+                    Ok(FixEvidence::NotReproducible(raw.not_reproducible.clone()))
+                }
+            }
+        }
+    }
+
     pub fn qa_pass(&self) -> Result<QaPass, Refusal> {
         match self.verdict()? {
             Verdict::Pass(p) => Ok(p),
@@ -238,19 +280,13 @@ impl HookRequest {
     }
 
     pub fn merged(&self) -> Result<Merged, Refusal> {
-        let invalid = || Refusal::new(ErrorId::LandEvidence);
-        let blocks: Vec<RawMerged> = self
-            .close_report()
-            .unwrap_or("")
-            .split("```")
-            .skip(1)
-            .step_by(2)
-            .filter_map(|b| serde_json::from_str(b.strip_prefix("json").unwrap_or(b).trim()).ok())
-            .collect();
-        let [raw] = blocks.as_slice() else {
-            return Err(invalid());
-        };
-        let sha = Sha::parse(&raw.merged).ok_or_else(invalid)?;
+        let report = self.inline().unwrap_or("");
+        let raw: RawMerged = fenced_json(report, "merged")
+            .map_err(|cause| Refusal::new(ErrorId::LandEvidence).with("cause", Ctx::One(cause)))?;
+        let sha = Sha::parse(&raw.merged).ok_or_else(|| {
+            Refusal::new(ErrorId::LandEvidence)
+                .with("cause", Ctx::One("invalid merged sha".to_owned()))
+        })?;
         Ok(Merged { sha })
     }
 }
@@ -266,7 +302,9 @@ impl CloseTransition {
                 Verdict::Findings(_) => Ok(Self::QaFindings),
             },
             (Outcome::Completed, Stage::Land) => Ok(Self::Land),
-            (Outcome::Completed, Stage::Stack | Stage::Other) => Err(invalid("stage")),
+            (Outcome::Completed, Stage::Review | Stage::Stack | Stage::Other) => {
+                Err(invalid("stage"))
+            }
         }
     }
 }
@@ -305,13 +343,50 @@ struct TemplateSource {
     raw_file_bytes: Vec<u8>,
     input_defaults: Empty,
     var_file_values: CloseVars,
-    explicit_values: Empty,
+    explicit_values: ExplicitValues,
     environment_values: Empty,
 }
 
 #[derive(Clone, Debug, Serialize)]
+struct ExplicitValues {
+    warning: String,
+}
+
+#[derive(Clone, Debug)]
 enum MessageSource {
+    Inline(String),
+    File(Value),
     Template(TemplateSource),
+    RawTemplate(Value),
+}
+
+impl From<Source> for MessageSource {
+    fn from(source: Source) -> Self {
+        match source {
+            Source::Inline(text) => Self::Inline(text),
+            Source::File(value) => Self::File(value),
+            Source::Template(value) => Self::RawTemplate(value),
+        }
+    }
+}
+
+impl Serialize for MessageSource {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Inline(text) => {
+                serializer.serialize_newtype_variant("MessageSource", 0, "Inline", text)
+            }
+            Self::File(value) => {
+                serializer.serialize_newtype_variant("MessageSource", 1, "File", value)
+            }
+            Self::Template(source) => {
+                serializer.serialize_newtype_variant("MessageSource", 2, "Template", source)
+            }
+            Self::RawTemplate(value) => {
+                serializer.serialize_newtype_variant("MessageSource", 2, "Template", value)
+            }
+        }
+    }
 }
 
 /// ATM `task.close` write request: the caller's own close, re-sent with a template.
@@ -330,11 +405,24 @@ struct CloseBody {
     dry_run: bool,
 }
 
+#[derive(Clone, Debug, Serialize)]
+struct CronTriggerBody {
+    phase: String,
+    delay_secs: u32,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(untagged)]
+enum HookActionRequest {
+    Close(Box<CloseBody>),
+    CronTrigger(CronTriggerBody),
+}
+
 /// One `atm-action` entry: `atm task close <task> <outcome> --template <t> --vars <vars>`.
 #[derive(Clone, Debug, Serialize)]
 pub struct HookAction {
     command: &'static str,
-    request: CloseBody,
+    request: HookActionRequest,
 }
 
 impl HookAction {
@@ -342,6 +430,7 @@ impl HookAction {
         req: &HookRequest,
         template: &TemplateFile,
         vars: CloseVars,
+        warning: Option<String>,
     ) -> Result<Self, Refusal> {
         let outcome = req.outcome().ok_or_else(|| invalid("outcome"))?;
         let b = &req.body;
@@ -351,12 +440,14 @@ impl HookAction {
             raw_file_bytes: template.bytes.clone(),
             input_defaults: Empty {},
             var_file_values: vars,
-            explicit_values: Empty {},
+            explicit_values: ExplicitValues {
+                warning: warning.unwrap_or_default(),
+            },
             environment_values: Empty {},
         };
         Ok(HookAction {
             command: "task.close",
-            request: CloseBody {
+            request: HookActionRequest::Close(Box::new(CloseBody {
                 home_dir: b.home_dir.clone(),
                 current_dir: b.current_dir.clone(),
                 caller_identity: req.caller.clone(),
@@ -370,8 +461,45 @@ impl HookAction {
                     reason: None,
                 },
                 dry_run: b.dry_run,
-            },
+            })),
         })
+    }
+
+    /// Reissue the accepted task.close exactly as received, before its cron trigger.
+    pub fn close_original(req: &HookRequest) -> Result<Self, Refusal> {
+        let task_op = req
+            .body
+            .task_op
+            .clone()
+            .filter(|op| matches!(op, TaskOp::Close { .. }))
+            .ok_or_else(|| invalid("outcome"))?;
+        let body = &req.body;
+        Ok(Self {
+            command: "task.close",
+            request: HookActionRequest::Close(Box::new(CloseBody {
+                home_dir: body.home_dir.clone(),
+                current_dir: body.current_dir.clone(),
+                caller_identity: req.caller.clone(),
+                caller_team: body.caller_team.clone(),
+                to: body.to.clone(),
+                message_source: body.message_source.clone().into(),
+                requires_ack: false,
+                task_id: req.task_id.clone(),
+                task_op,
+                dry_run: body.dry_run,
+            })),
+        })
+    }
+
+    /// Trigger the phase's cron after the preceding task.close action succeeds.
+    pub fn cron_trigger(phase: &str) -> Self {
+        Self {
+            command: "cron.trigger",
+            request: HookActionRequest::CronTrigger(CronTriggerBody {
+                phase: phase.to_owned(),
+                delay_secs: 0,
+            }),
+        }
     }
 }
 
@@ -401,19 +529,6 @@ enum Wire<'a> {
 }
 
 impl HookReply {
-    pub fn not_applicable() -> Self {
-        Self::NotApplicable
-    }
-    pub fn pass_through() -> Self {
-        Self::PassThrough
-    }
-    pub fn refused(refusal: Refusal) -> Self {
-        Self::Refused(refusal)
-    }
-    pub fn handled(actions: Vec<HookAction>) -> Self {
-        Self::Handled(actions)
-    }
-
     /// Exactly one of the four objects `HookReply::parse` accepts; `hook` selects the fix table.
     pub fn to_json(&self, hook: Option<Hook>) -> String {
         let wire = match self {
@@ -517,9 +632,38 @@ mod tests {
     }
 
     #[test]
+    fn fix_evidence_requires_one_known_fix_block() {
+        let fixed = format!("```json\n{{\"fixed\":\"{SHA}\"}}\n```");
+        assert_eq!(
+            close_request(&fixed).fix_evidence().unwrap(),
+            FixEvidence::Fixed(Sha::parse(SHA).unwrap())
+        );
+        let not_reproducible = "```json\n{\"not_reproducible\":\"could not reproduce\"}\n```";
+        assert_eq!(
+            close_request(not_reproducible).fix_evidence().unwrap(),
+            FixEvidence::NotReproducible("could not reproduce".into())
+        );
+
+        for report in [
+            "no block".to_owned(),
+            format!("{fixed}\n{fixed}"),
+            format!("```json\n{{\"fixed\":\"{SHA}\",\"extra\":true}}\n```"),
+            r#"```json
+{"not_reproducible":"  "}
+```"#
+                .to_owned(),
+        ] {
+            assert_eq!(
+                close_request(&report).fix_evidence().unwrap_err().id,
+                ErrorId::FixEvidence
+            );
+        }
+    }
+
+    #[test]
     fn reply_pass_through() {
         assert_eq!(
-            HookReply::pass_through().to_json(None),
+            HookReply::PassThrough.to_json(None),
             r#"{"result":"pass-through"}"#
         );
     }
@@ -527,7 +671,7 @@ mod tests {
     #[test]
     fn reply_not_applicable() {
         assert_eq!(
-            HookReply::not_applicable().to_json(None),
+            HookReply::NotApplicable.to_json(None),
             r#"{"result":"not-applicable"}"#
         );
     }
@@ -538,7 +682,7 @@ mod tests {
             .with("bead", Ctx::One("bo-1".into()))
             .with("ids", Ctx::Many(vec!["bo-2".into(), "bo-3".into()]));
         assert_eq!(
-            HookReply::refused(r).to_json(Some(Hook::TaskStart)),
+            HookReply::Refused(r).to_json(Some(Hook::TaskStart)),
             r#"{"result":"refused","message":"BEAD_NOT_READY: bo-1 is blocked by bo-2, bo-3. Wait for the lead."}"#
         );
     }
@@ -554,10 +698,11 @@ mod tests {
             root: "/r/t".into(),
             bytes: b"ok".to_vec(),
         };
-        let reply = HookReply::handled(vec![HookAction::close(
+        let reply = HookReply::Handled(vec![HookAction::close(
             &req,
             &t,
             CloseVars::from(&Evidence::QaPass(pass)),
+            None,
         )
         .expect("close request has an outcome")]);
         assert_eq!(
@@ -567,12 +712,32 @@ mod tests {
                     r#"{{"result":"handled","atm-action":[{{"command":"task.close","request":{{"home_dir":"/h","current_dir":"/r","#,
                     r#""caller_identity":"qa","caller_team":"t","to":{{"agent":"lead","chat_id":"chat","team":"t","host":"host"}},"message_source":{{"Template":{{"canonical_template_path":"/r/t/qa-pass.md.j2","#,
                     r#""canonical_template_root":"/r/t","raw_file_bytes":[111,107],"input_defaults":{{}},"var_file_values":{{"sha":"{}"}},"#,
-                    r#""explicit_values":{{}},"environment_values":{{}}}}}},"requires_ack":false,"task_id":"bo-3","#,
+                    r#""explicit_values":{{"warning":""}},"environment_values":{{}}}}}},"requires_ack":false,"task_id":"bo-3","#,
                     r#""task_op":{{"op":"close","outcome":"completed"}},"dry_run":false}}}}]}}"#
                 ),
                 SHA
             )
         );
+    }
+
+    #[test]
+    fn accepted_close_reply_echoes_close_before_zero_delay_cron_trigger() {
+        let req = close_request("done");
+        let reply = HookReply::Handled(vec![
+            HookAction::close_original(&req).expect("request is a task.close"),
+            HookAction::cron_trigger(req.phase()),
+        ]);
+        let wire: Value = serde_json::from_str(&reply.to_json(Some(req.hook()))).unwrap();
+        let actions = wire["atm-action"].as_array().unwrap();
+
+        assert_eq!(actions.len(), 2);
+        assert_eq!(actions[0]["command"], "task.close");
+        assert_eq!(actions[0]["request"]["task_id"], "bo-3");
+        assert_eq!(actions[0]["request"]["task_op"]["outcome"], "completed");
+        assert_eq!(actions[0]["request"]["message_source"]["Inline"], "done");
+        assert_eq!(actions[1]["command"], "cron.trigger");
+        assert_eq!(actions[1]["request"]["phase"], "bo");
+        assert_eq!(actions[1]["request"]["delay_secs"], 0);
     }
 
     #[test]
@@ -594,6 +759,7 @@ mod tests {
             CloseVars::Reason {
                 reason: "done".into(),
             },
+            None,
         )
         .expect("close request has an outcome");
         let body = serde_json::to_value(&action).unwrap()["request"].clone();
@@ -624,6 +790,7 @@ mod tests {
             CloseVars::Reason {
                 reason: "done".into(),
             },
+            None,
         )
         .expect_err("a missing outcome must not default to completed");
         assert_eq!(
@@ -665,12 +832,15 @@ mod tests {
         let vars = CloseVars::from(&Evidence::Merged(merged));
         assert!(matches!(&vars, CloseVars::Sha { sha } if sha.as_str() == SHA));
         let action =
-            HookAction::close(&req, &template, vars).expect("close request has an outcome");
+            HookAction::close(&req, &template, vars, None).expect("close request has an outcome");
         let body = serde_json::to_value(action).unwrap();
         assert_eq!(
             body["request"]["message_source"]["Template"]["var_file_values"]["sha"],
             SHA
         );
+        let cause = close_request("missing").merged().unwrap_err();
+        assert_eq!(cause.id, ErrorId::LandEvidence);
+        assert!(cause.to_string().contains("cause=no fenced merged block"));
         for report in [
             "missing",
             "```json\n{\"merged\":\"bad\"}\n```",

@@ -1,0 +1,83 @@
+"""Phase selection and main repository path helpers."""
+
+from __future__ import annotations
+
+import re
+import tomllib
+from pathlib import Path
+from typing import Any
+
+from atm_bd_types import ErrorId, PhaseConfig, Refusal
+from atm_bd_types._native import load_phase_config
+
+
+def _path(repo: Path, phase_name: str) -> Path | Refusal:
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+", phase_name) or phase_name in {".", ".."}:
+        return Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="phase must be a single path component")
+    return repo / ".atm-bd" / f"phase-{phase_name}.toml"
+
+
+def load(repo: Path, phase_name: str, *, allow_missing_phase_lead: bool = False) -> PhaseConfig | Refusal:
+    """Load and validate a phase file located in a beads repository."""
+    path = _path(repo, phase_name)
+    if isinstance(path, Refusal):
+        return path
+    config = load_phase_config(str(path), allow_missing_phase_lead=allow_missing_phase_lead)
+    if isinstance(config, Refusal):
+        return config
+    if config.phase != phase_name:
+        return Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="phase field must match the phase filename")
+    if not config.team:
+        return Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="team must be non-empty")
+    return config
+
+
+def load_identity_for_stop(repo: Path, phase_name: str) -> tuple[str, str] | Refusal:
+    """Read only phase and team so stop can deregister malformed/legacy configs."""
+    path = _path(repo, phase_name)
+    if isinstance(path, Refusal):
+        return path
+    try:
+        with path.open("rb") as stream:
+            value = tomllib.load(stream)
+    except (OSError, tomllib.TOMLDecodeError) as error:
+        return Refusal(ErrorId.PHASE_CONFIG_INVALID, cause=f"cannot read {path}: {error}")
+    phase = value.get("phase")
+    team = value.get("team")
+    if not isinstance(phase, str) or phase != phase_name:
+        return Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="phase field must match the phase filename")
+    if not isinstance(team, str) or not team:
+        return Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="team must be non-empty")
+    return phase, team
+
+
+def root_hint(path: Path) -> str | None:
+    """Read a phase root even when another shared config field is invalid."""
+    try:
+        with path.open("rb") as stream:
+            value = tomllib.load(stream)
+    except (OSError, tomllib.TOMLDecodeError):
+        return None
+    plugin = value.get("plugin")
+    root = plugin.get("root") if isinstance(plugin, dict) else None
+    return root if isinstance(root, str) else None
+
+
+def task_phase(bead: Any, request: Any, phases: dict[str, Any]) -> str:
+    """Use metadata.phase_bead to select a close phase, falling back to request phase."""
+    root = bead.phase
+    if root is not None:
+        return next(
+            (name for name, config in phases.items() if config.plugin.settings.get("root") == root),
+            "",
+        )
+    return request.phase
+
+
+def main_repo(config: Any, registration_cwd: Path) -> Path:
+    """Use external_repo when set; otherwise use ATM's registration cwd."""
+    value = config.external_repo
+    if not value:
+        return registration_cwd
+    path = Path(value).expanduser()
+    return (registration_cwd / path).resolve() if not path.is_absolute() else path.resolve()

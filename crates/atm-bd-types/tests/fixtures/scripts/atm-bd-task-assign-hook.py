@@ -3,10 +3,21 @@
 # requires-python = ">=3.11"
 # dependencies = ["atm-bd-types==0.4.0"]
 # ///
-"""task.assign: hooks/task-assign.md. One write: the assignee."""
+"""task.assign: diagrams/task-assign.d2. One write: the assignee."""
+
 import sys
-from atm_bd_types import (Hook, BeadPatch, BeadStore, CacheStore, ErrorId, HookReply, HookRequest, PhaseFiles, PhaseFilesCli,
-                          Refusal)
+from atm_bd_types import (
+    Hook,
+    BeadPatch,
+    BeadStore,
+    CacheStore,
+    ErrorId,
+    HookReply,
+    HookRequest,
+    PhaseFiles,
+    PhaseFilesCli,
+    Refusal,
+)
 from atm_bd_types import AssignTransition as Transition
 
 
@@ -19,8 +30,8 @@ def hook(req: HookRequest, beads: BeadStore, phases: PhaseFiles) -> HookReply:
         return HookReply.refused(Refusal(ErrorId.REQUEST_INVALID, field="assignee"))
     if isinstance(bead := beads.show(req.task_id), Refusal):
         return HookReply.refused(bead)
-    if req.caller != phase.lead:
-        return HookReply.refused(Refusal(ErrorId.ASSIGN_NOT_LEAD, lead=phase.lead))
+    if req.caller != phase.phase_lead:
+        return HookReply.refused(Refusal(ErrorId.ASSIGN_NOT_LEAD, lead=phase.phase_lead))
     if bead.open_blockers:
         return HookReply.refused(Refusal(ErrorId.BEAD_NOT_READY, bead=bead.id, ids=bead.open_blockers))
 

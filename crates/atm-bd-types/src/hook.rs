@@ -1,4 +1,4 @@
-//! Task-hook surface (hooks/task-*.md): beads, transitions, guarded writes, typed refusals.
+//! Task-hook surface (plugins/atm-bd-lite/diagrams/task-*.d2): beads, transitions, guarded writes, typed refusals.
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
@@ -43,8 +43,10 @@ string_id!(
 pub enum Status {
     Open,
     InProgress,
+    Hooked,
     Blocked,
     Deferred,
+    Pinned,
     Closed,
 }
 
@@ -54,6 +56,7 @@ pub enum Stage {
     Dev,
     Fix,
     Qa,
+    Review,
     Land,
     Stack,
     Other,
@@ -71,11 +74,18 @@ macro_rules! wire_names {
             }
         }
     };
+    ($kind:ident, as_str { $($variant:ident => $text:literal),+ $(,)? }) => {
+        impl $kind {
+            pub const fn as_str(self) -> &'static str {
+                match self { $(Self::$variant => $text,)+ }
+            }
+        }
+    };
 }
 
-wire_names!(Status { Open => "open", InProgress => "in_progress", Blocked => "blocked",
-                     Deferred => "deferred", Closed => "closed" });
-wire_names!(Stage { Dev => "dev", Fix => "fix", Qa => "qa", Land => "land", Stack => "stack", Other => "other" });
+wire_names!(Status { Open => "open", InProgress => "in_progress", Hooked => "hooked", Blocked => "blocked",
+                     Deferred => "deferred", Pinned => "pinned", Closed => "closed" });
+wire_names!(Stage { Dev => "dev", Fix => "fix", Qa => "qa", Review => "review", Land => "land", Stack => "stack", Other => "other" });
 
 impl Status {
     pub fn parse(value: &str) -> Option<Self> {
@@ -96,16 +106,7 @@ pub enum PatchKind {
     Reopen,
     Close,
 }
-impl PatchKind {
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Assign => "assign",
-            Self::Start => "start",
-            Self::Reopen => "reopen",
-            Self::Close => "close",
-        }
-    }
-}
+wire_names!(PatchKind, as_str { Assign => "assign", Start => "start", Reopen => "reopen", Close => "close" });
 
 /// A 40-hex commit id.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -123,8 +124,34 @@ impl Sha {
 }
 
 macro_rules! error_ids {
+    ($callback:ident) => {
+        $callback! {
+            RequestInvalid = "REQUEST_INVALID", PhaseUnreadable = "PHASE_UNREADABLE", ProfileMismatch = "PROFILE_MISMATCH",
+            CacheUnavailable = "CACHE_UNAVAILABLE", BeadNotFound = "BEAD_NOT_FOUND", BeadNotReady = "BEAD_NOT_READY",
+            BeadClosed = "BEAD_CLOSED", BeadRaced = "BEAD_RACED", AssignNotLead = "ASSIGN_NOT_LEAD",
+            TaskNotAssignee = "TASK_NOT_ASSIGNEE", BeadStillClaimed = "BEAD_STILL_CLAIMED", CloseReasonEmpty = "CLOSE_REASON_EMPTY",
+            CloseReportNotInline = "CLOSE_REPORT_NOT_INLINE", StackNotRecorded = "STACK_NOT_RECORDED",
+            QaVerdict = "QA_VERDICT", FixEvidence = "FIX_EVIDENCE", QaNotOnStack = "QA_NOT_ON_STACK", QaNothingToReview = "QA_NOTHING_TO_REVIEW",
+            FindingsNotPoured = "FINDINGS_NOT_POURED", PolicyBadParams = "POLICY_BAD_PARAMS", LandEvidence = "LAND_EVIDENCE",
+            BeadNotClosed = "BEAD_NOT_CLOSED", InboxNotClear = "INBOX_NOT_CLEAR",
+            PhaseConfigInvalid = "PHASE_CONFIG_INVALID", PhaseBeadsInvalid = "PHASE_BEADS_INVALID",
+            PhaseLeadNotOnTeam = "PHASE_LEAD_NOT_ON_TEAM",
+            PluginUnavailable = "PLUGIN_UNAVAILABLE", PluginFindings = "PLUGIN_FINDINGS",
+            AtmBdVersionMismatch = "ATM_BD_VERSION_MISMATCH", AtmUnavailable = "ATM_UNAVAILABLE",
+            GitUnavailable = "GIT_UNAVAILABLE",
+            ComposeFailed = "COMPOSE_FAILED", ComposeTimeout = "COMPOSE_TIMEOUT",
+            ComposeTemplateOutsideRepo = "COMPOSE_TEMPLATE_OUTSIDE_REPO",
+            MarketplaceUnavailable = "MARKETPLACE_UNAVAILABLE", MarketplaceInvalid = "MARKETPLACE_INVALID",
+            LanguageUnavailable = "LANGUAGE_UNAVAILABLE",
+        }
+    };
+}
+#[cfg(feature = "python")]
+pub(crate) use error_ids;
+
+macro_rules! declare_error_ids {
     ($($id:ident = $code:literal),* $(,)?) => {
-        /// One id per failure, both surfaces. Hook rows: hooks/*.md Errors tables; POLICY_BAD_PARAMS: policy load.
+        /// One id per failure, both surfaces. Hook rows: hooks/*.md Errors tables; start/stop command rows: atm-bd.
         #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
         pub enum ErrorId { $($id),* }
         impl ErrorId {
@@ -133,26 +160,31 @@ macro_rules! error_ids {
     };
 }
 
-error_ids! {
-    RequestInvalid = "REQUEST_INVALID", PhaseUnreadable = "PHASE_UNREADABLE", ProfileMismatch = "PROFILE_MISMATCH",
-    CacheUnavailable = "CACHE_UNAVAILABLE", BeadNotFound = "BEAD_NOT_FOUND", BeadNotReady = "BEAD_NOT_READY",
-    BeadClosed = "BEAD_CLOSED", BeadRaced = "BEAD_RACED", AssignNotLead = "ASSIGN_NOT_LEAD",
-    TaskNotAssignee = "TASK_NOT_ASSIGNEE", CloseReasonEmpty = "CLOSE_REASON_EMPTY",
-    CloseReportNotInline = "CLOSE_REPORT_NOT_INLINE", StackNotRecorded = "STACK_NOT_RECORDED",
-    QaVerdict = "QA_VERDICT", QaNotOnStack = "QA_NOT_ON_STACK", QaNothingToReview = "QA_NOTHING_TO_REVIEW",
-    FindingsNotPoured = "FINDINGS_NOT_POURED", PolicyBadParams = "POLICY_BAD_PARAMS", LandEvidence = "LAND_EVIDENCE",
+error_ids!(declare_error_ids);
+
+/// A task hook or atm-bd command; selects the corresponding fix table.
+macro_rules! hook_wire_names {
+    ($($variant:ident => $wire:literal),+ $(,)?) => {
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+        pub enum Hook {
+            $(#[serde(rename = $wire)] $variant),+
+        }
+
+        impl Hook {
+            pub const fn as_str(self) -> &'static str {
+                match self { $(Self::$variant => $wire),+ }
+            }
+        }
+    };
 }
 
-/// The ATM task hook a request came from (selects the fix table); a profile registers one script per hook.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
-pub enum Hook {
-    #[serde(rename = "task.assign")]
-    TaskAssign,
-    #[serde(rename = "task.start")]
-    TaskStart,
-    #[serde(rename = "task.close")]
-    TaskClose,
-}
+hook_wire_names!(
+    TaskAssign => "task.assign",
+    TaskStart => "task.start",
+    TaskClose => "task.close",
+    Start => "atm-bd.start",
+    Stop => "atm-bd.stop",
+);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Owner {
@@ -172,7 +204,7 @@ const fn row(owner: Owner, text: &'static [&'static str]) -> Fix {
     Fix { owner, text }
 }
 
-/// The Errors tables of hooks/task-assign.md, task-start.md and task-close.md, verbatim.
+/// The Errors tables of task hooks and atm-bd start/stop commands.
 pub fn fix(hook: Hook, id: ErrorId) -> Fix {
     use {ErrorId::*, Hook::*, Owner::*};
     match (hook, id) {
@@ -183,16 +215,31 @@ pub fn fix(hook: Hook, id: ErrorId) -> Fix {
         (TaskStart, TaskNotAssignee) => row(Dev, &["<bead> is assigned to <agent>, not you. Start only your own task."]),
         (TaskStart, BeadNotReady) => row(Dev, &["<bead> is blocked by <ids>. Wait for the lead.", "<bead> is <status>. Wait for the lead."]),
         (TaskStart, BeadClosed) => row(Dev, &["<bead> is closed. Nothing to start."]),
-        (TaskClose, StackNotRecorded) => row(Dev, &["<branch> is not on the ledger. Run the stack block in your task, then close again."]),
+        (TaskClose, StackNotRecorded) => row(Dev, &["<branch> is not on the ledger. Run the stack block in your task, then close again with one fenced JSON layer block: {\"layer\": 1, \"base\": \"main\", \"head\": \"0123456789abcdef0123456789abcdef01234567\"}."]),
+        (TaskClose, CacheUnavailable) => row(Dev, &["<phase> data is unavailable (<reason>). Retry the close hook."]),
+        (TaskClose, GitUnavailable) => row(Dev, &["Git data is unavailable (<reason>). Retry the close hook."]),
         (TaskClose, CloseReportNotInline | CloseReasonEmpty) => row(Dev, &["Run `atm task close <bead> <outcome> --stdin` with the report (or reason)."]),
         (TaskClose, TaskNotAssignee) => row(Dev, &["<bead> is assigned to <agent>, not you."]),
+        (TaskClose, BeadStillClaimed) => row(Dev, &["Return <bead> to open with `bd update <bead> --status open`, then close again."]),
         (TaskClose, BeadClosed) => row(Dev, &["<bead> is already closed."]),
         (TaskClose, BeadNotReady) => row(Dev, &["<bead> is <status>; `atm task start` it first."]),
+        (TaskClose, BeadNotClosed) => row(Dev, &["<bead> is not closed; close it first."]),
+        (TaskClose, InboxNotClear) => row(Dev, &["Read and acknowledge your inbox, then close again."]),
         (TaskClose, QaVerdict) => row(Qa, &["End the report with one fenced block {\"verdict\": PASS or FINDINGS, \"sha\": …, \"findings\": [{\"id\": …, \"blocking\": true or false}]}."]),
+        (TaskClose, FixEvidence) => row(Dev, &["Close with `atm task close <bead> completed --stdin` and one fenced JSON block: {\"fixed\": \"<40-hex sha>\"} or {\"not_reproducible\": \"<text>\"}."]),
         (TaskClose, LandEvidence) => row(Lead, &["Include one fenced JSON block with merged and a 40-hex merge SHA."]),
         (TaskClose, QaNotOnStack) => row(Qa, &["Your verdict is for <sha>; <branch> is at <head>. Review <head>, then close again."]),
         (TaskClose, FindingsNotPoured) => row(Qa, &["Findings <ids> are not poured or do not block <sprint>. Run the pour block, then close again."]),
         (TaskStart | TaskClose, _) => row(Lead, &["Not yours to fix: <what failed>. The lead has it."]),
+        (Start, PhaseConfigInvalid) => row(Dev, &["Invalid phase config (<cause>). Fix it, then run atm-bd start again."]),
+        (Start, PhaseLeadNotOnTeam) => row(Dev, &["phase-lead <agent> is not on team <team>. Add the agent to that team or set phase-lead to a team member in .atm-bd/phase-<phase>.toml, then run atm-bd start --phase <phase> again."]),
+        (Start, PhaseBeadsInvalid) => row(Dev, &["Fix the phase's beads and retry atm-bd start --phase <phase>." ]),
+        (Start, PluginUnavailable) => row(Dev, &["Install the configured plug-in package, then retry start."]),
+        (Start, PluginFindings) => row(Dev, &["Resolve the plug-in findings, then retry start."]),
+        (Start, AtmBdVersionMismatch) => row(Dev, &["This repo's atm-bd record is <installed>, but the machine has <current>. Run `atm-bd install <plugin> --repo <repo>`."]),
+        (Start | Stop, AtmUnavailable) => row(Dev, &["ATM is unavailable (<reason>). Check that the ATM CLI and daemon are available, then retry."]),
+        (Start, _) => row(Lead, &["Ask the lead to resolve this start failure."]),
+        (Stop, _) => row(Lead, &["Ask the lead to resolve this stop failure."]),
     }
 }
 
@@ -231,7 +278,7 @@ impl Refusal {
         self
     }
 
-    /// `<CODE>: <fix>` for a hook; `<CODE>: <what failed>` without one (request parse, monitor).
+    /// `<CODE>: <fix>` for the hook or command; `<CODE>: <what failed>` without one.
     pub fn message(&self, hook: Option<Hook>) -> String {
         let failed = self
             .context
@@ -242,11 +289,26 @@ impl Refusal {
         let Some(hook) = hook else {
             return format!("{}: {}", self.id.code(), failed);
         };
-        let alts = fix(hook, self.id).text;
-        let text = alts
-            .iter()
-            .find_map(|t| self.fill(t, &failed))
-            .unwrap_or_else(|| alts.last().map_or(String::new(), |t| (*t).to_owned()));
+        let text = if hook == Hook::Start && self.id == ErrorId::PhaseConfigInvalid {
+            self.context
+                .iter()
+                .any(|(name, _)| name == "phase_lead_remedy")
+                .then(|| {
+                    self.fill(
+                        "Invalid phase config (<cause>). <phase_lead_remedy>",
+                        &failed,
+                    )
+                })
+                .flatten()
+        } else {
+            None
+        }
+        .unwrap_or_else(|| {
+            let alts = fix(hook, self.id).text;
+            alts.iter()
+                .find_map(|text| self.fill(text, &failed))
+                .unwrap_or_else(|| alts.last().map_or(String::new(), |text| (*text).to_owned()))
+        });
         format!("{}: {text}", self.id.code())
     }
 
@@ -261,7 +323,7 @@ impl Refusal {
             out.push_str(&if key == "what failed" {
                 failed.to_owned()
             } else {
-                self.context.iter().find(|(k, _)| k == key)?.1.text()
+                self.context.iter().find(|(name, _)| name == key)?.1.text()
             });
             rest = &rest[j + 1..];
         }
@@ -280,7 +342,7 @@ impl std::error::Error for Refusal {}
 
 #[cfg(test)]
 mod refusal_error_tests {
-    use super::{Ctx, ErrorId, Refusal};
+    use super::{fix, Ctx, ErrorId, Hook, Owner, Refusal};
 
     #[test]
     fn refusal_implements_standard_error_and_displays_its_context() {
@@ -290,6 +352,36 @@ mod refusal_error_tests {
         let refusal =
             Refusal::new(ErrorId::RequestInvalid).with("field", Ctx::One("outcome".to_owned()));
         assert_eq!(refusal.to_string(), "REQUEST_INVALID: field=outcome");
+    }
+
+    #[test]
+    fn fix_evidence_has_a_task_close_fix_row() {
+        let row = fix(Hook::TaskClose, ErrorId::FixEvidence);
+        assert_eq!(row.owner, Owner::Dev);
+        assert!(row.text[0].contains("--stdin"));
+        assert!(row.text[0].contains("not_reproducible"));
+    }
+
+    #[test]
+    fn start_error_ids_have_hook_fix_rows() {
+        for id in [
+            ErrorId::PhaseConfigInvalid,
+            ErrorId::PhaseBeadsInvalid,
+            ErrorId::PluginUnavailable,
+            ErrorId::PluginFindings,
+            ErrorId::AtmBdVersionMismatch,
+            ErrorId::AtmUnavailable,
+        ] {
+            let fix = fix(Hook::Start, id);
+            assert!(!fix.text.is_empty());
+        }
+    }
+
+    #[test]
+    fn git_unavailable_has_a_task_close_fix_row() {
+        let row = fix(Hook::TaskClose, ErrorId::GitUnavailable);
+        assert_eq!(row.owner, Owner::Dev);
+        assert!(row.text[0].contains("Git data is unavailable"));
     }
 }
 
@@ -338,28 +430,34 @@ impl Bead {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Finding {
     pub id: BeadId,
     pub blocking: bool,
 }
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct QaPass {
     pub sha: Sha,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
+pub enum FixEvidence {
+    Fixed(Sha),
+    NotReproducible(String),
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct QaFail {
     pub sha: Sha,
     pub findings: Vec<Finding>,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Merged {
     pub sha: Sha,
 }
 
 /// What a close records on the bead (T-CLOSE-02..04).
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Evidence {
     Layer(Layer),
     QaPass(QaPass),
@@ -394,9 +492,11 @@ impl AssignTransition {
     pub fn select(status: Status, assignee: Option<&str>, wanted: &str) -> Self {
         match status {
             Status::Closed => Self::AssignClosed,
-            Status::Blocked | Status::Deferred => Self::AssignNotReady,
-            Status::Open | Status::InProgress if assignee == Some(wanted) => Self::AssignSame,
-            Status::Open | Status::InProgress => Self::Assign,
+            Status::Blocked | Status::Deferred | Status::Pinned => Self::AssignNotReady,
+            Status::Open | Status::InProgress | Status::Hooked if assignee == Some(wanted) => {
+                Self::AssignSame
+            }
+            Status::Open | Status::InProgress | Status::Hooked => Self::Assign,
         }
     }
 }
@@ -405,9 +505,9 @@ impl StartTransition {
     pub fn select(status: Status) -> Self {
         match status {
             Status::Open => Self::Start,
-            Status::InProgress => Self::StartAgain,
+            Status::InProgress | Status::Hooked => Self::StartAgain,
             Status::Closed => Self::StartClosed,
-            Status::Blocked | Status::Deferred => Self::StartNotReady,
+            Status::Blocked | Status::Deferred | Status::Pinned => Self::StartNotReady,
         }
     }
 }
@@ -433,7 +533,7 @@ pub struct TemplateFile {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PhaseFile {
     pub profile: String,
-    pub lead: String,
+    pub phase_lead: String,
     /// Indexed by `Template as usize`.
     pub templates: [TemplateFile; 5],
     /// Other top-level string keys (`root`, `integration_branch`, keys a policy param names).

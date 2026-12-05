@@ -1,0 +1,10 @@
+{
+  "data": null,
+  "error": {
+    "code": "INPUT.RUN_FAILED",
+    "message": ".sc/judge-jev/fix/abd-ye4-17-ADR-ABD-0001/final-r1.json: the run did not succeed (INPUT.MISSING); a failed call is not a verdict",
+    "recoverable": false,
+    "suggested_action": "Rerun that quality call once, then pass its result file again."
+  },
+  "success": false
+}

@@ -9,7 +9,6 @@ import builtins
 import typing
 
 from atm_bd_types._native import (
-    Ancestry,
     Assign,
     AssignTransition,
     AssignVars,
@@ -21,6 +20,7 @@ from atm_bd_types._native import (
     ErrorId,
     FactKind,
     Finding,
+    FixEvidence,
     Hook,
     HookAction,
     HookReply,
@@ -30,8 +30,13 @@ from atm_bd_types._native import (
     Notify,
     Params,
     PatchKind,
+    PhaseConfig,
+    PhaseCron,
     PhaseFacts,
     PhaseFile,
+    PhaseHook,
+    Plugin,
+    PluginEntryPoint,
     PrBase,
     Profile,
     QaFail,
@@ -50,6 +55,7 @@ from atm_bd_types._native import (
     TaskState,
     Template,
     TopChecks,
+    load_phase_config,
 )
 from atm_bd_types._stores import CacheStore, PhaseFilesCli
 
@@ -74,7 +80,6 @@ class Cron(typing.Protocol):
 
 __all__ = [
     "Action",
-    "Ancestry",
     "Assign",
     "AssignTransition",
     "AssignVars",
@@ -89,6 +94,7 @@ __all__ = [
     "ErrorId",
     "FactKind",
     "Finding",
+    "FixEvidence",
     "Hook",
     "HookAction",
     "HookReply",
@@ -98,10 +104,15 @@ __all__ = [
     "Notify",
     "Params",
     "PatchKind",
+    "PhaseConfig",
+    "PhaseCron",
     "PhaseFacts",
     "PhaseFile",
     "PhaseFiles",
     "PhaseFilesCli",
+    "PhaseHook",
+    "Plugin",
+    "PluginEntryPoint",
     "PrBase",
     "Profile",
     "QaFail",
@@ -121,4 +132,5 @@ __all__ = [
     "TaskState",
     "Template",
     "TopChecks",
+    "load_phase_config",
 ]

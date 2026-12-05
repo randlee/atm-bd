@@ -7,6 +7,7 @@ Provides:
 - Agent Runner helpers (registry validation + task prompt build + audit).
 - Shared runtime context helpers.
 """
+
 from __future__ import annotations
 
 import datetime as _dt
@@ -111,7 +112,12 @@ def build_path_policy(cwd: Optional[Path] = None) -> PathPolicy:
     project_dir = get_project_dir()
     codex_home = _normalize_path(os.getenv("CODEX_HOME"))
     additional = _collect_additional_dirs(project_dir)
-    return PathPolicy(cwd=cwd, project_dir=project_dir, codex_home=codex_home, additional_dirs=additional)
+    return PathPolicy(
+        cwd=cwd,
+        project_dir=project_dir,
+        codex_home=codex_home,
+        additional_dirs=additional,
+    )
 
 
 def collect_allowed_dirs(policy: PathPolicy) -> Set[Path]:
@@ -145,7 +151,9 @@ def is_path_allowed(target: Path, allowed_dirs: Iterable[Path]) -> bool:
     return False
 
 
-def validate_allowed_path(target: Path, allowed_dirs: Iterable[Path], label: str = "path") -> Path:
+def validate_allowed_path(
+    target: Path, allowed_dirs: Iterable[Path], label: str = "path"
+) -> Path:
     resolved = _normalize_path(target)
     if resolved is None:
         raise ValueError(f"Invalid {label}: {target}")
@@ -281,13 +289,24 @@ def _load_yaml(path: Path) -> Dict[str, Any]:
             current_key = stripped[:-1]
             continue
 
-        if indent >= 4 and current_section == "git" and current_key == "protected_branches" and stripped.startswith("-"):
+        if (
+            indent >= 4
+            and current_section == "git"
+            and current_key == "protected_branches"
+            and stripped.startswith("-")
+        ):
             value = stripped.lstrip("-").strip()
             if value:
-                data.setdefault("git", {}).setdefault("protected_branches", []).append(value)
+                data.setdefault("git", {}).setdefault("protected_branches", []).append(
+                    value
+                )
             continue
 
-        if current_section == "git" and "protected_branches" in stripped and "[" in stripped:
+        if (
+            current_section == "git"
+            and "protected_branches" in stripped
+            and "[" in stripped
+        ):
             # Inline list: protected_branches: [a, b]
             parts = stripped.split(":", 1)
             if len(parts) == 2:
@@ -420,7 +439,9 @@ def check_branch_exists_local(branch: str, cwd: Optional[Path] = None) -> bool:
 
 def check_branch_exists_remote(branch: str, cwd: Optional[Path] = None) -> bool:
     """Check if a branch exists on remote (origin)."""
-    result = run_git(["branch", "-r", "--list", f"origin/{branch}"], cwd=cwd, check=False)
+    result = run_git(
+        ["branch", "-r", "--list", f"origin/{branch}"], cwd=cwd, check=False
+    )
     return result.returncode == 0 and bool(result.stdout.strip())
 
 
@@ -456,20 +477,28 @@ def get_worktree_status(path: Path) -> tuple:
     result = run_git(["status", "--short"], cwd=path, check=False)
     if result.returncode != 0:
         return False, [f"git status failed: {result.stderr}"]
-    dirty_files = [line.strip() for line in result.stdout.strip().split("\n") if line.strip()]
+    dirty_files = [
+        line.strip() for line in result.stdout.strip().split("\n") if line.strip()
+    ]
     return len(dirty_files) == 0, dirty_files
 
 
-def is_branch_merged(branch: str, base: str = "HEAD", cwd: Optional[Path] = None) -> bool:
+def is_branch_merged(
+    branch: str, base: str = "HEAD", cwd: Optional[Path] = None
+) -> bool:
     """Check if branch is merged into base."""
     result = run_git(["branch", "--merged", base], cwd=cwd, check=False)
     if result.returncode != 0:
         return False
-    merged_branches = [b.strip().lstrip("* ") for b in result.stdout.strip().split("\n")]
+    merged_branches = [
+        b.strip().lstrip("* ") for b in result.stdout.strip().split("\n")
+    ]
     return branch in merged_branches
 
 
-def count_unique_commits(branch: str, base: str = "HEAD", cwd: Optional[Path] = None) -> int:
+def count_unique_commits(
+    branch: str, base: str = "HEAD", cwd: Optional[Path] = None
+) -> int:
     """Count commits in branch not in base."""
     result = run_git(["rev-list", "--count", f"{base}..{branch}"], cwd=cwd, check=False)
     if result.returncode != 0:
@@ -480,7 +509,9 @@ def count_unique_commits(branch: str, base: str = "HEAD", cwd: Optional[Path] = 
         return -1
 
 
-def remove_worktree(path: Path, force: bool = False, cwd: Optional[Path] = None) -> bool:
+def remove_worktree(
+    path: Path, force: bool = False, cwd: Optional[Path] = None
+) -> bool:
     """Remove a worktree."""
     args = ["worktree", "remove", str(path)]
     if force:
@@ -489,7 +520,9 @@ def remove_worktree(path: Path, force: bool = False, cwd: Optional[Path] = None)
     return result.returncode == 0
 
 
-def delete_local_branch(branch: str, force: bool = False, cwd: Optional[Path] = None) -> bool:
+def delete_local_branch(
+    branch: str, force: bool = False, cwd: Optional[Path] = None
+) -> bool:
     """Delete a local branch."""
     flag = "-D" if force else "-d"
     result = run_git(["branch", flag, branch], cwd=cwd, check=False)
@@ -593,7 +626,9 @@ def extract_hook_json(payload: Dict[str, Any]) -> Dict[str, Any]:
     return extract_json_from_command(command)
 
 
-def validate_json_payload(payload: Dict[str, Any], schema: type[BaseModel]) -> BaseModel:
+def validate_json_payload(
+    payload: Dict[str, Any], schema: type[BaseModel]
+) -> BaseModel:
     """Validate payload dict with a pydantic schema and return the model."""
     if not isinstance(payload, dict):
         raise ValueError("Expected JSON object")
@@ -718,7 +753,9 @@ def get_agent_spec(registry: Dict[str, Any], name: str) -> AgentSpec:
     if name not in agents:
         raise KeyError(f"Agent '{name}' not found in registry")
     ent = agents[name]
-    return AgentSpec(name=name, path=ent.get("path", ""), expected_version=ent.get("version"))
+    return AgentSpec(
+        name=name, path=ent.get("path", ""), expected_version=ent.get("version")
+    )
 
 
 def read_agent_file_info(path: str) -> AgentFileInfo:
@@ -730,7 +767,9 @@ def read_agent_file_info(path: str) -> AgentFileInfo:
     return AgentFileInfo(path=path, version_frontmatter=version, sha256=digest)
 
 
-def validate_agent(registry_path: str, agent_name: str) -> Tuple[AgentSpec, AgentFileInfo]:
+def validate_agent(
+    registry_path: str, agent_name: str
+) -> Tuple[AgentSpec, AgentFileInfo]:
     reg = load_registry(registry_path)
     spec = get_agent_spec(reg, agent_name)
     if not spec.path:
@@ -741,7 +780,11 @@ def validate_agent(registry_path: str, agent_name: str) -> Tuple[AgentSpec, Agen
     if not os.path.isfile(agent_path):
         raise FileNotFoundError(f"Agent file not found: {agent_path}")
     info = read_agent_file_info(agent_path)
-    if spec.expected_version and info.version_frontmatter and str(spec.expected_version) != str(info.version_frontmatter):
+    if (
+        spec.expected_version
+        and info.version_frontmatter
+        and str(spec.expected_version) != str(info.version_frontmatter)
+    ):
         raise ValueError(
             f"Version mismatch for '{agent_name}': file={info.version_frontmatter} registry={spec.expected_version}"
         )
@@ -762,7 +805,12 @@ def _ensure_dir(path: str) -> None:
     os.makedirs(path, exist_ok=True)
 
 
-def write_audit(agent: AgentSpec, info: AgentFileInfo, outcome: str, duration_ms: Optional[int] = None) -> str:
+def write_audit(
+    agent: AgentSpec,
+    info: AgentFileInfo,
+    outcome: str,
+    duration_ms: Optional[int] = None,
+) -> str:
     _ensure_dir(LOGS_DIR)
     ts = _dt.datetime.utcnow().isoformat(timespec="seconds") + "Z"
     record = {
@@ -775,7 +823,7 @@ def write_audit(agent: AgentSpec, info: AgentFileInfo, outcome: str, duration_ms
     }
     if duration_ms is not None:
         record["duration_ms"] = duration_ms
-    fname = f"agent-runner-{agent.name}-{ts.replace(':','').replace('-','').replace('T','_')}.json"
+    fname = f"agent-runner-{agent.name}-{ts.replace(':', '').replace('-', '').replace('T', '_')}.json"
     fpath = os.path.join(LOGS_DIR, fname)
     with open(fpath, "w", encoding="utf-8") as f:
         json.dump(record, f, indent=2)
@@ -822,7 +870,9 @@ class TrackingEntry(BaseModel):
     # Remote sync fields
     remote_exists: bool = Field(False, description="Whether branch exists on remote")
     local_worktree: bool = Field(True, description="Whether local worktree exists")
-    remote_ahead: int = Field(0, description="Number of commits remote has that local doesn't")
+    remote_ahead: int = Field(
+        0, description="Number of commits remote has that local doesn't"
+    )
 
 
 def get_default_tracking_path(worktree_base: Path) -> Path:
@@ -890,7 +940,9 @@ def add_tracking_entry(tracking_path: Path, entry: TrackingEntry) -> None:
         f.write(line)
 
 
-def update_tracking_entry(tracking_path: Path, branch: str, updates: Dict[str, Any]) -> bool:
+def update_tracking_entry(
+    tracking_path: Path, branch: str, updates: Dict[str, Any]
+) -> bool:
     """Update a tracking entry by branch name.
 
     Args:
@@ -1029,11 +1081,13 @@ def sync_tracking_with_remote(tracking_path: Path, repo_root: Path) -> Dict[str,
 
                 # Warn if remote has unpulled commits
                 if ahead_count > 0:
-                    warnings.append({
-                        "branch": entry.branch,
-                        "message": f"Remote is {ahead_count} commit(s) ahead of local",
-                        "remote_ahead": ahead_count,
-                    })
+                    warnings.append(
+                        {
+                            "branch": entry.branch,
+                            "message": f"Remote is {ahead_count} commit(s) ahead of local",
+                            "remote_ahead": ahead_count,
+                        }
+                    )
         else:
             if entry.remote_ahead != 0:
                 entry.remote_ahead = 0
@@ -1056,7 +1110,9 @@ def sync_tracking_with_remote(tracking_path: Path, repo_root: Path) -> Dict[str,
     }
 
 
-def cleanup_empty_directories(worktree_base: Path, preserve_files: Optional[list] = None) -> list[str]:
+def cleanup_empty_directories(
+    worktree_base: Path, preserve_files: Optional[list] = None
+) -> list[str]:
     """Remove empty directories from the worktree structure.
 
     Walks the worktree base directory bottom-up and removes empty directories.
@@ -1109,7 +1165,9 @@ def cleanup_empty_directories(worktree_base: Path, preserve_files: Optional[list
     return removed
 
 
-def get_branch_creator_info(branch: str, base: str = "main", cwd: Optional[Path] = None) -> Dict[str, Any]:
+def get_branch_creator_info(
+    branch: str, base: str = "main", cwd: Optional[Path] = None
+) -> Dict[str, Any]:
     """Get the author and date of the first unique commit on a branch.
 
     Finds the first commit on the branch that isn't on the base branch.
@@ -1125,7 +1183,14 @@ def get_branch_creator_info(branch: str, base: str = "main", cwd: Optional[Path]
     # Get the first commit unique to this branch (oldest first)
     # --ancestry-path ensures we only get commits actually on this branch's path
     result = run_git(
-        ["log", "--reverse", "--format=%an|%ae|%aI", f"{base}..origin/{branch}", "--ancestry-path", "-1"],
+        [
+            "log",
+            "--reverse",
+            "--format=%an|%ae|%aI",
+            f"{base}..origin/{branch}",
+            "--ancestry-path",
+            "-1",
+        ],
         cwd=cwd,
         check=False,
     )
@@ -1133,7 +1198,13 @@ def get_branch_creator_info(branch: str, base: str = "main", cwd: Optional[Path]
     if result.returncode != 0 or not result.stdout.strip():
         # Try without ancestry-path as fallback
         result = run_git(
-            ["log", "--reverse", "--format=%an|%ae|%aI", f"{base}..origin/{branch}", "-1"],
+            [
+                "log",
+                "--reverse",
+                "--format=%an|%ae|%aI",
+                f"{base}..origin/{branch}",
+                "-1",
+            ],
             cwd=cwd,
             check=False,
         )
@@ -1152,7 +1223,9 @@ def get_branch_creator_info(branch: str, base: str = "main", cwd: Optional[Path]
     return {}
 
 
-def get_all_remote_branches(cwd: Optional[Path] = None, patterns: Optional[list] = None) -> list[str]:
+def get_all_remote_branches(
+    cwd: Optional[Path] = None, patterns: Optional[list] = None
+) -> list[str]:
     """Get all remote branch names, optionally filtered by patterns.
 
     Args:
@@ -1175,6 +1248,7 @@ def get_all_remote_branches(cwd: Optional[Path] = None, patterns: Optional[list]
             branch = line[7:]  # Remove 'origin/' prefix
             if patterns:
                 import fnmatch
+
                 if any(fnmatch.fnmatch(branch, p) for p in patterns):
                     branches.append(branch)
             else:
@@ -1238,11 +1312,13 @@ def reconcile_tracking(
             if ahead_count >= 0:
                 entry.remote_ahead = ahead_count
                 if ahead_count > 0:
-                    warnings.append({
-                        "branch": entry.branch,
-                        "message": f"Remote is {ahead_count} commit(s) ahead",
-                        "remote_ahead": ahead_count,
-                    })
+                    warnings.append(
+                        {
+                            "branch": entry.branch,
+                            "message": f"Remote is {ahead_count} commit(s) ahead",
+                            "remote_ahead": ahead_count,
+                        }
+                    )
         else:
             entry.remote_ahead = 0
 
@@ -1260,9 +1336,16 @@ def reconcile_tracking(
     # Discover untracked remote branches if requested
     if discover_all:
         tracked_branches = {e.branch for e in remaining_entries}
-        default_patterns = branch_patterns or ["feature/*", "hotfix/*", "bugfix/*", "release/*"]
+        default_patterns = branch_patterns or [
+            "feature/*",
+            "hotfix/*",
+            "bugfix/*",
+            "release/*",
+        ]
 
-        remote_branches = get_all_remote_branches(cwd=repo_root, patterns=default_patterns)
+        remote_branches = get_all_remote_branches(
+            cwd=repo_root, patterns=default_patterns
+        )
 
         for branch in remote_branches:
             if branch in tracked_branches:
@@ -1285,7 +1368,9 @@ def reconcile_tracking(
                 base="unknown",
                 owner=creator_info.get("author", "unknown"),
                 purpose="",
-                created=creator_info.get("date", _dt.datetime.now(_dt.timezone.utc).isoformat()),
+                created=creator_info.get(
+                    "date", _dt.datetime.now(_dt.timezone.utc).isoformat()
+                ),
                 status="discovered",
                 last_checked=_dt.datetime.now(_dt.timezone.utc).isoformat(),
                 remote_exists=True,
@@ -1293,11 +1378,13 @@ def reconcile_tracking(
                 remote_ahead=0,
             )
             remaining_entries.append(new_entry)
-            discovered.append({
-                "branch": branch,
-                "owner": new_entry.owner,
-                "created": new_entry.created,
-            })
+            discovered.append(
+                {
+                    "branch": branch,
+                    "owner": new_entry.owner,
+                    "created": new_entry.created,
+                }
+            )
 
     # Save updated entries
     save_tracking_jsonl(tracking_path, remaining_entries)

@@ -1,0 +1,48 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d:  <urn:judge-jev:definition:> .
+@prefix a:  <urn:judge-jev:attachment:> .
+@prefix r:  <urn:raptor:repo:atm-bd#> .
+
+# Terms of the shared atm_bd module records (atm-bd-orchestration #1029; design approved by arch-ai 2 Dec).
+
+d:bd-read a jj:Definition ; jj:term "bd read" ;
+    jj:text "A bd read is a call a hook makes through the BdCli adapter, which runs the live bd command, to read a bead or its dependency tree, inbox counts or metadata; the inbox read a hook makes with atm read for its inbox check is also a bd read." ;
+    jj:source "share/atm-bd/1029-shared-module-design.md" ; jj:attachedTo a:bd-read-abd-0005 .
+a:bd-read-abd-0005 a jj:Attachment ; jj:record r:REQ-ABD-0005 .
+
+d:bd-read-error a jj:Definition ; jj:term "bd-read error" ;
+    jj:text "The bd-read error is the standard error whose ErrorId is CACHE_UNAVAILABLE and whose message names the read that failed and whose remedy tells the agent to retry. Every failed bd read gives this same ErrorId." ;
+    jj:source "share/atm-bd/1029-shared-module-design.md" ; jj:attachedTo a:bd-read-error-abd-0005 .
+a:bd-read-error-abd-0005 a jj:Attachment ; jj:record r:REQ-ABD-0005 .
+
+d:network-call a jj:Definition ; jj:term "network call" ;
+    jj:text "A network call is any command or connection that reaches another host, including git fetch, git pull, git ls-remote and git push. git rev-parse and git cat-file run on the local object database and are not network calls." ;
+    jj:source "share/atm-bd/1029-shared-module-design.md" ; jj:attachedTo a:network-call-abd-0006 .
+a:network-call-abd-0006 a jj:Attachment ; jj:record r:REQ-ABD-0006 .
+
+d:atm-bd-hook-run a jj:Definition ; jj:term "atm_bd.hook.run" ;
+    jj:text "atm_bd.hook.run is the function run(policy) of the atm_bd.hook module: it reads a HookRequest from stdin, runs the applicability check, calls the plugin's policy and writes one HookReply to stdout." ;
+    jj:source "share/atm-bd/1029-shared-module-design.md" ; jj:attachedTo a:hook-run-abd-0007 .
+a:hook-run-abd-0007 a jj:Attachment ; jj:record r:REQ-ABD-0007 .
+
+d:cache-adapter a jj:Definition ; jj:term "Cache adapter" ;
+    jj:text "The Cache adapter is the adapter of the atm_bd.beads BeadReader port that reads beads from the bd cache instead of running bd." ;
+    jj:source "share/atm-bd/1029-shared-module-design.md" ; jj:attachedTo a:cache-adapter-abd-0008 .
+a:cache-adapter-abd-0008 a jj:Attachment ; jj:record r:REQ-ABD-0008 .
+
+<urn:judge-jev:attachment:abd-shared-module/hook-0005> a jj:Attachment ; jj:definition d:hook ; jj:record r:REQ-ABD-0005 .
+<urn:judge-jev:attachment:abd-shared-module/refused-0005> a jj:Attachment ; jj:definition d:refused ; jj:record r:REQ-ABD-0005 .
+<urn:judge-jev:attachment:abd-shared-module/standard-error-0005> a jj:Attachment ; jj:definition d:standard-error ; jj:record r:REQ-ABD-0005 .
+<urn:judge-jev:attachment:abd-shared-module/bead-0005> a jj:Attachment ; jj:definition d:bead ; jj:record r:REQ-ABD-0005 .
+<urn:judge-jev:attachment:abd-shared-module/hook-0006> a jj:Attachment ; jj:definition d:hook ; jj:record r:REQ-ABD-0006 .
+<urn:judge-jev:attachment:abd-shared-module/refused-0007> a jj:Attachment ; jj:definition d:refused ; jj:record r:REQ-ABD-0007 .
+<urn:judge-jev:attachment:abd-shared-module/standard-error-0007> a jj:Attachment ; jj:definition d:standard-error ; jj:record r:REQ-ABD-0007 .
+<urn:judge-jev:attachment:abd-shared-module/hook-0007> a jj:Attachment ; jj:definition d:hook ; jj:record r:REQ-ABD-0007 .
+<urn:judge-jev:attachment:abd-shared-module/phases-cron-0008> a jj:Attachment ; jj:definition d:phases-cron ; jj:record r:REQ-ABD-0008 .
+<urn:judge-jev:attachment:abd-shared-module/bead-0008> a jj:Attachment ; jj:definition d:bead ; jj:record r:REQ-ABD-0008 .
+<urn:judge-jev:attachment:abd-shared-module/phase-file-0008> a jj:Attachment ; jj:definition d:phase-file ; jj:record r:REQ-ABD-0008 .
+
+d:standard-refusal a jj:Definition ; jj:term "standard refusal" ;
+    jj:text "A standard refusal is one refused HookReply whose error is a standard error." ;
+    jj:source "share/atm-bd/1029-shared-module-design.md" ; jj:attachedTo a:standard-refusal-abd-0007 .
+a:standard-refusal-abd-0007 a jj:Attachment ; jj:record r:REQ-ABD-0007 .

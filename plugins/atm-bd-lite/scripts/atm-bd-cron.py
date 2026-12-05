@@ -1,0 +1,10 @@
+"""Python 3.8-compatible ATM launcher for the Lite implementation."""
+
+from pathlib import Path
+from runpy import run_path
+
+CRON_TIMEOUT_MS = 30000
+
+if __name__ == "__main__":
+    launch = run_path(str(Path(__file__).with_name("atm_bd_bootstrap.py")))["launch"]
+    launch("atm-bd-cron-impl.py", hook=False)

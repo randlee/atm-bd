@@ -13,3 +13,6 @@ wheel-test:
     cd crates/atm-bd-types && uv run --frozen --no-editable maturin build --features python --out dist
     cd crates/atm-bd-types && uv run --frozen --no-editable pytest -q
     cd crates/atm-bd-types && uv run --frozen --no-editable pyright
+
+diagram-pages *args:
+    python3 scripts/gen_diagram_pages.py {{args}}
