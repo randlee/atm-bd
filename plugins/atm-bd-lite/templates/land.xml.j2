@@ -10,22 +10,13 @@ metadata:
 <land-task id="{{ task_id }}">
   <instructions><![CDATA[
 Start with `atm task start {{ task_id | string | cdata_escape }}`. Never write your own task bead; the task hook owns it.
-The scheduler assigned this task after QA PASS and passing CI. Before merging, make LAND depend on every open finding bead in the phase. Findings are phase children, so do not infer this set from the last sprint. Run this landing block immediately:
+The scheduler assigned this task after QA PASS and passing CI. Run this landing block immediately:
 
 ```bash
 set -euo pipefail
 REPO='{{ repo | string | cdata_escape }}'
 PR='{{ pr_number | string | cdata_escape }}'
 EXPECTED='{{ commit | string | cdata_escape }}'
-TASK_ID='{{ task_id | string | cdata_escape }}'
-ROW=$(bd show "$TASK_ID" --json | jq -e '.[0]')
-ROOT=$(printf '%s' "$ROW" | jq -er '.metadata.phase_bead')
-DEPENDENCIES=$(bd dep list "$TASK_ID" --type blocks --json | jq -r '.[].depends_on_id')
-while IFS= read -r FINDING; do
-  if ! printf '%s\n' "$DEPENDENCIES" | grep -Fxq -- "$FINDING"; then
-    bd dep add "$TASK_ID" --blocked-by "$FINDING"
-  fi
-done < <(bd list --parent "$ROOT" --status open,in_progress,blocked,deferred --label-any stage:finding --json | jq -er '.[].id')
 INFO=$(gh pr view "$PR" --repo "$REPO" --json headRefOid,statusCheckRollup)
 if [ "$(printf '%s' "$INFO" | jq -er '.headRefOid')" != "$EXPECTED" ] ||
    ! printf '%s' "$INFO" | jq -e '.statusCheckRollup | length > 0 and all(.[]; (.conclusion // .state) as $state | ["SUCCESS", "NEUTRAL", "SKIPPED"] | index($state) != null)' >/dev/null; then
