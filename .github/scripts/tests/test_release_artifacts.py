@@ -261,6 +261,17 @@ sys.path.insert(0, str(scripts_root()))
 import release_manifest as release_manifest_module
 
 
+def test_release_artifact_cli_stays_below_the_script_line_ceiling() -> None:
+    cli_lines = (
+        (scripts_root() / "release_artifacts.py")
+        .read_text(encoding="utf-8")
+        .splitlines()
+    )
+    assert len(cli_lines) <= 1000
+    assert (scripts_root() / "release_manifest.py").is_file()
+    assert (scripts_root() / "release_registry.py").is_file()
+
+
 def release_workflow_text() -> str:
     return (repo_root() / ".github" / "workflows" / "release.yml").read_text(
         encoding="utf-8"
