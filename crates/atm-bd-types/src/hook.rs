@@ -288,7 +288,12 @@ impl Refusal {
             self.context
                 .iter()
                 .any(|(name, _)| name == "phase_lead_remedy")
-                .then(|| self.fill("Invalid phase config (<cause>). <phase_lead_remedy>", &failed))
+                .then(|| {
+                    self.fill(
+                        "Invalid phase config (<cause>). <phase_lead_remedy>",
+                        &failed,
+                    )
+                })
                 .flatten()
         } else {
             None

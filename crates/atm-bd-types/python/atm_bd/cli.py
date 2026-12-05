@@ -178,6 +178,7 @@ def stop(phase_name: str, *, cwd: Path | None = None) -> None:
         raise CommandFailure(refusal.message(Hook.STOP))
     config = phase.load(beads_repo, phase_name, allow_missing_phase_lead=True)
     if isinstance(config, Refusal):
+        print(config.message(Hook.START), file=sys.stderr)
         return
     loaded = _load_profile(config, beads_repo)
     loaded.profile.stop(loaded.context)

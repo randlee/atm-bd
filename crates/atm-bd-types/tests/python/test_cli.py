@@ -375,6 +375,21 @@ def test_stop_deregisters_legacy_phase_using_only_phase_and_team(tmp_path, monke
     assert disabled == [("team-before-migration", "sample", tmp_path.resolve())]
 
 
+def test_stop_reports_invalid_shared_config_after_deregistering(tmp_path, monkeypatch, capsys):
+    disabled = []
+    refusal = Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="team must be non-empty")
+    monkeypatch.setattr(cli.phase, "load_identity_for_stop", lambda *_: ("sample", "test-team"))
+    monkeypatch.setattr(cli.atm, "disable_phase", lambda team, name, cwd: disabled.append((team, name, cwd)))
+    monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: refusal)
+
+    cli.stop("sample", cwd=tmp_path)
+
+    assert disabled == [("test-team", "sample", tmp_path.resolve())]
+    assert capsys.readouterr().err == (
+        "PHASE_CONFIG_INVALID: Invalid phase config (team must be non-empty). Fix it, then run atm-bd start again.\n"
+    )
+
+
 def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeypatch):
     """Use the shipped lite profile, phase file and hook scripts with controlled command inputs."""
     root = Path(__file__).resolve().parents[4]
