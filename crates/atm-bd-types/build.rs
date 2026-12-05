@@ -20,7 +20,13 @@ fn copy_tree(source: &Path, target: &Path) -> std::io::Result<()> {
 }
 
 fn main() {
-    let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../plugins/atm-bd-lite");
+    let crate_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let checkout_source = crate_dir.join("../../plugins/atm-bd-lite");
+    let source = if checkout_source.is_dir() {
+        checkout_source
+    } else {
+        crate_dir.join("lite-source")
+    };
     println!("cargo:rerun-if-changed={}", source.display());
     if env::var_os("CARGO_FEATURE_PYTHON").is_some() {
         let target = Path::new(&env::var_os("OUT_DIR").unwrap()).join("atm-bd-lite");
