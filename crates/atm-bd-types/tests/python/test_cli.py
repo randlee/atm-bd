@@ -6,6 +6,7 @@ import json
 import subprocess
 from pathlib import Path
 from types import SimpleNamespace
+from typing import cast
 
 import pytest
 from atm_bd import COMMAND_TIMEOUT_SECONDS, START_STOP_COMMAND_TIMEOUT_SECONDS, atm, cli, command, phase
@@ -356,3 +357,37 @@ def test_phase_file_template_is_accepted_by_shared_parser():
     assert isinstance(loaded, PhaseConfig)
     assert loaded.plugin.profile.package == "example_plugin"
     assert loaded.hooks[0].timeout_ms == 2500
+
+
+def test_team_role_read_maps_assignee_names_to_agent_types_once_and_is_bounded(tmp_path):
+    calls = []
+
+    def runner(args, **kwargs):
+        calls.append((args, kwargs))
+        return subprocess.CompletedProcess(
+            args,
+            0,
+            json.dumps(
+                {"team": "test-team", "members": [{"name": "ab-quality", "alias": "quality", "agent_type": "qa"}]}
+            ),
+            "",
+        )
+
+    roles = atm.read_team_roles("test-team", "sample", tmp_path, runner)
+
+    assert roles == {"ab-quality": "qa", "quality": "qa"}
+    assert len(calls) == 1
+    args, kwargs = calls[0]
+    assert args == ["atm", "members", "--team", "test-team", "--json"]
+    assert kwargs["timeout"] == COMMAND_TIMEOUT_SECONDS
+    assert kwargs["env"]["ATM_TEAM"] == "test-team"
+
+
+def test_team_role_read_failure_is_atm_unavailable(tmp_path):
+    def runner(args, **kwargs):
+        raise subprocess.TimeoutExpired(args, kwargs["timeout"])
+
+    refusal = atm.read_team_roles("test-team", "sample", tmp_path, runner)
+
+    assert isinstance(refusal, Refusal)
+    assert cast(Refusal, refusal).id == ErrorId.ATM_UNAVAILABLE

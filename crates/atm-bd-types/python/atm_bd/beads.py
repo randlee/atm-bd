@@ -113,6 +113,7 @@ class BdCli:
 @dataclass(frozen=True)
 class CachedBead:
     id: str
+    title: str
     status: Status
     priority: int
     stage: Stage
@@ -121,6 +122,7 @@ class CachedBead:
     parent_id: str | None
     checked_bead: str | None
     open_blockers: tuple[str, ...]
+    base: str | None = None
 
 
 class Cache:
@@ -182,6 +184,7 @@ class Cache:
                 metadata = row.get("metadata") or {}
                 bead = CachedBead(
                     bead_id,
+                    str(row.get("title") or ""),
                     status,
                     priority,
                     stage,
@@ -190,6 +193,7 @@ class Cache:
                     parent,
                     metadata.get("checked_bead"),
                     tuple(view["blocked"]),
+                    row.get("base") or metadata.get("base"),
                 )
                 if bead_id in beads:
                     raise ValueError(f"duplicate cached bead {bead_id}")
