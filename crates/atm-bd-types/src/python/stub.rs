@@ -1,14 +1,14 @@
-//! Assembles the two `.pyi` surfaces in contract order from the stub text each binding generates or carries.
+//! Assembles the `.pyi` surface in contract order from the stub text each binding generates or carries.
 //!
 //! This module owns the exact static signatures for the protocols and aliases. The Python package keeps
-//! runtime protocol objects in `atm_bd_types/__init__.py` and `atm_bd_types/_core.py`; `test_stubs.py`
+//! runtime protocol objects in `atm_bd_types/__init__.py` ; `test_stubs.py`
 //! checks those runtime surfaces against the generated `.pyi` files.
 use super::enums::*;
 use super::hook::*;
 use super::records::*;
 
 const PLUGIN_HEADER: &str = r#"# atm-bd-types 0.4.0 plug-in surface: what a profile plug-in imports. The names the lite hooks use, read-only facts,
-# Params, the Actions the cron decide returns, the PhaseProfile contract, and the Profile manifest. Framework names: atm_bd_core.pyi.
+# Params, the Actions the cron decide returns, the PhaseProfile contract, and the Profile manifest.
 import builtins
 import enum
 import pathlib
@@ -68,7 +68,7 @@ class PhaseProfile(typing.Protocol):
     def crons(self) -> list[PhaseCron]:
         r"""The cron schedules `atm-bd start` registers when the phase file declares none."""
     def validate(self, ctx: PhaseContext) -> list[Finding]:
-        r"""Findings shown by `atm-bd validate` and `atm-bd start`; a blocking one refuses the start."""
+        r"""Findings shown by `atm-bd verify` and `atm-bd start`; a blocking one refuses the start."""
     def start(self, ctx: PhaseContext) -> None: ...
     def stop(self, ctx: PhaseContext) -> None: ...
     def install(self, repo: pathlib.Path) -> Refusal | None:
@@ -81,27 +81,6 @@ class PhaseProfile(typing.Protocol):
         r"""(name, one-line summary) of each subcommand the profile mounts under `atm-bd`."""
     def run_command(self, name: str, argv: list[str]) -> int:
         r"""Runs one of commands() and returns its exit status."""
-"#;
-
-const FRAMEWORK_HEADER: &str = r#"# atm-bd-types 0.4.0 framework surface: the same for every profile. Policy loading, decision record, view,
-# executor outcomes, ports. The framework executes the Actions a plug-in decides; plug-ins never import this.
-import builtins
-import enum
-import typing
-
-from atm_bd_types import (Action, Bead, BeadStore, CheckState, CollectError, Layer, Merged, Params, PhaseFacts, QaFail, QaPass, Refusal, Stack, Stage, Status,
-                          TaskState)
-"#;
-
-const COMMAND_RUNNER: &str = r#"class CommandRunner(typing.Protocol):
-    r"""The only process port: collectors read through it, the executor writes through it."""
-    def run(self, argv: list[str], stdin: str | None) -> CommandResult: ...
-"#;
-
-const BEADS_CACHE: &str = r#"class BeadsCache(BeadStore, typing.Protocol):
-    r"""show() from BeadStore plus the phase's listed and ready beads."""
-    def list(self, phase: str) -> builtins.list[Bead] | Refusal: ...
-    def ready(self, phase: str) -> builtins.list[Bead] | Refusal: ...
 "#;
 
 /// `atm_bd_types.pyi`, the plug-in surface.
@@ -162,33 +141,6 @@ pub(crate) fn plugin() -> String {
         PARAMS_STUB.to_owned(),
         PHASE_PROFILE.to_owned(),
         PyProfile::stub(),
-    ]
-    .join("\n")
-}
-
-/// `atm_bd_core.pyi`, the framework surface.
-pub(crate) fn framework() -> String {
-    [
-        FRAMEWORK_HEADER.to_owned(),
-        RECORD_DECORATOR.to_owned(),
-        PyActionKind::stub(),
-        PyOutcomeKind::stub(),
-        PyPolicy::stub(),
-        PyViewRow::stub(),
-        PyDecision::stub(),
-        PyViewStep::stub(),
-        PyViewSprint::stub(),
-        PyViewTask::stub(),
-        PyViewAction::stub(),
-        PyPhaseView::stub(),
-        PyActionOutcome::stub(),
-        PyTickResult::stub(),
-        PyCommandResult::stub(),
-        COMMAND_RUNNER.to_owned(),
-        BEADS_CACHE.to_owned(),
-        PyPorts::stub(),
-        "def stack_of(bead: Bead) -> Stack | None: ...\n".to_owned(),
-        "def encode_evidence(evidence: Layer | QaPass | QaFail | Merged) -> str: ...\n".to_owned(),
     ]
     .join("\n")
 }
