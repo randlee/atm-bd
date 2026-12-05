@@ -1,9 +1,9 @@
 # Decision: atm-bd supported range plus a runtime range check, so an extension never runs on an atm-bd older than it was built for or of another major version
 
 **Status:** Draft  
-**Version:** 0.3.0  
+**Version:** 0.3.1  
 **Created:** 2026-12-02  
-**Last Updated:** 2026-12-03  
+**Last Updated:** 2026-12-05  
 **Owner:** Rand Lee  
 **Decision Date:** 2026-12-03  
 
@@ -43,7 +43,7 @@ How does an extension guarantee it is installed with an atm-bd at least as new a
 
 ### Decision
 
-Each extension wheel declares atm-bd as a supported range, `atm-bd>=FLOOR,<N.0.0`, where FLOOR is the newest non-prerelease atm-bd on PyPI when that extension release is created and N is the major version of FLOOR plus one; the extension's release CI fails unless the declared floor equals that version (prereleases do not count). Every hook, cron and skill entry point of an extension calls `atm_bd.require(FLOOR)`, which refuses with ErrorId ATM_BD_VERSION_MISMATCH and remedy `atm-bd upgrade` only when the installed `atm_bd.__version__` is outside that range by PEP 440 ordering; an atm-bd at or above FLOOR and of the same major version never refuses. The check makes no network call. atm-bd-lite makes no check. No SKILL.md frontmatter field carries the version. Keeping each repo upgraded to the machine's atm-bd is decided in ADR-ABD-0006.
+Each extension wheel declares atm-bd as a supported range, `atm-bd>=FLOOR,<N.0.0`, where FLOOR is the newest non-prerelease atm-bd on PyPI when that extension release is created and N is the major version of FLOOR plus one; the extension's release CI fails unless the declared floor equals that version (prereleases do not count). Every hook, cron and skill entry point of an extension calls `atm_bd.require(FLOOR)`, which refuses with ErrorId ATM_BD_VERSION_MISMATCH and remedy `atm-bd install` only when the installed `atm_bd.__version__` is outside that range by PEP 440 ordering; an atm-bd at or above FLOOR and of the same major version never refuses. The check makes no network call. atm-bd-lite makes no check. No SKILL.md frontmatter field carries the version. Keeping each repo installed from the machine's atm-bd is decided in ADR-ABD-0006.
 
 ### Rationale
 
@@ -62,7 +62,7 @@ The range makes pip install an atm-bd at least as new as the newest one when the
 
 - atm-bd and an extension can run at different versions when atm-bd is newer, so atm-bd must stay backward compatible within a major version with the extensions already released.
 - An atm-bd major release makes every installed extension refuse until a release of that extension with a floor in the new major ships.
-- An agent whose atm-bd is outside an extension's range is blocked until it runs `atm-bd upgrade`.
+- An agent whose atm-bd is outside an extension's range is blocked until it runs `atm-bd install`.
 - Every extension entry point must remember to call `atm_bd.require()` with its floor.
 
 ### Alternatives Considered

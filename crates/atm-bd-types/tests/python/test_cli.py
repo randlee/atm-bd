@@ -176,7 +176,10 @@ def test_installed_record_version_gate_and_override(tmp_path, monkeypatch):
     monkeypatch.setattr("atm_bd.__version__", "0.23.0")
     with pytest.raises(RuntimeError, match=ErrorId.ATM_BD_VERSION_MISMATCH.name) as error:
         cli._check_installed_version(tmp_path, override=False)
-    assert "atm-bd upgrade" in str(error.value) and "--override" not in str(error.value)
+    assert str(error.value) == (
+        "ATM_BD_VERSION_MISMATCH: This repo's atm-bd record is 0.21.0, but the machine "
+        "has 0.23.0. Run `atm-bd install`."
+    )
     cli._check_installed_version(tmp_path, override=True)
     installed.write_text('["atm-bd"]\nversion = "0.23.0"\n', encoding="utf-8")
     cli._check_installed_version(tmp_path, override=False)
@@ -186,8 +189,10 @@ def test_missing_install_record_refuses_with_actionable_version_context(tmp_path
     monkeypatch.setattr("atm_bd.__version__", "0.23.0")
     with pytest.raises(RuntimeError, match=ErrorId.ATM_BD_VERSION_MISMATCH.name) as error:
         cli._check_installed_version(tmp_path, override=False)
-    assert "record is missing" in str(error.value)
-    assert "atm-bd upgrade" in str(error.value)
+    assert str(error.value) == (
+        "ATM_BD_VERSION_MISMATCH: This repo's atm-bd record is missing, but the machine "
+        "has 0.23.0. Run `atm-bd install`."
+    )
 
 
 def test_start_unknown_machine_version_refuses_when_record_exists(tmp_path, monkeypatch):
