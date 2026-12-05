@@ -4,7 +4,7 @@
 
 # Terms from abd-ye4.91 and the explicitly referenced abd-ye4.88 REVISED 2.
 d:abd91-global-user-hook a jj:Definition ; jj:term "global user-level session hook" ;
-    jj:text "The startup/compact session hook that atm-bd ships and installs for claude, codex and cursor at user level." ;
+    jj:text "The user-level session hook that atm-bd ships and installs; claude and codex run it at startup and compaction, while Cursor runs it at startup only." ;
     jj:source "docs/atm-bd/adr/ADR-ABD-0007.md" ; jj:attachedTo a:abd91-global-user-hook .
 a:abd91-global-user-hook a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#ADR-ABD-0007> .
 
@@ -52,7 +52,7 @@ d:abd91-publisher a jj:Definition ; jj:term "publisher" ;
 a:abd91-publisher a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#ADR-ABD-0007> .
 
 d:abd91-base-file a jj:Definition ; jj:term "base file" ;
-    jj:text "The default role file used when no phase is active." ;
+    jj:text "The default role file used when no active phase's plugin declares the resolved role; it yields a pointer only if the file exists." ;
     jj:source "docs/atm-bd/adr/ADR-ABD-0007.md" ; jj:attachedTo a:abd91-base-file .
 a:abd91-base-file a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#ADR-ABD-0007> .
 
@@ -62,7 +62,7 @@ d:abd91-active-phase a jj:Definition ; jj:term "active phase" ;
 a:abd91-active-phase a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#ADR-ABD-0007> .
 
 d:abd91-pointer-line a jj:Definition ; jj:term "pointer line" ;
-    jj:text "A line emitted by the session hook that points to the role text for one phase." ;
+    jj:text "A line emitted by the session hook only when the active phase's plugin declares the resolved role and the corresponding role file exists, or when the fallback base file exists." ;
     jj:source "docs/atm-bd/adr/ADR-ABD-0007.md" ; jj:attachedTo a:abd91-pointer-line .
 a:abd91-pointer-line a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#ADR-ABD-0007> .
 
@@ -97,7 +97,7 @@ d:abd91-sessionstart a jj:Definition ; jj:term "SessionStart" ;
 a:abd91-sessionstart a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#ADR-ABD-0007> .
 
 d:abd91-sessionstart-cursor a jj:Definition ; jj:term "sessionStart" ;
-    jj:text "The configuration key for the cursor session-start hook." ;
+    jj:text "The configuration key for Cursor's startup-only session hook; Cursor has no post-compaction event." ;
     jj:source "docs/atm-bd/adr/ADR-ABD-0007.md" ; jj:attachedTo a:abd91-sessionstart-cursor .
 a:abd91-sessionstart-cursor a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#ADR-ABD-0007> .
 

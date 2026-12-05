@@ -19,11 +19,11 @@ At startup or compaction an agent needs references for every phase it is working
 
 ### Decision
 
-`atm-bd` ships the global user-level session hook for all three harnesses, `claude`, `codex` and `cursor`. Given event JSON on stdin, `atm-bd session-start --harness claude|codex|cursor` produces the selected harness’s output shape. Its output begins with the ATM and SESSION lines. After those lines, each active phase contributes exactly one pointer line.
+`atm-bd` ships the global user-level session hook for `claude`, `codex` and `cursor`. Given event JSON on stdin, `atm-bd session-start --harness claude|codex|cursor` produces the selected harness’s output shape. Its output begins with the ATM and SESSION lines. `claude` and `codex` receive startup and compaction events. Cursor is startup-only because it has no post-compaction event.
 
 The replacement starts with unchanged copies of `~/.scripts/session_start_shared.py`, `~/.claude/scripts/session-start.py` and `~/.codex/scripts/session-start.py` in `python/atm_bd/session_start/`. The scripts and their existing tests, including `test_session_start_shared.py`, must be in `atm-bd` before pointer lines are added. The replacement retains every old hook behavior, including session records, MRU behavior, the handling of `.atm.toml [startup] extras`, and the tmux warning. Each of the three source paths continues to hold its original file until Rand removes that file.
 
-Role text lives in plugins. Each plugin supplies one set today. Alternate versions are deferred until later. For an active phase, first compare the agent’s name with `phase-lead` in the phase file. A match selects the lead role. After that check, a roster `agent_type` of `dev` selects `dev`, `architect` selects `architect`, and `qa` selects `qa`. The default file for `publisher` is `publisher.md`. If no phase is active, the selected file is the base file.
+Role text lives in plugins. Each plugin supplies one set today. Alternate versions are deferred until later. For each active phase, first compare the agent’s name with `phase-lead` in the phase file. A match selects `phase-lead`. Otherwise, a roster `agent_type` of `dev` selects `dev`, `architect` selects `architect`, and `qa` selects `qa`. The default file for `publisher` is `publisher.md`. Emit one pointer line for an active phase only when its plugin declares the resolved role and that role file exists. If no active phase’s plugin declares the resolved role, use the base file if it exists and emit one pointer line; if the base file is absent, emit no pointer line. A missing role file for a phase whose plugin declares the role produces no pointer for that phase.
 
 User-level installation requires the separate, explicit command `atm-bd install-hooks`. A repo install must make no writes to `HOME`. The user-level command installs the hook in the following locations.
 
@@ -69,7 +69,7 @@ Put the role instructions in the repository startup extras.
 
 **Why Rejected:**
 
-That design makes repository startup configuration the source of instructions that belong to the individual plugin.
+Rand’s 11:16 ruling, relayed by arch-ab at 11:20, says role text lives in the atm-bd profile/plugin, not `.atm.toml`.
 
 #### Alternative 3: Assign roles in a phase-file `[roles]` table
 
