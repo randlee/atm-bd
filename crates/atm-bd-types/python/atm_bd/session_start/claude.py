@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+# ruff: noqa: BLE001, S110
 """Global SessionStart hook for Claude Code."""
 
 import json
@@ -8,11 +8,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-sys.path.insert(0, "/Users/randlee/.scripts")
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-
-from atm_hook_lib import atm_home, first_str  # noqa: E402
-from session_start_shared import (  # noqa: E402
+from .session_start_shared import (
     SESSION_SOURCES_CREATE_RECORD,
     build_repo_startup_context,
     build_tmux_pane_warning,
@@ -25,6 +21,14 @@ from session_start_shared import (  # noqa: E402
     safe_str,
     timestamp_prefix,
 )
+
+
+def atm_home() -> Path:
+    return Path(os.environ.get("ATM_HOME", str(Path.home())))
+
+
+def first_str(*values: Any) -> str | None:
+    return next((value for value in values if isinstance(value, str) and value.strip()), None)
 
 
 def load_team_lead_context(team: str) -> tuple[str, str]:
@@ -161,11 +165,7 @@ def write_project_session_record(data: dict[str, Any], session_id: str, source: 
             except Exception:
                 existing_data = {}
 
-        started_at = (
-            safe_str(existing_data.get("started_at"))
-            or iso_from_launch_id(launch_id_override)
-            or now
-        )
+        started_at = safe_str(existing_data.get("started_at")) or iso_from_launch_id(launch_id_override) or now
         launch_id = launch_id_override or safe_str(existing_data.get("launch_id")) or f"claude-{session_id}"
         record_path = existing_path or (sessions_dir / f"{timestamp_prefix(started_at)}-{session_id}.json")
 
@@ -249,11 +249,7 @@ def main() -> int:
         return 0
 
     if isinstance(atm_config, dict):
-        toml_team: str = (
-            core.get("default_team", "")
-            if isinstance(core.get("default_team", ""), str)
-            else ""
-        )
+        toml_team: str = core.get("default_team", "") if isinstance(core.get("default_team", ""), str) else ""
         env_team = (os.environ.get("ATM_TEAM") or "").strip()
         if env_team and toml_team and env_team != toml_team:
             sys.stderr.write(

@@ -1,3 +1,4 @@
+# ruff: noqa: BLE001, S110, FURB162
 from __future__ import annotations
 
 import json
@@ -5,10 +6,10 @@ import os
 import subprocess
 import sys
 import tomllib
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Callable
-
+from typing import Any
 
 SESSION_SOURCES_CREATE_RECORD = {"startup", "clear"}
 _CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
@@ -40,9 +41,7 @@ def iso_from_launch_id(launch_id: str | None) -> str | None:
         return None
     try:
         timestamp_ms = decode_crockford(launch_id[:10])
-        return datetime.fromtimestamp(timestamp_ms / 1000, tz=UTC).isoformat().replace(
-            "+00:00", "Z"
-        )
+        return datetime.fromtimestamp(timestamp_ms / 1000, tz=UTC).isoformat().replace("+00:00", "Z")
     except Exception:
         return None
 
@@ -143,9 +142,7 @@ def choose_startup_mode(payload: dict[str, Any], source: str) -> str:
     return "startup"
 
 
-def collect_mode_startup_fragments(
-    identity_prompts: dict[str, Any], mode: str, project_dir: Path
-) -> list[str]:
+def collect_mode_startup_fragments(identity_prompts: dict[str, Any], mode: str, project_dir: Path) -> list[str]:
     exact_fragments: list[str] = []
     grouped_fragments: list[str] = []
     for key, value in identity_prompts.items():

@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+# ruff: noqa: BLE001
 """Global SessionStart hook for Codex."""
 
 from __future__ import annotations
@@ -9,9 +9,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-sys.path.insert(0, "/Users/randlee/.scripts")
-
-from session_start_shared import (  # noqa: E402
+from .session_start_shared import (
     SESSION_SOURCES_CREATE_RECORD,
     build_repo_startup_context,
     build_tmux_pane_warning,
@@ -47,7 +45,7 @@ def resolve_atm_context(atm_config: dict[str, Any] | None) -> tuple[str, str, st
     return default_team, identity, welcome_message
 
 
-def resolve_session_record_override(project_dir: Path) -> tuple[str | None, Path | None]:
+def resolve_session_record_override(project_dir: Path, tool: str = "codex") -> tuple[str | None, Path | None]:
     launch_id = safe_str(os.environ.get("SC_LAUNCH_ID"))
     record_raw = safe_str(os.environ.get("SC_SESSION_RECORD"))
     if not launch_id or not record_raw:
@@ -58,7 +56,7 @@ def resolve_session_record_override(project_dir: Path) -> tuple[str | None, Path
         if not record_path.is_absolute():
             raise ValueError("SC_SESSION_RECORD must be absolute")
         record_path = record_path.resolve()
-        allowed_root = (project_dir / ".sc" / "sessions" / "codex").resolve()
+        allowed_root = (project_dir / ".sc" / "sessions" / tool).resolve()
         record_path.relative_to(allowed_root)
         if record_path.suffix != ".json":
             raise ValueError("SC_SESSION_RECORD must end in .json")
@@ -84,12 +82,13 @@ def write_idle_marker(
     team: str,
     identity: str,
     source: str,
+    tool: str = "codex",
 ) -> None:
     if project_dir is None or not identity:
         return
 
     now = iso_now()
-    sessions_dir = project_dir / ".sc" / "sessions" / "codex"
+    sessions_dir = project_dir / ".sc" / "sessions" / tool
     sessions_dir.mkdir(parents=True, exist_ok=True)
     idle_path = sessions_dir / f"idle-{identity}.json"
     active_path = sessions_dir / f"active-{identity}.json"
@@ -111,7 +110,7 @@ def write_idle_marker(
     active_path.unlink(missing_ok=True)
 
 
-def write_project_session_record(data: dict[str, Any], session_id: str, source: str) -> None:
+def write_project_session_record(data: dict[str, Any], session_id: str, source: str, tool: str = "codex") -> None:
     if source not in SESSION_SOURCES_CREATE_RECORD or not session_id:
         return
 
@@ -123,9 +122,9 @@ def write_project_session_record(data: dict[str, Any], session_id: str, source: 
         project_dir, _toml_path = find_atm_toml(cwd)
         if project_dir is None:
             return
-        sessions_dir = project_dir / ".sc" / "sessions" / "codex"
+        sessions_dir = project_dir / ".sc" / "sessions" / tool
         sessions_dir.mkdir(parents=True, exist_ok=True)
-        launch_id_override, record_path_override = resolve_session_record_override(project_dir)
+        launch_id_override, record_path_override = resolve_session_record_override(project_dir, tool)
 
         now = iso_now()
         transcript_path = safe_str(data.get("transcript_path"))
@@ -142,23 +141,19 @@ def write_project_session_record(data: dict[str, Any], session_id: str, source: 
             except Exception:
                 existing_data = {}
 
-        started_at = (
-            safe_str(existing_data.get("started_at"))
-            or iso_from_launch_id(launch_id_override)
-            or now
-        )
-        launch_id = launch_id_override or safe_str(existing_data.get("launch_id")) or f"codex-{session_id}"
+        started_at = safe_str(existing_data.get("started_at")) or iso_from_launch_id(launch_id_override) or now
+        launch_id = launch_id_override or safe_str(existing_data.get("launch_id")) or f"{tool}-{session_id}"
         record_path = existing_path or (sessions_dir / f"{timestamp_prefix(started_at)}-{session_id}.json")
 
         record = {
             "launch_id": launch_id,
-            "tool": "codex",
+            "tool": tool,
             "native_session_id": session_id,
             "project_dir": str(project_dir),
             "cwd": cwd,
             "transcript_path": transcript_path,
             "source": source,
-            "launcher": "global-codex-session-start-hook",
+            "launcher": f"global-{tool}-session-start-hook",
             "mode": existing_data.get("mode") or "unknown",
             "status": existing_data.get("status") or "started",
             "started_at": started_at,
@@ -226,7 +221,7 @@ def build_hook_output(
     }
 
 
-def main() -> int:
+def main(tool: str = "codex") -> int:
     raw_text = sys.stdin.read()
     try:
         data = json.loads(raw_text)
@@ -242,7 +237,7 @@ def main() -> int:
     atm_config = read_repo_atm_toml(toml_path)
     default_team, identity, welcome_message = resolve_atm_context(atm_config)
 
-    write_project_session_record(data, session_id, source)
+    write_project_session_record(data, session_id, source, tool)
     write_idle_marker(
         project_dir=project_dir,
         cwd=cwd,
@@ -250,6 +245,7 @@ def main() -> int:
         team=default_team,
         identity=identity,
         source=source,
+        tool=tool,
     )
     startup_context = build_repo_startup_context(project_dir, atm_config, identity, source, data)
     if startup_context is None:
@@ -264,11 +260,7 @@ def main() -> int:
         tmux_pane=safe_str(os.environ.get("TMUX_PANE")),
     )
     if tmux_pane_warning:
-        startup_context = (
-            tmux_pane_warning
-            if startup_context is None
-            else f"{startup_context}\n{tmux_pane_warning}"
-        )
+        startup_context = tmux_pane_warning if startup_context is None else f"{startup_context}\n{tmux_pane_warning}"
 
     try:
         json.dump(

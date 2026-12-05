@@ -1,7 +1,7 @@
 import unittest
 from types import SimpleNamespace
 
-from session_start_shared import build_tmux_pane_warning
+from atm_bd.session_start.session_start_shared import build_tmux_pane_warning
 
 
 def completed(stdout: str, returncode: int = 0) -> SimpleNamespace:

@@ -266,12 +266,28 @@ def main(argv: Sequence[str] | None = None) -> int:
     install_parser.add_argument("--repo", type=Path, default=Path.cwd())
     instructions_parser = commands.add_parser("instructions")
     instructions_parser.add_argument("--identity")
+    session_parser = commands.add_parser("session-start")
+    session_parser.add_argument("--harness", choices=("claude", "codex", "cursor"), required=True)
+    hooks_parser = commands.add_parser("install-hooks")
+    hooks_parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
     try:
         if args.command == "start":
             start(args.phase, override=args.override)
         elif args.command == "stop":
             stop(args.phase)
+        elif args.command == "install-hooks":
+            from .session_start.install import install
+
+            install(Path.home(), dry_run=args.dry_run)
+        elif args.command == "session-start":
+            from .session_start.runner import run
+
+            try:
+                data = json.load(sys.stdin)
+            except (ValueError, OSError):
+                data = {}
+            print(json.dumps(run(args.harness, data if isinstance(data, dict) else {})))
         elif args.command == "instructions":
             for line in instructions.resolve(Path.cwd(), args.identity):
                 print(line)
