@@ -1,6 +1,6 @@
 # Requirement: atm-bd-lite makes no atm-bd version check
 
-**Status:** Draft  
+**Status:** Superseded  
 **Version:** 0.2.0  
 **Created:** 2026-12-02  
 **Last Updated:** 2026-12-02  
@@ -10,9 +10,11 @@
 
 ## REQ-ABD-0022: atm-bd-lite makes no atm-bd version check
 
-**Status:** Draft  
+**Status:** Superseded  
 
 ### Requirement Statement
+
+Superseded 2026-12-05 by REQ-ABD-0025. The statements below are kept for history.
 
 **MUST NOT statements:**
 
@@ -32,6 +34,7 @@ atm-bd-lite ships inside the atm-bd wheel, so its version always equals the inst
 
 **Related:**
 
+- REQ-ABD-0025
 
 ### Implementation Notes
 
@@ -41,4 +44,4 @@ Source: proposal 'no mixed versions of atm-bd and its extensions' (ab-lead, 2 De
 
 **Architecture Decisions:**
 
-- ADR-ABD-0002
+- ADR-ABD-0006
