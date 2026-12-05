@@ -39,10 +39,24 @@ def _read_installed(repo: Path) -> dict[str, Any]:
         ) from error
 
 
+def _identity_team(identity: str) -> str | None:
+    return identity.split("@", 1)[1] if "@" in identity else os.environ.get("ATM_TEAM") or None
+
+
+def _members_command(team: str | None) -> str:
+    return shlex.join(["atm", "members", *(["--team", team] if team else []), "--json"])
+
+
 def _active_phases(repo: Path, identity: str) -> list[Any]:
     phases = []
     for path in sorted((repo / ".atm-bd").glob("phase-*.toml")):
         name = path.name[len("phase-") : -len(".toml")]
+        phase_identity = phase.load_identity_for_stop(repo, name)
+        if isinstance(phase_identity, Refusal):
+            raise InstructionsFailure("phase configuration", f"Fix {path} and retry.")
+        caller_team = _identity_team(identity)
+        if caller_team is not None and phase_identity[1] != caller_team:
+            continue
         config = phase.load(repo, name)
         if isinstance(config, Refusal):
             raise InstructionsFailure("phase configuration", f"Fix {path} and retry.")
@@ -100,13 +114,15 @@ def resolve(repo: Path, identity: str | None = None) -> list[str]:
     ):
         role = "phase-lead"
     else:
-        team = identity.split("@", 1)[1] if "@" in identity else None
+        team = _identity_team(identity)
         roles = atm.read_team_roles(team, "", repo, identity=identity)
         if isinstance(roles, Refusal):
-            raise InstructionsFailure("roster", "Check `atm members --json` and retry.")
+            raise InstructionsFailure("roster", f"Check `{_members_command(team)}` and retry.")
         if agent not in roles:
             raise InstructionsFailure(
-                "identity", f"{identity} is not in the ATM roster. Choose a team member and retry."
+                "identity",
+                f"{identity} is not in the ATM roster. "
+                f"Choose a member from `{_members_command(team)}` and retry with `--identity` set to that member.",
             )
         role = roles[agent]
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", role):

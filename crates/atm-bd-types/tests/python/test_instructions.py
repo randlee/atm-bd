@@ -6,6 +6,11 @@ import pytest
 from atm_bd import cli, instructions
 
 
+@pytest.fixture(autouse=True)
+def default_team(monkeypatch):
+    monkeypatch.setenv("ATM_TEAM", "test-team")
+
+
 def config(name, lead="lead", package="atm_bd_lite", team="test-team"):
     return SimpleNamespace(
         phase=name,
@@ -22,7 +27,7 @@ def setup_repo(repo, monkeypatch, configs, active, roles=None):
         '[atm-bd.plugins.atm-bd-lite.roles]\nqa = "roles/qa.md"\nphase-lead = "roles/lead.md"\n'
     )
     for item in configs:
-        (directory / f"phase-{item.phase}.toml").touch()
+        (directory / f"phase-{item.phase}.toml").write_text(f'phase = "{item.phase}"\nteam = "{item.team}"\n')
     monkeypatch.setattr(instructions.phase, "load", lambda repo, name: next(c for c in configs if c.phase == name))
     monkeypatch.setattr(
         instructions.atm,
@@ -75,10 +80,12 @@ def test_fallback_when_no_active_phase_or_no_plugin_role(tmp_path, monkeypatch, 
 
 def test_unknown_identity_is_typed_actionable_refusal(tmp_path, monkeypatch):
     setup_repo(tmp_path, monkeypatch, [], set())
+    monkeypatch.setenv("ATM_TEAM", "test-team")
     with pytest.raises(instructions.InstructionsFailure) as caught:
         instructions.resolve(tmp_path, "outsider")
     assert str(caught.value) == (
-        "REQUEST_INVALID: field=identity outsider is not in the ATM roster. Choose a team member and retry."
+        "REQUEST_INVALID: field=identity outsider is not in the ATM roster. "
+        "Choose a member from `atm members --team test-team --json` and retry with `--identity` set to that member."
     )
 
 
@@ -198,3 +205,108 @@ def test_atm_commands_receive_explicit_identity_at_subprocess_boundary(tmp_path,
     assert instructions.atm.read_team_roles("test-team", "one", tmp_path, identity="alice") == {"alice": "qa"}
     assert instructions.atm._rows("hook", "one", "test-team", tmp_path, identity="alice") == []
     assert [identity for _, identity in calls] == ["alice", "alice"]
+
+
+@pytest.mark.parametrize("identity,ambient_team", [("alice@test-team", "other-team"), ("alice", "test-team")])
+def test_other_teams_stale_phase_never_queries_its_roster(tmp_path, monkeypatch, identity, ambient_team):
+    from atm_bd_types import ErrorId, Refusal
+
+    setup_repo(tmp_path, monkeypatch, [config("stale", team="deleted-team"), config("good")], {"good"}, {"alice": "qa"})
+    monkeypatch.setenv("ATM_TEAM", ambient_team)
+    calls = []
+
+    def roles(team, phase, cwd, **kwargs):
+        calls.append(team)
+        if team == "deleted-team":
+            return Refusal(ErrorId.ATM_UNAVAILABLE, reason="team missing")
+        return {"alice": "qa"}
+
+    monkeypatch.setattr(instructions.atm, "read_team_roles", roles)
+    role_file(tmp_path, ".atm-bd-lite/qa/qa-role.md")
+    assert instructions.resolve(tmp_path, identity) == [
+        "atm-bd-lite phase-good in progress. Read .atm-bd-lite/qa/qa-role.md for your directive"
+    ]
+    assert "deleted-team" not in calls
+
+
+def test_unknown_qualified_identity_without_phase_names_exact_team(tmp_path, monkeypatch):
+    setup_repo(tmp_path, monkeypatch, [], set())
+    with pytest.raises(instructions.InstructionsFailure) as caught:
+        instructions.resolve(tmp_path, "outsider@other-team")
+    assert str(caught.value) == (
+        "REQUEST_INVALID: field=identity outsider@other-team is not in the ATM roster. "
+        "Choose a member from `atm members --team other-team --json` and retry with `--identity` set to that member."
+    )
+
+
+def test_unknown_identity_without_team_uses_unqualified_members_command(tmp_path, monkeypatch):
+    setup_repo(tmp_path, monkeypatch, [], set())
+    monkeypatch.delenv("ATM_TEAM")
+    with pytest.raises(instructions.InstructionsFailure) as caught:
+        instructions.resolve(tmp_path, "outsider")
+    assert str(caught.value) == (
+        "REQUEST_INVALID: field=identity outsider is not in the ATM roster. "
+        "Choose a member from `atm members --json` and retry with `--identity` set to that member."
+    )
+
+
+def test_unknown_ambient_team_refuses_unavailable_phase_roster(tmp_path, monkeypatch):
+    from atm_bd_types import ErrorId, Refusal
+
+    setup_repo(tmp_path, monkeypatch, [config("one")], {"one"}, {"alice": "qa"})
+    monkeypatch.delenv("ATM_TEAM")
+    monkeypatch.setattr(instructions.atm, "read_team_roles", lambda *_args, **_kw: Refusal(ErrorId.ATM_UNAVAILABLE))
+    with pytest.raises(instructions.InstructionsFailure) as caught:
+        instructions.resolve(tmp_path, "alice")
+    assert str(caught.value) == ("REQUEST_INVALID: field=roster Run `atm members --team test-team --json` and retry.")
+
+
+def test_unknown_ambient_team_refuses_nonmember_for_phase(tmp_path, monkeypatch):
+    setup_repo(tmp_path, monkeypatch, [config("one")], {"one"})
+    monkeypatch.delenv("ATM_TEAM")
+    with pytest.raises(instructions.InstructionsFailure) as caught:
+        instructions.resolve(tmp_path, "outsider")
+    assert str(caught.value) == (
+        "REQUEST_INVALID: field=caller outsider is not a member of team test-team. "
+        "Choose a member from `atm members --team test-team --json` and retry with `--identity` set to that member."
+    )
+
+
+def test_no_phase_roster_failure_has_full_team_remedy(tmp_path, monkeypatch):
+    from atm_bd_types import ErrorId, Refusal
+
+    setup_repo(tmp_path, monkeypatch, [], set())
+    monkeypatch.setattr(instructions.atm, "read_team_roles", lambda *_args, **_kw: Refusal(ErrorId.ATM_UNAVAILABLE))
+    with pytest.raises(instructions.InstructionsFailure) as caught:
+        instructions.resolve(tmp_path, "alice@test-team")
+    assert str(caught.value) == "REQUEST_INVALID: field=roster Check `atm members --team test-team --json` and retry."
+
+
+def test_real_loader_skips_other_teams_legacy_phase_before_full_validation(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    directory = tmp_path / ".atm-bd"
+    directory.mkdir()
+    (directory / "phase-stale.toml").write_text('phase = "stale"\nteam = "deleted-team"\n')
+    fixture = Path(__file__).resolve().parents[4] / "plugins/atm-bd-lite/tests/fixtures/phase-lite.toml"
+    (directory / "phase-lite.toml").write_text(fixture.read_text())
+    (directory / "installed.toml").write_text('[atm-bd.plugins.atm-bd-lite.roles]\nqa = "roles/qa.md"\n')
+    role_file(tmp_path, ".atm-bd-lite/qa/qa-role.md")
+    monkeypatch.setattr(instructions.atm, "read_team_roles", lambda team, *_args, **_kw: {"alice": "qa"})
+    monkeypatch.setattr(
+        instructions.atm, "_rows", lambda kind, name, team, repo, **_kw: [{"phase": name, "team": team, "active": True}]
+    )
+    assert instructions.resolve(tmp_path, "alice@test-team") == [
+        "atm-bd-lite phase-lite in progress. Read .atm-bd-lite/qa/qa-role.md for your directive"
+    ]
+
+
+def test_no_phase_or_team_roster_failure_has_full_remedy(tmp_path, monkeypatch):
+    from atm_bd_types import ErrorId, Refusal
+
+    setup_repo(tmp_path, monkeypatch, [], set())
+    monkeypatch.delenv("ATM_TEAM")
+    monkeypatch.setattr(instructions.atm, "read_team_roles", lambda *_args, **_kw: Refusal(ErrorId.ATM_UNAVAILABLE))
+    with pytest.raises(instructions.InstructionsFailure) as caught:
+        instructions.resolve(tmp_path, "alice")
+    assert str(caught.value) == "REQUEST_INVALID: field=roster Check `atm members --json` and retry."
