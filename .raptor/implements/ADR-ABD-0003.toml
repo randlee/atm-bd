@@ -1,0 +1,10 @@
+# Raptor implementation pointers for the Mermaid close-flow ADR.
+[[pointers]]
+record = "ADR-ABD-0003"
+path_glob = "crates/atm-bd-types/python/atm_bd/hook.py"
+language = "python"
+query = "((function_definition name: (identifier) @_name) (#eq? @_name \"run\")) @impl"
+capture = "impl"
+expect = "exactly_one"
+kind = "implementation"
+verified_record_hash = "1ba9793f9bc3f5e8c7ef480221f41625b5e87c2919b513abe268eb24e768b2a4"

@@ -41,6 +41,41 @@
 
 The problem is how atm-bd-lite lays out the beads of a lite phase so that QA findings, their fix attempts and the sprints are ordered by bd itself, and how the lite cron moves work forward on that graph.
 
+The following Mermaid diagram records the atm-bd-lite portion of Rand's cron design. It leaves unresolved behavior outside the diagram until Rand rules on the open questions listed in that source.
+
+```mermaid
+flowchart TD
+  start["atm-bd-lite cron tick"] --> cache["Open phase cache"]
+  cache --> read{"Cache available and one list succeeds?"}
+  read -->|no| report_read["Report cache read failure; stop"]
+  read -->|yes| close["Close eligible parents bottom-up; never close a leaf"]
+  close --> roster{"Roster available?"}
+  roster -->|no| report_roster["Report roster failure; finish with close results"]
+  roster -->|yes| assign["Run assignment pass on the same bead list, using successful closes"]
+  assign --> eligible{"Bead ready, unassigned, below cap, and builder accepts it?"}
+  eligible -->|no| next["Skip bead"]
+  eligible -->|yes| stage{"Lite stage?"}
+  stage -->|dev or fix| dev["Build assignment from dev template"]
+  stage -->|qa| qa["Build assignment with review target for its dev layer"]
+  stage -->|land| land{"Top layer recorded and its CI passes?"}
+  stage -->|other| next
+  land -->|yes| land_task["Build assignment for top layer"]
+  land -->|pending or mismatched head| next
+  land -->|failing| report_ci["Report top-layer CI failure"]
+  qa --> layer{"Repo and QA layer are recorded?"}
+  layer -->|yes| emit["Emit assignment"]
+  layer -->|no| report_layer["Report missing review configuration"]
+  dev --> template{"Required template configured?"}
+  template -->|yes| emit
+  template -->|no| report_template["Report missing policy template"]
+  land_task --> template
+  emit --> next
+  finish["Return close, assignment, and report actions"]
+  next --> finish
+```
+
+Open questions from Rand's design that affect shared cron semantics remain unresolved: which ATM task states count toward the cap, whether the cap is shared or per profile, whether the close pass also requires no open blockers, and the lite profile's self-stop behavior. The diagram shows only the sourced lite flow and does not choose answers to those questions.
+
 **Background:**
 
 Forces: a QA verdict can list findings (REQ-ABL-0017), and some findings must stop their sprint while others only need fixing before the phase ends. bd 1.3.4 propagates blocking from a parent to its children (abd-39g), and bd refuses to close a parent bead that has an open child. A fix can fail QA, and each attempt must stay visible instead of reopening closed beads. Sprints run in order. A parent bead has no agent working it, so something must close it once its children are done. The lite cron must complete within ATM's cron limit of 30 s, and one live bd call can take 20 to 30 s, so it reads the bd cache instead of running bd commands. An agent that finishes its only task should not idle until the next cron pass. atm-bd-lite keeps one tall stack with each dev or fix on its own layer, so landing depends on the top of that stack; an extension profile instead keeps one stack per wave and completes when the final wave completes. Agents close only the beads they work, so a QA agent must not close beads that belong to others.
@@ -51,7 +86,7 @@ Which parent and blocks edges does the lite graph use for findings, fix rounds a
 
 ### Decision
 
-Rand Lee's locked design (2 Dec 2026 16:08 PT). Solid edges are bd parent edges (child of); dashed edges are bd blocks edges, drawn from the blocker to the bead it blocks.
+Rand Lee's locked design (2 Dec 2026 16:08 PT). Edge labels distinguish bd parent edges (child of) from bd blocks edges, drawn from the blocker to the bead it blocks.
 
 ```mermaid
 flowchart BT
@@ -64,17 +99,17 @@ flowchart BT
   q1["qa r1"]
   f2["fix r2"]
   q2["qa r2"]
-  fb -->|"child of"| phase
-  fn -->|"child of"| phase
-  fb -.->|"blocks"| s1
-  s1 -.->|"blocks until closed"| s2
-  f1 -->|"child of"| fb
-  q1 -->|"child of"| fb
-  f1 -.->|"blocks"| q1
-  q1 -.->|"failed fix: new round"| f2
-  f2 -->|"child of"| fb
-  q2 -->|"child of"| fb
-  f2 -.->|"blocks"| q2
+  fb -->|child of| phase
+  fn -->|child of| phase
+  fb -->|blocks| s1
+  s1 -->|blocks until closed| s2
+  f1 -->|child of| fb
+  q1 -->|child of| fb
+  f1 -->|blocks| q1
+  q1 -->|failed fix: new round| f2
+  f2 -->|child of| fb
+  q2 -->|child of| fb
+  f2 -->|blocks| q2
 ```
 
 **Key Principles:**

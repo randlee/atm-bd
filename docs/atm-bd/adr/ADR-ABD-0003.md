@@ -67,90 +67,90 @@ The atm-bd-lite task.close hook dispatches by bead role (REQ-ABD-0009); the dev/
 
 ```mermaid
 flowchart TD
-  start(["task.close (dev/fix), atm-bd-lite hook"]) --> request
-  request{"stdin deserializes to a typed close request?"}
-  bead{"read the bead"}
-  route{"this phase's dev/fix bead?"}
-  outcome{"task_op.outcome?"}
-  claim{"caller still holds the claim (in_progress or hooked, assignee = caller)?"}
-  evidence{"report carries one typed fix evidence block (fixed sha or not_reproducible)?"}
-  sha{"fixed sha is a commit in the local repository? (git rev-parse --verify --quiet <sha>^{commit})"}
-  pins{"hot-path pins in Raptor's local index?"}
-  base{"diff base: merge-base of the fixed sha with the profile's base (the bead base field), else with the phase file's integration branch"}
-  files{"a changed file (git diff --name-only <base>..<fixed sha>) matches a pinned glob?"}
-  touch{"raptor touch check (read-only): touched pins?"}
-  label{"each touched pin covered by a hot-path:<NFR-id> bead label?"}
-  bench{"close report has one benchmark line per touched NFR? (format only)"}
-  verify{"lite verify_dev_evidence passes? (layer block format)"}
-  closed{"bead closed?"}
-  inbox{"caller's inbox clear?"}
-  accept["close + cron.trigger (bead's phase)"]:::ok
-  accept-give-back["close + cron.trigger (bead's phase)"]:::ok
-  denied-inbox["refused: INBOX_NOT_CLEAR"]:::refused
-  not-applicable["not-applicable"]:::na
-  refused-claimed["refused: BEAD_STILL_CLAIMED (new ErrorId)"]:::refused
-  refused-evidence["refused: FIX_EVIDENCE"]:::refused
-  refused-not-closed["refused: BEAD_NOT_CLOSED"]:::refused
-  refused-plugin["refused: lite refusal (STACK_NOT_RECORDED)"]:::refused
-  refused-read["refused: CACHE_UNAVAILABLE"]:::refused
-  refused-git["refused: GIT_UNAVAILABLE (new ErrorId)"]:::refused
-  refused-request["refused: REQUEST_INVALID"]:::refused
-  refused-hot-path["refused: HOT_PATH_TOUCHED (new ErrorId)"]:::refused
-  refused-benchmark["refused: HOT_PATH_BENCHMARK_MISSING (new ErrorId)"]:::refused
-  refused-check["refused: HOT_PATH_CHECK_UNAVAILABLE (new ErrorId)"]:::refused
-  refused-no-base["refused: PHASE_CONFIG_INVALID (no base)"]:::refused
-  request -->|"no"| refused-request
-  request -->|"yes"| bead
-  bead -->|"not a bead in this repo's DB"| not-applicable
-  bead -->|"read fails"| refused-read
-  bead -->|"bead"| route
-  route -->|"no stage: label, or no phase file for metadata.phase"| not-applicable
-  route -->|"stage:qa"| not-applicable
-  route -->|"stage:dev or stage:fix"| outcome
-  outcome -->|"refused"| claim
-  outcome -->|"cancelled"| claim
-  outcome -->|"completed"| evidence
-  claim -->|"yes"| refused-claimed
-  claim -->|"yes, hooked"| refused-claimed
-  claim -->|"no"| accept-give-back
-  evidence -->|"no block"| refused-evidence
-  evidence -->|"block doesn't decode"| refused-evidence
-  evidence -->|"not_reproducible (valid; QA bead opens, quality-mgr decides)"| verify
-  evidence -->|"fixed sha"| sha
-  sha -->|"no"| refused-evidence
-  sha -->|"git fails"| refused-git
-  sha -->|"yes"| pins
-  pins -->|"no raptor or no pins"| verify
-  pins -->|"pins"| base
-  base -->|"git fails (merge-base)"| refused-git
-  base -->|"no base"| refused-no-base
-  base -->|"base"| files
-  files -->|"git fails (diff)"| refused-git
-  files -->|"no"| verify
-  files -->|"yes"| touch
-  touch -->|"raptor fails or SNAPSHOT_STALE"| refused-check
-  touch -->|"none touched"| verify
-  touch -->|"touched"| label
-  label -->|"no"| refused-hot-path
-  label -->|"yes"| bench
-  bench -->|"no"| refused-benchmark
-  bench -->|"yes"| verify
-  verify -->|"refusal"| refused-plugin
-  verify -->|"none"| closed
-  closed -->|"open"| refused-not-closed
-  closed -->|"in_progress"| refused-not-closed
-  closed -->|"hooked"| refused-not-closed
-  closed -->|"blocked"| refused-not-closed
-  closed -->|"deferred"| refused-not-closed
-  closed -->|"pinned"| refused-not-closed
-  closed -->|"closed"| inbox
-  inbox -->|"read fails"| refused-read
-  inbox -->|"unread"| denied-inbox
-  inbox -->|"pending ack"| denied-inbox
-  inbox -->|"clear"| accept
-  classDef refused fill:#fde2e1,stroke:#b42318
-  classDef ok fill:#dcfae6,stroke:#067647
-  classDef na fill:#eaecf0,stroke:#475467
+  start["task.close (dev/fix), atm-bd-lite hook"] --> request
+  request["stdin deserializes to a typed close request?"]
+  bead["read the bead"]
+  route["this phase's dev/fix bead?"]
+  outcome["task_op.outcome?"]
+  claim["caller still holds the claim (in_progress or hooked, assignee = caller)?"]
+  evidence["report carries one typed fix evidence block (fixed sha or not_reproducible)?"]
+  sha["fixed sha is a commit in the local repository? (git rev-parse --verify --quiet <sha>^{commit})"]
+  pins["hot-path pins in Raptor's local index?"]
+  base["diff base: merge-base of the fixed sha with the profile's base (the bead base field), else with the phase file's integration branch"]
+  files["a changed file (git diff --name-only <base>..<fixed sha>) matches a pinned glob?"]
+  touch["raptor touch check (read-only): touched pins?"]
+  label["each touched pin covered by a hot-path:<NFR-id> bead label?"]
+  bench["close report has one benchmark line per touched NFR? (format only)"]
+  verify["lite verify_dev_evidence passes? (layer block format)"]
+  closed["bead closed?"]
+  inbox["caller's inbox clear?"]
+  accept["close + cron.trigger (bead's phase)"]
+  accept_give_back["close + cron.trigger (bead's phase)"]
+  denied_inbox["refused: INBOX_NOT_CLEAR"]
+  not_applicable["not_applicable"]
+  refused_claimed["refused: BEAD_STILL_CLAIMED (new ErrorId)"]
+  refused_evidence["refused: FIX_EVIDENCE"]
+  refused_not_closed["refused: BEAD_NOT_CLOSED"]
+  refused_plugin["refused: lite refusal (STACK_NOT_RECORDED)"]
+  refused_read["refused: CACHE_UNAVAILABLE"]
+  refused_git["refused: GIT_UNAVAILABLE (new ErrorId)"]
+  refused_request["refused: REQUEST_INVALID"]
+  refused_hot_path["refused: HOT_PATH_TOUCHED (new ErrorId)"]
+  refused_benchmark["refused: HOT_PATH_BENCHMARK_MISSING (new ErrorId)"]
+  refused_check["refused: HOT_PATH_CHECK_UNAVAILABLE (new ErrorId)"]
+  refused_no_base["refused: PHASE_CONFIG_INVALID (no base)"]
+  request -->|no| refused_request
+  request -->|yes| bead
+  bead -->|not a bead in this repo's DB| not_applicable
+  bead -->|read fails| refused_read
+  bead -->|bead| route
+  route -->|no stage: label, or no phase file for metadata.phase| not_applicable
+  route -->|stage:qa| not_applicable
+  route -->|stage:dev or stage:fix| outcome
+  outcome -->|refused| claim
+  outcome -->|cancelled| claim
+  outcome -->|completed| evidence
+  claim -->|yes| refused_claimed
+  claim -->|yes, hooked| refused_claimed
+  claim -->|no| accept_give_back
+  evidence -->|no block| refused_evidence
+  evidence -->|block doesn't decode| refused_evidence
+  evidence -->|not_reproducible (valid; QA bead opens, quality-mgr decides)| verify
+  evidence -->|fixed sha| sha
+  sha -->|no| refused_evidence
+  sha -->|git fails| refused_git
+  sha -->|yes| pins
+  pins -->|no raptor or no pins| verify
+  pins -->|pins| base
+  base -->|git fails (merge-base)| refused_git
+  base -->|no base| refused_no_base
+  base -->|base| files
+  files -->|git fails (diff)| refused_git
+  files -->|no| verify
+  files -->|yes| touch
+  touch -->|raptor fails or SNAPSHOT_STALE| refused_check
+  touch -->|none touched| verify
+  touch -->|touched| label
+  label -->|no| refused_hot_path
+  label -->|yes| bench
+  bench -->|no| refused_benchmark
+  bench -->|yes| verify
+  verify -->|refusal| refused_plugin
+  verify -->|none| closed
+  closed -->|open| refused_not_closed
+  closed -->|in_progress| refused_not_closed
+  closed -->|hooked| refused_not_closed
+  closed -->|blocked| refused_not_closed
+  closed -->|deferred| refused_not_closed
+  closed -->|pinned| refused_not_closed
+  closed -->|closed| inbox
+  inbox -->|read fails| refused_read
+  inbox -->|unread| denied_inbox
+  inbox -->|pending ack| denied_inbox
+  inbox -->|clear| accept
+
+
+
 ```
 
 Edges are named by their label, prefixed with their decision (for example route "stage:qa"); each REQ-ABD-0009..0017 names the edges it covers. The sha node is an atm-bd-lite step, run after the evidence decodes and before the plugin's verify_dev_evidence; a not_reproducible close has no sha and skips it. The hot-path step (pins, files, touch, label, bench) is an atm-bd-lite step, run after the fix-sha check and before verify_dev_evidence (REQ-ABD-0027..0029); a not_reproducible close skips the sha check and so skips the hot-path step. Each accept node answers the close, then cron.trigger with delay 0 for the bead's phase (from `phase_bead`, else the request) (REQ-ABD-0015, REQ-ABD-0017). Adapted from an extension profile's dev-fix-close.md (120efc3); differences kept for atm-bd's merged records: the verify node and the plugin refusal name lite's layer block and STACK_NOT_RECORDED (REQ-ABL-0021), and BEAD_STILL_CLAIMED is marked a new ErrorId instead of proposed.

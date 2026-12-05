@@ -1,0 +1,10 @@
+# Raptor implementation pointers for the lite cron Mermaid flow.
+[[pointers]]
+record = "ADR-ABD-0004"
+path_glob = "plugins/atm-bd-lite/scripts/atm-bd-cron-impl.py"
+language = "python"
+query = "((function_definition name: (identifier) @_name) (#eq? @_name \"decide\")) @impl"
+capture = "impl"
+expect = "exactly_one"
+kind = "implementation"
+verified_record_hash = "6dd5ce804ed8bf71f25b97ecad9a009a954e29a7e2c4cf46ef0e899d9b4ae68f"
