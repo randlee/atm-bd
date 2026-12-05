@@ -92,7 +92,11 @@ def load_installed_cron(repo: Path):
     spec = importlib.util.spec_from_file_location("lite_e2e_cron", script)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    sys.path.insert(0, str(script.parent))
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        sys.path.remove(str(script.parent))
     return module
 
 

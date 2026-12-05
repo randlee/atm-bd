@@ -113,16 +113,12 @@ def test_corrupt_executed_state_has_typed_repair_remedy(tmp_path: Path) -> None:
     assert f"repair or delete {path}, then retry." in str(caught.value)
 
 
-def test_send_uses_request_caller_without_as_override(monkeypatch, tmp_path: Path) -> None:
-    calls = []
+def test_report_always_uses_cron_output(monkeypatch, tmp_path: Path) -> None:
     monkeypatch.setenv("ATM_IDENTITY", "creator")
-    monkeypatch.setattr(
-        subprocess, "run", lambda args, **kw: calls.append((args, kw["env"])) or subprocess.CompletedProcess(args, 0)
-    )
+    monkeypatch.setattr(subprocess, "run", lambda *_a, **_kw: pytest.fail("report attempted atm send"))
     action = Report("cron:ci-read", "provider", None, "problem")
-    execute([action], tmp_path, tmp_path, tmp_path / "state", "lead", "team")
-    assert calls[0][1]["ATM_IDENTITY"] == "creator"
-    assert "--as" not in calls[0][0]
+    outcome = execute([action], tmp_path, tmp_path, tmp_path / "state", "lead", "team")[0]
+    assert outcome.output == {"kind": "error", "body": "[provider] problem"}
 
 
 def test_corrupt_reported_keys_has_typed_repair_remedy(tmp_path: Path) -> None:

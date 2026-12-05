@@ -309,11 +309,47 @@ def test_assignment_retry_prioritizes_fresh_work_and_alternates():
         return Assign(f"assign:{bead}", "dev", bead, "task", AssignVars(bead, "lite", "lite", None))
 
     old, fresh = action("old"), action("fresh")
-    report_tick, retries, held = cron._assignment_retry_actions([old, fresh], {"old"}, set())
+    report_tick, retries, held, selected = cron._assignment_retry_actions([old, fresh], {"old"}, set(), None)
     assert [item.bead_id for item in report_tick] == ["fresh"]
     assert held == {"old"} and retries == {"old"}
-    retry_tick, retries, held = cron._assignment_retry_actions([old, fresh], set(), retries)
+    retry_tick, retries, held, selected = cron._assignment_retry_actions([old, fresh], set(), retries, None)
     assert [item.bead_id for item in retry_tick] == ["fresh", "old"]
     assert not held and retries == {"old"}
-    held_again, _, held = cron._assignment_retry_actions([old], {"old"}, retries)
+    held_again, _, held, _ = cron._assignment_retry_actions([old], {"old"}, retries, selected)
     assert held_again == [] and held == {"old"}
+
+
+def test_unconfirmed_actions_rotate_until_good_bead_is_assigned(monkeypatch, tmp_path: Path) -> None:
+    from atm_bd_types import Assign, AssignVars
+
+    monkeypatch.setenv("ATM_IDENTITY", "lead")
+    monkeypatch.setattr(cron, "journal_tick", lambda *_: [])
+    monkeypatch.setattr(cron, "_ack_escalations", lambda *_: None)
+    monkeypatch.setattr(cron_collect, "collect", lambda *_: (None, None))
+    monkeypatch.setattr(cron_collect, "load_params", lambda *_: None)
+    monkeypatch.setattr("atm_bd.atm.read_team_roles", lambda *_: {"lead": "lead"})
+    template = tmp_path / ".claude/skills/atm-bd-lite/task.j2"
+    template.parent.mkdir(parents=True)
+    template.write_text("task")
+    actions = [
+        Assign(f"assign:{bead}", "dev", bead, "task.j2", AssignVars(bead, "lite", "lite", None))
+        for bead in ("a-ghost", "z-dev")
+    ]
+    store = SimpleNamespace(cache=SimpleNamespace(close=lambda: None))
+    phase_file = SimpleNamespace(key=lambda _: "team", phase_lead="lead")
+    assigned, seen = set(), []
+    for _ in range(5):
+        reply = cron._tick(
+            "lite", tmp_path, store, phase_file, lambda *_: [a for a in actions if a.bead_id not in assigned]
+        )
+        sent = [item["request"]["task_id"] for item in reply.get("atm-action", [])]
+        seen.append(sent)
+        if len(seen) == 2:
+            assert len(reply["cron-output"]) == 2
+            assert all("not confirmed" in item["body"] for item in reply["cron-output"])
+        for bead in sent:
+            if bead == "a-ghost":
+                break  # ATM stops at the first rejected action.
+            assigned.add(bead)
+    assert seen == [["a-ghost", "z-dev"], [], ["a-ghost"], [], ["z-dev"]]
+    assert assigned == {"z-dev"}

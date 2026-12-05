@@ -16,7 +16,7 @@ drain: "drain journal (20s start / 25s hard);\nsync phase cache" {shape: diamond
 escalations: "collect unannounced escalations" {shape: diamond; class: fw}
 r_journal: "refused CACHE_UNAVAILABLE\n(cache failure)" {class: refuse}
 collect: "collect phase, tasks, stack and CI facts" {class: fw}
-execute: "return task.assign actions as phase-lead; add reports\nand escalations to cron-output; alternate report and retry;\nfresh assignments before retries" {class: fw}
+execute: "return task.assign actions as phase-lead; add reports\nand escalations to cron-output; alternate report and retry;\nfresh first; rotate one unconfirmed retry" {class: fw}
 stop: "cron.stop: sync and stop when root closed\nand journal has no pending writes" {class: fw}
 cache: "open phase cache\n(Cache.for_phase)" {shape: diamond; class: lite}
 r_cache: "Report cron:read (cache)" {class: refuse}

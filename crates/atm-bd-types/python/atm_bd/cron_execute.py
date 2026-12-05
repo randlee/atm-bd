@@ -135,13 +135,6 @@ def _assignment_action(action: Assign, repo: Path, skill: Path, lead: str, team:
 
 
 def _action_command(action, skill: Path, lead: str, team: str) -> tuple[list[str], str]:
-    if isinstance(action, Report):
-        bead = f" ({action.bead_id})" if action.bead_id else ""
-        target = lead if "@" in lead else f"{lead}@{team}"
-        return (
-            ["atm", "send", target, "--stdin"],
-            f"[{action.queue}]{bead} {action.text}",
-        )
     if isinstance(action, Notify):
         target = action.to if "@" in action.to else f"{action.to}@{team}"
         return (["atm", "send", target, "--stdin"], "\n".join(action.keys))
@@ -203,18 +196,17 @@ def execute(actions: list, repo: Path, skill: Path, state_dir: Path, lead: str, 
             outcomes.append(ActionOutcome(action, "ACTION", atm_action=wire))
             action_count += 1
             continue
+        if isinstance(action, Report):
+            bead = f" ({action.bead_id})" if action.bead_id else ""
+            body = f"[{action.queue}]{bead} {action.text}"
+            outcomes.append(
+                ActionOutcome(action, "OUTPUT", output={"kind": "error" if gate else "message", "body": body})
+            )
+            continue
         caller = os.environ.get("ATM_IDENTITY", "")
-        target = lead if isinstance(action, Report) else action.to if isinstance(action, Notify) else ""
         address = lambda value: value if "@" in value else f"{value}@{team}"
-        if target and address(target) == address(caller):
-            if isinstance(action, Report):
-                bead = f" ({action.bead_id})" if action.bead_id else ""
-                body = f"[{action.queue}]{bead} {action.text}"
-                kind = "error" if gate else "message"
-            else:
-                body = "\n".join(action.keys)
-                kind = "message"
-            outcomes.append(ActionOutcome(action, "OUTPUT", output={"kind": kind, "body": body}))
+        if isinstance(action, Notify) and address(action.to) == address(caller):
+            outcomes.append(ActionOutcome(action, "OUTPUT", output={"kind": "message", "body": "\n".join(action.keys)}))
             continue
         previous = failures.get(key, {}) if not gate else {}
         if previous.get("attempts", 0) >= 3:

@@ -35,7 +35,9 @@ class Phase:
 
     def __init__(self, root: Path, phase_file: str | None = None) -> None:
         self.repo = scratch_repo(
-            root, phase_file or FIXTURE.read_text(encoding="utf-8"), PHASE
+            root,
+            phase_file or FIXTURE.read_text(encoding="utf-8") + '\nroot = "tst-root"\n',
+            PHASE,
         )
         subprocess.run(["git", "init", "-q"], cwd=self.repo, check=True, timeout=60)
         self.bd("init", "--prefix", "tst", "--non-interactive", "--quiet")
@@ -202,10 +204,6 @@ def test_installed_assign_and_start_hooks_accept(
 ) -> None:
     phase = Phase(tmp_path)
     monkeypatch.chdir(phase.repo)
-    phase_path = phase.repo / ".atm-bd/phase-lite.toml"
-    phase_file = phase_path.read_text(encoding="utf-8")
-    phase_file += '\nroot = "tst-root"\n'
-    phase_path.write_text(phase_file, encoding="utf-8")
     phase.create("tst-candidate", "candidate", "task", "dev", parent="tst-s1")
     cache = importlib.import_module("bd_cache_rs").Cache(
         str(phase.repo), scopes=[PHASE], bd_binary=os.environ["ATM_TEST_BD"]

@@ -108,16 +108,20 @@ def _stop_check(phase: str, phase_file, store) -> dict[str, Any]:
         ) from error
 
 
-def _assignment_retry_actions(actions, previous_attempts, previous_retries):
-    """Hold unobserved attempts for a report tick; schedule fresh work first."""
+def _assignment_retry_actions(actions, previous_attempts, previous_retries, cursor):
+    """Hold unconfirmed attempts for a report tick; rotate one retry at a time."""
     decided = {action.bead_id for action in actions if isinstance(action, Assign)}
     held = decided & previous_attempts
     retries = (previous_retries | held) & decided
     other = [action for action in actions if not isinstance(action, Assign)]
     fresh = [action for action in actions if isinstance(action, Assign) and action.bead_id not in retries]
-    retry = [action for action in actions if isinstance(action, Assign) and action.bead_id in retries]
-    # Delete when atm-core #2664 and #2665 ship.
-    return [*other, *fresh, *([] if held else retry)], retries, held
+    ids = sorted(retries)
+    selected = None
+    if ids and not held:
+        selected = next((bead_id for bead_id in ids if cursor is None or bead_id > cursor), ids[0])
+    retry = next((action for action in actions if isinstance(action, Assign) and action.bead_id == selected), None)
+    # Delete when atm-core #2664 and #2665 ship: it must run every action and deliver cron-output.
+    return [*other, *fresh, *([retry] if retry is not None else [])], retries, held, selected
 
 
 def _tick(phase: str, repo: Path, store, phase_file, decide) -> dict[str, Any]:
@@ -159,16 +163,19 @@ def _tick(phase: str, repo: Path, store, phase_file, decide) -> dict[str, Any]:
     state_dir = repo / ".atm-bd" / "state" / f"phase-{phase}"
     attempted_path = state_dir / "assignment-attempts.json"
     retries_path = state_dir / "assignment-retries.json"
+    cursor_path = state_dir / "assignment-cursor.json"
+    previous_cursor = _read_keys(cursor_path)
+    cursor = min(previous_cursor, default=None)
     previous_attempts = _read_keys(attempted_path)
     previous_retries = _read_keys(retries_path)
-    actions, retries, held = _assignment_retry_actions(actions, previous_attempts, previous_retries)
+    actions, retries, held, selected = _assignment_retry_actions(actions, previous_attempts, previous_retries, cursor)
     outcomes = execute(actions, repo, skill, state_dir, lead, team)
     attempted = {outcome.action.bead_id for outcome in outcomes if outcome.kind == "ACTION"}
     output = [_escalation_output(item) for item in escalations]
     output.extend(
         {
             "kind": "error",
-            "body": f"Assignment for {bead_id} did not create an open ATM task; check the assignee, template, and ATM action errors. Retrying next tick.",
+            "body": f"Assignment for {bead_id} is not confirmed: no open ATM task was found. Check the assignee, template, and ATM action errors; retrying on a later tick.",
         }
         for bead_id in sorted(held)
     )
@@ -188,6 +195,8 @@ def _tick(phase: str, repo: Path, store, phase_file, decide) -> dict[str, Any]:
         _write_json(attempted_path, sorted(attempted))
     if retries or previous_retries:
         _write_json(retries_path, sorted(retries))
+    if selected in attempted:
+        _write_json(cursor_path, [selected])
     return reply
 
 
