@@ -112,6 +112,7 @@ macro_rules! record {
             }
 
             /// This record's stub text.
+            #[allow(dead_code)]
             pub(crate) fn stub() -> String {
                 record_stub($name, $doc, &[$((stringify!($field), record_field_py_type!($ty $(, $stub_type)?), None $(.or(Some($stub_default)))?)),+], record_extra!($($extra)?))
             }
@@ -575,20 +576,5 @@ impl PyPorts {
     #[new]
     fn new(runner: Py<PyAny>, cache: Py<PyAny>) -> Self {
         PyPorts { runner, cache }
-    }
-}
-
-impl PyPorts {
-    /// The `Ports` record stub: its fields are the two protocol ports.
-    pub(crate) fn stub() -> String {
-        record_stub(
-            "Ports",
-            None,
-            &[
-                ("runner", "CommandRunner".to_owned(), None),
-                ("cache", "BeadsCache".to_owned(), None),
-            ],
-            "",
-        )
     }
 }

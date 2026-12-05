@@ -1,5 +1,5 @@
 # atm-bd-types 0.4.0 plug-in surface: what a profile plug-in imports. The names the lite hooks use, read-only facts,
-# Params, the Actions the cron decide returns (Cron), and the Profile manifest. Framework names: atm_bd_core.pyi.
+# Params, the Actions the cron decide returns (Cron), and the Profile manifest.
 import builtins
 import enum
 import typing

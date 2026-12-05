@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""Generate stubs/atm_bd_types.pyi and stubs/atm_bd_core.pyi from the Rust bindings, through the built wheel.
+"""Generate stubs/atm_bd_types.pyi from the Rust bindings, through the built wheel.
 
     python -m atm_bd_types.stubgen --stubs-dir crates/atm-bd-types/stubs
     python -m atm_bd_types.stubgen --check --stubs-dir crates/atm-bd-types/stubs
 
 The text comes from `atm_bd_types._native._stub(module)`: enum and record stubs are rendered from the Rust
 declarations, method signatures from the text each binding carries. Before anything is written, every name a stub
-declares for the types package is checked against its runtime module. The core package tests its own
-runtime surface against the core stub without introducing a core dependency into the types package.
+declares for the types package is checked against its runtime module.
 """
 
 from __future__ import annotations
@@ -20,8 +19,7 @@ import sys
 from pathlib import Path
 from types import ModuleType
 
-# Both stubs come from Rust; only the types runtime is installed in this package.
-SURFACES = ("atm_bd_types", "atm_bd_core")
+SURFACES = ("atm_bd_types",)
 MODULES = {"atm_bd_types": "atm_bd_types"}
 
 

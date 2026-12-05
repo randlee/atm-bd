@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import ast
 import importlib
 from pathlib import Path
 
@@ -12,13 +11,6 @@ from conftest import CRATE
 
 CONTRACT = CRATE / "tests" / "fixtures" / "contract"  # documented approved-contract snapshots; see README.md
 STUBS = CRATE / "stubs"
-
-
-def framework_matches_contract(contract: str, generated: str) -> bool:
-    """Require the entire parsed framework surface to match the contract."""
-    contract_lines = [line.strip() for line in contract.splitlines() if line.strip()]
-    generated_lines = [line.strip() for line in generated.splitlines() if line.strip()]
-    return contract_lines == generated_lines and ast.dump(ast.parse(contract)) == ast.dump(ast.parse(generated))
 
 
 @pytest.mark.parametrize("name", sorted(gen_stubs.SURFACES))
@@ -36,27 +28,6 @@ def test_stub_names_exactly_the_runtime_surface(name: str) -> None:
 
 def test_plugin_stub_equals_contract_exactly() -> None:
     assert (STUBS / "atm_bd_types.pyi").read_bytes() == (CONTRACT / "atm_bd_types.pyi").read_bytes()
-
-
-def test_framework_stub_equals_contract() -> None:
-    contract = (CONTRACT / "atm_bd_core.pyi").read_text(encoding="utf-8")
-    generated = (STUBS / "atm_bd_core.pyi").read_text(encoding="utf-8")
-    assert framework_matches_contract(contract, generated)
-
-
-def test_framework_comparison_rejects_contract_changes_and_unapproved_additions() -> None:
-    contract = (CONTRACT / "atm_bd_core.pyi").read_text(encoding="utf-8")
-    generated = (STUBS / "atm_bd_core.pyi").read_text(encoding="utf-8")
-    assert not framework_matches_contract(contract, generated.replace("class Ports:", "class ChangedPorts:"))
-    assert not framework_matches_contract(contract, generated + "\ndef unexpected() -> None: ...\n")
-    assert not framework_matches_contract(contract, generated.replace("framework surface", "other surface", 1))
-    assert not framework_matches_contract(
-        contract, generated.replace("def stack_of(bead: Bead) -> Stack | None: ...\n", "")
-    )
-    assert not framework_matches_contract(
-        contract, generated.replace("def stack_of(bead: Bead) -> Stack | None:", "def stack_of(bead: Bead) -> Stack:")
-    )
-    assert not framework_matches_contract(contract, generated.replace("    cache: BeadsCache", "    cache: str"))
 
 
 def test_surface_check_catches_a_missing_binding() -> None:
@@ -77,7 +48,7 @@ def test_surface_check_catches_a_missing_member() -> None:
 
 
 def test_contract_copies_are_present() -> None:
-    assert sorted(p.name for p in CONTRACT.iterdir()) == ["README.md", "atm_bd_core.pyi", "atm_bd_types.pyi"]
+    assert sorted(p.name for p in CONTRACT.iterdir()) == ["README.md", "atm_bd_types.pyi"]
     assert "not an editable implementation" in (CONTRACT / "README.md").read_text(encoding="utf-8")
     assert Path(CRATE / "stubs").is_dir()
 

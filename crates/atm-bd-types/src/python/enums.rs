@@ -54,6 +54,7 @@ macro_rules! py_enum {
 
         impl $py {
             /// This enum's stub text.
+            #[allow(dead_code)]
             pub(crate) fn stub() -> String { enum_stub($name, $doc, &[$($pyname),+], $extra) }
         }
 
