@@ -113,6 +113,13 @@ def dispatch_gate_merge_tree(
     repo: Path, branch: str, target: str, base: str, *, phase: str, run: GitRunner = subprocess.run
 ) -> DispatchGateMerge | Refusal:
     """Check the bead base after origin/worktree checks, then run merge-tree."""
+    if not target or not target.strip():
+        return Refusal(
+            ErrorId.PHASE_CONFIG_INVALID,
+            phase=phase,
+            cause="integration_branch target is missing",
+            remedy="Set the top-level integration_branch in the phase file, then retry.",
+        )
     if not base:
         return DispatchGateMerge(True, False, ())
     found = _run_dispatch_gate_git(
@@ -167,6 +174,12 @@ def dispatch_gate_merge_tree(
             ErrorId.GIT_UNAVAILABLE,
             phase=phase,
             reason=f"git merge-tree returned malformed conflict output: {error}",
+        )
+    if not files:
+        return Refusal(
+            ErrorId.GIT_UNAVAILABLE,
+            phase=phase,
+            reason="git merge-tree reported a conflict without listing files; inspect the repository and retry.",
         )
     return DispatchGateMerge(True, True, tuple(sorted(set(files))))
 
