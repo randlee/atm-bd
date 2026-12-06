@@ -7,7 +7,7 @@ import subprocess
 
 import atm_bd
 import pytest
-from atm_bd_types import ErrorId, Refusal
+from atm_bd_types import ErrorId, Hook, HookReply, Refusal
 
 
 def atm_list(monkeypatch, stdout: str = "", returncode: int = 0, stderr: str = "", error: Exception | None = None):
@@ -40,6 +40,7 @@ def test_counts_come_from_bucket_counts_of_exactly_one_atm_list(monkeypatch, cou
         {"error": FileNotFoundError("atm")},
         {"stdout": "not json"},
         {"stdout": "[]"},
+        {"stdout": "null"},
         {"stdout": json.dumps({"count": 0, "rows": []})},
         {"stdout": json.dumps({"bucket_counts": {"unread": 0}})},
         {"stdout": json.dumps({"bucket_counts": {"unread": "many", "pending_ack": 0}})},
@@ -48,5 +49,7 @@ def test_counts_come_from_bucket_counts_of_exactly_one_atm_list(monkeypatch, cou
 def test_a_failed_or_unreadable_atm_list_is_a_refusal_never_a_clear_inbox(monkeypatch, reply):
     calls = atm_list(monkeypatch, **reply)
     refusal = atm_bd.inbox_clear("dev", "team-a")
-    assert isinstance(refusal, Refusal) and refusal.id == ErrorId.ATM_UNAVAILABLE
+    assert isinstance(refusal, Refusal) and refusal.id == ErrorId.CACHE_UNAVAILABLE
     assert len(calls) == 1
+    message = json.loads(HookReply.refused(refusal).to_json(Hook.TASK_CLOSE))["message"]
+    assert "dev@team-a data is unavailable (" in message and "Retry the close hook." in message

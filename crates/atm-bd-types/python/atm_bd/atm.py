@@ -104,20 +104,6 @@ def read_team_roles(
         return Refusal(ErrorId.ATM_UNAVAILABLE, reason=f"atm members: {error}")
 
 
-def inbox_clear(agent: str, team: str) -> tuple[int, int] | Refusal:
-    """One agent's unread and pending-ack counts, from a single `atm list`."""
-    args = ["atm", "list", f"{agent}@{team}", "--json", "--limit", "1"]
-    limits = {"error_id": ErrorId.ATM_UNAVAILABLE, "timeout": COMMAND_TIMEOUT_SECONDS}
-    result = run_command(args, cwd=Path.cwd(), phase="", **limits)
-    if isinstance(result, Refusal) or result.returncode:
-        return result if isinstance(result, Refusal) else _command_failure(args, result)
-    try:
-        counts = json.loads(result.stdout)["bucket_counts"]
-        return int(counts["unread"]), int(counts["pending_ack"])
-    except (KeyError, TypeError, ValueError) as error:
-        return Refusal(ErrorId.ATM_UNAVAILABLE, reason=f"atm list {agent}@{team}: {error!r}")
-
-
 def validate_phase_lead(config: Any, cwd: Path) -> Refusal | None:
     """Return a typed roster-miss diagnostic without requiring a roster role."""
     roster = read_team_roles(config.team, config.phase, cwd)
