@@ -527,3 +527,27 @@ a:ap-abd-0031 a jj:Attachment ; jj:definition d:assignment-pass ; jj:record <urn
     jj:text "The profile methods are the eight methods named `install`, `start`, `stop`, `validate`, `cron`, `queues`, `console` and `session_context`." ;
     jj:source "docs/atm-bd/requirements/REQ-ABD-0036.md" ; jj:attachedTo <urn:judge-jev:attachment:pm-abd-0036> .
 <urn:judge-jev:attachment:pm-abd-0036> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0036> .
+
+# The shared inbox check (Rand Lee, 5 Dec 2026, bead abd-1ua.68).
+<urn:judge-jev:definition:atm-bd-wheel> a jj:Definition ; jj:term "atm-bd wheel" ;
+    jj:text "The atm-bd wheel is the Python wheel named `atm-bd`; installing it installs the Python package `atm_bd`." ;
+    jj:source "crates/atm-bd-types/pyproject.toml" ; jj:attachedTo <urn:judge-jev:attachment:abw-abd-0037> .
+<urn:judge-jev:attachment:abw-abd-0037> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0037> .
+<urn:judge-jev:definition:inbox-check> a jj:Definition ; jj:term "inbox check" ;
+    jj:text "The inbox check is the step of the dev/fix close handler that reads how many unread messages and how many pending acks the closing agent's inbox holds, before a completed close is accepted." ;
+    jj:source "docs/atm-bd/adr/ADR-ABD-0003.md" ; jj:attachedTo <urn:judge-jev:attachment:ic-abd-0037> .
+<urn:judge-jev:attachment:ic-abd-0037> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0037> .
+<urn:judge-jev:definition:bucket-counts> a jj:Definition ; jj:term "bucket_counts" ;
+    jj:text "`bucket_counts` is the object in the JSON output of `atm list <agent>@<team> --json` that holds the message counts of the whole inbox; its `unread` member is the number of unread messages and its `pending_ack` member is the number of pending acks." ;
+    jj:source "crates/atm-bd-types/python/atm_bd/beads.py" ; jj:attachedTo <urn:judge-jev:attachment:bc-abd-0037> .
+<urn:judge-jev:attachment:bc-abd-0037> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0037> .
+<urn:judge-jev:definition:failed-inbox-read> a jj:Definition ; jj:term "failed inbox read" ;
+    jj:text "A failed inbox read is a call of `atm_bd.inbox_clear` whose `atm list` command exits non-zero, or times out, or prints output from which `bucket_counts.unread` and `bucket_counts.pending_ack` cannot both be read as whole numbers." ;
+    jj:source "crates/atm-bd-types/python/atm_bd/beads.py" ; jj:attachedTo <urn:judge-jev:attachment:fir-abd-0037> .
+<urn:judge-jev:attachment:fir-abd-0037> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0037> .
+<urn:judge-jev:definition:cache-unavailable-id> a jj:Definition ; jj:term "CACHE_UNAVAILABLE" ;
+    jj:text "CACHE_UNAVAILABLE is the ErrorId of the bd-read error: the standard error for a read that failed, whose message names the read and whose remedy tells the agent to retry." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0005.md" ; jj:attachedTo <urn:judge-jev:attachment:cu-abd-0037> .
+<urn:judge-jev:attachment:cu-abd-0037> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0037> .
+<urn:judge-jev:attachment:dfch-abd-0037> a jj:Attachment ; jj:definition <urn:judge-jev:definition:dev-fix-close-handler> ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0037> .
+<urn:judge-jev:attachment:refusal-abd-0037> a jj:Attachment ; jj:definition <urn:judge-jev:definition:refusal> ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0037> .
