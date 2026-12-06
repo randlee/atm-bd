@@ -55,36 +55,14 @@ def _check_installed_version(beads_repo: Path, *, override: bool, plugin_name: s
         raise _refusal(ErrorId.PHASE_CONFIG_INVALID, Hook.START, cause=f"{path} must contain [atm-bd] version")
     from . import __version__
 
-    install_context = {
-        "plugin": plugin_name,
-        "repo": shlex.quote(str(beads_repo.resolve())),
-    }
-
-    if installed is None:
-        raise _refusal(
-            ErrorId.ATM_BD_VERSION_MISMATCH,
-            Hook.START,
-            installed="missing",
-            current=__version__ or "unknown",
-            **install_context,
-        )
-    if __version__ is None:
-        raise _refusal(
-            ErrorId.ATM_BD_VERSION_MISMATCH,
-            Hook.START,
-            installed=installed,
-            current="unknown",
-            **install_context,
-        )
+    versions = {"installed": installed or "missing", "current": __version__ or "unknown"}
+    where = {"plugin": plugin_name, "repo": shlex.quote(str(beads_repo.resolve()))}
+    mismatch = _refusal(ErrorId.ATM_BD_VERSION_MISMATCH, Hook.START, **versions, **where)
+    if installed is None or __version__ is None:
+        raise mismatch
     try:
         if Version(installed) < Version(__version__):
-            raise _refusal(
-                ErrorId.ATM_BD_VERSION_MISMATCH,
-                Hook.START,
-                installed=installed,
-                current=__version__,
-                **install_context,
-            )
+            raise mismatch
     except InvalidVersion as error:
         raise _refusal(ErrorId.PHASE_CONFIG_INVALID, Hook.START, cause=f"invalid version in {path}: {error}") from error
 
@@ -248,6 +226,20 @@ def console(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = (
     return int(loaded.profile.console(loaded.context))
 
 
+def cron(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()) -> None:
+    """One headless tick: the core runs the atm commands the profile's cron method returns."""
+    loaded = _load(phase_name, cwd, argv)
+    _run(loaded.profile.cron(loaded.context), loaded, Hook.START)
+
+
+def queues(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()) -> str:
+    """The profile's queues as one JSON object: ready, assigned, in_flight, blocked, next_actions."""
+    loaded = _load(phase_name, cwd, argv)
+    value = loaded.profile.queues(loaded.context)
+    names = ("ready", "assigned", "in_flight", "blocked", "next_actions")
+    return json.dumps({name: getattr(value, name) for name in names})
+
+
 def install(name: str, repo: Path, argv: Sequence[str] = ()) -> None:
     try:
         profile = plugins.resolve(name)
@@ -274,7 +266,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="atm-bd")
     parser.add_argument("--version", action="version", version=f"atm-bd {plugins.__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("start", "verify", "stop", "console"):
+    for name in ("start", "verify", "stop", "console", "cron", "queues"):
         commands.add_parser(name).add_argument("--phase", required=True)
     for name in ("start", "verify"):
         commands.choices[name].add_argument("--override", action="store_true")
@@ -289,7 +281,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     hooks_parser = commands.add_parser("install-hooks")
     hooks_parser.add_argument("--dry-run", action="store_true")
     args, rest = parser.parse_known_args(argv)  # words the core does not parse go to the profile as ctx.argv
-    if rest and args.command not in ("start", "verify", "stop", "console", "install"):
+    if rest and args.command not in ("start", "verify", "stop", "console", "cron", "queues", "install"):
         parser.error(f"unrecognized arguments: {' '.join(rest)}")
     try:
         if args.command == "start":
@@ -300,6 +292,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             stop(args.phase, argv=rest)
         elif args.command == "console":
             return console(args.phase, argv=rest)
+        elif args.command == "cron":
+            cron(args.phase, argv=rest)
+        elif args.command == "queues":
+            print(queues(args.phase, argv=rest))
         elif args.command == "profiles":
             print("\n".join(profiles()))
         elif args.command == "install-hooks":
