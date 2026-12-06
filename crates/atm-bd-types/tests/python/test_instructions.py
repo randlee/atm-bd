@@ -311,3 +311,26 @@ def test_no_phase_or_team_roster_failure_has_full_remedy(tmp_path, monkeypatch):
     with pytest.raises(instructions.InstructionsFailure) as caught:
         instructions.resolve(tmp_path, "alice")
     assert str(caught.value) == "REQUEST_INVALID: field=roster Check `atm members --json` and retry."
+
+
+OLD_FORMAT = 'phase = "{name}"\nteam = "test-team"\nphase-lead = "lead"\n[[hooks]]\nname = "task.close"\n[plugin]\nprofile = "x:Y"\n'
+
+
+@pytest.mark.parametrize("active", [False, True])
+def test_old_format_file_of_a_past_phase_is_skipped_and_of_an_active_phase_names_the_remedy(
+    tmp_path, monkeypatch, active
+):
+    directory = tmp_path / ".atm-bd"
+    directory.mkdir()
+    (directory / "phase-past.toml").write_text(OLD_FORMAT.format(name="past"))
+    monkeypatch.setattr(
+        instructions.atm, "_rows", lambda *_args, **_kwargs: [{"phase": "past", "team": "test-team", "active": active}]
+    )
+    monkeypatch.setattr(instructions.atm, "read_team_roles", lambda *_args, **_kwargs: {"alice": "dev"})
+    if not active:
+        assert instructions.resolve(tmp_path, "alice") == []
+        return
+    with pytest.raises(instructions.InstructionsFailure) as caught:
+        instructions.resolve(tmp_path, "alice")
+    assert 'delete [[hooks]] and [[cron]], set profile = "<name>"' in str(caught.value)
+    assert str(directory / "phase-past.toml") in str(caught.value)

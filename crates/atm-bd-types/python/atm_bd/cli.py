@@ -210,7 +210,8 @@ def start(phase_name: str, *, cwd: Path | None = None, override: bool = False, a
         _run(commands, loaded, Hook.START)
     except Exception as error:
         try:
-            rollback = atm.run_commands(loaded.profile.stop(loaded.context), config.team, config.phase, beads_repo)
+            undo = [*atm.stop_commands(config.phase), *loaded.profile.stop(loaded.context)]
+            rollback = atm.run_commands(undo, config.team, config.phase, beads_repo)
             if rollback is not None:
                 raise CommandFailure(f"{error}\nRollback failed: {rollback.message(Hook.START)}") from error
         finally:
@@ -231,11 +232,11 @@ def stop(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()) 
     if not isinstance(identity, tuple):
         raise CommandFailure(identity.message(Hook.STOP))
     phase_name, team = identity
+    refusal = atm.disable_phase(team, phase_name, beads_repo)  # first, so a broken phase file or profile still stops
+    if refusal is not None:
+        raise CommandFailure(refusal.message(Hook.STOP))
     config = phase.load(beads_repo, phase_name, allow_missing_phase_lead=True)
-    if isinstance(config, Refusal):  # a phase file too broken to name its profile still stops
-        refusal = atm.disable_phase(team, phase_name, beads_repo)
-        if refusal is not None:
-            raise CommandFailure(refusal.message(Hook.STOP))
+    if isinstance(config, Refusal):
         print(config.message(Hook.START), file=sys.stderr)
         return
     loaded = _load_profile(config, beads_repo, argv)

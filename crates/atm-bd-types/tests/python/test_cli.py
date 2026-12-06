@@ -87,6 +87,7 @@ def wire(monkeypatch, tmp_path, profile, *, refuse=()):
     return sent
 
 
+DISABLE = atm.stop_commands("sample")
 CRON_START = ["atm", "cron", "start", "sample", "--cron", "0 * * * * *"]  # a profile may return its own
 
 
@@ -263,7 +264,7 @@ def test_start_that_cannot_record_its_interpreter_runs_the_profiles_stop(tmp_pat
 
     assert "run `atm-bd install`" in str(error.value)
     assert str(error.value).count("atm-bd install") == 1
-    assert sent == [["atm", "stub", "stop"]]
+    assert sent == [*DISABLE, ["atm", "stub", "stop"]]
 
 
 def test_failed_registration_restores_installed_record_bytes(tmp_path, monkeypatch):
@@ -279,7 +280,7 @@ def test_failed_registration_restores_installed_record_bytes(tmp_path, monkeypat
     with pytest.raises(RuntimeError, match=ErrorId.ATM_UNAVAILABLE.name):
         cli.start("sample", cwd=tmp_path)
 
-    assert sent == [["atm", "stub", "start"], ["atm", "stub", "stop"]]
+    assert sent == [["atm", "stub", "start"], *DISABLE, ["atm", "stub", "stop"]]
     assert path.read_bytes() == original
     assert not (path.parent / "python").exists()
 
@@ -356,7 +357,18 @@ def test_stop_runs_the_profiles_stop_commands_and_is_repeatable(tmp_path, monkey
     cli.stop("sample", cwd=tmp_path)
     cli.stop("sample", cwd=tmp_path)
     assert profile.events == [("stop", "sample")] * 2
-    assert sent == [["atm", "stub", "stop"]] * 2
+    assert sent == [*DISABLE, ["atm", "stub", "stop"]] * 2
+
+
+def test_stop_disables_the_phase_before_it_loads_the_profile(tmp_path, monkeypatch):
+    sent = wire(monkeypatch, tmp_path, StubProfile())
+    monkeypatch.undo()
+    monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: config(tmp_path))
+    monkeypatch.setattr(cli.phase, "load_identity_for_stop", lambda *_: ("sample", "test-team"))
+    monkeypatch.setattr(atm, "_run", lambda args, *_: sent.append(args) or successful())
+    with pytest.raises(cli.CommandFailure, match="`atm-bd install stub`"):
+        cli.stop("sample", cwd=tmp_path)
+    assert sent == DISABLE
 
 
 def test_stop_deregisters_legacy_phase_using_only_phase_and_team(tmp_path, monkeypatch):
@@ -512,7 +524,7 @@ def test_each_command_calls_its_method_on_the_phases_profile(tmp_path, monkeypat
         profile.events.clear()
         assert cli.main(argv) == status, capsys.readouterr().err
         assert event in profile.events
-    assert sent == [["atm", "stub", "start"], ["atm", "stub", "stop"]]
+    assert sent == [["atm", "stub", "start"], *DISABLE, ["atm", "stub", "stop"]]
 
 
 def test_phase_naming_an_uninstalled_profile_gets_one_error_with_the_install_command(tmp_path, monkeypatch, capsys):
@@ -557,6 +569,24 @@ def test_cli_requires_phase_and_forwards_start_override():
     finally:
         cli.start = original  # type: ignore[assignment]
     assert calls == [("sample", True, ["--extra"])]
+
+
+@pytest.mark.parametrize(
+    "old",
+    [
+        '[[hooks]]\nname = "task.close"\n',
+        '[[cron]]\nname = "lite"\n',
+        "",
+    ],
+)
+def test_old_format_phase_file_is_refused_with_the_exact_remedy(tmp_path, old):
+    profile = "atm-bd-lite" if old else "atm_bd_lite:PhaseProfile"
+    path = tmp_path / ".atm-bd" / "phase-sample.toml"
+    path.parent.mkdir()
+    path.write_text(f'phase = "sample"\nteam = "t"\nphase-lead = "lead"\n{old}[plugin]\nprofile = "{profile}"\n')
+    refusal = phase.load(tmp_path, "sample")
+    assert isinstance(refusal, Refusal) and refusal.id == ErrorId.PHASE_CONFIG_INVALID
+    assert 'delete [[hooks]] and [[cron]], set profile = "<name>"' in refusal.message(Hook.START)
 
 
 def test_phase_file_template_is_accepted_by_shared_parser():

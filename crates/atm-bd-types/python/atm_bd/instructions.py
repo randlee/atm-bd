@@ -58,33 +58,32 @@ def _active_phases(repo: Path, identity: str) -> list[Any]:
         caller_team = _identity_team(identity)
         if caller_team is not None and phase_identity[1] != caller_team:
             continue
-        config = phase.load(repo, name)
-        if isinstance(config, Refusal):
-            raise InstructionsFailure("phase configuration", f"Fix {path} and retry.")
+        name, team = phase_identity
         agent = identity.split("@", 1)[0]
-        roster = atm.read_team_roles(config.team, config.phase, repo, identity=identity)
+        roster = atm.read_team_roles(team, name, repo, identity=identity)
         if isinstance(roster, Refusal):
-            raise InstructionsFailure(
-                "roster", f"Run `atm members --team {shlex.quote(config.team)} --json` and retry."
-            )
-        if agent not in roster or ("@" in identity and identity != f"{agent}@{config.team}"):
+            raise InstructionsFailure("roster", f"Run `atm members --team {shlex.quote(team)} --json` and retry.")
+        if agent not in roster or ("@" in identity and identity != f"{agent}@{team}"):
             raise InstructionsFailure(
                 "caller",
-                f"{identity} is not a member of team {config.team}. "
-                f"Choose a member from `atm members --team {shlex.quote(config.team)} --json` "
+                f"{identity} is not a member of team {team}. "
+                f"Choose a member from `atm members --team {shlex.quote(team)} --json` "
                 "and retry with `--identity` set to that member.",
             )
         active = False
         for kind in ("hook", "cron"):
-            rows = atm._rows(kind, config.phase, config.team, repo, identity=identity)
+            rows = atm._rows(kind, name, team, repo, identity=identity)
             if isinstance(rows, Refusal):
-                raise InstructionsFailure("active phases", f"Check ATM registrations for {config.phase} and retry.")
+                raise InstructionsFailure("active phases", f"Check ATM registrations for {name} and retry.")
             active |= any(
-                row.get("team") == config.team and row.get("phase") == config.phase and row.get("active") is True
-                for row in rows
+                row.get("team") == team and row.get("phase") == name and row.get("active") is True for row in rows
             )
-        if active:
-            phases.append(config)
+        if not active:
+            continue  # a past phase's file is never loaded, whatever its format
+        config = phase.load(repo, name)
+        if isinstance(config, Refusal):
+            raise InstructionsFailure("phase configuration", f"{config.message()} Fix {path} and retry.")
+        phases.append(config)
     return phases
 
 

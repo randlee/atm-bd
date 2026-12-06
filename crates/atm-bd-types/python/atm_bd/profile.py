@@ -76,7 +76,7 @@ class CoreProfile:
         return commands
 
     def stop(self, ctx: PhaseContext) -> list[AtmCommand]:
-        return atm.stop_commands(_config(ctx).phase)
+        return []  # the core disables the phase's hooks and ends its crons before calling this
 
     def validate(self, ctx: PhaseContext) -> list[Finding]:
         return []
