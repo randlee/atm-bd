@@ -86,7 +86,7 @@ class Phase:
         if metadata:
             args += ["--metadata", json.dumps(metadata)]
         self.bd(*args, "--quiet")
-        stored = json.loads(self.bd("show", bead_id, "--json"))[0]["metadata"]
+        stored = json.loads(self.bd("show", bead_id, "--json"))[0].get("metadata", {})
         if parent is not None or assignee is not None:
             assert stored["worktree"] == metadata["worktree"]
             assert stored["base_commit"] == metadata["base_commit"]
