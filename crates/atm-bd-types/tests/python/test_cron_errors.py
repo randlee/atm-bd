@@ -11,13 +11,11 @@ from atm_bd.cron_errors import CronFailure
 from atm_bd_types import ErrorId, Refusal
 
 
-def test_policy_error_keeps_id_and_full_remedy(tmp_path: Path) -> None:
-    path = tmp_path / "policy.toml"
-    path.write_text("[params]\nwrong = true\n")
-    with pytest.raises(CronFailure) as caught:
-        cron_collect.load_params(tmp_path)
-    assert caught.value.refusal.id == ErrorId.POLICY_BAD_PARAMS
-    assert f"Fix {path} so params contains only strings or integers, then retry." in str(caught.value)
+def test_an_unreadable_policy_file_gives_no_params_and_never_stops_the_tick(tmp_path: Path) -> None:
+    assert cron_collect.load_params(tmp_path).text("dev_template") is None  # no file
+    (tmp_path / "policy.toml").write_text('[params]\nwrong = true\ndev_template = "dev.xml.j2"\n')
+    params = cron_collect.load_params(tmp_path)
+    assert params.text("dev_template") == "dev.xml.j2" and params.text("wrong") is None
 
 
 def test_phase_failure_is_a_typed_refusal_and_cron_stop_never_stops(monkeypatch, tmp_path: Path) -> None:
@@ -291,16 +289,32 @@ def test_lead_reports_and_escalations_use_exact_cron_output(monkeypatch, tmp_pat
     assert acks == [[item], []]
 
 
-def test_stack_requires_top_level_integration_branch_with_typed_remedy(monkeypatch, tmp_path: Path) -> None:
+def test_a_bad_stack_bead_leaves_the_tick_running_with_no_stack(monkeypatch, tmp_path: Path) -> None:
     from atm_bd_types import Stage
 
     bead = SimpleNamespace(id="stack", stage=Stage.STACK)
     store = SimpleNamespace(list=lambda _: [bead])
-    phase_file = SimpleNamespace(key=lambda key: "team" if key == "team" else None)
+    phase_file = SimpleNamespace(key=lambda key: "team" if key == "team" else None)  # no integration_branch
     monkeypatch.setattr(cron_collect, "collect_tasks", lambda *_: [])
     monkeypatch.setattr(cron_collect, "stack_of", lambda _: object())
-    with pytest.raises(CronFailure) as caught:
-        cron_collect.collect("lite", phase_file, store, tmp_path)
-    assert caught.value.refusal.id == ErrorId.PHASE_CONFIG_INVALID
-    assert "top-level integration_branch is required" in str(caught.value)
-    assert "set top-level integration_branch in the phase file, then retry" in str(caught.value)
+    monkeypatch.setattr(cron_collect, "PhaseFacts", lambda *a, **kw: SimpleNamespace(**kw))
+    facts = cron_collect.collect("lite", phase_file, store, tmp_path)
+    assert facts.stack is None and facts.top_checks is None
+
+
+def test_every_team_task_counts_with_or_without_a_bead_and_an_unknown_state_is_not_open(monkeypatch, tmp_path):
+    from atm_bd_types import TaskFact, TaskState
+
+    rows = [
+        {"task_id": "b1", "assignee": "dev", "state": "active", "team": "team"},
+        {"task_id": "side-job", "assignee": "dev", "state": "assigned", "team": "team"},
+        {"task_id": "old", "assignee": "dev", "state": "cancelled", "team": "team"},
+        {"task_id": "b2", "assignee": "dev", "state": "active", "team": "other-team"},
+    ]
+    monkeypatch.setattr(cron_collect, "_command", lambda *_: json.dumps(rows))
+    beads = [SimpleNamespace(id="b1"), SimpleNamespace(id="b2")]
+    assert cron_collect.collect_tasks(tmp_path, beads, "team") == [
+        TaskFact("b1", "dev", TaskState.ACTIVE, "b1"),
+        TaskFact("side-job", "dev", TaskState.ASSIGNED, None),
+        TaskFact("old", "dev", TaskState.COMPLETE, None),
+    ]

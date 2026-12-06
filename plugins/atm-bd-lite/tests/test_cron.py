@@ -612,3 +612,16 @@ def test_native_cache_list_includes_parent_child_dependencies(tmp_path: Path) ->
         assert child.parent_id == "parent"
     finally:
         raw.close()
+
+
+def test_a_failed_roster_read_never_blocks_assignment(monkeypatch) -> None:
+    refusal = Refusal(ErrorId.ATM_UNAVAILABLE, reason="atm members failed")
+    monkeypatch.setattr(cron.shared_atm, "read_team_roles", lambda *_args: refusal)
+    cache = FakeCache([bead("a", stage=Stage.DEV, assignee="dev")])
+    facts = SimpleNamespace(
+        phase="bo",
+        tasks=[],
+        phase_file=SimpleNamespace(profile="lite", phase_lead="lead", key=lambda _name: None),
+    )
+    actions = cron.decide(facts, Params([("dev_template", "dev.xml")]), lambda _: cache)
+    assert [(action.to, action.bead_id) for action in actions] == [("dev", "a")]
