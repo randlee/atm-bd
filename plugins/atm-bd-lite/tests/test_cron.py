@@ -108,6 +108,7 @@ def test_ready_staged_bead_without_assignee_reports_params_error() -> None:
     facts = SimpleNamespace(
         phase="bo",
         tasks=[],
+        stack=None,
         phase_file=SimpleNamespace(
             profile="lite", phase_lead="lead", key=lambda _name: None
         ),
@@ -156,16 +157,20 @@ def test_assignment_uses_current_stack_head_as_base_commit() -> None:
     item = bead("dev", stage=Stage.DEV, assignee="dev", base_commit="poured-base")
     facts = SimpleNamespace(
         phase="bo",
-        phase_file=SimpleNamespace(profile="lite"),
+        tasks=[],
+        phase_file=SimpleNamespace(
+            profile="lite",
+            phase_lead="lead",
+            key=lambda name: {"team": "team", "root": None}.get(name),
+        ),
         stack=SimpleNamespace(
-            stack=SimpleNamespace(
-                layers=[SimpleNamespace(head="current-top-head")]
-            )
+            stack=SimpleNamespace(layers=[SimpleNamespace(head="current-top-head")])
         ),
     )
-    action = cron._build_assign(
-        item, {}, facts, Params([("dev_template", "dev.xml")])
+    actions = cron.decide(
+        facts, Params([("dev_template", "dev.xml")]), lambda _: FakeCache([item])
     )
+    [action] = actions
     assert isinstance(action, Assign)
     assert action.vars.base_commit == "current-top-head"
     assert action.vars.worktree_path == item.worktree
@@ -190,6 +195,7 @@ def test_lite_takes_the_roster_limits_of_the_phase_files_team_and_only_the_phase
     facts = SimpleNamespace(
         phase="g",
         tasks=[],
+        stack=None,
         phase_file=SimpleNamespace(
             profile="lite",
             key=lambda name: {"team": "phase-team", "root": "epic"}.get(name),
@@ -259,6 +265,7 @@ def test_500_bead_cache_pass_reads_once_and_journals_only_parents() -> None:
     facts = SimpleNamespace(
         phase="bo",
         tasks=[],
+        stack=None,
         phase_file=SimpleNamespace(
             profile="lite", phase_lead="lead", key=lambda _name: None
         ),
@@ -286,6 +293,12 @@ def test_full_native_cache_pass_closes_and_does_not_call_bd_on_path(
         "created_at": timestamp,
         "updated_at": timestamp,
         "labels": ["phase-bo"],
+        "metadata": json.dumps(
+            {
+                "worktree": "/tmp/native-fixture",
+                "base_commit": "0123456789abcdef0123456789abcdef01234567",
+            }
+        ),
     }
     parent_child = {
         "issue_id": "child",
@@ -336,6 +349,10 @@ def test_full_native_cache_pass_closes_and_does_not_call_bd_on_path(
                     "created_at": timestamp,
                     "updated_at": timestamp,
                     "labels": ["phase-bo", "stage:dev"],
+                    "metadata": {
+                        "worktree": "/tmp/native-ready",
+                        "base_commit": "0123456789abcdef0123456789abcdef01234567",
+                    },
                     "blocked_by": ["parent"],
                 }
             ],
@@ -420,7 +437,7 @@ def test_shared_pass_uses_native_cache_without_bd_cli(
                 item.assignee,
                 item.id,
                 "t-test",
-                AssignVars(item.id, "bo", "test", item.worktree, item.base_commit),
+                AssignVars(item.id, "bo", "test"),
             ),
         )
         [assignment] = [action for action in actions if isinstance(action, Assign)]
@@ -605,6 +622,7 @@ def test_an_unread_roster_never_blocks_assignment(monkeypatch) -> None:
     facts = SimpleNamespace(
         phase="bo",
         tasks=[],
+        stack=None,
         phase_file=SimpleNamespace(
             profile="lite", phase_lead="lead", key=lambda _name: None
         ),

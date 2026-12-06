@@ -1,7 +1,7 @@
 # Requirement: One assignment pass assigns every assignable bead for any profile
 
 **Status:** Draft  
-**Version:** 0.8.0  
+**Version:** 0.9.0
 **Created:** 2026-12-03  
 **Last Updated:** 2026-12-06  
 **Owner:** Rand Lee  
@@ -23,7 +23,7 @@
 - For every assignment of a bead in a stack, the shared assignment pass MUST set `base_commit` to the head commit of the stack's current top layer.
 - For every assignment of a bead outside a stack, the shared assignment pass MUST set `base_commit` to the bead's poured base commit.
 - A cached bead MUST expose its `worktree` metadata value to the assignment builder.
-- If an assignable bead lacks a required assignment value, the assignment pass MUST return no assignment for that bead.
+- If an assignable bead lacks a required assignment value, the assignment pass MUST return a configuration Report for that bead.
 - If an assignable bead lacks a required assignment value, the assignment pass MUST continue processing other beads in the same tick.
 
 **MUST NOT statements:**
@@ -66,7 +66,7 @@ A profile without a cron of its own, such as an extension profile in sc-runtime 
 - [ ] For a bead in a stack, `base_commit` equals the head commit of that stack's current top layer when the assignment is built.
 - [ ] For a bead outside a stack, `base_commit` equals the bead's poured base commit.
 - [ ] A cached bead row with `metadata.worktree` exposes that string as `CachedBead.worktree`.
-- [ ] When one assignable bead lacks `worktree` or base metadata, that bead receives no assignment and the same tick still returns an assignment for a later valid bead.
+- [ ] When one assignable bead lacks `worktree` or base metadata, that bead receives a configuration Report and the same tick still returns an assignment for a later valid bead.
 
 ### Dependencies
 
@@ -81,7 +81,7 @@ A profile without a cron of its own, such as an extension profile in sc-runtime 
 
 Rand Lee, 5 Dec 2026, relayed by ab-lead (abd-1ua.74): cron considers only beads under the phase epic. Version note (abd-1ua.74): follows Rand Lee's cron design (cron-design.html, locked), section 2. Source: Rand Lee, 3 Dec 2026 18:00, relayed by arch-ai: sc-runtime phase-g, a phase of an extension profile, has no cron, so its task assignment does not move unattended; make the Q32 assignment pass profile-agnostic in atm_bd, with the profile supplying how each assignment is built, reading only the bd cache plus the ATM task list, and callable from any profile's cron entry. The rule is Q32 (Rand Lee, 3 Dec 2026 15:42): "cron assigns every ready bead to the agent named in the bead, up to 2 queued tasks per agent; don't skip an agent that has only 1 task (otherwise it waits a whole cron cycle after finishing); per agent, assign in priority order." Ruling, Rand 18:09 via arch-ai 18:32: the cap counts every open task the agent has in `atm task list`, in progress plus assigned, and the pass assigns while that count is below 2. Ruling, Rand Lee, 5 Dec 2026 15:37, verbatim: "assigned + active >= 2": a capped agent gets no new assignment while its ATM tasks in state `ASSIGNED` plus those in state `ACTIVE` number 2 or more; a task in state `COMPLETE` does not count, and a task without a bead does count. This replaces Q31, which counted only tasks in state `ASSIGNED` and is not the rule (version 0.5.1). Version 0.4.0 renames queued tasks to open tasks and counts tasks in progress. The criteria for a bead with only a `COMPLETE` ATM task and for a bead with no assignee come from QA on PR #53. The Report key `cron:params:<id>` replaces lite's `lite-cron:params:<id>`. Scope from hex-lead (an extension profile is the consumer), relayed by the coordinator: the assignment builder may decline a bead by returning a Report or nothing; that extension uses this to skip qa beads (no template yet) and subtask beads and to keep its per-crate in-progress rule (REQ-HXB-0001). The parent close is shared too, in REQ-ABD-0031. QA on PR #62, accepted by the coordinator: one run calls list() once; the close pass returns which closes succeeded and the assignment pass uses the same beads, so only a succeeded close unblocks a bead; the assignment pass asks the builder before the no-assignee check, so a declined bead gets no report. Version 0.7.0 (Rand Lee, 5 Dec 2026, relayed by hex-lead and ab-lead, abd-1ua.76): the cap is 2 times the agent's max open tasks, and max open comes from the roster limit ("set by roster limit"): a dev with limit 1 has cap 2, qa and sanity with limit 3 have cap 6. The roster task limit is `max_tasks` in `atm members --json`, set with `atm teams update-member --max-tasks`; an agent with none has limit 1, and a roster that cannot be read gives every agent limit 1 and never stops the pass. This replaces the flat cap of 2 and the uncapped set of REQ-ABD-0034, which is retired. The cache's list() is not sorted, so the pass sorts by priority, then id. Version 0.5.0 (QA on PR #67, accepted by the coordinator): the cap applies only to capped agents, those whose role is not in the profile's uncapped set (REQ-ABD-0034), and an assignable bead excludes a held bead (REQ-ABD-0032). This record moves the rule out of REQ-ABL-0029, which keeps only lite's stage-to-template map, the QA review target and the LAND CI gate (REQ-ABL-0031).
 
-Version 0.8.0 records Rand's approval relayed by hex-lead (abd-1ua.84): every profile's assignment variables include `phase_lead`, `worktree_path` and `base_commit`; the base is the current stack top's head when stacked and the poured base otherwise. Cached beads expose their worktree. Missing values make only that bead unassignable; the tick continues.
+Version 0.9.0 records the abd-1ua.84 QA correction: the shared pass chooses stack-top head or poured base commit, adds cached worktree and base commit to each assignment, and reports missing values for that bead without stopping the tick.
 
 ### Related Documents
 

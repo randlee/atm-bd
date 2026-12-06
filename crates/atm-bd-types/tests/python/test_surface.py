@@ -323,7 +323,7 @@ def test_params_delegate() -> None:
 
 
 def test_records_construct_positionally_and_by_name() -> None:
-    vars_ = AssignVars("q", "bo", "lite", "/tmp/work", "0123456789abcdef0123456789abcdef01234567")
+    vars_ = AssignVars("q", "bo", "lite", None, "/tmp/work", "0123456789abcdef0123456789abcdef01234567")
     assert Assign("k", "qa", "q", "t.j2", vars_) == Assign(key="k", to="qa", bead_id="q", template="t.j2", vars=vars_)
     assert Report("k", "config", None, "text").bead_id is None and Notify("lead", ["k"]).keys == ["k"]
     facts = PhaseFacts("bo", 0, _phase_file("lite", "lead", TEMPLATES, []))

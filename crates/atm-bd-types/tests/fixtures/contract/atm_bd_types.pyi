@@ -419,9 +419,9 @@ class AssignVars:
     task_id: str
     phase: str
     profile: str
-    worktree_path: str
-    base_commit: str
     review: ReviewTarget | None = None
+    worktree_path: str = ""
+    base_commit: str = ""
 
 @_record
 class Assign:

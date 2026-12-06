@@ -52,7 +52,7 @@ def test_action_limit_defers_remaining_assignments(monkeypatch, tmp_path: Path) 
             "dev",
             f"task-{n}",
             "template.j2",
-            AssignVars(f"task-{n}", "lite", "lite", "/tmp/work", "abc123", None),
+            AssignVars(f"task-{n}", "lite", "lite", None, "/tmp/work", "abc123"),
         )
         for n in range(33)
     ]
@@ -77,7 +77,7 @@ def test_qa_action_carries_review_variables_and_template_source(monkeypatch, tmp
         "qa-agent",
         "qa-1",
         "qa.xml.j2",
-        AssignVars("qa-1", "lite", "lite", "/tmp/work", "abc123", review),
+        AssignVars("qa-1", "lite", "lite", review, "/tmp/work", "abc123"),
     )
     outcome = execute([action], tmp_path, tmp_path, tmp_path / "state", "lead", "team")[0]
     assert outcome.atm_action["as"] == "lead"
@@ -126,7 +126,7 @@ def test_the_dev_template_is_recognised_by_its_resolved_name(monkeypatch, tmp_pa
     (tmp_path / "dev.xml.j2").write_text("dev")
     (tmp_path / "alias.j2").symlink_to(tmp_path / "dev.xml.j2")
     action = Assign(
-        "dev", "dev-agent", "d-1", "alias.j2", AssignVars("d-1", "lite", "lite", "/tmp/work", "abc123")
+        "dev", "dev-agent", "d-1", "alias.j2", AssignVars("d-1", "lite", "lite", None, "/tmp/work", "abc123")
     )
     outcome = execute([action], tmp_path, tmp_path, tmp_path / "state", "lead", "team")[0]
     assert outcome.atm_action is not None

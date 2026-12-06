@@ -2,12 +2,25 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 from atm_bd.beads import CachedBead
 from atm_bd.cron_pass import run
 from atm_bd_types import Assign, AssignVars, ErrorId, Refusal, Report, Stage, Status, TaskFact, TaskState
 
 
-def bead(id, *, parent=None, status=Status.OPEN, assignee="dev", blockers=(), priority=2, stage=None):
+def bead(
+    id,
+    *,
+    parent=None,
+    status=Status.OPEN,
+    assignee: str | None = "dev",
+    blockers=(),
+    priority=2,
+    stage=None,
+    worktree="/tmp/{id}",
+    base_commit="0123456789abcdef0123456789abcdef01234567",
+):
     stage = stage or (Stage.DEV if assignee else Stage.OTHER)  # an unassigned bead is a container by default
     return CachedBead(
         id,
@@ -21,8 +34,8 @@ def bead(id, *, parent=None, status=Status.OPEN, assignee="dev", blockers=(), pr
         None,
         tuple(blockers),
         None,
-        f"/tmp/{id}",
-        "0123456789abcdef0123456789abcdef01234567",
+        (worktree.format(id=id) if "{id}" in worktree else worktree) if worktree is not None else None,
+        base_commit,
     )
 
 
@@ -36,7 +49,7 @@ def assign(row, _by_id=None):
         row.assignee or "",
         row.id,
         "dev.j2",
-        AssignVars(row.id, "p", "lite", row.worktree, row.base_commit),
+        AssignVars(row.id, "p", "lite"),
     )
 
 
@@ -50,10 +63,10 @@ class FakeCache:
         self.lists += 1
         return Refusal(ErrorId.CACHE_UNAVAILABLE, phase="p", reason="busy") if self.refuse_list else self.rows
 
-    def close(self, row):
-        if row.id in self.fail:
+    def close(self, bead: CachedBead):
+        if bead.id in self.fail:
             return Refusal(ErrorId.CACHE_UNAVAILABLE, phase="p", reason="write failed")
-        self.closed.append(row.id)
+        self.closed.append(bead.id)
         return None
 
 
@@ -113,6 +126,32 @@ def test_close_pass_closes_only_a_ready_parent_by_the_same_test_as_the_assign_pa
 def test_assign_pass_assigns_each_assignable_bead_to_its_named_assignee():
     actions = run(FakeCache([bead("a", assignee="dev"), bead("b", assignee="qa")]), [], assign)
     assert [(action.bead_id, action.to) for action in actions] == [("a", "dev"), ("b", "qa")]
+
+
+def test_assign_pass_sets_worktree_and_stack_top_base_or_poured_base():
+    stack = SimpleNamespace(stack=SimpleNamespace(layers=[SimpleNamespace(head="top")]))
+    actions = run(FakeCache([bead("stacked", base_commit="poured")]), [], assign, stack=stack)
+    assert [(action.vars.worktree_path, action.vars.base_commit) for action in actions] == [
+        ("/tmp/stacked", "top"),
+    ]
+    [plain] = run(FakeCache([bead("plain", base_commit="plain-base")]), [], assign)
+    assert plain.vars.base_commit == "plain-base"
+
+
+def test_assign_pass_reports_missing_metadata_per_bead_and_continues():
+    rows = [bead("missing-worktree", worktree=None), bead("missing-base", base_commit=None), bead("good")]
+    actions = run(FakeCache(rows), [], assign)
+    by_key = {action.key: action for action in actions}
+    assert by_key["cron:params:missing-worktree"] == Report(
+        "cron:params:missing-worktree",
+        "config",
+        "missing-worktree",
+        "bead metadata must include worktree and base_commit",
+    )
+    assert by_key["cron:params:missing-base"] == Report(
+        "cron:params:missing-base", "config", "missing-base", "bead metadata must include worktree and base_commit"
+    )
+    assert isinstance(by_key["assign:good"], Assign) and by_key["assign:good"].bead_id == "good"
 
 
 def test_assign_pass_walks_an_unsorted_cache_list_by_priority_then_id_and_stops_at_the_agents_queue_limit():

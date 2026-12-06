@@ -69,7 +69,7 @@ def test_assignment_template_source_has_phase_lead_and_bead_values(tmp_path: Pat
         "dev",
         "task-1",
         "dev.xml.j2",
-        AssignVars("task-1", "lite", "lite", "/tmp/task-1", SHA),
+        AssignVars("task-1", "lite", "lite", None, "/tmp/task-1", SHA),
     )
 
     wire = _assignment_action(action, tmp_path, tmp_path, "phase-lead", "team")
@@ -81,7 +81,9 @@ def test_assignment_template_source_has_phase_lead_and_bead_values(tmp_path: Pat
         "phase_lead": "phase-lead",
         "worktree_path": "/tmp/task-1",
         "base_commit": SHA,
-        "provider": {"create": "gh pr create --base '{base}' --head '{head}' --title '{title}' --body-file '{body_file}'"},
+        "provider": {
+            "create": "gh pr create --base '{base}' --head '{head}' --title '{title}' --body-file '{body_file}'"
+        },
     }
 
 
@@ -93,7 +95,7 @@ def test_lite_templates_require_and_forward_assignment_metadata() -> None:
     assert "WORKTREE='{{ worktree_path | string | cdata_escape }}'" in dev
     assert "BASE_COMMIT='{{ base_commit | string | cdata_escape }}'" in dev
     assert 'worktree add -b "$BRANCH" "$WORKTREE" "$BASE_COMMIT"' in dev
-    assert "--arg worktree \"$WORKTREE\" --arg base_commit \"$BASE_COMMIT\"" in qa
+    assert '--arg worktree "$WORKTREE" --arg base_commit "$BASE_COMMIT"' in qa
     assert "worktree:$worktree,base_commit:$base_commit" in qa
 
 

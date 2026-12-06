@@ -74,3 +74,5 @@
 {"id":"REQ-ABL-0029","lowest":0.73,"runs":[".sc/judge-jev/fix/REQ-ABL-0029/phase-lead-r1.json",".sc/judge-jev/fix/REQ-ABL-0029/phase-lead-r2.json",".sc/judge-jev/fix/REQ-ABL-0029/phase-lead-r3.json"],"sha256":"d3a5cc1126d92179c89c916558c62ba03d73c2c06d927fa9522a1f66d53c5dc2"}
 {"id":"REQ-ABD-0030","lowest":0.8,"runs":["abd-1ua-84-core-1","abd-1ua-84-core-2","abd-1ua-84-core-3"],"sha256":"5ea50e9cd4aa8ff72122bfafe739e8e02982a211b2033fc70aa3158689ad4e0c"}
 {"id":"REQ-ABL-0029","lowest":0.67,"runs":["abd-1ua-84-lite-1","abd-1ua-84-lite-2","abd-1ua-84-lite-3"],"sha256":"d3a5cc1126d92179c89c916558c62ba03d73c2c06d927fa9522a1f66d53c5dc2"}
+{"id":"REQ-ABL-0029","sha256":"62372f43442b62cd6dabf865802c00ff50b8ebbcaae1ecf2547d4ce59ee6c25d","runs":["abd-1ua-84-lite-v2-r1","abd-1ua-84-lite-v2-r2","abd-1ua-84-lite-v2-r3"],"lowest":0.68}
+{"id":"REQ-ABD-0030","sha256":"404b04f3e49176b1a66c5169bfdf3a68d12e1d0a8996c2faa340846e5483987f","runs":["abd-1ua-84-core-v2-r1","abd-1ua-84-core-v2-r2","abd-1ua-84-core-v2-r3"],"lowest":0.79}

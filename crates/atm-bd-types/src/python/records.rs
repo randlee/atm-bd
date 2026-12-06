@@ -350,7 +350,7 @@ record! {
 
 record! {
     PyAssignVars = AssignVars as "AssignVars" in "atm_bd_types", doc None;
-    { task_id: String, phase: String, profile: String, worktree_path: String, base_commit: String, review: Option<ReviewTarget> = None => "None" }
+    { task_id: String, phase: String, profile: String, review: Option<ReviewTarget> = None => "None", worktree_path: String = String::new() => "\"\"", base_commit: String = String::new() => "\"\"" }
 }
 
 record! {

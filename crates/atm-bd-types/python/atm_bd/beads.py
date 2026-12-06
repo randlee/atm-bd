@@ -33,6 +33,10 @@ def _stage(labels: Iterable[object]) -> Stage:
     return Stage.OTHER
 
 
+def _optional_text(value: object) -> str | None:
+    return value if isinstance(value, str) and value else None
+
+
 class BeadReader(Protocol):
     def show(self, bead_id: str) -> Bead | Refusal: ...
 
@@ -200,12 +204,8 @@ class Cache:
                 metadata = row.get("metadata") or {}
                 if not isinstance(metadata, dict):
                     raise TypeError(f"cached metadata for {bead_id} must be an object")
-                worktree = metadata.get("worktree")
-                if not isinstance(worktree, str) or not worktree:
-                    worktree = None
-                base_commit = row.get("base_commit") or metadata.get("base_commit")
-                if not isinstance(base_commit, str) or not base_commit:
-                    base_commit = None
+                worktree = _optional_text(metadata.get("worktree"))
+                base_commit = _optional_text(row.get("base_commit") or metadata.get("base_commit"))
                 if blocked is None:
                     if allow_missing_base:
                         missing_ready_base = True

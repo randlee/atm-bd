@@ -31,7 +31,10 @@ def _block(name: str, index: int) -> str:
         .replace("{{ task_id | string | cdata_escape }}", "task-1")
         .replace("{{ phase | string | cdata_escape }}", "lite")
         .replace("{{ worktree_path | string | cdata_escape }}", "/tmp/lite-work-task-1")
-        .replace("{{ base_commit | string | cdata_escape }}", "0123456789abcdef0123456789abcdef01234567")
+        .replace(
+            "{{ base_commit | string | cdata_escape }}",
+            "0123456789abcdef0123456789abcdef01234567",
+        )
         .replace("PR='<created pull request number>'", "PR='42'")
     )
 
@@ -123,9 +126,19 @@ def test_template_writes_use_atm_identity(
     assert [write["op"] for write in writes] == expected
     assert all(write["actor"] == write["identity"] == "dev" for write in writes)
     if name == "dev" and index == 0:
-        git_calls = [json.loads(line) for line in (tmp_path / "git.jsonl").read_text().splitlines()]
-        worktree = next(call for call in git_calls if call[:3] == ["-C", str(tmp_path / "lite-repo-task-1"), "worktree"])
-        assert worktree[-2:] == ["/tmp/lite-work-task-1", "0123456789abcdef0123456789abcdef01234567"]
+        git_calls = [
+            json.loads(line)
+            for line in (tmp_path / "git.jsonl").read_text().splitlines()
+        ]
+        worktree = next(
+            call
+            for call in git_calls
+            if call[:3] == ["-C", str(tmp_path / "lite-repo-task-1"), "worktree"]
+        )
+        assert worktree[-2:] == [
+            "/tmp/lite-work-task-1",
+            "0123456789abcdef0123456789abcdef01234567",
+        ]
     if name == "qa" and index == 0:
         created = [write for write in writes if write["op"] == "create"]
         for write in created:

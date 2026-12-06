@@ -60,7 +60,13 @@ def decide(facts: PhaseFacts, params: Params) -> list[Action]:
                     agent,
                     bead.id,
                     template,
-                    AssignVars(bead.id, facts.phase, facts.phase_file.profile, bead.worktree, base_commit),
+                    AssignVars(
+                        bead.id,
+                        facts.phase,
+                        facts.phase_file.profile,
+                        worktree_path=bead.worktree,
+                        base_commit=base_commit,
+                    ),
                 )
             )
             continue
@@ -100,7 +106,14 @@ def decide(facts: PhaseFacts, params: Params) -> list[Action]:
                 agent,
                 bead.id,
                 template,
-                AssignVars(bead.id, facts.phase, facts.phase_file.profile, bead.worktree, base_commit, review),
+                AssignVars(
+                    bead.id,
+                    facts.phase,
+                    facts.phase_file.profile,
+                    review,
+                    bead.worktree,
+                    base_commit,
+                ),
             )
         )
     return actions

@@ -1,7 +1,4 @@
-"""Encode one tick's actions: an Assign becomes a task.assign atm-action, a Report becomes cron output.
-
-A Report already output is remembered by key and not repeated.
-"""
+"""Encode tick actions as ATM assignments and bounded cron output."""
 
 from __future__ import annotations
 
