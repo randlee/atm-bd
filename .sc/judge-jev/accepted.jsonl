@@ -52,9 +52,9 @@
 {"id": "REQ-ABD-0036", "lowest": 0.64, "runs": ["abd-1ua-71-1", "abd-1ua-71-2", "abd-1ua-71-3"], "sha256": "83ed5668d2b326d3e936db4c11a4eccd4ba04604c42dd990fce0e87cc2f5f7dd"}
 {"id": "REQ-ABL-0018", "lowest": 0.73, "runs": ["abd-1ua-71-1", "abd-1ua-71-2", "abd-1ua-71-3"], "sha256": "1eae462ba1c549cb7d869efe45a96d9dec7483126c29df974fc95be5d299441d"}
 {"id": "REQ-ABL-0019", "lowest": 0.87, "runs": ["abd-1ua-71-1", "abd-1ua-71-2", "abd-1ua-71-3"], "sha256": "a0901a3d4978afbfb7afa6436499cc6160010da86bf1d2f4be4541304926170d"}
-{"id": "ADR-ABD-0004", "lowest": 0.98, "runs": ["abd-1ua-74-4", "abd-1ua-74-5", "abd-1ua-74-6"], "sha256": "e4d938d553bb464d0450c771b061e3586d01d6184bfd1441d06b57e9c012b3db"}
-{"id": "REQ-ABD-0030", "lowest": 0.77, "runs": ["abd-1ua-74-4", "abd-1ua-74-5", "abd-1ua-74-6"], "sha256": "2a5ae139f1273bbc3e9882932730af77342323c3f98967bc56788ca2ff2be3a7"}
-{"id": "REQ-ABD-0031", "lowest": 0.75, "runs": ["abd-1ua-74-4", "abd-1ua-74-5", "abd-1ua-74-6"], "sha256": "15c6c916013ca2cf608d89f9c00b09084619a58be6a572d89e9578fe3003a68b"}
-{"id": "REQ-ABL-0027", "lowest": 0.96, "runs": ["abd-1ua-74-4", "abd-1ua-74-5", "abd-1ua-74-6"], "sha256": "58aebe69e3a69d6f40688c7067a70baababbf8aa40c6ce9d6968e205c50d13ef"}
-{"id": "REQ-ABL-0029", "lowest": 0.71, "runs": ["abd-1ua-74-4", "abd-1ua-74-5", "abd-1ua-74-6"], "sha256": "d698e9bc7371f8b4af553cea1be98724ef0325cffa0d5f73b2ceecb2274a6d10"}
-{"id": "REQ-ABL-0032", "lowest": 0.97, "runs": ["abd-1ua-74-4", "abd-1ua-74-5", "abd-1ua-74-6"], "sha256": "894849904e0174bda8670755503a8560ed8671a6ce3a07d54848ba7fb188ebb9"}
+{"id": "ADR-ABD-0004", "lowest": 1.0, "runs": ["abd-1ua-74-10", "abd-1ua-74-11", "abd-1ua-74-12"], "sha256": "60f0f28d93fd811b2a565e27996fc696dd4b0f5bcc0f3fe6e9ab17b87e0599b3"}
+{"id": "REQ-ABD-0030", "lowest": 0.83, "runs": ["abd-1ua-74-10", "abd-1ua-74-11", "abd-1ua-74-12"], "sha256": "972ec7e71807affda7e5a3900ec221a89a10a4b031e7c7f5143b9a0e9ace3708"}
+{"id": "REQ-ABD-0031", "lowest": 0.81, "runs": ["abd-1ua-74-10", "abd-1ua-74-11", "abd-1ua-74-12"], "sha256": "f944e641a050ce96e72fd1b7e15aee51c7945287251cf068f9558eba568cca57"}
+{"id": "REQ-ABL-0027", "lowest": 0.97, "runs": ["abd-1ua-74-10", "abd-1ua-74-11", "abd-1ua-74-12"], "sha256": "06122dd2d605f747bc19bfad583b789eae4f9c3d2dea961ee0429646d0d81d94"}
+{"id": "REQ-ABL-0029", "lowest": 0.77, "runs": ["abd-1ua-74-10", "abd-1ua-74-11", "abd-1ua-74-12"], "sha256": "8c4cad69207dc87685d74640f92b66930004926de8115dfbc758f59fb8524e68"}
+{"id": "REQ-ABL-0032", "lowest": 0.96, "runs": ["abd-1ua-74-10", "abd-1ua-74-11", "abd-1ua-74-12"], "sha256": "1e8a50b1452bff3ec1ce654c6dc70608e51ff4f230ffc123ac5971ea37af4111"}

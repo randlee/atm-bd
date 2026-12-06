@@ -22,7 +22,7 @@
 
 ### Rationale
 
-The rule for which beads are assigned, to whom and in what order (Q32) is the same for every profile, so it lives once in atm_bd's assignment pass (REQ-ABD-0030) instead of in lite's cron. What is lite's own is how one assignment is built: which policy.toml template a bead's stage uses, and for a QA or land bead, which stack layer the review targets. The land bead's CI gate stays in REQ-ABL-0031;.
+The rule for which beads are assigned, to whom and in what order (Q32) is the same for every profile, so it lives once in atm_bd's assignment pass (REQ-ABD-0030) instead of in lite's cron. What is lite's own is how one assignment is built: which policy.toml template a bead's stage uses, and for a QA or land bead, which stack layer the review targets. The land bead's CI gate stays in REQ-ABL-0031.
 
 ### Success Criteria
 
