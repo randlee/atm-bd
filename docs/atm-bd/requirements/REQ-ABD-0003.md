@@ -1,9 +1,9 @@
 # Requirement: atm-bd start and stop are safe to run twice
 
 **Status:** Draft  
-**Version:** 0.1.0  
+**Version:** 0.1.1  
 **Created:** 2026-12-02  
-**Last Updated:** 2026-12-02  
+**Last Updated:** 2026-12-05  
 **Owner:** Rand Lee  
 
 ---
@@ -27,7 +27,7 @@ Restart is start again after stop, and there is no pause command, so either comm
 
 **Acceptance Criteria:**
 
-- [ ] Run atm-bd start twice and verify `atm hook list` and `atm cron list` match their output after one run.
+- [ ] Run atm-bd start twice and verify `atm hook list` matches its output after one run.
 - [ ] Run atm-bd stop twice and verify the same.
 
 ### Dependencies

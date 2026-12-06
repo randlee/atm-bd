@@ -49,7 +49,7 @@ atm-bd provides `atm-bd start --phase <x>` and `atm-bd stop --phase <x>`, readin
 - Shared fields (phase, team, `phase-lead` required for start, plugin, optional external_repo, optional integration_branch) are atm-bd's: atm-bd validates them and plugins do not. Start requires a non-empty `phase-lead` and checks that agent is on the configured team roster, reporting a typed diagnostic with a remedy if absent, without requiring any particular agent_type. A roster miss is a non-blocking warning; start continues. Legacy stop and hook parsing tolerate a missing `phase-lead` so existing phases can be stopped and hooks do not block. The `[plugin]` table is the plugin's: atm-bd passes it to the plugin as a dict without interpreting it.
 - Rust (atm-bd-types, through the wheel) holds pure functions only: parsing and validating the shared fields into a typed PhaseConfig plus the plugin dict, and the standard error (ErrorId, message, remedy) from the existing table.
 - The shared Python module (atm-bd-orchestration #1029) holds the atm-bd CLI, the bd, git and atm calls, and hook registration for the team.
-- Each plugin package implements the PhaseProfile Protocol: validate(ctx) -> list[Finding], start(ctx), stop(ctx). ctx holds the phase config, the plugin dict, the team, the beads repo path and the main repo path.
+- Each plugin package implements the PhaseProfile Protocol, whose eight methods are install, start, stop, validate, cron, queues, console and session_context (REQ-ABD-0036). ctx holds the phase config, the plugin dict, the team, the beads repo path and the main repo path.
 - The main repo is external_repo if set, otherwise this repo; atm-bd uses its primary checkout and never checks which branch that checkout is on.
 
 ### Rationale
@@ -60,7 +60,7 @@ Validating shared fields once in atm-bd keeps every plugin from repeating it and
 
 **Positive:**
 
-- Plugins get validated shared fields and a resolved main repo in ctx, so a plugin is only its own fields and three methods.
+- Plugins get validated shared fields and a resolved main repo in ctx, so a plugin is only its own fields and the methods it overrides.
 - A failed start changes nothing, so it is simply run again after the fix.
 - Restart needs no command of its own: start after stop, each safe to repeat.
 - Beads and git work can live in different repos through one shared field.

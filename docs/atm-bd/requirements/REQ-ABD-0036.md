@@ -42,7 +42,7 @@ The core knows no profile: a profile is a package of files plus one class, so ea
 - [ ] With a test profile that overrides no `console`, `atm-bd console --phase <x>` prints `console: not implemented for <profile>`.
 - [ ] `atm-bd --version` prints `atm-bd <version>` and calls no profile method.
 - [ ] With two profiles installed, `atm-bd profiles` lists both, each with the version in its `profile.toml`, and calls no profile method.
-- [ ] After `atm-bd install <test-profile>`, with `--rust` and without it, `.atm-bd/installed.toml` names `<test-profile>` and the atm-bd version, including when the profile overrides no `install`.
+- [ ] After `atm-bd install <test-profile>`, with `--rust` and without it, `.atm-bd/installed.toml` records the atm-bd version and the interpreter, including when the profile overrides no `install`; it names `<test-profile>` only when the default `install` runs.
 
 ### Dependencies
 
