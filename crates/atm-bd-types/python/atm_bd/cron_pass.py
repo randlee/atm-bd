@@ -6,7 +6,7 @@ from collections import Counter
 from collections.abc import Callable, Iterable, Mapping
 from typing import Protocol
 
-from atm_bd_types import Action, Assign, Refusal, Report, Status, TaskFact, TaskState
+from atm_bd_types import Action, Assign, Refusal, Report, Stage, Status, TaskFact, TaskState
 
 from .beads import CachedBead
 
@@ -75,7 +75,7 @@ def _under(row: CachedBead, root: str, by_id: dict[str, CachedBead]) -> bool:
 def _close_pass(
     cache: PassCache, rows: list[CachedBead], closed: set[str], ready: Callable[[CachedBead], bool]
 ) -> None:
-    """Close every ready, unassigned parent whose children are all closed, bottom-up; add each to `closed`."""
+    """Close every ready, unassigned container (no stage) whose children are all closed, bottom-up; add each to `closed`."""
     by_id = {row.id: row for row in rows}
     children: dict[str, list[str]] = {}
     for row in rows:
@@ -88,8 +88,8 @@ def _close_pass(
         for parent in sorted(children):
             if parent in closed or parent in failed or any(child not in closed for child in children[parent]):
                 continue
-            if by_id[parent].assignee or not ready(by_id[parent]):
-                continue  # a parent with an assignee is left to its assignee
+            if by_id[parent].assignee or by_id[parent].stage != Stage.OTHER or not ready(by_id[parent]):
+                continue  # a parent with an assignee, or of a stage that carries a task, is left to its worker
             if cache.close(by_id[parent]) is None:
                 closed.add(parent)
                 progress = True
