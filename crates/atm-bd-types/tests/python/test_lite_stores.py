@@ -280,7 +280,7 @@ def test_the_tick_uses_the_skill_folder_of_the_phase_files_profile(monkeypatch, 
     cache = SimpleNamespace(
         sync=lambda *_: {"deferred": False}, list=lambda _: {"rows": [], "outage": None}, close=lambda: None
     )
-    store = SimpleNamespace(cache=cache, drain=lambda: [])
+    store = SimpleNamespace(cache=cache, drain=list)
     fake = SimpleNamespace(CacheStore=SimpleNamespace(for_phase=lambda phase: store))
     monkeypatch.setitem(sys.modules, "atm_bd.store.cache", fake)
     monkeypatch.setattr("atm_bd.atm.read_team_roles", lambda *_: {"alice": "lead"})
