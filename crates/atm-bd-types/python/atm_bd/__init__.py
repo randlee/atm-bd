@@ -14,6 +14,7 @@ COMMAND_TIMEOUT_SECONDS = 2.5
 START_STOP_COMMAND_TIMEOUT_SECONDS = 30
 DEFAULT_SYNC_TIMEOUT_SECONDS = 4
 
+from .atm import template_source
 from .beads import inbox_clear
 
 
@@ -58,4 +59,5 @@ __all__ = [
     "refresh",
     "relations",
     "stack",
+    "template_source",
 ]
