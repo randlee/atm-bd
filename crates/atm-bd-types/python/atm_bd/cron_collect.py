@@ -120,7 +120,7 @@ def collect_checks(repo: Path, phase_file, stack):
     return TopChecks(layer.head, state)
 
 
-def collect(phase: str, phase_file, store, repo: Path) -> tuple[PhaseFacts, Refusal | None]:
+def collect(phase: str, phase_file, store, repo: Path) -> PhaseFacts:
     beads = store.list(phase)
     if isinstance(beads, Refusal):
         raise CronFailure(beads, "Check the beads cache and phase configuration, then retry.")
@@ -138,10 +138,8 @@ def collect(phase: str, phase_file, store, repo: Path) -> tuple[PhaseFacts, Refu
             Refusal(ErrorId.PHASE_CONFIG_INVALID, cause=str(error)),
             "Fix the stack ledger and set top-level integration_branch in the phase file, then retry.",
         ) from error
-    ci_error = None
     try:
         checks = collect_checks(repo, phase_file, stack)
-    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError) as error:
-        checks = None
-        ci_error = Refusal(ErrorId.GIT_UNAVAILABLE, reason=str(error))
-    return PhaseFacts(phase, int(time.time()), phase_file, tasks=tasks, stack=stack, top_checks=checks), ci_error
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
+        checks = None  # an unread CI state holds LAND silently, like a pending one
+    return PhaseFacts(phase, int(time.time()), phase_file, tasks=tasks, stack=stack, top_checks=checks)

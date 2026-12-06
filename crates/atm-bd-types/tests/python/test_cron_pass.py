@@ -15,7 +15,7 @@ def task(bead_id, assignee="dev", state=TaskState.ASSIGNED):
     return TaskFact(bead_id or "other-work", assignee, state, bead_id)
 
 
-def assign(row):
+def assign(row, _by_id=None):
     return Assign(f"assign:{row.id}", row.assignee or "", row.id, "dev.j2", AssignVars(row.id, "p", "lite"))
 
 
@@ -57,21 +57,21 @@ def test_close_pass_closes_every_parent_with_no_open_child_bottom_up_in_one_run(
         bead("qa", parent="sprint", status=CLOSED),
     ]
     cache = FakeCache(rows)
-    assert run(cache, [], lambda _row: None) == []
+    assert run(cache, [], lambda *_: None) == []
     assert cache.closed == ["sprint", "phase"]  # the phase's last child closed earlier in this run
 
 
 def test_close_pass_leaves_a_parent_with_an_open_child_and_never_closes_a_childless_bead():
     rows = [bead("sprint", assignee=None), bead("dev", parent="sprint", status=CLOSED), bead("qa", parent="sprint")]
     cache = FakeCache([*rows, bead("lone", status=Status.IN_PROGRESS)])
-    run(cache, [], lambda _row: None)
+    run(cache, [], lambda *_: None)
     assert cache.closed == []
 
 
 def test_close_pass_ignores_the_parents_own_blockers():
     rows = [bead("sprint", assignee=None, blockers=["elsewhere"]), bead("dev", parent="sprint", status=CLOSED)]
     cache = FakeCache(rows)
-    run(cache, [], lambda _row: None)
+    run(cache, [], lambda *_: None)
     assert cache.closed == ["sprint"]
 
 
@@ -114,7 +114,7 @@ def test_a_blocker_closed_by_this_runs_close_pass_unblocks_the_bead():
         bead("dev", parent="sprint", status=CLOSED),
         bead("next", blockers=["sprint"]),
     ]
-    assert assigned(run(FakeCache(rows), [], lambda row: assign(row) if row.id == "next" else None)) == ["next"]
+    assert assigned(run(FakeCache(rows), [], lambda row, _: assign(row) if row.id == "next" else None)) == ["next"]
 
 
 def test_a_bead_whose_blockers_close_failed_is_skipped():
@@ -124,12 +124,12 @@ def test_a_bead_whose_blockers_close_failed_is_skipped():
         bead("next", blockers=["sprint"]),
     ]
     cache = FakeCache(rows, fail=["sprint"])
-    assert run(cache, [], lambda row: assign(row) if row.id == "next" else None) == []
+    assert run(cache, [], lambda row, _: assign(row) if row.id == "next" else None) == []
     assert cache.closed == []
 
 
 def test_a_bead_the_builder_returns_nothing_for_is_skipped_without_a_report():
-    assert run(FakeCache([bead("a"), bead("b", assignee=None)]), [], lambda _row: None) == []
+    assert run(FakeCache([bead("a"), bead("b", assignee=None)]), [], lambda *_: None) == []
 
 
 def test_a_bead_the_builder_accepts_but_has_no_assignee_is_reported():
@@ -140,7 +140,7 @@ def test_a_bead_the_builder_accepts_but_has_no_assignee_is_reported():
 def test_a_builders_report_is_passed_through_and_does_not_count_toward_the_cap():
     rows = [bead("a", priority=1), bead("b"), bead("c")]
     note = Report("lite-cron:params:a", "config", "a", "policy.toml dev_template is required.")
-    actions = run(FakeCache(rows), [], lambda row: note if row.id == "a" else assign(row))
+    actions = run(FakeCache(rows), [], lambda row, _: note if row.id == "a" else assign(row))
     assert actions[0] == note and assigned(actions) == ["b", "c"]
 
 
@@ -148,3 +148,9 @@ def test_a_refused_cache_read_is_reported_and_stops_the_run():
     cache = FakeCache([bead("a")], refuse_list=True)
     actions = run(cache, [], assign)
     assert [action.key for action in actions] == ["cron:read"] and cache.closed == []
+
+
+def test_the_builder_sees_every_bead_of_the_one_list_and_an_uncapped_agent_skips_the_cap():
+    rows, seen = [bead("a"), bead("b"), bead("c")], []
+    actions = run(FakeCache(rows), [], lambda row, by_id: seen.append(sorted(by_id)) or assign(row), uncapped=["dev"])
+    assert assigned(actions) == ["a", "b", "c"] and seen[0] == ["a", "b", "c"]

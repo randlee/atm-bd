@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Collection, Iterable
 from typing import Protocol
 
 from atm_bd_types import Action, Assign, Refusal, Report, Status, TaskFact, TaskState
@@ -11,7 +11,7 @@ from atm_bd_types import Action, Assign, Refusal, Report, Status, TaskFact, Task
 from .beads import CachedBead
 
 CAP = 2  # no new assignment to an agent holding this many ASSIGNED + ACTIVE tasks
-Builder = Callable[[CachedBead], Assign | Report | None]
+Builder = Callable[[CachedBead, dict[str, CachedBead]], Assign | Report | None]
 
 
 class PassCache(Protocol):
@@ -19,8 +19,11 @@ class PassCache(Protocol):
     def close(self, bead: CachedBead) -> Refusal | None: ...
 
 
-def run(cache: PassCache, tasks: Iterable[TaskFact], build: Builder) -> list[Action]:
-    """One tick's decisions: closes go to the cache, assignments and reports are returned."""
+def run(cache: PassCache, tasks: Iterable[TaskFact], build: Builder, uncapped: Collection[str] = ()) -> list[Action]:
+    """One tick's decisions: closes go to the cache, assignments and reports are returned.
+
+    `uncapped` names agents the cap skips (REQ-ABD-0034, open with Rand).
+    """
     rows = cache.list()
     if isinstance(rows, Refusal):
         return [Report("cron:read", "cache", None, rows.message())]
@@ -28,14 +31,15 @@ def run(cache: PassCache, tasks: Iterable[TaskFact], build: Builder) -> list[Act
     open_tasks = [task for task in tasks if task.state != TaskState.COMPLETE]
     held = Counter(task.assignee for task in open_tasks)
     tasked = {task.bead_id for task in open_tasks}
+    by_id = {row.id: row for row in rows}
     actions: list[Action] = []
     for bead in sorted(rows, key=lambda row: (row.priority, row.id)):
         blocked = any(blocker not in closed for blocker in bead.open_blockers)
         if bead.status != Status.OPEN or bead.id in closed or bead.id in tasked or blocked:
             continue
-        if bead.assignee and held[bead.assignee] >= CAP:
+        if bead.assignee and bead.assignee not in uncapped and held[bead.assignee] >= CAP:
             continue
-        action = build(bead)
+        action = build(bead, by_id)
         if action is None:
             continue
         if not bead.assignee:
