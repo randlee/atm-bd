@@ -255,6 +255,7 @@ def stop(phase_name: str, *, cwd: Path | None = None) -> None:
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="atm-bd")
+    parser.add_argument("--version", action="version", version=f"atm-bd {plugins.__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
     start_parser = commands.add_parser("start")
     start_parser.add_argument("--phase", required=True)

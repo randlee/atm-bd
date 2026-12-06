@@ -10,6 +10,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
 
+import atm_bd
 import atm_bd_lite
 import pytest
 from atm_bd import COMMAND_TIMEOUT_SECONDS, START_STOP_COMMAND_TIMEOUT_SECONDS, atm, cli, command, phase
@@ -665,6 +666,13 @@ def test_phase_profile_context_resolves_main_repo_from_beads_repo(tmp_path, monk
     assert loaded.context.config is cfg and loaded.context.plugin == {"flag": True}
     assert loaded.context.team == "test-team" and loaded.context.beads_repo == tmp_path
     assert loaded.context.main_repo == (tmp_path / "../main").resolve()
+
+
+def test_version_prints_the_package_version_and_exits_zero(capsys):
+    with pytest.raises(SystemExit) as exit_status:
+        cli.main(["--version"])
+    assert exit_status.value.code == 0
+    assert capsys.readouterr().out == f"atm-bd {atm_bd.__version__}\n"
 
 
 def test_cli_requires_phase_and_forwards_start_override():
