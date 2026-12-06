@@ -11,7 +11,7 @@ use super::either;
 use super::enums::{PyErrorId, PyHook, PyPatchKind, PyStatus, PyTemplate};
 use super::records::{PyBead, PyLayer, PyMerged, PyQaFail, PyQaPass, PyStack};
 use crate::plugin::{
-    BeadPatch, CloseVars, Ctx, Evidence, FixEvidence, HookAction, HookReply, HookRequest,
+    BeadPatch, CloseVars, Ctx, ErrorId, Evidence, FixEvidence, HookAction, HookReply, HookRequest,
     PhaseFile, Refusal, Template, TemplateFile,
 };
 use crate::wire::invalid;
@@ -398,6 +398,9 @@ impl PyHookAction {
                 PyTypeError::new_err("HookAction.close vars must be Layer, QaPass, QaFail or str")
             })?,
         };
+        if template.is_empty() {
+            return Ok(PyHookAction(Err(unlisted_template(&phase.0.profile))));
+        }
         let action = phase
             .0
             .templates
@@ -523,6 +526,14 @@ pub(crate) fn _layer(
         pr,
         base,
     )
+}
+
+/// The refusal for a close that asks for a template the profile's `profile.toml` does not list (an empty slot).
+fn unlisted_template(profile: &str) -> Refusal {
+    let reason = "profile.toml lists no template for this close; add it under [templates], run atm-bd install, then retry";
+    Refusal::new(ErrorId::PhaseUnreadable)
+        .with("profile", Ctx::One(profile.to_owned()))
+        .with("reason", Ctx::One(reason.to_owned()))
 }
 
 /// Framework-side constructor for a `PhaseFile` (not on the plug-in surface): templates in `Template` order.

@@ -26,19 +26,19 @@ class PhaseFilesCli:
             plugin = config.get("plugin", {})
             name = plugin.get("profile") if isinstance(plugin, dict) else None
             skill = file.parent.parent / ".claude" / "skills" / str(name)
+            install = f"run atm-bd install {name}, then retry"
             if not isinstance(name, str) or Path(name).name != name or not (skill / "profile.toml").is_file():
-                return Refusal(ErrorId.PROFILE_MISMATCH, path=path, profile=profile or str(name))
-            with (skill / "profile.toml").open("rb") as source:
-                manifest = tomllib.load(source)
+                return Refusal(ErrorId.PROFILE_MISMATCH, path=path, profile=str(name), remedy=install)
+            manifest = tomllib.loads((skill / "profile.toml").read_text(encoding="utf-8"))
             if profile not in (None, manifest["name"]):
-                return Refusal(ErrorId.PROFILE_MISMATCH, path=str(skill / "profile.toml"), profile=profile)
+                fix = f"set [plugin] profile to the {profile} profile, then retry"
+                return Refusal(ErrorId.PROFILE_MISMATCH, path=path, profile=name, expected=profile, remedy=fix)
             templates = manifest.get("templates", {})
             values = []
             for key in ("refuse", "dev-close", "qa-pass", "qa-findings", "land-close"):
                 full = (skill / templates[key]).resolve() if key in templates else None
                 if full and not full.is_file():
-                    remedy = f"profile.toml names a missing template; run atm-bd install {name}, then retry"
-                    return Refusal(ErrorId.PHASE_UNREADABLE, path=str(full), profile=manifest["name"], reason=remedy)
+                    return Refusal(ErrorId.PHASE_UNREADABLE, path=str(full), reason=f"template file missing; {install}")
                 values.append((str(full), str(skill), full.read_bytes()) if full else ("", str(skill), b""))
             keys = [(k, v) for k, v in config.items() if k not in {"root", "repo"} and isinstance(v, str)]
             keys.extend((k, v) for k, v in plugin.items() if k != "integration_branch" and isinstance(v, str))

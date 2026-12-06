@@ -255,6 +255,8 @@ def test_a_hook_loads_the_profile_the_phase_file_names_with_only_its_own_templat
     assert phase.template(Template.REFUSE).endswith(".claude/skills/other-profile/templates/refuse.md.j2")
     lite = PhaseFilesCli().load(str(path), "lite")
     assert isinstance(lite, Refusal) and lite.id == ErrorId.PROFILE_MISMATCH
+    assert "profile=other-profile," in lite.message() and "expected=lite" in lite.message()
+    assert "set [plugin] profile to the lite profile, then retry" in lite.message()
 
 
 def test_a_template_the_manifest_names_but_is_missing_is_refused_with_its_path(tmp_path: Path) -> None:
@@ -270,6 +272,7 @@ def test_an_unknown_or_uninstalled_profile_is_a_profile_mismatch(tmp_path: Path)
         path.write_text(f'phase = "o"\nteam = "team"\nphase-lead = "alice"\n[plugin]\nprofile = "{name}"\n')
         refusal = PhaseFilesCli().load(str(path), "other")
         assert isinstance(refusal, Refusal) and refusal.id == ErrorId.PROFILE_MISMATCH
+        assert f"profile={name}" in refusal.message() and f"run atm-bd install {name}, then retry" in refusal.message()
 
 
 def test_the_tick_uses_the_skill_folder_of_the_phase_files_profile(monkeypatch, tmp_path: Path) -> None:

@@ -65,3 +65,4 @@
 {"id":"REQ-ABL-0033","lowest":0.82,"runs":[".sc/judge-jev/fix/REQ-ABL-0033/clarified-retry-r1.json",".sc/judge-jev/fix/REQ-ABL-0033/clarified-retry-r2.json",".sc/judge-jev/fix/REQ-ABL-0033/clarified-retry-r3.json"],"sha256":"cbb0d6727e0664b418e5fff2840fa834689ac976c4b4ff12a7982d7ef26a3bdc"}
 {"id": "ADR-ABD-0004", "lowest": 0.98, "runs": ["abd-1ua-76-1", "abd-1ua-76-2", "abd-1ua-76-3"], "sha256": "20098f958b075fa91ad5eb9b85ef44d425dde56269191199b9080c8f34262ed6"}
 {"id": "REQ-ABD-0030", "lowest": 0.81, "runs": ["abd-1ua-76-1", "abd-1ua-76-2", "abd-1ua-76-3"], "sha256": "6ba566a9e83c192c4dd6f447c49b586702844da874568b8dd19def93d31ede07"}
+{"id": "REQ-ABD-0038", "lowest": 0.73, "runs": ["abd-1ua-81-1", "abd-1ua-81-2", "abd-1ua-81-3"], "sha256": "89059f5c7085e56eb4eb67644115ec7142b086b5a20865ad967675f4e8a23085"}
