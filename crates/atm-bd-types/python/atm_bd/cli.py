@@ -295,6 +295,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(line)
         else:
             plugins.install(args.plugin, args.repo, rust=args.rust, ref=args.ref)
+            from .session_start.install import install
+
+            install(Path.home())
     except Exception as error:  # noqa: BLE001 - CLI failures are standard text errors with nonzero status.
         print(str(error), file=sys.stderr)
         return 1

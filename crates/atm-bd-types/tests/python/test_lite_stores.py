@@ -14,7 +14,7 @@ from atm_bd_types._stores import PhaseFilesCli
 
 
 def test_phase_loader_reads_shared_phase_lead_and_plugin_root(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setattr("atm_bd.plugins.require_cache", lambda: None)
+    monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
     assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
     path = tmp_path / ".atm-bd/phase-lite.toml"
     path.write_text(
@@ -29,7 +29,7 @@ def test_phase_loader_reads_shared_phase_lead_and_plugin_root(tmp_path: Path, mo
 
 
 def test_phase_loader_reads_only_top_level_integration_branch(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setattr("atm_bd.plugins.require_cache", lambda: None)
+    monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
     assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
     path = tmp_path / ".atm-bd/phase-lite.toml"
     head = 'phase = "lite"\nteam = "team"\nphase-lead = "alice"\n'

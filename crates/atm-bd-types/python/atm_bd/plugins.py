@@ -13,7 +13,6 @@ import tomlkit
 from atm_bd_types import ErrorId, Refusal
 
 from . import __version__, marketplace
-from .cache_preflight import require_cache
 
 HARNESS_DIRS = (".claude", ".codex", ".cursor")
 ASSET_KINDS = ("skills", "agents", "references")
@@ -408,7 +407,6 @@ def install(name: str, repo: Path, *, rust: bool = False, ref: str | None = None
         raise ValueError(f"unknown plugin {name!r}; available: {', '.join(sorted(plugins))}")
     if not repo.is_dir():
         raise ValueError(f"target repository does not exist: {repo}")
-    require_cache()
     root = plugins[name]
     role_root, roles = _role_manifest(root, name)
     base_roles = _validate_role_destinations(repo, name, role_root, roles)
