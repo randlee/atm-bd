@@ -18,6 +18,7 @@ from conftest import SHA, request_json
 
 ROOT_ID = "phase-root"
 CONFIG = SimpleNamespace(
+    team="team-a",
     external_repo=None,
     plugin=SimpleNamespace(settings={"root": ROOT_ID}),
 )
@@ -47,14 +48,21 @@ class FakeReader:
         self.task = task if task is not None else bead()
         self.inbox = inbox
         self.calls: list[str] = []
+        FakeReader.last = self
 
     def show(self, bead_id: str) -> types.Bead | Refusal:
         self.calls.append(f"show:{bead_id}")
         return self.task
 
-    def inbox_counts(self, caller: str) -> tuple[int, int] | Refusal:
-        self.calls.append(f"inbox:{caller}")
+    def inbox_clear(self, agent: str, team: str) -> tuple[int, int] | Refusal:
+        self.calls.append(f"inbox:{agent}@{team}")
         return self.inbox
+
+
+@pytest.fixture(autouse=True)
+def controlled_inbox(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The hook's one inbox check answers from the test's reader, never from a live atm."""
+    monkeypatch.setattr("atm_bd.hook.inbox_clear", lambda agent, team: FakeReader.last.inbox_clear(agent, team))
 
 
 class FakeProfile:
@@ -200,7 +208,7 @@ def test_not_reproducible_is_valid_and_completed_close_passes_through(
     report = '```json\n{"not_reproducible":"cannot reproduce"}\n```'
     reply, reader, profile = accepted_handle(tmp_path, bead(), req=request("completed", report))
     assert_close_then_cron(reply)
-    assert reader.calls == ["show:bo-3", "inbox:qa"]
+    assert reader.calls == ["show:bo-3", "inbox:qa@team-a"]
     assert profile.calls == 1
 
 
@@ -235,7 +243,7 @@ def test_uncleared_inbox_refuses_with_inbox_error_and_string_context(
     monkeypatch.setattr("atm_bd.hook.git.sha_exists", lambda *_: True)
     reply, reader, _ = accepted_handle(tmp_path, bead(), inbox=inbox)
     assert code(reply) == ErrorId.INBOX_NOT_CLEAR.name
-    assert reader.calls[-1] == "inbox:qa"
+    assert reader.calls[-1] == "inbox:qa@team-a"
 
 
 def test_inbox_read_failure_is_cache_unavailable(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -251,8 +259,8 @@ def test_phase_bead_selects_phase_and_invalid_matching_config_is_refused(
 ) -> None:
     monkeypatch.setattr("atm_bd.hook.git.sha_exists", lambda *_: True)
     write_phase(tmp_path, "a", "b")
-    cfg_a = SimpleNamespace(external_repo=None, plugin=SimpleNamespace(settings={"root": "root-a"}))
-    cfg_b = SimpleNamespace(external_repo=None, plugin=SimpleNamespace(settings={"root": "root-b"}))
+    cfg_a = SimpleNamespace(team="team-a", external_repo=None, plugin=SimpleNamespace(settings={"root": "root-a"}))
+    cfg_b = SimpleNamespace(team="team-a", external_repo=None, plugin=SimpleNamespace(settings={"root": "root-b"}))
     task = bead(phase="root-a")
     reader = FakeReader(task)
     req = request()
@@ -289,29 +297,21 @@ def test_request_parse_exception_is_a_request_invalid_refusal(monkeypatch: pytes
     assert output["message"].startswith(f"{ErrorId.REQUEST_INVALID.name}:")
 
 
-def test_bd_cli_uses_one_injected_runner_for_bead_and_inbox_reads(tmp_path: Path) -> None:
+def test_bd_cli_uses_the_injected_runner_for_bead_reads(tmp_path: Path) -> None:
     calls: list[list[str]] = []
 
     def runner(args, **kwargs):
         calls.append(args)
-        if args[0] == "bd":
-            stdout = json.dumps(
-                [{"id": "bo-3", "status": "closed", "labels": ["stage:dev"], "metadata": {"phase_bead": ROOT_ID}}]
-            )
-        else:
-            stdout = json.dumps({"count": 0, "rows": []})
+        stdout = json.dumps(
+            [{"id": "bo-3", "status": "closed", "labels": ["stage:dev"], "metadata": {"phase_bead": ROOT_ID}}]
+        )
         return subprocess.CompletedProcess(args, 0, stdout, "")
 
     reader = BdCli(tmp_path, "bo", runner=runner)
     task = reader.show("bo-3")
     assert isinstance(task, types.Bead)
     assert task.phase == ROOT_ID
-    assert reader.inbox_counts("qa") == (0, 0)
-    assert calls == [
-        ["bd", "show", "bo-3", "--json"],
-        ["atm", "list", "qa", "--unread", "--json"],
-        ["atm", "list", "qa", "--pending-ack", "--json"],
-    ]
+    assert calls == [["bd", "show", "bo-3", "--json"]]
 
 
 def test_bd_rows_read_branch_and_stack_bead_from_metadata(tmp_path: Path) -> None:
@@ -346,25 +346,11 @@ def test_bd_rows_read_branch_and_stack_bead_from_metadata(tmp_path: Path) -> Non
     assert [(bead.id, bead.branch) for bead in listed] == [("bo-3", "feature/work")]
 
 
-def test_bd_read_failure_and_inbox_failure_are_cache_unavailable(tmp_path: Path) -> None:
+def test_bd_read_failure_is_cache_unavailable(tmp_path: Path) -> None:
     def failed(args, **kwargs):
         return subprocess.CompletedProcess(args, 1, "", "database busy")
 
-    reader = BdCli(tmp_path, "bo", runner=failed)
-    assert reader.show("bo-3").id == ErrorId.CACHE_UNAVAILABLE
-    assert reader.inbox_counts("qa").id == ErrorId.CACHE_UNAVAILABLE
-
-
-@pytest.mark.parametrize("stdout", ["[]", "null", '"bad response"', "7"])
-def test_bd_cli_rejects_non_object_inbox_json_with_context(tmp_path: Path, stdout: str) -> None:
-    def runner(args, **kwargs):
-        return subprocess.CompletedProcess(args, 0, stdout, "")
-
-    refusal = BdCli(tmp_path, "bo", runner=runner).inbox_counts("qa")
-    assert isinstance(refusal, Refusal)
-    assert refusal.id == ErrorId.CACHE_UNAVAILABLE
-    wire = json.loads(HookReply.refused(refusal).to_json(Hook.TASK_CLOSE))
-    assert "atm list returned non-object JSON" in wire["message"]
+    assert BdCli(tmp_path, "bo", runner=failed).show("bo-3").id == ErrorId.CACHE_UNAVAILABLE
 
 
 def test_sha_exists_uses_rev_parse_exit_one_for_absent_commit(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -385,7 +371,7 @@ def test_main_repo_defaults_to_registration_cwd_and_honors_external_repo(tmp_pat
     from atm_bd.phase import main_repo
 
     assert main_repo(CONFIG, tmp_path) == tmp_path
-    external = SimpleNamespace(external_repo="../code", plugin=CONFIG.plugin)
+    external = SimpleNamespace(team="team-a", external_repo="../code", plugin=CONFIG.plugin)
     assert main_repo(external, tmp_path) == (tmp_path / "../code").resolve()
 
 
