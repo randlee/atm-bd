@@ -520,6 +520,7 @@ def test_each_command_calls_its_method_on_the_phases_profile(tmp_path, monkeypat
         "start": (["start", "--phase", "sample"], ("start", "sample"), 0),
         "verify": (["verify", "--phase", "sample"], ("validate", "sample"), 0),
         "console": (["console", "--phase", "sample"], ("console", "sample"), 7),
+        "cron": (["cron", "--phase", "sample"], ("cron", "sample"), 0),
         "stop": (["stop", "--phase", "sample"], ("stop", "sample"), 0),
     }
     expected["instructions"] = (["instructions", "--identity", "alice"], ("session_context", "sample"), 0)
@@ -527,7 +528,18 @@ def test_each_command_calls_its_method_on_the_phases_profile(tmp_path, monkeypat
         profile.events.clear()
         assert cli.main(argv) == status, capsys.readouterr().err
         assert event in profile.events
-    assert sent == [["atm", "stub", "start"], *DISABLE, ["atm", "stub", "stop"]]
+    assert sent == [["atm", "stub", "start"], ["atm", "send", "dev", "work"], *DISABLE, ["atm", "stub", "stop"]]
+    capsys.readouterr()
+    profile.events.clear()
+    assert cli.main(["queues", "--phase", "sample"]) == 0 and ("queues", "sample") in profile.events
+    assert json.loads(capsys.readouterr().out) == {
+        "ready": ["a"],
+        "assigned": ["b"],
+        "in_flight": ["c"],
+        "blocked": ["d"],
+        "next_actions": [["atm", "send", "dev", "work"]],
+    }
+    assert len(sent) == 2 + len(DISABLE) + 1  # queues runs no atm command
 
 
 def test_phase_naming_an_uninstalled_profile_gets_one_error_with_the_install_command(tmp_path, monkeypatch, capsys):
@@ -535,7 +547,7 @@ def test_phase_naming_an_uninstalled_profile_gets_one_error_with_the_install_com
     cfg.plugin.profile = "absent"
     monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: cfg)
     monkeypatch.chdir(tmp_path)
-    for name in ("start", "verify", "console"):
+    for name in ("start", "verify", "console", "cron", "queues"):
         assert cli.main([name, "--phase", "sample"]) == 1
         error = capsys.readouterr().err
         assert error.count("\n") == 1 and "plugin=absent" in error and "`atm-bd install absent`" in error
@@ -548,6 +560,11 @@ def test_default_console_says_not_implemented_and_fails(tmp_path, monkeypatch, c
     monkeypatch.chdir(tmp_path)
     assert cli.main(["console", "--phase", "sample"]) == 1
     assert capsys.readouterr().out == "console: not implemented for stub\n"
+    sent = []
+    monkeypatch.setattr(atm, "_run", lambda args, *_: sent.append(args))
+    assert cli.main(["cron", "--phase", "sample"]) == 0 and cli.main(["queues", "--phase", "sample"]) == 0
+    empty = {"ready": [], "assigned": [], "in_flight": [], "blocked": [], "next_actions": []}
+    assert json.loads(capsys.readouterr().out) == empty and sent == []  # the core defaults send nothing
 
 
 def test_version_prints_the_package_version_and_exits_zero(capsys):
