@@ -35,7 +35,6 @@ Keeping every finding under the phase bead puts all findings of a lite phase in 
 
 **Related:**
 
-- REQ-ABL-0017
 - REQ-ABL-0023
 
 ### Implementation Notes
@@ -45,5 +44,3 @@ Source: Rand Lee, 2 Dec 2026 16:08 PT, locked: "Lite graph with fix rounds: a fi
 ### Related Documents
 
 **Architecture Decisions:**
-
-- ADR-ABD-0004

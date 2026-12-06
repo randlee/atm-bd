@@ -28,7 +28,7 @@ atm-bd-lite ships inside the atm-bd wheel, so its version always equals the inst
 
 **Acceptance Criteria:**
 
-- [ ] Search the atm-bd-lite skill, hooks and cron for calls to `atm_bd.require` and verify there are none.
+- [ ] Search the atm-bd-lite skill and hooks for calls to `atm_bd.require` and verify there are none.
 
 ### Dependencies
 

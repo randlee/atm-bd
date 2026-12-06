@@ -2,54 +2,42 @@
 # requires-python = ">=3.11"
 # dependencies = ["atm-bd-types==0.4.0"]
 # ///
-"""Lite policy for the shared dev/fix task.close hook."""
+"""Lite task.close: verify the bead closed, then dispatch its next ready bead."""
 
 TIMEOUT_MS = 2500
 
 import json
-import re
+import subprocess
+import sys
+from collections.abc import Callable
 
-import atm_bd_types as types
+from atm_bd_types import ErrorId, Hook, HookReply, HookRequest, Refusal
 
 
-class LiteProfile:
-    def verify_dev_evidence(
-        self, req: types.HookRequest, bead: types.Bead
-    ) -> types.Refusal | None:
-        report = req.close_report or ""
-        blocks = re.findall(r"```(?:json)?\s*(.*?)\s*```", report, re.DOTALL)
-        layers = []
-        for block in blocks:
-            try:
-                value = json.loads(block)
-            except json.JSONDecodeError:
-                continue
-            if isinstance(value, dict) and "layer" in value:
-                layers.append(value)
-        if len(layers) != 1:
-            return types.Refusal(
-                types.ErrorId.STACK_NOT_RECORDED, branch=bead.branch or ""
-            )
-        layer = layers[0]
-        if (
-            set(layer) != {"layer", "base", "head"}
-            or type(layer["layer"]) is not int
-            or layer["layer"] < 1
-            or not isinstance(layer["base"], str)
-            or not re.fullmatch(
-                r"[0-9a-f]{40}", layer["head"] if isinstance(layer["head"], str) else ""
-            )
-        ):
-            return types.Refusal(
-                types.ErrorId.STACK_NOT_RECORDED, branch=bead.branch or ""
-            )
-        return None
+def hook(raw: str, run: Callable[..., subprocess.CompletedProcess[str]]) -> HookReply:
+    request = HookRequest.parse(raw)
+    if isinstance(request, Refusal):
+        return HookReply.refused(request)
+    try:
+        bead = run(["bd", "show", request.task_id, "--json"], timeout=1, check=True,
+                   capture_output=True, text=True)
+        rows = json.loads(bead.stdout)
+        if not rows or rows[0].get("status") != "closed":
+            return HookReply.refused(Refusal(ErrorId.BEAD_NOT_CLOSED, bead=request.task_id))
+        ready = run(["bd", "ready", "--json", "--assignee", request.caller, "-n", "1"],
+                    timeout=1, check=True, capture_output=True, text=True)
+        candidates = json.loads(ready.stdout)
+        if candidates:
+            next_bead = candidates[0]["id"]
+            run(["atm", "task", "assign", request.caller, next_bead, "--task-id", next_bead,
+                 "--as", request.caller], timeout=1, check=True, capture_output=True, text=True)
+        return HookReply.pass_through()
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError) as error:
+        return HookReply.refused(Refusal(ErrorId.CACHE_UNAVAILABLE, phase=request.phase, reason=str(error)))
 
 
 def main() -> None:
-    from atm_bd.hook import run
-
-    print(run(LiteProfile()))
+    print(hook(sys.stdin.read(), subprocess.run).to_json(Hook.TASK_CLOSE))
 
 
 if __name__ == "__main__":

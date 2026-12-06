@@ -1,4 +1,4 @@
-"""Shared atm-bd hook plumbing."""
+"""Shared atm-bd runtime package."""
 
 from importlib.metadata import PackageNotFoundError, version
 

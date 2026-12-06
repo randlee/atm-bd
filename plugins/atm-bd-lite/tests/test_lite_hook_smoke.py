@@ -53,10 +53,6 @@ def test_hooks_run_in_process_for_non_lite_stage(script: str) -> None:
     assert "not-applicable" in reply.to_json(None)
 
 
-def test_cron_decider_imports_with_the_local_types_crate() -> None:
-    assert callable(load_script("atm-bd-cron-impl.py").decide)
-
-
 def test_qa_finding_template_keeps_nonblocking_findings_out_of_dependency_graph() -> (
     None
 ):

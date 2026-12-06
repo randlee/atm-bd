@@ -340,7 +340,7 @@ def _handle_cron(
                 store.cache.close()
         if not callable(decide):
             store.cache.close()
-            raise TypeError("lite cron decision function is unavailable")
+            raise TypeError("profile cron decision function is unavailable")
         return _tick(phase, repo, store, phase_file, decide, sync_timeout_seconds)
     except CronFailure as error:
         if hook == "cron.stop":

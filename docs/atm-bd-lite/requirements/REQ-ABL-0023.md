@@ -33,7 +33,6 @@ A non-blocking finding need not hold up its sprint, but it must be fixed before 
 
 **Related:**
 
-- REQ-ABL-0017
 - REQ-ABL-0022
 
 ### Implementation Notes
@@ -44,6 +43,4 @@ Ruling, arch-ab 15:19, 4 Dec 2026, agreeing with ab-lead (abd-pz6): a non-blocki
 
 ### Related Documents
 
-**Architecture Decisions:**
-
-- ADR-ABD-0004
+**Architecture Decisions:** None.

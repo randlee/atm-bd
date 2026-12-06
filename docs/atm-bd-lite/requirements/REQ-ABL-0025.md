@@ -43,5 +43,3 @@ Source: Rand Lee, 2 Dec 2026 16:08 PT, locked: "Lite graph with fix rounds: a fi
 ### Related Documents
 
 **Architecture Decisions:**
-
-- ADR-ABD-0004
