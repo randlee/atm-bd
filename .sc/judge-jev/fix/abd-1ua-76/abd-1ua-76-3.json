@@ -1,0 +1,424 @@
+{
+  "success": true,
+  "error": null,
+  "data": {
+    "dry_run": false,
+    "results": [
+      {
+        "record": {
+          "id": "REQ-ABD-0030",
+          "kind": "req",
+          "source": {
+            "raptor_index": "idx-76.json"
+          }
+        },
+        "tree": {
+          "id": "quality-req",
+          "sha256": "df4c17559767ae3b03b2dc74cc34ba83d9d540d8d18679d808dc8eedac15e694",
+          "source": "shipped",
+          "path": ".claude/skills/judge-jev/assets/questions/quality-req.json"
+        },
+        "definitions": [
+          {
+            "iri": "urn:judge-jev:definition:cache-adapter",
+            "term": "Cache adapter",
+            "digest": "535fc0bbfb5effd1a6801f4cac01e730ef5990f464906416dfcc699da5735b06"
+          },
+          {
+            "iri": "urn:judge-jev:definition:agent",
+            "term": "agent",
+            "digest": "7ee3a0278e022225d39633ee14cf68289fdba54251fa7d6f57e3d8d5e8b79c69"
+          },
+          {
+            "iri": "urn:judge-jev:definition:assignable-bead",
+            "term": "assignable bead",
+            "digest": "70b23a0839415decc089b80dde9b39808f7123e0cd58deaba19790654067bc9e"
+          },
+          {
+            "iri": "urn:judge-jev:definition:assignee",
+            "term": "assignee",
+            "digest": "51208fd1bd8ae013521b2f1df702c072308d94a7c5cf16dd9ace3478b9683256"
+          },
+          {
+            "iri": "urn:judge-jev:definition:assignment-builder",
+            "term": "assignment builder",
+            "digest": "43c6e49740eb51271e5b089d61cf23ce847c1e92e8f29669458f853b906e899c"
+          },
+          {
+            "iri": "urn:judge-jev:definition:assignment-pass",
+            "term": "assignment pass",
+            "digest": "b6aee4afa0a062a55a2770281b657bc1fe419bcb715452a34d364fa598ae56ae"
+          },
+          {
+            "iri": "urn:judge-jev:definition:bead-priority-order",
+            "term": "bd ready order",
+            "digest": "ed67b33d66afcf9aa2932f9d4e4b52ce4a10acb5ae583ee3da4ab580ac6f5fea"
+          },
+          {
+            "iri": "urn:judge-jev:definition:below-its-cap",
+            "term": "below its cap",
+            "digest": "40673e168c56e6148768a66e74c38d6d2c977f7fbfb0d0a305c4810c56afca3a"
+          },
+          {
+            "iri": "urn:judge-jev:definition:open-task",
+            "term": "open tasks",
+            "digest": "c5fab1c212597725e78db0e39d3ae00d0c8101f74a61ced1ad14eea249a5e627"
+          },
+          {
+            "iri": "urn:judge-jev:definition:phase-epic",
+            "term": "phase epic",
+            "digest": "ad7ea69bfdc47034e5970b91fe6f1338e19c8e49a3db21bbd44ef10972657a89"
+          }
+        ],
+        "verdict": "yes",
+        "path": [
+          "wave-1",
+          "yes"
+        ],
+        "waves": [
+          {
+            "node": "wave-1",
+            "per": "statement",
+            "request_ids": [
+              "quality/REQ-ABD-0030.s1/wave-1/r1",
+              "quality/REQ-ABD-0030.s2/wave-1/r1",
+              "quality/REQ-ABD-0030.s3/wave-1/r1"
+            ],
+            "reason": [
+              {
+                "statement": {
+                  "index": 1,
+                  "modal": "Must",
+                  "text": "The assignment pass MUST return the `atm task assign` that the profile's assignment builder builds for each assignable bead whose assignee is below its cap."
+                },
+                "answers": [
+                  {
+                    "id": "obligations",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. How many independent obligations does this statement impose?",
+                    "choice": "1",
+                    "criterion": "One obligation.",
+                    "confidence": 0.81,
+                    "probabilities": {
+                      "1": 0.86,
+                      "2": 0.07,
+                      "3": 0.06,
+                      "4+": 0.01
+                    },
+                    "runner_up": {
+                      "choice": "2",
+                      "probability": 0.07,
+                      "criterion": "Two independent obligations."
+                    }
+                  },
+                  {
+                    "id": "checkable",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. Can a tester decide whether this statement holds?",
+                    "choice": "yes",
+                    "criterion": "Yes, by a test, a command run, or reading files.",
+                    "confidence": 0.94,
+                    "probabilities": {
+                      "needs a measure": 0.04,
+                      "no": 0.0,
+                      "yes": 0.96
+                    },
+                    "runner_up": {
+                      "choice": "needs a measure",
+                      "probability": 0.04,
+                      "criterion": "A check exists only once a measure is stated."
+                    }
+                  },
+                  {
+                    "id": "d_term_kind",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What kind of term in this statement is unclear?",
+                    "choice": "none",
+                    "criterion": "Every term is common usage or defined in the record.",
+                    "confidence": 0.81,
+                    "probabilities": {
+                      "none": 0.85,
+                      "project term defined in a linked record": 0.01,
+                      "project term defined nowhere": 0.09,
+                      "undefined acronym": 0.04,
+                      "vague qualifier": 0.01
+                    },
+                    "runner_up": {
+                      "choice": "project term defined nowhere",
+                      "probability": 0.09,
+                      "criterion": "A project term defined neither here nor in a linked record. Fix: define it or link the record."
+                    }
+                  },
+                  {
+                    "id": "d_check_method",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What would check this statement?",
+                    "choice": "unit test",
+                    "criterion": "A unit or integration test.",
+                    "confidence": 0.98,
+                    "probabilities": {
+                      "CLI run": 0.02,
+                      "inspection or grep": 0.0,
+                      "needs a measure": 0.0,
+                      "none": 0.0,
+                      "unit test": 0.98
+                    },
+                    "runner_up": {
+                      "choice": "CLI run",
+                      "probability": 0.02,
+                      "criterion": "Running a command and reading its output or exit code."
+                    }
+                  }
+                ]
+              },
+              {
+                "statement": {
+                  "index": 2,
+                  "modal": "Must",
+                  "text": "The assignment pass MUST assign each agent's assignable beads in bd ready order."
+                },
+                "answers": [
+                  {
+                    "id": "obligations",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. How many independent obligations does this statement impose?",
+                    "choice": "1",
+                    "criterion": "One obligation.",
+                    "confidence": 0.83,
+                    "probabilities": {
+                      "1": 0.87,
+                      "2": 0.08,
+                      "3": 0.04,
+                      "4+": 0.01
+                    },
+                    "runner_up": {
+                      "choice": "2",
+                      "probability": 0.08,
+                      "criterion": "Two independent obligations."
+                    }
+                  },
+                  {
+                    "id": "checkable",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. Can a tester decide whether this statement holds?",
+                    "choice": "yes",
+                    "criterion": "Yes, by a test, a command run, or reading files.",
+                    "confidence": 0.96,
+                    "probabilities": {
+                      "needs a measure": 0.03,
+                      "no": 0.0,
+                      "yes": 0.97
+                    },
+                    "runner_up": {
+                      "choice": "needs a measure",
+                      "probability": 0.03,
+                      "criterion": "A check exists only once a measure is stated."
+                    }
+                  },
+                  {
+                    "id": "d_term_kind",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What kind of term in this statement is unclear?",
+                    "choice": "none",
+                    "criterion": "Every term is common usage or defined in the record.",
+                    "confidence": 0.75,
+                    "probabilities": {
+                      "none": 0.8,
+                      "project term defined in a linked record": 0.01,
+                      "project term defined nowhere": 0.14,
+                      "undefined acronym": 0.03,
+                      "vague qualifier": 0.02
+                    },
+                    "runner_up": {
+                      "choice": "project term defined nowhere",
+                      "probability": 0.14,
+                      "criterion": "A project term defined neither here nor in a linked record. Fix: define it or link the record."
+                    }
+                  },
+                  {
+                    "id": "d_check_method",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What would check this statement?",
+                    "choice": "unit test",
+                    "criterion": "A unit or integration test.",
+                    "confidence": 0.95,
+                    "probabilities": {
+                      "CLI run": 0.01,
+                      "inspection or grep": 0.03,
+                      "needs a measure": 0.0,
+                      "none": 0.0,
+                      "unit test": 0.96
+                    },
+                    "runner_up": {
+                      "choice": "inspection or grep",
+                      "probability": 0.03,
+                      "criterion": "Reading or searching files or output."
+                    }
+                  }
+                ]
+              },
+              {
+                "statement": {
+                  "index": 3,
+                  "modal": "MustNot",
+                  "text": "The assignment pass MUST NOT assign a bead that is not under the phase epic."
+                },
+                "answers": [
+                  {
+                    "id": "obligations",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. How many independent obligations does this statement impose?",
+                    "choice": "1",
+                    "criterion": "One obligation.",
+                    "confidence": 1.0,
+                    "probabilities": {
+                      "1": 1.0,
+                      "2": 0.0,
+                      "3": 0.0,
+                      "4+": 0.0
+                    },
+                    "runner_up": null
+                  },
+                  {
+                    "id": "checkable",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. Can a tester decide whether this statement holds?",
+                    "choice": "yes",
+                    "criterion": "Yes, by a test, a command run, or reading files.",
+                    "confidence": 0.98,
+                    "probabilities": {
+                      "needs a measure": 0.01,
+                      "no": 0.0,
+                      "yes": 0.99
+                    },
+                    "runner_up": {
+                      "choice": "needs a measure",
+                      "probability": 0.01,
+                      "criterion": "A check exists only once a measure is stated."
+                    }
+                  },
+                  {
+                    "id": "d_term_kind",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What kind of term in this statement is unclear?",
+                    "choice": "none",
+                    "criterion": "Every term is common usage or defined in the record.",
+                    "confidence": 0.85,
+                    "probabilities": {
+                      "none": 0.88,
+                      "project term defined in a linked record": 0.05,
+                      "project term defined nowhere": 0.06,
+                      "undefined acronym": 0.01,
+                      "vague qualifier": 0.0
+                    },
+                    "runner_up": {
+                      "choice": "project term defined nowhere",
+                      "probability": 0.06,
+                      "criterion": "A project term defined neither here nor in a linked record. Fix: define it or link the record."
+                    }
+                  },
+                  {
+                    "id": "d_check_method",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What would check this statement?",
+                    "choice": "unit test",
+                    "criterion": "A unit or integration test.",
+                    "confidence": 0.99,
+                    "probabilities": {
+                      "CLI run": 0.01,
+                      "inspection or grep": 0.0,
+                      "needs a measure": 0.0,
+                      "none": 0.0,
+                      "unit test": 0.99
+                    },
+                    "runner_up": {
+                      "choice": "CLI run",
+                      "probability": 0.01,
+                      "criterion": "Running a command and reading its output or exit code."
+                    }
+                  }
+                ]
+              }
+            ],
+            "matched_statements": [
+              1,
+              2,
+              3
+            ],
+            "next": "yes",
+            "verdict": null,
+            "models": [
+              "jev-1.14.0"
+            ]
+          }
+        ]
+      },
+      {
+        "record": {
+          "id": "ADR-ABD-0004",
+          "kind": "adr",
+          "source": {
+            "raptor_index": "idx-76.json"
+          }
+        },
+        "tree": {
+          "id": "quality-adr",
+          "sha256": "2ee15b3641c6e3effae3eb7892151a110f0eda740080f83a0a1be9e2cd257fc1",
+          "source": "shipped",
+          "path": ".claude/skills/judge-jev/assets/questions/quality-adr.json"
+        },
+        "verdict": "yes",
+        "path": [
+          "wave-1"
+        ],
+        "waves": [
+          {
+            "node": "wave-1",
+            "request_id": "quality/ADR-ABD-0004/wave-1/r1",
+            "reason": [
+              {
+                "id": "context",
+                "text": "`item.text` is one architecture decision record as JSON. Does its context name the problem and the forces behind the decision?",
+                "choice": "problem and forces",
+                "criterion": "Names the problem and the forces or constraints that shaped the decision.",
+                "confidence": 0.98,
+                "probabilities": {
+                  "background only": 0.01,
+                  "missing": 0.0,
+                  "problem and forces": 0.99
+                },
+                "runner_up": {
+                  "choice": "background only",
+                  "probability": 0.01,
+                  "criterion": "Gives background but no problem. Fix: state the problem."
+                }
+              },
+              {
+                "id": "alternatives",
+                "text": "`item.text` is one architecture decision record as JSON. Does it name the alternatives considered?",
+                "choice": "named with reasons rejected",
+                "criterion": "Names alternatives and why each was rejected.",
+                "confidence": 1.0,
+                "probabilities": {
+                  "named only": 0.0,
+                  "named with reasons rejected": 1.0,
+                  "none": 0.0
+                },
+                "runner_up": null
+              },
+              {
+                "id": "consequences",
+                "text": "`item.text` is one architecture decision record as JSON. Does it name the decision's consequences?",
+                "choice": "positive and negative",
+                "criterion": "Names benefits and costs.",
+                "confidence": 1.0,
+                "probabilities": {
+                  "missing": 0.0,
+                  "positive and negative": 1.0,
+                  "positive only": 0.0
+                },
+                "runner_up": null
+              }
+            ],
+            "next": null,
+            "verdict": "yes",
+            "models": [
+              "jev-1.14.0"
+            ]
+          }
+        ]
+      }
+    ],
+    "log": {
+      "run": "abd-1ua-76-3"
+    }
+  }
+}

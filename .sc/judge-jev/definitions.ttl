@@ -127,8 +127,9 @@ a:belongs-to-a-phase-hxb-0004 a jj:Attachment ; jj:record <urn:raptor:repo:hexid
 
 d:ready-bead a jj:Definition ; jj:term "ready bead" ; jj:text "A ready bead of a phase is a bead that bd ready reports and that belongs to that phase." ;
     jj:source "docs/plans/atm-bd-shared-tool/anchors.json" ;
-    jj:attachedTo a:ready-bead-hxb-0004 .
+    jj:attachedTo a:ready-bead-hxb-0004, a:ready-bead-abl-0033 .
 a:ready-bead-hxb-0004 a jj:Attachment ; jj:record <urn:raptor:repo:hexide-bd#REQ-HXB-0004> .
+a:ready-bead-abl-0033 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0033> .
 
 d:fix-of-a-refused-answer a jj:Definition ; jj:term "fix of a refused answer" ; jj:text "The fix of a refused answer is the text the refusal fix lookup returns for that refusal (REQ-ABT-0006)." ;
     jj:source "docs/atm-bd-types/requirements/REQ-ABT-0006.md" ;
@@ -414,7 +415,7 @@ a:fix-evidence-id-abt-0022 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#R
 # Q32 (Rand Lee, 3 Dec 2026 15:42); open tasks per Rand 18:09 via arch-ai 18:32 (replaces Q31); shared assignment pass
 # (Rand Lee, 3 Dec 2026 18:00, via arch-ai); "assigned + active >= 2" (Rand Lee, 5 Dec 2026 15:37). Moved from abl-lite-graph.definitions.ttl.
 d:assignable-bead a jj:Definition ; jj:term "assignable bead" ;
-    jj:text "An assignable bead of a phase is an open bead of that phase whose blockers are all closed, that has no open ATM task, and that is not a held bead (a ready bead that fails the dispatch gate of REQ-ABD-0032); an ATM task in state `COMPLETE` is not open." ;
+    jj:text "An assignable bead of a phase is an open bead of that phase whose blockers are all closed and that has no open ATM task; an ATM task in state `COMPLETE` is not open." ;
     jj:source "docs/atm-bd/adr/ADR-ABD-0004.md" ; jj:attachedTo a:ab-0029, a:ab-abd-0030 .
 a:ab-0029 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0029> .
 a:ab-abd-0030 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0030> .
@@ -423,8 +424,8 @@ d:open-task a jj:Definition ; jj:term "open tasks" ;
     jj:source "docs/atm-bd/adr/ADR-ABD-0004.md" ; jj:attachedTo a:qt-0029, a:qt-abd-0030 .
 a:qt-0029 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0029> .
 a:qt-abd-0030 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0030> .
-d:bead-priority-order a jj:Definition ; jj:term "bead priority order" ;
-    jj:text "Bead priority order is the order of the beads' bd priority field, from priority 0, the most urgent, to priority 4." ;
+d:bead-priority-order a jj:Definition ; jj:term "bd ready order" ;
+    jj:text "bd ready order is the order in which `bd ready` lists beads; bd lists priority first, from priority 0, the most urgent, to priority 4." ;
     jj:source "docs/atm-bd/adr/ADR-ABD-0004.md" ; jj:attachedTo a:bpo-0029, a:bpo-abd-0030 .
 a:bpo-0029 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0029> .
 a:bpo-abd-0030 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0030> .
@@ -455,7 +456,7 @@ a:ap-abd-0031 a jj:Attachment ; jj:definition d:assignment-pass ; jj:record <urn
 
 # abd-y88 (4 Dec 2026): terms of REQ-ABD-0031 v0.3.0, REQ-ABD-0032..0034 and REQ-ABL-0032.
 <urn:judge-jev:definition:finished-parent-bead> a jj:Definition ; jj:term "finished parent bead" ;
-    jj:text "A finished parent bead is a bead that has at least one child, whose children are all closed, and that has no open blocker. An open blocker is a bead that blocks it and is not closed; a blocker that the close pass closes in the same run is not open." ;
+    jj:text "A finished parent bead is a bead that has at least one child, and whose children are all closed, that has no assignee, and that is ready (unblocked). A parent with an assignee is left to its assignee. Ready is the cache's readiness from the run's one list() call, the same test the assignment pass applies to a bead; a blocker that the same run closes no longer blocks." ;
     jj:source "docs/atm-bd/requirements/REQ-ABD-0031.md" ; jj:attachedTo <urn:judge-jev:attachment:fpb-abd-0031> .
 <urn:judge-jev:attachment:fpb-abd-0031> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0031> .
 <urn:judge-jev:definition:dispatch-gate> a jj:Definition ; jj:term "dispatch gate" ;
@@ -484,10 +485,6 @@ a:ap-abd-0031 a jj:Attachment ; jj:definition d:assignment-pass ; jj:record <urn
     jj:text "A profile's uncapped set is the set of roles that the profile names whose agents are exempt from the cap of 2 open tasks of REQ-ABD-0030; a profile that names none has an empty set." ;
     jj:source "docs/atm-bd/requirements/REQ-ABD-0034.md" ; jj:attachedTo <urn:judge-jev:attachment:us-abd-0034> .
 <urn:judge-jev:attachment:us-abd-0034> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0034> .
-<urn:judge-jev:definition:current-team-member> a jj:Definition ; jj:term "current team member" ;
-    jj:text "A current team member of a team is an agent, of any role, that is on that team's roster when the cron pass runs." ;
-    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0032.md" ; jj:attachedTo <urn:judge-jev:attachment:ctm-abl-0032> .
-<urn:judge-jev:attachment:ctm-abl-0032> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0032> .
 <urn:judge-jev:attachment:ap-abd-0034> a jj:Attachment ; jj:definition d:assignment-pass ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0034> .
 <urn:judge-jev:attachment:ab-abd-0034> a jj:Attachment ; jj:definition d:assignable-bead ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0034> .
 <urn:judge-jev:attachment:ot-abd-0034> a jj:Attachment ; jj:definition d:open-task ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0034> .
@@ -504,12 +501,8 @@ a:ap-abd-0031 a jj:Attachment ; jj:definition d:assignment-pass ; jj:record <urn
     jj:text "A held bead is a ready bead of one of the profile's gated kinds, with no open ATM task, that fails the dispatch gate of REQ-ABD-0032, so the phase's cron does not assign it. For atm-bd-lite the gated kinds are empty until abd-hat lands (arch-ab, 4 Dec 2026 16:00), so no lite bead is held." ;
     jj:source "docs/atm-bd/requirements/REQ-ABD-0033.md" ; jj:attachedTo <urn:judge-jev:attachment:hb-abd-0033> .
 <urn:judge-jev:attachment:hb-abd-0033> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0033> .
-<urn:judge-jev:definition:capped-agent> a jj:Definition ; jj:term "capped agent" ;
-    jj:text "A capped agent is an agent whose role is not in the uncapped set of the phase's profile (REQ-ABD-0034)." ;
-    jj:source "docs/atm-bd/requirements/REQ-ABD-0030.md" ; jj:attachedTo <urn:judge-jev:attachment:ca-abd-0030> .
-<urn:judge-jev:attachment:ca-abd-0030> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0030> .
 <urn:judge-jev:definition:below-its-cap> a jj:Definition ; jj:term "below its cap" ;
-    jj:text "An agent is below its cap when it is not a capped agent, or when it holds fewer than 2 open tasks." ;
+    jj:text "An agent is below its cap when it holds fewer open tasks than 2 times its roster task limit. An agent's roster task limit is the `max_tasks` that `atm members --json` gives for that agent, set with `atm teams update-member --max-tasks`; it is 1 for an agent the roster gives none, and 1 for every agent when the roster cannot be read." ;
     jj:source "docs/atm-bd/requirements/REQ-ABD-0030.md" ; jj:attachedTo <urn:judge-jev:attachment:bic-abd-0030> .
 <urn:judge-jev:attachment:bic-abd-0030> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0030> .
 <urn:judge-jev:definition:hold-report> a jj:Definition ; jj:term "hold Report" ;
@@ -556,3 +549,9 @@ a:ap-abd-0031 a jj:Attachment ; jj:definition d:assignment-pass ; jj:record <urn
     jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0018.md" ; jj:attachedTo <urn:judge-jev:attachment:pcr-abl-0018>, <urn:judge-jev:attachment:pcr-abl-0019> .
 <urn:judge-jev:attachment:pcr-abl-0018> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0018> .
 <urn:judge-jev:attachment:pcr-abl-0019> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0019> .
+# Rand Lee, 5 Dec 2026, relayed by ab-lead (abd-1ua.74): cron considers only beads under the phase epic.
+<urn:judge-jev:definition:phase-epic> a jj:Definition ; jj:term "phase epic" ;
+    jj:text "The phase epic is the bead that the phase file's `[plugin]` `root` key names. A bead is under the phase epic when following its parent edges reaches the phase epic. The close pass considers the phase epic and the beads under it, so the phase epic closes like any parent once it has no open child; the assignment pass considers only the beads under it." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0030.md" ; jj:attachedTo <urn:judge-jev:attachment:pe-abd-0030>, <urn:judge-jev:attachment:pe-abd-0031> .
+<urn:judge-jev:attachment:pe-abd-0030> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0030> .
+<urn:judge-jev:attachment:pe-abd-0031> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0031> .

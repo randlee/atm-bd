@@ -1,0 +1,10 @@
+{
+  "success": false,
+  "data": null,
+  "error": {
+    "code": "DEFINITIONS.INVALID",
+    "message": "attachment urn:judge-jev:attachment:ready-bead-abl-0033 is declared in both .sc/judge-jev/REQ-ABL-0033.definitions.ttl and .sc/judge-jev/definitions.ttl; an attachment IRI is declared in one file only",
+    "recoverable": false,
+    "suggested_action": "Keep each definition and attachment IRI in one loaded file."
+  }
+}
