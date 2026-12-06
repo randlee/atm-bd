@@ -1,0 +1,241 @@
+{
+  "success": true,
+  "error": null,
+  "data": {
+    "dry_run": false,
+    "results": [
+      {
+        "record": {
+          "id": "REQ-ABL-0027",
+          "kind": "req",
+          "source": {
+            "raptor_index": ".sc/judge-jev/fix/abd-1ua-83/index.json"
+          }
+        },
+        "tree": {
+          "id": "quality-req",
+          "sha256": "df4c17559767ae3b03b2dc74cc34ba83d9d540d8d18679d808dc8eedac15e694",
+          "source": "shipped",
+          "path": ".claude/skills/judge-jev/assets/questions/quality-req.json"
+        },
+        "definitions": [
+          {
+            "iri": "urn:judge-jev:definition:bead",
+            "term": "bead",
+            "digest": "c232d3eaee997b803c13dbbfe1c2ada065532c8a6f95bddf245eb01314acac9c"
+          },
+          {
+            "iri": "urn:judge-jev:definition:close-pass",
+            "term": "close pass",
+            "digest": "01bcc404038a45a95bae8a7441b848b38631e4a0d7baf1a6bf05102da4e147c5"
+          },
+          {
+            "iri": "urn:judge-jev:definition:closed-bead",
+            "term": "closed",
+            "digest": "4d37697ac5844afde4b46cc88543eb1f3647e850692208feeb6369a683956b28"
+          },
+          {
+            "iri": "urn:judge-jev:definition:cron-pass",
+            "term": "cron pass",
+            "digest": "56cc980464e8eb1fca14127d26e34391468b989d682c808ca3507e6d1522d276"
+          },
+          {
+            "iri": "urn:judge-jev:definition:lite-cron",
+            "term": "lite cron",
+            "digest": "3422e3f0397e9e3bddd5b12106efad94fa429d01b9266b67cbf7846b09561f11"
+          },
+          {
+            "iri": "urn:judge-jev:definition:open-child",
+            "term": "open child",
+            "digest": "1c4e17bbcee636764c1e078f2f2e35721c3f5f3d8b52730bb59415facb889723"
+          },
+          {
+            "iri": "urn:judge-jev:definition:parent-bead",
+            "term": "parent bead",
+            "digest": "cfa273bad1eaa689124874a23d1fcba6075dae8aad18d2166a8aaa72c24d42df"
+          }
+        ],
+        "verdict": "yes",
+        "path": [
+          "wave-1",
+          "yes"
+        ],
+        "waves": [
+          {
+            "node": "wave-1",
+            "per": "statement",
+            "request_ids": [
+              "quality/REQ-ABL-0027.s1/wave-1/r1"
+            ],
+            "reason": [
+              {
+                "statement": {
+                  "index": 1,
+                  "modal": "Must",
+                  "text": "The lite cron MUST call the close pass in each cron pass."
+                },
+                "answers": [
+                  {
+                    "id": "obligations",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. How many independent obligations does this statement impose?",
+                    "choice": "1",
+                    "criterion": "One obligation.",
+                    "confidence": 0.99,
+                    "probabilities": {
+                      "1": 0.99,
+                      "2": 0.01,
+                      "3": 0.0,
+                      "4+": 0.0
+                    },
+                    "runner_up": {
+                      "choice": "2",
+                      "probability": 0.01,
+                      "criterion": "Two independent obligations."
+                    }
+                  },
+                  {
+                    "id": "checkable",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. Can a tester decide whether this statement holds?",
+                    "choice": "yes",
+                    "criterion": "Yes, by a test, a command run, or reading files.",
+                    "confidence": 0.98,
+                    "probabilities": {
+                      "needs a measure": 0.01,
+                      "no": 0.0,
+                      "yes": 0.99
+                    },
+                    "runner_up": {
+                      "choice": "needs a measure",
+                      "probability": 0.01,
+                      "criterion": "A check exists only once a measure is stated."
+                    }
+                  },
+                  {
+                    "id": "d_term_kind",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What kind of term in this statement is unclear?",
+                    "choice": "none",
+                    "criterion": "Every term is common usage or defined in the record.",
+                    "confidence": 0.79,
+                    "probabilities": {
+                      "none": 0.83,
+                      "project term defined in a linked record": 0.05,
+                      "project term defined nowhere": 0.09,
+                      "undefined acronym": 0.02,
+                      "vague qualifier": 0.01
+                    },
+                    "runner_up": {
+                      "choice": "project term defined nowhere",
+                      "probability": 0.09,
+                      "criterion": "A project term defined neither here nor in a linked record. Fix: define it or link the record."
+                    }
+                  },
+                  {
+                    "id": "d_check_method",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What would check this statement?",
+                    "choice": "inspection or grep",
+                    "criterion": "Reading or searching files or output.",
+                    "confidence": 0.31,
+                    "probabilities": {
+                      "CLI run": 0.08,
+                      "inspection or grep": 0.45,
+                      "needs a measure": 0.01,
+                      "none": 0.01,
+                      "unit test": 0.45
+                    },
+                    "runner_up": {
+                      "choice": "unit test",
+                      "probability": 0.45,
+                      "criterion": "A unit or integration test."
+                    }
+                  }
+                ]
+              }
+            ],
+            "matched_statements": [
+              1
+            ],
+            "next": "yes",
+            "verdict": null,
+            "models": [
+              "jev-1.14.0"
+            ]
+          }
+        ]
+      },
+      {
+        "record": {
+          "id": "ADR-ABD-0004",
+          "kind": "adr",
+          "source": {
+            "raptor_index": ".sc/judge-jev/fix/abd-1ua-83/index.json"
+          }
+        },
+        "tree": {
+          "id": "quality-adr",
+          "sha256": "2ee15b3641c6e3effae3eb7892151a110f0eda740080f83a0a1be9e2cd257fc1",
+          "source": "shipped",
+          "path": ".claude/skills/judge-jev/assets/questions/quality-adr.json"
+        },
+        "verdict": "yes",
+        "path": [
+          "wave-1"
+        ],
+        "waves": [
+          {
+            "node": "wave-1",
+            "request_id": "quality/ADR-ABD-0004/wave-1/r1",
+            "reason": [
+              {
+                "id": "context",
+                "text": "`item.text` is one architecture decision record as JSON. Does its context name the problem and the forces behind the decision?",
+                "choice": "problem and forces",
+                "criterion": "Names the problem and the forces or constraints that shaped the decision.",
+                "confidence": 1.0,
+                "probabilities": {
+                  "background only": 0.0,
+                  "missing": 0.0,
+                  "problem and forces": 1.0
+                },
+                "runner_up": null
+              },
+              {
+                "id": "alternatives",
+                "text": "`item.text` is one architecture decision record as JSON. Does it name the alternatives considered?",
+                "choice": "named with reasons rejected",
+                "criterion": "Names alternatives and why each was rejected.",
+                "confidence": 1.0,
+                "probabilities": {
+                  "named only": 0.0,
+                  "named with reasons rejected": 1.0,
+                  "none": 0.0
+                },
+                "runner_up": null
+              },
+              {
+                "id": "consequences",
+                "text": "`item.text` is one architecture decision record as JSON. Does it name the decision's consequences?",
+                "choice": "positive and negative",
+                "criterion": "Names benefits and costs.",
+                "confidence": 1.0,
+                "probabilities": {
+                  "missing": 0.0,
+                  "positive and negative": 1.0,
+                  "positive only": 0.0
+                },
+                "runner_up": null
+              }
+            ],
+            "next": null,
+            "verdict": "yes",
+            "models": [
+              "jev-1.14.0"
+            ]
+          }
+        ]
+      }
+    ],
+    "log": {
+      "run": "abd-1ua-83-4"
+    }
+  }
+}

@@ -7,7 +7,8 @@ from atm_bd.cron_pass import run
 from atm_bd_types import Assign, AssignVars, ErrorId, Refusal, Report, Stage, Status, TaskFact, TaskState
 
 
-def bead(id, *, parent=None, status=Status.OPEN, assignee="dev", blockers=(), priority=2, stage=Stage.DEV):
+def bead(id, *, parent=None, status=Status.OPEN, assignee="dev", blockers=(), priority=2, stage=None):
+    stage = stage or (Stage.DEV if assignee else Stage.OTHER)  # an unassigned bead is a container by default
     return CachedBead(id, id, status, priority, stage, assignee, None, parent, None, tuple(blockers))
 
 
@@ -73,6 +74,13 @@ def test_close_pass_leaves_a_parent_with_an_assignee_to_its_assignee():
     cache = FakeCache(rows)
     run(cache, [], lambda *_: None)
     assert cache.closed == []
+
+
+def test_close_pass_leaves_a_parent_of_a_stage_that_carries_a_task_and_closes_a_container():
+    for stage, closed in ((Stage.DEV, []), (Stage.QA, []), (Stage.OTHER, ["sprint"])):
+        cache = FakeCache([bead("sprint", assignee=None, stage=stage), bead("dev", parent="sprint", status=CLOSED)])
+        run(cache, [], lambda *_: None)
+        assert cache.closed == closed
 
 
 def test_close_pass_closes_only_a_ready_parent_by_the_same_test_as_the_assign_pass():
