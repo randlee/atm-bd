@@ -89,9 +89,9 @@ def _phase_context(repo: Path, phase: str):
     from atm_bd.store.phase import PhaseFilesCli
 
     path = repo / ".atm-bd" / f"phase-{phase}.toml"
-    value = PhaseFilesCli().load(str(path), "lite")
+    value = PhaseFilesCli().load(str(path), None)
     if isinstance(value, Refusal):
-        raise CronFailure(value, "Fix the phase file and installed lite profile, then retry.")
+        raise CronFailure(value, "Fix the phase file and installed profile, then retry.")
     return value
 
 
@@ -113,7 +113,7 @@ def _tick(
         facts = collect(phase, phase_file, store, repo)
     finally:
         store.cache.close()
-    skill = repo / ".claude" / "skills" / "atm-bd-lite"
+    skill = repo / ".claude" / "skills" / phase_file.key("profile")
     state_dir = repo / ".atm-bd" / "state" / f"phase-{phase}"
     actions = decide(facts, load_params(skill))
     outcomes = execute(actions, repo, skill, state_dir, phase_file.phase_lead, phase_file.key("team"))
