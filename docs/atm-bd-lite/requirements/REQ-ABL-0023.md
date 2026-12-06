@@ -43,4 +43,4 @@ Ruling, arch-ab 15:19, 4 Dec 2026, agreeing with ab-lead (abd-pz6): a non-blocki
 
 ### Related Documents
 
-**Architecture Decisions:** None.
+**Architecture Decisions:**

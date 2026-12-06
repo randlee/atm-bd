@@ -1,0 +1,167 @@
+{
+  "record_id": "REQ-ABL-0033",
+  "tenets": [
+    {
+      "id": "T1",
+      "modal": "MUST",
+      "text": "For a `task.close` call in an `atm-bd-lite` phase, the hook verifies the task bead's status with `bd show`.",
+      "from": "Requirement Statement",
+      "prd": [
+        "H8-RAND-2026-12-05-1600"
+      ]
+    },
+    {
+      "id": "T2",
+      "modal": "MUST",
+      "text": "If the task bead is not closed, the hook refuses the close.",
+      "from": "Requirement Statement",
+      "prd": [
+        "H8-RAND-2026-12-05-1600"
+      ]
+    },
+    {
+      "id": "T3",
+      "modal": "MUST",
+      "text": "If `bd show` fails for an existing bead, the hook refuses with `CACHE_UNAVAILABLE` and tells the caller to retry the close hook.",
+      "from": "Requirement Statement; Success Criteria 2",
+      "prd": [
+        "QA-ABD-1UA-66-3"
+      ]
+    },
+    {
+      "id": "T4",
+      "modal": "MUST",
+      "text": "If `bd show` times out for an existing bead, the hook refuses with `CACHE_UNAVAILABLE` and tells the caller to retry the close hook.",
+      "from": "Requirement Statement; Success Criteria 2",
+      "prd": [
+        "QA-ABD-1UA-66-3"
+      ]
+    },
+    {
+      "id": "T5",
+      "modal": "MUST",
+      "text": "If `bd show` returns invalid JSON for an existing bead, the hook refuses with `CACHE_UNAVAILABLE` and tells the caller to retry the close hook.",
+      "from": "Requirement Statement; Success Criteria 2",
+      "prd": [
+        "QA-ABD-1UA-66-3"
+      ]
+    },
+    {
+      "id": "T6",
+      "modal": "MUST",
+      "text": "If the bead is closed, the hook passes the close through.",
+      "from": "Requirement Statement",
+      "prd": [
+        "H8-RAND-2026-12-05-1600",
+        "QA-ABD-1UA-66-5"
+      ]
+    },
+    {
+      "id": "T7",
+      "modal": "MUST",
+      "text": "If the bead is closed, the hook checks `bd ready`.",
+      "from": "Requirement Statement",
+      "prd": [
+        "H8-RAND-2026-12-05-1600",
+        "QA-ABD-1UA-66-5"
+      ]
+    },
+    {
+      "id": "T8",
+      "modal": "MUST",
+      "text": "When `bd ready` returns another bead, the hook calls `atm task assign <agent> --task-id <bead-id>`.",
+      "from": "Requirement Statement",
+      "prd": [
+        "H8-RAND-2026-12-05-1600",
+        "QA-ABD-1UA-66-5"
+      ]
+    },
+    {
+      "id": "T9",
+      "modal": "MUST NOT",
+      "text": "If `bd ready` fails after the close is verified, the hook does not refuse the close.",
+      "from": "Success Criteria 4",
+      "prd": [
+        "QA-ABD-1UA-66-3",
+        "QA-ABD-1UA-66-5"
+      ]
+    },
+    {
+      "id": "T10",
+      "modal": "MUST NOT",
+      "text": "If `atm task assign` fails after the close is verified, the hook does not refuse the close.",
+      "from": "Success Criteria 4",
+      "prd": [
+        "QA-ABD-1UA-66-3",
+        "QA-ABD-1UA-66-5"
+      ]
+    }
+  ],
+  "rationale": [
+    "The close hook's decision is limited to verifying the closed bead and making the next ready task available through ATM assignment."
+  ],
+  "terms": [
+    {
+      "name": "task-close hook",
+      "meaning": "A hook registered as task.close, which runs on a task close.",
+      "source": ".sc/judge-jev/definitions.ttl:57"
+    },
+    {
+      "name": "bead of a task close",
+      "meaning": "The bead of the task being closed.",
+      "source": ".sc/judge-jev/definitions.ttl:202"
+    },
+    {
+      "name": "close hook",
+      "meaning": "The task-close hook of atm-bd-lite.",
+      "source": ".sc/judge-jev/definitions.ttl:74"
+    },
+    {
+      "name": "closed",
+      "meaning": "A bead is closed when its bd status is `closed`; a bead with any other bd status is not closed.",
+      "source": ".sc/judge-jev/definitions.ttl:207"
+    },
+    {
+      "name": "bd show",
+      "meaning": "The command `bd show <task-id> --json` retrieves the task bead's data, including its status.",
+      "source": "plugins/atm-bd-lite/scripts/atm-bd-task-hook-impl.py:39-51"
+    },
+    {
+      "name": "bd ready",
+      "meaning": "The command `bd ready --json` retrieves ready beads; the hook selects the first returned bead for follow-up assignment.",
+      "source": "plugins/atm-bd-lite/scripts/atm-bd-task-hook-impl.py:65-72"
+    },
+    {
+      "name": "atm task assign",
+      "meaning": "The command `atm task assign <agent> --task-id <bead-id>` assigns the selected ready bead to the specified agent.",
+      "source": "plugins/atm-bd-lite/scripts/atm-bd-task-hook-impl.py:75-77"
+    },
+    {
+      "name": "pass-through",
+      "meaning": "The answer of a hook for its own phase's task when it has nothing to check.",
+      "source": ".sc/judge-jev/definitions.ttl:92"
+    },
+    {
+      "name": "refused",
+      "meaning": "The answer of a hook for its own phase's task that may not close, with what to fix.",
+      "source": ".sc/judge-jev/definitions.ttl:98"
+    },
+    {
+      "name": "atm-bd-lite",
+      "meaning": "The profile name used by the task hook implementation to identify the atm-bd-lite profile.",
+      "source": "plugins/atm-bd-lite/scripts/atm-bd-task-hook-impl.py:35"
+    },
+    {
+      "name": "task bead",
+      "meaning": "The bead identified by the task close request's task_id, whose status the hook retrieves using `bd show`.",
+      "source": "plugins/atm-bd-lite/scripts/atm-bd-task-hook-impl.py:39"
+    },
+    {
+      "name": "CACHE_UNAVAILABLE",
+      "meaning": "The error identifier used when the hook cannot verify a bead's status because the bd lookup failed or status data could not be parsed.",
+      "source": "plugins/atm-bd-lite/scripts/atm-bd-task-hook-impl.py:43-58"
+    }
+  ],
+  "must_not_say": [],
+  "conflicts": []
+}

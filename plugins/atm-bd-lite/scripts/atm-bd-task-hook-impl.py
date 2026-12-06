@@ -5,6 +5,7 @@
 """Lite task.close H8: reject a completed close only when its bead is open."""
 
 TIMEOUT_MS = 2500
+BD_SHOW_TIMEOUT_SECONDS = 1.5
 
 import json
 import subprocess
@@ -35,13 +36,15 @@ def hook(raw: str, run: Callable[..., subprocess.CompletedProcess[str]]) -> Hook
         return HookReply.not_applicable()
     started = time.monotonic()
     try:
-        bead = run(["bd", "show", request.task_id, "--json"], timeout=TIMEOUT_MS / 1000,
+        bead = run(["bd", "show", request.task_id, "--json"], timeout=BD_SHOW_TIMEOUT_SECONDS,
                    check=False, capture_output=True, text=True)
         if bead.returncode and _not_found(f"{bead.stderr}\n{bead.stdout}"):
             return HookReply.not_applicable()
         if bead.returncode:
-            print(f"H8: unable to verify {request.task_id}: {bead.stderr.strip()}", file=sys.stderr)
-            return HookReply.pass_through()
+            return HookReply.refused(Refusal(
+                ErrorId.CACHE_UNAVAILABLE, phase=request.phase,
+                reason=f"unable to verify {request.task_id}: {bead.stderr.strip()}",
+            ))
         rows = json.loads(bead.stdout)
         if not rows:
             return HookReply.not_applicable()
@@ -49,6 +52,12 @@ def hook(raw: str, run: Callable[..., subprocess.CompletedProcess[str]]) -> Hook
             return HookReply.refused(Refusal(
                 ErrorId.BEAD_NOT_CLOSED, bead=request.task_id,
             ))
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError) as error:
+        return HookReply.refused(Refusal(
+            ErrorId.CACHE_UNAVAILABLE, phase=request.phase,
+            reason=f"unable to verify {request.task_id}: {error}",
+        ))
+    try:
         remaining = TIMEOUT_MS / 1000 - (time.monotonic() - started)
         if remaining <= 0:
             print("H8: close verified; no time remains to check ready work", file=sys.stderr)
@@ -63,13 +72,14 @@ def hook(raw: str, run: Callable[..., subprocess.CompletedProcess[str]]) -> Hook
             next_bead = candidates[0]["id"]
             remaining = TIMEOUT_MS / 1000 - (time.monotonic() - started)
             if remaining > 0:
-                assigned = run(["atm", "task", "assign", request.caller, next_bead],
+                assigned = run(["atm", "task", "assign", request.caller,
+                                "--task-id", next_bead],
                                timeout=remaining, check=False, capture_output=True, text=True)
                 if assigned.returncode:
                     print(f"H8: close verified; assignment failed: {assigned.stderr.strip()}", file=sys.stderr)
         return HookReply.pass_through()
     except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError) as error:
-        print(f"H8: close verified or could not be checked: {error}", file=sys.stderr)
+        print(f"H8: close verified; follow-up check failed: {error}", file=sys.stderr)
         return HookReply.pass_through()
 
 

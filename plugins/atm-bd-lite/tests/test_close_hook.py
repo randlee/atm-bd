@@ -60,7 +60,7 @@ def test_completed_close_rejects_bead_not_closed(monkeypatch, tmp_path) -> None:
     assert wire["result"] == "refused"
     assert wire["message"].startswith("BEAD_NOT_CLOSED:")
     assert calls[0][0] == ["bd", "show", "closed-bead", "--json"]
-    assert calls[0][1]["timeout"] <= 2.5
+    assert calls[0][1]["timeout"] == 1.5
 
 
 def test_non_completed_close_passes_through(monkeypatch, tmp_path) -> None:
@@ -84,3 +84,66 @@ def test_completed_close_of_closed_bead_passes_when_ready_lookup_fails(monkeypat
     reply = load_hook().hook(request(), run)
     assert "pass-through" in reply.to_json(Hook.TASK_CLOSE)
     assert calls == [["bd", "show", "closed-bead", "--json"], ["bd", "ready", "--json"]]
+
+
+def test_unverified_close_is_refused_with_retry_remedy(monkeypatch, tmp_path) -> None:
+    setup_phase(monkeypatch, tmp_path)
+
+    def run(_args, **_kwargs):
+        raise subprocess.TimeoutExpired("bd show", 1.5)
+
+    reply = load_hook().hook(request(), run)
+    wire = json.loads(reply.to_json(Hook.TASK_CLOSE))
+    assert wire["result"] == "refused"
+    assert wire["message"].startswith("CACHE_UNAVAILABLE:")
+    assert "Retry the close hook" in wire["message"]
+
+
+def test_bead_lookup_failure_is_refused_with_retry_remedy(monkeypatch, tmp_path) -> None:
+    setup_phase(monkeypatch, tmp_path)
+    reply = load_hook().hook(
+        request(), lambda _args, **_kwargs: result("database unavailable", 1)
+    )
+    wire = json.loads(reply.to_json(Hook.TASK_CLOSE))
+    assert wire["result"] == "refused"
+    assert wire["message"].startswith("CACHE_UNAVAILABLE:")
+    assert "Retry the close hook" in wire["message"]
+
+
+def test_bad_bead_json_is_refused_with_retry_remedy(monkeypatch, tmp_path) -> None:
+    setup_phase(monkeypatch, tmp_path)
+    reply = load_hook().hook(request(), lambda _args, **_kwargs: result("not json"))
+    wire = json.loads(reply.to_json(Hook.TASK_CLOSE))
+    assert wire["result"] == "refused"
+    assert wire["message"].startswith("CACHE_UNAVAILABLE:")
+    assert "Retry the close hook" in wire["message"]
+
+
+def test_missing_bead_is_not_applicable(monkeypatch, tmp_path) -> None:
+    setup_phase(monkeypatch, tmp_path)
+    reply = load_hook().hook(
+        request(),
+        lambda _args, **_kwargs: result("No issue found matching closed-bead", 1),
+    )
+    assert reply.to_json(Hook.TASK_CLOSE).startswith('{"result":"not-applicable"')
+
+
+def test_closed_bead_ready_candidate_assignment_failure_does_not_refuse(monkeypatch, tmp_path) -> None:
+    setup_phase(monkeypatch, tmp_path)
+    calls = []
+
+    def run(args, **_kwargs):
+        calls.append(args)
+        if args[:2] == ["bd", "show"]:
+            return result('[{"status":"closed"}]')
+        if args[:2] == ["bd", "ready"]:
+            return result('[{"id":"next-bead"}]')
+        return result("assignment unavailable", returncode=1)
+
+    reply = load_hook().hook(request(), run)
+    assert "pass-through" in reply.to_json(Hook.TASK_CLOSE)
+    assert calls == [
+        ["bd", "show", "closed-bead", "--json"],
+        ["bd", "ready", "--json"],
+        ["atm", "task", "assign", "dev", "--task-id", "next-bead"],
+    ]

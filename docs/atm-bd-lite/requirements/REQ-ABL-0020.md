@@ -29,7 +29,11 @@ Hooks are registered per team and phase, so one team working in two repositories
 
 ### Dependencies
 
-**Related:** REQ-ABL-0003, REQ-ABL-0004, REQ-ABL-0018
+**Related:**
+
+- REQ-ABL-0003
+- REQ-ABL-0004
+- REQ-ABL-0018
 
 ### Implementation Notes
 

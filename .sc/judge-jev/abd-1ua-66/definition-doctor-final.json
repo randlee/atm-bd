@@ -1,0 +1,2990 @@
+{
+  "success": true,
+  "error": null,
+  "data": {
+    "ok": true,
+    "errors": [],
+    "warnings": [
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:bead-not-closed-id ('BEAD_NOT_CLOSED') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0013, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:bead-not-closed-id",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0013"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:bead-role ('bead role') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0009, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:bead-role",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0009"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:bead-role ('bead role') has source 'share/atm-bd/task-close-hook-dev.html': share/atm-bd/task-close-hook-dev.html does not exist in the repository",
+        "definition": "urn:judge-jev:definition:bead-role",
+        "source": "share/atm-bd/task-close-hook-dev.html"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:bead-still-claimed-id ('BEAD_STILL_CLAIMED') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0016, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:bead-still-claimed-id",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0016"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:bead-still-claimed-id ('BEAD_STILL_CLAIMED') has source 'share/atm-bd/task-close-hook-dev.html': share/atm-bd/task-close-hook-dev.html does not exist in the repository",
+        "definition": "urn:judge-jev:definition:bead-still-claimed-id",
+        "source": "share/atm-bd/task-close-hook-dev.html"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:beads-phase (\"bead's phase\") is attached to urn:raptor:repo:atm-bd#REQ-ABD-0015, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:beads-phase",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0015"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:beads-phase (\"bead's phase\") is attached to urn:raptor:repo:atm-bd#REQ-ABD-0017, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:beads-phase",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0017"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:close-and-trigger-answer ('close-and-trigger answer') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0015, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:close-and-trigger-answer",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0015"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:close-and-trigger-answer ('close-and-trigger answer') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0017, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:close-and-trigger-answer",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0017"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:close-handler ('close handler') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0009, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:close-handler",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0009"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:close-handler ('close handler') has source 'share/atm-bd/task-close-hook-dev.html': share/atm-bd/task-close-hook-dev.html does not exist in the repository",
+        "definition": "urn:judge-jev:definition:close-handler",
+        "source": "share/atm-bd/task-close-hook-dev.html"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:completed-close-check ('completed-close check') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0010, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:completed-close-check",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0010"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:completed-close-check ('completed-close check') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0015, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:completed-close-check",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0015"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:completed-close-check ('completed-close check') has source 'share/atm-bd/task-close-hook-dev.html': share/atm-bd/task-close-hook-dev.html does not exist in the repository",
+        "definition": "urn:judge-jev:definition:completed-close-check",
+        "source": "share/atm-bd/task-close-hook-dev.html"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:completed-close ('completed close') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0010, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:completed-close",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0010"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:completed-close ('completed close') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0011, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:completed-close",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0011"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:completed-close ('completed close') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0012, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:completed-close",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0012"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:completed-close ('completed close') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0013, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:completed-close",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0013"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:completed-close ('completed close') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0014, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:completed-close",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0014"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:completed-close ('completed close') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0027, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:completed-close",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0027"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:completed-close ('completed close') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0021, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:completed-close",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0021"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:completed-close ('completed close') has source 'share/atm-bd/task-close-hook-dev.html': share/atm-bd/task-close-hook-dev.html does not exist in the repository",
+        "definition": "urn:judge-jev:definition:completed-close",
+        "source": "share/atm-bd/task-close-hook-dev.html"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:cron-trigger-action ('cron.trigger action') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0015, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:cron-trigger-action",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0015"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:cron-trigger-action ('cron.trigger action') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0017, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:cron-trigger-action",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0017"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:dev-fix-close-handler ('dev/fix close handler') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0009, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:dev-fix-close-handler",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0009"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:dev-fix-close-handler ('dev/fix close handler') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0010, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:dev-fix-close-handler",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0010"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:dev-fix-close-handler ('dev/fix close handler') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0011, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:dev-fix-close-handler",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0011"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:dev-fix-close-handler ('dev/fix close handler') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0012, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:dev-fix-close-handler",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0012"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:dev-fix-close-handler ('dev/fix close handler') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0013, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:dev-fix-close-handler",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0013"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:dev-fix-close-handler ('dev/fix close handler') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0014, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:dev-fix-close-handler",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0014"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:dev-fix-close-handler ('dev/fix close handler') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0015, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:dev-fix-close-handler",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0015"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:dev-fix-close-handler ('dev/fix close handler') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0016, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:dev-fix-close-handler",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0016"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:dev-fix-close-handler ('dev/fix close handler') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0017, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:dev-fix-close-handler",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0017"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:dev-fix-close-handler ('dev/fix close handler') has source 'share/atm-bd/task-close-hook-dev.html': share/atm-bd/task-close-hook-dev.html does not exist in the repository",
+        "definition": "urn:judge-jev:definition:dev-fix-close-handler",
+        "source": "share/atm-bd/task-close-hook-dev.html"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:fix-sha-check ('fix-sha check') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0010, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:fix-sha-check",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0010"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:fix-sha-check ('fix-sha check') has source 'docs/atm-bd/adr/ADR-ABD-0003.md': docs/atm-bd/adr/ADR-ABD-0003.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:fix-sha-check",
+        "source": "docs/atm-bd/adr/ADR-ABD-0003.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:fixed-sha ('fixed sha') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0010, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:fixed-sha",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0010"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:fixed-sha ('fixed sha') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0027, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:fixed-sha",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0027"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:git-failure ('git failure') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0010, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:git-failure",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0010"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:git-unavailable-id ('GIT_UNAVAILABLE') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0010, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:git-unavailable-id",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0010"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:git-unavailable-id ('GIT_UNAVAILABLE') has source 'docs/atm-bd/adr/ADR-ABD-0003.md': docs/atm-bd/adr/ADR-ABD-0003.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:git-unavailable-id",
+        "source": "docs/atm-bd/adr/ADR-ABD-0003.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:holds-the-claim ('holds the claim') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0016, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:holds-the-claim",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0016"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:holds-the-claim ('holds the claim') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0017, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:holds-the-claim",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0017"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:holds-the-claim ('holds the claim') has source 'share/atm-bd/task-close-hook-dev.html': share/atm-bd/task-close-hook-dev.html does not exist in the repository",
+        "definition": "urn:judge-jev:definition:holds-the-claim",
+        "source": "share/atm-bd/task-close-hook-dev.html"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:inbox-not-clear-id ('INBOX_NOT_CLEAR') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0014, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:inbox-not-clear-id",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0014"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:local-repository ('local repository') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0010, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:local-repository",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0010"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:local-repository ('local repository') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0027, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:local-repository",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0027"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:matching-task-close-action ('matching task.close action') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0015, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:matching-task-close-action",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0015"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:matching-task-close-action ('matching task.close action') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0017, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:matching-task-close-action",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0017"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:not-reproducible ('NotReproducible') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0011, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:not-reproducible",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0011"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:refused-or-cancelled-close ('refused or cancelled close') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0016, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:refused-or-cancelled-close",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0016"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:refused-or-cancelled-close ('refused or cancelled close') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0017, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:refused-or-cancelled-close",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0017"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:refused-or-cancelled-close ('refused or cancelled close') has source 'share/atm-bd/task-close-hook-dev.html': share/atm-bd/task-close-hook-dev.html does not exist in the repository",
+        "definition": "urn:judge-jev:definition:refused-or-cancelled-close",
+        "source": "share/atm-bd/task-close-hook-dev.html"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:uncleared-inbox ('uncleared inbox') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0014, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:uncleared-inbox",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0014"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:uncleared-inbox ('uncleared inbox') has source 'share/atm-bd/task-close-hook-dev.html': share/atm-bd/task-close-hook-dev.html does not exist in the repository",
+        "definition": "urn:judge-jev:definition:uncleared-inbox",
+        "source": "share/atm-bd/task-close-hook-dev.html"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:verify-dev-evidence ('verify_dev_evidence') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0012, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:verify-dev-evidence",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0012"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-close-dev.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:verify-dev-evidence ('verify_dev_evidence') has source 'share/atm-bd/task-close-hook-dev.html': share/atm-bd/task-close-hook-dev.html does not exist in the repository",
+        "definition": "urn:judge-jev:definition:verify-dev-evidence",
+        "source": "share/atm-bd/task-close-hook-dev.html"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-hot-path.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:benchmark-line ('benchmark line') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0029, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:benchmark-line",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0029"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-hot-path.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:benchmark-line ('benchmark line') has source 'share/sc-ai/hot-path-close-hook-design.md': share/sc-ai/hot-path-close-hook-design.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:benchmark-line",
+        "source": "share/sc-ai/hot-path-close-hook-design.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-hot-path.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:changed-file ('changed file') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0027, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:changed-file",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0027"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-hot-path.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:changed-file ('changed file') has source 'share/sc-ai/hot-path-close-hook-design.md': share/sc-ai/hot-path-close-hook-design.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:changed-file",
+        "source": "share/sc-ai/hot-path-close-hook-design.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-hot-path.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:close-report ('close report') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0029, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:close-report",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0029"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-hot-path.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:close-report ('close report') has source 'share/sc-ai/hot-path-close-hook-design.md': share/sc-ai/hot-path-close-hook-design.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:close-report",
+        "source": "share/sc-ai/hot-path-close-hook-design.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-hot-path.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:dev-fix-close-hook ('dev/fix close hook') is attached to urn:raptor:repo:atm-bd#NFR-ABD-0001, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:dev-fix-close-hook",
+        "record": "urn:raptor:repo:atm-bd#NFR-ABD-0001"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-hot-path.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:dev-fix-close-hook ('dev/fix close hook') has source 'docs/atm-bd/adr/ADR-ABD-0003.md': docs/atm-bd/adr/ADR-ABD-0003.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:dev-fix-close-hook",
+        "source": "docs/atm-bd/adr/ADR-ABD-0003.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-hot-path.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:hot-path-benchmark-missing-id ('HOT_PATH_BENCHMARK_MISSING') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0029, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:hot-path-benchmark-missing-id",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0029"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-hot-path.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:hot-path-benchmark-missing-id ('HOT_PATH_BENCHMARK_MISSING') has source 'share/sc-ai/hot-path-close-hook-design.md': share/sc-ai/hot-path-close-hook-design.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:hot-path-benchmark-missing-id",
+        "source": "share/sc-ai/hot-path-close-hook-design.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-hot-path.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:hot-path-check-unavailable-id ('HOT_PATH_CHECK_UNAVAILABLE') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0028, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:hot-path-check-unavailable-id",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0028"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-hot-path.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:hot-path-check-unavailable-id ('HOT_PATH_CHECK_UNAVAILABLE') has source 'docs/atm-bd/adr/ADR-ABD-0003.md': docs/atm-bd/adr/ADR-ABD-0003.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:hot-path-check-unavailable-id",
+        "source": "docs/atm-bd/adr/ADR-ABD-0003.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-hot-path.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:hot-path-label ('hot-path label') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0028, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:hot-path-label",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0028"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-hot-path.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:hot-path-label ('hot-path label') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0029, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:hot-path-label",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0029"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-hot-path.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:hot-path-label ('hot-path label') has source 'share/sc-ai/hot-path-close-hook-design.md': share/sc-ai/hot-path-close-hook-design.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:hot-path-label",
+        "source": "share/sc-ai/hot-path-close-hook-design.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-hot-path.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:hot-path-pin ('hot-path pin') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0027, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:hot-path-pin",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0027"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-hot-path.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:hot-path-pin ('hot-path pin') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0028, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:hot-path-pin",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0028"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-hot-path.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:hot-path-pin ('hot-path pin') has source 'share/sc-ai/hot-path-close-hook-design.md': share/sc-ai/hot-path-close-hook-design.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:hot-path-pin",
+        "source": "share/sc-ai/hot-path-close-hook-design.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-hot-path.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:hot-path-step ('hot-path step') is attached to urn:raptor:repo:atm-bd#NFR-ABD-0001, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:hot-path-step",
+        "record": "urn:raptor:repo:atm-bd#NFR-ABD-0001"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-hot-path.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:hot-path-step ('hot-path step') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0027, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:hot-path-step",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0027"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-hot-path.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:hot-path-step ('hot-path step') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0028, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:hot-path-step",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0028"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-hot-path.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:hot-path-step ('hot-path step') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0029, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:hot-path-step",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0029"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-hot-path.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:hot-path-step ('hot-path step') has source 'share/sc-ai/hot-path-close-hook-design.md': share/sc-ai/hot-path-close-hook-design.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:hot-path-step",
+        "source": "share/sc-ai/hot-path-close-hook-design.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-hot-path.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:hot-path-touched-id ('HOT_PATH_TOUCHED') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0028, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:hot-path-touched-id",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0028"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-hot-path.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:hot-path-touched-id ('HOT_PATH_TOUCHED') has source 'share/sc-ai/hot-path-close-hook-design.md': share/sc-ai/hot-path-close-hook-design.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:hot-path-touched-id",
+        "source": "share/sc-ai/hot-path-close-hook-design.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-hot-path.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:pinned-glob ('pinned glob') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0027, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:pinned-glob",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0027"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-hot-path.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:pinned-glob ('pinned glob') has source 'share/sc-ai/hot-path-close-hook-design.md': share/sc-ai/hot-path-close-hook-design.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:pinned-glob",
+        "source": "share/sc-ai/hot-path-close-hook-design.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-hot-path.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:stack-layer-base-branch (\"stack layer's base branch\") is attached to urn:raptor:repo:atm-bd#REQ-ABD-0027, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:stack-layer-base-branch",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0027"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-hot-path.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:stack-layer-base-branch (\"stack layer's base branch\") has source 'docs/atm-bd/adr/ADR-ABD-0003.md': docs/atm-bd/adr/ADR-ABD-0003.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:stack-layer-base-branch",
+        "source": "docs/atm-bd/adr/ADR-ABD-0003.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-hot-path.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:touch-check ('touch check') is attached to urn:raptor:repo:atm-bd#NFR-ABD-0001, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:touch-check",
+        "record": "urn:raptor:repo:atm-bd#NFR-ABD-0001"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-hot-path.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:touch-check ('touch check') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0027, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:touch-check",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0027"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-hot-path.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:touch-check ('touch check') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0028, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:touch-check",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0028"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-hot-path.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:touch-check ('touch check') has source 'share/sc-ai/hot-path-close-hook-design.md': share/sc-ai/hot-path-close-hook-design.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:touch-check",
+        "source": "share/sc-ai/hot-path-close-hook-design.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-hot-path.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:touched-pin ('touched pin') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0028, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:touched-pin",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0028"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-hot-path.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:touched-pin ('touched pin') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0029, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:touched-pin",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0029"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-hot-path.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:touched-pin ('touched pin') has source 'share/sc-ai/hot-path-close-hook-design.md': share/sc-ai/hot-path-close-hook-design.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:touched-pin",
+        "source": "share/sc-ai/hot-path-close-hook-design.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-shared-module.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:atm-bd-hook-run ('atm_bd.hook.run') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0007, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:atm-bd-hook-run",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0007"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-shared-module.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:atm-bd-hook-run ('atm_bd.hook.run') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0009, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:atm-bd-hook-run",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0009"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-shared-module.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:atm-bd-hook-run ('atm_bd.hook.run') has source 'share/atm-bd/1029-shared-module-design.md': share/atm-bd/1029-shared-module-design.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:atm-bd-hook-run",
+        "source": "share/atm-bd/1029-shared-module-design.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-shared-module.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:bd-read-error ('bd-read error') has source 'share/atm-bd/1029-shared-module-design.md': share/atm-bd/1029-shared-module-design.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:bd-read-error",
+        "source": "share/atm-bd/1029-shared-module-design.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-shared-module.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:bd-read ('bd read') has source 'share/atm-bd/1029-shared-module-design.md': share/atm-bd/1029-shared-module-design.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:bd-read",
+        "source": "share/atm-bd/1029-shared-module-design.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-shared-module.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:cache-adapter ('Cache adapter') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0028, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:cache-adapter",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0028"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-shared-module.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:cache-adapter ('Cache adapter') has source 'share/atm-bd/1029-shared-module-design.md': share/atm-bd/1029-shared-module-design.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:cache-adapter",
+        "source": "share/atm-bd/1029-shared-module-design.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-shared-module.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:network-call ('network call') has source 'share/atm-bd/1029-shared-module-design.md': share/atm-bd/1029-shared-module-design.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:network-call",
+        "source": "share/atm-bd/1029-shared-module-design.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-shared-module.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:standard-refusal ('standard refusal') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0007, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:standard-refusal",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0007"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-shared-module.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:standard-refusal ('standard refusal') has source 'share/atm-bd/1029-shared-module-design.md': share/atm-bd/1029-shared-module-design.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:standard-refusal",
+        "source": "share/atm-bd/1029-shared-module-design.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-start-stop.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:missing-phase-lead-remedy ('missing phase-lead remedy') has source \"Rand's typed error and remedy ruling, relayed by ab-lead for abd-ne2.3\": Rand's typed error and remedy ruling, relayed by ab-lead for abd-ne2.3 does not exist in the repository",
+        "definition": "urn:judge-jev:definition:missing-phase-lead-remedy",
+        "source": "Rand's typed error and remedy ruling, relayed by ab-lead for abd-ne2.3"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-start-stop.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:phase-lead-key ('phase-lead') has source 'Rand Lee 4 Dec 2026 23:23, relayed by arch-ab 23:25; roster membership ruling 18:19': Rand Lee 4 Dec 2026 23:23, relayed by arch-ab 23:25; roster membership ruling 18:19 does not exist in the repository",
+        "definition": "urn:judge-jev:definition:phase-lead-key",
+        "source": "Rand Lee 4 Dec 2026 23:23, relayed by arch-ab 23:25; roster membership ruling 18:19"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-start-stop.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:phaseprofile-protocol ('PhaseProfile protocol') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0012, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:phaseprofile-protocol",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0012"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-start-stop.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:roster-miss-diagnostic ('roster-miss diagnostic') has source \"Rand's typed error and remedy ruling, relayed by ab-lead for abd-ne2.3\": Rand's typed error and remedy ruling, relayed by ab-lead for abd-ne2.3 does not exist in the repository",
+        "definition": "urn:judge-jev:definition:roster-miss-diagnostic",
+        "source": "Rand's typed error and remedy ruling, relayed by ab-lead for abd-ne2.3"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abd-start-stop.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:standard-error ('standard error') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0007, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:standard-error",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0007"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-start-stop.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:start-error ('start error') has source 'ab-lead rulings, PR #32 and 3 Dec 2026': ab-lead rulings, PR  does not exist in the repository",
+        "definition": "urn:judge-jev:definition:start-error",
+        "source": "ab-lead rulings, PR #32 and 3 Dec 2026"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-version-check.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:atm-bd-require ('atm_bd.require()') has source 'share/atm-bd/atm-bd-version-check.md': share/atm-bd/atm-bd-version-check.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:atm-bd-require",
+        "source": "share/atm-bd/atm-bd-version-check.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-version-check.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:extension-entry-point ('extension entry point') has source 'share/atm-bd/atm-bd-version-check.md': share/atm-bd/atm-bd-version-check.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:extension-entry-point",
+        "source": "share/atm-bd/atm-bd-version-check.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-version-check.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:extension-wheel ('extension wheel') has source 'share/atm-bd/atm-bd-version-check.md': share/atm-bd/atm-bd-version-check.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:extension-wheel",
+        "source": "share/atm-bd/atm-bd-version-check.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-version-check.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:newest-atm-bd-version ('newest atm-bd version') has source 'share/atm-bd/atm-bd-version-check.md': share/atm-bd/atm-bd-version-check.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:newest-atm-bd-version",
+        "source": "share/atm-bd/atm-bd-version-check.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-version-check.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:release-ci ('release CI') has source 'share/atm-bd/atm-bd-version-check.md': share/atm-bd/atm-bd-version-check.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:release-ci",
+        "source": "share/atm-bd/atm-bd-version-check.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abd-version-check.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:version-mismatch-error ('version mismatch error') has source 'share/atm-bd/atm-bd-version-check.md': share/atm-bd/atm-bd-version-check.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:version-mismatch-error",
+        "source": "share/atm-bd/atm-bd-version-check.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abl-dev-evidence.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:layer-block ('layer block') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0021, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:layer-block",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0021"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abl-dev-evidence.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:lite-verify-dev-evidence (\"lite's verify_dev_evidence\") is attached to urn:raptor:repo:atm-bd#REQ-ABL-0021, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:lite-verify-dev-evidence",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0021"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abl-dev-evidence.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:lite-verify-dev-evidence (\"lite's verify_dev_evidence\") has source 'docs/atm-bd/requirements/REQ-ABD-0012.md': docs/atm-bd/requirements/REQ-ABD-0012.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:lite-verify-dev-evidence",
+        "source": "docs/atm-bd/requirements/REQ-ABD-0012.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abl-dev-evidence.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:stack-bead ('stack bead') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0021, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:stack-bead",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0021"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abl-dev-evidence.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:stack-not-recorded-id ('STACK_NOT_RECORDED') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0021, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:stack-not-recorded-id",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0021"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:blocked-by ('blocked by') has source 'docs/atm-bd/adr/ADR-ABD-0004.md': docs/atm-bd/adr/ADR-ABD-0004.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:blocked-by",
+        "source": "docs/atm-bd/adr/ADR-ABD-0004.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:blocking-finding ('blocking finding') has source 'docs/atm-bd-lite/requirements/REQ-ABL-0017.md': docs/atm-bd-lite/requirements/REQ-ABL-0017.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:blocking-finding",
+        "source": "docs/atm-bd-lite/requirements/REQ-ABL-0017.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:child ('child') has source 'docs/atm-bd/adr/ADR-ABD-0004.md': docs/atm-bd/adr/ADR-ABD-0004.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:child",
+        "source": "docs/atm-bd/adr/ADR-ABD-0004.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:ci-checks-pass ('CI checks') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0031, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:ci-checks-pass",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0031"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:cron-pass ('cron pass') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0027, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:cron-pass",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0027"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:cron-pass ('cron pass') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0028, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:cron-pass",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0028"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:cron-pass ('cron pass') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0029, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:cron-pass",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0029"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:cron-pass ('cron pass') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0031, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:cron-pass",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0031"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:cron-pass ('cron pass') has source 'docs/atm-bd/adr/ADR-ABD-0004.md': docs/atm-bd/adr/ADR-ABD-0004.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:cron-pass",
+        "source": "docs/atm-bd/adr/ADR-ABD-0004.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:cron-timeout-ms ('CRON_TIMEOUT_MS') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0028, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:cron-timeout-ms",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0028"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:cron-timeout-ms ('CRON_TIMEOUT_MS') has source 'docs/atm-bd-lite/requirements/REQ-ABL-0028.md': docs/atm-bd-lite/requirements/REQ-ABL-0028.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:cron-timeout-ms",
+        "source": "docs/atm-bd-lite/requirements/REQ-ABL-0028.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:failed-fix ('failed fix') has source 'docs/atm-bd/adr/ADR-ABD-0004.md': docs/atm-bd/adr/ADR-ABD-0004.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:failed-fix",
+        "source": "docs/atm-bd/adr/ADR-ABD-0004.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:finding-bead ('finding bead') has source 'docs/atm-bd/adr/ADR-ABD-0004.md': docs/atm-bd/adr/ADR-ABD-0004.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:finding-bead",
+        "source": "docs/atm-bd/adr/ADR-ABD-0004.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:fix-rn ('fix rN') has source 'docs/atm-bd/adr/ADR-ABD-0004.md': docs/atm-bd/adr/ADR-ABD-0004.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:fix-rn",
+        "source": "docs/atm-bd/adr/ADR-ABD-0004.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:fixture-cache ('fixture cache') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0028, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:fixture-cache",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0028"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:fixture-cache ('fixture cache') has source 'docs/atm-bd-lite/requirements/REQ-ABL-0028.md': docs/atm-bd-lite/requirements/REQ-ABL-0028.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:fixture-cache",
+        "source": "docs/atm-bd-lite/requirements/REQ-ABL-0028.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:land-bead ('land bead') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0031, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:land-bead",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0031"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:lite-assignment-table ('lite assignment table') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0029, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:lite-assignment-table",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0029"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:lite-cron ('lite cron') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0027, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:lite-cron",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0027"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:lite-cron ('lite cron') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0028, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:lite-cron",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0028"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:lite-cron ('lite cron') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0029, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:lite-cron",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0029"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:lite-cron ('lite cron') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0031, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:lite-cron",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0031"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:lite-cron ('lite cron') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0032, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:lite-cron",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0032"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:non-blocking-finding ('non-blocking finding') has source 'docs/atm-bd-lite/requirements/REQ-ABL-0017.md': docs/atm-bd-lite/requirements/REQ-ABL-0017.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:non-blocking-finding",
+        "source": "docs/atm-bd-lite/requirements/REQ-ABL-0017.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:open-child ('open child') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0027, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:open-child",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0027"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:open-child ('open child') has source 'docs/atm-bd/adr/ADR-ABD-0004.md': docs/atm-bd/adr/ADR-ABD-0004.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:open-child",
+        "source": "docs/atm-bd/adr/ADR-ABD-0004.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:own-qa-bead ('own qa bead') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0030, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:own-qa-bead",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0030"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:own-qa-bead ('own qa bead') has source 'docs/atm-bd/adr/ADR-ABD-0004.md': docs/atm-bd/adr/ADR-ABD-0004.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:own-qa-bead",
+        "source": "docs/atm-bd/adr/ADR-ABD-0004.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:parent-bead ('parent bead') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0027, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:parent-bead",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0027"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:parent-bead ('parent bead') has source 'docs/atm-bd/adr/ADR-ABD-0004.md': docs/atm-bd/adr/ADR-ABD-0004.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:parent-bead",
+        "source": "docs/atm-bd/adr/ADR-ABD-0004.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:previous-sprint-bead ('previous sprint bead') has source 'docs/atm-bd/adr/ADR-ABD-0004.md': docs/atm-bd/adr/ADR-ABD-0004.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:previous-sprint-bead",
+        "source": "docs/atm-bd/adr/ADR-ABD-0004.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:qa-agent ('QA agent') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0030, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:qa-agent",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0030"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:qa-agent ('QA agent') has source 'docs/atm-bd/adr/ADR-ABD-0004.md': docs/atm-bd/adr/ADR-ABD-0004.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:qa-agent",
+        "source": "docs/atm-bd/adr/ADR-ABD-0004.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:qa-rn ('qa rN') has source 'docs/atm-bd/adr/ADR-ABD-0004.md': docs/atm-bd/adr/ADR-ABD-0004.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:qa-rn",
+        "source": "docs/atm-bd/adr/ADR-ABD-0004.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:released-bead ('released bead') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0029, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:released-bead",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0029"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:released-bead ('released bead') has source 'docs/atm-bd/adr/ADR-ABD-0004.md': docs/atm-bd/adr/ADR-ABD-0004.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:released-bead",
+        "source": "docs/atm-bd/adr/ADR-ABD-0004.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:round-bead ('round bead') has source 'docs/atm-bd/adr/ADR-ABD-0004.md': docs/atm-bd/adr/ADR-ABD-0004.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:round-bead",
+        "source": "docs/atm-bd/adr/ADR-ABD-0004.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:round ('round') has source 'docs/atm-bd/adr/ADR-ABD-0004.md': docs/atm-bd/adr/ADR-ABD-0004.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:round",
+        "source": "docs/atm-bd/adr/ADR-ABD-0004.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:sprint-bead ('sprint bead') has source 'docs/atm-bd-lite/requirements/REQ-ABL-0017.md': docs/atm-bd-lite/requirements/REQ-ABL-0017.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:sprint-bead",
+        "source": "docs/atm-bd-lite/requirements/REQ-ABL-0017.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:top-stack-layer ('top stack layer') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0031, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:top-stack-layer",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0031"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:top-stack-layer ('top stack layer') has source 'plugins/atm-bd-lite/scripts/atm-bd-cron.py': plugins/atm-bd-lite/scripts/atm-bd-cron.py does not exist in the repository",
+        "definition": "urn:judge-jev:definition:top-stack-layer",
+        "source": "plugins/atm-bd-lite/scripts/atm-bd-cron.py"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abl-team-hooks.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:bead-database ('bead database') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0006, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:bead-database",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0006"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abl-team-hooks.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:hook-working-directory ('working directory') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0006, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:hook-working-directory",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0006"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abl-team-hooks.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:phase-end ('Phase end') has source 'atm-bd-start-stop-design-1135.md': atm-bd-start-stop-design-1135.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:phase-end",
+        "source": "atm-bd-start-stop-design-1135.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abl-team-hooks.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:phase-start ('Phase start') has source 'atm-bd-start-stop-design-1135.md': atm-bd-start-stop-design-1135.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:phase-start",
+        "source": "atm-bd-start-stop-design-1135.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abl-team-hooks.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:phases-cron (\"phase's cron\") is attached to urn:raptor:repo:atm-bd#REQ-ABD-0015, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:phases-cron",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0015"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abl-team-hooks.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:phases-cron (\"phase's cron\") has source 'atm-bd-start-stop-design-1135.md': atm-bd-start-stop-design-1135.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:phases-cron",
+        "source": "atm-bd-start-stop-design-1135.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abl-team-hooks.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:phases-team (\"phase's team\") is attached to urn:raptor:repo:atm-bd#REQ-ABL-0032, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:phases-team",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0032"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abl-team-hooks.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:phases-team (\"phase's team\") has source 'atm-bd-start-stop-design-1135.md': atm-bd-start-stop-design-1135.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:phases-team",
+        "source": "atm-bd-start-stop-design-1135.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abl-team-hooks.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:read-failure ('read failure') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0006, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:read-failure",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0006"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abl-team-hooks.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:read-failure ('read failure') has source 'docs/atm-bd-lite/requirements/REQ-ABL-0006.md': docs/atm-bd-lite/requirements/REQ-ABL-0006.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:read-failure",
+        "source": "docs/atm-bd-lite/requirements/REQ-ABL-0006.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/abl-team-hooks.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:read-refusal ('read refusal') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0006, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:read-refusal",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0006"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abl-team-hooks.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:read-refusal ('read refusal') has source 'docs/atm-bd-lite/requirements/REQ-ABL-0006.md': docs/atm-bd-lite/requirements/REQ-ABL-0006.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:read-refusal",
+        "source": "docs/atm-bd-lite/requirements/REQ-ABL-0006.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/abl-team-hooks.definitions.ttl",
+        "message": "definition urn:judge-jev:definition:requests-phase (\"request's phase\") has source 'atm-core docs/adr/ADR-068-task-hooks-one-json-contract-daemon-runner.md': atm-core docs/adr/ADR-068-task-hooks-one-json-contract-daemon-runner.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:requests-phase",
+        "source": "atm-core docs/adr/ADR-068-task-hooks-one-json-contract-daemon-runner.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:accepting-a-close ('accepting a close') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0004, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:accepting-a-close",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0004"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:accepting-a-close ('accepting a close') has source 'hexide-bd docs/hexide-lite/requirements/REQ-HXB-0004.md': hexide-bd docs/hexide-lite/requirements/REQ-HXB-0004.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:accepting-a-close",
+        "source": "hexide-bd docs/hexide-lite/requirements/REQ-HXB-0004.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:agent ('agent') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0029, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:agent",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0029"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:agent ('agent') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0030, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:agent",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0030"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:agent ('agent') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0004, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:agent",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0004"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:agent ('agent') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0005, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:agent",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0005"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:assignable-bead ('assignable bead') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0029, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:assignable-bead",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0029"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:assignable-bead ('assignable bead') has source 'docs/atm-bd/adr/ADR-ABD-0004.md': docs/atm-bd/adr/ADR-ABD-0004.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:assignable-bead",
+        "source": "docs/atm-bd/adr/ADR-ABD-0004.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:assignee ('assignee') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0017, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:assignee",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0017"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:assignee ('assignee') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0029, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:assignee",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0029"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:assignment-builder ('assignment builder') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0029, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:assignment-builder",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0029"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:assignment-pass ('assignment pass') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0029, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:assignment-pass",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0029"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:bead-of-a-task-close ('bead of a task close') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0013, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:bead-of-a-task-close",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0013"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:bead-of-a-task-close ('bead of a task close') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0002, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:bead-of-a-task-close",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0002"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:bead-of-a-task-close ('bead of a task close') has source 'hexide-bd docs/hexide-lite/requirements/REQ-HXB-0002.md': hexide-bd docs/hexide-lite/requirements/REQ-HXB-0002.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:bead-of-a-task-close",
+        "source": "hexide-bd docs/hexide-lite/requirements/REQ-HXB-0002.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:bead-priority-order ('bead priority order') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0029, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:bead-priority-order",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0029"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:bead-priority-order ('bead priority order') has source 'docs/atm-bd/adr/ADR-ABD-0004.md': docs/atm-bd/adr/ADR-ABD-0004.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:bead-priority-order",
+        "source": "docs/atm-bd/adr/ADR-ABD-0004.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:bead ('bead') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0013, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:bead",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0013"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:bead ('bead') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0016, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:bead",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0016"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:bead ('bead') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0017, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:bead",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0017"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:bead ('bead') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0028, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:bead",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0028"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:bead ('bead') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0006, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:bead",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0006"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:bead ('bead') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0007, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:bead",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0007"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:bead ('bead') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0011, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:bead",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0011"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:bead ('bead') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0012, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:bead",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0012"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:bead ('bead') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0013, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:bead",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0013"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:bead ('bead') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0017, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:bead",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0017"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:bead ('bead') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0027, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:bead",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0027"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:bead ('bead') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0001, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:bead",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0001"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:bead ('bead') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0002, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:bead",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0002"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:bead ('bead') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0004, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:bead",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0004"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:belongs-to-a-phase ('belongs to a phase') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0004, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:belongs-to-a-phase",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0004"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:callers-identity (\"caller's identity\") has source 'Rand, 2 Dec 11:58': Rand, 2 Dec 11:58 does not exist in the repository",
+        "definition": "urn:judge-jev:definition:callers-identity",
+        "source": "Rand, 2 Dec 11:58"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:close-hook ('close hook') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0006, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:close-hook",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0006"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:close-hook ('close hook') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0008, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:close-hook",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0008"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:close-hook ('close hook') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0011, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:close-hook",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0011"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:close-hook ('close hook') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0012, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:close-hook",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0012"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:close-hook ('close hook') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0013, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:close-hook",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0013"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:close-hook ('close hook') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0016, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:close-hook",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0016"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:close-hook ('close hook') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0017, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:close-hook",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0017"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:close-pass ('close pass') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0027, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:close-pass",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0027"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:closed-bead ('closed') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0013, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:closed-bead",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0013"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:closed-bead ('closed') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0027, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:closed-bead",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0027"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:closed-bead ('closed') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0002, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:closed-bead",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0002"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:closed-bead ('closed') has source 'hexide-bd docs/hexide-lite/requirements/REQ-HXB-0002.md': hexide-bd docs/hexide-lite/requirements/REQ-HXB-0002.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:closed-bead",
+        "source": "hexide-bd docs/hexide-lite/requirements/REQ-HXB-0002.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:closing-agent ('closing agent') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0014, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:closing-agent",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0014"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:closing-agent ('closing agent') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0016, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:closing-agent",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0016"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:closing-agent ('closing agent') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0017, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:closing-agent",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0017"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:closing-agent ('closing agent') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0003, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:closing-agent",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0003"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:closing-agent ('closing agent') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0004, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:closing-agent",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0004"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:closing-agent ('closing agent') has source 'hexide-bd docs/hexide-lite/requirements/REQ-HXB-0003.md': hexide-bd docs/hexide-lite/requirements/REQ-HXB-0003.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:closing-agent",
+        "source": "hexide-bd docs/hexide-lite/requirements/REQ-HXB-0003.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:current-team-member ('current team member') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0032, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:current-team-member",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0032"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:current-team-member ('current team member') has source 'docs/atm-bd-lite/requirements/REQ-ABL-0032.md': docs/atm-bd-lite/requirements/REQ-ABL-0032.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:current-team-member",
+        "source": "docs/atm-bd-lite/requirements/REQ-ABL-0032.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:error-identifier ('error identifier') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0002, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:error-identifier",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0002"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:error-identifier ('error identifier') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0003, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:error-identifier",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0003"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:finding ('finding') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0017, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:finding",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0017"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:finding ('finding') has source 'docs/atm-bd-lite/requirements/REQ-ABL-0017.md': docs/atm-bd-lite/requirements/REQ-ABL-0017.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:finding",
+        "source": "docs/atm-bd-lite/requirements/REQ-ABL-0017.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:findings-not-poured ('FINDINGS_NOT_POURED') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0017, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:findings-not-poured",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0017"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:findings-not-poured ('FINDINGS_NOT_POURED') has source 'docs/atm-bd-lite/requirements/REQ-ABL-0017.md': docs/atm-bd-lite/requirements/REQ-ABL-0017.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:findings-not-poured",
+        "source": "docs/atm-bd-lite/requirements/REQ-ABL-0017.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:fix-evidence-id ('FIX_EVIDENCE') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0010, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:fix-evidence-id",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0010"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:fix-evidence-id ('FIX_EVIDENCE') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0011, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:fix-evidence-id",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0011"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:fix-of-a-refused-answer ('fix of a refused answer') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0016, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:fix-of-a-refused-answer",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0016"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:fix-of-a-refused-answer ('fix of a refused answer') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0002, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:fix-of-a-refused-answer",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0002"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:fix-of-a-refused-answer ('fix of a refused answer') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0006, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:fix-of-a-refused-answer",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0006"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:fix-of-a-refused-answer ('fix of a refused answer') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0002, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:fix-of-a-refused-answer",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0002"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:fix-of-a-refused-answer ('fix of a refused answer') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0003, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:fix-of-a-refused-answer",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0003"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:fixevidence ('FixEvidence') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0011, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:fixevidence",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0011"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:handled ('handled') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0015, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:handled",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0015"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:handled ('handled') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0017, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:handled",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0017"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:handled ('handled') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0002, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:handled",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0002"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:handled ('handled') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0004, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:handled",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0004"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:hexide-lite-close-hook ('hexide-lite close hook') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0005, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:hexide-lite-close-hook",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0005"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:hexide-lite-close-hook ('hexide-lite close hook') has source 'hexide-bd docs/hexide-lite/requirements/REQ-HXB-0005.md': hexide-bd docs/hexide-lite/requirements/REQ-HXB-0005.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:hexide-lite-close-hook",
+        "source": "hexide-bd docs/hexide-lite/requirements/REQ-HXB-0005.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:hexide-lite-cron ('hexide-lite cron') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0005, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:hexide-lite-cron",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0005"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:hexide-lite-cron ('hexide-lite cron') has source 'hexide-bd docs/hexide-lite/requirements/REQ-HXB-0005.md': hexide-bd docs/hexide-lite/requirements/REQ-HXB-0005.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:hexide-lite-cron",
+        "source": "hexide-bd docs/hexide-lite/requirements/REQ-HXB-0005.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:hexide-lite-task-close-hook ('hexide-lite task-close hook') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0002, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:hexide-lite-task-close-hook",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0002"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:hexide-lite-task-close-hook ('hexide-lite task-close hook') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0003, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:hexide-lite-task-close-hook",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0003"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:hexide-lite-task-close-hook ('hexide-lite task-close hook') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0004, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:hexide-lite-task-close-hook",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0004"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:hexide-lite-task-close-hook ('hexide-lite task-close hook') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0005, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:hexide-lite-task-close-hook",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0005"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:hexide-lite-task-close-hook ('hexide-lite task-close hook') has source 'hexide-bd docs/hexide-lite/requirements/REQ-HXB-0002.md': hexide-bd docs/hexide-lite/requirements/REQ-HXB-0002.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:hexide-lite-task-close-hook",
+        "source": "hexide-bd docs/hexide-lite/requirements/REQ-HXB-0002.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:hexide-lite ('hexide-lite') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0002, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:hexide-lite",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0002"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:hexide-lite ('hexide-lite') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0004, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:hexide-lite",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0004"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:hexide-lite ('hexide-lite') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0005, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:hexide-lite",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0005"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:hexide-lite ('hexide-lite') has source 'hexide-bd docs/hexide-lite/requirements/REQ-HXB-0005.md': hexide-bd docs/hexide-lite/requirements/REQ-HXB-0005.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:hexide-lite",
+        "source": "hexide-bd docs/hexide-lite/requirements/REQ-HXB-0005.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:hook ('hook') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0007, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:hook",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0007"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:hook ('hook') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0001, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:hook",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0001"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:hook ('hook') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0002, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:hook",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0002"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:hook ('hook') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0010, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:hook",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0010"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:hook ('hook') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0012, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:hook",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0012"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:hookrequest-fix-evidence ('HookRequest::fix_evidence') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0011, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:hookrequest-fix-evidence",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0011"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:inline-close-report ('inline close report') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0021, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:inline-close-report",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0021"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:launches-or-stops-an-agent ('launches or stops an agent') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0005, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:launches-or-stops-an-agent",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0005"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:launches-or-stops-an-agent ('launches or stops an agent') has source 'hexide-bd docs/hexide-lite/requirements/REQ-HXB-0005.md': hexide-bd docs/hexide-lite/requirements/REQ-HXB-0005.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:launches-or-stops-an-agent",
+        "source": "hexide-bd docs/hexide-lite/requirements/REQ-HXB-0005.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:lite-phase ('lite phase') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0013, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:lite-phase",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0013"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:lite-phase ('lite phase') has source 'docs/atm-bd-lite/requirements/REQ-ABL-0013.md': docs/atm-bd-lite/requirements/REQ-ABL-0013.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:lite-phase",
+        "source": "docs/atm-bd-lite/requirements/REQ-ABL-0013.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:lite-stage ('lite stage') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0013, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:lite-stage",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0013"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:lite-stage ('lite stage') has source 'docs/atm-bd-lite/requirements/REQ-ABL-0013.md': docs/atm-bd-lite/requirements/REQ-ABL-0013.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:lite-stage",
+        "source": "docs/atm-bd-lite/requirements/REQ-ABL-0013.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:missing-root-refusal ('missing-root refusal') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0011, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:missing-root-refusal",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0011"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:missing-root-refusal ('missing-root refusal') has source 'docs/atm-bd-lite/requirements/REQ-ABL-0011.md': docs/atm-bd-lite/requirements/REQ-ABL-0011.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:missing-root-refusal",
+        "source": "docs/atm-bd-lite/requirements/REQ-ABL-0011.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:next-bead ('next bead') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0015, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:next-bead",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0015"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:next-bead ('next bead') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0004, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:next-bead",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0004"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:next-bead ('next bead') has source 'hexide-bd docs/hexide-lite/requirements/REQ-HXB-0004.md': hexide-bd docs/hexide-lite/requirements/REQ-HXB-0004.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:next-bead",
+        "source": "hexide-bd docs/hexide-lite/requirements/REQ-HXB-0004.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:not-applicable ('not-applicable') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0009, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:not-applicable",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0009"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:not-applicable ('not-applicable') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0001, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:not-applicable",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0001"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:not-applicable ('not-applicable') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0002, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:not-applicable",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0002"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:not-applicable ('not-applicable') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0006, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:not-applicable",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0006"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:not-applicable ('not-applicable') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0012, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:not-applicable",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0012"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:not-applicable ('not-applicable') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0013, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:not-applicable",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0013"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:open-task ('open tasks') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0029, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:open-task",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0029"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:open-task ('open tasks') has source 'docs/atm-bd/adr/ADR-ABD-0004.md': docs/atm-bd/adr/ADR-ABD-0004.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:open-task",
+        "source": "docs/atm-bd/adr/ADR-ABD-0004.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:parent-chain ('parent chain') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0013, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:parent-chain",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0013"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:pass-through ('pass-through') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0015, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:pass-through",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0015"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:pass-through ('pass-through') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0017, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:pass-through",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0017"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:pass-through ('pass-through') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0002, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:pass-through",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0002"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:pending-ack ('pending ack') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0014, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:pending-ack",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0014"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:pending-ack ('pending ack') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0003, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:pending-ack",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0003"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:pending-ack ('pending ack') has source 'hexide-bd docs/hexide-lite/requirements/REQ-HXB-0003.md': hexide-bd docs/hexide-lite/requirements/REQ-HXB-0003.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:pending-ack",
+        "source": "hexide-bd docs/hexide-lite/requirements/REQ-HXB-0003.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:phase-file ('phase file') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0006, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:phase-file",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0006"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:phase-file ('phase file') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0011, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:phase-file",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0011"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:phase-file ('phase file') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0012, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:phase-file",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0012"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:poured-finding-bead ('poured finding bead') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0017, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:poured-finding-bead",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0017"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:poured-finding-bead ('poured finding bead') has source 'docs/atm-bd-lite/requirements/REQ-ABL-0017.md': docs/atm-bd-lite/requirements/REQ-ABL-0017.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:poured-finding-bead",
+        "source": "docs/atm-bd-lite/requirements/REQ-ABL-0017.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:profile ('profile') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0001, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:profile",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0001"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:profile ('profile') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0010, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:profile",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0010"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:profile ('profile') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0011, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:profile",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0011"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:profile ('profile') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0012, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:profile",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0012"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:qa-not-on-stack ('QA_NOT_ON_STACK') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0016, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:qa-not-on-stack",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0016"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:qa-not-on-stack ('QA_NOT_ON_STACK') has source 'docs/atm-bd-lite/requirements/REQ-ABL-0016.md': docs/atm-bd-lite/requirements/REQ-ABL-0016.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:qa-not-on-stack",
+        "source": "docs/atm-bd-lite/requirements/REQ-ABL-0016.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:qa-task-close ('qa task close') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0016, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:qa-task-close",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0016"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:qa-task-close ('qa task close') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0017, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:qa-task-close",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0017"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:qa-task-close ('qa task close') has source 'docs/atm-bd-lite/requirements/REQ-ABL-0016.md': docs/atm-bd-lite/requirements/REQ-ABL-0016.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:qa-task-close",
+        "source": "docs/atm-bd-lite/requirements/REQ-ABL-0016.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:qa-verdict-sha ('QA verdict sha') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0016, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:qa-verdict-sha",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0016"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:qa-verdict-sha ('QA verdict sha') has source 'docs/atm-bd-lite/requirements/REQ-ABL-0016.md': docs/atm-bd-lite/requirements/REQ-ABL-0016.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:qa-verdict-sha",
+        "source": "docs/atm-bd-lite/requirements/REQ-ABL-0016.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:qa-verdict ('QA verdict') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0016, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:qa-verdict",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0016"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:qa-verdict ('QA verdict') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0017, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:qa-verdict",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0017"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:qa-verdict ('QA verdict') has source 'docs/atm-bd-lite/requirements/REQ-ABL-0016.md': docs/atm-bd-lite/requirements/REQ-ABL-0016.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:qa-verdict",
+        "source": "docs/atm-bd-lite/requirements/REQ-ABL-0016.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:ready-bead ('ready bead') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0004, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:ready-bead",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0004"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:refusal ('refusal') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0011, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:refusal",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0011"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:refusal ('refusal') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0012, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:refusal",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0012"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:refusal ('refusal') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0021, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:refusal",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0021"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:refused ('refused') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0007, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:refused",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0007"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:refused ('refused') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0010, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:refused",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0010"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:refused ('refused') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0011, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:refused",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0011"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:refused ('refused') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0012, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:refused",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0012"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:refused ('refused') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0013, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:refused",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0013"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:refused ('refused') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0014, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:refused",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0014"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:refused ('refused') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0016, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:refused",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0016"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:refused ('refused') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0028, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:refused",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0028"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:refused ('refused') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0029, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:refused",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0029"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:refused ('refused') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0002, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:refused",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0002"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:refused ('refused') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0006, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:refused",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0006"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:refused ('refused') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0011, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:refused",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0011"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:refused ('refused') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0012, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:refused",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0012"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:refused ('refused') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0016, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:refused",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0016"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:refused ('refused') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0017, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:refused",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0017"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:refused ('refused') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0002, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:refused",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0002"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:refused ('refused') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0003, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:refused",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0003"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:stack-layer-head ('stack layer head') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0016, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:stack-layer-head",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0016"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:stack-layer-head ('stack layer head') has source 'docs/atm-bd-lite/requirements/REQ-ABL-0016.md': docs/atm-bd-lite/requirements/REQ-ABL-0016.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:stack-layer-head",
+        "source": "docs/atm-bd-lite/requirements/REQ-ABL-0016.md"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:task-assign-hook ('task.assign hook') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0011, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:task-assign-hook",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0011"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:task-close-hook ('task-close hook') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0001, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:task-close-hook",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0001"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:task-close-hook ('task-close hook') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0002, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:task-close-hook",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0002"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:task-close-hook ('task-close hook') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0006, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:task-close-hook",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0006"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:task-close-hook ('task-close hook') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0008, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:task-close-hook",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0008"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:task-close-hook ('task-close hook') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0010, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:task-close-hook",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0010"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:task-close-hook ('task-close hook') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0011, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:task-close-hook",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0011"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:task-close-hook ('task-close hook') is attached to urn:raptor:repo:hexide-bd#NFR-HXB-0001, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:task-close-hook",
+        "record": "urn:raptor:repo:hexide-bd#NFR-HXB-0001"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:task-close-hook ('task-close hook') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0002, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:task-close-hook",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0002"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:task-close-hook ('task-close hook') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0003, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:task-close-hook",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0003"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:task-close-hook ('task-close hook') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0004, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:task-close-hook",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0004"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:task-close-hook ('task-close hook') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0005, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:task-close-hook",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0005"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:task-close ('task close') is attached to urn:raptor:repo:atm-bd#NFR-ABD-0001, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:task-close",
+        "record": "urn:raptor:repo:atm-bd#NFR-ABD-0001"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:task-close ('task close') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0009, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:task-close",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0009"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:task-close ('task close') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0001, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:task-close",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0001"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:task-close ('task close') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0008, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:task-close",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0008"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:task-close ('task close') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0010, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:task-close",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0010"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:task-close ('task close') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0013, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:task-close",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0013"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:task-close ('task close') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0016, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:task-close",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0016"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:task-close ('task close') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0017, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:task-close",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0017"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:task-close ('task close') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0002, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:task-close",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0002"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:task-close ('task close') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0003, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:task-close",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0003"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:task-close ('task close') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0004, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:task-close",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0004"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:task ('task') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0001, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:task",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0001"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:unread-message ('unread message') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0014, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:unread-message",
+        "record": "urn:raptor:repo:atm-bd#REQ-ABD-0014"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.RECORD_UNKNOWN",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:unread-message ('unread message') is attached to urn:raptor:repo:hexide-bd#REQ-HXB-0003, which the Raptor index does not hold",
+        "definition": "urn:judge-jev:definition:unread-message",
+        "record": "urn:raptor:repo:hexide-bd#REQ-HXB-0003"
+      },
+      {
+        "severity": "warning",
+        "code": "DEFINITION.SOURCE_MISSING",
+        "file": ".sc/judge-jev/definitions.ttl",
+        "message": "definition urn:judge-jev:definition:unread-message ('unread message') has source 'hexide-bd docs/hexide-lite/requirements/REQ-HXB-0003.md': hexide-bd docs/hexide-lite/requirements/REQ-HXB-0003.md does not exist in the repository",
+        "definition": "urn:judge-jev:definition:unread-message",
+        "source": "hexide-bd docs/hexide-lite/requirements/REQ-HXB-0003.md"
+      }
+    ],
+    "notes": [],
+    "checked": [
+      {
+        "kind": "Raptor import index",
+        "path": ".sc/judge-jev/abd-1ua-66/raptor-index.json"
+      },
+      {
+        "kind": "crosscheck questions",
+        "path": "/Users/randlee/github/atm-bd-worktrees/abd-1ua-56-drift-cleanup/.codex/skills/judge-jev/assets/questions/crosscheck.json"
+      },
+      {
+        "kind": "question set",
+        "path": "/Users/randlee/github/atm-bd-worktrees/abd-1ua-56-drift-cleanup/.codex/skills/judge-jev/assets/questions/dev.json"
+      },
+      {
+        "kind": "quality tree",
+        "path": "/Users/randlee/github/atm-bd-worktrees/abd-1ua-56-drift-cleanup/.codex/skills/judge-jev/assets/questions/diag-adr.json"
+      },
+      {
+        "kind": "quality tree",
+        "path": "/Users/randlee/github/atm-bd-worktrees/abd-1ua-56-drift-cleanup/.codex/skills/judge-jev/assets/questions/diag-nfr.json"
+      },
+      {
+        "kind": "quality tree",
+        "path": "/Users/randlee/github/atm-bd-worktrees/abd-1ua-56-drift-cleanup/.codex/skills/judge-jev/assets/questions/diag-req.json"
+      },
+      {
+        "kind": "question set",
+        "path": "/Users/randlee/github/atm-bd-worktrees/abd-1ua-56-drift-cleanup/.codex/skills/judge-jev/assets/questions/plan.json"
+      },
+      {
+        "kind": "quality tree",
+        "path": "/Users/randlee/github/atm-bd-worktrees/abd-1ua-56-drift-cleanup/.codex/skills/judge-jev/assets/questions/quality-adr.json"
+      },
+      {
+        "kind": "quality tree",
+        "path": "/Users/randlee/github/atm-bd-worktrees/abd-1ua-56-drift-cleanup/.codex/skills/judge-jev/assets/questions/quality-adr.ttl"
+      },
+      {
+        "kind": "quality tree",
+        "path": "/Users/randlee/github/atm-bd-worktrees/abd-1ua-56-drift-cleanup/.codex/skills/judge-jev/assets/questions/quality-nfr.json"
+      },
+      {
+        "kind": "quality tree",
+        "path": "/Users/randlee/github/atm-bd-worktrees/abd-1ua-56-drift-cleanup/.codex/skills/judge-jev/assets/questions/quality-nfr.ttl"
+      },
+      {
+        "kind": "quality tree",
+        "path": "/Users/randlee/github/atm-bd-worktrees/abd-1ua-56-drift-cleanup/.codex/skills/judge-jev/assets/questions/quality-req.json"
+      },
+      {
+        "kind": "quality tree",
+        "path": "/Users/randlee/github/atm-bd-worktrees/abd-1ua-56-drift-cleanup/.codex/skills/judge-jev/assets/questions/quality-req.ttl"
+      },
+      {
+        "kind": "definitions",
+        "path": ".sc/judge-jev/REQ-ABL-0033.definitions.ttl"
+      },
+      {
+        "kind": "definitions",
+        "path": ".sc/judge-jev/abd-close-dev.definitions.ttl"
+      },
+      {
+        "kind": "definitions",
+        "path": ".sc/judge-jev/abd-hot-path.definitions.ttl"
+      },
+      {
+        "kind": "definitions",
+        "path": ".sc/judge-jev/abd-shared-module.definitions.ttl"
+      },
+      {
+        "kind": "definitions",
+        "path": ".sc/judge-jev/abd-start-stop.definitions.ttl"
+      },
+      {
+        "kind": "definitions",
+        "path": ".sc/judge-jev/abd-version-check.definitions.ttl"
+      },
+      {
+        "kind": "definitions",
+        "path": ".sc/judge-jev/abl-dev-evidence.definitions.ttl"
+      },
+      {
+        "kind": "definitions",
+        "path": ".sc/judge-jev/abl-lite-graph.definitions.ttl"
+      },
+      {
+        "kind": "definitions",
+        "path": ".sc/judge-jev/abl-team-hooks.definitions.ttl"
+      },
+      {
+        "kind": "definitions",
+        "path": ".sc/judge-jev/definitions.ttl"
+      }
+    ],
+    "counts": {
+      "files": 23,
+      "errors": 0,
+      "warnings": 360
+    }
+  }
+}

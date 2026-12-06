@@ -19,7 +19,6 @@ from atm_bd import refresh
 from .e2e_fixtures import PHASE, TEAM, install_stub_atm
 from .test_e2e_scratch_phase import (
     FIXTURE,
-    atm_bd,
     scratch_repo,
 )
 
@@ -44,6 +43,7 @@ class Phase:
         self.bd("init", "--prefix", "tst", "--non-interactive", "--quiet")
         self.create("tst-root", "phase lite", "epic", "other")
         self.create("tst-s1", "sprint 1", "epic", "other", parent="tst-root")
+        self.create("tst-dev", "dev task", "task", "dev", assignee="dev", parent="tst-s1")
 
     def bd(self, *args: str) -> str:
         result = subprocess.run(
