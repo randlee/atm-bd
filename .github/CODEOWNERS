@@ -15,7 +15,6 @@
 /crates/atm-bd-types/python/atm_bd/session_start/          @rand-lee
 /crates/atm-bd-types/src/hook.rs                           @rand-lee
 /crates/atm-bd-types/src/python/hook.rs                    @rand-lee
-/plugins/atm-bd-lite/tests/test_close_policy.py            @rand-lee
 /plugins/atm-bd-lite/tests/test_cron.py                    @rand-lee
 /plugins/atm-bd-lite/tests/test_lite_hook_smoke.py         @rand-lee
 /plugins/atm-bd-lite/tests/test_ownership.py               @rand-lee
