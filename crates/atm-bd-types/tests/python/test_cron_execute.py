@@ -82,3 +82,25 @@ def test_qa_action_carries_review_variables_and_template_source(monkeypatch, tmp
         "branch": "feature",
         "commit": sha,
     }
+
+
+def test_template_source_is_atms_template_message_source_for_a_file_and_its_vars(tmp_path: Path) -> None:
+    import atm_bd
+
+    (tmp_path / "skill").mkdir()
+    template = tmp_path / "skill" / "close.md.j2"
+    template.write_bytes(b"done {{ sha }}")
+    values = {"sha": "abc", "n": 1}
+    source = atm_bd.template_source(tmp_path / "skill" / ".." / "skill" / "close.md.j2", values)
+    assert source == {
+        "canonical_template_path": str(template.resolve()),
+        "canonical_template_root": str(template.resolve().parent),
+        "raw_file_bytes": list(b"done {{ sha }}"),
+        "input_defaults": {},
+        "var_file_values": {"sha": "abc", "n": 1},
+        "explicit_values": {},
+        "environment_values": {},
+    }
+    assert source["var_file_values"] is not values  # a copy: later changes to the caller's vars do not leak in
+    with pytest.raises(FileNotFoundError):
+        atm_bd.template_source(tmp_path / "missing.j2", {})
