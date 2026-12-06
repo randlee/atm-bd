@@ -88,7 +88,6 @@ def wire(monkeypatch, tmp_path, profile, *, refuse=()):
 
 
 DISABLE = atm.stop_commands("sample")
-CRON_START = ["atm", "cron", "start", "sample", "--cron", "0 * * * * *"]  # a profile may return its own
 
 
 def successful(*_args, **_kwargs):
@@ -102,7 +101,7 @@ def test_atm_operations_use_team_scope_and_no_identity_messages(tmp_path, monkey
     )
     commands = [
         atm.hook_command("task.assign", tmp_path / "module.py", "sample", tmp_path),
-        CRON_START,
+        atm.cron_command("sample", "0 * * * * *", tmp_path / "module.py", "sample", tmp_path),
         *atm.stop_commands("sample"),
     ]
     assert atm.run_commands(commands, "test-team", "sample", tmp_path) is None
@@ -110,6 +109,7 @@ def test_atm_operations_use_team_scope_and_no_identity_messages(tmp_path, monkey
     assert calls[0][0][:4] == ["atm", "hook", "register", "task.assign"]
     assert str(tmp_path / "module.py") in calls[0][0]
     assert calls[1][0][:4] == ["atm", "cron", "start", "sample"]
+    assert "--until-hook" in calls[1][0]
     assert calls[2][0] == ["atm", "hook", "disable", "--phase", "sample"]
     assert calls[3][0] == ["atm", "cron", "end", "--phase", "sample"]
     assert all(call[1:3] == ("test-team", "sample") for call in calls)
@@ -123,7 +123,7 @@ def test_registration_error_is_idempotent_when_existing_row_matches(tmp_path, mo
     command = (
         atm.hook_command("task.assign", module, "sample", tmp_path)
         if kind == "hook"
-        else [*CRON_START, "--module", str(module)]
+        else atm.cron_command("sample", "0 * * * * *", module, "sample", tmp_path)
     )
 
     def run(args, *_):
@@ -402,7 +402,7 @@ def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeyp
     """Use the shipped lite profile, phase file and hook scripts with controlled command inputs."""
     root = Path(__file__).resolve().parents[4]
     phase_fixture = root / "plugins" / "atm-bd-lite" / "tests" / "fixtures" / "phase-lite.toml"
-    monkeypatch.setattr("atm_bd.plugins.require_cache", lambda: None)
+    monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
     assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
     phase_dir = tmp_path / ".atm-bd"
     (phase_dir / "phase-lite.toml").write_text(phase_fixture.read_text(encoding="utf-8"), encoding="utf-8")
@@ -474,14 +474,17 @@ def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeyp
     hook_rows = active("hook", cfg.team, cfg.phase)
     assert [r["hook"] for r in hook_rows] == ["task.assign", "task.start", "task.close"]
     assert all(Path(r["module_path"]).parent == installed_scripts.resolve() for r in hook_rows)
-    assert not active("cron", cfg.team, cfg.phase)
+    cron_rows = active("cron", cfg.team, cfg.phase)
+    assert [r["name"] for r in cron_rows] == ["lite"]
+    assert all(Path(r["module_path"]).parent == installed_scripts.resolve() for r in cron_rows)
     cli.start("lite", cwd=tmp_path)  # duplicate registration exercises list and idempotence
     assert len(active("hook", cfg.team, cfg.phase)) == 3
+    assert len(active("cron", cfg.team, cfg.phase)) == 1
     cli.stop("lite", cwd=tmp_path)
     assert not active("hook", cfg.team, cfg.phase) and not active("cron", cfg.team, cfg.phase)
     cli.stop("lite", cwd=tmp_path)  # already inactive exercises list and idempotence
     assert len(active("hook", *other)) == len(active("cron", *other)) == 1
-    assert "cron-start" not in events
+    assert events.index("hook-register") < events.index("cron-start")
     assert events.index("hook-disable") < events.index("cron-end")
     assert "hook-list" in events and "cron-list" in events
 
@@ -629,6 +632,17 @@ def test_team_role_read_failure_is_atm_unavailable(tmp_path):
 
     assert isinstance(refusal, Refusal)
     assert cast(Refusal, refusal).id == ErrorId.ATM_UNAVAILABLE
+
+
+def test_task_limits_come_from_the_rosters_max_tasks_and_are_empty_when_the_roster_is_unread(tmp_path):
+    members = [
+        {"name": "ab-quality", "alias": "quality", "agent_type": "qa", "extra": {"max_tasks": 3}},
+        {"name": "dev", "agent_type": "dev", "extra": {}},
+    ]
+    done = lambda args, **_kw: subprocess.CompletedProcess(args, 0, json.dumps({"members": members}), "")
+    assert atm.read_task_limits("test-team", "sample", tmp_path, done) == {"ab-quality": 3, "quality": 3}
+    failed = lambda args, **_kw: subprocess.CompletedProcess(args, 1, "", "daemon down")
+    assert atm.read_task_limits("test-team", "sample", tmp_path, failed) == {}
 
 
 @pytest.mark.parametrize("caller", ["other", "", "phase-lead@wrong-team"])

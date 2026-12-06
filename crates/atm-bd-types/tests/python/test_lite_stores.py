@@ -14,7 +14,7 @@ from atm_bd_types._stores import PhaseFilesCli
 
 
 def test_phase_loader_reads_shared_phase_lead_and_plugin_root(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setattr("atm_bd.plugins.require_cache", lambda: None)
+    monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
     assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
     path = tmp_path / ".atm-bd/phase-lite.toml"
     path.write_text(
@@ -28,7 +28,7 @@ def test_phase_loader_reads_shared_phase_lead_and_plugin_root(tmp_path: Path, mo
 
 
 def test_phase_loader_reads_only_top_level_integration_branch(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setattr("atm_bd.plugins.require_cache", lambda: None)
+    monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
     assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
     path = tmp_path / ".atm-bd/phase-lite.toml"
     head = 'phase = "lite"\nteam = "team"\nphase-lead = "alice"\n'
@@ -178,7 +178,7 @@ def test_cron_runner_drains_before_collect_decide_and_execute(monkeypatch, tmp_p
         sys.modules,
         "atm_bd.cron_collect",
         SimpleNamespace(
-            collect=lambda *_: (calls.append(("collect",)) or "facts", None),
+            collect=lambda *_: calls.append(("collect",)) or "facts",
             load_params=lambda *_: "params",
         ),
     )
@@ -232,76 +232,3 @@ def test_lite_store_drains_with_core_budgets_and_filters_phase(monkeypatch) -> N
     assert store.drain() == [rows[0]]
     store.mark_announced(1)
     assert calls == [(20, 25), ("mark", 1)]
-
-
-def test_cron_stop_syncs_root_and_waits_for_pending_journal() -> None:
-    from atm_bd.cron import _stop_check
-
-    calls = []
-    response = {"pending": 1, "row": {"bead": {"status": "closed"}}}
-    cache = SimpleNamespace(
-        sync=lambda phase, timeout: calls.append((phase, timeout)) or {"deferred": False},
-        list=lambda phase: {"rows": [], "outage": None},
-        get=lambda root: response,
-    )
-    phase_file = SimpleNamespace(key=lambda key: "root" if key == "root" else None)
-    assert _stop_check("lite", phase_file, SimpleNamespace(cache=cache)) == {"stop": False}
-    response["pending"] = 0
-    assert _stop_check("lite", phase_file, SimpleNamespace(cache=cache)) == {
-        "stop": True,
-        "reason": "phase closed",
-    }
-    assert calls == [("lite", 4), ("lite", 4)]
-
-
-@pytest.mark.parametrize(
-    ("sync_report", "rows", "list_error"),
-    [
-        ({"deferred": True}, [], None),
-        (
-            {"deferred": False},
-            [{"bead": {"id": "root", "status": "open", "priority": 1}, "blocked": None}],
-            None,
-        ),
-    ],
-)
-def test_cron_stop_skips_stale_root_read_when_snapshot_is_not_fresh(sync_report, rows, list_error) -> None:
-    from atm_bd.cron import _stop_check
-
-    calls = []
-
-    def list_rows(phase):
-        if list_error is not None:
-            raise list_error
-        return {"rows": rows, "outage": None}
-
-    cache = SimpleNamespace(
-        sync=lambda phase, timeout: calls.append((phase, timeout)) or sync_report,
-        list=list_rows,
-        get=lambda _root: pytest.fail("must not read a root from a deferred sync"),
-    )
-    phase_file = SimpleNamespace(key=lambda key: "root" if key == "root" else None)
-
-    assert _stop_check("lite", phase_file, SimpleNamespace(cache=cache), 12.5) == {"stop": False}
-    assert calls == [("lite", 12.5)]
-
-
-def test_cron_stop_missing_root_bead_is_typed_phase_refusal() -> None:
-    from atm_bd.cron import CronFailure, _stop_check
-
-    class MissingRoot(Exception):
-        code = "BD_CACHE.NOT_FOUND"
-
-    cache = SimpleNamespace(
-        sync=lambda *_: {"deferred": False},
-        list=lambda _: {"rows": [], "outage": None},
-        get=lambda _: (_ for _ in ()).throw(MissingRoot("not found")),
-    )
-    phase_file = SimpleNamespace(key=lambda key: "missing-root" if key == "root" else None)
-    with pytest.raises(CronFailure) as caught:
-        _stop_check("lite", phase_file, SimpleNamespace(cache=cache))
-    assert caught.value.refusal.id == ErrorId.PHASE_CONFIG_INVALID
-    assert caught.value.message() == (
-        "PHASE_CONFIG_INVALID: cause=plugin.root names missing bead missing-root "
-        "Set plugin.root in the phase file to the id of an existing bead, then retry."
-    )

@@ -1,0 +1,10 @@
+{
+  "data": null,
+  "error": {
+    "code": "INPUT.RUN_FAILED",
+    "message": ".sc/judge-jev/fix/REQ-ABL-0033/clarified-r1.json: the run did not succeed (DEFINITIONS.INVALID); a failed call is not a verdict",
+    "recoverable": false,
+    "suggested_action": "Rerun that quality call once, then pass its result file again."
+  },
+  "success": false
+}

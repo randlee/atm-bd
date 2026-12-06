@@ -55,6 +55,27 @@ def _rows(
         return Refusal(ErrorId.ATM_UNAVAILABLE, reason=f"atm {kind} list: {error}")
 
 
+def _members(team: str | None, phase: str, cwd: Path, runner: CommandRunner | None, identity: str | None):
+    """The team's roster rows from one bounded `atm members --json`."""
+    args = ["atm", "members", *(("--team", team) if team else ()), "--json"]
+    env = {**os.environ, **({"ATM_TEAM": team} if team else {}), **({"ATM_IDENTITY": identity} if identity else {})}
+    result = run_command(
+        args, cwd=cwd, phase=phase, error_id=ErrorId.ATM_UNAVAILABLE, timeout=COMMAND_TIMEOUT_SECONDS,
+        runner=runner, env=env,
+    )  # fmt: skip
+    if isinstance(result, Refusal):
+        return result
+    if result.returncode:
+        return _command_failure(args, result)
+    try:
+        members = json.loads(result.stdout)["members"]
+        if not isinstance(members, list) or any(not isinstance(member, dict) for member in members):
+            raise TypeError("atm members did not return an array of member objects")
+        return members
+    except (KeyError, json.JSONDecodeError, TypeError) as error:
+        return Refusal(ErrorId.ATM_UNAVAILABLE, reason=f"atm members: {error}")
+
+
 def read_team_roles(
     team: str | None,
     phase: str,
@@ -64,44 +85,28 @@ def read_team_roles(
     identity: str | None = None,
 ) -> dict[str, str] | Refusal:
     """Read name and alias to agent-type mappings with one bounded ATM call."""
-    args = ["atm", "members"]
-    if team:
-        args.extend(("--team", team))
-    args.append("--json")
-    result = run_command(
-        args,
-        cwd=cwd,
-        phase=phase,
-        error_id=ErrorId.ATM_UNAVAILABLE,
-        timeout=COMMAND_TIMEOUT_SECONDS,
-        runner=runner,
-        env={**os.environ, **({"ATM_TEAM": team} if team else {}), **({"ATM_IDENTITY": identity} if identity else {})},
-    )
-    if isinstance(result, Refusal):
-        return result
-    if result.returncode:
-        return _command_failure(args, result)
-    try:
-        value = json.loads(result.stdout)
-        members = value["members"]
-        if not isinstance(members, list):
-            raise TypeError("atm members did not return a members array")
-        roles: dict[str, str] = {}
-        for member in members:
-            if not isinstance(member, dict):
-                raise TypeError("atm members returned a non-object member")
-            role = member.get("agent_type")
-            if not isinstance(role, str) or not role:
-                raise TypeError("atm members returned a member without agent_type")
-            for key in ("name", "alias"):
-                name = member.get(key)
-                if name is not None:
-                    if not isinstance(name, str) or not name:
-                        raise TypeError(f"atm members returned an invalid {key}")
-                    roles[name] = role
-        return roles
-    except (KeyError, json.JSONDecodeError, TypeError) as error:
-        return Refusal(ErrorId.ATM_UNAVAILABLE, reason=f"atm members: {error}")
+    members = _members(team, phase, cwd, runner, identity)
+    if isinstance(members, Refusal):
+        return members
+    roles: dict[str, str] = {}
+    for member in members:
+        role = member.get("agent_type")
+        names = [member[key] for key in ("name", "alias") if member.get(key) is not None]
+        if not isinstance(role, str) or not role or any(not isinstance(name, str) or not name for name in names):
+            return Refusal(ErrorId.ATM_UNAVAILABLE, reason="atm members: a member has no agent_type or a bad name")
+        roles.update(dict.fromkeys(names, role))
+    return roles
+
+
+def read_task_limits(team: str | None, phase: str, cwd: Path, runner: CommandRunner | None = None) -> dict[str, int]:
+    """Each member's roster task limit (`atm teams update-member --max-tasks`); none when the roster is unread."""
+    members = _members(team, phase, cwd, runner, None)
+    limits: dict[str, int] = {}
+    for member in [] if isinstance(members, Refusal) else members:
+        limit = (member.get("extra") or {}).get("max_tasks")
+        if isinstance(limit, int) and limit > 0:
+            limits.update({member[key]: limit for key in ("name", "alias") if isinstance(member.get(key), str)})
+    return limits
 
 
 def validate_phase_lead(config: Any, cwd: Path) -> Refusal | None:
@@ -126,6 +131,12 @@ def _flag(command: list[str], name: str) -> str | None:
 def hook_command(hook: str, module: Path, phase: str, cwd: Path) -> list[str]:
     """Register one task hook script for the phase."""
     return ["atm", "hook", "register", hook, "--module", str(module), "--phase", phase, "--cwd", str(cwd), "--json"]
+
+
+def cron_command(name: str, expression: str, module: Path, phase: str, cwd: Path) -> list[str]:
+    """Start one cron script for the phase; it runs until `atm-bd stop` ends it."""
+    return ["atm", "cron", "start", name, "--cron", expression, "--module", str(module), "--phase", phase,
+            "--until-hook", "--cwd", str(cwd)]  # fmt: skip
 
 
 def stop_commands(phase: str) -> list[list[str]]:

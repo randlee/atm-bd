@@ -106,7 +106,7 @@ def test_invalid_later_config_does_not_change_any_file(hook_home):
     invalid = hook_home / ".codex/hooks.json"
     invalid.parent.mkdir()
     invalid.write_text("{invalid")
-    with pytest.raises(json.JSONDecodeError):
+    with pytest.raises(ValueError, match=r"Invalid JSON in .*\.codex/hooks\.json.*rerun atm-bd install"):
         install.install(hook_home)
     assert path.read_bytes() == before
     assert not path.with_name(path.name + ".bak").exists()

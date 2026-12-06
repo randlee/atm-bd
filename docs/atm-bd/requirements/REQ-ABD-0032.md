@@ -1,18 +1,20 @@
 # Requirement: The phase's cron holds a ready bead that fails the dispatch gate
 
-**Status:** Draft  
-**Version:** 0.3.1  
+**Status:** Deprecated  
+**Version:** 0.4.0  
 **Created:** 2026-12-04  
-**Last Updated:** 2026-12-04  
+**Last Updated:** 2026-12-05  
 **Owner:** Rand Lee  
 
 ---
 
 ## REQ-ABD-0032: The phase's cron holds a ready bead that fails the dispatch gate
 
-**Status:** Draft  
+**Status:** Deprecated  
 
 ### Requirement Statement
+
+Retired 2026-12-05 (abd-1ua.74): this record no longer binds. Rand Lee's cron design (cron-design.html, locked) has no the dispatch gate in the base pass (section 2) or in atm-bd-lite (section 3), and #149 removes it from the cron. The statements below are kept for history only.
 
 **MUST statements:**
 

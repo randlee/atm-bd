@@ -13,7 +13,7 @@ from atm_bd_types import ErrorId as E
 from atm_bd_types import Hook, HookAction, HookReply, Refusal, Stage, Status
 
 from . import git, phase
-from .beads import BdCli, BeadReader
+from .beads import BdCli, BeadReader, inbox_clear
 from .doctor import doctor_reply
 from .identity import caller_identity
 from .profile import ClosePolicy
@@ -59,7 +59,7 @@ def _close_dev_fix(
     if bead.status != Status.CLOSED:
         return HookReply.refused(Refusal(E.BEAD_NOT_CLOSED, bead=bead.id))
 
-    inbox = reader.inbox_counts(req.caller)
+    inbox = inbox_clear(req.caller, config.team)
     if isinstance(inbox, Refusal):
         return HookReply.refused(inbox)
     if inbox != (0, 0):

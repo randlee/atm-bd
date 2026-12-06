@@ -40,7 +40,6 @@ def scratch(tmp_path, monkeypatch):
     monkeypatch.chdir(repo)
     monkeypatch.setattr(plugins, "resolve", lambda _name: Plain())
     monkeypatch.setattr(plugins, "registry", lambda: {"plain": files})
-    monkeypatch.setattr(plugins, "require_cache", lambda: None)
     monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: cfg)
     monkeypatch.setattr(cli.phase, "load_identity_for_stop", lambda *_: ("sample", "test-team"))
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
@@ -64,7 +63,9 @@ def test_a_profile_overriding_nothing_installs_verifies_starts_and_stops(scratch
     assert [args[args.index("--module") + 1] for args in scratch.sent[:3]] == [
         str(installed / f"{hook}.py") for hook in hooks
     ]
-    assert scratch.sent[3:] == [
+    cron = ["atm", "cron", "start", "plain", "--cron", "0 * * * * *", "--module", str(installed / "cron.py")]
+    assert scratch.sent[3][: len(cron)] == cron and "--until-hook" in scratch.sent[3]
+    assert scratch.sent[4:] == [
         ["atm", "hook", "disable", "--phase", "sample"],
         ["atm", "cron", "end", "--phase", "sample"],
     ]

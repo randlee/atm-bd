@@ -1,0 +1,3 @@
+{"round":0,"step":"setup","record":"ADR-ABD-0002"}
+{"round":0,"step":"verify","variant":"current","changed_text":true}
+{"round":0,"step":"accept","variant":"current","pass":true,"lowest_median":0.97}

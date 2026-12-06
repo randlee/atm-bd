@@ -1,0 +1,9 @@
+J=/Users/randlee/github/atm-bd-worktrees/abd-1ua-56-drift-cleanup/.codex/skills/judge-jev/scripts/jev_judge.py
+RAPTOR=/tmp/raptor-jev-8ce2be
+ID=REQ-ABL-0033
+KIND=req
+F=docs/atm-bd-lite/requirements/REQ-ABL-0033.md
+W=.sc/judge-jev/fix/REQ-ABL-0033
+T=0.6
+D=/Users/randlee/github/atm-bd/.codex/skills/judge-jev/assets/questions/diag-req.json
+G=/Users/randlee/github/atm-bd/.codex/skills/judge-jev/scripts/jev_gate.py
