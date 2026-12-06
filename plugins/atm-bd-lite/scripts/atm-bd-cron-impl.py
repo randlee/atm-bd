@@ -57,10 +57,18 @@ def decide(
         prepared = []
         for action in actions:
             if isinstance(action, Assign):
-                result = prepare_assignment(store, owner, action.bead_id, action.to, lead)
+                result = prepare_assignment(
+                    store, owner, action.bead_id, action.to, lead
+                )
                 if result is not True:
-                    text = result.message() if isinstance(result, Refusal) else "bead is not an assignable phase task"
-                    action = Report(f"cron:assign:{action.bead_id}", "cache", action.bead_id, text)
+                    text = (
+                        result.message()
+                        if isinstance(result, Refusal)
+                        else "bead is not an assignable phase task"
+                    )
+                    action = Report(
+                        f"cron:assign:{action.bead_id}", "cache", action.bead_id, text
+                    )
             prepared.append(action)
         return prepared
     finally:

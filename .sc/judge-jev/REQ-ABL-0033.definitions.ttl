@@ -38,6 +38,20 @@ d:atm-task-assign-abl-0033 a jj:Definition ; jj:term "atm task assign" ;
     jj:attachedTo a:atm-task-assign-abl-0033 .
 a:atm-task-assign-abl-0033 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0033> .
 
+d:eligible-ready-bead-abl-0033 a jj:Definition ; jj:term "eligible ready bead" ;
+    jj:text "An eligible ready bead for REQ-ABL-0033 is a ready bead under the phase epic named by the phase file's [plugin] root setting and assigned to the closing agent." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0033.md" ; jj:attachedTo a:eligible-ready-bead-abl-0033 .
+a:eligible-ready-bead-abl-0033 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0033> .
+
+a:phase-epic-abl-0033 a jj:Attachment ; jj:definition d:phase-epic ;
+    jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0033> .
+a:closing-agent-abl-0033 a jj:Attachment ; jj:definition d:closing-agent ;
+    jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0033> .
+a:assignee-abl-0033 a jj:Attachment ; jj:definition d:assignee ;
+    jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0033> .
+a:h8-ready-bead-abl-0033 a jj:Attachment ; jj:definition d:ready-bead ;
+    jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0033> .
+
 d:cache-unavailable-abl-0033 a jj:Definition ; jj:term "CACHE_UNAVAILABLE" ;
     jj:text "The refusal identifier used when bd data needed by the hook is unavailable or cannot be parsed." ;
     jj:source "crates/atm-bd-types/src/hook.rs" ;

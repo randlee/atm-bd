@@ -28,7 +28,6 @@ from .test_e2e_scratch_phase import (
     scratch_repo,
 )
 
-LAYER = {"layer": 1, "base": "main", "head": HEAD}
 REAL_BD_SYNC_TIMEOUT_SECONDS = 120
 
 
@@ -161,22 +160,19 @@ def real_bd(tmp_path: Path, monkeypatch) -> None:
 
 
 def close_dev(phase: Phase) -> None:
-    """Close the dev bead, then run the close hook and check it accepts."""
+    """Close dev through H8, then check the next matching ready task is assigned."""
+    phase.create("tst-next", "next dev", "task", "dev", "dev", parent="tst-root")
     phase.bd("--actor", "dev", "close", "tst-dev", "--reason", "done")
-    # A dev close needs a fix block as well as the layer block today.
-    report = "\n".join(
-        f"```json\n{json.dumps(block)}\n```"
-        for block in (LAYER, {"not_reproducible": "n/a"})
-    )
-    reply = phase.close_hook("tst-dev", "dev", report)
-    assert reply["result"] == "handled", reply
-    close, trigger = reply["atm-action"]
-    assert close["command"] == "task.close"
-    assert close["request"]["task_id"] == "tst-dev"
-    assert trigger == {
-        "command": "cron.trigger",
-        "request": {"phase": PHASE, "delay_secs": 0},
-    }
+    reply = phase.close_hook("tst-dev", "dev", "done")
+    assert reply["result"] == "pass-through", reply
+    state = json.loads((phase.repo.parent / "bin" / "atm-state.json").read_text())
+    assert {
+        "task_id": "tst-next",
+        "assignee": "dev",
+        "state": "assigned",
+        "team": TEAM,
+    } in state["tasks"]
+    phase.bd("--actor", "dev", "close", "tst-next", "--reason", "done")
 
 
 def test_plan_start_assign_and_dev_close_on_real_beads(
@@ -199,13 +195,13 @@ def test_review_and_land_on_real_beads(
     close_dev(phase)
 
     assert phase.tick() == [("tst-qa", "qa")]
-    # The lite close hook leaves QA and LAND to ATM: no cron.trigger from it.
+    # H8 passes QA and LAND through; their ready work is assigned to other agents.
     phase.bd("--actor", "qa", "close", "tst-qa", "--reason", "pass")
-    assert phase.close_hook("tst-qa", "qa", "pass")["result"] == "not-applicable"
+    assert phase.close_hook("tst-qa", "qa", "pass")["result"] == "pass-through"
 
     assert phase.tick() == [("tst-land", "lead")]
     phase.bd("--actor", "lead", "close", "tst-land", "--reason", "landed")
-    assert phase.close_hook("tst-land", "lead", "ok")["result"] == "not-applicable"
+    assert phase.close_hook("tst-land", "lead", "ok")["result"] == "pass-through"
     assert phase.tick() == []
 
 
@@ -416,7 +412,9 @@ def test_installed_cron_ticks_assign_real_dev_qa_land(
     phase.bd("--actor", "lead", "close", "tst-stack", "--reason", "done")
     phase.bd("--actor", "lead", "close", "tst-root", "--reason", "done", "--force")
     assert cron()["result"] == "pass-through"
-    assert cron("cron.stop") == {"stop": False}  # no self-stop: `atm-bd stop` ends the cron
+    assert cron("cron.stop") == {
+        "stop": False
+    }  # no self-stop: `atm-bd stop` ends the cron
 
 
 @pytest.mark.parametrize("closed", [True, False])

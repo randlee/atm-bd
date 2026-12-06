@@ -36,6 +36,7 @@ try:
 finally:
     sys.path.remove(str(SCRIPT.parent))
 
+
 @pytest.fixture(autouse=True)
 def mock_tick_external_reads(monkeypatch):
     monkeypatch.setattr(cron, "_assignment_store", lambda cache, phase: cache)
@@ -76,10 +77,6 @@ def bead(
     )
 
 
-
-
-
-
 class FakeCache:
     def __init__(self, rows: list[CachedBead], fail: set[str] | None = None) -> None:
         self.rows = rows
@@ -102,20 +99,14 @@ class FakeCache:
         self.did_close = True
 
 
-
-
-
-
-
-
-
-
 def test_ready_staged_bead_without_assignee_reports_params_error() -> None:
     cache = FakeCache([bead("unassigned", stage=Stage.DEV)])
     facts = SimpleNamespace(
         phase="bo",
         tasks=[],
-        phase_file=SimpleNamespace(profile="lite", phase_lead="lead", key=lambda _name: None),
+        phase_file=SimpleNamespace(
+            profile="lite", phase_lead="lead", key=lambda _name: None
+        ),
     )
 
     actions = cron.decide(
@@ -134,19 +125,9 @@ def test_ready_staged_bead_without_assignee_reports_params_error() -> None:
     ]
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-def test_lite_takes_the_roster_limits_of_the_phase_files_team_and_only_the_phase_epics_beads(monkeypatch) -> None:
+def test_lite_takes_the_roster_limits_of_the_phase_files_team_and_only_the_phase_epics_beads(
+    monkeypatch,
+) -> None:
     seen = []
     monkeypatch.setenv("ATM_TEAM", "wrong-team")
     monkeypatch.setattr(
@@ -154,25 +135,24 @@ def test_lite_takes_the_roster_limits_of_the_phase_files_team_and_only_the_phase
         "read_task_limits",
         lambda team, *_args: seen.append(team) or {"qa": 3},
     )
-    rows = [bead(f"q{n}", stage=Stage.QA, assignee="qa", parent="epic") for n in range(7)]
-    cache = FakeCache([bead("epic"), *rows, bead("outside", stage=Stage.DEV, assignee="dev")])
+    rows = [
+        bead(f"q{n}", stage=Stage.QA, assignee="qa", parent="epic") for n in range(7)
+    ]
+    cache = FakeCache(
+        [bead("epic"), *rows, bead("outside", stage=Stage.DEV, assignee="dev")]
+    )
     facts = SimpleNamespace(
         phase="g",
         tasks=[],
         phase_file=SimpleNamespace(
-            profile="lite", key=lambda name: {"team": "phase-team", "root": "epic"}.get(name)
+            profile="lite",
+            key=lambda name: {"team": "phase-team", "root": "epic"}.get(name),
         ),
     )
 
     cron.decide(facts, Params([]), lambda _: cache)
 
     assert seen == ["phase-team"]
-
-
-
-
-
-
 
 
 @pytest.mark.parametrize(
@@ -233,7 +213,9 @@ def test_500_bead_cache_pass_reads_once_and_journals_only_parents() -> None:
     facts = SimpleNamespace(
         phase="bo",
         tasks=[],
-        phase_file=SimpleNamespace(profile="lite", phase_lead="lead", key=lambda _name: None),
+        phase_file=SimpleNamespace(
+            profile="lite", phase_lead="lead", key=lambda _name: None
+        ),
     )
     actions = cron.decide(facts, Params([]), lambda _phase: cache)
 
@@ -330,7 +312,9 @@ def test_full_native_cache_pass_closes_and_does_not_call_bd_on_path(
     facts = SimpleNamespace(
         phase="bo",
         tasks=[],
-        phase_file=SimpleNamespace(profile="lite", phase_lead="lead", key=lambda _name: None),
+        phase_file=SimpleNamespace(
+            profile="lite", phase_lead="lead", key=lambda _name: None
+        ),
     )
 
     actions = cron.decide(facts, Params([("dev_template", "dev.xml")]))
@@ -571,7 +555,9 @@ def test_an_unread_roster_never_blocks_assignment(monkeypatch) -> None:
     facts = SimpleNamespace(
         phase="bo",
         tasks=[],
-        phase_file=SimpleNamespace(profile="lite", phase_lead="lead", key=lambda _name: None),
+        phase_file=SimpleNamespace(
+            profile="lite", phase_lead="lead", key=lambda _name: None
+        ),
     )
     actions = cron.decide(facts, Params([("dev_template", "dev.xml")]), lambda _: cache)
     assert [(action.to, action.bead_id) for action in actions] == [("dev", "a")]
