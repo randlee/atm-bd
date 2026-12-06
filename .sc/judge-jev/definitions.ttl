@@ -516,3 +516,14 @@ a:ap-abd-0031 a jj:Attachment ; jj:definition d:assignment-pass ; jj:record <urn
     jj:text "A hold Report is an ATM Report that the phase's cron sends to the phase lead about one held bead, whose body is that bead's hold message." ;
     jj:source "docs/atm-bd/requirements/REQ-ABD-0033.md" ; jj:attachedTo <urn:judge-jev:attachment:hr-abd-0033> .
 <urn:judge-jev:attachment:hr-abd-0033> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0033> .
+
+# atm-bd extensibility design (MVP), locked by Rand Lee, 5 Dec 2026 15:33 PT (abd-1ua.67).
+<urn:judge-jev:definition:profile-hook-script> a jj:Definition ; jj:term "profile hook script" ;
+    jj:text "The profile hook scripts are the three hook scripts that the profile named by the phase file ships: `task.close`, `task.assign` and `task.start`." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0018.md" ; jj:attachedTo <urn:judge-jev:attachment:phs-abl-0018>, <urn:judge-jev:attachment:phs-abl-0019> .
+<urn:judge-jev:attachment:phs-abl-0019> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0019> .
+<urn:judge-jev:attachment:phs-abl-0018> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0018> .
+<urn:judge-jev:definition:profile-method> a jj:Definition ; jj:term "profile method" ;
+    jj:text "The profile methods are the eight methods named `install`, `start`, `stop`, `validate`, `cron`, `queues`, `console` and `session_context`." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0036.md" ; jj:attachedTo <urn:judge-jev:attachment:pm-abd-0036> .
+<urn:judge-jev:attachment:pm-abd-0036> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0036> .
