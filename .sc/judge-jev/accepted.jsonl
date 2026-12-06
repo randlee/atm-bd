@@ -31,5 +31,10 @@
 {"id": "REQ-ABT-0016", "lowest": 0.97, "runs": ["abd-1ua-8-1", "abd-1ua-8-2", "abd-1ua-8-3"], "sha256": "00b42ae9a4069e60ffce31fe4242986bc549759a3855be1182e158077fb08998"}
 {"id": "REQ-ABD-0030", "lowest": 0.73, "runs": ["abd-1ua-47-1", "abd-1ua-47-2", "abd-1ua-47-3"], "sha256": "3899226e8458e4953a3845995dfd635fae6f3fcaefc054acf4b551d97963df9f"}
 {"id": "REQ-ABL-0029", "lowest": 0.71, "runs": ["abd-1ua-47-1", "abd-1ua-47-2", "abd-1ua-47-3"], "sha256": "f7bb0c6d4594941a305b59e6c43df0091243164e9fd700f4cba5a4f259d89112"}
-{"id": "REQ-ABD-0036", "lowest": 0.64, "runs": ["abd-1ua-67-10", "abd-1ua-67-11", "abd-1ua-67-12"], "sha256": "494e59fdf91e86eb7e33b7f0fea18cab110612615bdd8b507dadcbfe38fd4c19"}
-{"id": "REQ-ABL-0018", "lowest": 0.75, "runs": ["abd-1ua-67-10", "abd-1ua-67-11", "abd-1ua-67-12"], "sha256": "fa0062b256a4b5781fc8d9d991fa9b31943b17c4c6d01019bf04441198cbdc44"}
+{"id": "ADR-ABD-0001", "lowest": 0.94, "runs": ["abd-1ua-67-19", "abd-1ua-67-20", "abd-1ua-67-21"], "sha256": "b93a72196f26a61fd74c2d2cdb98774ec3e5377cc1f18201c03b2bdf734c212b"}
+{"id": "ADR-ABD-0002", "lowest": 0.97, "runs": ["abd-1ua-67-19", "abd-1ua-67-20", "abd-1ua-67-21"], "sha256": "04c32ec50631f652463e3663452523e3c5275879c83e25156a1835639eb367fe"}
+{"id": "REQ-ABD-0002", "lowest": 0.8, "runs": ["abd-1ua-67-19", "abd-1ua-67-20", "abd-1ua-67-21"], "sha256": "b6d98eefcf28e22d468dabcec55f935a7119a7a66490e145e07515298ea403e3"}
+{"id": "REQ-ABD-0003", "lowest": 0.92, "runs": ["abd-1ua-67-19", "abd-1ua-67-20", "abd-1ua-67-21"], "sha256": "ed39a96b69cb27bbf6a89a66bec2057249e594e1ea1e17f1b2cabf9915b0c6df"}
+{"id": "REQ-ABD-0036", "lowest": 0.64, "runs": ["abd-1ua-67-19", "abd-1ua-67-20", "abd-1ua-67-21"], "sha256": "a09503fa474bc9eb02d634463878c0127a4d1e4330e701804a95ccec64efef00"}
+{"id": "REQ-ABL-0018", "lowest": 0.73, "runs": ["abd-1ua-67-19", "abd-1ua-67-20", "abd-1ua-67-21"], "sha256": "fa0062b256a4b5781fc8d9d991fa9b31943b17c4c6d01019bf04441198cbdc44"}
+{"id": "REQ-ABL-0019", "lowest": 0.92, "runs": ["abd-1ua-67-19", "abd-1ua-67-20", "abd-1ua-67-21"], "sha256": "3fc15d89e33d903bbaca073f68f7b7572ecdaea632049d63b45b9e170dbbbf50"}

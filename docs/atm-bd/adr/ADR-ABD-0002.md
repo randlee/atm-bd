@@ -1,7 +1,7 @@
 # Decision: atm-bd wheel holding the atm_bd package, the native types, the lite skill and cron, reached through an interim two-wheel layout
 
 **Status:** Approved  
-**Version:** 0.3.4  
+**Version:** 0.3.5  
 **Created:** 2026-12-02  
 **Last Updated:** 2026-12-05  
 **Owner:** Rand Lee  
@@ -68,7 +68,7 @@ atm-bd is the installer and the CLI. Extensions are built on the atm-bd wheel.
 - `atm_bd.beads` defines the read port `BeadReader` with two adapters: hooks read through the live `BdCli` under the 2.5 s timeout, and cron reads through `Cache` (REQ-ABD-0008), which moves from orchestration into `atm_bd.beads` now because the lite cron needs it. A bd read failure is refused with one error id and a retry remedy, never not-applicable (REQ-ABD-0005).
 - `atm_bd.git` runs `sha_exists` locally in the main repo; no hook fetches (REQ-ABD-0006).
 - `atm_bd.cron` holds the lite cron: close bottom-up, then assign (ADR-ABD-0004).
-- `atm_bd.owner` holds the parent-chain walk, called only by task.assign; `atm_bd.atm` registers and disables hooks and cron per (team, phase, hook) (REQ-ABL-0018, REQ-ABL-0019); `atm_bd.profile` holds the PhaseProfile protocol (REQ-ABD-0004); `atm_bd.cli` provides `atm-bd start` and `atm-bd stop` (REQ-ABD-0001..0003).
+- `atm_bd.owner` holds the parent-chain walk, called only by task.assign; `atm_bd.atm` registers and disables hooks per (team, phase, hook) (REQ-ABL-0018, REQ-ABL-0019); `atm_bd.profile` holds the PhaseProfile protocol (REQ-ABD-0004); `atm_bd.cli` provides `atm-bd start` and `atm-bd stop` (REQ-ABD-0001..0003).
 - Out of the package: the roster role check, dev-level and difficulty checks, and per-plugin policy.
 
 ### Rationale

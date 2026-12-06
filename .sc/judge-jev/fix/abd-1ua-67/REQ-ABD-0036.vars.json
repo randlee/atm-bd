@@ -11,7 +11,10 @@
   "The Rust profile trait MUST declare exactly the profile methods.",
   "`atm-bd install <profile>` MUST call the `install` method of the profile that the command names.",
   "For a command given with `--phase <x>`, the core MUST call the method of the profile that the phase file of phase `<x>` names.",
-  "The core MUST provide a default for every profile method."
+  "The core MUST provide a default for every profile method.",
+  "`atm-bd --version` MUST print `atm-bd <version>`.",
+  "The output of `atm-bd profiles` MUST include the version of every installed profile.",
+  "After any `atm-bd install`, the core MUST write `.atm-bd/installed.toml`."
  ],
  "rationale": "The core knows no profile: a profile is a package of files plus one class, so each command reaches profile behaviour through one method, and a profile overrides only what differs.",
  "acceptance_criteria": [
@@ -21,7 +24,10 @@
   "With the same profile named by a phase file, `atm-bd start`, `stop`, `verify`, `cron`, `queues` and `console`, each with `--phase <x>`, call `start`, `stop`, `validate`, `cron`, `queues` and `console` respectively.",
   "With the same profile, `atm-bd session-start --harness <h>` calls `session_context` once for each active phase of that profile.",
   "A test profile that overrides no method accepts each of those calls.",
-  "With a test profile that overrides no `console`, `atm-bd console --phase <x>` prints `console: not implemented for <profile>`."
+  "With a test profile that overrides no `console`, `atm-bd console --phase <x>` prints `console: not implemented for <profile>`.",
+  "`atm-bd --version` prints `atm-bd <version>` and calls no profile method.",
+  "With two profiles installed, `atm-bd profiles` lists both, each with the version in its `profile.toml`, and calls no profile method.",
+  "After `atm-bd install <test-profile>`, with `--rust` and without it, `.atm-bd/installed.toml` names `<test-profile>` and the atm-bd version, including when the profile overrides no `install`."
  ],
  "related": [
   "REQ-ABL-0018"

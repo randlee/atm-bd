@@ -51,13 +51,8 @@ d:tasks-phase a jj:Definition ; jj:term "task's phase" ; jj:text "The task's pha
     jj:source "bd:abd-vjw" ; jj:attachedTo a:tasks-phase-0020 .
 a:tasks-phase-0020 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0020> .
 
-d:phases-hooks a jj:Definition ; jj:term "phase's hooks" ; jj:text "The phase's hooks are the hooks listed in the `hooks` field of the phase file of that phase." ;
-    jj:source "atm-bd-start-stop-design-1135.md" ; jj:attachedTo a:phases-hooks-0019 .
-a:phases-hooks-0019 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0019> .
-
 d:phases-cron a jj:Definition ; jj:term "phase's cron" ; jj:text "The phase's cron is the cron jobs listed in the `cron` field of the phase file of that phase. ATM keys each cron job by team, phase and name." ;
-    jj:source "atm-bd-start-stop-design-1135.md" ; jj:attachedTo a:phases-cron-0019 .
-a:phases-cron-0019 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0019> .
+    jj:source "atm-bd-start-stop-design-1135.md" .
 
 d:phases-team a jj:Definition ; jj:term "phase's team" ; jj:text "The phase's team is the ATM team named in the `team` field of the phase file of that phase." ;
     jj:source "atm-bd-start-stop-design-1135.md" ; jj:attachedTo a:phases-team-0018, a:phases-team-0019 .
