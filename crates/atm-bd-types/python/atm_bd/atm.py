@@ -126,12 +126,7 @@ def validate_phase_lead(config: Any, cwd: Path) -> Refusal | None:
     if isinstance(roster, Refusal):
         return roster
     if config.phase_lead not in roster:
-        return Refusal(
-            ErrorId.PHASE_LEAD_NOT_ON_TEAM,
-            agent=config.phase_lead,
-            team=config.team,
-            phase=config.phase,
-        )
+        return Refusal(ErrorId.PHASE_LEAD_NOT_ON_TEAM, agent=config.phase_lead, team=config.team, phase=config.phase)
     return None
 
 
