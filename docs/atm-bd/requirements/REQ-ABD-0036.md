@@ -1,7 +1,7 @@
 # Requirement: A profile is one class with eight methods, and the core dispatches each command to one of them
 
 **Status:** Draft  
-**Version:** 0.1.0  
+**Version:** 0.1.1  
 **Created:** 2026-12-05  
 **Last Updated:** 2026-12-05  
 **Owner:** Rand Lee  
@@ -52,4 +52,4 @@ The core knows no profile: a profile is a package of files plus one class, so ea
 
 ### Implementation Notes
 
-Source: the atm-bd extensibility design (MVP), locked by Rand Lee, 5 Dec 2026 15:33 PT ("agree to the design"), sections CLI reference and What a profile is; console is orchestration only for the MVP (Rand Lee, 5 Dec 2026 15:23). A profile is a Python package that registers one `atm_bd.plugins` entry point. Hooks are not methods: a profile ships `task.close`, `task.assign` and `task.start` as plain Python files. `cron` is the method behind `atm-bd cron --phase <x>`, one tick; phase start registers no cron (REQ-ABL-0018).
+Source: the atm-bd extensibility design (MVP), locked by Rand Lee, 5 Dec 2026 15:33 PT ("agree to the design"), sections CLI reference and What a profile is; console is orchestration only for the MVP (Rand Lee, 5 Dec 2026 15:23). A profile is a Python package that registers one `atm_bd.plugins` entry point. Hooks are not methods: a profile ships `task.close`, `task.assign` and `task.start` as plain Python files. `cron` is the method behind `atm-bd cron --phase <x>`, one tick; phase start starts the profile's cron (REQ-ABL-0018).
