@@ -423,8 +423,8 @@ d:open-task a jj:Definition ; jj:term "open tasks" ;
     jj:source "docs/atm-bd/adr/ADR-ABD-0004.md" ; jj:attachedTo a:qt-0029, a:qt-abd-0030 .
 a:qt-0029 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0029> .
 a:qt-abd-0030 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0030> .
-d:bead-priority-order a jj:Definition ; jj:term "bead priority order" ;
-    jj:text "Bead priority order is the order of the beads' bd priority field, from priority 0, the most urgent, to priority 4." ;
+d:bead-priority-order a jj:Definition ; jj:term "bd ready order" ;
+    jj:text "bd ready order is the order in which `bd ready` lists beads; bd lists priority first, from priority 0, the most urgent, to priority 4." ;
     jj:source "docs/atm-bd/adr/ADR-ABD-0004.md" ; jj:attachedTo a:bpo-0029, a:bpo-abd-0030 .
 a:bpo-0029 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0029> .
 a:bpo-abd-0030 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0030> .
@@ -455,7 +455,7 @@ a:ap-abd-0031 a jj:Attachment ; jj:definition d:assignment-pass ; jj:record <urn
 
 # abd-y88 (4 Dec 2026): terms of REQ-ABD-0031 v0.3.0, REQ-ABD-0032..0034 and REQ-ABL-0032.
 <urn:judge-jev:definition:finished-parent-bead> a jj:Definition ; jj:term "finished parent bead" ;
-    jj:text "A finished parent bead is a bead that has at least one child, and whose children are all closed, and that is ready (unblocked). Ready is the cache's readiness from the run's one list() call, the same test the assignment pass applies to a bead; a blocker that the same run closes no longer blocks." ;
+    jj:text "A finished parent bead is a bead that has at least one child, and whose children are all closed, that has no assignee, and that is ready (unblocked). A parent with an assignee is left to its assignee. Ready is the cache's readiness from the run's one list() call, the same test the assignment pass applies to a bead; a blocker that the same run closes no longer blocks." ;
     jj:source "docs/atm-bd/requirements/REQ-ABD-0031.md" ; jj:attachedTo <urn:judge-jev:attachment:fpb-abd-0031> .
 <urn:judge-jev:attachment:fpb-abd-0031> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0031> .
 <urn:judge-jev:definition:dispatch-gate> a jj:Definition ; jj:term "dispatch gate" ;
@@ -554,7 +554,7 @@ a:ap-abd-0031 a jj:Attachment ; jj:definition d:assignment-pass ; jj:record <urn
 <urn:judge-jev:attachment:pcr-abl-0019> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0019> .
 # Rand Lee, 5 Dec 2026, relayed by ab-lead (abd-1ua.74): cron considers only beads under the phase epic.
 <urn:judge-jev:definition:phase-epic> a jj:Definition ; jj:term "phase epic" ;
-    jj:text "The phase epic is the root bead that the phase file's `root` key names. A bead is under the phase epic when following its parent edges reaches the phase epic." ;
+    jj:text "The phase epic is the bead that the phase file's `[plugin]` `root` key names. A bead is under the phase epic when following its parent edges reaches the phase epic. The close pass considers the phase epic and the beads under it, so the phase epic closes like any parent once it has no open child; the assignment pass considers only the beads under it." ;
     jj:source "docs/atm-bd/requirements/REQ-ABD-0030.md" ; jj:attachedTo <urn:judge-jev:attachment:pe-abd-0030>, <urn:judge-jev:attachment:pe-abd-0031> .
 <urn:judge-jev:attachment:pe-abd-0030> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0030> .
 <urn:judge-jev:attachment:pe-abd-0031> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0031> .

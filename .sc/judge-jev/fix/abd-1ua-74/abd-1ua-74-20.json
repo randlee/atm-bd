@@ -51,8 +51,8 @@
           },
           {
             "iri": "urn:judge-jev:definition:bead-priority-order",
-            "term": "bead priority order",
-            "digest": "952da1a5eb69c7b0a8868972e18f5caa16cf10c8eb311563f43094e934155586"
+            "term": "bd ready order",
+            "digest": "ed67b33d66afcf9aa2932f9d4e4b52ce4a10acb5ae583ee3da4ab580ac6f5fea"
           },
           {
             "iri": "urn:judge-jev:definition:below-its-cap",
@@ -72,7 +72,7 @@
           {
             "iri": "urn:judge-jev:definition:phase-epic",
             "term": "phase epic",
-            "digest": "aa10e9b7cf4bff7dcaccab4f936fe89b6b4782837a951a6482536c8331d33fca"
+            "digest": "ad7ea69bfdc47034e5970b91fe6f1338e19c8e49a3db21bbd44ef10972657a89"
           }
         ],
         "verdict": "yes",
@@ -102,16 +102,16 @@
                     "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. How many independent obligations does this statement impose?",
                     "choice": "1",
                     "criterion": "One obligation.",
-                    "confidence": 0.83,
+                    "confidence": 0.75,
                     "probabilities": {
-                      "1": 0.87,
-                      "2": 0.06,
-                      "3": 0.05,
+                      "1": 0.81,
+                      "2": 0.09,
+                      "3": 0.08,
                       "4+": 0.02
                     },
                     "runner_up": {
                       "choice": "2",
-                      "probability": 0.06,
+                      "probability": 0.09,
                       "criterion": "Two independent obligations."
                     }
                   },
@@ -120,15 +120,15 @@
                     "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. Can a tester decide whether this statement holds?",
                     "choice": "yes",
                     "criterion": "Yes, by a test, a command run, or reading files.",
-                    "confidence": 0.97,
+                    "confidence": 0.94,
                     "probabilities": {
-                      "needs a measure": 0.02,
+                      "needs a measure": 0.04,
                       "no": 0.0,
-                      "yes": 0.98
+                      "yes": 0.96
                     },
                     "runner_up": {
                       "choice": "needs a measure",
-                      "probability": 0.02,
+                      "probability": 0.04,
                       "criterion": "A check exists only once a measure is stated."
                     }
                   },
@@ -137,17 +137,17 @@
                     "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What kind of term in this statement is unclear?",
                     "choice": "none",
                     "criterion": "Every term is common usage or defined in the record.",
-                    "confidence": 0.7,
+                    "confidence": 0.79,
                     "probabilities": {
-                      "none": 0.76,
-                      "project term defined in a linked record": 0.03,
-                      "project term defined nowhere": 0.15,
-                      "undefined acronym": 0.05,
+                      "none": 0.83,
+                      "project term defined in a linked record": 0.02,
+                      "project term defined nowhere": 0.11,
+                      "undefined acronym": 0.03,
                       "vague qualifier": 0.01
                     },
                     "runner_up": {
                       "choice": "project term defined nowhere",
-                      "probability": 0.15,
+                      "probability": 0.11,
                       "criterion": "A project term defined neither here nor in a linked record. Fix: define it or link the record."
                     }
                   },
@@ -176,7 +176,7 @@
                 "statement": {
                   "index": 2,
                   "modal": "Must",
-                  "text": "The assignment pass MUST assign each agent's assignable beads in bead priority order."
+                  "text": "The assignment pass MUST assign each agent's assignable beads in bd ready order."
                 },
                 "answers": [
                   {
@@ -184,16 +184,16 @@
                     "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. How many independent obligations does this statement impose?",
                     "choice": "1",
                     "criterion": "One obligation.",
-                    "confidence": 0.85,
+                    "confidence": 0.72,
                     "probabilities": {
-                      "1": 0.89,
-                      "2": 0.07,
-                      "3": 0.04,
-                      "4+": 0.0
+                      "1": 0.79,
+                      "2": 0.13,
+                      "3": 0.07,
+                      "4+": 0.01
                     },
                     "runner_up": {
                       "choice": "2",
-                      "probability": 0.07,
+                      "probability": 0.13,
                       "criterion": "Two independent obligations."
                     }
                   },
@@ -219,17 +219,17 @@
                     "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What kind of term in this statement is unclear?",
                     "choice": "none",
                     "criterion": "Every term is common usage or defined in the record.",
-                    "confidence": 0.77,
+                    "confidence": 0.68,
                     "probabilities": {
-                      "none": 0.82,
+                      "none": 0.74,
                       "project term defined in a linked record": 0.02,
-                      "project term defined nowhere": 0.12,
-                      "undefined acronym": 0.01,
-                      "vague qualifier": 0.03
+                      "project term defined nowhere": 0.17,
+                      "undefined acronym": 0.05,
+                      "vague qualifier": 0.02
                     },
                     "runner_up": {
                       "choice": "project term defined nowhere",
-                      "probability": 0.12,
+                      "probability": 0.17,
                       "criterion": "A project term defined neither here nor in a linked record. Fix: define it or link the record."
                     }
                   },
@@ -238,18 +238,18 @@
                     "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What would check this statement?",
                     "choice": "unit test",
                     "criterion": "A unit or integration test.",
-                    "confidence": 0.95,
+                    "confidence": 0.96,
                     "probabilities": {
                       "CLI run": 0.01,
-                      "inspection or grep": 0.02,
+                      "inspection or grep": 0.01,
                       "needs a measure": 0.0,
                       "none": 0.01,
-                      "unit test": 0.96
+                      "unit test": 0.97
                     },
                     "runner_up": {
-                      "choice": "inspection or grep",
-                      "probability": 0.02,
-                      "criterion": "Reading or searching files or output."
+                      "choice": "CLI run",
+                      "probability": 0.01,
+                      "criterion": "Running a command and reading its output or exit code."
                     }
                   }
                 ]
@@ -297,17 +297,17 @@
                     "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What kind of term in this statement is unclear?",
                     "choice": "none",
                     "criterion": "Every term is common usage or defined in the record.",
-                    "confidence": 0.82,
+                    "confidence": 0.77,
                     "probabilities": {
-                      "none": 0.86,
-                      "project term defined in a linked record": 0.05,
-                      "project term defined nowhere": 0.08,
+                      "none": 0.82,
+                      "project term defined in a linked record": 0.08,
+                      "project term defined nowhere": 0.09,
                       "undefined acronym": 0.01,
                       "vague qualifier": 0.0
                     },
                     "runner_up": {
                       "choice": "project term defined nowhere",
-                      "probability": 0.08,
+                      "probability": 0.09,
                       "criterion": "A project term defined neither here nor in a linked record. Fix: define it or link the record."
                     }
                   },
@@ -316,18 +316,18 @@
                     "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What would check this statement?",
                     "choice": "unit test",
                     "criterion": "A unit or integration test.",
-                    "confidence": 0.96,
+                    "confidence": 0.98,
                     "probabilities": {
                       "CLI run": 0.01,
-                      "inspection or grep": 0.02,
+                      "inspection or grep": 0.01,
                       "needs a measure": 0.0,
                       "none": 0.0,
-                      "unit test": 0.97
+                      "unit test": 0.98
                     },
                     "runner_up": {
-                      "choice": "inspection or grep",
-                      "probability": 0.02,
-                      "criterion": "Reading or searching files or output."
+                      "choice": "CLI run",
+                      "probability": 0.01,
+                      "criterion": "Running a command and reading its output or exit code."
                     }
                   }
                 ]
@@ -389,7 +389,7 @@
           {
             "iri": "urn:judge-jev:definition:finished-parent-bead",
             "term": "finished parent bead",
-            "digest": "654a0c59d3af1f74ddb239a4faaa6ccc2f4250a90943a8640b05db3308bf5835"
+            "digest": "99a9ec52b442b3b7cc9fb8d49df7a9b668d0ec0eae2ee7dbc9927e42d840f2f4"
           },
           {
             "iri": "urn:judge-jev:definition:open-child",
@@ -404,7 +404,7 @@
           {
             "iri": "urn:judge-jev:definition:phase-epic",
             "term": "phase epic",
-            "digest": "aa10e9b7cf4bff7dcaccab4f936fe89b6b4782837a951a6482536c8331d33fca"
+            "digest": "ad7ea69bfdc47034e5970b91fe6f1338e19c8e49a3db21bbd44ef10972657a89"
           }
         ],
         "verdict": "yes",
@@ -434,16 +434,16 @@
                     "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. How many independent obligations does this statement impose?",
                     "choice": "1",
                     "criterion": "One obligation.",
-                    "confidence": 0.8,
+                    "confidence": 0.83,
                     "probabilities": {
-                      "1": 0.85,
-                      "2": 0.11,
+                      "1": 0.87,
+                      "2": 0.09,
                       "3": 0.03,
                       "4+": 0.01
                     },
                     "runner_up": {
                       "choice": "2",
-                      "probability": 0.11,
+                      "probability": 0.09,
                       "criterion": "Two independent obligations."
                     }
                   },
@@ -469,17 +469,17 @@
                     "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What kind of term in this statement is unclear?",
                     "choice": "none",
                     "criterion": "Every term is common usage or defined in the record.",
-                    "confidence": 0.69,
+                    "confidence": 0.66,
                     "probabilities": {
-                      "none": 0.75,
+                      "none": 0.73,
                       "project term defined in a linked record": 0.01,
-                      "project term defined nowhere": 0.18,
-                      "undefined acronym": 0.02,
-                      "vague qualifier": 0.04
+                      "project term defined nowhere": 0.2,
+                      "undefined acronym": 0.03,
+                      "vague qualifier": 0.03
                     },
                     "runner_up": {
                       "choice": "project term defined nowhere",
-                      "probability": 0.18,
+                      "probability": 0.2,
                       "criterion": "A project term defined neither here nor in a linked record. Fix: define it or link the record."
                     }
                   },
@@ -530,17 +530,13 @@
                     "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. Can a tester decide whether this statement holds?",
                     "choice": "yes",
                     "criterion": "Yes, by a test, a command run, or reading files.",
-                    "confidence": 0.98,
+                    "confidence": 1.0,
                     "probabilities": {
-                      "needs a measure": 0.01,
+                      "needs a measure": 0.0,
                       "no": 0.0,
-                      "yes": 0.99
+                      "yes": 1.0
                     },
-                    "runner_up": {
-                      "choice": "needs a measure",
-                      "probability": 0.01,
-                      "criterion": "A check exists only once a measure is stated."
-                    }
+                    "runner_up": null
                   },
                   {
                     "id": "d_term_kind",
@@ -586,7 +582,7 @@
                 "statement": {
                   "index": 3,
                   "modal": "MustNot",
-                  "text": "The close pass MUST NOT close a bead that is not under the phase epic."
+                  "text": "The close pass MUST NOT close a bead that is neither the phase epic nor under it."
                 },
                 "answers": [
                   {
@@ -629,12 +625,12 @@
                     "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What kind of term in this statement is unclear?",
                     "choice": "none",
                     "criterion": "Every term is common usage or defined in the record.",
-                    "confidence": 0.92,
+                    "confidence": 0.91,
                     "probabilities": {
-                      "none": 0.94,
+                      "none": 0.93,
                       "project term defined in a linked record": 0.01,
                       "project term defined nowhere": 0.04,
-                      "undefined acronym": 0.01,
+                      "undefined acronym": 0.02,
                       "vague qualifier": 0.0
                     },
                     "runner_up": {
@@ -648,13 +644,13 @@
                     "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What would check this statement?",
                     "choice": "unit test",
                     "criterion": "A unit or integration test.",
-                    "confidence": 0.96,
+                    "confidence": 0.98,
                     "probabilities": {
                       "CLI run": 0.01,
                       "inspection or grep": 0.01,
                       "needs a measure": 0.0,
-                      "none": 0.01,
-                      "unit test": 0.97
+                      "none": 0.0,
+                      "unit test": 0.98
                     },
                     "runner_up": {
                       "choice": "CLI run",
@@ -789,17 +785,17 @@
                     "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What kind of term in this statement is unclear?",
                     "choice": "none",
                     "criterion": "Every term is common usage or defined in the record.",
-                    "confidence": 0.81,
+                    "confidence": 0.77,
                     "probabilities": {
-                      "none": 0.85,
-                      "project term defined in a linked record": 0.03,
-                      "project term defined nowhere": 0.09,
+                      "none": 0.82,
+                      "project term defined in a linked record": 0.04,
+                      "project term defined nowhere": 0.11,
                       "undefined acronym": 0.02,
                       "vague qualifier": 0.01
                     },
                     "runner_up": {
                       "choice": "project term defined nowhere",
-                      "probability": 0.09,
+                      "probability": 0.11,
                       "criterion": "A project term defined neither here nor in a linked record. Fix: define it or link the record."
                     }
                   },
@@ -808,17 +804,17 @@
                     "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What would check this statement?",
                     "choice": "inspection or grep",
                     "criterion": "Reading or searching files or output.",
-                    "confidence": 0.37,
+                    "confidence": 0.36,
                     "probabilities": {
-                      "CLI run": 0.06,
-                      "inspection or grep": 0.5,
+                      "CLI run": 0.04,
+                      "inspection or grep": 0.49,
                       "needs a measure": 0.01,
                       "none": 0.01,
-                      "unit test": 0.42
+                      "unit test": 0.45
                     },
                     "runner_up": {
                       "choice": "unit test",
-                      "probability": 0.42,
+                      "probability": 0.45,
                       "criterion": "A unit or integration test."
                     }
                   }
@@ -878,8 +874,8 @@
           },
           {
             "iri": "urn:judge-jev:definition:bead-priority-order",
-            "term": "bead priority order",
-            "digest": "952da1a5eb69c7b0a8868972e18f5caa16cf10c8eb311563f43094e934155586"
+            "term": "bd ready order",
+            "digest": "ed67b33d66afcf9aa2932f9d4e4b52ce4a10acb5ae583ee3da4ab580ac6f5fea"
           },
           {
             "iri": "urn:judge-jev:definition:cron-pass",
@@ -933,16 +929,16 @@
                     "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. How many independent obligations does this statement impose?",
                     "choice": "1",
                     "criterion": "One obligation.",
-                    "confidence": 0.88,
+                    "confidence": 0.92,
                     "probabilities": {
-                      "1": 0.91,
-                      "2": 0.06,
-                      "3": 0.03,
+                      "1": 0.94,
+                      "2": 0.05,
+                      "3": 0.01,
                       "4+": 0.0
                     },
                     "runner_up": {
                       "choice": "2",
-                      "probability": 0.06,
+                      "probability": 0.05,
                       "criterion": "Two independent obligations."
                     }
                   },
@@ -968,17 +964,17 @@
                     "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What kind of term in this statement is unclear?",
                     "choice": "none",
                     "criterion": "Every term is common usage or defined in the record.",
-                    "confidence": 0.68,
+                    "confidence": 0.77,
                     "probabilities": {
-                      "none": 0.74,
-                      "project term defined in a linked record": 0.07,
-                      "project term defined nowhere": 0.14,
-                      "undefined acronym": 0.04,
+                      "none": 0.82,
+                      "project term defined in a linked record": 0.04,
+                      "project term defined nowhere": 0.1,
+                      "undefined acronym": 0.03,
                       "vague qualifier": 0.01
                     },
                     "runner_up": {
                       "choice": "project term defined nowhere",
-                      "probability": 0.14,
+                      "probability": 0.1,
                       "criterion": "A project term defined neither here nor in a linked record. Fix: define it or link the record."
                     }
                   },
@@ -987,17 +983,17 @@
                     "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What would check this statement?",
                     "choice": "unit test",
                     "criterion": "A unit or integration test.",
-                    "confidence": 0.57,
+                    "confidence": 0.62,
                     "probabilities": {
                       "CLI run": 0.08,
-                      "inspection or grep": 0.25,
+                      "inspection or grep": 0.22,
                       "needs a measure": 0.0,
-                      "none": 0.01,
-                      "unit test": 0.66
+                      "none": 0.0,
+                      "unit test": 0.7
                     },
                     "runner_up": {
                       "choice": "inspection or grep",
-                      "probability": 0.25,
+                      "probability": 0.22,
                       "criterion": "Reading or searching files or output."
                     }
                   }
@@ -1015,16 +1011,16 @@
                     "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. How many independent obligations does this statement impose?",
                     "choice": "1",
                     "criterion": "One obligation.",
-                    "confidence": 0.73,
+                    "confidence": 0.75,
                     "probabilities": {
-                      "1": 0.8,
-                      "2": 0.17,
+                      "1": 0.81,
+                      "2": 0.16,
                       "3": 0.02,
                       "4+": 0.01
                     },
                     "runner_up": {
                       "choice": "2",
-                      "probability": 0.17,
+                      "probability": 0.16,
                       "criterion": "Two independent obligations."
                     }
                   },
@@ -1033,15 +1029,15 @@
                     "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. Can a tester decide whether this statement holds?",
                     "choice": "yes",
                     "criterion": "Yes, by a test, a command run, or reading files.",
-                    "confidence": 0.96,
+                    "confidence": 0.97,
                     "probabilities": {
-                      "needs a measure": 0.02,
+                      "needs a measure": 0.01,
                       "no": 0.01,
-                      "yes": 0.97
+                      "yes": 0.98
                     },
                     "runner_up": {
                       "choice": "needs a measure",
-                      "probability": 0.02,
+                      "probability": 0.01,
                       "criterion": "A check exists only once a measure is stated."
                     }
                   },
@@ -1050,17 +1046,17 @@
                     "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What kind of term in this statement is unclear?",
                     "choice": "none",
                     "criterion": "Every term is common usage or defined in the record.",
-                    "confidence": 0.76,
+                    "confidence": 0.71,
                     "probabilities": {
-                      "none": 0.81,
-                      "project term defined in a linked record": 0.03,
-                      "project term defined nowhere": 0.14,
-                      "undefined acronym": 0.01,
+                      "none": 0.77,
+                      "project term defined in a linked record": 0.04,
+                      "project term defined nowhere": 0.15,
+                      "undefined acronym": 0.03,
                       "vague qualifier": 0.01
                     },
                     "runner_up": {
                       "choice": "project term defined nowhere",
-                      "probability": 0.14,
+                      "probability": 0.15,
                       "criterion": "A project term defined neither here nor in a linked record. Fix: define it or link the record."
                     }
                   },
@@ -1069,17 +1065,17 @@
                     "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What would check this statement?",
                     "choice": "unit test",
                     "criterion": "A unit or integration test.",
-                    "confidence": 0.85,
+                    "confidence": 0.86,
                     "probabilities": {
-                      "CLI run": 0.04,
-                      "inspection or grep": 0.07,
+                      "CLI run": 0.05,
+                      "inspection or grep": 0.06,
                       "needs a measure": 0.0,
-                      "none": 0.01,
-                      "unit test": 0.88
+                      "none": 0.0,
+                      "unit test": 0.89
                     },
                     "runner_up": {
                       "choice": "inspection or grep",
-                      "probability": 0.07,
+                      "probability": 0.06,
                       "criterion": "Reading or searching files or output."
                     }
                   }
@@ -1163,15 +1159,15 @@
                     "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. Can a tester decide whether this statement holds?",
                     "choice": "yes",
                     "criterion": "Yes, by a test, a command run, or reading files.",
-                    "confidence": 0.96,
+                    "confidence": 0.97,
                     "probabilities": {
-                      "needs a measure": 0.03,
+                      "needs a measure": 0.02,
                       "no": 0.0,
-                      "yes": 0.97
+                      "yes": 0.98
                     },
                     "runner_up": {
                       "choice": "needs a measure",
-                      "probability": 0.03,
+                      "probability": 0.02,
                       "criterion": "A check exists only once a measure is stated."
                     }
                   },
@@ -1180,17 +1176,17 @@
                     "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What kind of term in this statement is unclear?",
                     "choice": "none",
                     "criterion": "Every term is common usage or defined in the record.",
-                    "confidence": 0.68,
+                    "confidence": 0.65,
                     "probabilities": {
-                      "none": 0.74,
+                      "none": 0.72,
                       "project term defined in a linked record": 0.01,
-                      "project term defined nowhere": 0.2,
-                      "undefined acronym": 0.04,
+                      "project term defined nowhere": 0.21,
+                      "undefined acronym": 0.05,
                       "vague qualifier": 0.01
                     },
                     "runner_up": {
                       "choice": "project term defined nowhere",
-                      "probability": 0.2,
+                      "probability": 0.21,
                       "criterion": "A project term defined neither here nor in a linked record. Fix: define it or link the record."
                     }
                   },
@@ -1199,17 +1195,17 @@
                     "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What would check this statement?",
                     "choice": "CLI run",
                     "criterion": "Running a command and reading its output or exit code.",
-                    "confidence": 0.41,
+                    "confidence": 0.45,
                     "probabilities": {
-                      "CLI run": 0.53,
-                      "inspection or grep": 0.22,
-                      "needs a measure": 0.02,
-                      "none": 0.01,
-                      "unit test": 0.22
+                      "CLI run": 0.56,
+                      "inspection or grep": 0.23,
+                      "needs a measure": 0.01,
+                      "none": 0.0,
+                      "unit test": 0.2
                     },
                     "runner_up": {
                       "choice": "inspection or grep",
-                      "probability": 0.22,
+                      "probability": 0.23,
                       "criterion": "Reading or searching files or output."
                     }
                   }
@@ -1255,13 +1251,17 @@
                 "text": "`item.text` is one architecture decision record as JSON. Does its context name the problem and the forces behind the decision?",
                 "choice": "problem and forces",
                 "criterion": "Names the problem and the forces or constraints that shaped the decision.",
-                "confidence": 1.0,
+                "confidence": 0.98,
                 "probabilities": {
-                  "background only": 0.0,
+                  "background only": 0.01,
                   "missing": 0.0,
-                  "problem and forces": 1.0
+                  "problem and forces": 0.99
                 },
-                "runner_up": null
+                "runner_up": {
+                  "choice": "background only",
+                  "probability": 0.01,
+                  "criterion": "Gives background but no problem. Fix: state the problem."
+                }
               },
               {
                 "id": "alternatives",
@@ -1300,7 +1300,7 @@
       }
     ],
     "log": {
-      "run": "abd-1ua-74-11"
+      "run": "abd-1ua-74-20"
     }
   }
 }

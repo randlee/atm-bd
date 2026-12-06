@@ -20,7 +20,7 @@
 
 ### Rationale
 
-Lite runs with the agents already on the team; launching agents is left to the team's own tooling. The cron assigns a bead to the agent the bead names and checks no team membership before assigning (cron-design.html, sections 2 and 3; abd-1ua.74, as #149 builds it).
+Lite runs with the agents already on the team; launching agents is left to the team's own tooling. The cron assigns a bead to the agent the bead names and checks no team membership before assigning (cron-design.html, sections 2 and 3; abd-1ua.74).
 
 ### Success Criteria
 
