@@ -1,7 +1,7 @@
-# Decision: atm-bd wheel holding the atm_bd package, the native types and the lite skill, reached through an interim two-wheel layout
+# Decision: atm-bd wheel holding the atm_bd package, the native types, the lite skill and cron, reached through an interim two-wheel layout
 
 **Status:** Approved  
-**Version:** 0.3.5  
+**Version:** 0.3.6  
 **Created:** 2026-12-02  
 **Last Updated:** 2026-12-05  
 **Owner:** Rand Lee  
@@ -9,7 +9,7 @@
 
 ---
 
-## ADR-ABD-0002: atm-bd wheel holding the atm_bd package, the native types and the lite skill, reached through an interim two-wheel layout
+## ADR-ABD-0002: atm-bd wheel holding the atm_bd package, the native types, the lite skill and cron, reached through an interim two-wheel layout
 
 **Status:** Approved  
 
@@ -22,14 +22,19 @@
 - REQ-ABD-0003
 - REQ-ABD-0004
 - REQ-ABD-0005
+- REQ-ABD-0006
+- REQ-ABD-0007
+- REQ-ABD-0008
 - REQ-ABT-0023
 - REQ-ABL-0018
 - REQ-ABL-0019
 - REQ-ABL-0020
+- REQ-ABL-0028
 
 **Architecture Decisions:**
 
 - ADR-ABD-0001
+- ADR-ABD-0004
 
 ### Context
 
@@ -37,11 +42,11 @@ Multiple implementations of ATM hook and cron plumbing are drifting apart: each 
 
 **Background:**
 
-Forces: Rand set the target packaging on 2 Dec 2026: atm-bd-types is not a wheel; atm-bd is one wheel holding the console, skill, atm-bd-types crate, scripts and tools. atm-bd-types supplies the typed HookRequest and HookReply and pure validation, and its pyo3 bindings sit behind its `python` feature. The current interim implementation is already one wheel, but its Python package and native module still use `atm_bd_types` and `atm_bd_types._native`; the final package merge remains. The current wheel bundles the lite skill at `atm_bd/assets/skills/atm-bd-lite/`. Extensions need a stub generator for their tests, currently `atm_bd_types.stubgen`. Existing consumers of `atm_bd_types` move to `atm_bd` at the final merge. A hook acts on one bead under a 2.5 s timeout. The bd cache can lag the journal by up to 60 s. Beads and code can live in different repos (abd-fht), and worktrees share the main repo's object database. abd-dwb and hxd-b39 found no identical functions across the repos, only shared responsibilities.
+Forces: Rand set the target packaging on 2 Dec 2026: atm-bd-types is not a wheel; atm-bd is one wheel holding the console, skill, atm-bd-types crate, cron, scripts and tools. atm-bd-types supplies the typed HookRequest and HookReply and pure validation, and its pyo3 bindings sit behind its `python` feature. The current interim implementation is already one wheel, but its Python package and native module still use `atm_bd_types` and `atm_bd_types._native`; the final package merge remains. The current wheel bundles the lite skill at `atm_bd/assets/skills/atm-bd-lite/`. Extensions need a stub generator for their tests, currently `atm_bd_types.stubgen`. Existing consumers of `atm_bd_types` move to `atm_bd` at the final merge. The lite cron needs the bd cache now. A hook acts on one bead under a 2.5 s timeout; cron reads many beads and must complete within the CRON_TIMEOUT_MS it declares (30000 ms for the lite cron, REQ-ABL-0028), which ATM enforces. The bd cache can lag the journal by up to 60 s. Beads and code can live in different repos (abd-fht), and worktrees share the main repo's object database. abd-dwb and hxd-b39 found no identical functions across the repos, only shared responsibilities.
 
 **Problem Statement:**
 
-How does atm-bd ship the shared hook and start/stop plumbing, the native types and the lite skill, now and once the console is integrated; how is the plumbing split into modules; and how do hooks read beads and git?
+How does atm-bd ship the shared hook, cron and start/stop plumbing, the native types and the lite skill, now and once the console is integrated; how is the plumbing split into modules; and how do hooks and cron read beads and git?
 
 ### Decision
 
@@ -58,10 +63,12 @@ atm-bd is the installer and the CLI. Extensions are built on the atm-bd wheel.
 - Each profile owns its task hooks and cron; profiles may use shared plumbing in `atm_bd`.
 - The lite skill (today's `plugins/atm-bd-lite/`) ships as package data at `atm_bd/skills/atm-bd-lite/` in the target layout, moved with one git mv. In the current interim wheel it is at `atm_bd/assets/skills/atm-bd-lite/`. `atm-bd install atm-bd-lite --repo <repo>` installs it from the wheel without an atm-bd source checkout.
 - The stub generator ships as `atm_bd.stubgen` in the target wheel. In the current interim implementation it is `atm_bd_types.stubgen`. Stubs (`py.typed` and `*.pyi`) are generated at build time and ship in the wheel.
-- `atm_bd.phase` loads the phase config through the Rust parser (REQ-ABT-0023).
-- `atm_bd.beads` contains the shared cache adapter used by the console's phase operations.
-- `atm_bd.git` runs `sha_exists` locally in the main repo.
-- `atm_bd.owner` holds the parent-chain walk, called only by task.assign; `atm_bd.atm` registers and disables hooks per (team, phase, hook) (REQ-ABL-0018, REQ-ABL-0019); `atm_bd.profile` holds the PhaseProfile protocol; `atm_bd.cli` provides `atm-bd start` and `atm-bd stop`.
+- `atm_bd.hook.run(policy)` reads the request, runs the applicability check (REQ-ABL-0020), calls the policy and writes the reply; any exception becomes a refusal carrying the standard error (REQ-ABD-0007).
+- `atm_bd.phase` loads the phase config through the Rust parser (REQ-ABT-0023) and gives the task's phase and the main repo; `atm_bd.applies` holds the one applicability rule (REQ-ABL-0020).
+- `atm_bd.beads` defines the read port `BeadReader` with two adapters: hooks read through the live `BdCli` under the 2.5 s timeout, and cron reads through `Cache` (REQ-ABD-0008), which moves from orchestration into `atm_bd.beads` now because the lite cron needs it. A bd read failure is refused with one error id and a retry remedy, never not-applicable (REQ-ABD-0005). A hook's inbox read goes through `atm_bd.inbox_clear` (REQ-ABD-0037), not through `BeadReader`.
+- `atm_bd.git` runs `sha_exists` locally in the main repo; no hook fetches (REQ-ABD-0006).
+- `atm_bd.cron` holds the lite cron: close bottom-up, then assign (ADR-ABD-0004).
+- `atm_bd.owner` holds the parent-chain walk, called only by task.assign; `atm_bd.atm` registers and disables hooks and cron per (team, phase, hook) (REQ-ABL-0018, REQ-ABL-0019); `atm_bd.profile` holds the PhaseProfile protocol (REQ-ABD-0004); `atm_bd.cli` provides `atm-bd start` and `atm-bd stop` (REQ-ABD-0001..0003).
 - Out of the package: the roster role check, dev-level and difficulty checks, and per-plugin policy.
 
 ### Rationale
@@ -72,7 +79,7 @@ One package removes three drifting copies, so a fix lands once. One wheel means 
 
 **Positive:**
 
-- Common hook and start/stop plumbing is available in one package; each profile owns its task hooks.
+- Common hook, cron and start/stop plumbing is available in one package; each profile owns its task hooks and cron.
 - One wheel is released and installed, so no compatibility pairing between wheels is needed.
 - The lite skill installs from the wheel without a repo checkout.
 - Hooks see current bead state rather than a cache up to 60 s behind.
@@ -183,4 +190,4 @@ Worktrees share the main repo's objects and the agent pushes before closing; arc
 
 ### Implementation
 
-Source: design for atm-bd-orchestration #1029 (ab-lead, 2 Dec 2026, share/atm-bd/1029-shared-module-design.md), approved by arch-ai 2 Dec with changes (a) and (b), revised to one wheel by share/atm-bd/one-wheel-layout.md (ab-lead, 2 Dec 2026; Rand's ruling, direction approved by arch-ai). The current interim implementation is one wheel whose native module and Python package remain `atm_bd_types._native` and `atm_bd_types`, with lite skill data at `atm_bd/assets/skills/atm-bd-lite/`; this describes existing code, not the target. At the final package merge, `crates/atm-bd-types/pyproject.toml` and the `atm_bd_types` package go away; `crates/atm-bd-types/src/python/` stays behind the `python` feature, exposed as `atm_bd._native` and re-exported by `atm_bd`. In release/publish-artifacts.toml the `[[python_packages]]` entry becomes `atm-bd`, built from python/atm-bd/pyproject.toml, and the prerelease verify becomes `pip show atm-bd`. The version check between atm-bd and its extensions is left to separate records. Each profile owns its task.close hook. Inputs: abd-dwb, hxd-b39, abd-fht, abd-kof.
+Source: design for atm-bd-orchestration #1029 (ab-lead, 2 Dec 2026, share/atm-bd/1029-shared-module-design.md), approved by arch-ai 2 Dec with changes (a) and (b), revised to one wheel by share/atm-bd/one-wheel-layout.md (ab-lead, 2 Dec 2026; Rand's ruling, direction approved by arch-ai). The current interim implementation is one wheel whose native module and Python package remain `atm_bd_types._native` and `atm_bd_types`, with lite skill data at `atm_bd/assets/skills/atm-bd-lite/`; this describes existing code, not the target. At the final package merge, `crates/atm-bd-types/pyproject.toml` and the `atm_bd_types` package go away; `crates/atm-bd-types/src/python/` stays behind the `python` feature, exposed as `atm_bd._native` and re-exported by `atm_bd`. In release/publish-artifacts.toml the `[[python_packages]]` entry becomes `atm-bd`, built from python/atm-bd/pyproject.toml, and the prerelease verify becomes `pip show atm-bd`. The version check between atm-bd and its extensions is left to separate records. Each profile owns its task.close hook and cron; ADR-ABD-0003 specifies the atm-bd-lite dev/fix flow. Inputs: abd-dwb, hxd-b39, abd-fht, abd-kof.

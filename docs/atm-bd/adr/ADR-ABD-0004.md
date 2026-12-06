@@ -1,17 +1,17 @@
 # Decision: atm-bd-lite bead graph with fix rounds, and the lite cron
 
-**Status:** Proposed
-**Version:** 0.6.0
-**Created:** 2026-12-02
-**Last Updated:** 2026-12-04
-**Owner:** Rand Lee
-**Decision Date:** 2026-12-02
+**Status:** Proposed  
+**Version:** 0.6.0  
+**Created:** 2026-12-02  
+**Last Updated:** 2026-12-04  
+**Owner:** Rand Lee  
+**Decision Date:** 2026-12-02  
 
 ---
 
 ## ADR-ABD-0004: atm-bd-lite bead graph with fix rounds, and the lite cron
 
-**Status:** Proposed
+**Status:** Proposed  
 
 ### Related Documents
 
@@ -22,19 +22,20 @@
 - REQ-ABL-0024
 - REQ-ABL-0025
 - REQ-ABL-0026
+- REQ-ABL-0027
 - REQ-ABL-0028
+- REQ-ABL-0029
+- REQ-ABL-0030
+- REQ-ABL-0031
+- REQ-ABL-0017
 - REQ-ABL-0018
-- REQ-ABL-0033
 - REQ-ABD-0008
 - REQ-ABD-0030
 - REQ-ABD-0031
-- REQ-ABD-0032
-- REQ-ABD-0033
-- REQ-ABD-0034
 
 **Architecture Decisions:**
 
-- ADR-ABD-0002
+- ADR-ABD-0003
 
 ### Context
 

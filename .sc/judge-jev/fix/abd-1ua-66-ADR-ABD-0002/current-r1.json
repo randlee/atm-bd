@@ -16,7 +16,7 @@
           "id": "quality-adr",
           "sha256": "2ee15b3641c6e3effae3eb7892151a110f0eda740080f83a0a1be9e2cd257fc1",
           "source": "shipped",
-          "path": "/Users/randlee/github/atm-bd-worktrees/abd-1ua-56-drift-cleanup/.codex/skills/judge-jev/assets/questions/quality-adr.json"
+          "path": "./.codex/skills/judge-jev/assets/questions/quality-adr.json"
         },
         "verdict": "yes",
         "path": [

@@ -26,7 +26,7 @@ Definitions: A bead's parent chain is its parent bead, that bead's parent, and s
 
 ### Rationale
 
-Ownership comes from data. A `phase-<x>` label is a copy that can be missing or stale; the parent is structure, so the parent chain is the one source of truth. Registration order and prefixes do not record which phase owns a task. The ownership check is made on assignment only.
+Ownership comes from data. A `phase-<x>` label is a copy that can be missing or stale; the parent is structure, so the parent chain is the one source of truth. Registration order and prefixes do not record which phase owns a task. The ownership check is made on assignment only; the close hook does not make it (REQ-ABL-0013).
 
 ### Success Criteria
 

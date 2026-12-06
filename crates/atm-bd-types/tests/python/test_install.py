@@ -50,9 +50,6 @@ def test_install_bundled_lite(tmp_path: Path, monkeypatch) -> None:
     assert (tmp_path / ".claude/skills/atm-bd-lite/SKILL.md").is_file()
     assert (tmp_path / ".claude/skills/atm-bd-lite/profile.toml").is_file()
     assert (tmp_path / ".claude/skills/atm-bd-lite/scripts/atm_bd_bootstrap.py").is_file()
-    installed_scripts = tmp_path / ".claude/skills/atm-bd-lite/scripts"
-    assert (installed_scripts / "atm-bd-cron.py").is_file()
-    assert (installed_scripts / "atm-bd-cron-impl.py").is_file()
     assert (tmp_path / ".atm-bd-lite/qa/qa-role.md").is_file()
     record = tomllib.loads((tmp_path / ".atm-bd/installed.toml").read_text())
     assert record["atm-bd"]["python"] == str(Path(sys.executable).absolute())
@@ -108,6 +105,7 @@ def test_registered_lite_entries_reexec_from_atm_python3_environment(tmp_path: P
         "atm-bd-task-assign-hook.py": json.dumps({"hook": "task.assign", "phase": "lite"}),
         "atm-bd-task-start-hook.py": json.dumps({"hook": "task.start", "phase": "lite"}),
         "atm-bd-task-hook.py": "{}",
+        "atm-bd-cron.py": json.dumps({"hook": "cron.tick", "phase": "lite"}),
     }
     for module, input_text in cases.items():
         result = _run_registered_entry(tmp_path, module, input_text)
@@ -139,6 +137,7 @@ def test_registered_lite_entries_work_with_system_python_before_311(tmp_path: Pa
         "atm-bd-task-assign-hook.py": '{"hook":"task.assign","phase":"lite"}',
         "atm-bd-task-start-hook.py": '{"hook":"task.start","phase":"lite"}',
         "atm-bd-task-hook.py": "{}",
+        "atm-bd-cron.py": '{"hook":"cron.tick","phase":"lite"}',
     }
     for module, input_text in cases.items():
         result = _run_registered_entry(tmp_path, module, input_text, python=system_python)
@@ -146,20 +145,20 @@ def test_registered_lite_entries_work_with_system_python_before_311(tmp_path: Pa
         assert "ModuleNotFoundError" not in result.stderr, f"{module}: {result.stderr}"
 
 
-def test_missing_interpreter_hook_is_not_applicable(tmp_path: Path) -> None:
+def test_missing_interpreter_hook_is_not_applicable_and_cron_refuses(tmp_path: Path) -> None:
     import os
     import subprocess
     import venv
 
+    source = Path(__file__).resolve().parents[4] / "plugins/atm-bd-lite/scripts/atm-bd-cron.py"
     hook = "atm-bd-task-assign-hook.py"
-    for module in (hook,):
+    for module, hook_mode in ((hook, True), ("atm-bd-cron.py", False)):
         repo = tmp_path / module
         scripts = repo / ".claude/skills/atm-bd-lite/scripts"
         scripts.mkdir(parents=True)
         target = scripts / module
-        source_dir = Path(__file__).resolve().parents[4] / "plugins/atm-bd-lite/scripts"
-        target.write_bytes((source_dir / module).read_bytes())
-        for script in source_dir.glob("*.py"):
+        target.write_bytes((source.parent / module).read_bytes())
+        for script in source.parent.glob("*.py"):
             (scripts / script.name).write_bytes(script.read_bytes())
         (repo / ".atm-bd").mkdir()
         (repo / ".atm-bd/installed.toml").write_text('[atm-bd]\nversion = "0.23.0"\n', encoding="utf-8")
@@ -174,9 +173,10 @@ def test_missing_interpreter_hook_is_not_applicable(tmp_path: Path) -> None:
         result = subprocess.run(
             [invoker.name, str(target)], check=False, cwd=repo, env=env, text=True, capture_output=True
         )
-        assert result.returncode == 0
+        assert result.returncode == (0 if hook_mode else 1)
         assert "PHASE_CONFIG_INVALID" in result.stderr and "run `atm-bd install`" in result.stderr
-        assert result.stdout.strip() == '{"result":"not-applicable"}'
+        if hook_mode:
+            assert result.stdout.strip() == '{"result":"not-applicable"}'
 
 
 @pytest.mark.parametrize("version", [None, "0.1.9"])

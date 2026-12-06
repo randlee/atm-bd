@@ -1,4 +1,4 @@
-"""Shared atm-bd runtime package."""
+"""Shared atm-bd hook plumbing."""
 
 from importlib.metadata import PackageNotFoundError, version
 
@@ -13,6 +13,8 @@ from .compose import ComposeRefusal, compose, relations
 COMMAND_TIMEOUT_SECONDS = 2.5
 START_STOP_COMMAND_TIMEOUT_SECONDS = 30
 DEFAULT_SYNC_TIMEOUT_SECONDS = 4
+
+from .beads import inbox_clear
 
 
 def refresh(cache, phase: str, timeout: float = DEFAULT_SYNC_TIMEOUT_SECONDS) -> bool | Refusal:
@@ -51,6 +53,7 @@ __all__ = [
     "bead",
     "compose",
     "encode_evidence",
+    "inbox_clear",
     "layer",
     "refresh",
     "relations",

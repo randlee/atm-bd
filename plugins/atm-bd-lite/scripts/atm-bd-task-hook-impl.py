@@ -2,8 +2,6 @@
 # requires-python = ">=3.11"
 # dependencies = ["atm-bd-types==0.4.0"]
 # ///
-"""Lite task.close H8: reject a completed close only when its bead is open."""
-
 TIMEOUT_MS = 2500
 BD_SHOW_TIMEOUT_SECONDS = 1.5
 
@@ -19,7 +17,8 @@ from atm_bd.doctor import doctor_reply
 from atm_bd_types import ErrorId, Hook, HookReply, HookRequest, Refusal, load_phase_config
 
 
-def hook(raw: str, run: Callable[..., subprocess.CompletedProcess[str]]) -> HookReply | str:
+# fmt: off
+def hook(raw: str, run: Callable[..., subprocess.CompletedProcess[str]], clock: Callable[[], float]) -> HookReply | str:
     doctor = doctor_reply(raw)
     if doctor is not None:
         return json.dumps(doctor)
@@ -34,7 +33,7 @@ def hook(raw: str, run: Callable[..., subprocess.CompletedProcess[str]]) -> Hook
     config = load_phase_config(str(path))
     if isinstance(config, Refusal) or config.plugin.profile != "atm-bd-lite":
         return HookReply.not_applicable()
-    started = time.monotonic()
+    started = clock()
     try:
         bead = run(["bd", "show", request.task_id, "--json"], timeout=BD_SHOW_TIMEOUT_SECONDS,
                    check=False, capture_output=True, text=True)
@@ -58,22 +57,22 @@ def hook(raw: str, run: Callable[..., subprocess.CompletedProcess[str]]) -> Hook
             reason=f"unable to verify {request.task_id}: {error}",
         ))
     try:
-        remaining = TIMEOUT_MS / 1000 - (time.monotonic() - started)
+        remaining = TIMEOUT_MS / 1000 - (clock() - started)
         if remaining <= 0:
             print("H8: close verified; no time remains to check ready work", file=sys.stderr)
             return HookReply.pass_through()
-        ready = run(["bd", "ready", "--json"], timeout=remaining, check=False,
-                    capture_output=True, text=True)
+        ready = run(["bd", "ready", "--json"], timeout=remaining, check=False, capture_output=True, text=True)
         if ready.returncode:
             print(f"H8: close verified; ready check failed: {ready.stderr.strip()}", file=sys.stderr)
             return HookReply.pass_through()
         candidates = json.loads(ready.stdout)
         if candidates:
-            next_bead = candidates[0]["id"]
-            remaining = TIMEOUT_MS / 1000 - (time.monotonic() - started)
+            row = candidates[0]
+            next_bead = row["id"]
+            message = str(row.get("title") or f"bead {next_bead}")
+            remaining = TIMEOUT_MS / 1000 - (clock() - started)
             if remaining > 0:
-                assigned = run(["atm", "task", "assign", request.caller,
-                                "--task-id", next_bead],
+                assigned = run(["atm", "task", "assign", request.caller, "--task-id", next_bead, message],
                                timeout=remaining, check=False, capture_output=True, text=True)
                 if assigned.returncode:
                     print(f"H8: close verified; assignment failed: {assigned.stderr.strip()}", file=sys.stderr)
@@ -83,10 +82,7 @@ def hook(raw: str, run: Callable[..., subprocess.CompletedProcess[str]]) -> Hook
         return HookReply.pass_through()
 
 
-def main() -> None:
-    reply = hook(sys.stdin.read(), subprocess.run)
-    print(reply if isinstance(reply, str) else reply.to_json(Hook.TASK_CLOSE))
-
-
+# fmt: on
 if __name__ == "__main__":
-    main()
+    reply = hook(sys.stdin.read(), subprocess.run, time.monotonic)
+    print(reply if isinstance(reply, str) else reply.to_json(Hook.TASK_CLOSE))

@@ -26,17 +26,21 @@ A failed bd read, such as dolt's "workspace gate busy", says nothing about wheth
 
 **Acceptance Criteria:**
 
-- [ ] Make the task.close hook's `bd show` or `bd ready` call fail with a controlled command result and verify the hook refuses with a retryable error.
+- [ ] Make the BdCli read fail (for example a fake bd that exits non-zero) for a task whose phase file exists, run each hook, and verify the reply is refused with the bd-read error's ErrorId and remedy.
+- [ ] In the same setup verify no hook answers not-applicable.
 
 ### Dependencies
 
 **Related:**
 
+- REQ-ABL-0006
 - REQ-ABL-0020
 
 ### Implementation Notes
 
-Source: design for atm-bd-orchestration #1029 (ab-lead, 2 Dec 2026, share/atm-bd/1029-shared-module-design.md), approved by arch-ai 2 Dec with changes (a) and (b). The task.close hook refuses when it cannot complete its bead-status or ready-work read.
+Source: design for atm-bd-orchestration #1029 (ab-lead, 2 Dec 2026, share/atm-bd/1029-shared-module-design.md), approved by arch-ai 2 Dec with changes (a) and (b). REQ-ABL-0006 holds the close hook's read refusal; this record applies one error id to every hook. The ErrorId name awaits ab-lead's approval.
+
+Diagram edges covered (ADR-ABD-0003, by decision and label): bead "read fails"; inbox "read fails".
 
 Ruling (hex-lead review of #39, accepted by ab-lead, 2 Dec): the inbox read a hook makes with atm read for its inbox check is a bd read, refused with CACHE_UNAVAILABLE naming the read.
 

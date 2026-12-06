@@ -69,7 +69,7 @@
     {
       "id": "T8",
       "modal": "MUST",
-      "text": "When `bd ready` returns another bead, the hook calls `atm task assign <agent> --task-id <bead-id>`.",
+      "text": "When bd ready returns another bead, the hook calls atm task assign <agent> --task-id <bead-id> <message>.",
       "from": "Requirement Statement",
       "prd": [
         "H8-RAND-2026-12-05-1600",
@@ -94,6 +94,24 @@
       "prd": [
         "QA-ABD-1UA-66-3",
         "QA-ABD-1UA-66-5"
+      ]
+    },
+    {
+      "id": "T11",
+      "modal": "MUST",
+      "text": "When the ready bead has a title, the hook passes that title as the assignment message.",
+      "from": "Requirement Statement",
+      "prd": [
+        "QA-ABD-1UA-66-6"
+      ]
+    },
+    {
+      "id": "T12",
+      "modal": "MUST",
+      "text": "When the ready bead has no title, the hook passes bead <bead-id> as the assignment message.",
+      "from": "Requirement Statement",
+      "prd": [
+        "QA-ABD-1UA-66-6"
       ]
     }
   ],

@@ -22,7 +22,9 @@
 - If `bd show` returns invalid JSON for an existing bead, the hook MUST tell the caller to retry the close hook.
 - If the task bead is closed, the hook MUST pass the close through.
 - If the task bead is closed, the hook MUST check `bd ready`.
-- When `bd ready` returns another bead, the hook MUST call `atm task assign <agent> --task-id <bead-id>`.
+- When `bd ready` returns a bead, the hook MUST call `atm task assign <agent> --task-id <bead-id> <message>` for that bead.
+- When the ready bead has a title, the hook MUST pass that title as the assignment message.
+- When the ready bead has no title, the hook MUST pass `bead <bead-id>` as the assignment message.
 
 **MUST NOT statements:**
 
@@ -41,7 +43,9 @@ The close hook's decision is limited to verifying the closed bead and making the
 - [ ] Invalid JSON from `bd show` for an existing bead is refused with `CACHE_UNAVAILABLE` and tells the caller to retry the close hook.
 - [ ] A completed close for a bead that `bd show` reports as closed passes through.
 - [ ] After verifying the bead is closed, the hook calls `bd ready`.
-- [ ] When `bd ready` returns another bead, the hook calls `atm task assign <agent> --task-id <bead-id>`.
+- [ ] When `bd ready` returns a bead, the hook calls `atm task assign <agent> --task-id <bead-id> <message>` for that bead.
+- [ ] When the ready bead has a title, the hook passes that title as the assignment message.
+- [ ] When the ready bead has no title, the hook passes `bead <bead-id>` as the assignment message.
 - [ ] A failure of `bd ready` after the close is verified does not refuse the close.
 - [ ] A failure of `atm task assign` after the close is verified does not refuse the close.
 
@@ -52,4 +56,4 @@ The close hook's decision is limited to verifying the closed bead and making the
 
 ### Implementation Notes
 
-Rand's H8 ruling, 2026-12-05 16:00 PT, relayed by ab-lead: verify bd closed (or reject); check bd ready for another task; then `atm task assign <agent> --task-id <bead-id>`. QA re-check, ab-lead 2026-12-06: an unverified bd status refuses with a retry instruction; ready and assignment failures after closed verification let the close through.
+Rand's H8 ruling, 2026-12-05 16:00 PT, relayed by ab-lead: verify bd closed (or reject); check bd ready for another task; then `atm task assign <agent> --task-id <bead-id> <message>`, with the ready bead title as the message or `bead <bead-id>` when the title is absent. QA re-check, ab-lead 2026-12-06: an unverified bd status refuses with a retry instruction; ready and assignment failures after closed verification let the close through.

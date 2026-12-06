@@ -1,16 +1,16 @@
 # Requirement: Each lite cron pass has a bounded amount of work
 
-**Status:** Draft
-**Version:** 0.2.0
-**Created:** 2026-12-02
-**Last Updated:** 2026-12-03
-**Owner:** Rand Lee
+**Status:** Draft  
+**Version:** 0.2.0  
+**Created:** 2026-12-02  
+**Last Updated:** 2026-12-03  
+**Owner:** Rand Lee  
 
 ---
 
 ## REQ-ABL-0028: Each lite cron pass has a bounded amount of work
 
-**Status:** Draft
+**Status:** Draft  
 
 ### Requirement Statement
 
@@ -38,8 +38,8 @@ The cron budget is ATM's cron limit. ATM enforces the declared CRON_TIMEOUT_MS: 
 **Related:**
 
 - REQ-ABD-0008
-- REQ-ABD-0031
-- REQ-ABD-0030
+- REQ-ABL-0027
+- REQ-ABL-0029
 
 ### Implementation Notes
 

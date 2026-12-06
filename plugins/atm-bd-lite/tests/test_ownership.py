@@ -1,4 +1,4 @@
-"""Assignment and start ownership checks use controlled files and CLI ports."""
+"""Ownership, composition, and close checks use controlled files and CLI ports."""
 
 from __future__ import annotations
 
@@ -13,13 +13,14 @@ import pytest
 from atm_bd_types import ErrorId, Hook, HookRequest, Refusal, Stage, Status
 from atm_bd_types._native import _bead, _layer, _phase_file, _stack
 
-SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "atm-bd-task-hook-impl.py"
+SCRIPTS = SCRIPT.parent
 HANG_GUARD = 1800
 TEST_BD_OPT_OUT = "ATM_SKIP_TEST_BD"
 SHA = "0123456789abcdef0123456789abcdef01234567"
 
 
-def load_script(path: Path):
+def load_script(path: Path = SCRIPT):
     if str(SCRIPTS) not in sys.path:
         sys.path.insert(0, str(SCRIPTS))
     spec = importlib.util.spec_from_file_location(

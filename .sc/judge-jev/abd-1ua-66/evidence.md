@@ -1,17 +1,29 @@
 # #143 QA re-check evidence
 
+## Scope
+
+- Lite task.close H8 only.
+- Restored shared/core hooks, cron code and records from origin/develop, including ADR-ABD-0004 and REQ-ABL-0028 byte-for-byte.
+- Kept Lite cron records and other close records still referenced by the shared architecture.
+- Removed the superseded Lite close policy test and task-close diagram: `plugins/atm-bd-lite/tests/test_close_policy.py`, `plugins/atm-bd-lite/diagrams/task-close.d2`.
+
 ## Records
 
-- New H8 close-hook requirement: `docs/atm-bd-lite/requirements/REQ-ABL-0033.md` (fresh ID; replaces no existing requirement).
-- Architecture decision: `docs/atm-bd/adr/ADR-ABD-0002.md`.
+- H8 requirement: `docs/atm-bd-lite/requirements/REQ-ABL-0033.md`.
+- H8 size limit: `docs/atm-bd-lite/requirements/REQ-ABL-0010.md`.
+- Restored records, including ADR-ABD-0004 and REQ-ABL-0028, match origin/develop byte-for-byte.
 
-## Raptor
+## Raptor and Jev
 
-- Import report: `.sc/judge-jev/abd-1ua-66/raptor-import.json` — 63 files, 63 records, 0 issues. The restored cron records are `docs/atm-bd/adr/ADR-ABD-0004.md` and `docs/atm-bd-lite/requirements/REQ-ABL-0028.md`.
-- Full imported index: `.sc/judge-jev/abd-1ua-66/raptor-index.json`.
+- Raptor import: `.sc/judge-jev/abd-1ua-66/raptor-import.json` — 97 files, 97 records, 0 issues.
+- REQ-ABL-0033: three current quality runs under `.sc/judge-jev/abd-1ua-66/REQ-ABL-0033-h8-msg-v2-r*.json`; gate `REQ-ABL-0033-h8-msg-v2-gate.json` — pass, three yes verdicts, lowest median 0.84.
+- REQ-ABL-0010: three quality runs under `.sc/judge-jev/abd-1ua-66/REQ-ABL-0010-h8-lines-r*.json`; gate `REQ-ABL-0010-h8-lines-gate.json` — pass, three yes verdicts, lowest median 0.79.
+- ADR-ABD-0002: accepted runs are under `.sc/judge-jev/fix/abd-1ua-66-ADR-ABD-0002/`; lowest median 0.97.
+- Definition doctor: `.sc/judge-jev/abd-1ua-66/definition-doctor-final.json` — 0 errors.
 
-## Jev
+## Verification
 
-- REQ-ABL-0033: three quality runs in `.sc/judge-jev/abd-1ua-66/REQ-ABL-0033-accepted-r1.json`, `REQ-ABL-0033-accepted-r2.json`, and `REQ-ABL-0033-accepted-r3.json`; gate report `REQ-ABL-0033-gate.json` — pass, three `yes` verdicts, lowest median confidence 0.88.
-- ADR-ABD-0002: runs in `.sc/judge-jev/fix/abd-1ua-66-ADR-ABD-0002/current-r1.json`, `current-r2.json`, `current-r3.json`; accepted median 0.97 (entry in `.sc/judge-jev/accepted.jsonl`).
-- Definition doctor: `.sc/judge-jev/abd-1ua-66/definition-doctor-final.json` — 0 errors, 334 legacy warnings; no errors for the new record's definitions.
+- `just test`: 25 passed.
+- Pinned Python suite with `ATM_TEST_BD` set: 414 passed, 9 skipped.
+- H8 implementation plus launcher: 96 lines total.
+- The focused H8 tests use a controlled clock and cover titled and title-less ready beads (10 passed). Ruff check and format check pass.
