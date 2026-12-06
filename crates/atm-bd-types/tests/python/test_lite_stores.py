@@ -18,8 +18,7 @@ def test_phase_loader_reads_shared_phase_lead_and_plugin_root(tmp_path: Path, mo
     assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
     path = tmp_path / ".atm-bd/phase-lite.toml"
     path.write_text(
-        'phase = "lite"\nteam = "team"\nphase-lead = "alice"\n'
-        '[plugin]\nprofile = "atm_bd_lite:PhaseProfile"\nroot = "root-1"\n',
+        'phase = "lite"\nteam = "team"\nphase-lead = "alice"\n[plugin]\nprofile = "atm-bd-lite"\nroot = "root-1"\n',
         encoding="utf-8",
     )
     phase = PhaseFilesCli().load(str(path), "lite")
@@ -33,7 +32,7 @@ def test_phase_loader_reads_only_top_level_integration_branch(tmp_path: Path, mo
     assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
     path = tmp_path / ".atm-bd/phase-lite.toml"
     head = 'phase = "lite"\nteam = "team"\nphase-lead = "alice"\n'
-    plugin = '[plugin]\nprofile = "atm_bd_lite:PhaseProfile"\nroot = "root-1"\nrepo = "owner/repo"\nintegration_branch = "ignored"\n'
+    plugin = '[plugin]\nprofile = "atm-bd-lite"\nroot = "root-1"\nrepo = "owner/repo"\nintegration_branch = "ignored"\n'
     path.write_text(head + 'integration_branch = "develop"\n' + plugin)
     phase = PhaseFilesCli().load(str(path), "lite")
     assert not isinstance(phase, Refusal)

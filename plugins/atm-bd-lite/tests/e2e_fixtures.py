@@ -57,7 +57,7 @@ elif args[:2] in (["hook", "register"], ["cron", "start"]):
     if args[0] == "hook":
         row["hook"] = args[2]
     else:
-        row.update(name=args[2], cron_expr=option("--cron"), custom=json.loads(option("--custom")))
+        row.update(name=args[2], cron_expr=option("--cron"))
     state[args[0]].append(row)
 elif args[:2] in (["hook", "disable"], ["cron", "end"]):
     for row in state[args[0]]:

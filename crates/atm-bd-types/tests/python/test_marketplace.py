@@ -6,6 +6,7 @@ import tomllib
 
 import pytest
 from atm_bd import marketplace, plugins
+from atm_bd.profile import CoreProfile
 from atm_bd_types import ErrorId
 
 
@@ -56,6 +57,7 @@ def environment(tmp_path, monkeypatch):
     repo = tmp_path / "repo"
     repo.mkdir()
     monkeypatch.setattr(plugins, "registry", lambda: {"example": plugin})
+    monkeypatch.setattr(plugins, "resolve", lambda _name: CoreProfile())
     monkeypatch.setattr(plugins, "require_cache", lambda: None)
     return {"home": home, "source": source, "bare": bare, "first": first, "plugin": plugin, "repo": repo}
 
