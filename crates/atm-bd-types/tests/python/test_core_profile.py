@@ -40,7 +40,6 @@ def scratch(tmp_path, monkeypatch):
     monkeypatch.chdir(repo)
     monkeypatch.setattr(plugins, "resolve", lambda _name: Plain())
     monkeypatch.setattr(plugins, "registry", lambda: {"plain": files})
-    monkeypatch.setattr(plugins, "require_cache", lambda: None)
     monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: cfg)
     monkeypatch.setattr(cli.phase, "load_identity_for_stop", lambda *_: ("sample", "test-team"))
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
