@@ -634,6 +634,17 @@ def test_team_role_read_failure_is_atm_unavailable(tmp_path):
     assert cast(Refusal, refusal).id == ErrorId.ATM_UNAVAILABLE
 
 
+def test_task_limits_come_from_the_rosters_max_tasks_and_are_empty_when_the_roster_is_unread(tmp_path):
+    members = [
+        {"name": "ab-quality", "alias": "quality", "agent_type": "qa", "extra": {"max_tasks": 3}},
+        {"name": "dev", "agent_type": "dev", "extra": {}},
+    ]
+    done = lambda args, **_kw: subprocess.CompletedProcess(args, 0, json.dumps({"members": members}), "")
+    assert atm.read_task_limits("test-team", "sample", tmp_path, done) == {"ab-quality": 3, "quality": 3}
+    failed = lambda args, **_kw: subprocess.CompletedProcess(args, 1, "", "daemon down")
+    assert atm.read_task_limits("test-team", "sample", tmp_path, failed) == {}
+
+
 @pytest.mark.parametrize("caller", ["other", "", "phase-lead@wrong-team"])
 def test_start_refuses_non_lead_before_side_effects(tmp_path, monkeypatch, caller):
     monkeypatch.setenv("ATM_IDENTITY", caller)

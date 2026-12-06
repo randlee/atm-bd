@@ -3,14 +3,15 @@
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Callable, Collection, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from typing import Protocol
 
 from atm_bd_types import Action, Assign, Refusal, Report, Status, TaskFact, TaskState
 
 from .beads import CachedBead
 
-CAP = 2  # no new assignment to an agent holding this many ASSIGNED + ACTIVE tasks
+# An agent's queue: ASSIGNED + ACTIVE tasks up to this many times its roster task limit (default limit 1).
+QUEUE_MULTIPLIER = 2
 Builder = Callable[[CachedBead, dict[str, CachedBead]], Assign | Report | None]
 
 
@@ -19,25 +20,34 @@ class PassCache(Protocol):
     def close(self, bead: CachedBead) -> Refusal | None: ...
 
 
-def run(cache: PassCache, tasks: Iterable[TaskFact], build: Builder, uncapped: Collection[str] = ()) -> list[Action]:
+def run(
+    cache: PassCache,
+    tasks: Iterable[TaskFact],
+    build: Builder,
+    limits: Mapping[str, int] | None = None,
+    root: str | None = None,
+) -> list[Action]:
     """One tick's decisions: closes go to the cache, assignments and reports are returned.
 
-    `uncapped` names agents the cap skips (REQ-ABD-0034, open with Rand).
+    Only beads under `root` (the phase epic) are considered, in the cache's own (bd ready) order.
     """
     rows = cache.list()
     if isinstance(rows, Refusal):
         return [Report("cron:read", "cache", None, rows.message())]
-    closed = _close_pass(cache, rows)
+    by_id = {row.id: row for row in rows}
+    if root is not None:
+        rows = [row for row in rows if _under(row, root, by_id)]
+    closed = {row.id for row in rows if row.status == Status.CLOSED}
+    ready = lambda bead: all(blocker in closed for blocker in bead.open_blockers)
+    _close_pass(cache, rows, closed, ready)
     open_tasks = [task for task in tasks if task.state != TaskState.COMPLETE]
     held = Counter(task.assignee for task in open_tasks)
     tasked = {task.bead_id for task in open_tasks}
-    by_id = {row.id: row for row in rows}
     actions: list[Action] = []
-    for bead in sorted(rows, key=lambda row: (row.priority, row.id)):
-        blocked = any(blocker not in closed for blocker in bead.open_blockers)
-        if bead.status != Status.OPEN or bead.id in closed or bead.id in tasked or blocked:
+    for bead in rows:
+        if bead.status != Status.OPEN or bead.id in closed or bead.id in tasked or not ready(bead):
             continue
-        if bead.assignee and bead.assignee not in uncapped and held[bead.assignee] >= CAP:
+        if bead.assignee and held[bead.assignee] >= QUEUE_MULTIPLIER * (limits or {}).get(bead.assignee, 1):
             continue
         action = build(bead, by_id)
         if action is None:
@@ -50,14 +60,27 @@ def run(cache: PassCache, tasks: Iterable[TaskFact], build: Builder, uncapped: C
     return actions
 
 
-def _close_pass(cache: PassCache, rows: list[CachedBead]) -> set[str]:
-    """Close every parent with no open child, bottom-up; return every closed id."""
+def _under(row: CachedBead, root: str, by_id: dict[str, CachedBead]) -> bool:
+    seen: set[str] = set()
+    while row.parent_id and row.parent_id not in seen:
+        if row.parent_id == root:
+            return True
+        seen.add(row.id)
+        if (parent := by_id.get(row.parent_id)) is None:
+            return False
+        row = parent
+    return False
+
+
+def _close_pass(
+    cache: PassCache, rows: list[CachedBead], closed: set[str], ready: Callable[[CachedBead], bool]
+) -> None:
+    """Close every ready, unassigned parent whose children are all closed, bottom-up; add each to `closed`."""
     by_id = {row.id: row for row in rows}
     children: dict[str, list[str]] = {}
     for row in rows:
         if row.parent_id in by_id:
             children.setdefault(row.parent_id, []).append(row.id)
-    closed = {row.id for row in rows if row.status == Status.CLOSED}
     failed: set[str] = set()
     progress = True
     while progress:  # a parent whose last child closed in this run closes in this run
@@ -65,9 +88,10 @@ def _close_pass(cache: PassCache, rows: list[CachedBead]) -> set[str]:
         for parent in sorted(children):
             if parent in closed or parent in failed or any(child not in closed for child in children[parent]):
                 continue
+            if by_id[parent].assignee or not ready(by_id[parent]):
+                continue  # a parent with an assignee is left to its assignee
             if cache.close(by_id[parent]) is None:
                 closed.add(parent)
                 progress = True
             else:
                 failed.add(parent)
-    return closed

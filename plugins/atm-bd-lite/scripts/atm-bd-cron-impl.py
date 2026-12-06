@@ -23,7 +23,6 @@ from atm_bd_types import (
     ReviewTarget,
     Stage,
 )
-
 from ownership import OwnedPhase, prepare_assignment, repo_root
 
 CRON_TIMEOUT_MS = 30000
@@ -34,8 +33,6 @@ TEMPLATE_BY_STAGE = {
     Stage.QA: "qa_template",
     Stage.LAND: "land_template",
 }
-# REQ-ABD-0034: qa is Lite's uncapped roster role.
-UNCAPPED_ROLES = frozenset({"qa"})
 
 
 def decide(
@@ -47,11 +44,10 @@ def decide(
     if isinstance(cache, Refusal):
         return [Report("cron:read", "cache", None, f"{facts.phase}: {cache.message()}")]
     try:
-        roles = shared_atm.read_team_roles(facts.phase_file.key("team"), facts.phase, Path.cwd())
-        uncapped = () if isinstance(roles, Refusal) else [a for a, role in roles.items() if role in UNCAPPED_ROLES]
-        actions = cron_pass.run(
-            cache, facts.tasks, lambda bead, by_id: _build_assign(bead, by_id, facts, params), uncapped
-        )
+        key = facts.phase_file.key
+        limits = shared_atm.read_task_limits(key("team"), facts.phase, Path.cwd())
+        build = lambda bead, by_id: _build_assign(bead, by_id, facts, params)
+        actions = cron_pass.run(cache, facts.tasks, build, limits, key("root"))
         if not any(isinstance(action, Assign) for action in actions):
             return actions
         store = _assignment_store(cache, facts.phase)

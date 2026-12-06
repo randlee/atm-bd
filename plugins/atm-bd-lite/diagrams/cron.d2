@@ -1,5 +1,5 @@
-# cron tick: drain journal, collect facts, decide, execute; stop checks root closure
-# blue = framework (shared cron), green = lite (decide, _build_assign), red = report/refusal
+# cron tick (cron-design.html sections 2 and 3): sync, collect, one list, close pass, assign pass
+# blue = shared base (atm_bd.cron, atm_bd.cron_pass), green = lite (decide, _build_assign), red = report/refusal
 direction: down
 
 classes: {
@@ -11,96 +11,55 @@ classes: {
 }
 
 entry: "ATM cron.tick" {class: entry}
-open_journal: "open phase cache" {shape: diamond; class: fw}
-drain: "drain journal (20s start / 25s hard);\nsync phase cache" {shape: diamond; class: fw}
-escalations: "collect unannounced escalations" {shape: diamond; class: fw}
+stop: "ATM cron.stop: always {stop: false}\n(only atm-bd stop ends the cron)" {class: entry}
+drain: "drain journal; sync phase cache" {shape: diamond; class: fw}
 r_journal: "refused CACHE_UNAVAILABLE\n(cache failure)" {class: refuse}
-collect: "collect phase, tasks, stack and CI facts" {class: fw}
-execute: "return task.assign actions as phase-lead; add reports\nand escalations to cron-output; alternate report and retry;\nfresh first; rotate one unconfirmed retry" {class: fw}
-stop: "cron.stop: sync and stop when root closed\nand journal has no pending writes" {class: fw}
-cache: "open phase cache\n(Cache.for_phase)" {shape: diamond; class: lite}
-r_cache: "Report cron:read (cache)" {class: refuse}
-list: "list beads\n(cache.list)" {shape: diamond; class: lite}
-plan: "plan bottom-up closes: parents with all children\nclosed and no open blockers, not closed\n(plan)" {class: fw}
-cl_skip: "child or blocker close failed?\n(close_pass)" {shape: diamond; class: fw}
-cl_close: "close parent\n(cache.close)" {shape: diamond; class: fw}
-r_close: "Report cron:close:<id>; mark failed" {class: refuse}
-closed: "add to closed_ids" {class: fw}
-roles: "read team roles\n(atm.read_team_roles)" {shape: diamond; class: lite}
-r_roles: "close actions +\nReport cron:roster (atm)" {class: refuse}
-tasks: "facts.tasks present?\n(assign_pass)" {shape: diamond; class: fw}
-done_none: "return close actions only" {class: end}
-ready: "ready = open beads, no non-complete task,\nall blockers closed (incl. this pass);\nsort by assignee, priority, id" {class: fw}
-gate: "stage in GATED_KINDS?\n(check_dispatch_gate; empty set today)" {shape: diamond; class: lite}
-r_gate: "Report dispatch-gate / cron:params\n(unreachable while GATED_KINDS empty)" {class: refuse}
-asg: "bead has assignee?" {shape: diamond; class: fw}
-stg_na: "stage in TEMPLATE_BY_STAGE?\n(_build_assign)" {shape: diamond; class: lite}
-r_noasg: "Report cron:params:<id>\n(bead has no assignee)" {class: refuse}
-cap: "role not uncapped (qa) AND\nqueued tasks >= 2?" {shape: diamond; class: fw}
+deferred: "sync deferred: no decisions this tick" {class: end}
+collect: "collect ATM tasks, stack layers, top CI;\npolicy.toml params" {class: fw}
+limits: "roster task limits (atm members max_tasks);\nunread roster = no limits named" {class: lite}
+list: "one cache.list()\n(cron_pass.run)" {shape: diamond; class: fw}
+r_cache: "Report cron:read (cache); stop the run" {class: refuse}
+epic: "keep only beads under the phase epic" {class: fw}
+close: "close pass: each ready parent with no assignee\nwhose children are all closed, bottom-up\n(a failed close skips that parent)" {class: fw}
+ready: "each bead in the cache's order: open, ready\n(blockers closed, incl. this run), no open ATM task?" {shape: diamond; class: fw}
+cap: "agent's ASSIGNED + ACTIVE tasks >=\nQUEUE_MULTIPLIER x roster limit (default 1)?" {shape: diamond; class: fw}
 skip: "skip bead" {class: end}
-stg: "stage in TEMPLATE_BY_STAGE (dev/fix/qa/land)?\n(_build_assign)" {shape: diamond; class: lite}
-tpl: "policy template text set?\n(params.text)" {shape: diamond; class: lite}
+stg: "stage dev/fix/qa/land?\n(_build_assign)" {shape: diamond; class: lite}
+asg: "bead has assignee?" {shape: diamond; class: fw}
+r_noasg: "Report cron:params:<id>\n(bead has no assignee)" {class: refuse}
+tpl: "policy template set?" {shape: diamond; class: lite}
 r_tpl: "Report lite-cron:params:<id>" {class: refuse}
-qaland: "stage qa or land?" {shape: diamond; class: lite}
-review: "repo + layer (qa: dev bead branch;\nland: top layer) with pr, branch, head?" {shape: diamond; class: lite}
+review: "qa/land: repo + recorded layer (qa: dev bead's\nbranch; land: top layer) with pr, branch, head?" {shape: diamond; class: lite}
 r_review: "Report lite-cron:review:<id>" {class: refuse}
-land: "stage land?" {shape: diamond; class: lite}
-ci: "top_checks for layer head?" {shape: diamond; class: lite}
+ci: "land: top layer head CI?" {shape: diamond; class: lite}
 r_ci: "Report lite-cron:ci:<id>" {class: refuse}
-match: "Assign.to == bead.assignee?\n(assign_pass)" {shape: diamond; class: fw}
-r_match: "Report cron:assign-mismatch:<id>" {class: refuse}
-assign: "prepare_assignment (shared with task.assign hook);\nemit Assign; queued[agent] += 1" {class: end}
-fin: "close cache handle\n(cache.close_handle)" {class: lite}
+assign: "prepare_assignment (shared with task.assign hook);\nAssign; agent's count += 1" {class: end}
+execute: "return task.assign atm-actions as phase-lead;\nreports and escalations in cron-output" {class: fw}
 
-entry -> open_journal
-open_journal -> r_journal: refusal
-open_journal -> drain: ok
+entry -> drain
 drain -> r_journal: failure
-drain -> escalations: ok
-escalations -> collect: ok
-collect -> cache: "decide"
-fin -> execute: "decisions"
-execute -> stop: "next stop check"
-cache -> r_cache: refusal
-cache -> list: ok
+drain -> deferred: deferred
+drain -> collect: ok
+collect -> limits
+limits -> list
 list -> r_cache: refusal
-list -> plan: beads
-plan -> cl_skip: "each close id"
-cl_skip -> cl_close: no
-cl_close -> r_close: refusal
-cl_close -> closed: ok
-cl_skip -> roles: "yes (mark failed) / after loop"
-closed -> roles: after loop
-r_close -> roles: after loop
-roles -> r_roles: refusal
-roles -> tasks: ok
-tasks -> done_none: None
-tasks -> ready: yes
-ready -> gate: each bead
-gate -> r_gate: yes
-gate -> asg: no
-asg -> stg_na: no
-stg_na -> r_noasg: yes
-stg_na -> skip: no
-asg -> cap: yes
+list -> epic: beads
+epic -> close
+close -> ready
+ready -> skip: no
+ready -> cap: yes
 cap -> skip: yes
 cap -> stg: no
 stg -> skip: no
-stg -> tpl: yes
+stg -> asg: yes
+asg -> r_noasg: no
+asg -> tpl: yes
 tpl -> r_tpl: no
-tpl -> qaland: yes
-qaland -> match: no
-qaland -> review: yes
+tpl -> review: yes
 review -> r_review: no
-review -> land: yes
-land -> match: "no (qa)"
-land -> ci: yes
-ci -> skip: "absent / other head /\npending"
+review -> ci: yes
+ci -> skip: "pending / other head / unread"
 ci -> r_ci: failing
-ci -> match: passing
-match -> r_match: no
-match -> assign: yes
-r_cache -> fin
-r_roles -> fin
-done_none -> fin
-assign -> fin: after loop {style.stroke-dash: 4}
+ci -> assign: "passing (or not land)"
+assign -> execute: after loop {style.stroke-dash: 4}
+r_cache -> execute

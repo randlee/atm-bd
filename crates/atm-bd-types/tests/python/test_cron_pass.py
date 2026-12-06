@@ -68,11 +68,18 @@ def test_close_pass_leaves_a_parent_with_an_open_child_and_never_closes_a_childl
     assert cache.closed == []
 
 
-def test_close_pass_ignores_the_parents_own_blockers():
+def test_close_pass_leaves_a_parent_with_an_assignee_to_its_assignee():
+    rows = [bead("sprint", assignee="lead", stage=Stage.OTHER), bead("dev", parent="sprint", status=CLOSED)]
+    cache = FakeCache(rows)
+    run(cache, [], lambda *_: None)
+    assert cache.closed == []
+
+
+def test_close_pass_closes_only_a_ready_parent_by_the_same_test_as_the_assign_pass():
     rows = [bead("sprint", assignee=None, blockers=["elsewhere"]), bead("dev", parent="sprint", status=CLOSED)]
     cache = FakeCache(rows)
     run(cache, [], lambda *_: None)
-    assert cache.closed == ["sprint"]
+    assert cache.closed == []  # bd does not list a blocked parent as ready
 
 
 def test_assign_pass_assigns_each_assignable_bead_to_its_named_assignee():
@@ -80,9 +87,9 @@ def test_assign_pass_assigns_each_assignable_bead_to_its_named_assignee():
     assert [(action.bead_id, action.to) for action in actions] == [("a", "dev"), ("b", "qa")]
 
 
-def test_assign_pass_orders_an_agents_beads_by_priority_and_stops_at_two_tasks():
+def test_assign_pass_walks_the_beads_in_the_caches_own_order_and_stops_at_the_agents_queue_limit():
     rows = [bead("c", priority=3), bead("a", priority=2), bead("b", priority=1), bead("z", assignee="qa", priority=9)]
-    assert assigned(run(FakeCache(rows), [], assign)) == ["b", "a", "z"]  # dev is at the cap before "c"
+    assert assigned(run(FakeCache(rows), [], assign)) == ["c", "a", "z"]  # no re-sorting; dev is full before "b"
 
 
 def test_cap_counts_assigned_and_active_tasks_with_or_without_a_bead_and_not_complete_ones():
@@ -150,7 +157,22 @@ def test_a_refused_cache_read_is_reported_and_stops_the_run():
     assert [action.key for action in actions] == ["cron:read"] and cache.closed == []
 
 
-def test_the_builder_sees_every_bead_of_the_one_list_and_an_uncapped_agent_skips_the_cap():
-    rows, seen = [bead("a"), bead("b"), bead("c")], []
-    actions = run(FakeCache(rows), [], lambda row, by_id: seen.append(sorted(by_id)) or assign(row), uncapped=["dev"])
-    assert assigned(actions) == ["a", "b", "c"] and seen[0] == ["a", "b", "c"]
+def test_an_agents_queue_is_twice_its_roster_task_limit_and_one_when_the_roster_names_none():
+    rows = [bead(f"q{n}", assignee="qa") for n in range(7)] + [bead(f"d{n}") for n in range(3)]
+    actions = run(FakeCache(rows), [task(None, "qa", TaskState.ACTIVE)], assign, limits={"qa": 3})
+    assert assigned(actions) == ["q0", "q1", "q2", "q3", "q4", "d0", "d1"]  # qa: 1 held + 5 = 2 x 3
+
+
+def test_only_beads_under_the_phase_epic_are_closed_or_assigned_and_the_builder_sees_the_whole_list():
+    rows = [
+        bead("epic", assignee=None),
+        bead("sprint", parent="epic", assignee=None),
+        bead("dev", parent="sprint", status=CLOSED),
+        bead("next", parent="epic"),
+        bead("other-epic", assignee=None),
+        bead("other-done", parent="other-epic", status=CLOSED),
+        bead("stray"),
+    ]
+    cache, seen = FakeCache(rows), []
+    actions = run(cache, [], lambda row, by_id: seen.append(len(by_id)) or assign(row), root="epic")
+    assert assigned(actions) == ["next"] and cache.closed == ["sprint"] and seen == [7]

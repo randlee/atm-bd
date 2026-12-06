@@ -42,8 +42,8 @@ def mock_tick_external_reads(monkeypatch):
     monkeypatch.setattr(cron, "prepare_assignment", lambda *_args: True)
     monkeypatch.setattr(
         cron.shared_atm,
-        "read_team_roles",
-        lambda *_args: {"ab-quality": "qa", "qa-something": "dev"},
+        "read_task_limits",
+        lambda *_args: {"ab-quality": 3},
     )
 
 
@@ -134,56 +134,6 @@ def test_ready_staged_bead_without_assignee_reports_params_error() -> None:
     ]
 
 
-def test_assignment_cap_counts_active_and_assigned_tasks() -> None:
-    rows = [
-        bead("dev-low", stage=Stage.DEV, assignee="dev", priority=3),
-        bead("dev-high", stage=Stage.DEV, assignee="dev", priority=1),
-        bead("dev-middle", stage=Stage.DEV, assignee="dev", priority=2),
-        bead("one-low", stage=Stage.FIX, assignee="one", priority=3),
-        bead("one-high", stage=Stage.FIX, assignee="one", priority=1),
-        bead("full", stage=Stage.DEV, assignee="full", priority=0),
-        bead("qa-low", stage=Stage.DEV, assignee="ab-quality", priority=0),
-        bead("qa-mid", stage=Stage.DEV, assignee="ab-quality", priority=1),
-        bead("qa-high", stage=Stage.DEV, assignee="ab-quality", priority=2),
-        bead("qa-name-low", stage=Stage.DEV, assignee="qa-something", priority=0),
-        bead("qa-name-mid", stage=Stage.DEV, assignee="qa-something", priority=1),
-        bead("qa-name-high", stage=Stage.DEV, assignee="qa-something", priority=2),
-        bead("already", stage=Stage.DEV, assignee="dev", priority=0),
-        bead(
-            "blocked",
-            stage=Stage.DEV,
-            assignee="dev",
-            priority=0,
-            blockers=("still-open",),
-        ),
-        bead("still-open", stage=Stage.OTHER),
-    ]
-    cache = FakeCache(rows)
-    facts = SimpleNamespace(
-        phase="bo",
-        tasks=[
-            TaskFact("one-task", "one", TaskState.ASSIGNED, None),
-            TaskFact("one-active", "one", TaskState.ACTIVE, None),
-            TaskFact("dev-active", "dev", TaskState.ACTIVE, None),
-            TaskFact("full-a", "full", TaskState.ASSIGNED, None),
-            TaskFact("full-b", "full", TaskState.ASSIGNED, None),
-            TaskFact("qa-a", "ab-quality", TaskState.ASSIGNED, None),
-            TaskFact("qa-b", "ab-quality", TaskState.ACTIVE, None),
-            TaskFact("qa-name-a", "qa-something", TaskState.ASSIGNED, None),
-            TaskFact("qa-name-b", "qa-something", TaskState.ACTIVE, None),
-        ],
-        phase_file=SimpleNamespace(profile="lite", phase_lead="lead", key=lambda _name: None),
-    )
-
-    actions = cron.decide(facts, Params([("dev_template", "dev.xml")]), lambda _: cache)
-    assigned = [action for action in actions if isinstance(action, Assign)]
-
-    assert sorted((action.to, action.bead_id) for action in assigned) == [
-        ("ab-quality", "qa-high"),
-        ("ab-quality", "qa-low"),
-        ("ab-quality", "qa-mid"),
-        ("dev", "already"),
-    ]
 
 
 
@@ -196,20 +146,21 @@ def test_assignment_cap_counts_active_and_assigned_tasks() -> None:
 
 
 
-def test_lite_roster_team_comes_from_phase_file_not_environment(monkeypatch) -> None:
+def test_lite_takes_the_roster_limits_of_the_phase_files_team_and_only_the_phase_epics_beads(monkeypatch) -> None:
     seen = []
     monkeypatch.setenv("ATM_TEAM", "wrong-team")
     monkeypatch.setattr(
         cron.shared_atm,
-        "read_team_roles",
-        lambda team, *_args: seen.append(team) or {"dev": "dev"},
+        "read_task_limits",
+        lambda team, *_args: seen.append(team) or {"qa": 3},
     )
-    cache = FakeCache([])
+    rows = [bead(f"q{n}", stage=Stage.QA, assignee="qa", parent="epic") for n in range(7)]
+    cache = FakeCache([bead("epic"), *rows, bead("outside", stage=Stage.DEV, assignee="dev")])
     facts = SimpleNamespace(
         phase="g",
         tasks=[],
         phase_file=SimpleNamespace(
-            profile="lite", key=lambda name: {"team": "phase-team"}.get(name)
+            profile="lite", key=lambda name: {"team": "phase-team", "root": "epic"}.get(name)
         ),
     )
 
@@ -614,9 +565,8 @@ def test_native_cache_list_includes_parent_child_dependencies(tmp_path: Path) ->
         raw.close()
 
 
-def test_a_failed_roster_read_never_blocks_assignment(monkeypatch) -> None:
-    refusal = Refusal(ErrorId.ATM_UNAVAILABLE, reason="atm members failed")
-    monkeypatch.setattr(cron.shared_atm, "read_team_roles", lambda *_args: refusal)
+def test_an_unread_roster_never_blocks_assignment(monkeypatch) -> None:
+    monkeypatch.setattr(cron.shared_atm, "read_task_limits", lambda *_args: {})
     cache = FakeCache([bead("a", stage=Stage.DEV, assignee="dev")])
     facts = SimpleNamespace(
         phase="bo",
