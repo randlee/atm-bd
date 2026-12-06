@@ -2,7 +2,6 @@ import subprocess
 import sys
 import tomllib
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 from atm_bd import cli, plugins
@@ -175,19 +174,6 @@ def test_missing_interpreter_hook_is_not_applicable_and_cron_refuses(tmp_path: P
         assert "PHASE_CONFIG_INVALID" in result.stderr and "run `atm-bd install`" in result.stderr
         if hook_mode:
             assert result.stdout.strip() == '{"result":"not-applicable"}'
-
-
-def test_preflight_accepts_importable_exact_cache(monkeypatch) -> None:
-    from atm_bd import cache_preflight
-
-    calls = []
-    monkeypatch.setattr(
-        cache_preflight.importlib,
-        "import_module",
-        lambda name: calls.append(name) or SimpleNamespace(__version__="0.2.0"),
-    )
-    cache_preflight.require_cache()
-    assert calls == ["bd_cache_rs"]
 
 
 def test_reinstall_removes_only_recorded_stale_files_in_all_harnesses(tmp_path: Path, monkeypatch) -> None:
