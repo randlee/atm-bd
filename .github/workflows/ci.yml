@@ -15,6 +15,53 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  clean-install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Read pinned Rust toolchain
+        id: rust
+        run: echo "version=$(sed -n 's/^channel = "\([^"]*\)"/\1/p' rust-toolchain.toml)" >> "$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ steps.rust.outputs.version }}
+      - uses: astral-sh/setup-uv@v6
+      - name: Build wheel
+        run: uvx maturin==1.16.0 build --locked --manifest-path crates/atm-bd-types/Cargo.toml --features python --out "$RUNNER_TEMP/wheels"
+      - name: Install wheel and profile without cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/clean-venv"
+          "$RUNNER_TEMP/clean-venv/bin/pip" install "$RUNNER_TEMP"/wheels/*.whl
+          "$RUNNER_TEMP/clean-venv/bin/python" -c 'import importlib.util; assert importlib.util.find_spec("bd_cache_rs") is None'
+          export HOME="$RUNNER_TEMP/clean-home"
+          mkdir -p "$HOME" "$RUNNER_TEMP/scratch"
+          git init -q "$RUNNER_TEMP/scratch"
+          "$RUNNER_TEMP/clean-venv/bin/atm-bd" install atm-bd-lite --repo "$RUNNER_TEMP/scratch"
+          test -f "$RUNNER_TEMP/scratch/.atm-bd-lite/qa/qa-role.md"
+          cmp plugins/atm-bd-lite/roles/quality-mgr.atm-bd.md "$RUNNER_TEMP/scratch/.atm-bd/base/qa-role.md"
+          test -f "$RUNNER_TEMP/scratch/.claude/skills/atm-bd-lite/SKILL.md"
+          test -f "$RUNNER_TEMP/scratch/.claude/skills/atm-bd-lite/scripts/atm-bd-task-hook.py"
+          test -f "$HOME/.claude/settings.json"
+          test -f "$HOME/.codex/hooks.json"
+          test -f "$HOME/.cursor/hooks.json"
+          marketplace="$RUNNER_TEMP/marketplace"
+          mkdir -p "$marketplace/.claude-plugin" "$marketplace/packages/sc-rust/agents" "$marketplace/packages/sc-rust/assets/sc-rust/quality-mgr"
+          printf '%s\n' '{"plugins":[{"name":"sc-rust","source":"./packages/sc-rust"}]}' > "$marketplace/.claude-plugin/marketplace.json"
+          printf 'name: sc-rust\nversion: 1.0.0\nartifacts:\n  agents:\n    - agents/qa.md\n  assets:\n    - assets/sc-rust/quality-mgr/quality-mgr.rust.md\n' > "$marketplace/packages/sc-rust/manifest.yaml"
+          printf 'qa\n' > "$marketplace/packages/sc-rust/agents/qa.md"
+          printf 'role\n' > "$marketplace/packages/sc-rust/assets/sc-rust/quality-mgr/quality-mgr.rust.md"
+          git -C "$marketplace" init -q -b main
+          git -C "$marketplace" -c user.name=CI -c user.email=ci@example.test add .
+          git -C "$marketplace" -c user.name=CI -c user.email=ci@example.test commit -qm fixture
+          git config --global url."file://$marketplace".insteadOf https://github.com/randlee/synaptic-canvas.git
+          "$RUNNER_TEMP/clean-venv/bin/atm-bd" install atm-bd-lite --rust --repo "$RUNNER_TEMP/scratch"
+          test -f "$RUNNER_TEMP/scratch/.claude/agents/qa.md"
+
   rust:
     runs-on: ubuntu-latest
     steps:

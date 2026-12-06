@@ -319,6 +319,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(line)
         else:
             install(args.plugin, args.repo, rest)
+            from .session_start.install import install as install_session_hooks
+
+            install_session_hooks(Path.home())
     except Exception as error:  # noqa: BLE001 - CLI failures are standard text errors with nonzero status.
         print(str(error), file=sys.stderr)
         return 1
