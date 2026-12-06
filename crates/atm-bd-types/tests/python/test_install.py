@@ -50,7 +50,9 @@ def test_install_bundled_lite(tmp_path: Path, monkeypatch) -> None:
     assert (tmp_path / ".claude/skills/atm-bd-lite/SKILL.md").is_file()
     assert (tmp_path / ".claude/skills/atm-bd-lite/profile.toml").is_file()
     assert (tmp_path / ".claude/skills/atm-bd-lite/scripts/atm_bd_bootstrap.py").is_file()
-    assert not (tmp_path / ".claude/skills/atm-bd-lite/scripts/atm-bd-cron.py").exists()
+    installed_scripts = tmp_path / ".claude/skills/atm-bd-lite/scripts"
+    assert (installed_scripts / "atm-bd-cron.py").is_file()
+    assert (installed_scripts / "atm-bd-cron-impl.py").is_file()
     assert (tmp_path / ".atm-bd-lite/qa/qa-role.md").is_file()
     record = tomllib.loads((tmp_path / ".atm-bd/installed.toml").read_text())
     assert record["atm-bd"]["python"] == str(Path(sys.executable).absolute())

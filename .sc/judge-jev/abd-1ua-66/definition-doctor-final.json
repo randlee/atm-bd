@@ -791,14 +791,6 @@
       },
       {
         "severity": "warning",
-        "code": "DEFINITION.RECORD_UNKNOWN",
-        "file": ".sc/judge-jev/abd-shared-module.definitions.ttl",
-        "message": "definition urn:judge-jev:definition:cache-adapter ('Cache adapter') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0028, which the Raptor index does not hold",
-        "definition": "urn:judge-jev:definition:cache-adapter",
-        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0028"
-      },
-      {
-        "severity": "warning",
         "code": "DEFINITION.SOURCE_MISSING",
         "file": ".sc/judge-jev/abd-shared-module.definitions.ttl",
         "message": "definition urn:judge-jev:definition:cache-adapter ('Cache adapter') has source 'share/atm-bd/1029-shared-module-design.md': share/atm-bd/1029-shared-module-design.md does not exist in the repository",
@@ -969,25 +961,9 @@
         "severity": "warning",
         "code": "DEFINITION.SOURCE_MISSING",
         "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
-        "message": "definition urn:judge-jev:definition:blocked-by ('blocked by') has source 'docs/atm-bd/adr/ADR-ABD-0004.md': docs/atm-bd/adr/ADR-ABD-0004.md does not exist in the repository",
-        "definition": "urn:judge-jev:definition:blocked-by",
-        "source": "docs/atm-bd/adr/ADR-ABD-0004.md"
-      },
-      {
-        "severity": "warning",
-        "code": "DEFINITION.SOURCE_MISSING",
-        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
         "message": "definition urn:judge-jev:definition:blocking-finding ('blocking finding') has source 'docs/atm-bd-lite/requirements/REQ-ABL-0017.md': docs/atm-bd-lite/requirements/REQ-ABL-0017.md does not exist in the repository",
         "definition": "urn:judge-jev:definition:blocking-finding",
         "source": "docs/atm-bd-lite/requirements/REQ-ABL-0017.md"
-      },
-      {
-        "severity": "warning",
-        "code": "DEFINITION.SOURCE_MISSING",
-        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
-        "message": "definition urn:judge-jev:definition:child ('child') has source 'docs/atm-bd/adr/ADR-ABD-0004.md': docs/atm-bd/adr/ADR-ABD-0004.md does not exist in the repository",
-        "definition": "urn:judge-jev:definition:child",
-        "source": "docs/atm-bd/adr/ADR-ABD-0004.md"
       },
       {
         "severity": "warning",
@@ -1009,14 +985,6 @@
         "severity": "warning",
         "code": "DEFINITION.RECORD_UNKNOWN",
         "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
-        "message": "definition urn:judge-jev:definition:cron-pass ('cron pass') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0028, which the Raptor index does not hold",
-        "definition": "urn:judge-jev:definition:cron-pass",
-        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0028"
-      },
-      {
-        "severity": "warning",
-        "code": "DEFINITION.RECORD_UNKNOWN",
-        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
         "message": "definition urn:judge-jev:definition:cron-pass ('cron pass') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0029, which the Raptor index does not hold",
         "definition": "urn:judge-jev:definition:cron-pass",
         "record": "urn:raptor:repo:atm-bd#REQ-ABL-0029"
@@ -1028,70 +996,6 @@
         "message": "definition urn:judge-jev:definition:cron-pass ('cron pass') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0031, which the Raptor index does not hold",
         "definition": "urn:judge-jev:definition:cron-pass",
         "record": "urn:raptor:repo:atm-bd#REQ-ABL-0031"
-      },
-      {
-        "severity": "warning",
-        "code": "DEFINITION.SOURCE_MISSING",
-        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
-        "message": "definition urn:judge-jev:definition:cron-pass ('cron pass') has source 'docs/atm-bd/adr/ADR-ABD-0004.md': docs/atm-bd/adr/ADR-ABD-0004.md does not exist in the repository",
-        "definition": "urn:judge-jev:definition:cron-pass",
-        "source": "docs/atm-bd/adr/ADR-ABD-0004.md"
-      },
-      {
-        "severity": "warning",
-        "code": "DEFINITION.RECORD_UNKNOWN",
-        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
-        "message": "definition urn:judge-jev:definition:cron-timeout-ms ('CRON_TIMEOUT_MS') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0028, which the Raptor index does not hold",
-        "definition": "urn:judge-jev:definition:cron-timeout-ms",
-        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0028"
-      },
-      {
-        "severity": "warning",
-        "code": "DEFINITION.SOURCE_MISSING",
-        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
-        "message": "definition urn:judge-jev:definition:cron-timeout-ms ('CRON_TIMEOUT_MS') has source 'docs/atm-bd-lite/requirements/REQ-ABL-0028.md': docs/atm-bd-lite/requirements/REQ-ABL-0028.md does not exist in the repository",
-        "definition": "urn:judge-jev:definition:cron-timeout-ms",
-        "source": "docs/atm-bd-lite/requirements/REQ-ABL-0028.md"
-      },
-      {
-        "severity": "warning",
-        "code": "DEFINITION.SOURCE_MISSING",
-        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
-        "message": "definition urn:judge-jev:definition:failed-fix ('failed fix') has source 'docs/atm-bd/adr/ADR-ABD-0004.md': docs/atm-bd/adr/ADR-ABD-0004.md does not exist in the repository",
-        "definition": "urn:judge-jev:definition:failed-fix",
-        "source": "docs/atm-bd/adr/ADR-ABD-0004.md"
-      },
-      {
-        "severity": "warning",
-        "code": "DEFINITION.SOURCE_MISSING",
-        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
-        "message": "definition urn:judge-jev:definition:finding-bead ('finding bead') has source 'docs/atm-bd/adr/ADR-ABD-0004.md': docs/atm-bd/adr/ADR-ABD-0004.md does not exist in the repository",
-        "definition": "urn:judge-jev:definition:finding-bead",
-        "source": "docs/atm-bd/adr/ADR-ABD-0004.md"
-      },
-      {
-        "severity": "warning",
-        "code": "DEFINITION.SOURCE_MISSING",
-        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
-        "message": "definition urn:judge-jev:definition:fix-rn ('fix rN') has source 'docs/atm-bd/adr/ADR-ABD-0004.md': docs/atm-bd/adr/ADR-ABD-0004.md does not exist in the repository",
-        "definition": "urn:judge-jev:definition:fix-rn",
-        "source": "docs/atm-bd/adr/ADR-ABD-0004.md"
-      },
-      {
-        "severity": "warning",
-        "code": "DEFINITION.RECORD_UNKNOWN",
-        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
-        "message": "definition urn:judge-jev:definition:fixture-cache ('fixture cache') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0028, which the Raptor index does not hold",
-        "definition": "urn:judge-jev:definition:fixture-cache",
-        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0028"
-      },
-      {
-        "severity": "warning",
-        "code": "DEFINITION.SOURCE_MISSING",
-        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
-        "message": "definition urn:judge-jev:definition:fixture-cache ('fixture cache') has source 'docs/atm-bd-lite/requirements/REQ-ABL-0028.md': docs/atm-bd-lite/requirements/REQ-ABL-0028.md does not exist in the repository",
-        "definition": "urn:judge-jev:definition:fixture-cache",
-        "source": "docs/atm-bd-lite/requirements/REQ-ABL-0028.md"
       },
       {
         "severity": "warning",
@@ -1116,14 +1020,6 @@
         "message": "definition urn:judge-jev:definition:lite-cron ('lite cron') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0027, which the Raptor index does not hold",
         "definition": "urn:judge-jev:definition:lite-cron",
         "record": "urn:raptor:repo:atm-bd#REQ-ABL-0027"
-      },
-      {
-        "severity": "warning",
-        "code": "DEFINITION.RECORD_UNKNOWN",
-        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
-        "message": "definition urn:judge-jev:definition:lite-cron ('lite cron') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0028, which the Raptor index does not hold",
-        "definition": "urn:judge-jev:definition:lite-cron",
-        "record": "urn:raptor:repo:atm-bd#REQ-ABL-0028"
       },
       {
         "severity": "warning",
@@ -1167,27 +1063,11 @@
       },
       {
         "severity": "warning",
-        "code": "DEFINITION.SOURCE_MISSING",
-        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
-        "message": "definition urn:judge-jev:definition:open-child ('open child') has source 'docs/atm-bd/adr/ADR-ABD-0004.md': docs/atm-bd/adr/ADR-ABD-0004.md does not exist in the repository",
-        "definition": "urn:judge-jev:definition:open-child",
-        "source": "docs/atm-bd/adr/ADR-ABD-0004.md"
-      },
-      {
-        "severity": "warning",
         "code": "DEFINITION.RECORD_UNKNOWN",
         "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
         "message": "definition urn:judge-jev:definition:own-qa-bead ('own qa bead') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0030, which the Raptor index does not hold",
         "definition": "urn:judge-jev:definition:own-qa-bead",
         "record": "urn:raptor:repo:atm-bd#REQ-ABL-0030"
-      },
-      {
-        "severity": "warning",
-        "code": "DEFINITION.SOURCE_MISSING",
-        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
-        "message": "definition urn:judge-jev:definition:own-qa-bead ('own qa bead') has source 'docs/atm-bd/adr/ADR-ABD-0004.md': docs/atm-bd/adr/ADR-ABD-0004.md does not exist in the repository",
-        "definition": "urn:judge-jev:definition:own-qa-bead",
-        "source": "docs/atm-bd/adr/ADR-ABD-0004.md"
       },
       {
         "severity": "warning",
@@ -1199,22 +1079,6 @@
       },
       {
         "severity": "warning",
-        "code": "DEFINITION.SOURCE_MISSING",
-        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
-        "message": "definition urn:judge-jev:definition:parent-bead ('parent bead') has source 'docs/atm-bd/adr/ADR-ABD-0004.md': docs/atm-bd/adr/ADR-ABD-0004.md does not exist in the repository",
-        "definition": "urn:judge-jev:definition:parent-bead",
-        "source": "docs/atm-bd/adr/ADR-ABD-0004.md"
-      },
-      {
-        "severity": "warning",
-        "code": "DEFINITION.SOURCE_MISSING",
-        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
-        "message": "definition urn:judge-jev:definition:previous-sprint-bead ('previous sprint bead') has source 'docs/atm-bd/adr/ADR-ABD-0004.md': docs/atm-bd/adr/ADR-ABD-0004.md does not exist in the repository",
-        "definition": "urn:judge-jev:definition:previous-sprint-bead",
-        "source": "docs/atm-bd/adr/ADR-ABD-0004.md"
-      },
-      {
-        "severity": "warning",
         "code": "DEFINITION.RECORD_UNKNOWN",
         "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
         "message": "definition urn:judge-jev:definition:qa-agent ('QA agent') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0030, which the Raptor index does not hold",
@@ -1223,51 +1087,11 @@
       },
       {
         "severity": "warning",
-        "code": "DEFINITION.SOURCE_MISSING",
-        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
-        "message": "definition urn:judge-jev:definition:qa-agent ('QA agent') has source 'docs/atm-bd/adr/ADR-ABD-0004.md': docs/atm-bd/adr/ADR-ABD-0004.md does not exist in the repository",
-        "definition": "urn:judge-jev:definition:qa-agent",
-        "source": "docs/atm-bd/adr/ADR-ABD-0004.md"
-      },
-      {
-        "severity": "warning",
-        "code": "DEFINITION.SOURCE_MISSING",
-        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
-        "message": "definition urn:judge-jev:definition:qa-rn ('qa rN') has source 'docs/atm-bd/adr/ADR-ABD-0004.md': docs/atm-bd/adr/ADR-ABD-0004.md does not exist in the repository",
-        "definition": "urn:judge-jev:definition:qa-rn",
-        "source": "docs/atm-bd/adr/ADR-ABD-0004.md"
-      },
-      {
-        "severity": "warning",
         "code": "DEFINITION.RECORD_UNKNOWN",
         "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
         "message": "definition urn:judge-jev:definition:released-bead ('released bead') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0029, which the Raptor index does not hold",
         "definition": "urn:judge-jev:definition:released-bead",
         "record": "urn:raptor:repo:atm-bd#REQ-ABL-0029"
-      },
-      {
-        "severity": "warning",
-        "code": "DEFINITION.SOURCE_MISSING",
-        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
-        "message": "definition urn:judge-jev:definition:released-bead ('released bead') has source 'docs/atm-bd/adr/ADR-ABD-0004.md': docs/atm-bd/adr/ADR-ABD-0004.md does not exist in the repository",
-        "definition": "urn:judge-jev:definition:released-bead",
-        "source": "docs/atm-bd/adr/ADR-ABD-0004.md"
-      },
-      {
-        "severity": "warning",
-        "code": "DEFINITION.SOURCE_MISSING",
-        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
-        "message": "definition urn:judge-jev:definition:round-bead ('round bead') has source 'docs/atm-bd/adr/ADR-ABD-0004.md': docs/atm-bd/adr/ADR-ABD-0004.md does not exist in the repository",
-        "definition": "urn:judge-jev:definition:round-bead",
-        "source": "docs/atm-bd/adr/ADR-ABD-0004.md"
-      },
-      {
-        "severity": "warning",
-        "code": "DEFINITION.SOURCE_MISSING",
-        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
-        "message": "definition urn:judge-jev:definition:round ('round') has source 'docs/atm-bd/adr/ADR-ABD-0004.md': docs/atm-bd/adr/ADR-ABD-0004.md does not exist in the repository",
-        "definition": "urn:judge-jev:definition:round",
-        "source": "docs/atm-bd/adr/ADR-ABD-0004.md"
       },
       {
         "severity": "warning",
@@ -1284,14 +1108,6 @@
         "message": "definition urn:judge-jev:definition:top-stack-layer ('top stack layer') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0031, which the Raptor index does not hold",
         "definition": "urn:judge-jev:definition:top-stack-layer",
         "record": "urn:raptor:repo:atm-bd#REQ-ABL-0031"
-      },
-      {
-        "severity": "warning",
-        "code": "DEFINITION.SOURCE_MISSING",
-        "file": ".sc/judge-jev/abl-lite-graph.definitions.ttl",
-        "message": "definition urn:judge-jev:definition:top-stack-layer ('top stack layer') has source 'plugins/atm-bd-lite/scripts/atm-bd-cron.py': plugins/atm-bd-lite/scripts/atm-bd-cron.py does not exist in the repository",
-        "definition": "urn:judge-jev:definition:top-stack-layer",
-        "source": "plugins/atm-bd-lite/scripts/atm-bd-cron.py"
       },
       {
         "severity": "warning",
@@ -1455,14 +1271,6 @@
       },
       {
         "severity": "warning",
-        "code": "DEFINITION.SOURCE_MISSING",
-        "file": ".sc/judge-jev/definitions.ttl",
-        "message": "definition urn:judge-jev:definition:assignable-bead ('assignable bead') has source 'docs/atm-bd/adr/ADR-ABD-0004.md': docs/atm-bd/adr/ADR-ABD-0004.md does not exist in the repository",
-        "definition": "urn:judge-jev:definition:assignable-bead",
-        "source": "docs/atm-bd/adr/ADR-ABD-0004.md"
-      },
-      {
-        "severity": "warning",
         "code": "DEFINITION.RECORD_UNKNOWN",
         "file": ".sc/judge-jev/definitions.ttl",
         "message": "definition urn:judge-jev:definition:assignee ('assignee') is attached to urn:raptor:repo:atm-bd#REQ-ABD-0017, which the Raptor index does not hold",
@@ -1524,14 +1332,6 @@
         "message": "definition urn:judge-jev:definition:bead-priority-order ('bead priority order') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0029, which the Raptor index does not hold",
         "definition": "urn:judge-jev:definition:bead-priority-order",
         "record": "urn:raptor:repo:atm-bd#REQ-ABL-0029"
-      },
-      {
-        "severity": "warning",
-        "code": "DEFINITION.SOURCE_MISSING",
-        "file": ".sc/judge-jev/definitions.ttl",
-        "message": "definition urn:judge-jev:definition:bead-priority-order ('bead priority order') has source 'docs/atm-bd/adr/ADR-ABD-0004.md': docs/atm-bd/adr/ADR-ABD-0004.md does not exist in the repository",
-        "definition": "urn:judge-jev:definition:bead-priority-order",
-        "source": "docs/atm-bd/adr/ADR-ABD-0004.md"
       },
       {
         "severity": "warning",
@@ -2271,14 +2071,6 @@
       },
       {
         "severity": "warning",
-        "code": "DEFINITION.SOURCE_MISSING",
-        "file": ".sc/judge-jev/definitions.ttl",
-        "message": "definition urn:judge-jev:definition:open-task ('open tasks') has source 'docs/atm-bd/adr/ADR-ABD-0004.md': docs/atm-bd/adr/ADR-ABD-0004.md does not exist in the repository",
-        "definition": "urn:judge-jev:definition:open-task",
-        "source": "docs/atm-bd/adr/ADR-ABD-0004.md"
-      },
-      {
-        "severity": "warning",
         "code": "DEFINITION.RECORD_UNKNOWN",
         "file": ".sc/judge-jev/definitions.ttl",
         "message": "definition urn:judge-jev:definition:parent-chain ('parent chain') is attached to urn:raptor:repo:atm-bd#REQ-ABL-0013, which the Raptor index does not hold",
@@ -2984,7 +2776,7 @@
     "counts": {
       "files": 23,
       "errors": 0,
-      "warnings": 360
+      "warnings": 334
     }
   }
 }
