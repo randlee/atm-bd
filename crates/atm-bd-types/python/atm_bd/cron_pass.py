@@ -29,14 +29,14 @@ def run(
 ) -> list[Action]:
     """One tick's decisions: closes go to the cache, assignments and reports are returned.
 
-    Only beads under `root` (the phase epic) are considered, in the cache's own (bd ready) order.
+    Only `root` (the phase epic) and the beads under it are considered, in bd ready order: priority, then id.
     """
     rows = cache.list()
     if isinstance(rows, Refusal):
         return [Report("cron:read", "cache", None, rows.message())]
     by_id = {row.id: row for row in rows}
-    if root is not None:
-        rows = [row for row in rows if _under(row, root, by_id)]
+    in_phase = (row for row in rows if root is None or row.id == root or _under(row, root, by_id))
+    rows = sorted(in_phase, key=lambda row: (row.priority, row.id))  # the cache's list is unsorted
     closed = {row.id for row in rows if row.status == Status.CLOSED}
     ready = lambda bead: all(blocker in closed for blocker in bead.open_blockers)
     _close_pass(cache, rows, closed, ready)

@@ -87,9 +87,9 @@ def test_assign_pass_assigns_each_assignable_bead_to_its_named_assignee():
     assert [(action.bead_id, action.to) for action in actions] == [("a", "dev"), ("b", "qa")]
 
 
-def test_assign_pass_walks_the_beads_in_the_caches_own_order_and_stops_at_the_agents_queue_limit():
-    rows = [bead("c", priority=3), bead("a", priority=2), bead("b", priority=1), bead("z", assignee="qa", priority=9)]
-    assert assigned(run(FakeCache(rows), [], assign)) == ["c", "a", "z"]  # no re-sorting; dev is full before "b"
+def test_assign_pass_walks_an_unsorted_cache_list_by_priority_then_id_and_stops_at_the_agents_queue_limit():
+    rows = [bead("c", priority=3), bead("b", priority=1), bead("a", priority=1), bead("z", assignee="qa", priority=9)]
+    assert assigned(run(FakeCache(rows), [], assign)) == ["a", "b", "z"]  # dev's queue of 2 is full before "c"
 
 
 def test_cap_counts_assigned_and_active_tasks_with_or_without_a_bead_and_not_complete_ones():
@@ -160,7 +160,7 @@ def test_a_refused_cache_read_is_reported_and_stops_the_run():
 def test_an_agents_queue_is_twice_its_roster_task_limit_and_one_when_the_roster_names_none():
     rows = [bead(f"q{n}", assignee="qa") for n in range(7)] + [bead(f"d{n}") for n in range(3)]
     actions = run(FakeCache(rows), [task(None, "qa", TaskState.ACTIVE)], assign, limits={"qa": 3})
-    assert assigned(actions) == ["q0", "q1", "q2", "q3", "q4", "d0", "d1"]  # qa: 1 held + 5 = 2 x 3
+    assert assigned(actions) == ["d0", "d1", "q0", "q1", "q2", "q3", "q4"]  # qa: 1 held + 5 = 2 x 3
 
 
 def test_only_beads_under_the_phase_epic_are_closed_or_assigned_and_the_builder_sees_the_whole_list():
@@ -175,4 +175,14 @@ def test_only_beads_under_the_phase_epic_are_closed_or_assigned_and_the_builder_
     ]
     cache, seen = FakeCache(rows), []
     actions = run(cache, [], lambda row, by_id: seen.append(len(by_id)) or assign(row), root="epic")
-    assert assigned(actions) == ["next"] and cache.closed == ["sprint"] and seen == [7]
+    assert assigned(actions) == ["next"] and cache.closed == ["sprint"] and seen == [7, 7]  # "epic" and "next"
+
+
+def test_the_phase_epic_closes_by_the_same_rule_when_all_its_children_are_closed():
+    done = [bead("epic", assignee=None), bead("sprint", parent="epic", status=CLOSED)]
+    cache = FakeCache(done)
+    assert run(cache, [], lambda *_: None, root="epic") == [] and cache.closed == ["epic"]
+    for kept in (bead("epic"), bead("epic", assignee=None, blockers=["elsewhere"])):  # an assignee, an open blocker
+        cache = FakeCache([kept, done[1]])
+        run(cache, [], lambda *_: None, root="epic")
+        assert cache.closed == []

@@ -19,9 +19,9 @@ collect: "collect ATM tasks, stack layers, top CI;\npolicy.toml params" {class: 
 limits: "roster task limits (atm members max_tasks);\nunread roster = no limits named" {class: lite}
 list: "one cache.list()\n(cron_pass.run)" {shape: diamond; class: fw}
 r_cache: "Report cron:read (cache); stop the run" {class: refuse}
-epic: "keep only beads under the phase epic" {class: fw}
+epic: "keep the phase epic and the beads under it,\nsorted by priority, then id" {class: fw}
 close: "close pass: each ready parent with no assignee\nwhose children are all closed, bottom-up\n(a failed close skips that parent)" {class: fw}
-ready: "each bead in the cache's order: open, ready\n(blockers closed, incl. this run), no open ATM task?" {shape: diamond; class: fw}
+ready: "each bead in that order: open, ready\n(blockers closed, incl. this run), no open ATM task?" {shape: diamond; class: fw}
 cap: "agent's ASSIGNED + ACTIVE tasks >=\nQUEUE_MULTIPLIER x roster limit (default 1)?" {shape: diamond; class: fw}
 skip: "skip bead" {class: end}
 stg: "stage dev/fix/qa/land?\n(_build_assign)" {shape: diamond; class: lite}
