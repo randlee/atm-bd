@@ -24,6 +24,6 @@
 ## Verification
 
 - `just test`: 25 passed.
-- Pinned Python suite with `ATM_TEST_BD` set: 414 passed, 9 skipped.
+- Pinned Python suite with `ATM_TEST_BD` set: 411 passed, 9 skipped.
 - H8 implementation plus launcher: 96 lines total.
-- The focused H8 tests use a controlled clock and cover titled and title-less ready beads (10 passed). Ruff check and format check pass.
+- The focused H8 tests use a controlled clock and cover titled and title-less ready beads (10 passed). Ruff check and format check pass; `just test` passes 25 Rust tests.
