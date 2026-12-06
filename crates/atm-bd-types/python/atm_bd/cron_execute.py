@@ -12,6 +12,7 @@ from pathlib import Path
 
 from atm_bd_types import Assign, ErrorId, Refusal, Report
 
+from atm_bd.atm import template_source
 from atm_bd.cron_errors import CronFailure
 
 PROVIDER_CREATE = "gh pr create --base '{base}' --head '{head}' --title '{title}' --body-file '{body_file}'"
@@ -49,18 +50,8 @@ def _assignment_action(action: Assign, repo: Path, skill: Path, lead: str, team:
     }
     if path.name == "dev.xml.j2":
         values["provider"] = {"create": PROVIDER_CREATE}
-    if action.vars.review is not None:
-        review = action.vars.review
+    if (review := action.vars.review) is not None:
         values.update(repo=review.repo, pr_number=review.pr_number, branch=review.branch, commit=review.commit)
-    source = {
-        "canonical_template_path": str(path),
-        "canonical_template_root": str(path.parent),
-        "raw_file_bytes": list(path.read_bytes()),
-        "input_defaults": {},
-        "var_file_values": values,
-        "explicit_values": {},
-        "environment_values": {},
-    }
     return {
         "command": "task.assign",
         "as": lead,
@@ -70,7 +61,7 @@ def _assignment_action(action: Assign, repo: Path, skill: Path, lead: str, team:
             "caller_identity": lead,
             "caller_team": team,
             "to": {"agent": action.to},
-            "message_source": {"Template": source},
+            "message_source": {"Template": template_source(path, values)},
             "classification": {"category": None, "tags": [], "content_format": None},
             "summary_override": None,
             "requires_ack": False,
