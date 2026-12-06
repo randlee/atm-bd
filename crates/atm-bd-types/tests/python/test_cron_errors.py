@@ -20,20 +20,13 @@ def test_policy_error_keeps_id_and_full_remedy(tmp_path: Path) -> None:
     assert f"Fix {path} so params contains only strings or integers, then retry." in str(caught.value)
 
 
-@pytest.fixture(autouse=True)
-def lite_phase_file(tmp_path: Path) -> None:
-    """The cron reads the phase's profile from its phase file."""
-    (tmp_path / ".atm-bd").mkdir()
-    (tmp_path / ".atm-bd/phase-lite.toml").write_text('[plugin]\nprofile = "atm_bd_lite:PhaseProfile"\n')
-
-
 def test_phase_failure_and_stop_keep_typed_error(monkeypatch, tmp_path: Path) -> None:
     refusal = Refusal(ErrorId.PHASE_UNREADABLE, path="phase", reason="bad toml")
     monkeypatch.setattr("atm_bd.store.phase.PhaseFilesCli.load", lambda *_: refusal)
     monkeypatch.setitem(sys.modules, "atm_bd.store.cache", SimpleNamespace(CacheStore=object))
     tick = cron.handle_cron({"hook": "cron.tick", "phase": "lite", "caller": {"identity": "lead"}}, tmp_path)
     assert "PHASE_UNREADABLE" in tick["message"]
-    assert "Fix the phase file and the installed atm-bd-lite skill, then retry." in tick["message"]
+    assert "Fix the phase file and installed lite profile, then retry." in tick["message"]
     with pytest.raises(CronFailure) as caught:
         cron.handle_cron({"hook": "cron.stop", "phase": "lite", "caller": {"identity": "lead"}}, tmp_path)
     assert caught.value.refusal.id == ErrorId.PHASE_UNREADABLE

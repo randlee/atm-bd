@@ -1,4 +1,4 @@
-"""`atm-bd start` and `atm-bd stop` commands."""
+"""The atm-bd command line: each phase command loads the phase's profile and calls its method."""
 
 from __future__ import annotations
 
@@ -12,11 +12,12 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, PhaseContext, PhaseProfile, Refusal
+from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, Refusal
 from packaging.version import InvalidVersion, Version
 
 from . import START_STOP_COMMAND_TIMEOUT_SECONDS, atm, instructions, phase, plugins
 from .command import run as run_command
+from .profile import PhaseContext, PhaseProfile, context
 
 
 @dataclass(frozen=True)
@@ -26,24 +27,12 @@ class _Loaded:
     context: PhaseContext
 
 
-RESERVED_COMMANDS = frozenset({"doctor", "stack"})  # core names a profile may not take, beyond the mounted ones
-
-
 class CommandFailure(RuntimeError):
     """A standard refusal rendered for the atm-bd command surface."""
 
 
 def _refusal(id: ErrorId, hook: Hook, **context: str) -> CommandFailure:
     return CommandFailure(Refusal(id, **context).message(hook))
-
-
-def _plugin_install_name(config: PhaseConfig) -> str:
-    """Return a registered install name for the phase profile when it is known."""
-    entry = config.plugin.profile
-    for name, profile in plugins.profiles()[0].items():
-        if (type(profile).__module__, type(profile).__name__) == (entry.package, entry.class_name):
-            return name
-    return "<plugin>"
 
 
 def _check_installed_version(beads_repo: Path, *, override: bool, plugin_name: str = "<plugin>") -> None:
@@ -149,39 +138,44 @@ def _validate_beads(beads_repo: Path, phase_name: str) -> Refusal | None:
     return None
 
 
-def _load_profile(config: PhaseConfig, beads_repo: Path) -> _Loaded:
-    entry = config.plugin.profile
+def _load_profile(config: PhaseConfig, beads_repo: Path, argv: Sequence[str] = ()) -> _Loaded:
+    """The profile the phase file names, and the context its methods get."""
+    name = config.plugin.profile
     try:
-        profile = plugins.load_profile(f"{entry.package}:{entry.class_name}")
+        profile = plugins.resolve(name)
     except plugins.ProfileUnavailable as error:
         raise CommandFailure(str(error)) from error
-    context = PhaseContext(
-        config=config,
-        plugin=config.plugin.settings,
-        team=config.team,
-        beads_repo=beads_repo,
-        main_repo=phase.main_repo(config, beads_repo),
-    )
-    return _Loaded(config, profile, context)
+    return _Loaded(config, profile, context(name, beads_repo, config, list(argv)))
 
 
-def _preflight(config: PhaseConfig, beads_repo: Path, phase_name: str, *, override: bool) -> _Loaded:
-    """Every check `atm-bd verify` reports and `atm-bd start` requires, ending with the profile's validate()."""
+def _config(phase_name: str, cwd: Path | None) -> tuple[PhaseConfig, Path]:
+    beads_repo = (Path.cwd() if cwd is None else cwd).resolve()
+    config = phase.load(beads_repo, phase_name)
+    if isinstance(config, Refusal):
+        raise CommandFailure(config.message(Hook.START))
+    return config, beads_repo
+
+
+def _load(phase_name: str, cwd: Path | None, argv: Sequence[str] = ()) -> _Loaded:
+    return _load_profile(*_config(phase_name, cwd), argv)
+
+
+def _run(commands: list[list[str]], loaded: _Loaded, hook: Hook) -> None:
+    refusal = atm.run_commands(commands, loaded.config.team, loaded.config.phase, loaded.context.beads_repo)
+    if refusal is not None:
+        raise CommandFailure(refusal.message(hook))
+
+
+def _preflight(loaded: _Loaded, *, override: bool) -> None:
+    """What `atm-bd verify` reports and `atm-bd start` requires, ending with the profile's validate()."""
+    config, beads_repo = loaded.config, loaded.context.beads_repo
     phase_lead_finding = atm.validate_phase_lead(config, beads_repo)
     if phase_lead_finding is not None and phase_lead_finding.id != ErrorId.PHASE_LEAD_NOT_ON_TEAM:
         raise CommandFailure(phase_lead_finding.message(Hook.START))
-    _check_installed_version(
-        beads_repo,
-        override=override,
-        plugin_name=_plugin_install_name(config),
-    )
-    refusal = atm.validate_phase(config, beads_repo)
-    if refusal is not None:
-        raise CommandFailure(refusal.message(Hook.START))
-    beads_refusal = _validate_beads(beads_repo, phase_name)
+    _check_installed_version(beads_repo, override=override, plugin_name=config.plugin.profile)
+    beads_refusal = _validate_beads(beads_repo, config.phase)
     if beads_refusal is not None:
         raise CommandFailure(beads_refusal.message(Hook.START))
-    loaded = _load_profile(config, beads_repo)
     try:
         findings = loaded.profile.validate(loaded.context)
     except Exception as error:
@@ -194,44 +188,31 @@ def _preflight(config: PhaseConfig, beads_repo: Path, phase_name: str, *, overri
         print(f"Finding {phase_lead_finding.message(Hook.START)} (blocking=false)", file=sys.stderr)
     if any(finding.blocking for finding in findings):
         raise _refusal(ErrorId.PLUGIN_FINDINGS, Hook.START)
-    return loaded
 
 
-def verify(phase_name: str, *, cwd: Path | None = None, override: bool = False) -> None:
-    """Check the phase file, roster, install state and the profile's own validate() without starting anything."""
-    beads_repo = (Path.cwd() if cwd is None else cwd).resolve()
-    config = phase.load(beads_repo, phase_name)
-    if isinstance(config, Refusal):
-        raise CommandFailure(config.message(Hook.START))
-    _preflight(config, beads_repo, phase_name, override=override)
+def verify(phase_name: str, *, cwd: Path | None = None, override: bool = False, argv: Sequence[str] = ()) -> None:
+    _preflight(_load(phase_name, cwd, argv), override=override)
     print(f"phase {phase_name}: valid")
 
 
-def start(phase_name: str, *, cwd: Path | None = None, override: bool = False) -> None:
-    beads_repo = (Path.cwd() if cwd is None else cwd).resolve()
-    config = phase.load(beads_repo, phase_name)
-    if isinstance(config, Refusal):
-        raise CommandFailure(config.message(Hook.START))
+def start(phase_name: str, *, cwd: Path | None = None, override: bool = False, argv: Sequence[str] = ()) -> None:
+    config, beads_repo = _config(phase_name, cwd)
     caller = os.environ.get("ATM_IDENTITY", "")
     if caller not in (config.phase_lead, f"{config.phase_lead}@{config.team}"):
         message = Refusal(ErrorId.REQUEST_INVALID, field="caller").message(Hook.START)
         raise CommandFailure(f"{message} Run atm-bd start as {config.phase_lead}.")
-    loaded = _preflight(config, beads_repo, phase_name, override=override)
-    registration_started = False
+    loaded = _load_profile(config, beads_repo, argv)
+    _preflight(loaded, override=override)
     previous_installed_record = None
     try:
-        loaded.profile.start(loaded.context)
+        commands = loaded.profile.start(loaded.context)
         previous_installed_record = _record_installed_python(beads_repo)
-        registration_started = True
-        refusal = atm.register_phase(config, beads_repo)
-        if refusal is not None:
-            raise CommandFailure(refusal.message(Hook.START))
+        _run(commands, loaded, Hook.START)
     except Exception as error:
         try:
-            if registration_started:
-                rollback_refusal = atm.disable_phase(config.team, config.phase, beads_repo)
-                if rollback_refusal is not None:
-                    raise CommandFailure(f"{error}\nRollback failed: {rollback_refusal.message(Hook.START)}") from error
+            rollback = atm.run_commands(loaded.profile.stop(loaded.context), config.team, config.phase, beads_repo)
+            if rollback is not None:
+                raise CommandFailure(f"{error}\nRollback failed: {rollback.message(Hook.START)}") from error
         finally:
             if previous_installed_record is not None:
                 record = beads_repo / ".atm-bd" / "installed.toml"
@@ -241,105 +222,89 @@ def start(phase_name: str, *, cwd: Path | None = None, override: bool = False) -
                     interpreter_file.unlink(missing_ok=True)
                 else:
                     interpreter_file.write_bytes(previous_installed_record[1])
-            loaded.profile.stop(loaded.context)
         raise
 
 
-def stop(phase_name: str, *, cwd: Path | None = None) -> None:
+def stop(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()) -> None:
     beads_repo = (Path.cwd() if cwd is None else cwd).resolve()
     identity = phase.load_identity_for_stop(beads_repo, phase_name)
     if not isinstance(identity, tuple):
         raise CommandFailure(identity.message(Hook.STOP))
     phase_name, team = identity
-    refusal = atm.disable_phase(team, phase_name, beads_repo)
-    if refusal is not None:
-        raise CommandFailure(refusal.message(Hook.STOP))
     config = phase.load(beads_repo, phase_name, allow_missing_phase_lead=True)
-    if isinstance(config, Refusal):
+    if isinstance(config, Refusal):  # a phase file too broken to name its profile still stops
+        refusal = atm.disable_phase(team, phase_name, beads_repo)
+        if refusal is not None:
+            raise CommandFailure(refusal.message(Hook.STOP))
         print(config.message(Hook.START), file=sys.stderr)
         return
-    loaded = _load_profile(config, beads_repo)
-    loaded.profile.stop(loaded.context)
+    loaded = _load_profile(config, beads_repo, argv)
+    _run(loaded.profile.stop(loaded.context), loaded, Hook.STOP)
 
 
-def _mount_profile_commands(commands) -> dict[str, tuple[str, PhaseProfile]]:
-    """Add each installed profile's commands; a name already taken is skipped and named on stderr."""
-    loaded, skipped = plugins.profiles()
-    for error in skipped:
-        print(f"warning: {error}", file=sys.stderr)
-    mounted: dict[str, tuple[str, PhaseProfile]] = {}
-    for plugin, profile in loaded.items():
-        try:
-            declared = list(profile.commands())
-        except Exception as error:  # noqa: BLE001 - one broken profile must not hide the other commands.
-            print(f"warning: {plugins.ProfileUnavailable(plugin, error)}", file=sys.stderr)
-            continue
-        for name, summary in declared:
-            core = name in RESERVED_COMMANDS or (name in commands.choices and name not in mounted)
-            owner = "atm-bd" if core else mounted.get(name, ("",))[0]
-            if owner:
-                reason = f"command {name!r} is already provided by {owner}; it is not mounted"
-                refusal = Refusal(ErrorId.PLUGIN_UNAVAILABLE, plugin=plugin, reason=reason)
-                print(f"warning: {refusal.message()} Rename the command in {plugin}.", file=sys.stderr)
-                continue
-            commands.add_parser(name, help=summary, add_help=False)
-            mounted[name] = (plugin, profile)
-    return mounted
+def console(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()) -> int:
+    loaded = _load(phase_name, cwd, argv)
+    return int(loaded.profile.console(loaded.context))
 
 
-def _run_profile_command(owner: tuple[str, PhaseProfile], name: str, argv: list[str]) -> int:
-    plugin, profile = owner
+def install(name: str, repo: Path, argv: Sequence[str] = ()) -> None:
     try:
-        return int(profile.run_command(name, argv))
-    except Exception as error:
-        raise CommandFailure(
-            f"{plugins.ProfileUnavailable(plugin, error).refusal.message()} "
-            f"`atm-bd {name}` is provided by {plugin}; fix the error above or report it to that plugin."
-        ) from error
+        profile = plugins.resolve(name)
+    except plugins.ProfileUnavailable as error:
+        raise CommandFailure(str(error)) from error
+    profile.install(context(name, repo, None, list(argv)))
+    plugins.record_install(repo)
+
+
+def profiles() -> list[str]:
+    """One line per installed profile: its name and the version in its profile.toml."""
+    lines = []
+    for name, root in sorted(plugins.registry().items()):
+        try:
+            with (root / "profile.toml").open("rb") as source:
+                version = tomllib.load(source).get("version", "unknown")
+        except (OSError, ValueError) as error:
+            version = f"unknown ({error})"
+        lines.append(f"{name} {version}")
+    return lines
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="atm-bd")
+    parser.add_argument("--version", action="version", version=f"atm-bd {plugins.__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
-    start_parser = commands.add_parser("start")
-    start_parser.add_argument("--phase", required=True)
-    start_parser.add_argument("--override", action="store_true")
-    verify_parser = commands.add_parser("verify", help="check a phase without starting it")
-    verify_parser.add_argument("--phase", required=True)
-    verify_parser.add_argument("--override", action="store_true")
-    stop_parser = commands.add_parser("stop")
-    stop_parser.add_argument("--phase", required=True)
+    for name in ("start", "verify", "stop", "console"):
+        commands.add_parser(name).add_argument("--phase", required=True)
+    for name in ("start", "verify"):
+        commands.choices[name].add_argument("--override", action="store_true")
     install_parser = commands.add_parser("install")
     install_parser.add_argument("plugin")
     install_parser.add_argument("--repo", type=Path, default=Path.cwd())
-    install_parser.add_argument("--rust", action="store_true")
-    install_parser.add_argument("--ref")
+    commands.add_parser("profiles")
     instructions_parser = commands.add_parser("instructions")
     instructions_parser.add_argument("--identity")
     session_parser = commands.add_parser("session-start")
     session_parser.add_argument("--harness", choices=("claude", "codex", "cursor"), required=True)
     hooks_parser = commands.add_parser("install-hooks")
     hooks_parser.add_argument("--dry-run", action="store_true")
-    mounted = _mount_profile_commands(commands)
-    words = list(sys.argv[1:] if argv is None else argv)
-    try:
-        if words and words[0] in mounted:  # the profile parses its own arguments, options included
-            return _run_profile_command(mounted[words[0]], words[0], words[1:])
-    except CommandFailure as error:
-        print(error, file=sys.stderr)
-        return 1
-    args = parser.parse_args(words)
+    args, rest = parser.parse_known_args(argv)  # words the core does not parse go to the profile as ctx.argv
+    if rest and args.command not in ("start", "verify", "stop", "console", "install"):
+        parser.error(f"unrecognized arguments: {' '.join(rest)}")
     try:
         if args.command == "start":
-            start(args.phase, override=args.override)
+            start(args.phase, override=args.override, argv=rest)
         elif args.command == "verify":
-            verify(args.phase, override=args.override)
+            verify(args.phase, override=args.override, argv=rest)
         elif args.command == "stop":
-            stop(args.phase)
+            stop(args.phase, argv=rest)
+        elif args.command == "console":
+            return console(args.phase, argv=rest)
+        elif args.command == "profiles":
+            print("\n".join(profiles()))
         elif args.command == "install-hooks":
-            from .session_start.install import install
+            from .session_start.install import install as install_hooks
 
-            install(Path.home(), dry_run=args.dry_run)
+            install_hooks(Path.home(), dry_run=args.dry_run)
         elif args.command == "session-start":
             from .session_start.runner import run
 
@@ -352,7 +317,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             for line in instructions.resolve(Path.cwd(), args.identity):
                 print(line)
         else:
-            plugins.install(args.plugin, args.repo, rust=args.rust, ref=args.ref)
+            install(args.plugin, args.repo, rest)
     except Exception as error:  # noqa: BLE001 - CLI failures are standard text errors with nonzero status.
         print(str(error), file=sys.stderr)
         return 1

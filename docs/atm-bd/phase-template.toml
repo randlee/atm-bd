@@ -7,17 +7,7 @@ phase-lead = "example-lead"
 # Optional. Omit when the beads repository is also the main code repository.
 # external_repo = "../main-repository"
 
-[[hooks]]
-name = "task.assign"
-module = "example_plugin.hooks.assign"
-timeout_ms = 2500
-
-[[cron]]
-name = "example"
-expression = "0 */5 * * * *"
-module = "example_plugin.cron"
-stop = "atm cron stop example"
-
 [plugin]
-profile = "example_plugin:PhaseProfile"
-# All remaining keys in [plugin] belong to the plugin.
+# The name of an installed profile (`atm-bd profiles` lists them). Its hooks and cron come from the profile.
+profile = "example-profile"
+# All remaining keys in [plugin] belong to the profile.

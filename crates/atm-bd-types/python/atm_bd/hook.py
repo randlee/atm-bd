@@ -10,12 +10,13 @@ from typing import Any
 
 import atm_bd_types as types
 from atm_bd_types import ErrorId as E
-from atm_bd_types import Hook, HookAction, HookReply, PhaseContext, PhaseProfile, Refusal, Stage, Status
+from atm_bd_types import Hook, HookAction, HookReply, Refusal, Stage, Status
 
-from . import git, phase, plugins
+from . import git, phase
 from .beads import BdCli, BeadReader
 from .doctor import doctor_reply
 from .identity import caller_identity
+from .profile import ClosePolicy
 
 
 def _load_phase_config_for_hook(path: str) -> Any:
@@ -28,7 +29,7 @@ def _close_dev_fix(
     bead: types.Bead,
     config: types.PhaseConfig,
     reader: BeadReader,
-    policy: PhaseProfile,
+    policy: ClosePolicy,
     registration_cwd: Path,
     phase_name: str,
 ) -> HookReply:
@@ -52,9 +53,7 @@ def _close_dev_fix(
         if not exists:
             return HookReply.refused(Refusal(E.FIX_EVIDENCE, cause="fixed sha is not present in the local repository"))
 
-    main_repo = phase.main_repo(config, registration_cwd)
-    ctx = PhaseContext(config, config.plugin.settings, config.team, registration_cwd, main_repo)
-    refusal = policy.verify_dev_evidence(ctx, req, bead)
+    refusal = policy.verify_dev_evidence(req, bead)
     if refusal is not None:
         return HookReply.refused(refusal)
     if bead.status != Status.CLOSED:
@@ -75,7 +74,7 @@ def _accepted_close(req: types.HookRequest, phase_name: str) -> HookReply:
 
 def handle(
     req: types.HookRequest,
-    policy: PhaseProfile,
+    policy: ClosePolicy,
     registration_cwd: Path,
     reader: BeadReader,
     config_loader: Callable[[str], Any] = _load_phase_config_for_hook,
@@ -119,7 +118,7 @@ def handle(
 
 
 def run(
-    policy: PhaseProfile,
+    policy: ClosePolicy,
     stdin: str | None = None,
     cwd: Path | None = None,
     reader: BeadReader | None = None,
@@ -137,14 +136,6 @@ def run(
         return HookReply.refused(req).to_json(Hook.TASK_CLOSE)
 
     registration_cwd = Path.cwd().resolve() if cwd is None else cwd.resolve()
-    missing = [method for method in plugins.PROFILE_METHODS if not callable(getattr(policy, method, None))]
-    if missing:  # a task hook installed by an older atm-bd passes its own, smaller profile class
-        reason = (
-            f"the installed task hook predates this atm-bd (missing PhaseProfile methods: {', '.join(missing)}); "
-            f"run: atm-bd install <profile> --repo {registration_cwd}"
-        )
-        refusal = Refusal(E.PLUGIN_UNAVAILABLE, plugin=type(policy).__name__, reason=reason)
-        return HookReply.refused(refusal).to_json(Hook.TASK_CLOSE)
     try:
         with caller_identity(req.caller):
             beads = reader or BdCli(registration_cwd, req.phase)

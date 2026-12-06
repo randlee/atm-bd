@@ -11,7 +11,8 @@ from typing import Any
 
 from atm_bd_types import ErrorId, Refusal
 
-from . import atm, phase
+from . import atm, phase, plugins
+from .profile import context
 
 
 class InstructionsFailure(ValueError):
@@ -35,7 +36,7 @@ def _read_installed(repo: Path) -> dict[str, Any]:
         return {}
     except (OSError, ValueError, KeyError, TypeError) as error:
         raise InstructionsFailure(
-            "installed plugins", f"Run `atm-bd install <plugin> --repo {shlex.quote(str(repo))}` and retry."
+            "installed plugins", f"Run `atm-bd install atm-bd-lite --repo {shlex.quote(str(repo))}` and retry."
         ) from error
 
 
@@ -87,14 +88,6 @@ def _active_phases(repo: Path, identity: str) -> list[Any]:
     return phases
 
 
-def _plugin_for(config: Any, installed: dict[str, Any]) -> str | None:
-    package = config.plugin.profile.package
-    for name in (package, package.replace("_", "-")):
-        if name in installed:
-            return name
-    return None
-
-
 def _has_file(repo: Path, relative: str) -> bool:
     path = repo / relative
     return path.is_file() and path.resolve().is_relative_to(repo.resolve())
@@ -131,20 +124,16 @@ def resolve(repo: Path, identity: str | None = None) -> list[str]:
     lines = []
     declared = False
     for config in phases:
-        name = _plugin_for(config, installed)
-        if name is None:
-            continue
+        name = config.plugin.profile
         entry = installed.get(name, {})
         roles = entry.get("roles", {}) if isinstance(entry, dict) else {}
-        if name and isinstance(roles, dict) and role in roles:
-            if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", name):
-                raise InstructionsFailure("plugin", "Reinstall the plugin with a valid name and retry.")
-            relative = f".{name}/{role}/{role}-role.md"
-            declared = True
-            if _has_file(repo, relative):
-                lines.append(f"{name} phase-{config.phase} in progress. Read {relative} for your directive")
-    if not declared:
-        relative = f".atm-bd/base/{role}-role.md"
-        if _has_file(repo, relative):
-            lines.append(f"Read {relative} for your directive")
+        declared |= isinstance(roles, dict) and role in roles
+        try:
+            profile = plugins.resolve(name)
+        except plugins.ProfileUnavailable:
+            continue
+        lines.extend(profile.session_context(context(name, repo, config, identity=identity), role))
+    relative = f".atm-bd/base/{role}-role.md"
+    if not declared and not lines and _has_file(repo, relative):
+        lines.append(f"Read {relative} for your directive")
     return lines

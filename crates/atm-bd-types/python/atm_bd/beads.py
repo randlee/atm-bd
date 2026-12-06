@@ -128,20 +128,19 @@ class CachedBead:
 class Cache:
     """Read a phase's bead graph and journal guarded parent closes."""
 
-    def __init__(self, phase: str, cache: Any, actor: str = "atm-bd-cron") -> None:
+    def __init__(self, phase: str, cache: Any) -> None:
         self.phase = phase
         self.cache = cache
-        self.actor = actor  # a profile passes "<skill>-cron"
 
     @classmethod
-    def for_phase(cls, phase: str, actor: str = "atm-bd-cron") -> Cache | Refusal:
+    def for_phase(cls, phase: str) -> Cache | Refusal:
         cwd = Path.cwd().resolve()
         root = next((path for path in (cwd, *cwd.parents) if (path / ".beads").is_dir()), None)
         if root is None:
             return Refusal(ErrorId.CACHE_UNAVAILABLE, phase=phase, reason=f"no .beads directory at or above {cwd}")
         try:
             native = import_module("bd_cache_rs")
-            return cls(phase, native.Cache(str(root), scopes=[phase]), actor)
+            return cls(phase, native.Cache(str(root), scopes=[phase]))
         except Exception as error:  # noqa: BLE001 - translate native cache exceptions.
             return cls._refusal(phase, error)
 
@@ -242,8 +241,8 @@ class Cache:
                 "close",
                 {"reason": "all child beads are closed"},
                 {"status": bead.status.as_str(), "assignee": bead.assignee or ""},
-                f"{self.actor}:{self.phase}:{bead.id}",
-                self.actor,
+                f"atm-bd-lite-cron:{self.phase}:{bead.id}",
+                "atm-bd-lite-cron",
             )
             return None
         except Exception as error:  # noqa: BLE001 - translate native cache exceptions.

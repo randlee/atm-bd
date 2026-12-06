@@ -33,7 +33,8 @@ module-name = "atm_bd_types._native"
 python-source = "python"
 python-packages = ["atm_bd_types", "atm_bd", "atm_bd_lite"]
 include = [
-    { path = "atm-bd-lite/**/*", from = "out-dir", to = "atm_bd/assets/skills/" },
+    { path = "atm-bd-lite/**/*", from = "out-dir", to = "atm_bd_lite/assets/skills/" },
+    { path = "assets/profile.toml", from = "out-dir", to = "atm_bd_lite/" },
     { path = "lite-source/**/*", format = "sdist" },
 ]
 

@@ -2,18 +2,15 @@
 
 from __future__ import annotations
 
-import ast
 import json
 import os
 import subprocess
-import sys
-from importlib.machinery import PathFinder
 from pathlib import Path
 from typing import Any
 
 from atm_bd_types import ErrorId, Refusal
 
-from . import COMMAND_TIMEOUT_SECONDS, START_STOP_COMMAND_TIMEOUT_SECONDS, plugins
+from . import COMMAND_TIMEOUT_SECONDS, START_STOP_COMMAND_TIMEOUT_SECONDS
 from .command import CommandRunner
 from .command import run as run_command
 
@@ -122,234 +119,56 @@ def validate_phase_lead(config: Any, cwd: Path) -> Refusal | None:
     return None
 
 
-def _already_registered(kind: str, team: str, phase: str, cwd: Path, expected: dict[str, Any]) -> bool | Refusal:
+def _flag(command: list[str], name: str) -> str | None:
+    return command[command.index(name) + 1] if name in command[:-1] else None
+
+
+def hook_command(hook: str, module: Path, phase: str, cwd: Path) -> list[str]:
+    """Register one task hook script for the phase."""
+    return ["atm", "hook", "register", hook, "--module", str(module), "--phase", phase, "--cwd", str(cwd), "--json"]
+
+
+def cron_command(name: str, expression: str, module: Path, phase: str, cwd: Path) -> list[str]:
+    """Start one cron script for the phase; it runs until `atm-bd stop` ends it."""
+    return ["atm", "cron", "start", name, "--cron", expression, "--module", str(module), "--phase", phase,
+            "--until-hook", "--cwd", str(cwd)]  # fmt: skip
+
+
+def stop_commands(phase: str) -> list[list[str]]:
+    return [["atm", "hook", "disable", "--phase", phase], ["atm", "cron", "end", "--phase", phase]]
+
+
+def _settled(command: list[str], team: str, phase: str, cwd: Path) -> bool | Refusal:
+    """Whether a failed command already holds: its registration is active, or none is left to end."""
+    kind, verb = command[1], command[2]
     rows = _rows(kind, phase, team, cwd)
     if isinstance(rows, Refusal):
         return rows
-    return any(
-        row.get("team") == team
-        and row.get("phase") == phase
-        and row.get("active") is True
-        and all(row.get(key) == value for key, value in expected.items())
-        for row in rows
-    )
-
-
-def register_hook(
-    team: str, phase: str, hook: str, module: str, cwd: Path, *, skill: str | None = None
-) -> Refusal | None:
-    module_path = _module_path(module, cwd, skill)
-    args = [
-        "atm",
-        "hook",
-        "register",
-        hook,
-        "--module",
-        str(module_path),
-        "--phase",
-        phase,
-        "--cwd",
-        str(cwd),
-        "--json",
+    active = [
+        row for row in rows if row.get("team") == team and row.get("phase") == phase and row.get("active") is True
     ]
-    result = _run(args, team, phase, cwd)
-    if isinstance(result, Refusal):
-        return result
-    if result.returncode == 0:
-        return None
-    matches = _already_registered(
-        "hook",
-        team,
-        phase,
-        cwd,
-        {"hook": hook, "module_path": str(module_path), "cwd": str(cwd.resolve())},
+    if verb in ("disable", "end"):
+        return not active
+    expected: dict[str, Any] = {"module_path": _flag(command, "--module"), "cwd": str(cwd.resolve())}
+    expected.update(
+        {"hook": command[3]} if kind == "hook" else {"name": command[3], "cron_expr": _flag(command, "--cron")}
     )
-    if matches is True:
-        return None
-    return matches if isinstance(matches, Refusal) else _command_failure(args, result)
+    return any(all(row.get(key) == value for key, value in expected.items()) for row in active)
 
 
-def start_cron(
-    team: str,
-    phase: str,
-    name: str,
-    expression: str,
-    module: str,
-    stop: str,
-    cwd: Path,
-    *,
-    skill: str | None = None,
-) -> Refusal | None:
-    module_path = _module_path(module, cwd, skill)
-    custom = json.dumps({"stop": stop}, separators=(",", ":"))
-    args = [
-        "atm",
-        "cron",
-        "start",
-        name,
-        "--cron",
-        expression,
-        "--module",
-        str(module_path),
-        "--phase",
-        phase,
-        "--until-hook",
-        "--cwd",
-        str(cwd),
-        "--custom",
-        custom,
-    ]
-    result = _run(args, team, phase, cwd)
-    if isinstance(result, Refusal):
-        return result
-    if result.returncode == 0:
-        return None
-    matches = _already_registered(
-        "cron",
-        team,
-        phase,
-        cwd,
-        {
-            "name": name,
-            "module_path": str(module_path),
-            "cwd": str(cwd.resolve()),
-            "cron_expr": expression,
-            "custom": {"stop": stop},
-        },
-    )
-    if matches is True:
-        return None
-    return matches if isinstance(matches, Refusal) else _command_failure(args, result)
-
-
-def register_phase(config: Any, cwd: Path) -> Refusal | None:
-    refusal = validate_phase(config, cwd)
-    if refusal is not None:
-        return refusal
-    profile = _profile(config)
-    skill = profile.skill()
-    for hook in config.hooks or profile.hooks():
-        refusal = register_hook(config.team, config.phase, hook.name.as_str(), hook.module, cwd, skill=skill)
-        if refusal is not None:
-            return refusal
-    for cron in config.cron or profile.crons():
-        refusal = start_cron(
-            config.team,
-            config.phase,
-            cron.name,
-            cron.expression,
-            cron.module,
-            cron.stop,
-            cwd,
-            skill=skill,
-        )
-        if refusal is not None:
-            return refusal
+def run_commands(commands: list[list[str]], team: str, phase: str, cwd: Path) -> Refusal | None:
+    """Run a profile method's atm commands in order; the first one that fails and does not already hold stops it."""
+    for command in commands:
+        result = _run(command, team, phase, cwd)
+        if isinstance(result, Refusal) or result.returncode:
+            settled = _settled(command, team, phase, cwd) if command[1:2] in (["hook"], ["cron"]) else False
+            if settled is True:
+                continue
+            if isinstance(settled, Refusal):
+                return settled
+            return result if isinstance(result, Refusal) else _command_failure(command, result)
     return None
-
-
-def _profile(config: Any) -> Any:
-    """The phase's profile: it names the skill directory and the hooks and crons a phase file omits."""
-    entry = config.plugin.profile
-    return plugins.load_profile(f"{entry.package}:{entry.class_name}")
-
-
-def validate_phase(config: Any, cwd: Path | None = None) -> Refusal | None:
-    """Resolve entry points and compare config hook timeouts before plugin start."""
-    try:
-        profile = _profile(config)
-        skill = profile.skill()
-        for hook in config.hooks or profile.hooks():
-            path = _module_path(hook.module, cwd, skill)
-            declared = _declared_timeout(path, "TIMEOUT_MS")
-            if declared != hook.timeout_ms:
-                raise ValueError(f"hook {hook.name.as_str()} timeout_ms does not match {path} TIMEOUT_MS")
-        for cron in config.cron or profile.crons():
-            _module_path(cron.module, cwd, skill)
-    except (ImportError, OSError, SyntaxError, TypeError, ValueError) as error:
-        return Refusal(ErrorId.PHASE_CONFIG_INVALID, cause=str(error))
-    return None
-
-
-def _module_path(module: str, cwd: Path | None = None, skill: str | None = None) -> Path:
-    """Resolve selected profile scripts first, then normal importable modules."""
-    if cwd is not None and skill:
-        parts = module.split(".")
-        if any(not part or part in {".", ".."} or "/" in part or "\\" in part for part in parts):
-            raise ImportError(f"configured module {module!r} is not a safe module path")
-        scripts = cwd / ".claude" / "skills" / skill / "scripts"
-        if scripts.is_dir():
-            relative = Path(*parts)
-            matches = [
-                candidate
-                for candidate in (scripts / relative.with_suffix(".py"), scripts / relative / "__init__.py")
-                if candidate.is_file()
-            ]
-            if len(matches) > 1:
-                raise ImportError(f"configured module {module!r} is ambiguous in {scripts}")
-            if matches:
-                return matches[0].resolve()
-    search_path = sys.path
-    if cwd is not None:
-        working_directory = cwd.resolve()
-        search_path = [entry for entry in sys.path if entry and Path(entry).resolve() != working_directory]
-    spec = _find_import_spec(module, search_path)
-    if spec is not None and spec.origin is not None:
-        return Path(spec.origin).resolve()
-    raise ModuleNotFoundError(f"configured module {module!r} could not be resolved")
-
-
-def _find_import_spec(module: str, search_path: list[str]) -> Any:
-    """Find a top-level or dotted module using an explicit, filtered search path."""
-    fullname = ""
-    locations = search_path
-    spec = None
-    for part in module.split("."):
-        fullname = f"{fullname}.{part}" if fullname else part
-        try:
-            spec = PathFinder.find_spec(fullname, locations)
-        except (ImportError, ModuleNotFoundError, ValueError):
-            return None
-        if spec is None or fullname != module:
-            if spec is None or spec.submodule_search_locations is None:
-                return None
-            locations = list(spec.submodule_search_locations)
-    return spec
-
-
-def _declared_timeout(path: Path, name: str) -> int:
-    try:
-        source = path.read_text(encoding="utf-8")
-    except OSError as error:
-        raise ValueError(f"cannot read configured module {path}: {error}") from error
-    # ATM parses module-level literal timeout declarations; this comparison catches
-    # config/module mismatches that the registration command has no flag to express.
-    try:
-        tree = ast.parse(source, filename=str(path))
-        for node in tree.body:
-            if isinstance(node, ast.Assign) and any(
-                isinstance(target, ast.Name) and target.id == name for target in node.targets
-            ):
-                value = ast.literal_eval(node.value)
-                if type(value) is int and value > 0:
-                    return value
-    except (SyntaxError, TypeError, ValueError) as error:
-        raise ValueError(f"cannot read timeout from configured module {path}: {error}") from error
-    raise ValueError(f"configured module {path} must declare positive {name}")
 
 
 def disable_phase(team: str, phase: str, cwd: Path) -> Refusal | None:
-    for kind, args in (
-        ("hook", ["atm", "hook", "disable", "--phase", phase]),
-        ("cron", ["atm", "cron", "end", "--phase", phase]),
-    ):
-        result = _run(args, team, phase, cwd)
-        if isinstance(result, Refusal) or result.returncode:
-            rows = _rows(kind, phase, team, cwd)
-            if isinstance(rows, Refusal):
-                return rows
-            if any(row.get("team") == team and row.get("phase") == phase and row.get("active") is True for row in rows):
-                if isinstance(result, Refusal):
-                    return result
-                return _command_failure(args, result)
-    return None
+    return run_commands(stop_commands(phase), team, phase, cwd)

@@ -17,6 +17,7 @@ import sys
 import uuid
 from pathlib import Path
 
+import atm_bd_lite
 import pytest
 from atm_bd import atm
 from atm_bd_types import Assign, Params
@@ -88,8 +89,16 @@ def scratch_repo(root: Path, phase_file: str, name: str) -> Path:
 
 
 def load_installed_cron(repo: Path):
-    assert (repo / ".claude/skills/atm-bd-lite/scripts/atm-bd-cron-impl.py").is_file()
-    return importlib.import_module("atm_bd_lite.cron")
+    script = repo / ".claude/skills/atm-bd-lite/scripts/atm-bd-cron-impl.py"
+    spec = importlib.util.spec_from_file_location("lite_e2e_cron", script)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.path.insert(0, str(script.parent))
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        sys.path.remove(str(script.parent))
+    return module
 
 
 def tick(cron, phase: ScratchPhase, repo: Path) -> list[tuple[str, str]]:
@@ -177,11 +186,7 @@ def test_real_atm_registers_and_disables_the_installed_hooks(tmp_path: Path) -> 
     team = real_atm_team()
     name = f"e2e-{uuid.uuid4().hex[:12]}"
     repo = scratch_repo(tmp_path, FIXTURE.read_text(encoding="utf-8"), PHASE)
-    modules = {
-        "task.assign": "atm-bd-task-assign-hook",
-        "task.start": "atm-bd-task-start-hook",
-        "task.close": "atm-bd-task-hook",
-    }
+    scripts = repo / ".claude/skills/atm-bd-lite/scripts"
 
     def active() -> dict[str, bool]:
         rows = atm._rows("hook", name, team, repo)
@@ -189,11 +194,12 @@ def test_real_atm_registers_and_disables_the_installed_hooks(tmp_path: Path) -> 
         return {row["hook"]: row["active"] for row in rows}
 
     try:
-        for hook, module in modules.items():
-            refusal = atm.register_hook(
-                team, name, hook, module, repo, skill="atm-bd-lite"
-            )
-            assert refusal is None, refusal.message()
+        commands = [
+            atm.hook_command(hook, scripts / script, name, repo)
+            for hook, script in atm_bd_lite.HOOK_SCRIPTS.items()
+        ]
+        refusal = atm.run_commands(commands, team, name, repo)
+        assert refusal is None, refusal.message()
         assert active() == dict.fromkeys(HOOKS, True)
     finally:
         refusal = atm.disable_phase(team, name, repo)

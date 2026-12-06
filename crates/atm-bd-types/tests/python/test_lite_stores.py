@@ -7,7 +7,6 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
-import atm_bd_lite
 import pytest
 from atm_bd import cli, refresh
 from atm_bd_types import ErrorId, Refusal
@@ -19,8 +18,7 @@ def test_phase_loader_reads_shared_phase_lead_and_plugin_root(tmp_path: Path, mo
     assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
     path = tmp_path / ".atm-bd/phase-lite.toml"
     path.write_text(
-        'phase = "lite"\nteam = "team"\nphase-lead = "alice"\n'
-        '[plugin]\nprofile = "atm_bd_lite:PhaseProfile"\nroot = "root-1"\n',
+        'phase = "lite"\nteam = "team"\nphase-lead = "alice"\n[plugin]\nprofile = "atm-bd-lite"\nroot = "root-1"\n',
         encoding="utf-8",
     )
     phase = PhaseFilesCli().load(str(path), "lite")
@@ -34,7 +32,7 @@ def test_phase_loader_reads_only_top_level_integration_branch(tmp_path: Path, mo
     assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
     path = tmp_path / ".atm-bd/phase-lite.toml"
     head = 'phase = "lite"\nteam = "team"\nphase-lead = "alice"\n'
-    plugin = '[plugin]\nprofile = "atm_bd_lite:PhaseProfile"\nroot = "root-1"\nrepo = "owner/repo"\nintegration_branch = "ignored"\n'
+    plugin = '[plugin]\nprofile = "atm-bd-lite"\nroot = "root-1"\nrepo = "owner/repo"\nintegration_branch = "ignored"\n'
     path.write_text(head + 'integration_branch = "develop"\n' + plugin)
     phase = PhaseFilesCli().load(str(path), "lite")
     assert not isinstance(phase, Refusal)
@@ -174,8 +172,7 @@ def test_cron_runner_drains_before_collect_decide_and_execute(monkeypatch, tmp_p
     store = SimpleNamespace(cache=cache, drain=lambda: calls.append(("drain",)) or [])
     fake = SimpleNamespace(CacheStore=SimpleNamespace(for_phase=lambda phase: store))
     monkeypatch.setitem(sys.modules, "atm_bd.store.cache", fake)
-    monkeypatch.setattr(cron, "_phase_context", lambda *_: phase_file)
-    monkeypatch.setattr(cron, "_phase_profile", lambda *_: atm_bd_lite.PhaseProfile())
+    monkeypatch.setattr(cron, "_phase_context", lambda _repo, _phase: phase_file)
     monkeypatch.setattr("atm_bd.atm.read_team_roles", lambda *_: {"lead": "lead"})
     monkeypatch.setitem(
         sys.modules,

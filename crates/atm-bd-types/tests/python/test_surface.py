@@ -147,19 +147,8 @@ phase = "lite"
 team = "atm-bd"
 phase-lead = "quality-owner"
 
-[[hooks]]
-name = "task.assign"
-module = "atm_bd_lite.hooks.assign"
-timeout_ms = 2500
-
-[[cron]]
-name = "lite"
-expression = "*/5 * * * *"
-module = "atm_bd_lite.cron"
-stop = "atm cron stop lite"
-
 [plugin]
-profile = "atm_bd_lite:PhaseProfile"
+profile = "atm-bd-lite"
 enabled = true
 tags = ["one", "two"]
 when = 2026-12-02T11:30:00Z
@@ -169,7 +158,7 @@ when = 2026-12-02T11:30:00Z
     config = load_phase_config(str(path))
     assert isinstance(config, PhaseConfig)
     assert (config.phase, config.team, config.phase_lead) == ("lite", "atm-bd", "quality-owner")
-    assert (config.plugin.profile.package, config.plugin.profile.class_name) == ("atm_bd_lite", "PhaseProfile")
+    assert config.plugin.profile == "atm-bd-lite"
     assert config.external_repo is None
     assert config.integration_branch is None
     path.write_text(
@@ -186,10 +175,6 @@ when = 2026-12-02T11:30:00Z
         assert isinstance(invalid_branch, Refusal) and invalid_branch.id == ErrorId.PHASE_CONFIG_INVALID
         assert "integration_branch" in invalid_branch.message(Hook.START)
         assert "Fix it, then run atm-bd start again" in invalid_branch.message(Hook.START)
-    assert [(hook.name, hook.module, hook.timeout_ms) for hook in config.hooks] == [
-        (Hook.TASK_ASSIGN, "atm_bd_lite.hooks.assign", 2500)
-    ]
-    assert config.cron[0].stop == "atm cron stop lite"
     assert config.plugin.settings == {
         "enabled": True,
         "tags": ["one", "two"],

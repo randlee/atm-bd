@@ -1,5 +1,5 @@
 # atm-bd-types 0.4.0 plug-in surface: what a profile plug-in imports. The names the lite hooks use, read-only facts,
-# Params, the Actions the cron decide returns, the PhaseProfile contract, and the Profile manifest.
+# Params, the Actions the cron decide returns (Cron), the PhaseProfile contract, and the Profile manifest.
 import builtins
 import enum
 import pathlib
@@ -189,26 +189,8 @@ class PhaseFile:
         r"""Another top-level string key: root, integration_branch, keys a policy param names."""
 
 @_record
-class PhaseHook:
-    name: Hook
-    module: str
-    timeout_ms: int
-
-@_record
-class PhaseCron:
-    name: str
-    expression: str
-    module: str
-    stop: str
-
-@_record
-class PluginEntryPoint:
-    package: str
-    class_name: str
-
-@_record
 class Plugin:
-    profile: PluginEntryPoint
+    profile: str
     settings: dict[str, object]
 
 @_record
@@ -216,8 +198,6 @@ class PhaseConfig:
     phase: str
     team: str
     phase_lead: str
-    hooks: list[PhaseHook]
-    cron: list[PhaseCron]
     external_repo: str | None
     integration_branch: str | None
     plugin: Plugin
@@ -322,7 +302,7 @@ class CacheStore(BeadStore):
     def list(self, phase: str) -> builtins.list[Bead] | Refusal: ...
     def ready(self, phase: str) -> builtins.list[Bead] | Refusal: ...
 
-# ---- Decide: PhaseFacts -> decide -> Action. Times: unix seconds.
+# ---- Cron: PhaseFacts -> decide -> Action. Times: unix seconds.
 
 _T = typing.TypeVar("_T")
 
@@ -469,45 +449,53 @@ class Params:
     def int(self, name: str) -> builtins.int | None: ...
     def text(self, name: str) -> str | None: ...
 
+class Cron(typing.Protocol):
+    r"""The profile's cron script (a module): pure, no I/O, imports only atm_bd_types. Called once per tick with every fact."""
+    def decide(self, facts: PhaseFacts, params: Params) -> list[Action]: ...
+
+AtmCommand: typing.TypeAlias = list[str]
+r"""One atm command as its argument list, e.g. ["atm", "task", "assign", ...]. The core runs it."""
+
+@_record
+class Queues:
+    r"""The phase's open beads, each in exactly one group, and the commands the next cron tick would send."""
+    ready: list[str]
+    assigned: list[str]
+    in_flight: list[str]
+    blocked: list[str]
+    next_actions: list[AtmCommand]
+
 @_record
 class PhaseContext:
-    r"""Resolved shared inputs passed to the profile's phase methods."""
-    config: PhaseConfig
+    r"""What the core hands every profile method."""
+    profile: str
+    config: PhaseConfig | None
     plugin: dict[str, object]
     team: str
+    identity: str
     beads_repo: pathlib.Path
     main_repo: pathlib.Path
+    argv: list[str]
 
 class PhaseProfile(typing.Protocol):
-    r"""The one contract a profile plug-in implements: every extension point the shared core calls."""
-    def name(self) -> str:
-        r"""The profile name its profile.toml and phase files carry, e.g. `lite`."""
-    def skill(self) -> str:
-        r"""The installed skill directory under .claude/skills, e.g. `atm-bd-lite`."""
-    def assets(self) -> pathlib.Path:
-        r"""The directory holding the optional skills, agents, references and formulas to install."""
-    def roles(self) -> dict[str, str]:
-        r"""Role -> its instruction file, relative to assets(): the startup context each roster role gets."""
-    def languages(self) -> list[str]:
-        r"""Marketplace language packages installed with the profile, e.g. `rust`."""
-    def hooks(self) -> list[PhaseHook]:
-        r"""The ATM task hooks `atm-bd start` registers when the phase file declares none."""
-    def crons(self) -> list[PhaseCron]:
-        r"""The cron schedules `atm-bd start` registers when the phase file declares none."""
+    r"""The one contract a profile implements: one method per atm-bd command. Subclass
+    atm_bd.profile.CoreProfile for the core default of each and override only what differs."""
+    def install(self, ctx: PhaseContext) -> list[AtmCommand]:
+        r"""`atm-bd install <profile>`: copy the profile's roles, skill and templates into the repo."""
+    def start(self, ctx: PhaseContext) -> list[AtmCommand]:
+        r"""`atm-bd start --phase <x>`: register the profile's hook scripts and the cron with atm."""
+    def stop(self, ctx: PhaseContext) -> list[AtmCommand]:
+        r"""`atm-bd stop --phase <x>`: unregister them; the last step of the phase-ending process."""
     def validate(self, ctx: PhaseContext) -> list[Finding]:
-        r"""Findings shown by `atm-bd verify` and `atm-bd start`; a blocking one refuses the start."""
-    def start(self, ctx: PhaseContext) -> None: ...
-    def stop(self, ctx: PhaseContext) -> None: ...
-    def install(self, repo: pathlib.Path) -> Refusal | None:
-        r"""Runs in `atm-bd install` after the asset copy."""
-    def verify_dev_evidence(self, ctx: PhaseContext, req: HookRequest, bead: Bead) -> Refusal | None:
-        r"""The profile's check of a dev or fix close's evidence in the shared task.close flow."""
-    def decide(self, facts: PhaseFacts, params: Params) -> list[Action]:
-        r"""The cron decision. Called once per tick with every fact."""
-    def commands(self) -> list[tuple[str, str]]:
-        r"""(name, one-line summary) of each subcommand the profile mounts under `atm-bd`."""
-    def run_command(self, name: str, argv: list[str]) -> int:
-        r"""Runs one of commands() and returns its exit status."""
+        r"""`atm-bd verify --phase <x>`: findings; a blocking one refuses `atm-bd start`."""
+    def cron(self, ctx: PhaseContext) -> list[AtmCommand]:
+        r"""`atm-bd cron --phase <x>`: one tick; the commands it sends."""
+    def queues(self, ctx: PhaseContext) -> Queues:
+        r"""`atm-bd queues --phase <x>`."""
+    def console(self, ctx: PhaseContext) -> int:
+        r"""`atm-bd console --phase <x>`: the exit status."""
+    def session_context(self, ctx: PhaseContext, role: str) -> list[str]:
+        r"""`atm-bd session-start`: the context lines an agent with `role` gets for this phase."""
 
 @_record
 class Profile:

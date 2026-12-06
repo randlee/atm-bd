@@ -34,5 +34,13 @@ fn main() {
             fs::remove_dir_all(&target).expect("remove stale wheel assets");
         }
         copy_tree(&source, &target).expect("copy lite plugin for wheel");
+        // Lite ships in this wheel, so its profile version is the wheel's.
+        let manifest = Path::new(&env::var_os("OUT_DIR").unwrap()).join("assets");
+        fs::create_dir_all(&manifest).expect("create lite profile dir");
+        let text = format!(
+            "name = \"atm-bd-lite\"\nversion = \"{}\"\nlanguages = []\n",
+            env!("CARGO_PKG_VERSION")
+        );
+        fs::write(manifest.join("profile.toml"), text).expect("write lite profile.toml");
     }
 }

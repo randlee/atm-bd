@@ -11,12 +11,13 @@ def default_team(monkeypatch):
     monkeypatch.setenv("ATM_TEAM", "test-team")
 
 
-def config(name, lead="lead", package="atm_bd_lite", team="test-team"):
+def config(name, lead="lead", profile="atm-bd-lite", team="test-team"):
     return SimpleNamespace(
         phase=name,
         phase_lead=lead,
         team=team,
-        plugin=SimpleNamespace(profile=SimpleNamespace(package=package)),
+        external_repo=None,
+        plugin=SimpleNamespace(profile=profile, settings={}),
     )
 
 
@@ -145,7 +146,7 @@ def test_cli_missing_base_role_is_silent(tmp_path, monkeypatch, capsys, role):
 
 
 def test_missing_phase_lead_base_role_is_silent(tmp_path, monkeypatch, capsys):
-    setup_repo(tmp_path, monkeypatch, [config("one", lead="alice", package="other")], {"one"}, {"alice": "dev"})
+    setup_repo(tmp_path, monkeypatch, [config("one", lead="alice", profile="other")], {"one"}, {"alice": "dev"})
     monkeypatch.chdir(tmp_path)
     assert cli.main(["instructions", "--identity", "alice"]) == 0
     captured = capsys.readouterr()

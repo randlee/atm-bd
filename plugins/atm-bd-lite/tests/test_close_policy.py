@@ -2,17 +2,22 @@
 
 from __future__ import annotations
 
+import importlib.util
 from pathlib import Path
 from types import SimpleNamespace
 
-import atm_bd_lite
 from atm_bd_types import ErrorId, Hook
 
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "atm-bd-task-hook-impl.py"
 HEAD = "0123456789abcdef0123456789abcdef01234567"
 
 
 def load_profile():
-    return atm_bd_lite.PhaseProfile()
+    spec = importlib.util.spec_from_file_location("lite_close_policy", SCRIPT)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.LiteProfile()
 
 
 def test_valid_layer_block_passes_without_comparing_ledger_values() -> None:
@@ -20,7 +25,7 @@ def test_valid_layer_block_passes_without_comparing_ledger_values() -> None:
         close_report=f'done\n```json\n{{"layer":2,"base":"feature/x","head":"{HEAD}"}}\n```'
     )
     bead = SimpleNamespace(branch="feature/work")
-    assert load_profile().verify_dev_evidence(None, req, bead) is None
+    assert load_profile().verify_dev_evidence(req, bead) is None
 
 
 def test_missing_multiple_malformed_and_extra_key_layer_blocks_refuse() -> None:
@@ -38,7 +43,7 @@ def test_missing_multiple_malformed_and_extra_key_layer_blocks_refuse() -> None:
     ]
     for report in reports:
         refusal = profile.verify_dev_evidence(
-            None, SimpleNamespace(close_report=report), bead
+            SimpleNamespace(close_report=report), bead
         )
         assert refusal is not None
         assert refusal.id == ErrorId.STACK_NOT_RECORDED
@@ -63,9 +68,7 @@ def test_dev_template_close_block_submits_required_evidence(tmp_path: Path) -> N
     jq = shutil.which("jq")
     if jq is None:
         pytest.skip("jq is required by the development task template")
-    source = (Path(__file__).resolve().parents[1] / "templates/dev.xml.j2").read_text(
-        encoding="utf-8"
-    )
+    source = (SCRIPT.parents[1] / "templates/dev.xml.j2").read_text(encoding="utf-8")
     script = source.rsplit("```bash\n", 1)[1].split("\n```", 1)[0]
     script = script.replace("{{ task_id | string | cdata_escape }}", "task-1")
     script = script.replace("{{ phase | string | cdata_escape }}", "lite")
@@ -168,8 +171,6 @@ else:
     assert isinstance(parsed, HookRequest)
     assert not isinstance(parsed.fix_evidence(), Refusal)
     assert (
-        load_profile().verify_dev_evidence(
-            None, parsed, SimpleNamespace(branch="feature/x")
-        )
+        load_profile().verify_dev_evidence(parsed, SimpleNamespace(branch="feature/x"))
         is None
     )

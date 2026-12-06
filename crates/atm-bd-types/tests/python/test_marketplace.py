@@ -6,8 +6,8 @@ import tomllib
 
 import pytest
 from atm_bd import marketplace, plugins
+from atm_bd.profile import CoreProfile
 from atm_bd_types import ErrorId
-from conftest import stub_profiles
 
 
 def git(repo, *args):
@@ -56,7 +56,8 @@ def environment(tmp_path, monkeypatch):
     (plugin / "skills/example/SKILL.md").write_text("profile")
     repo = tmp_path / "repo"
     repo.mkdir()
-    stub_profiles(monkeypatch, {"example": plugin})
+    monkeypatch.setattr(plugins, "registry", lambda: {"example": plugin})
+    monkeypatch.setattr(plugins, "resolve", lambda _name: CoreProfile())
     monkeypatch.setattr(plugins, "require_cache", lambda: None)
     return {"home": home, "source": source, "bare": bare, "first": first, "plugin": plugin, "repo": repo}
 
@@ -188,7 +189,7 @@ def test_language_stale_cleanup_preserves_other_plugin_files(environment, monkey
     other = env["home"] / "other-plugin"
     (other / "skills/rust").mkdir(parents=True)
     (other / "skills/rust/old.md").write_text("owned by another plugin")
-    stub_profiles(monkeypatch, {"example": env["plugin"], "other": other})
+    monkeypatch.setattr(plugins, "registry", lambda: {"example": env["plugin"], "other": other})
     plugins.install("example", repo, rust=True)
     plugins.install("other", repo)
     populate(env["source"], "2.0.0", "new")
