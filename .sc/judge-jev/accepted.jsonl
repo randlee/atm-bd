@@ -44,3 +44,4 @@
 {"id": "REQ-ABD-0004", "lowest": 0.89, "runs": ["abd-1ua-67-22", "abd-1ua-67-23", "abd-1ua-67-24"], "sha256": "005e28285ead17b3e036c3a6af4990e235fb335ed5c3b2c9d16bfcbb8bbcb063"}
 {"id": "REQ-ABD-0036", "lowest": 0.63, "runs": ["abd-1ua-67-22", "abd-1ua-67-23", "abd-1ua-67-24"], "sha256": "12e71628fa00ec04229aa1224a1a46c8295b75dd6b8d740932714b63bbe854b6"}
 {"id": "REQ-ABD-0037", "lowest": 0.61, "runs": ["abd-1ua-68-7", "abd-1ua-68-8", "abd-1ua-68-9"], "sha256": "049cfe273cb2aca9749d36c0dc4cf32c2c5fa7d90f482c3ac249e14a96200436"}
+{"id": "ADR-ABD-0002", "lowest": 0.97, "runs": ["abd-1ua-68-10", "abd-1ua-68-11", "abd-1ua-68-12"], "sha256": "386632709ba4be454fcade52e689eb32cdd949a7bce59be031b1d474c147798c"}

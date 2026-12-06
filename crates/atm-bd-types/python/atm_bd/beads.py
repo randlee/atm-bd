@@ -94,15 +94,15 @@ class BdCli:
 
 def inbox_clear(agent: str, team: str) -> tuple[int, int] | Refusal:
     """One agent's unread and pending-ack counts, from a single `atm list`."""
-    inbox, limits = f"{agent}@{team}", {"error_id": ErrorId.CACHE_UNAVAILABLE, "timeout": COMMAND_TIMEOUT_SECONDS}
-    result = run_command(["atm", "list", inbox, "--json", "--limit", "1"], cwd=Path.cwd(), phase=inbox, **limits)
+    args, limit = ["atm", "list", f"{agent}@{team}", "--json", "--limit", "1"], COMMAND_TIMEOUT_SECONDS
+    result = run_command(args, cwd=Path.cwd(), phase="inbox", error_id=ErrorId.CACHE_UNAVAILABLE, timeout=limit)
     if isinstance(result, Refusal) or result.returncode:
-        return result if isinstance(result, Refusal) else unavailable(f"atm list: {result.stderr.strip()}", inbox)
+        return result if isinstance(result, Refusal) else unavailable(f"{' '.join(args[:3])}: {result.stderr}", "inbox")
     try:
         counts = json.loads(result.stdout)["bucket_counts"]
         return int(counts["unread"]), int(counts["pending_ack"])
     except (KeyError, TypeError, ValueError) as error:
-        return unavailable(f"atm list: {error!r}", inbox)
+        return unavailable(f"{' '.join(args[:3])}: {error!r}", "inbox")
 
 
 @dataclass(frozen=True)

@@ -52,4 +52,6 @@ def test_a_failed_or_unreadable_atm_list_is_a_refusal_never_a_clear_inbox(monkey
     assert isinstance(refusal, Refusal) and refusal.id == ErrorId.CACHE_UNAVAILABLE
     assert len(calls) == 1
     message = json.loads(HookReply.refused(refusal).to_json(Hook.TASK_CLOSE))["message"]
-    assert "dev@team-a data is unavailable (" in message and "Retry the close hook." in message
+    assert message.startswith("CACHE_UNAVAILABLE: inbox data is unavailable (") and "Retry the close hook." in message
+    if "error" not in reply:  # a command that ran names the read and its address
+        assert "(atm list dev@team-a: " in message
