@@ -26,3 +26,16 @@ atm-bd stop --phase <phase>
 ```
 
 `start` registers the phase hooks and cron; `stop` disables them.
+
+The phase repository owns the template for the Lite pour. Declare `worktree_path` and `base_commit` as required inputs and write them into every non-root bead the formula emits:
+
+```toml
+---
+required_variables:
+  - worktree_path
+  - base_commit
+---
+[[steps]]
+id = "task"
+metadata = { worktree = "{{{ worktree_path }}}", base_commit = "{{{ base_commit }}}" }
+```

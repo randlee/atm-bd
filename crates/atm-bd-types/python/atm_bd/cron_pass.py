@@ -6,7 +6,7 @@ from collections import Counter
 from collections.abc import Callable, Iterable, Mapping
 from typing import Protocol
 
-from atm_bd_types import Action, Assign, Refusal, Report, Stage, Status, TaskFact, TaskState
+from atm_bd_types import Action, Assign, AssignVars, Refusal, Report, StackFact, Stage, Status, TaskFact, TaskState
 
 from .beads import CachedBead
 
@@ -26,11 +26,9 @@ def run(
     build: Builder,
     limits: Mapping[str, int] | None = None,
     root: str | None = None,
+    stack: StackFact | None = None,
 ) -> list[Action]:
-    """One tick's decisions: closes go to the cache, assignments and reports are returned.
-
-    Only `root` (the phase epic) and the beads under it are considered, in bd ready order: priority, then id.
-    """
+    """Close ready containers, then return actions for ready beads under root."""
     rows = cache.list()
     if isinstance(rows, Refusal):
         return [Report("cron:read", "cache", None, rows.message())]
@@ -55,7 +53,21 @@ def run(
         if not bead.assignee:
             action = Report(f"cron:params:{bead.id}", "config", bead.id, "bead has no assignee")
         elif isinstance(action, Assign):
-            held[bead.assignee] += 1
+            base = stack.stack.layers[-1].head if stack and stack.stack.layers else bead.base_commit
+            if not bead.worktree or not base:
+                action = Report(
+                    f"cron:params:{bead.id}", "config", bead.id, "bead metadata must include worktree and base_commit"
+                )
+            else:
+                vars = action.vars
+                action = Assign(
+                    action.key,
+                    action.to,
+                    action.bead_id,
+                    action.template,
+                    AssignVars(vars.task_id, vars.phase, vars.profile, vars.review, bead.worktree, base),
+                )
+                held[bead.assignee] += 1
         actions.append(action)
     return actions
 

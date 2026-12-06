@@ -226,6 +226,8 @@ record! {
         open_blockers: Vec<BeadId> = Vec::new() => "...",
         blocks_ids: Vec<BeadId> = Vec::new() => "...",
         branch: Option<BranchName> = None => "None",
+        worktree: Option<String> = None => "None",
+        base_commit: Option<String> = None => "None",
         stack_bead: Option<BeadId> = None => "None",
         sprint: Option<String> = None => "None",
         phase: Option<String> = None => "None",
@@ -348,7 +350,7 @@ record! {
 
 record! {
     PyAssignVars = AssignVars as "AssignVars" in "atm_bd_types", doc None;
-    { task_id: String, phase: String, profile: String, review: Option<ReviewTarget> = None => "None" }
+    { task_id: String, phase: String, profile: String, review: Option<ReviewTarget> = None => "None", worktree_path: String = String::new() => "\"\"", base_commit: String = String::new() => "\"\"" }
 }
 
 record! {

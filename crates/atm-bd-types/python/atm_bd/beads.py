@@ -33,6 +33,10 @@ def _stage(labels: Iterable[object]) -> Stage:
     return Stage.OTHER
 
 
+def _optional_text(value: object) -> str | None:
+    return value if isinstance(value, str) and value else None
+
+
 class BeadReader(Protocol):
     def show(self, bead_id: str) -> Bead | Refusal: ...
 
@@ -118,6 +122,8 @@ class CachedBead:
     checked_bead: str | None
     open_blockers: tuple[str, ...]
     base: str | None = None
+    worktree: str | None = None
+    base_commit: str | None = None
 
 
 class Cache:
@@ -198,6 +204,8 @@ class Cache:
                 metadata = row.get("metadata") or {}
                 if not isinstance(metadata, dict):
                     raise TypeError(f"cached metadata for {bead_id} must be an object")
+                worktree = _optional_text(metadata.get("worktree"))
+                base_commit = _optional_text(row.get("base_commit") or metadata.get("base_commit"))
                 if blocked is None:
                     if allow_missing_base:
                         missing_ready_base = True
@@ -219,6 +227,8 @@ class Cache:
                     metadata.get("checked_bead"),
                     tuple(blocked),
                     row.get("base") or metadata.get("base"),
+                    worktree,
+                    base_commit,
                 )
                 if bead_id in beads:
                     raise ValueError(f"duplicate cached bead {bead_id}")

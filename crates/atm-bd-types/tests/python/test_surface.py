@@ -323,7 +323,7 @@ def test_params_delegate() -> None:
 
 
 def test_records_construct_positionally_and_by_name() -> None:
-    vars_ = AssignVars("q", "bo", "lite")
+    vars_ = AssignVars("q", "bo", "lite", None, "/tmp/work", "0123456789abcdef0123456789abcdef01234567")
     assert Assign("k", "qa", "q", "t.j2", vars_) == Assign(key="k", to="qa", bead_id="q", template="t.j2", vars=vars_)
     assert Report("k", "config", None, "text").bead_id is None and Notify("lead", ["k"]).keys == ["k"]
     facts = PhaseFacts("bo", 0, _phase_file("lite", "lead", TEMPLATES, []))
@@ -337,6 +337,20 @@ def test_records_construct_positionally_and_by_name() -> None:
     profile = Profile("lite", ["dev", "qa"], {Hook.TASK_CLOSE: "s.py"}, {Template.REFUSE: "r.j2"}, "policy.toml")
     assert profile.cron is None and profile.hooks == {Hook.TASK_CLOSE: "s.py"}
     assert FactKind.TOP_CHECKS.name == "TOP_CHECKS"
+
+
+def test_bead_exposes_cached_worktree_and_base_commit() -> None:
+    from atm_bd import bead
+
+    bead_ = bead(
+        "work-item",
+        Status.OPEN,
+        Stage.DEV,
+        worktree="/tmp/work-item",
+        base_commit="0123456789abcdef0123456789abcdef01234567",
+    )
+    assert bead_.worktree == "/tmp/work-item"
+    assert bead_.base_commit == "0123456789abcdef0123456789abcdef01234567"
 
 
 def test_wheel_is_abi3() -> None:

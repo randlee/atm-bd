@@ -409,6 +409,8 @@ pub struct Bead {
     /// Ids of the beads this bead blocks.
     pub blocks_ids: Vec<BeadId>,
     pub branch: Option<BranchName>,
+    pub worktree: Option<String>,
+    pub base_commit: Option<String>,
     pub stack_bead: Option<BeadId>,
     pub sprint: Option<String>,
     pub phase: Option<String>,

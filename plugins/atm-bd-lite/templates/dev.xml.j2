@@ -3,13 +3,14 @@ name: lite-dev-assignment
 version: 1.0.0
 description: Lite development and stack task.
 format: xml
-required_variables: [provider, task_id, phase, profile]
+required_variables: [provider, task_id, phase, profile, phase_lead, worktree_path, base_commit]
 metadata:
   type: dev-assignment
 ---
 <dev-task id="{{ task_id }}">
   <phase>{{ phase }}</phase>
   <profile>{{ profile }}</profile>
+  <phase-lead>{{ phase_lead }}</phase-lead>
   <provider-commands>
     <create><![CDATA[{{ provider["create"] | replace("'{base}'", "<top>") | replace("'{head}'", "<branch>") | replace("'{title}'", "<one-line title>") | replace("'{body_file}'", "<scratch>/" ~ task_id ~ "-pr-body.md") | replace("{body_file}", "<scratch>/" ~ task_id ~ "-pr-body.md") | cdata_escape }}]]></create>
   </provider-commands>
@@ -29,13 +30,14 @@ STACK=$(printf '%s' "$ROW" | jq -er '.metadata.stack_bead')
 REPO=$(sed -n 's/^repo = "\([^"]*\)"/\1/p' ".atm-bd/phase-$PHASE.toml")
 test -n "$REPO"
 ROOT="${TMPDIR:-/tmp}/lite-repo-$TASK_ID"
-WORKTREE="${TMPDIR:-/tmp}/lite-work-$TASK_ID"
+WORKTREE='{{ worktree_path | string | cdata_escape }}'
+BASE_COMMIT='{{ base_commit | string | cdata_escape }}'
 BEADS_ACTOR="$ATM_IDENTITY" bd update "$STACK" --if-assignee '' --assignee "$ATM_IDENTITY" --status in_progress
 trap 'BEADS_ACTOR="$ATM_IDENTITY" bd update "$STACK" --if-assignee "$ATM_IDENTITY" --assignee "" --status open' EXIT
 TOP=$(bd show "$STACK" --json | jq -er '.[0].metadata | .layers[-1].branch // .trunk')
 git clone --no-checkout "https://github.com/$REPO.git" "$ROOT"
 git -C "$ROOT" fetch origin "$TOP"
-git -C "$ROOT" worktree add -b "$BRANCH" "$WORKTREE" "origin/$TOP"
+git -C "$ROOT" worktree add -b "$BRANCH" "$WORKTREE" "$BASE_COMMIT"
 ```
 
 Do the bead's work in the worktree and commit it. Then run this stack block from the primary checkout:
@@ -49,7 +51,7 @@ ROW=$(bd show "$TASK_ID" --json | jq -e '.[0]')
 BRANCH=$(printf '%s' "$ROW" | jq -er '.metadata.branch')
 STACK=$(printf '%s' "$ROW" | jq -er '.metadata.stack_bead')
 REPO=$(sed -n 's/^repo = "\([^"]*\)"/\1/p' ".atm-bd/phase-$PHASE.toml")
-WORKTREE="${TMPDIR:-/tmp}/lite-work-$TASK_ID"
+WORKTREE='{{ worktree_path | string | cdata_escape }}'
 BEADS_ACTOR="$ATM_IDENTITY" bd update "$STACK" --if-assignee '' --assignee "$ATM_IDENTITY" --status in_progress
 trap 'BEADS_ACTOR="$ATM_IDENTITY" bd update "$STACK" --if-assignee "$ATM_IDENTITY" --assignee "" --status open' EXIT
 META=$(bd show "$STACK" --json | jq -e '.[0].metadata')

@@ -141,6 +141,8 @@ pub struct AssignVars {
     pub phase: String,
     pub profile: String,
     pub review: Option<ReviewTarget>,
+    pub worktree_path: String,
+    pub base_commit: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

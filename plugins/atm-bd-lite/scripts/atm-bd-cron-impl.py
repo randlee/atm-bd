@@ -5,7 +5,6 @@ from __future__ import annotations
 import os
 from collections.abc import Callable
 from pathlib import Path
-from typing import cast
 
 from atm_bd import atm as shared_atm
 from atm_bd import cron as shared_cron
@@ -35,6 +34,10 @@ TEMPLATE_BY_STAGE = {
 }
 
 
+def _report(kind: str, bead: CachedBead, text: str, queue: str = "config") -> Report:
+    return Report(f"lite-cron:{kind}:{bead.id}", queue, bead.id, text)
+
+
 def decide(
     facts: PhaseFacts,
     params: Params,
@@ -47,30 +50,18 @@ def decide(
         key = facts.phase_file.key
         limits = shared_atm.read_task_limits(key("team"), facts.phase, Path.cwd())
         build = lambda bead, by_id: _build_assign(bead, by_id, facts, params)
-        actions = cron_pass.run(cache, facts.tasks, build, limits, key("root"))
+        actions = cron_pass.run(
+            cache, facts.tasks, build, limits, key("root"), facts.stack
+        )
         if not any(isinstance(action, Assign) for action in actions):
             return actions
         store = _assignment_store(cache, facts.phase)
         cwd = Path.cwd().resolve()
         owner = OwnedPhase(facts.phase_file, facts.phase, repo_root(cwd) or cwd)
-        lead = facts.phase_file.phase_lead
-        prepared = []
-        for action in actions:
-            if isinstance(action, Assign):
-                result = prepare_assignment(
-                    store, owner, action.bead_id, action.to, lead
-                )
-                if result is not True:
-                    text = (
-                        result.message()
-                        if isinstance(result, Refusal)
-                        else "bead is not an assignable phase task"
-                    )
-                    action = Report(
-                        f"cron:assign:{action.bead_id}", "cache", action.bead_id, text
-                    )
-            prepared.append(action)
-        return prepared
+        return [
+            _prepare_assignment(action, store, owner, facts.phase_file.phase_lead)
+            for action in actions
+        ]
     finally:
         cache.close_handle()
 
@@ -79,6 +70,20 @@ def _assignment_store(cache, phase):
     from atm_bd.store.cache import CacheStore
 
     return CacheStore(cache.cache, phase)
+
+
+def _prepare_assignment(action: Action, store, owner: OwnedPhase, lead: str) -> Action:
+    if not isinstance(action, Assign):
+        return action
+    result = prepare_assignment(store, owner, action.bead_id, action.to, lead)
+    if result is True:
+        return action
+    text = (
+        result.message()
+        if isinstance(result, Refusal)
+        else "not an assignable phase task"
+    )
+    return Report(f"cron:assign:{action.bead_id}", "cache", action.bead_id, text)
 
 
 def _build_assign(
@@ -90,64 +95,35 @@ def _build_assign(
     template_key = TEMPLATE_BY_STAGE.get(bead.stage)
     if template_key is None:
         return None
-    if not bead.assignee:
-        # The shared pass emits the canonical cron:params report for this bead.
-        return Report("cron:params", "config", bead.id, "bead has no assignee")
     template = params.text(template_key)
     if not template:
-        return Report(
-            f"lite-cron:params:{bead.id}",
-            "config",
-            bead.id,
-            f"policy.toml {template_key} is required.",
-        )
+        return _report("params", bead, f"Missing policy.toml {template_key}.")
     review = None
-    layer = None
-    layers = (
-        []
-        if bead.stage not in (Stage.QA, Stage.LAND) or facts.stack is None
-        else facts.stack.stack.layers
+    layers = facts.stack.stack.layers if facts.stack else []
+    dev = by_id.get(bead.checked_bead or "") if bead.stage == Stage.QA else None
+    layer = (
+        next((item for item in layers if dev and item.branch == dev.branch), None)
+        if bead.stage == Stage.QA
+        else layers[-1]
+        if bead.stage == Stage.LAND and layers
+        else None
     )
-    if bead.stage == Stage.QA:
-        dev = by_id.get(bead.checked_bead or "")
-        branch = None if dev is None else dev.branch
-        layer = next(
-            (item for item in layers if branch and item.branch == branch), None
-        )
-    elif bead.stage == Stage.LAND:
-        layer = layers[-1] if layers else None
     if bead.stage in (Stage.QA, Stage.LAND):
         repo = facts.phase_file.key("repo")
-        if (
-            not repo
-            or layer is None
-            or not layer.pr
-            or not layer.branch
-            or not layer.head
-        ):
-            return Report(
-                f"lite-cron:review:{bead.id}",
-                "config",
-                bead.id,
-                "Missing repo or recorded review layer (branch, PR, head).",
-            )
+        if not repo or not layer or not layer.pr or not layer.branch or not layer.head:
+            return _report("review", bead, "Missing repo or layer data.")
         review = ReviewTarget(repo, layer.pr, layer.branch, layer.head)
     if bead.stage == Stage.LAND:
         checks = facts.top_checks
         if checks is None or checks.head != layer.head:
             return None
         if checks.state == CheckState.FAILING:
-            return Report(
-                f"lite-cron:ci:{bead.id}",
-                "ci",
-                bead.id,
-                f"Top {layer.head} CI failing; fix on the stack top.",
-            )
+            return _report("ci", bead, f"Top stack CI failed at {layer.head}.", "ci")
         if checks.state != CheckState.PASSING:
             return None
     return Assign(
         f"assign:{bead.id}",
-        cast(str, bead.assignee),
+        bead.assignee or "",
         bead.id,
         template,
         AssignVars(bead.id, facts.phase, facts.phase_file.profile, review),
@@ -155,6 +131,5 @@ def _build_assign(
 
 
 if __name__ == "__main__":
-    # Test-only override: the cron daemon clears this variable and uses the default 4s timeout.
     timeout_seconds = shared_cron.sync_timeout_from_env(os.environ)
     shared_cron.main(decide, sync_timeout_seconds=timeout_seconds)

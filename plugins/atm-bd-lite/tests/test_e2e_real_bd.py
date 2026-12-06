@@ -74,6 +74,11 @@ class Phase:
     def create(
         self, bead_id, title, kind, stage, assignee=None, parent=None, **metadata
     ) -> None:
+        if parent is not None or assignee is not None:
+            metadata.setdefault(
+                "worktree", str(self.repo / ".atm-bd" / "worktrees" / bead_id)
+            )
+            metadata.setdefault("base_commit", HEAD)
         labels = f"phase-{PHASE},stage:{stage}"
         args = ["create", title, "--id", bead_id, "--type", kind, "--labels", labels]
         if assignee:
@@ -81,6 +86,12 @@ class Phase:
         if metadata:
             args += ["--metadata", json.dumps(metadata)]
         self.bd(*args, "--quiet")
+        stored = json.loads(self.bd("show", bead_id, "--json"))[0].get("metadata", {})
+        if parent is not None or assignee is not None:
+            assert stored["worktree"] == metadata["worktree"]
+            assert stored["base_commit"] == metadata["base_commit"]
+        else:
+            assert "worktree" not in stored and "base_commit" not in stored
         if parent:
             self.bd("update", bead_id, "--parent", parent)
 
