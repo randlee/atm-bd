@@ -397,19 +397,13 @@ def test_installed_cron_ticks_assign_real_dev_qa_land(
         json.loads(phase.bd("show", "tst-dev", "--json"))[0]["metadata"]["phase_bead"]
         == "tst-root"
     )
-    second = cron()
-    assert second["result"] == "pass-through"
-    assert any(
-        "Assignment for tst-dev" in item["body"] for item in second["cron-output"]
-    )
-    assert task_ids() == []
-    third = cron()
-    assert third["result"] == "handled"
+    second = cron()  # the first tick's action was not applied: the bead has no task, so it is assigned again
+    assert second["result"] == "handled"
     assert task_ids() == ["tst-dev"]
-    fourth = cron()
-    assert fourth["result"] == "pass-through"
+    third = cron()
+    assert third["result"] == "pass-through"
     assert all(
-        "BEAD_RACED" not in item["body"] for item in fourth.get("cron-output", [])
+        "BEAD_RACED" not in item["body"] for item in third.get("cron-output", [])
     )
     assert task_ids() == ["tst-dev"]
     complete("tst-dev", "dev")
@@ -422,7 +416,7 @@ def test_installed_cron_ticks_assign_real_dev_qa_land(
     phase.bd("--actor", "lead", "close", "tst-stack", "--reason", "done")
     phase.bd("--actor", "lead", "close", "tst-root", "--reason", "done", "--force")
     assert cron()["result"] == "pass-through"
-    assert cron("cron.stop")["stop"] is True
+    assert cron("cron.stop") == {"stop": False}  # no self-stop: `atm-bd stop` ends the cron
 
 
 @pytest.mark.parametrize("closed", [True, False])

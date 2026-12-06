@@ -33,18 +33,13 @@ def _command(args: list[str], repo: Path) -> str:
 
 
 def load_params(skill: Path) -> Params:
-    path = skill / "policy.toml"
+    """policy.toml's params; an unreadable file gives none, and each bead reports its unset template."""
     try:
-        with path.open("rb") as source:
+        with (skill / "policy.toml").open("rb") as source:
             values = tomllib.load(source)["params"]
-        if not isinstance(values, dict) or any(type(value) not in (str, int) for value in values.values()):
-            raise ValueError("params must be strings or integers")
-        return Params(list(values.items()))
-    except (OSError, ValueError, KeyError, TypeError) as error:
-        raise CronFailure(
-            Refusal(ErrorId.POLICY_BAD_PARAMS, path=str(path), reason=str(error)),
-            f"Fix {path} so params contains only strings or integers, then retry.",
-        ) from error
+        return Params([(key, value) for key, value in values.items() if type(value) in (str, int)])
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return Params([])
 
 
 def collect_tasks(repo: Path, beads: list, team: str) -> list[TaskFact]:
@@ -54,10 +49,15 @@ def collect_tasks(repo: Path, beads: list, team: str) -> list[TaskFact]:
             raise TypeError("atm task list must return an array")
         ids = {bead.id for bead in beads}
         states = {"assigned": TaskState.ASSIGNED, "active": TaskState.ACTIVE, "complete": TaskState.COMPLETE}
-        return [
-            TaskFact(row["task_id"], row["assignee"], states[row["state"]], row["task_id"])
+        return [  # every task of the team counts toward the cap, with or without a bead
+            TaskFact(
+                row["task_id"],
+                row["assignee"],
+                states.get(row["state"], TaskState.COMPLETE),
+                row["task_id"] if row["task_id"] in ids else None,
+            )
             for row in rows
-            if row.get("team") == team and row["task_id"] in ids
+            if row.get("team") == team
         ]
     except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError) as error:
         raise start_failure(Refusal(ErrorId.ATM_UNAVAILABLE, reason=str(error))) from error
@@ -120,7 +120,7 @@ def collect_checks(repo: Path, phase_file, stack):
     return TopChecks(layer.head, state)
 
 
-def collect(phase: str, phase_file, store, repo: Path) -> tuple[PhaseFacts, Refusal | None]:
+def collect(phase: str, phase_file, store, repo: Path) -> PhaseFacts:
     beads = store.list(phase)
     if isinstance(beads, Refusal):
         raise CronFailure(beads, "Check the beads cache and phase configuration, then retry.")
@@ -133,15 +133,10 @@ def collect(phase: str, phase_file, store, repo: Path) -> tuple[PhaseFacts, Refu
     tasks = collect_tasks(repo, beads, team)
     try:
         stack = collect_stack(beads, phase_file)
-    except (ValueError, TypeError) as error:
-        raise CronFailure(
-            Refusal(ErrorId.PHASE_CONFIG_INVALID, cause=str(error)),
-            "Fix the stack ledger and set top-level integration_branch in the phase file, then retry.",
-        ) from error
-    ci_error = None
+    except (ValueError, TypeError):
+        stack = None  # QA and LAND beads then report their missing review layer, one bead each
     try:
         checks = collect_checks(repo, phase_file, stack)
-    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError) as error:
-        checks = None
-        ci_error = Refusal(ErrorId.GIT_UNAVAILABLE, reason=str(error))
-    return PhaseFacts(phase, int(time.time()), phase_file, tasks=tasks, stack=stack, top_checks=checks), ci_error
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
+        checks = None  # an unread CI state holds LAND silently, like a pending one
+    return PhaseFacts(phase, int(time.time()), phase_file, tasks=tasks, stack=stack, top_checks=checks)
