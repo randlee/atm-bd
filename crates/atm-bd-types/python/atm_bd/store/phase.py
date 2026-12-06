@@ -1,4 +1,4 @@
-"""Phase-file loader copied from atm-bd-orchestration 9ab8be4; adapted for lite."""
+"""Phase-file loader copied from atm-bd-orchestration 9ab8be4; loads the profile the phase file names."""
 
 import tomllib
 from pathlib import Path
@@ -8,7 +8,7 @@ from atm_bd_types._native import _phase_file
 
 
 class PhaseFilesCli:
-    def load(self, path: str, profile: str):
+    def load(self, path: str, profile: str | None):
         try:
             file = Path(path).resolve()
             with file.open("rb") as source:
@@ -24,23 +24,24 @@ class PhaseFilesCli:
                     remedy="Set integration_branch at the top level of the phase file, then retry.",
                 )
             plugin = config.get("plugin", {})
-            if not isinstance(plugin, dict) or plugin.get("profile") != "atm-bd-lite" or profile != "lite":
-                return Refusal(ErrorId.PROFILE_MISMATCH, path=path, profile=profile)
-            root = file.parent.parent
-            skill = root / ".claude" / "skills" / "atm-bd-lite"
-            with (skill / "profile.toml").open("rb") as source:
-                manifest = tomllib.load(source)
-            if manifest.get("name") != profile:
-                return Refusal(ErrorId.PROFILE_MISMATCH, path=str(skill / "profile.toml"), profile=profile)
-            templates = manifest["templates"]
+            name = plugin.get("profile") if isinstance(plugin, dict) else None
+            skill = file.parent.parent / ".claude" / "skills" / str(name)
+            install = f"run atm-bd install {name}, then retry"
+            if not isinstance(name, str) or Path(name).name != name or not (skill / "profile.toml").is_file():
+                return Refusal(ErrorId.PROFILE_MISMATCH, path=path, profile=str(name), remedy=install)
+            manifest = tomllib.loads((skill / "profile.toml").read_text(encoding="utf-8"))
+            if profile not in (None, manifest["name"]):
+                fix = f"set [plugin] profile to the {profile} profile, then retry"
+                return Refusal(ErrorId.PROFILE_MISMATCH, path=path, profile=name, expected=profile, remedy=fix)
+            templates = manifest.get("templates", {})
             values = []
-            for name in ("refuse", "dev-close", "qa-pass", "qa-findings", "land-close"):
-                full = (skill / templates[name]).resolve()
-                values.append((str(full), str(skill), full.read_bytes()))
+            for key in ("refuse", "dev-close", "qa-pass", "qa-findings", "land-close"):
+                full = (skill / templates[key]).resolve() if key in templates else None
+                if full and not full.is_file():
+                    return Refusal(ErrorId.PHASE_UNREADABLE, path=str(full), reason=f"template file missing; {install}")
+                values.append((str(full), str(skill), full.read_bytes()) if full else ("", str(skill), b""))
             keys = [(k, v) for k, v in config.items() if k not in {"root", "repo"} and isinstance(v, str)]
-            keys.extend(
-                (k, v) for k, v in plugin.items() if k not in {"profile", "integration_branch"} and isinstance(v, str)
-            )
-            return _phase_file(profile, lead, values, keys)
+            keys.extend((k, v) for k, v in plugin.items() if k != "integration_branch" and isinstance(v, str))
+            return _phase_file(manifest["name"], lead, values, keys)
         except (OSError, ValueError, KeyError, TypeError, tomllib.TOMLDecodeError) as exc:
-            return Refusal(ErrorId.PHASE_UNREADABLE, path=path, profile=profile, reason=str(exc))
+            return Refusal(ErrorId.PHASE_UNREADABLE, path=path, profile=profile or "", reason=str(exc))

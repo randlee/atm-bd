@@ -297,6 +297,12 @@ def test_give_back_reason_and_unknown_template() -> None:
     assert unknown == (
         '{"result":"refused","message":"REQUEST_INVALID: Not yours to fix: field=template. The lead has it."}'
     )
+    unlisted = [*TEMPLATES[:2], ("", TEMPLATES[2][1], b""), *TEMPLATES[3:]]  # the profile lists no qa-pass template
+    phase = _phase_file("other", "lead", unlisted, [])
+    refused = HookAction.close(req, phase, phase.template(Template.QA_PASS), "blocked")
+    message = HookReply.handled([refused]).to_json(Hook.TASK_CLOSE)
+    assert '"result":"refused"' in message and "PHASE_UNREADABLE" in message and "task.close" not in message
+    assert "profile=other" in message and "add it under [templates], run atm-bd install, then retry" in message
 
 
 def test_phase_loader_refuses_missing_file(tmp_path) -> None:

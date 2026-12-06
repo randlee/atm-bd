@@ -24,7 +24,7 @@ def test_phase_failure_is_a_typed_refusal_and_cron_stop_never_stops(monkeypatch,
     monkeypatch.setitem(sys.modules, "atm_bd.store.cache", SimpleNamespace(CacheStore=object))
     tick = cron.handle_cron({"hook": "cron.tick", "phase": "lite", "caller": {"identity": "lead"}}, tmp_path)
     assert "PHASE_UNREADABLE" in tick["message"]
-    assert "Fix the phase file and installed lite profile, then retry." in tick["message"]
+    assert "Fix the phase file and installed profile, then retry." in tick["message"]
     # No self-stop: the cron ends only at `atm-bd stop`, whatever the phase's state.
     assert cron.handle_cron({"hook": "cron.stop", "phase": "lite"}, tmp_path) == {"stop": False}
 
