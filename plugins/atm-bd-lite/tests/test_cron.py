@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import importlib.util
-import json
 import shlex
 import sys
 from pathlib import Path
@@ -294,12 +293,10 @@ def test_full_native_cache_pass_closes_and_does_not_call_bd_on_path(
         "created_at": timestamp,
         "updated_at": timestamp,
         "labels": ["phase-bo"],
-        "metadata": json.dumps(
-            {
-                "worktree": "/tmp/native-fixture",
-                "base_commit": "0123456789abcdef0123456789abcdef01234567",
-            }
-        ),
+        "metadata": {
+            "worktree": "/tmp/native-fixture",
+            "base_commit": "0123456789abcdef0123456789abcdef01234567",
+        },
     }
     parent_child = {
         "issue_id": "child",
