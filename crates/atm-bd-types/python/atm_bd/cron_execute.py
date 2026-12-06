@@ -42,8 +42,12 @@ def _write_json(path: Path, value: object) -> None:
 
 def _assignment_action(action: Assign, repo: Path, skill: Path, lead: str, team: str) -> dict:
     """Build ATM's task.assign request with the original template source and variables."""
-    path = skill / action.template
-    values: dict[str, object] = {"task_id": action.vars.task_id, "phase": action.vars.phase, "profile": action.vars.profile}
+    path = (skill / action.template).resolve(strict=True)
+    values: dict[str, object] = {
+        "task_id": action.vars.task_id,
+        "phase": action.vars.phase,
+        "profile": action.vars.profile,
+    }
     if path.name == "dev.xml.j2":
         values["provider"] = {"create": PROVIDER_CREATE}
     if (review := action.vars.review) is not None:

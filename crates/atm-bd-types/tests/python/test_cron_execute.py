@@ -104,3 +104,15 @@ def test_template_source_is_atms_template_message_source_for_a_file_and_its_vars
     assert source["var_file_values"] is not values  # a copy: later changes to the caller's vars do not leak in
     with pytest.raises(FileNotFoundError):
         atm_bd.template_source(tmp_path / "missing.j2", {})
+
+
+def test_the_dev_template_is_recognised_by_its_resolved_name(monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path))
+    (tmp_path / "dev.xml.j2").write_text("dev")
+    (tmp_path / "alias.j2").symlink_to(tmp_path / "dev.xml.j2")
+    action = Assign("dev", "dev-agent", "d-1", "alias.j2", AssignVars("d-1", "lite", "lite"))
+    outcome = execute([action], tmp_path, tmp_path, tmp_path / "state", "lead", "team")[0]
+    assert outcome.atm_action is not None
+    source = outcome.atm_action["request"]["message_source"]["Template"]
+    assert source["canonical_template_path"] == str((tmp_path / "dev.xml.j2").resolve())
+    assert "provider" in source["var_file_values"]
