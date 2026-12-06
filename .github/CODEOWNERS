@@ -28,3 +28,12 @@
 /crates/atm-bd-types/tests/fixtures/scripts/               @rand-lee
 /docs/atm-bd/adr/ADR-ABD-0003.md                           @rand-lee
 /docs/atm-bd/adr/ADR-ABD-0004.md                           @rand-lee
+/plugins/atm-bd-lite/profile.toml                          @rand-lee
+/plugins/atm-bd-lite/policy.toml                           @rand-lee
+/plugins/atm-bd-lite/templates/*-close.md.j2               @rand-lee
+/plugins/atm-bd-lite/templates/qa-*.md.j2                  @rand-lee
+/plugins/atm-bd-lite/templates/refuse.md.j2                @rand-lee
+/plugins/atm-bd-lite/tests/test_close_hook.py              @rand-lee
+/crates/atm-bd-types/python/atm_bd/git.py                  @rand-lee
+/docs/atm-bd/adr/ADR-ABD-0001.md                           @rand-lee
+/docs/atm-bd/adr/ADR-ABD-0002.md                           @rand-lee
