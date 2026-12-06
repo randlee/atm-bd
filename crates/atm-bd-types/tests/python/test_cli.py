@@ -535,11 +535,14 @@ def test_default_console_says_not_implemented_and_fails(tmp_path, monkeypatch, c
     assert capsys.readouterr().out == "console: not implemented for stub\n"
 
 
-def test_version_and_profiles(capsys):
+def test_version_prints_the_package_version_and_exits_zero(capsys):
     with pytest.raises(SystemExit) as exit_status:
         cli.main(["--version"])
     assert exit_status.value.code == 0
     assert capsys.readouterr().out == f"atm-bd {atm_bd.__version__}\n"
+
+
+def test_profiles_lists_each_installed_profile_and_its_version(capsys):
     assert cli.main(["profiles"]) == 0
     assert capsys.readouterr().out == f"atm-bd-lite {atm_bd.__version__}\n"
 
