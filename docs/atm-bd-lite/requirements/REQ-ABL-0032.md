@@ -1,22 +1,18 @@
-# Requirement: The lite cron assigns to current team members and launches no agent
+# Requirement: The lite cron launches no agent
 
 **Status:** Draft  
-**Version:** 0.2.0  
+**Version:** 0.3.0  
 **Created:** 2026-12-04  
-**Last Updated:** 2026-12-04  
+**Last Updated:** 2026-12-05  
 **Owner:** Rand Lee  
 
 ---
 
-## REQ-ABL-0032: The lite cron assigns to current team members and launches no agent
+## REQ-ABL-0032: The lite cron launches no agent
 
 **Status:** Draft  
 
 ### Requirement Statement
-
-**MUST statements:**
-
-- The lite cron MUST assign each bead only to a current team member of the phase's team.
 
 **MUST NOT statements:**
 
@@ -24,13 +20,12 @@
 
 ### Rationale
 
-Lite runs with the agents already on the team; the cron hands work to them and leaves launching agents to the team's own tooling.
+Lite runs with the agents already on the team; launching agents is left to the team's own tooling. The cron assigns a bead to the agent the bead names and checks no roster (cron-design.html, sections 2 and 3; abd-1ua.74, as #149 builds it).
 
 ### Success Criteria
 
 **Acceptance Criteria:**
 
-- [ ] Every `atm task assign` that a lite cron pass returns names an agent on the phase's team roster, whatever its role, so a qa or land bead goes to a team member as REQ-ABL-0029 builds it.
 - [ ] A lite cron pass, run with the process launcher replaced by one that logs its calls, logs no call.
 
 ### Dependencies

@@ -414,7 +414,7 @@ a:fix-evidence-id-abt-0022 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#R
 # Q32 (Rand Lee, 3 Dec 2026 15:42); open tasks per Rand 18:09 via arch-ai 18:32 (replaces Q31); shared assignment pass
 # (Rand Lee, 3 Dec 2026 18:00, via arch-ai); "assigned + active >= 2" (Rand Lee, 5 Dec 2026 15:37). Moved from abl-lite-graph.definitions.ttl.
 d:assignable-bead a jj:Definition ; jj:term "assignable bead" ;
-    jj:text "An assignable bead of a phase is an open bead of that phase whose blockers are all closed, that has no open ATM task, and that is not a held bead (a ready bead that fails the dispatch gate of REQ-ABD-0032); an ATM task in state `COMPLETE` is not open." ;
+    jj:text "An assignable bead of a phase is an open bead of that phase whose blockers are all closed and that has no open ATM task; an ATM task in state `COMPLETE` is not open." ;
     jj:source "docs/atm-bd/adr/ADR-ABD-0004.md" ; jj:attachedTo a:ab-0029, a:ab-abd-0030 .
 a:ab-0029 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0029> .
 a:ab-abd-0030 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0030> .
@@ -455,7 +455,7 @@ a:ap-abd-0031 a jj:Attachment ; jj:definition d:assignment-pass ; jj:record <urn
 
 # abd-y88 (4 Dec 2026): terms of REQ-ABD-0031 v0.3.0, REQ-ABD-0032..0034 and REQ-ABL-0032.
 <urn:judge-jev:definition:finished-parent-bead> a jj:Definition ; jj:term "finished parent bead" ;
-    jj:text "A finished parent bead is a bead that has at least one child, whose children are all closed, and that has no open blocker. An open blocker is a bead that blocks it and is not closed; a blocker that the close pass closes in the same run is not open." ;
+    jj:text "A finished parent bead is a bead that has at least one child, and whose children are all closed." ;
     jj:source "docs/atm-bd/requirements/REQ-ABD-0031.md" ; jj:attachedTo <urn:judge-jev:attachment:fpb-abd-0031> .
 <urn:judge-jev:attachment:fpb-abd-0031> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0031> .
 <urn:judge-jev:definition:dispatch-gate> a jj:Definition ; jj:term "dispatch gate" ;
