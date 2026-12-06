@@ -1,7 +1,7 @@
 # Requirement: atm-bd start and stop order of plugin calls and phase registration
 
 **Status:** Draft  
-**Version:** 0.1.2  
+**Version:** 0.1.3  
 **Created:** 2026-12-02  
 **Last Updated:** 2026-12-05  
 **Owner:** Rand Lee  
@@ -30,9 +30,9 @@ The plugin prepares its own state before the hooks and cron that depend on it be
 **Acceptance Criteria:**
 
 - [ ] With valid inputs, run atm-bd start and verify the plugin's start was called before the first hook registration.
-- [ ] Run atm-bd stop on a started phase and verify every hook of the phase is inactive in `atm hook list` before the plugin's stop is called.
-- [ ] Start a phase, remove `phase-lead` from its phase file, run atm-bd stop, and verify its hooks are inactive and the plugin's stop was called.
-- [ ] Start a phase, make a shared field other than phase or team invalid, run atm-bd stop, and verify its hooks are inactive.
+- [ ] Run atm-bd stop on a started phase and verify every hook of the phase is inactive in `atm hook list` and its cron is ended in `atm cron list` before the plugin's stop is called.
+- [ ] Start a phase, remove `phase-lead` from its phase file, run atm-bd stop, and verify its hooks are inactive, its cron is ended, and the plugin's stop was called.
+- [ ] Start a phase, make a shared field other than phase or team invalid, run atm-bd stop, and verify its hooks are inactive and its cron is ended.
 - [ ] Start a phase, make a shared field invalid so plugin config cannot load, run atm-bd stop, and verify the phase is deregistered and the plugin's stop was not called.
 
 ### Dependencies

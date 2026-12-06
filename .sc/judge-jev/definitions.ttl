@@ -551,3 +551,8 @@ a:ap-abd-0031 a jj:Attachment ; jj:definition d:assignment-pass ; jj:record <urn
 <urn:judge-jev:attachment:cu-abd-0037> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0037> .
 <urn:judge-jev:attachment:dfch-abd-0037> a jj:Attachment ; jj:definition <urn:judge-jev:definition:dev-fix-close-handler> ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0037> .
 <urn:judge-jev:attachment:refusal-abd-0037> a jj:Attachment ; jj:definition <urn:judge-jev:definition:refusal> ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0037> .
+<urn:judge-jev:definition:profile-cron> a jj:Definition ; jj:term "profile cron" ;
+    jj:text "The profile cron is the cron of the profile that the phase file names; each tick of it runs that profile's `cron` method. ATM keys each cron job by team, phase and name." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0018.md" ; jj:attachedTo <urn:judge-jev:attachment:pcr-abl-0018>, <urn:judge-jev:attachment:pcr-abl-0019> .
+<urn:judge-jev:attachment:pcr-abl-0018> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0018> .
+<urn:judge-jev:attachment:pcr-abl-0019> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0019> .
