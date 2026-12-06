@@ -128,12 +128,6 @@ def hook_command(hook: str, module: Path, phase: str, cwd: Path) -> list[str]:
     return ["atm", "hook", "register", hook, "--module", str(module), "--phase", phase, "--cwd", str(cwd), "--json"]
 
 
-def cron_command(name: str, expression: str, module: Path, phase: str, cwd: Path) -> list[str]:
-    """Start one cron script for the phase; it runs until `atm-bd stop` ends it."""
-    return ["atm", "cron", "start", name, "--cron", expression, "--module", str(module), "--phase", phase,
-            "--until-hook", "--cwd", str(cwd)]  # fmt: skip
-
-
 def stop_commands(phase: str) -> list[list[str]]:
     return [["atm", "hook", "disable", "--phase", phase], ["atm", "cron", "end", "--phase", phase]]
 

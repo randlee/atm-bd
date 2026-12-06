@@ -14,11 +14,10 @@ HOOK_SCRIPTS = {
 
 
 class PhaseProfile(CoreProfile):
-    """Lite differs from the core only in the names of its hook and cron scripts."""
+    """Lite differs from the core only in the names of its hook scripts."""
 
     def start(self, ctx: PhaseContext) -> list[AtmCommand]:
         assert ctx.config is not None
         phase, repo = ctx.config.phase, ctx.beads_repo
         scripts = repo / ".claude" / "skills" / ctx.profile / "scripts"
-        commands = [atm.hook_command(hook, scripts / script, phase, repo) for hook, script in HOOK_SCRIPTS.items()]
-        return [*commands, atm.cron_command("lite", "0 * * * * *", scripts / "atm-bd-cron.py", phase, repo)]
+        return [atm.hook_command(hook, scripts / script, phase, repo) for hook, script in HOOK_SCRIPTS.items()]
