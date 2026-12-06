@@ -138,8 +138,8 @@ def test_install_start_assign_close_review_land_stop(
     atm_bd(repo, "start", "--phase", PHASE)
     rows = stub_rows(stub_atm)
     assert [row["hook"] for row in rows["hook"]] == HOOKS
-    assert rows["cron"] == []
-    registered = rows["hook"]
+    assert [row["name"] for row in rows["cron"]] == [PHASE]
+    registered = rows["hook"] + rows["cron"]
     assert all(row["active"] and row["team"] == TEAM for row in registered)
     assert all(Path(row["module_path"]).parent == scripts for row in registered)
 
