@@ -163,7 +163,7 @@ def test_cron_runner_drains_before_collect_decide_and_execute(monkeypatch, tmp_p
     from atm_bd import cron
 
     calls = []
-    phase_file = SimpleNamespace(key=lambda key: {"team": "team"}.get(key), phase_lead="lead")
+    phase_file = SimpleNamespace(key={"team": "team", "profile": "atm-bd-lite"}.get, phase_lead="lead")
     cache = SimpleNamespace(
         sync=lambda phase, timeout: calls.append(("sync", phase, timeout)) or {"deferred": False},
         list=lambda phase: {"rows": [], "outage": None},
@@ -232,3 +232,72 @@ def test_lite_store_drains_with_core_budgets_and_filters_phase(monkeypatch) -> N
     assert store.drain() == [rows[0]]
     store.mark_announced(1)
     assert calls == [(20, 25), ("mark", 1)]
+
+
+def _other_profile(root: Path, manifest: str) -> Path:
+    skill = root / ".claude/skills/other-profile"
+    (skill / "templates").mkdir(parents=True)
+    (skill / "profile.toml").write_text(manifest)
+    (skill / "templates/refuse.md.j2").write_text("no")
+    path = root / ".atm-bd/phase-o.toml"
+    path.parent.mkdir()
+    path.write_text('phase = "o"\nteam = "team"\nphase-lead = "alice"\n[plugin]\nprofile = "other-profile"\n')
+    return path
+
+
+def test_a_hook_loads_the_profile_the_phase_file_names_with_only_its_own_templates(tmp_path: Path) -> None:
+    from atm_bd_types import Template
+
+    path = _other_profile(tmp_path, 'name = "other"\n[templates]\nrefuse = "templates/refuse.md.j2"\n')
+    phase = PhaseFilesCli().load(str(path), "other")
+    assert not isinstance(phase, Refusal)
+    assert phase.profile == "other" and phase.key("profile") == "other-profile"
+    assert phase.template(Template.REFUSE).endswith(".claude/skills/other-profile/templates/refuse.md.j2")
+    lite = PhaseFilesCli().load(str(path), "lite")
+    assert isinstance(lite, Refusal) and lite.id == ErrorId.PROFILE_MISMATCH
+
+
+def test_a_template_the_manifest_names_but_is_missing_is_refused_with_its_path(tmp_path: Path) -> None:
+    path = _other_profile(tmp_path, 'name = "other"\n[templates]\nqa-pass = "templates/gone.md.j2"\n')
+    refusal = PhaseFilesCli().load(str(path), "other")
+    assert isinstance(refusal, Refusal) and refusal.id == ErrorId.PHASE_UNREADABLE
+    assert "templates/gone.md.j2" in refusal.message() and "then retry" in refusal.message()
+
+
+def test_an_unknown_or_uninstalled_profile_is_a_profile_mismatch(tmp_path: Path) -> None:
+    path = _other_profile(tmp_path, 'name = "other"\n')
+    for name in ("not-installed", "../other-profile"):
+        path.write_text(f'phase = "o"\nteam = "team"\nphase-lead = "alice"\n[plugin]\nprofile = "{name}"\n')
+        refusal = PhaseFilesCli().load(str(path), "other")
+        assert isinstance(refusal, Refusal) and refusal.id == ErrorId.PROFILE_MISMATCH
+
+
+def test_the_tick_uses_the_skill_folder_of_the_phase_files_profile(monkeypatch, tmp_path: Path) -> None:
+    from atm_bd import cron
+
+    _other_profile(tmp_path, 'name = "other"\n')
+    seen = []
+    cache = SimpleNamespace(
+        sync=lambda *_: {"deferred": False}, list=lambda _: {"rows": [], "outage": None}, close=lambda: None
+    )
+    store = SimpleNamespace(cache=cache, drain=lambda: [])
+    fake = SimpleNamespace(CacheStore=SimpleNamespace(for_phase=lambda phase: store))
+    monkeypatch.setitem(sys.modules, "atm_bd.store.cache", fake)
+    monkeypatch.setattr("atm_bd.atm.read_team_roles", lambda *_: {"alice": "lead"})
+    collect = SimpleNamespace(collect=lambda *_: "facts", load_params=lambda skill: seen.append(skill) or "params")
+    monkeypatch.setitem(sys.modules, "atm_bd.cron_collect", collect)
+    execute = SimpleNamespace(
+        execute=lambda _actions, _repo, skill, *_: seen.append(skill) or [],
+        acknowledge_outputs=lambda *_: None,
+        _read_keys=lambda *_: set(),
+        _write_json=lambda *_: None,
+    )
+    monkeypatch.setitem(sys.modules, "atm_bd.cron_execute", execute)
+    envelope = {"hook": "cron.tick", "phase": "o", "caller": {"identity": "alice"}}
+    assert cron.handle_cron(envelope, tmp_path, lambda *_: []) == {"result": "pass-through"}
+    assert seen == [tmp_path / ".claude/skills/other-profile"] * 2
+
+
+def test_the_tick_refuses_an_unreadable_phase_file_without_naming_a_profile(tmp_path: Path) -> None:
+    refusal = PhaseFilesCli().load(str(tmp_path / "missing.toml"), None)
+    assert isinstance(refusal, Refusal) and refusal.id == ErrorId.PHASE_UNREADABLE
