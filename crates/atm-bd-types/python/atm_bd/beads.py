@@ -35,7 +35,6 @@ def _stage(labels: Iterable[object]) -> Stage:
 
 class BeadReader(Protocol):
     def show(self, bead_id: str) -> Bead | Refusal: ...
-    def inbox_counts(self, caller: str) -> tuple[int, int] | Refusal: ...
 
 
 class BdCli:
@@ -92,22 +91,18 @@ class BdCli:
         except (json.JSONDecodeError, KeyError, TypeError, ValueError) as error:
             return unavailable(str(error), self.phase)
 
-    def inbox_counts(self, caller: str) -> tuple[int, int] | Refusal:
-        counts = []
-        for selector in ("--unread", "--pending-ack"):
-            result = self._run(["atm", "list", caller, selector, "--json"])
-            if isinstance(result, Refusal):
-                return result
-            if result.returncode:
-                return unavailable(result.stderr.strip(), self.phase)
-            try:
-                data = json.loads(result.stdout)
-                if not isinstance(data, dict):
-                    return unavailable(f"atm list returned non-object JSON: {data!r}", self.phase)
-                counts.append(int(data.get("count", len(data.get("rows", [])))))
-            except (json.JSONDecodeError, TypeError, ValueError) as error:
-                return unavailable(str(error), self.phase)
-        return counts[0], counts[1]
+
+def inbox_clear(agent: str, team: str) -> tuple[int, int] | Refusal:
+    """One agent's unread and pending-ack counts, from a single `atm list`."""
+    args, limit = ["atm", "list", f"{agent}@{team}", "--json", "--limit", "1"], COMMAND_TIMEOUT_SECONDS
+    result = run_command(args, cwd=Path.cwd(), phase="inbox", error_id=ErrorId.CACHE_UNAVAILABLE, timeout=limit)
+    if isinstance(result, Refusal) or result.returncode:
+        return result if isinstance(result, Refusal) else unavailable(f"{' '.join(args[:3])}: {result.stderr}", "inbox")
+    try:
+        counts = json.loads(result.stdout)["bucket_counts"]
+        return int(counts["unread"]), int(counts["pending_ack"])
+    except (KeyError, TypeError, ValueError) as error:
+        return unavailable(f"{' '.join(args[:3])}: {error!r}", "inbox")
 
 
 @dataclass(frozen=True)
