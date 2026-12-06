@@ -248,6 +248,7 @@ def test_reinstall_removes_only_recorded_stale_files_in_all_harnesses(tmp_path: 
             assert (directory / "legacy.md").read_text() == "pre-existing"
     record = tomllib.loads((repo / ".atm-bd/installed.toml").read_text())
     assert record["atm-bd"]["plugins"]["example"]["files"] == [
+        ".atm-bd/base/qa-role.md",
         "agents/example/b.md",
         "references/example/b.md",
         "skills/example/b.md",
@@ -294,7 +295,10 @@ def test_reinstall_formulas_only_preserves_user_files(tmp_path: Path, monkeypatc
     for harness in (".claude", ".codex", ".cursor"):
         assert not (repo / harness / "formulas").exists()
     record = tomllib.loads((repo / ".atm-bd/installed.toml").read_text())
-    assert record["atm-bd"]["plugins"]["example"]["files"] == ["formulas/f2.formula.json"]
+    assert record["atm-bd"]["plugins"]["example"]["files"] == [
+        ".atm-bd/base/qa-role.md",
+        "formulas/f2.formula.json",
+    ]
 
 
 def test_install_role_manifest_copies_and_replaces_owned_roles(tmp_path: Path, monkeypatch) -> None:

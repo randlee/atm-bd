@@ -43,6 +43,7 @@ jobs:
           git init -q "$RUNNER_TEMP/scratch"
           "$RUNNER_TEMP/clean-venv/bin/atm-bd" install atm-bd-lite --repo "$RUNNER_TEMP/scratch"
           test -f "$RUNNER_TEMP/scratch/.atm-bd-lite/qa/qa-role.md"
+          cmp plugins/atm-bd-lite/roles/quality-mgr.atm-bd.md "$RUNNER_TEMP/scratch/.atm-bd/base/qa-role.md"
           test -f "$RUNNER_TEMP/scratch/.claude/skills/atm-bd-lite/SKILL.md"
           test -f "$RUNNER_TEMP/scratch/.claude/skills/atm-bd-lite/scripts/atm-bd-task-hook.py"
           test -f "$HOME/.claude/settings.json"
