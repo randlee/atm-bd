@@ -107,7 +107,7 @@ Anchor: Code must not be moved into the atm-bd repository before the REQ and ADR
 
 > I don't want it 'moved' w/out getting records in place first.
 
-Said by Rand, owner-approved 2026-11-30 21:00 PT; rubric pending randlee/plan-anchor#177, 2026-11-30. Retired by Rand Lee, 2026-12-05 16:00 PT: atm-bd-lite has no cron. Version 1.
+Said by Rand, owner-approved 2026-11-30 21:00 PT; rubric pending randlee/plan-anchor#177, 2026-11-30. Status: locked. Version 1.
 
 Summary: A0
 
@@ -123,7 +123,7 @@ Said by Rand, owner-approved 2026-11-30 21:00 PT; rubric pending randlee/plan-an
 
 Summary: A1a
 
-Scope: the atm-bd repository, the former cron script of atm-bd-lite
+Scope: the atm-bd repository, the cron script of atm-bd-lite
 
 Deterministic check to pair with the development gate: Count lines in the atm-bd-lite cron script; the count must be <= 100. Path: TBD by migration.
 

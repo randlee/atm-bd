@@ -12,6 +12,11 @@ from typing import Any
 from atm_bd_types import ErrorId, Refusal, Stage, Status
 
 
+def _not_found(message: str) -> bool:
+    message = message.lower()
+    return "no issue found matching" in message or "no issues found" in message
+
+
 def _stage(labels: Iterable[object]) -> Stage:
     for label in labels:
         if isinstance(label, str) and label.startswith("stage:"):

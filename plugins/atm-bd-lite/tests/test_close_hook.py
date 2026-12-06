@@ -1,4 +1,4 @@
-"""H8 close-hook branches with controlled bd and ATM command results."""
+"""Deterministic coverage for the two task.close H8 outcomes."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ def load_hook():
     return module
 
 
-def request() -> str:
+def request(outcome: str = "completed") -> str:
     return json.dumps({
         "schema_version": "1.0.0", "hook": "task.close", "team": "team",
         "phase": "lite", "caller": {"identity": "dev", "team": "team", "host": None},
@@ -28,45 +28,59 @@ def request() -> str:
             "home_dir": "/home/dev", "current_dir": "/repo", "caller_identity": "dev",
             "caller_team": "team", "to": {"agent": "dev"},
             "message_source": {"Inline": "done"}, "requires_ack": False,
-            "task_id": "closed-bead", "task_op": {"op": "close", "outcome": "completed"},
+            "task_id": "closed-bead", "task_op": {"op": "close", "outcome": outcome},
             "dry_run": False,
         },
     })
 
 
-def result(stdout: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.CompletedProcess([], 0, stdout, "")
+def result(stdout: str, returncode: int = 0, stderr: str = "") -> subprocess.CompletedProcess[str]:
+    return subprocess.CompletedProcess([], returncode, stdout, stderr)
 
 
-def test_unclosed_bead_is_rejected_without_ready_lookup() -> None:
+def setup_phase(monkeypatch, tmp_path):
+    (tmp_path / ".atm-bd").mkdir()
+    (tmp_path / ".atm-bd" / "phase-lite.toml").write_text(
+        'phase = "lite"\nteam = "team"\nphase-lead = "lead"\n'
+        '[plugin]\nprofile = "atm-bd-lite"\n', encoding="utf-8"
+    )
+    monkeypatch.chdir(tmp_path)
+
+
+def test_completed_close_rejects_bead_not_closed(monkeypatch, tmp_path) -> None:
+    setup_phase(monkeypatch, tmp_path)
     calls = []
 
-    def run(args, **_kwargs):
-        calls.append(args)
+    def run(args, **kwargs):
+        calls.append((args, kwargs))
         return result('[{"status":"in_progress"}]')
 
     reply = load_hook().hook(request(), run)
     wire = json.loads(reply.to_json(Hook.TASK_CLOSE))
     assert wire["result"] == "refused"
     assert wire["message"].startswith("BEAD_NOT_CLOSED:")
-    assert calls == [["bd", "show", "closed-bead", "--json"]]
+    assert calls[0][0] == ["bd", "show", "closed-bead", "--json"]
+    assert calls[0][1]["timeout"] <= 2.5
 
 
-def test_closed_bead_dispatches_one_ready_bead_to_its_assignee() -> None:
+def test_non_completed_close_passes_through(monkeypatch, tmp_path) -> None:
+    setup_phase(monkeypatch, tmp_path)
+    calls = []
+    reply = load_hook().hook(request("refused"), lambda args, **kwargs: calls.append(args))
+    assert "pass-through" in reply.to_json(Hook.TASK_CLOSE)
+    assert calls == []
+
+
+def test_completed_close_of_closed_bead_passes_when_ready_lookup_fails(monkeypatch, tmp_path) -> None:
+    setup_phase(monkeypatch, tmp_path)
     calls = []
 
-    def run(args, **_kwargs):
+    def run(args, **kwargs):
         calls.append(args)
         if args[:2] == ["bd", "show"]:
             return result('[{"status":"closed"}]')
-        if args[:2] == ["bd", "ready"]:
-            return result('[{"id":"next-bead","assignee":"dev"}]')
-        return result("")
+        return result("database busy", returncode=1)
 
     reply = load_hook().hook(request(), run)
-    assert "pass-through" in reply.to_json(None)
-    assert calls == [
-        ["bd", "show", "closed-bead", "--json"],
-        ["bd", "ready", "--json", "--assignee", "dev", "-n", "1"],
-        ["atm", "task", "assign", "dev", "next-bead", "--task-id", "next-bead", "--as", "dev"],
-    ]
+    assert "pass-through" in reply.to_json(Hook.TASK_CLOSE)
+    assert calls == [["bd", "show", "closed-bead", "--json"], ["bd", "ready", "--json"]]

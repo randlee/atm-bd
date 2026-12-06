@@ -1,5 +1,4 @@
-"""Lite end to end on a scratch phase: install -> plan -> start -> cron assigns ->
-task close -> wave review -> land -> stop (bead abd-ye4).
+"""Lite end to end on a scratch phase: install -> start -> hooks -> stop.
 
 `install`, `start` and `stop` run the installed `atm-bd` console script, so run
 this against a non-editable install (`uv sync --no-editable`, as CI does).
@@ -20,14 +19,11 @@ from pathlib import Path
 import atm_bd_lite
 import pytest
 from atm_bd import atm
-from atm_bd_types import Assign, Params
 from packaging.version import Version
 
 from .e2e_fixtures import (
     PHASE,
     TEAM,
-    ScratchPhase,
-    facts,
     install_stub_atm,
     install_stub_bd,
 )
@@ -35,13 +31,6 @@ from .e2e_fixtures import (
 FIXTURE = Path(__file__).with_name("fixtures") / "phase-lite.toml"
 ATM_BD = Path(sys.executable).with_name("atm-bd")
 HOOKS = ["task.assign", "task.start", "task.close"]
-PARAMS = Params(
-    [
-        ("dev_template", "templates/dev.xml.j2"),
-        ("qa_template", "templates/qa.xml.j2"),
-        ("land_template", "templates/land.xml.j2"),
-    ]
-)
 
 
 @pytest.fixture
@@ -88,48 +77,11 @@ def scratch_repo(root: Path, phase_file: str, name: str) -> Path:
     return repo
 
 
-def load_installed_cron(repo: Path):
-    script = repo / ".claude/skills/atm-bd-lite/scripts/atm-bd-cron-impl.py"
-    spec = importlib.util.spec_from_file_location("lite_e2e_cron", script)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.path.insert(0, str(script.parent))
-    try:
-        spec.loader.exec_module(module)
-    finally:
-        sys.path.remove(str(script.parent))
-    return module
-
-
-def tick(cron, phase: ScratchPhase, repo: Path) -> list[tuple[str, str]]:
-    """Run one cron pass and apply its assignments as ATM would."""
-    from types import SimpleNamespace
-
-    from atm_bd_types import Status
-
-    def show(bead_id):
-        fields = dict(vars(phase.beads[bead_id]))
-        fields["open_blockers"] = tuple(
-            blocker
-            for blocker in fields["open_blockers"]
-            if phase.beads[blocker].status != Status.CLOSED
-        )
-        return SimpleNamespace(**fields, phase="root")
-
-    store = SimpleNamespace(show=show)
-    cron._assignment_store = lambda _cache, _phase: store
-    actions = cron.decide(facts(phase, repo), PARAMS, lambda _phase: phase)
-    assert all(isinstance(action, Assign) for action in actions), actions
-    for action in actions:
-        phase.assigned(action.bead_id, action.to)
-    return [(action.bead_id, action.to) for action in actions]
-
-
 def stub_rows(stub: Path) -> dict[str, list[dict]]:
     return json.loads((stub / "atm-state.json").read_text(encoding="utf-8"))
 
 
-def test_install_start_assign_close_review_land_stop(
+def test_install_start_and_stop_register_only_hooks(
     stub_atm: Path, tmp_path: Path
 ) -> None:
     repo = scratch_repo(tmp_path, FIXTURE.read_text(encoding="utf-8"), PHASE)
@@ -142,16 +94,6 @@ def test_install_start_assign_close_review_land_stop(
     registered = rows["hook"]
     assert all(row["active"] and row["team"] == TEAM for row in registered)
     assert all(Path(row["module_path"]).parent == scripts for row in registered)
-
-    cron, phase = load_installed_cron(repo), ScratchPhase()
-    assert tick(cron, phase, repo) == [("dev-1", "dev")]
-    assert tick(cron, phase, repo) == []
-    phase.complete("dev-1")
-    assert tick(cron, phase, repo) == [("qa-1", "qa")]
-    phase.complete("qa-1")
-    assert tick(cron, phase, repo) == [("land-1", "lead")]
-    phase.complete("land-1")
-    assert tick(cron, phase, repo) == []
 
     atm_bd(repo, "stop", "--phase", PHASE)
     rows = stub_rows(stub_atm)
@@ -180,8 +122,7 @@ def real_atm_team() -> str:
 def test_real_atm_registers_and_disables_the_installed_hooks(tmp_path: Path) -> None:
     """Live daemon, unique phase, hooks only.
 
-    No cron is scheduled, so nothing can tick and no assertion depends on the
-    clock. Live `start`/`stop` with its cron waits for a controlled tick (#2647).
+    No cron is part of the Lite profile; this checks only live hook registration.
     """
     team = real_atm_team()
     name = f"e2e-{uuid.uuid4().hex[:12]}"
@@ -210,7 +151,7 @@ def test_real_atm_registers_and_disables_the_installed_hooks(tmp_path: Path) -> 
 def test_all_installed_modules_answer_atm_doctor_contract(
     stub_atm: Path, tmp_path: Path, monkeypatch
 ) -> None:
-    """ATM 1.7.1 sends the same doctor envelope to all four registered modules."""
+    """ATM 1.7.1 sends the same doctor envelope to each registered hook."""
     import os
     import subprocess
     import sys
@@ -225,7 +166,6 @@ def test_all_installed_modules_answer_atm_doctor_contract(
     }
     monkeypatch.chdir(repo)
     for name in (
-        "atm-bd-cron.py",
         "atm-bd-task-assign-hook.py",
         "atm-bd-task-start-hook.py",
         "atm-bd-task-hook.py",
