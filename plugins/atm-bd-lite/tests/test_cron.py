@@ -376,6 +376,7 @@ def test_full_native_cache_pass_closes_and_does_not_call_bd_on_path(
     facts = SimpleNamespace(
         phase="bo",
         tasks=[],
+        stack=None,
         phase_file=SimpleNamespace(
             profile="lite", phase_lead="lead", key=lambda _name: None
         ),
