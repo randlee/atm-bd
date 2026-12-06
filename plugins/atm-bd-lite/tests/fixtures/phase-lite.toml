@@ -3,26 +3,5 @@ team = "test-team"
 phase-lead = "lead"
 integration_branch = "main"
 
-[[hooks]]
-name = "task.assign"
-module = "atm-bd-task-assign-hook"
-timeout_ms = 2500
-
-[[hooks]]
-name = "task.start"
-module = "atm-bd-task-start-hook"
-timeout_ms = 2500
-
-[[hooks]]
-name = "task.close"
-module = "atm-bd-task-hook"
-timeout_ms = 2500
-
-[[cron]]
-name = "lite"
-expression = "0 * * * * *"
-module = "atm-bd-cron"
-stop = "atm cron stop lite"
-
 [plugin]
-profile = "atm_bd_lite:PhaseProfile"
+profile = "atm-bd-lite"

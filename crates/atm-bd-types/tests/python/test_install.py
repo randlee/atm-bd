@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 from atm_bd import cli, plugins
+from atm_bd.profile import CoreProfile
 
 
 def test_install_copies_local_plugin_assets(tmp_path: Path, monkeypatch) -> None:
@@ -21,6 +22,7 @@ def test_install_copies_local_plugin_assets(tmp_path: Path, monkeypatch) -> None
     (repo / ".atm-bd").mkdir()
     (repo / ".atm-bd/installed.toml").write_text('[extension]\nversion = "1.0"\n', encoding="utf-8")
     monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
+    monkeypatch.setattr(plugins, "resolve", lambda _name: CoreProfile())
     monkeypatch.setattr(plugins, "__version__", "0.22.0")
     monkeypatch.setattr("atm_bd.__version__", "0.22.0")
 
@@ -37,7 +39,7 @@ def test_install_copies_local_plugin_assets(tmp_path: Path, monkeypatch) -> None
 
 def test_unknown_plugin_fails(tmp_path: Path, capsys) -> None:
     assert cli.main(["install", "missing", "--repo", str(tmp_path)]) == 1
-    assert "unknown plugin" in capsys.readouterr().err
+    assert "`atm-bd install missing`" in capsys.readouterr().err
 
 
 def test_install_bundled_lite(tmp_path: Path, monkeypatch) -> None:
@@ -195,6 +197,7 @@ def test_reinstall_removes_only_recorded_stale_files_in_all_harnesses(tmp_path: 
     (repo / ".atm-bd").mkdir()
     (repo / ".atm-bd/installed.toml").write_text('[atm-bd]\nversion = "0.1"\n', encoding="utf-8")
     monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
+    monkeypatch.setattr(plugins, "resolve", lambda _name: CoreProfile())
     monkeypatch.setattr(plugins, "__version__", "0.24.0")
     for kind in ("skills", "agents", "references"):
         (source / kind / "example").mkdir(parents=True)
@@ -264,6 +267,7 @@ def test_reinstall_formulas_only_preserves_user_files(tmp_path: Path, monkeypatc
     target.mkdir(parents=True)
     (target / "user.formula.json").write_text("mine", encoding="utf-8")
     monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
+    monkeypatch.setattr(plugins, "resolve", lambda _name: CoreProfile())
     monkeypatch.setattr(plugins, "__version__", "0.24.0")
     copies = []
     copy_file = plugins.shutil.copy2
@@ -313,6 +317,7 @@ def test_install_role_manifest_copies_and_replaces_owned_roles(tmp_path: Path, m
     user.parent.mkdir(parents=True)
     user.write_text("user", encoding="utf-8")
     monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
+    monkeypatch.setattr(plugins, "resolve", lambda _name: CoreProfile())
     monkeypatch.setattr(plugins, "CORE_ROLES_DIR", core)
     monkeypatch.setattr(plugins, "__version__", "0.24.0")
 
@@ -366,6 +371,7 @@ def test_install_refuses_invalid_role_file_before_writes(tmp_path: Path, monkeyp
     sentinel = repo / "user.txt"
     sentinel.write_text("unchanged", encoding="utf-8")
     monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
+    monkeypatch.setattr(plugins, "resolve", lambda _name: CoreProfile())
     reason = (
         f"role 'qa' file {value!r} is missing or outside the plugin"
         if value == "roles/missing.md"
@@ -392,6 +398,7 @@ def test_install_refuses_role_destination_outside_repo_before_writes(tmp_path: P
     outside.mkdir()
     (repo / ".example").symlink_to(outside, target_is_directory=True)
     monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
+    monkeypatch.setattr(plugins, "resolve", lambda _name: CoreProfile())
     with pytest.raises(plugins.RoleManifestError, match="outside the repo") as caught:
         plugins.install("example", repo)
     assert caught.value.refusal.id.name == "PLUGIN_UNAVAILABLE"

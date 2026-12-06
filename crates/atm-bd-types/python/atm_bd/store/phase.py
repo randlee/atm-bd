@@ -24,7 +24,7 @@ class PhaseFilesCli:
                     remedy="Set integration_branch at the top level of the phase file, then retry.",
                 )
             plugin = config.get("plugin", {})
-            if not isinstance(plugin, dict) or plugin.get("profile") != "atm_bd_lite:PhaseProfile" or profile != "lite":
+            if not isinstance(plugin, dict) or plugin.get("profile") != "atm-bd-lite" or profile != "lite":
                 return Refusal(ErrorId.PROFILE_MISMATCH, path=path, profile=profile)
             root = file.parent.parent
             skill = root / ".claude" / "skills" / "atm-bd-lite"
