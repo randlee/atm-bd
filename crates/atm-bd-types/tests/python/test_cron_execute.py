@@ -47,7 +47,13 @@ def test_action_limit_defers_remaining_assignments(monkeypatch, tmp_path: Path) 
     template = tmp_path / "template.j2"
     template.write_text("task")
     actions = [
-        Assign(f"assign:{n}", "dev", f"task-{n}", "template.j2", AssignVars(f"task-{n}", "lite", "lite", None))
+        Assign(
+            f"assign:{n}",
+            "dev",
+            f"task-{n}",
+            "template.j2",
+            AssignVars(f"task-{n}", "lite", "lite", "/tmp/work", "abc123", None),
+        )
         for n in range(33)
     ]
     state = tmp_path / "state"
@@ -66,7 +72,13 @@ def test_qa_action_carries_review_variables_and_template_source(monkeypatch, tmp
     template.write_text("review {{ pr_number }}")
     sha = "0123456789abcdef0123456789abcdef01234567"
     review = ReviewTarget("owner/repo", 12, "feature", sha)
-    action = Assign("qa", "qa-agent", "qa-1", "qa.xml.j2", AssignVars("qa-1", "lite", "lite", review))
+    action = Assign(
+        "qa",
+        "qa-agent",
+        "qa-1",
+        "qa.xml.j2",
+        AssignVars("qa-1", "lite", "lite", "/tmp/work", "abc123", review),
+    )
     outcome = execute([action], tmp_path, tmp_path, tmp_path / "state", "lead", "team")[0]
     assert outcome.atm_action["as"] == "lead"
     request = outcome.atm_action["request"]
@@ -77,6 +89,9 @@ def test_qa_action_carries_review_variables_and_template_source(monkeypatch, tmp
         "task_id": "qa-1",
         "phase": "lite",
         "profile": "lite",
+        "phase_lead": "lead",
+        "worktree_path": "/tmp/work",
+        "base_commit": "abc123",
         "repo": "owner/repo",
         "pr_number": 12,
         "branch": "feature",
@@ -110,9 +125,14 @@ def test_the_dev_template_is_recognised_by_its_resolved_name(monkeypatch, tmp_pa
     monkeypatch.setenv("HOME", str(tmp_path))
     (tmp_path / "dev.xml.j2").write_text("dev")
     (tmp_path / "alias.j2").symlink_to(tmp_path / "dev.xml.j2")
-    action = Assign("dev", "dev-agent", "d-1", "alias.j2", AssignVars("d-1", "lite", "lite"))
+    action = Assign(
+        "dev", "dev-agent", "d-1", "alias.j2", AssignVars("d-1", "lite", "lite", "/tmp/work", "abc123")
+    )
     outcome = execute([action], tmp_path, tmp_path, tmp_path / "state", "lead", "team")[0]
     assert outcome.atm_action is not None
     source = outcome.atm_action["request"]["message_source"]["Template"]
     assert source["canonical_template_path"] == str((tmp_path / "dev.xml.j2").resolve())
     assert "provider" in source["var_file_values"]
+    assert source["var_file_values"]["phase_lead"] == "lead"
+    assert source["var_file_values"]["worktree_path"] == "/tmp/work"
+    assert source["var_file_values"]["base_commit"] == "abc123"

@@ -555,3 +555,24 @@ a:ap-abd-0031 a jj:Attachment ; jj:definition d:assignment-pass ; jj:record <urn
     jj:source "docs/atm-bd/requirements/REQ-ABD-0030.md" ; jj:attachedTo <urn:judge-jev:attachment:pe-abd-0030>, <urn:judge-jev:attachment:pe-abd-0031> .
 <urn:judge-jev:attachment:pe-abd-0030> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0030> .
 <urn:judge-jev:attachment:pe-abd-0031> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0031> .
+
+# Rand Lee, approved via hex-lead, 6 Dec 2026 (abd-1ua.84): assignment variables use bead worktree and the current stack base.
+<urn:judge-jev:definition:phase-lead-assignment-var> a jj:Definition ; jj:term "phase_lead" ;
+    jj:text "The `phase_lead` assignment variable is the identity used as the caller of `atm task assign`." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0030.md" ; jj:attachedTo <urn:judge-jev:attachment:plav-abd-0030>, <urn:judge-jev:attachment:plav-abl-0029> .
+<urn:judge-jev:attachment:plav-abd-0030> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0030> .
+<urn:judge-jev:attachment:plav-abl-0029> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0029> .
+<urn:judge-jev:definition:worktree-path-assignment-var> a jj:Definition ; jj:term "worktree_path" ;
+    jj:text "The `worktree_path` assignment variable is the worktree path stored in the bead's `worktree` metadata." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0030.md" ; jj:attachedTo <urn:judge-jev:attachment:wtav-abd-0030>, <urn:judge-jev:attachment:wtav-abl-0029> .
+<urn:judge-jev:attachment:wtav-abd-0030> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0030> .
+<urn:judge-jev:attachment:wtav-abl-0029> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0029> .
+<urn:judge-jev:definition:base-commit-assignment-var> a jj:Definition ; jj:term "base_commit" ;
+    jj:text "The `base_commit` assignment variable is the current top stack layer's head commit when the bead belongs to a stack; otherwise it is the base commit stored in the poured bead's `base_commit` metadata." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0030.md" ; jj:attachedTo <urn:judge-jev:attachment:bcav-abd-0030>, <urn:judge-jev:attachment:bcav-abl-0029> .
+<urn:judge-jev:attachment:bcav-abd-0030> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0030> .
+<urn:judge-jev:attachment:bcav-abl-0029> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0029> .
+<urn:judge-jev:definition:lite-pour-template> a jj:Definition ; jj:term "Lite pour" ;
+    jj:text "Lite pour is the profile's template-driven operation that creates beads for Lite work." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0029.md" ; jj:attachedTo <urn:judge-jev:attachment:lpt-abl-0029> .
+<urn:judge-jev:attachment:lpt-abl-0029> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0029> .

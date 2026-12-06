@@ -168,6 +168,8 @@ class Bead:
     open_blockers: list[str] = ...
     blocks_ids: list[str] = ...
     branch: str | None = None
+    worktree: str | None = None
+    base_commit: str | None = None
     stack_bead: str | None = None
     sprint: str | None = None
     phase: str | None = None
@@ -417,6 +419,8 @@ class AssignVars:
     task_id: str
     phase: str
     profile: str
+    worktree_path: str
+    base_commit: str
     review: ReviewTarget | None = None
 
 @_record

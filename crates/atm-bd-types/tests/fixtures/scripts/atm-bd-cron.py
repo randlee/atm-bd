@@ -38,6 +38,21 @@ def decide(facts: PhaseFacts, params: Params) -> list[Action]:
                 )
             )
             continue
+        base_commit = (
+            facts.stack.stack.layers[-1].head
+            if facts.stack is not None and facts.stack.stack.layers
+            else bead.base_commit
+        )
+        if not bead.worktree or not base_commit:
+            actions.append(
+                Report(
+                    f"cron:params:{bead.id}",
+                    "config",
+                    bead.id,
+                    "bead metadata must include worktree and base_commit.",
+                )
+            )
+            continue
         if bead.stage == Stage.DEV:
             actions.append(
                 Assign(
@@ -45,7 +60,7 @@ def decide(facts: PhaseFacts, params: Params) -> list[Action]:
                     agent,
                     bead.id,
                     template,
-                    AssignVars(bead.id, facts.phase, facts.phase_file.profile),
+                    AssignVars(bead.id, facts.phase, facts.phase_file.profile, bead.worktree, base_commit),
                 )
             )
             continue
@@ -85,7 +100,7 @@ def decide(facts: PhaseFacts, params: Params) -> list[Action]:
                 agent,
                 bead.id,
                 template,
-                AssignVars(bead.id, facts.phase, facts.phase_file.profile, review),
+                AssignVars(bead.id, facts.phase, facts.phase_file.profile, bead.worktree, base_commit, review),
             )
         )
     return actions

@@ -9,7 +9,21 @@ from atm_bd_types import Assign, AssignVars, ErrorId, Refusal, Report, Stage, St
 
 def bead(id, *, parent=None, status=Status.OPEN, assignee="dev", blockers=(), priority=2, stage=None):
     stage = stage or (Stage.DEV if assignee else Stage.OTHER)  # an unassigned bead is a container by default
-    return CachedBead(id, id, status, priority, stage, assignee, None, parent, None, tuple(blockers))
+    return CachedBead(
+        id,
+        id,
+        status,
+        priority,
+        stage,
+        assignee,
+        None,
+        parent,
+        None,
+        tuple(blockers),
+        None,
+        f"/tmp/{id}",
+        "0123456789abcdef0123456789abcdef01234567",
+    )
 
 
 def task(bead_id, assignee="dev", state=TaskState.ASSIGNED):
@@ -17,7 +31,13 @@ def task(bead_id, assignee="dev", state=TaskState.ASSIGNED):
 
 
 def assign(row, _by_id=None):
-    return Assign(f"assign:{row.id}", row.assignee or "", row.id, "dev.j2", AssignVars(row.id, "p", "lite"))
+    return Assign(
+        f"assign:{row.id}",
+        row.assignee or "",
+        row.id,
+        "dev.j2",
+        AssignVars(row.id, "p", "lite", row.worktree, row.base_commit),
+    )
 
 
 class FakeCache:

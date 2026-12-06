@@ -73,6 +73,12 @@ class CacheStore:
                 f"blockers for {row['id']} are unknown; run `atm cron trigger --phase {self.phase}` and retry"
             )
         blocks_ids = blocks_index.get(row["id"], [])
+        worktree = metadata.get("worktree")
+        if not isinstance(worktree, str) or not worktree:
+            worktree = None
+        base_commit = metadata.get("base_commit")
+        if not isinstance(base_commit, str) or not base_commit:
+            base_commit = None
         ledger = None
         if stage == Stage.STACK:
             ledger = stack(
@@ -86,6 +92,8 @@ class CacheStore:
             open_blockers=open_blockers,
             blocks_ids=blocks_ids,
             branch=metadata.get("branch") or None,
+            worktree=worktree,
+            base_commit=base_commit,
             stack_bead=metadata.get("stack_bead") or None,
             sprint=metadata.get("sprint_bead") or None,
             phase=metadata.get("phase_bead") or None,

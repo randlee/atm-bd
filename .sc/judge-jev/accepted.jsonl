@@ -70,3 +70,7 @@
 {"id": "REQ-ABL-0027", "lowest": 0.97, "runs": ["abd-1ua-83-4", "abd-1ua-83-5", "abd-1ua-83-6"], "sha256": "e8376d4a491969f3d1bcbe2b7c4f63b1f03f157be65374f5520da8abc365170c"}
 {"id": "REQ-ABD-0038", "lowest": 0.73, "runs": ["abd-1ua-81-1", "abd-1ua-81-2", "abd-1ua-81-3"], "sha256": "89059f5c7085e56eb4eb67644115ec7142b086b5a20865ad967675f4e8a23085"}
 {"id": "REQ-ABD-0039", "lowest": 0.67, "runs": ["abd-1ua-49-1", "abd-1ua-49-2", "abd-1ua-49-3"], "sha256": "ba5ebf66f2981d0e3fbf02b98649a1dda56bc7d63bd20856e6675ec31d49978d"}
+{"id":"REQ-ABD-0030","lowest":0.8,"runs":[".sc/judge-jev/fix/REQ-ABD-0030/candidate-r1.json",".sc/judge-jev/fix/REQ-ABD-0030/candidate-r2.json",".sc/judge-jev/fix/REQ-ABD-0030/candidate-r3.json"],"sha256":"5ea50e9cd4aa8ff72122bfafe739e8e02982a211b2033fc70aa3158689ad4e0c"}
+{"id":"REQ-ABL-0029","lowest":0.73,"runs":[".sc/judge-jev/fix/REQ-ABL-0029/phase-lead-r1.json",".sc/judge-jev/fix/REQ-ABL-0029/phase-lead-r2.json",".sc/judge-jev/fix/REQ-ABL-0029/phase-lead-r3.json"],"sha256":"d3a5cc1126d92179c89c916558c62ba03d73c2c06d927fa9522a1f66d53c5dc2"}
+{"id":"REQ-ABD-0030","lowest":0.8,"runs":["abd-1ua-84-core-1","abd-1ua-84-core-2","abd-1ua-84-core-3"],"sha256":"5ea50e9cd4aa8ff72122bfafe739e8e02982a211b2033fc70aa3158689ad4e0c"}
+{"id":"REQ-ABL-0029","lowest":0.67,"runs":["abd-1ua-84-lite-1","abd-1ua-84-lite-2","abd-1ua-84-lite-3"],"sha256":"d3a5cc1126d92179c89c916558c62ba03d73c2c06d927fa9522a1f66d53c5dc2"}

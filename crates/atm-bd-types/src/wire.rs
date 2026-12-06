@@ -811,6 +811,8 @@ mod tests {
             open_blockers: vec![],
             blocks_ids: vec![],
             branch: None,
+            worktree: None,
+            base_commit: None,
             stack_bead: None,
             sprint: None,
             phase: None,

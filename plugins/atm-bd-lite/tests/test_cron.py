@@ -61,6 +61,8 @@ def bead(
     checked_bead: str | None = None,
     blockers: tuple[str, ...] = (),
     base: str | None = None,
+    worktree: str | None = "/tmp/lite-work",
+    base_commit: str | None = "0123456789abcdef0123456789abcdef01234567",
 ) -> CachedBead:
     return CachedBead(
         bead_id,
@@ -74,6 +76,8 @@ def bead(
         checked_bead,
         blockers,
         base,
+        worktree,
+        base_commit,
     )
 
 
@@ -123,6 +127,48 @@ def test_ready_staged_bead_without_assignee_reports_params_error() -> None:
             "bead has no assignee",
         )
     ]
+
+
+def test_missing_assignment_metadata_skips_only_that_bead_and_tick_continues() -> None:
+    bad = bead("bad", stage=Stage.DEV, assignee="dev", worktree=None)
+    good = bead("good", stage=Stage.DEV, assignee="dev", worktree="/tmp/good")
+    facts = SimpleNamespace(
+        phase="bo",
+        tasks=[],
+        phase_file=SimpleNamespace(
+            profile="lite", phase_lead="lead", key=lambda _name: None
+        ),
+        stack=None,
+    )
+    actions = cron.decide(
+        facts,
+        Params([("dev_template", "dev.xml")]),
+        lambda _: FakeCache([bad, good]),
+    )
+    assert [type(action) for action in actions] == [Report, Assign]
+    assert actions[0].bead_id == "bad"
+    assert actions[1].bead_id == "good"
+    assert actions[1].vars.worktree_path == "/tmp/good"
+    assert actions[1].vars.base_commit == good.base_commit
+
+
+def test_assignment_uses_current_stack_head_as_base_commit() -> None:
+    item = bead("dev", stage=Stage.DEV, assignee="dev", base_commit="poured-base")
+    facts = SimpleNamespace(
+        phase="bo",
+        phase_file=SimpleNamespace(profile="lite"),
+        stack=SimpleNamespace(
+            stack=SimpleNamespace(
+                layers=[SimpleNamespace(head="current-top-head")]
+            )
+        ),
+    )
+    action = cron._build_assign(
+        item, {}, facts, Params([("dev_template", "dev.xml")])
+    )
+    assert isinstance(action, Assign)
+    assert action.vars.base_commit == "current-top-head"
+    assert action.vars.worktree_path == item.worktree
 
 
 def test_lite_takes_the_roster_limits_of_the_phase_files_team_and_only_the_phase_epics_beads(
@@ -354,6 +400,10 @@ def test_shared_pass_uses_native_cache_without_bd_cli(
                 "created_at": "2026-10-23T09:00:00Z",
                 "updated_at": "2026-10-23T09:00:00Z",
                 "labels": ["phase-bo"],
+                "metadata": {
+                    "worktree": "/tmp/native-ready",
+                    "base_commit": "0123456789abcdef0123456789abcdef01234567",
+                },
             }
         ],
         [],
@@ -370,7 +420,7 @@ def test_shared_pass_uses_native_cache_without_bd_cli(
                 item.assignee,
                 item.id,
                 "t-test",
-                AssignVars(item.id, "bo", "test"),
+                AssignVars(item.id, "bo", "test", item.worktree, item.base_commit),
             ),
         )
         [assignment] = [action for action in actions if isinstance(action, Assign)]

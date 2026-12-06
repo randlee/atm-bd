@@ -140,6 +140,8 @@ pub struct AssignVars {
     pub task_id: String,
     pub phase: String,
     pub profile: String,
+    pub worktree_path: String,
+    pub base_commit: String,
     pub review: Option<ReviewTarget>,
 }
 

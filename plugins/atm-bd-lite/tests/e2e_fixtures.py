@@ -92,6 +92,8 @@ def _bead(bead_id, stage, assignee=None, **fields) -> CachedBead:
         "status": Status.OPEN,
         "priority": 2,
         "branch": None,
+        "worktree": f"/tmp/{bead_id}",
+        "base_commit": "0123456789abcdef0123456789abcdef01234567",
         "parent_id": None,
         "checked_bead": None,
         "open_blockers": (),

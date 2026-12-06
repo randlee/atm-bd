@@ -41,6 +41,8 @@ def bead(
     open_blockers: list[str] = ...,
     blocks_ids: list[str] = ...,
     branch: str | None = ...,
+    worktree: str | None = ...,
+    base_commit: str | None = ...,
     stack_bead: str | None = ...,
     sprint: str | None = ...,
     phase: str | None = ...,

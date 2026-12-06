@@ -118,6 +118,8 @@ class CachedBead:
     checked_bead: str | None
     open_blockers: tuple[str, ...]
     base: str | None = None
+    worktree: str | None = None
+    base_commit: str | None = None
 
 
 class Cache:
@@ -198,6 +200,12 @@ class Cache:
                 metadata = row.get("metadata") or {}
                 if not isinstance(metadata, dict):
                     raise TypeError(f"cached metadata for {bead_id} must be an object")
+                worktree = metadata.get("worktree")
+                if not isinstance(worktree, str) or not worktree:
+                    worktree = None
+                base_commit = row.get("base_commit") or metadata.get("base_commit")
+                if not isinstance(base_commit, str) or not base_commit:
+                    base_commit = None
                 if blocked is None:
                     if allow_missing_base:
                         missing_ready_base = True
@@ -219,6 +227,8 @@ class Cache:
                     metadata.get("checked_bead"),
                     tuple(blocked),
                     row.get("base") or metadata.get("base"),
+                    worktree,
+                    base_commit,
                 )
                 if bead_id in beads:
                     raise ValueError(f"duplicate cached bead {bead_id}")

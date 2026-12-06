@@ -47,6 +47,9 @@ def _assignment_action(action: Assign, repo: Path, skill: Path, lead: str, team:
         "task_id": action.vars.task_id,
         "phase": action.vars.phase,
         "profile": action.vars.profile,
+        "phase_lead": lead,
+        "worktree_path": action.vars.worktree_path,
+        "base_commit": action.vars.base_commit,
     }
     if path.name == "dev.xml.j2":
         values["provider"] = {"create": PROVIDER_CREATE}

@@ -101,6 +101,15 @@ def _build_assign(
             bead.id,
             f"policy.toml {template_key} is required.",
         )
+    stack = getattr(facts, "stack", None)
+    base_commit = stack.stack.layers[-1].head if stack is not None and stack.stack.layers else bead.base_commit
+    if not bead.worktree or not base_commit:
+        return Report(
+            f"lite-cron:params:{bead.id}",
+            "config",
+            bead.id,
+            "bead metadata must include worktree and base_commit",
+        )
     review = None
     layer = None
     layers = (
@@ -150,7 +159,14 @@ def _build_assign(
         cast(str, bead.assignee),
         bead.id,
         template,
-        AssignVars(bead.id, facts.phase, facts.phase_file.profile, review),
+        AssignVars(
+            bead.id,
+            facts.phase,
+            facts.phase_file.profile,
+            bead.worktree,
+            base_commit,
+            review,
+        ),
     )
 
 
