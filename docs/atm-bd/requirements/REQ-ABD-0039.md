@@ -37,7 +37,7 @@ REQ-ABD-0036 has the core call the `cron` and `queues` methods of the phase's pr
 - [ ] With a test profile that overrides no method, `atm-bd cron --phase <x>` runs no atm command and exits 0.
 - [ ] With a test profile that overrides no method, `atm-bd queues --phase <x>` prints a JSON object whose five lists are empty.
 - [ ] With a phase file that names a profile that is not installed, `atm-bd cron --phase <x>` exits 1 with one error line that names the profile and `atm-bd install <profile>`.
-- [ ] With a phase file that names a profile that is not installed, `atm-bd queues --phase <x>` exits 1 with one error line that names the profile and `atm-bd install <profile>`.
+- [ ] With a phase file that names a profile that is not installed, `atm-bd queues --phase <x>` exits 0 and reports one error that names the profile and `atm-bd install <profile>` (REQ-ABD-0041).
 
 ### Dependencies
 

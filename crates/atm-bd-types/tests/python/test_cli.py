@@ -14,7 +14,7 @@ import atm_bd_lite
 import pytest
 from atm_bd import COMMAND_TIMEOUT_SECONDS, START_STOP_COMMAND_TIMEOUT_SECONDS, atm, cli, command, phase
 from atm_bd.profile import CoreProfile
-from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, Queues, Refusal, load_phase_config
+from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, Queues, Refusal, TaskFact, TaskState, load_phase_config
 
 
 @pytest.fixture(autouse=True)
@@ -301,7 +301,10 @@ def test_nonblocking_findings_are_printed_and_do_not_block_start(tmp_path, monke
     sent = wire(monkeypatch, tmp_path, profile)
     cli.start("sample", cwd=tmp_path)
     assert sent == [["atm", "stub", "start"]]
-    assert capsys.readouterr().err == "Finding info (blocking=false)\n"
+    assert (
+        capsys.readouterr().err
+        == "PLUGIN_FINDINGS: finding=info, blocking=false. Resolve the plug-in findings, then retry start.\n"
+    )
 
 
 @pytest.mark.parametrize("command", [cli.start, cli.verify])
@@ -310,7 +313,10 @@ def test_blocking_finding_is_reported_and_refuses_before_side_effects(tmp_path, 
     sent = wire(monkeypatch, tmp_path, profile)
     with pytest.raises(RuntimeError, match="PLUGIN_FINDINGS"):
         command("sample", cwd=tmp_path)
-    assert capsys.readouterr().err == "Finding blocked-1 (blocking=true)\n"
+    assert (
+        capsys.readouterr().err
+        == "PLUGIN_FINDINGS: finding=blocked-1, blocking=true. Resolve the plug-in findings, then retry start.\n"
+    )
     assert sent == [] and ("start", "sample") not in profile.events
     assert not (tmp_path / ".atm-bd/installed.toml").exists()
 
@@ -341,7 +347,7 @@ def test_phase_lead_roster_miss_is_typed_warning_and_nonblocking(tmp_path, monke
     cli.start("sample", cwd=tmp_path)
 
     assert sent == [["atm", "stub", "start"]]
-    assert capsys.readouterr().err == f"Finding {diagnostic.message(Hook.START)} (blocking=false)\n"
+    assert capsys.readouterr().err == f"{diagnostic.message(Hook.START)}\n"
 
 
 def test_phase_lead_membership_does_not_require_lead_agent_type(tmp_path, monkeypatch):
@@ -531,17 +537,22 @@ def test_each_command_calls_its_method_on_the_phases_profile(tmp_path, monkeypat
     assert sent == [["atm", "stub", "start"], ["atm", "send", "dev", "work"], *DISABLE, ["atm", "stub", "stop"]]
     capsys.readouterr()
     profile.events.clear()
+    monkeypatch.setattr(cli, "_idle_agents", lambda _loaded: ["carol"])
     assert cli.main(["queues", "--phase", "sample"]) == 0 and ("queues", "sample") in profile.events
-    assert json.loads(capsys.readouterr().out) == {
+    output = json.loads(capsys.readouterr().out)
+    assert next(iter(output)) == "must_fix"  # errors come first
+    assert output == {
+        "must_fix": [],
+        "report": "complete",
         "ready": ["a"],
         "assigned": ["b"],
         "in_flight": ["c"],
         "blocked": ["d"],
         "next_actions": [["atm", "send", "dev", "work"]],
-        "findings": [],
+        "idle_agents": ["carol"],
     }
     assert ("validate", "sample") in profile.events  # queues runs the verify check
-    assert len(sent) == 2 + len(DISABLE) + 1  # queues runs no atm command
+    assert len(sent) == 2 + len(DISABLE) + 1  # queues runs none of the commands its method returns
 
 
 def test_phase_naming_an_uninstalled_profile_gets_one_error_with_the_install_command(tmp_path, monkeypatch, capsys):
@@ -549,10 +560,16 @@ def test_phase_naming_an_uninstalled_profile_gets_one_error_with_the_install_com
     cfg.plugin.profile = "absent"
     monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: cfg)
     monkeypatch.chdir(tmp_path)
-    for name in ("start", "verify", "console", "cron", "queues"):
+    for name in ("start", "verify", "console", "cron"):
         assert cli.main([name, "--phase", "sample"]) == 1
         error = capsys.readouterr().err
         assert error.count("\n") == 1 and "plugin=absent" in error and "`atm-bd install absent`" in error
+    assert cli.main(["queues", "--phase", "sample"]) == 0  # queues reports it as an error to fix
+    captured = capsys.readouterr()
+    output = json.loads(captured.out)
+    (error,) = output["must_fix"]
+    assert "plugin=absent" in error and "`atm-bd install absent`" in error
+    assert output["report"] == cli.INCOMPLETE and captured.err == f"{error}\n{cli.INCOMPLETE}\n"
 
 
 def test_default_console_says_not_implemented_and_fails(tmp_path, monkeypatch, capsys):
@@ -560,13 +577,15 @@ def test_default_console_says_not_implemented_and_fails(tmp_path, monkeypatch, c
     monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: cfg)
     monkeypatch.setattr(cli.plugins, "resolve", lambda _name: CoreProfile())
     monkeypatch.setattr(cli, "_preflight", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(cli, "_idle_agents", lambda _loaded: [])
     monkeypatch.chdir(tmp_path)
     assert cli.main(["console", "--phase", "sample"]) == 1
     assert capsys.readouterr().out == "console: not implemented for stub\n"
     sent = []
     monkeypatch.setattr(atm, "_run", lambda args, *_: sent.append(args))
     assert cli.main(["cron", "--phase", "sample"]) == 0 and cli.main(["queues", "--phase", "sample"]) == 0
-    empty = {"ready": [], "assigned": [], "in_flight": [], "blocked": [], "next_actions": [], "findings": []}
+    lists = ("must_fix", "ready", "assigned", "in_flight", "blocked", "next_actions", "idle_agents")
+    empty = {name: [] for name in lists} | {"report": "complete"}
     assert json.loads(capsys.readouterr().out) == empty and sent == []  # the core defaults send nothing
 
 
@@ -732,11 +751,29 @@ def test_queues_reports_each_verify_finding_and_still_prints_the_queues(tmp_path
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
     monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
     monkeypatch.setattr(cli, "_check_installed_version", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(cli, "_idle_agents", lambda _loaded: [])
     monkeypatch.chdir(tmp_path)
     assert cli.main(["queues", "--phase", "sample"]) == 0
-    output = json.loads(capsys.readouterr().out)
-    assert output["ready"] == [] and output["findings"][:2] == [
-        "Finding blocked-1 (blocking=true)",
-        "Finding info (blocking=false)",
+    captured = capsys.readouterr()
+    output = json.loads(captured.out)
+    assert output["ready"] == [] and output["must_fix"] == [
+        "PLUGIN_FINDINGS: finding=blocked-1, blocking=true. Resolve the plug-in findings, then retry start.",
+        "PLUGIN_FINDINGS: finding=info, blocking=false. Resolve the plug-in findings, then retry start.",
+        "PLUGIN_FINDINGS: Resolve the plug-in findings, then retry start.",
     ]
-    assert len(output["findings"]) == 3 and output["findings"][2].startswith("PLUGIN_FINDINGS")
+    assert captured.err.splitlines() == [*output["must_fix"], cli.INCOMPLETE]  # the same errors go to stderr
+    assert list(output)[:2] == ["must_fix", "report"] and output["report"].startswith("INCOMPLETE: ")
+
+
+def test_idle_agents_are_team_members_with_no_assigned_or_active_task(tmp_path, monkeypatch):
+    monkeypatch.setattr(cli.plugins, "resolve", lambda _name: StubProfile())
+    loaded = cli._load_profile(config(tmp_path), tmp_path)
+    members = [{"name": name} for name in ("alice", "bob", "carol", "dave")]
+    monkeypatch.setattr(cli.atm, "_members", lambda *_: members)
+    tasks = [
+        TaskFact("t1", "alice", TaskState.ASSIGNED, None),
+        TaskFact("t2", "bob", TaskState.ACTIVE, None),
+        TaskFact("t3", "carol", TaskState.COMPLETE, None),
+    ]
+    monkeypatch.setattr(cli, "collect_tasks", lambda repo, beads, team: tasks if team == "test-team" else [])
+    assert cli._idle_agents(loaded) == ["carol", "dave"]
