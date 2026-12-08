@@ -38,7 +38,9 @@ def main(argv: list[str] | None = None) -> int:
     for root in args.roots:
         part = sum(n for p, n in totals.items() if Path(p).is_relative_to(root))
         print(f"{root}: {part}")
-    print(f"total: {total} (budget {args.budget}; {total - TARGET} lines above the {TARGET}-line target)")
+    print(
+        f"total: {total} (budget {args.budget}; {total - TARGET} lines above the {TARGET}-line target)"
+    )
     if total > args.budget:
         print(
             f"LINE_BUDGET_EXCEEDED: non-test Python is {total} lines, budget {args.budget}. "
