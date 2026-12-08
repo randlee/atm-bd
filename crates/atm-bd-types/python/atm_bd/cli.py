@@ -145,8 +145,11 @@ def _run(commands: list[list[str]], loaded: _Loaded, hook: Hook) -> None:
         raise CommandFailure(refusal.message(hook))
 
 
-def _preflight(loaded: _Loaded, *, override: bool) -> None:
-    """What `atm-bd verify` reports and `atm-bd start` requires, ending with the profile's validate()."""
+def _preflight(loaded: _Loaded, *, override: bool, report: list[str] | None = None) -> None:
+    """What `atm-bd verify` reports and `atm-bd start` requires, ending with the profile's validate().
+
+    Each finding line goes to stderr, and to `report` when given."""
+    lines = [] if report is None else report
     config, beads_repo = loaded.config, loaded.context.beads_repo
     phase_lead_finding = atm.validate_phase_lead(config, beads_repo)
     if phase_lead_finding is not None and phase_lead_finding.id != ErrorId.PHASE_LEAD_NOT_ON_TEAM:
@@ -161,10 +164,11 @@ def _preflight(loaded: _Loaded, *, override: bool) -> None:
         raise _refusal(ErrorId.PLUGIN_FINDINGS, Hook.START) from error
     if not isinstance(findings, list) or any(not isinstance(item, Finding) for item in findings):
         raise _refusal(ErrorId.PLUGIN_FINDINGS, Hook.START)
-    for finding in findings:
-        print(f"Finding {finding.id} (blocking={str(finding.blocking).lower()})", file=sys.stderr)
+    lines += [f"Finding {finding.id} (blocking={str(finding.blocking).lower()})" for finding in findings]
     if phase_lead_finding is not None:
-        print(f"Finding {phase_lead_finding.message(Hook.START)} (blocking=false)", file=sys.stderr)
+        lines.append(f"Finding {phase_lead_finding.message(Hook.START)} (blocking=false)")
+    for line in lines:
+        print(line, file=sys.stderr)
     if any(finding.blocking for finding in findings):
         raise _refusal(ErrorId.PLUGIN_FINDINGS, Hook.START)
 
@@ -234,11 +238,15 @@ def cron(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()) 
 
 
 def queues(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()) -> str:
-    """The profile's queues as one JSON object: ready, assigned, in_flight, blocked, next_actions."""
-    loaded = _load(phase_name, cwd, argv)
+    """The profile's queues as one JSON object: the five lists, and `findings` from the `verify` check."""
+    loaded, findings = _load(phase_name, cwd, argv), []
+    try:
+        _preflight(loaded, override=False, report=findings)
+    except CommandFailure as error:
+        findings.append(str(error))
     value = loaded.profile.queues(loaded.context)
     names = ("ready", "assigned", "in_flight", "blocked", "next_actions")
-    return json.dumps({name: getattr(value, name) for name in names})
+    return json.dumps({**{name: getattr(value, name) for name in names}, "findings": findings})
 
 
 def install(name: str, repo: Path, argv: Sequence[str] = ()) -> None:

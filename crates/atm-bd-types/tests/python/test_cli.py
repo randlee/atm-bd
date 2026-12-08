@@ -538,7 +538,9 @@ def test_each_command_calls_its_method_on_the_phases_profile(tmp_path, monkeypat
         "in_flight": ["c"],
         "blocked": ["d"],
         "next_actions": [["atm", "send", "dev", "work"]],
+        "findings": [],
     }
+    assert ("validate", "sample") in profile.events  # queues runs the verify check
     assert len(sent) == 2 + len(DISABLE) + 1  # queues runs no atm command
 
 
@@ -557,13 +559,14 @@ def test_default_console_says_not_implemented_and_fails(tmp_path, monkeypatch, c
     cfg = config(tmp_path)
     monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: cfg)
     monkeypatch.setattr(cli.plugins, "resolve", lambda _name: CoreProfile())
+    monkeypatch.setattr(cli, "_preflight", lambda *_args, **_kwargs: None)
     monkeypatch.chdir(tmp_path)
     assert cli.main(["console", "--phase", "sample"]) == 1
     assert capsys.readouterr().out == "console: not implemented for stub\n"
     sent = []
     monkeypatch.setattr(atm, "_run", lambda args, *_: sent.append(args))
     assert cli.main(["cron", "--phase", "sample"]) == 0 and cli.main(["queues", "--phase", "sample"]) == 0
-    empty = {"ready": [], "assigned": [], "in_flight": [], "blocked": [], "next_actions": []}
+    empty = {"ready": [], "assigned": [], "in_flight": [], "blocked": [], "next_actions": [], "findings": []}
     assert json.loads(capsys.readouterr().out) == empty and sent == []  # the core defaults send nothing
 
 
@@ -715,3 +718,25 @@ def test_compile_refuses_a_profile_that_is_not_installed(tmp_path, monkeypatch, 
     monkeypatch.chdir(tmp_path)
     assert cli.main(["compile", "nope"]) == 1 and calls == []
     assert "PLUGIN_UNAVAILABLE: plugin=nope" in capsys.readouterr().err
+
+
+def test_queues_reports_each_verify_finding_and_still_prints_the_queues(tmp_path, monkeypatch, capsys):
+    cfg = config(tmp_path)
+
+    class Flagged(CoreProfile):
+        def validate(self, ctx):
+            return [Finding("blocked-1", True), Finding("info", False)]
+
+    monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: cfg)
+    monkeypatch.setattr(cli.plugins, "resolve", lambda _name: Flagged())
+    monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
+    monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
+    monkeypatch.setattr(cli, "_check_installed_version", lambda *_args, **_kwargs: None)
+    monkeypatch.chdir(tmp_path)
+    assert cli.main(["queues", "--phase", "sample"]) == 0
+    output = json.loads(capsys.readouterr().out)
+    assert output["ready"] == [] and output["findings"][:2] == [
+        "Finding blocked-1 (blocking=true)",
+        "Finding info (blocking=false)",
+    ]
+    assert len(output["findings"]) == 3 and output["findings"][2].startswith("PLUGIN_FINDINGS")
