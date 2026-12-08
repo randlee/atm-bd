@@ -1,9 +1,9 @@
 # Requirement: The cron command runs the commands its method returns, and the queues command prints its method's value
 
 **Status:** Draft  
-**Version:** 0.1.0  
+**Version:** 0.2.0  
 **Created:** 2026-12-06  
-**Last Updated:** 2026-12-06  
+**Last Updated:** 2026-12-08  
 **Owner:** Rand Lee  
 
 ---
@@ -17,11 +17,11 @@
 **MUST statements:**
 
 - `atm-bd cron --phase <x>` MUST run every atm command that the `cron` method of the phase's profile returns.
-- `atm-bd queues --phase <x>` MUST print the value that the `queues` method of the phase's profile returns as one JSON object.
+- The JSON object that `atm-bd queues --phase <x>` prints MUST hold the lists that the `queues` method of the phase's profile returns.
 
 **MUST NOT statements:**
 
-- `atm-bd queues --phase <x>` MUST NOT run an atm command.
+- `atm-bd queues --phase <x>` MUST NOT run any atm command that the `queues` method returns.
 
 ### Rationale
 
@@ -33,11 +33,11 @@ REQ-ABD-0036 has the core call the `cron` and `queues` methods of the phase's pr
 
 - [ ] With a test profile whose `cron` method returns `[["atm", "send", "dev", "work"]]`, `atm-bd cron --phase <x>` runs the command `atm send dev work` once and exits 0.
 - [ ] With a test profile whose `queues` method returns `Queues(["a"], ["b"], ["c"], ["d"], [["atm", "send", "dev", "work"]])`, `atm-bd queues --phase <x>` prints a JSON object whose `ready` is `["a"]`, `assigned` is `["b"]`, `in_flight` is `["c"]`, `blocked` is `["d"]` and `next_actions` is `[["atm", "send", "dev", "work"]]`.
-- [ ] In the same run, `atm-bd queues --phase <x>` runs no atm command.
+- [ ] In the same run, `atm-bd queues --phase <x>` does not run `atm send dev work`.
 - [ ] With a test profile that overrides no method, `atm-bd cron --phase <x>` runs no atm command and exits 0.
 - [ ] With a test profile that overrides no method, `atm-bd queues --phase <x>` prints a JSON object whose five lists are empty.
 - [ ] With a phase file that names a profile that is not installed, `atm-bd cron --phase <x>` exits 1 with one error line that names the profile and `atm-bd install <profile>`.
-- [ ] With a phase file that names a profile that is not installed, `atm-bd queues --phase <x>` exits 1 with one error line that names the profile and `atm-bd install <profile>`.
+- [ ] With a phase file that names a profile that is not installed, `atm-bd queues --phase <x>` exits 0 and reports one error that names the profile and `atm-bd install <profile>` (REQ-ABD-0041).
 
 ### Dependencies
 
@@ -45,6 +45,7 @@ REQ-ABD-0036 has the core call the `cron` and `queues` methods of the phase's pr
 
 - REQ-ABD-0036
 - REQ-ABD-0030
+- REQ-ABD-0041
 
 ### Implementation Notes
 

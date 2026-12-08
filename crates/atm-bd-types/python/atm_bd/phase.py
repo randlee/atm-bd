@@ -74,10 +74,7 @@ def task_phase(bead: Any, request: Any, phases: dict[str, Any]) -> str:
     """Use metadata.phase_bead to select a close phase, falling back to request phase."""
     root = bead.phase
     if root is not None:
-        return next(
-            (name for name, config in phases.items() if config.plugin.settings.get("root") == root),
-            "",
-        )
+        return next((name for name, config in phases.items() if config.plugin.settings.get("root") == root), "")
     return request.phase
 
 

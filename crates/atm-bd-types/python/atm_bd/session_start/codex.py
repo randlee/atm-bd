@@ -178,12 +178,7 @@ def write_project_session_record(data: dict[str, Any], session_id: str, source: 
 
 
 def build_hook_output(
-    session_id: str,
-    source: str,
-    startup_context: str | None,
-    default_team: str,
-    identity: str,
-    welcome_message: str,
+    session_id: str, source: str, startup_context: str | None, default_team: str, identity: str, welcome_message: str
 ) -> dict[str, Any]:
     lines: list[str] = []
     if session_id:
@@ -207,10 +202,7 @@ def build_hook_output(
 
     return {
         "continue": True,
-        "hookSpecificOutput": {
-            "hookEventName": "SessionStart",
-            "additionalContext": "\n".join(lines),
-        },
+        "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "\n".join(lines)},
     }
 
 
@@ -242,11 +234,7 @@ def main(tool: str = "codex") -> int:
     )
     startup_context = build_repo_startup_context(project_dir, atm_config, identity, source, data)
     if startup_context is None:
-        startup_context = run_project_startup_context(
-            project_dir,
-            source,
-            stderr_prefix="[codex-hook]",
-        )
+        startup_context = run_project_startup_context(project_dir, source, stderr_prefix="[codex-hook]")
     tmux_pane_warning = build_tmux_pane_warning(
         atm_team=safe_str(os.environ.get("ATM_TEAM")),
         atm_identity=safe_str(os.environ.get("ATM_IDENTITY")),
@@ -257,15 +245,7 @@ def main(tool: str = "codex") -> int:
 
     try:
         json.dump(
-            build_hook_output(
-                session_id,
-                source,
-                startup_context,
-                default_team,
-                identity,
-                welcome_message,
-            ),
-            sys.stdout,
+            build_hook_output(session_id, source, startup_context, default_team, identity, welcome_message), sys.stdout
         )
         sys.stdout.write("\n")
     except Exception as exc:

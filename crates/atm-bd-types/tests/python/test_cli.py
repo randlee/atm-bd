@@ -14,7 +14,7 @@ import atm_bd_lite
 import pytest
 from atm_bd import COMMAND_TIMEOUT_SECONDS, START_STOP_COMMAND_TIMEOUT_SECONDS, atm, cli, command, phase
 from atm_bd.profile import CoreProfile
-from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, Queues, Refusal, load_phase_config
+from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, Queues, Refusal, TaskFact, TaskState, load_phase_config
 
 
 @pytest.fixture(autouse=True)
@@ -231,7 +231,7 @@ def test_version_mismatch_remedy_uses_plugin_and_repo_from_phase_config(tmp_path
     assert str(error.value) == (
         "ATM_BD_VERSION_MISMATCH: This repo's atm-bd record is 0.21.0, but the machine "
         "has 0.23.0. Run `atm-bd install atm-bd-lite --repo "
-        f"{shlex.quote(str(repo.resolve()))}`."
+        f"{shlex.quote(str(repo.resolve()))}`. You are the phase-lead: fix the errors immediately."
     )
 
 
@@ -301,7 +301,10 @@ def test_nonblocking_findings_are_printed_and_do_not_block_start(tmp_path, monke
     sent = wire(monkeypatch, tmp_path, profile)
     cli.start("sample", cwd=tmp_path)
     assert sent == [["atm", "stub", "start"]]
-    assert capsys.readouterr().err == "Finding info (blocking=false)\n"
+    assert (
+        capsys.readouterr().err
+        == "PLUGIN_FINDINGS: finding=info, blocking=false. Resolve the plug-in findings, then retry atm-bd start. You are the phase-lead: fix the errors immediately.\n"
+    )
 
 
 @pytest.mark.parametrize("command", [cli.start, cli.verify])
@@ -310,7 +313,10 @@ def test_blocking_finding_is_reported_and_refuses_before_side_effects(tmp_path, 
     sent = wire(monkeypatch, tmp_path, profile)
     with pytest.raises(RuntimeError, match="PLUGIN_FINDINGS"):
         command("sample", cwd=tmp_path)
-    assert capsys.readouterr().err == "Finding blocked-1 (blocking=true)\n"
+    assert (
+        capsys.readouterr().err
+        == f"PLUGIN_FINDINGS: finding=blocked-1, blocking=true. Resolve the plug-in findings, then retry atm-bd {command.__name__}. You are the phase-lead: fix the errors immediately.\n"
+    )
     assert sent == [] and ("start", "sample") not in profile.events
     assert not (tmp_path / ".atm-bd/installed.toml").exists()
 
@@ -341,7 +347,10 @@ def test_phase_lead_roster_miss_is_typed_warning_and_nonblocking(tmp_path, monke
     cli.start("sample", cwd=tmp_path)
 
     assert sent == [["atm", "stub", "start"]]
-    assert capsys.readouterr().err == f"Finding {diagnostic.message(Hook.START)} (blocking=false)\n"
+    assert (
+        capsys.readouterr().err
+        == f"{diagnostic.message(Hook.START)} You are the phase-lead: fix the errors immediately.\n"
+    )
 
 
 def test_phase_lead_membership_does_not_require_lead_agent_type(tmp_path, monkeypatch):
@@ -531,15 +540,25 @@ def test_each_command_calls_its_method_on_the_phases_profile(tmp_path, monkeypat
     assert sent == [["atm", "stub", "start"], ["atm", "send", "dev", "work"], *DISABLE, ["atm", "stub", "stop"]]
     capsys.readouterr()
     profile.events.clear()
+    monkeypatch.setattr(cli, "_idle_agents", lambda _loaded: ["carol"])
+    monkeypatch.setattr(cli.atm, "_rows", lambda *_a, **_k: [RUNNING_ROW])  # the phase is running
     assert cli.main(["queues", "--phase", "sample"]) == 0 and ("queues", "sample") in profile.events
-    assert json.loads(capsys.readouterr().out) == {
+    output = json.loads(capsys.readouterr().out)
+    assert next(iter(output)) == "must_fix"  # errors come first
+    assert output == {
+        "must_fix": [],
+        "report": "complete",
+        "running": True,
+        "warnings": [],
         "ready": ["a"],
         "assigned": ["b"],
         "in_flight": ["c"],
         "blocked": ["d"],
         "next_actions": [["atm", "send", "dev", "work"]],
+        "idle_agents": ["carol"],
     }
-    assert len(sent) == 2 + len(DISABLE) + 1  # queues runs no atm command
+    assert ("validate", "sample") in profile.events  # queues runs the verify check
+    assert len(sent) == 2 + len(DISABLE) + 1  # queues runs none of the commands its method returns
 
 
 def test_phase_naming_an_uninstalled_profile_gets_one_error_with_the_install_command(tmp_path, monkeypatch, capsys):
@@ -547,23 +566,33 @@ def test_phase_naming_an_uninstalled_profile_gets_one_error_with_the_install_com
     cfg.plugin.profile = "absent"
     monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: cfg)
     monkeypatch.chdir(tmp_path)
-    for name in ("start", "verify", "console", "cron", "queues"):
+    for name in ("start", "verify", "console", "cron"):
         assert cli.main([name, "--phase", "sample"]) == 1
         error = capsys.readouterr().err
         assert error.count("\n") == 1 and "plugin=absent" in error and "`atm-bd install absent`" in error
+    assert cli.main(["queues", "--phase", "sample"]) == 0  # queues reports it as an error to fix
+    captured = capsys.readouterr()
+    output = json.loads(captured.out)
+    (error,) = output["must_fix"]
+    assert "plugin=absent" in error and "`atm-bd install absent`" in error
+    assert output["report"] == cli.INCOMPLETE and captured.err == f"{error}\n{cli.INCOMPLETE}\n"
 
 
 def test_default_console_says_not_implemented_and_fails(tmp_path, monkeypatch, capsys):
     cfg = config(tmp_path)
     monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: cfg)
     monkeypatch.setattr(cli.plugins, "resolve", lambda _name: CoreProfile())
+    monkeypatch.setattr(cli, "_preflight", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(cli, "_idle_agents", lambda _loaded: [])
+    monkeypatch.setattr(cli.atm, "_rows", lambda *_a, **_k: [RUNNING_ROW])  # the phase is running
     monkeypatch.chdir(tmp_path)
     assert cli.main(["console", "--phase", "sample"]) == 1
     assert capsys.readouterr().out == "console: not implemented for stub\n"
     sent = []
     monkeypatch.setattr(atm, "_run", lambda args, *_: sent.append(args))
     assert cli.main(["cron", "--phase", "sample"]) == 0 and cli.main(["queues", "--phase", "sample"]) == 0
-    empty = {"ready": [], "assigned": [], "in_flight": [], "blocked": [], "next_actions": []}
+    lists = ("must_fix", "warnings", "ready", "assigned", "in_flight", "blocked", "next_actions", "idle_agents")
+    empty = {name: [] for name in lists} | {"report": "complete", "running": True}
     assert json.loads(capsys.readouterr().out) == empty and sent == []  # the core defaults send nothing
 
 
@@ -715,3 +744,123 @@ def test_compile_refuses_a_profile_that_is_not_installed(tmp_path, monkeypatch, 
     monkeypatch.chdir(tmp_path)
     assert cli.main(["compile", "nope"]) == 1 and calls == []
     assert "PLUGIN_UNAVAILABLE: plugin=nope" in capsys.readouterr().err
+
+
+RUNNING_ROW = {"active": True, "team": "test-team", "phase": "sample"}
+QUEUES_REMEDY = (
+    ". Resolve the plug-in findings, then retry atm-bd queues. You are the phase-lead: fix the errors immediately."
+)
+
+
+def test_queues_reports_each_verify_finding_and_still_prints_the_queues(tmp_path, monkeypatch, capsys):
+    cfg = config(tmp_path)
+
+    class Flagged(CoreProfile):
+        def validate(self, ctx):
+            return [Finding("blocked-1", True), Finding("info", False)]
+
+    monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: cfg)
+    monkeypatch.setattr(cli.plugins, "resolve", lambda _name: Flagged())
+    monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
+    monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
+    monkeypatch.setattr(cli, "_check_installed_version", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(cli, "_idle_agents", lambda _loaded: [])
+    monkeypatch.setattr(cli.atm, "_rows", lambda *_a, **_k: [RUNNING_ROW])  # the phase is running
+    monkeypatch.chdir(tmp_path)
+    assert cli.main(["queues", "--phase", "sample"]) == 0
+    captured = capsys.readouterr()
+    output = json.loads(captured.out)
+    assert output["ready"] == [] and output["must_fix"] == [
+        f"PLUGIN_FINDINGS: finding=blocked-1, blocking=true{QUEUES_REMEDY}",
+        f"PLUGIN_FINDINGS: {QUEUES_REMEDY[2:]}",
+    ]
+    info = f"PLUGIN_FINDINGS: finding=info, blocking=false{QUEUES_REMEDY}"
+    assert output["warnings"] == [info]  # non-blocking: a warning, not a must-fix error
+    assert captured.err.splitlines() == [output["must_fix"][0], info, output["must_fix"][1], cli.INCOMPLETE]
+    assert list(output)[:3] == ["must_fix", "report", "running"] and output["report"].startswith("INCOMPLETE: ")
+
+
+def test_idle_agents_are_team_members_with_no_assigned_or_active_task(tmp_path, monkeypatch):
+    monkeypatch.setattr(cli.plugins, "resolve", lambda _name: StubProfile())
+    loaded = cli._load_profile(config(tmp_path), tmp_path)
+    members = [{"name": name} for name in ("alice", "bob", "carol", "dave")]
+    monkeypatch.setattr(cli.atm, "_members", lambda *_: members)
+    tasks = [
+        TaskFact("t1", "alice", TaskState.ASSIGNED, None),
+        TaskFact("t2", "bob", TaskState.ACTIVE, None),
+        TaskFact("t3", "carol", TaskState.COMPLETE, None),
+    ]
+    monkeypatch.setattr(cli, "collect_tasks", lambda repo, beads, team: tasks if team == "test-team" else [])
+    assert cli._idle_agents(loaded) == ["carol", "dave"]
+
+
+def _queues_wired(tmp_path, monkeypatch, findings):
+    class Flagged(CoreProfile):
+        def validate(self, ctx):
+            return findings
+
+    monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: config(tmp_path))
+    monkeypatch.setattr(cli.plugins, "resolve", lambda _name: Flagged())
+    monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
+    monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
+    monkeypatch.setattr(cli, "_check_installed_version", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(cli.atm, "_rows", lambda *_a, **_k: [RUNNING_ROW])  # the phase is running
+    monkeypatch.chdir(tmp_path)
+
+
+def test_queues_with_only_non_blocking_findings_is_complete(tmp_path, monkeypatch, capsys):
+    _queues_wired(tmp_path, monkeypatch, [Finding("info", False)])
+    monkeypatch.setattr(cli, "_idle_agents", lambda _loaded: [])
+    monkeypatch.setattr(cli.atm, "_rows", lambda *_a, **_k: [RUNNING_ROW])  # the phase is running
+    assert cli.main(["queues", "--phase", "sample"]) == 0
+    output = json.loads(capsys.readouterr().out)
+    assert output["must_fix"] == [] and output["report"] == "complete" and len(output["warnings"]) == 1
+
+
+def test_queues_keeps_the_lists_when_idle_agents_cannot_be_computed(tmp_path, monkeypatch, capsys):
+    _queues_wired(tmp_path, monkeypatch, [])
+
+    def fail(_loaded):
+        raise cli.CommandFailure("ATM_MEMBERS_FAILED: atm members failed")
+
+    monkeypatch.setattr(cli, "_idle_agents", fail)
+    assert cli.main(["queues", "--phase", "sample"]) == 0
+    output = json.loads(capsys.readouterr().out)
+    assert output["idle_agents"] is None and output["ready"] == []
+    remedy = "You are the phase-lead: fix the errors immediately."
+    assert output["must_fix"] == [f"ATM_MEMBERS_FAILED: atm members failed {remedy}"]
+    assert output["report"] == cli.INCOMPLETE
+
+
+def test_remedy_names_the_phase_lead_when_the_caller_is_someone_else(tmp_path, monkeypatch, capsys):
+    _queues_wired(tmp_path, monkeypatch, [Finding("info", False)])
+    monkeypatch.setattr(cli, "_idle_agents", lambda _loaded: [])
+    monkeypatch.setattr(cli.atm, "_rows", lambda *_a, **_k: [RUNNING_ROW])  # the phase is running
+    monkeypatch.setenv("ATM_IDENTITY", "oversight")
+    assert cli.main(["queues", "--phase", "sample"]) == 0
+    notify = "The phase-lead must be notified: atm send phase-lead@test-team "
+    ask = '"Run atm-bd verify --phase sample and fix issues immediately"'
+    assert json.loads(capsys.readouterr().out)["warnings"][0].endswith(notify + ask)
+
+
+def test_remedy_tells_the_phase_lead_to_fix_the_errors_immediately(tmp_path, monkeypatch, capsys):
+    _queues_wired(tmp_path, monkeypatch, [Finding("info", False)])
+    monkeypatch.setattr(cli, "_idle_agents", lambda _loaded: [])
+    assert cli.main(["queues", "--phase", "sample"]) == 0
+    warning = json.loads(capsys.readouterr().out)["warnings"][0]
+    assert warning.endswith("You are the phase-lead: fix the errors immediately.")
+
+
+def test_queues_says_prominently_when_the_phase_is_not_running(tmp_path, monkeypatch, capsys):
+    _queues_wired(tmp_path, monkeypatch, [])
+    monkeypatch.setattr(cli, "_idle_agents", lambda _loaded: ["carol"])
+    rows = {"hook": [RUNNING_ROW], "cron": [RUNNING_ROW | {"active": False}]}  # stop ended the cron
+    monkeypatch.setattr(cli.atm, "_rows", lambda kind, *_a, **_k: rows[kind])
+    assert cli.main(["queues", "--phase", "sample"]) == 0
+    captured = capsys.readouterr()
+    output = json.loads(captured.out)
+    assert list(output)[:3] == ["must_fix", "report", "running"] and output["running"] is False
+    assert output["idle_agents"] == ["carol"]
+    assert captured.err.splitlines() == [
+        "PHASE NOT RUNNING: phase sample has no active atm cron; run atm-bd start to run it."
+    ]

@@ -88,12 +88,7 @@ def _members(team: str | None, phase: str, cwd: Path, runner: CommandRunner | No
 
 
 def read_team_roles(
-    team: str | None,
-    phase: str,
-    cwd: Path,
-    runner: CommandRunner | None = None,
-    *,
-    identity: str | None = None,
+    team: str | None, phase: str, cwd: Path, runner: CommandRunner | None = None, *, identity: str | None = None
 ) -> dict[str, str] | Refusal:
     """Read name and alias to agent-type mappings with one bounded ATM call."""
     members = _members(team, phase, cwd, runner, identity)

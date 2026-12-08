@@ -50,16 +50,7 @@ def emit_claude_startup_context(lines: list[str]) -> None:
     text = "\n".join(line for line in lines if line)
     if not text:
         return
-    print(
-        json.dumps(
-            {
-                "hookSpecificOutput": {
-                    "hookEventName": "SessionStart",
-                    "additionalContext": text,
-                }
-            }
-        )
-    )
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}}))
 
 
 def resolve_session_record_override(project_dir: Path) -> tuple[str | None, Path | None]:
@@ -101,13 +92,7 @@ def resolve_project_dir(data: dict[str, Any]) -> tuple[Path | None, Path | None]
 
 
 def write_mru_record(
-    cwd: str | None,
-    session_id: str,
-    source: str,
-    identity: str,
-    lead_name: str,
-    atm_active: bool,
-    default_team: str,
+    cwd: str | None, session_id: str, source: str, identity: str, lead_name: str, atm_active: bool, default_team: str
 ) -> None:
     if source not in {"startup", "resume", "clear"} or not cwd:
         return
@@ -258,11 +243,7 @@ def main() -> int:
 
     startup_context = build_repo_startup_context(project_dir, atm_config, identity, source, data)
     if startup_context is None:
-        startup_context = run_project_startup_context(
-            project_dir,
-            source,
-            stderr_prefix="[atm-hook]",
-        )
+        startup_context = run_project_startup_context(project_dir, source, stderr_prefix="[atm-hook]")
     tmux_warning = build_tmux_pane_warning(
         atm_team=safe_str(os.environ.get("ATM_TEAM")),
         atm_identity=safe_str(os.environ.get("ATM_IDENTITY")),

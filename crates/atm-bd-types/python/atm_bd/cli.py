@@ -13,11 +13,13 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, Refusal
+from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, Refusal, TaskState
 from packaging.version import InvalidVersion, Version
 
 from . import START_STOP_COMMAND_TIMEOUT_SECONDS, atm, instructions, phase, plugins
 from .command import run as run_command
+from .cron_collect import collect_tasks
+from .cron_errors import CronFailure
 from .profile import PhaseContext, PhaseProfile, context
 
 
@@ -145,32 +147,53 @@ def _run(commands: list[list[str]], loaded: _Loaded, hook: Hook) -> None:
         raise CommandFailure(refusal.message(hook))
 
 
-def _preflight(loaded: _Loaded, *, override: bool) -> None:
-    """What `atm-bd verify` reports and `atm-bd start` requires, ending with the profile's validate()."""
+def _addressed(text: str, config: PhaseConfig | None, command: str) -> str:
+    """A remedy that names the command actually run, addressed to the phase file's phase-lead."""
+    text = text.replace("atm-bd start", f"atm-bd {command}").replace("retry start", f"retry atm-bd {command}")
+    if config is None:
+        return text
+    if os.environ.get("ATM_IDENTITY") == config.phase_lead:  # the phase file's phase-lead runs it
+        return f"{text} You are the phase-lead: fix the errors immediately."
+    ask = f'"Run atm-bd verify --phase {config.phase} and fix issues immediately"'  # Rand's words
+    return f"{text} The phase-lead must be notified: atm send {config.phase_lead}@{config.team} {ask}"
+
+
+def _preflight(loaded: _Loaded, *, override: bool, command: str, report: list | None = None) -> None:
+    """What `atm-bd verify` reports and `atm-bd start` requires, ending with the profile's validate().
+
+    Each finding, as its typed error and remedy, goes to stderr, and to `report` as (text, blocking)."""
+    lines: list[tuple[str, bool]] = [] if report is None else report
     config, beads_repo = loaded.config, loaded.context.beads_repo
-    phase_lead_finding = atm.validate_phase_lead(config, beads_repo)
-    if phase_lead_finding is not None and phase_lead_finding.id != ErrorId.PHASE_LEAD_NOT_ON_TEAM:
-        raise CommandFailure(phase_lead_finding.message(Hook.START))
-    _check_installed_version(beads_repo, override=override, plugin_name=config.plugin.profile)
-    beads_refusal = _validate_beads(beads_repo, config.phase)
-    if beads_refusal is not None:
-        raise CommandFailure(beads_refusal.message(Hook.START))
     try:
-        findings = loaded.profile.validate(loaded.context)
-    except Exception as error:
-        raise _refusal(ErrorId.PLUGIN_FINDINGS, Hook.START) from error
-    if not isinstance(findings, list) or any(not isinstance(item, Finding) for item in findings):
-        raise _refusal(ErrorId.PLUGIN_FINDINGS, Hook.START)
-    for finding in findings:
-        print(f"Finding {finding.id} (blocking={str(finding.blocking).lower()})", file=sys.stderr)
-    if phase_lead_finding is not None:
-        print(f"Finding {phase_lead_finding.message(Hook.START)} (blocking=false)", file=sys.stderr)
-    if any(finding.blocking for finding in findings):
-        raise _refusal(ErrorId.PLUGIN_FINDINGS, Hook.START)
+        phase_lead_finding = atm.validate_phase_lead(config, beads_repo)
+        if phase_lead_finding is not None and phase_lead_finding.id != ErrorId.PHASE_LEAD_NOT_ON_TEAM:
+            raise CommandFailure(phase_lead_finding.message(Hook.START))
+        _check_installed_version(beads_repo, override=override, plugin_name=config.plugin.profile)
+        beads_refusal = _validate_beads(beads_repo, config.phase)
+        if beads_refusal is not None:
+            raise CommandFailure(beads_refusal.message(Hook.START))
+        try:
+            findings = loaded.profile.validate(loaded.context)
+        except Exception as error:
+            raise _refusal(ErrorId.PLUGIN_FINDINGS, Hook.START) from error
+        if not isinstance(findings, list) or any(not isinstance(item, Finding) for item in findings):
+            raise _refusal(ErrorId.PLUGIN_FINDINGS, Hook.START)
+        remedy = Refusal(ErrorId.PLUGIN_FINDINGS).message(Hook.START).partition(": ")[2]
+        for finding in findings:
+            found = Refusal(ErrorId.PLUGIN_FINDINGS, finding=finding.id, blocking=str(finding.blocking).lower())
+            lines.append((_addressed(f"{found.message()}. {remedy}", config, command), finding.blocking))
+        if phase_lead_finding is not None:
+            lines.append((_addressed(phase_lead_finding.message(Hook.START), config, command), False))
+        for line, _ in lines:
+            print(line, file=sys.stderr)
+        if any(finding.blocking for finding in findings):
+            raise _refusal(ErrorId.PLUGIN_FINDINGS, Hook.START)
+    except CommandFailure as error:
+        raise CommandFailure(_addressed(str(error), config, command)) from error
 
 
 def verify(phase_name: str, *, cwd: Path | None = None, override: bool = False, argv: Sequence[str] = ()) -> None:
-    _preflight(_load(phase_name, cwd, argv), override=override)
+    _preflight(_load(phase_name, cwd, argv), override=override, command="verify")
     print(f"phase {phase_name}: valid")
 
 
@@ -181,7 +204,7 @@ def start(phase_name: str, *, cwd: Path | None = None, override: bool = False, a
         message = Refusal(ErrorId.REQUEST_INVALID, field="caller").message(Hook.START)
         raise CommandFailure(f"{message} Run atm-bd start as {config.phase_lead}.")
     loaded = _load_profile(config, beads_repo, argv)
-    _preflight(loaded, override=override)
+    _preflight(loaded, override=override, command="start")
     previous_installed_record = None
     try:
         commands = loaded.profile.start(loaded.context)
@@ -233,12 +256,62 @@ def cron(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()) 
     _run(loaded.profile.cron(loaded.context), loaded, Hook.START)
 
 
+INCOMPLETE = (
+    "INCOMPLETE: beads may be missing from these queues and from cron until the errors in must_fix are fixed. "
+    "Phase-lead: fix them now; this is your responsibility."
+)
+
+
+KINDS = ("hook", "cron")
+NOT_RUNNING = "PHASE NOT RUNNING: phase {phase} has no active atm {missing}; run atm-bd start to run it."
+
+
+def _idle_agents(loaded: _Loaded) -> list[str]:
+    """Team members with no assigned or active atm task."""
+    config, repo = loaded.config, loaded.context.beads_repo
+    members = atm._members(config.team, config.phase, repo, None, None)
+    if isinstance(members, Refusal):
+        raise CommandFailure(members.message(Hook.START))
+    busy = {task.assignee for task in collect_tasks(repo, [], config.team) if task.state != TaskState.COMPLETE}
+    return [member["name"] for member in members if member.get("name") not in busy]
+
+
 def queues(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()) -> str:
-    """The profile's queues as one JSON object: ready, assigned, in_flight, blocked, next_actions."""
-    loaded = _load(phase_name, cwd, argv)
-    value = loaded.profile.queues(loaded.context)
+    """The phase's status report: `must_fix` (the verify check's errors) first, then the queues and idle agents."""
+    checked: list[tuple[str, bool]] = []  # the check prints these to stderr itself
+    failures: list[str] = []
+    missing: list[str] | None = None  # None: the registrations could not be read
     names = ("ready", "assigned", "in_flight", "blocked", "next_actions")
-    return json.dumps({name: getattr(value, name) for name in names})
+    report: dict[str, list | None] = {key: [] for key in names} | {"idle_agents": None}
+    try:
+        loaded = _load(phase_name, cwd, argv)
+    except CommandFailure as error:
+        failures.append(_addressed(str(error), None, "queues"))
+    else:
+        try:
+            _preflight(loaded, override=False, command="queues", report=checked)
+        except CommandFailure as error:
+            failures.append(str(error))
+        rows = [atm._rows(kind, loaded.config.phase, loaded.config.team, loaded.context.beads_repo) for kind in KINDS]
+        if bad := next((row for row in rows if isinstance(row, Refusal)), None):
+            failures.append(_addressed(bad.message(Hook.START), loaded.config, "queues"))
+        else:  # the hook and cron registrations that atm-bd start makes and atm-bd stop ends
+            live = {"active": True, "team": loaded.config.team, "phase": loaded.config.phase}
+            missing = [k for k, r in zip(KINDS, rows) if not any(live.items() <= x.items() for x in r)]  # type: ignore[union-attr]
+        value = loaded.profile.queues(loaded.context)
+        report |= {name: getattr(value, name) for name in names}
+        try:
+            report["idle_agents"] = _idle_agents(loaded)
+        except (CommandFailure, CronFailure) as error:
+            failures.append(_addressed(str(error), loaded.config, "queues"))
+    must_fix = [text for text, blocking in checked if blocking] + failures
+    stopped = [NOT_RUNNING.format(phase=phase_name, missing=" and ".join(missing))] if missing else []
+    for line in [*stopped, *failures, *([INCOMPLETE] if must_fix else [])]:
+        print(line, file=sys.stderr)
+    warnings = [text for text, blocking in checked if not blocking]
+    running = None if missing is None else not missing
+    status = INCOMPLETE if must_fix else "complete"
+    return json.dumps({"must_fix": must_fix, "report": status, "running": running, "warnings": warnings, **report})
 
 
 def install(name: str, repo: Path, argv: Sequence[str] = ()) -> None:
@@ -283,6 +356,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         commands.add_parser(name).add_argument("--phase", required=True)
     for name in ("start", "verify"):
         commands.choices[name].add_argument("--override", action="store_true")
+    commands.choices["queues"].description = (
+        "Status report for the phase-lead, the user or an oversight agent, as one JSON object. `must_fix` comes "
+        "first: each error of the `verify` check with its remedy; fix them now. `running` is false when the phase "
+        "is not running. `warnings` holds non-blocking findings. Then the bd-ready beads not yet dispatched "
+        "(`ready`), the other queues, and `idle_agents`: team members with no task assigned. Exits 0."
+    )
     install_parser = commands.add_parser("install")
     install_parser.add_argument("plugin")
     install_parser.add_argument("--repo", type=Path, default=Path.cwd())
