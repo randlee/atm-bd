@@ -21,12 +21,17 @@ for F in $R/formulas/*.formula.toml.j2; do
     while read -r c; do
       t=$(echo "$c" | jq -r '.[0]'); echo "$c" | jq '.[1]' > $T/c.json
       $C --file $R/$t --var-file $T/c.json >/dev/null || { echo "FAIL $f/$id: close $t"; continue; }
-      r=$($H/close.sh $R $st "$(cat $T/c.json)")
-      k=ok; echo "$r" | jq -e '.result == "handled" or .result == "not-applicable"' >/dev/null || k=FAIL
-      for b in $(echo "$r" | jq -c '.["atm-action"][]? | select(.command == "send") | .request'); do
+      PATH=$R/bin:$PATH PY=$PY PROFILE=$PROFILE sh $H/close.sh $R $st "$(cat $T/c.json)" > $T/reply.json
+      k=ok; jq -e '.result == "handled" or .result == "not-applicable" or (.result == "pass-through" and (."atm-action" | length) > 0)' $T/reply.json >/dev/null || k=FAIL
+      jq -c '.["atm-action"][]? | select(.command == "send") | .request' $T/reply.json > $T/send-requests
+      while IFS= read -r b; do
         echo "$b" > $T/b.json; uvx -q check-jsonschema --schemafile $T/WriteRequest.json $T/b.json >/dev/null || k=FAIL
-      done
-      echo "$k $f/$id [$st] $a -> $t -> $(echo "$r" | jq -rc '.result + " " + ((.["atm-action"] // []) | map(.command) | join(",")) + (.message // "" | .[0:60])')"
+      done < $T/send-requests
+      jq -c '.["atm-action"][]? | select(.command == "task.assign")' $T/reply.json > $T/assign-actions
+      while IFS= read -r b; do
+        echo "$b" | jq -e '(.as | type == "string" and length > 0) and (.request.to.agent | type == "string" and length > 0) and (.request.message_source.Template | type == "object")' >/dev/null || k=FAIL
+      done < $T/assign-actions
+      echo "$k $f/$id [$st] $a -> $t -> $(jq -rc '.result + " " + ((.["atm-action"] // []) | map(.command) | join(",")) + (.message // "" | .[0:60])' $T/reply.json)"
     done < $T/closes
   done
 done

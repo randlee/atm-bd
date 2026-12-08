@@ -298,6 +298,8 @@ class HookRequest:
     def close_report(self) -> str | None: ...
     @property
     def close_reason(self) -> str | None: ...
+    @property
+    def template_vars(self) -> str | None: ...
     def qa_pass(self) -> QaPass | Refusal: ...
     def qa_findings(self) -> QaFail | Refusal: ...
     def fix_evidence(self) -> FixEvidence | Refusal: ...
@@ -341,6 +343,10 @@ impl PyHookRequest {
     #[getter]
     fn close_reason(&self) -> Option<&str> {
         self.0.close_reason()
+    }
+    #[getter]
+    fn template_vars(&self) -> Option<String> {
+        self.0.template_vars()
     }
     fn qa_pass<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
         either(py, self.0.qa_pass().map(PyQaPass))

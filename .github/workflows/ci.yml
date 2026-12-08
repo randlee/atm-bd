@@ -124,6 +124,11 @@ jobs:
           echo "0f98747d9c1cba60a60f6e37d3eca2ccd2aa2f733348883b57705fe6a8d1b108  $RUNNER_TEMP/$asset" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/$asset" -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/sc-compose_1.9.0_x86_64-unknown-linux-gnu/bin" >> "$GITHUB_PATH"
+      - name: Compile the lite profile with released ATM
+        working-directory: .
+        run: |
+          cargo install agent-team-mail --version 1.7.2 --locked
+          atm-bd compile atm-bd-lite
       - name: Verify real sc-compose previews
         run: |
           test "$(sc-compose --version)" = "sc-compose 1.9.0"

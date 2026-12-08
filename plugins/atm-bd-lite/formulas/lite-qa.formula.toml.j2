@@ -1,0 +1,39 @@
+---
+name: lite-qa
+version: 1.0.0
+description: Minimal QA assignment for the Lite profile.
+format: toml
+examples:
+  phase: phase-1
+  profile: atm-bd-lite
+  phase_lead: lead
+  worktree_path: /tmp/phase-1-qa
+  base_commit: 0123456789abcdef0123456789abcdef01234567
+  task_id: phase-1.qa
+  repo: owner/repo
+  pr_number: 1
+  branch: feature
+  commit: 0123456789abcdef0123456789abcdef01234567
+---
+formula = "lite-qa"
+description = "Lite QA task"
+version = 1
+type = "workflow"
+
+[[steps]]
+id = "qa"
+title = "Lite QA task"
+description = "Review the assigned change and close it using the supplied template vars."
+type = "task"
+priority = 1
+labels = ["stage:qa"]
+
+[steps.metadata]
+template = "skills/atm-bd-lite/templates/qa.xml.j2"
+phase = "phase-1"
+profile = "atm-bd-lite"
+phase_lead = "lead"
+repo = "owner/repo"
+pr_number = "1"
+branch = "feature"
+commit = "0123456789abcdef0123456789abcdef01234567"

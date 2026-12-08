@@ -34,6 +34,16 @@ python-source = "python"
 python-packages = ["atm_bd_types", "atm_bd", "atm_bd_lite"]
 include = [
     { path = "atm-bd-lite/**/*", from = "out-dir", to = "atm_bd_lite/assets/skills/" },
+    { path = "formulas/**/*", from = "out-dir", to = "atm_bd_lite/" },
+    { path = "diagrams/**/*", from = "out-dir", to = "atm_bd_lite/" },
+    { path = "tests/**/*", from = "out-dir", to = "atm_bd_lite/" },
+    { path = "scripts/**/*", from = "out-dir", to = "atm_bd_lite/" },
+    { path = "templates/**/*", from = "out-dir", to = "atm_bd_lite/" },
+    { path = "profile.toml", from = "out-dir", to = "atm_bd_lite/" },
+    { path = "policy.toml", from = "out-dir", to = "atm_bd_lite/" },
+    { path = "roles.toml", from = "out-dir", to = "atm_bd_lite/" },
+    { path = "skills/**/*", from = "out-dir", to = "atm_bd_lite/" },
+    { path = "bin/**/*", from = "out-dir", to = "atm_bd_lite/" },
     { path = "assets/profile.toml", from = "out-dir", to = "atm_bd_lite/" },
     { path = "lite-source/**/*", format = "sdist" },
 ]

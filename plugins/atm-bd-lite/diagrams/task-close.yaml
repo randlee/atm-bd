@@ -1,0 +1,10 @@
+name: lite-task-close
+decisions:
+  - id: close-source
+    edges:
+      - id: inline-compat
+        when: close report is inline
+      - id: template-vars
+        when: close report uses Template.var_file_values
+      - id: invalid-template-evidence
+        when: template vars do not match typed evidence

@@ -48,9 +48,17 @@ jq -ce '.[]' "$FINDINGS_FILE" | while IFS= read -r finding; do
   fi
 done
 ```
-    Close with an inline report ending in a single fenced JSON verdict: PASS has `verdict` and `sha`;
-    FINDINGS additionally has `findings`, an array of objects containing each poured `id` and its `blocking` boolean.
-    Use `atm task close {{ task_id | string | cdata_escape }} completed --stdin`. If close fails, read the error, fix its named cause,
-    and rerun the close; do not end your turn while your ATM task is open.
+    Close with the existing QA template and JSON vars. PASS uses `qa-pass.md.j2` with `verdict`, `sha`, `findings: []`, and `warning`.
+    FINDINGS uses `qa-findings.md.j2` with `verdict`, `sha`, `findings` (each poured `id` and its `blocking` boolean), `ids`, and `warning`.
+    If close fails, read the error, fix its named cause, and rerun the close; do not end your turn while your ATM task is open.
+
+    Example PASS close:
+    ```sh
+    atm task close phase-1.qa completed --template skills/atm-bd-lite/templates/qa-pass.md.j2 --vars '{"verdict":"PASS","sha":"0123456789abcdef0123456789abcdef01234567","findings":[],"warning":""}'
+    ```
+    Example FINDINGS close:
+    ```sh
+    atm task close phase-1.qa completed --template skills/atm-bd-lite/templates/qa-findings.md.j2 --vars '{"verdict":"FINDINGS","sha":"0123456789abcdef0123456789abcdef01234567","findings":[{"id":"phase-1.finding-1","blocking":true}],"ids":"phase-1.finding-1","warning":""}'
+    ```
   ]]></instructions>
 </qa-task>

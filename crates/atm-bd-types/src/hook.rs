@@ -225,7 +225,7 @@ pub fn fix(hook: Hook, id: ErrorId) -> Fix {
         (TaskClose, BeadNotReady) => row(Dev, &["<bead> is <status>; `atm task start` it first."]),
         (TaskClose, BeadNotClosed) => row(Dev, &["<bead> is not closed; close it first."]),
         (TaskClose, InboxNotClear) => row(Dev, &["Read and acknowledge your inbox, then close again."]),
-        (TaskClose, QaVerdict) => row(Qa, &["End the report with one fenced block {\"verdict\": PASS or FINDINGS, \"sha\": …, \"findings\": [{\"id\": …, \"blocking\": true or false}]}."]),
+        (TaskClose, QaVerdict) => row(Qa, &["Close with atm task close <bead> completed --template <template>.j2 --vars <json>; vars must include verdict (PASS or FINDINGS), sha, and findings for FINDINGS."]),
         (TaskClose, FixEvidence) => row(Dev, &["Close with `atm task close <bead> completed --stdin` and one fenced JSON block: {\"fixed\": \"<40-hex sha>\"} or {\"not_reproducible\": \"<text>\"}."]),
         (TaskClose, LandEvidence) => row(Lead, &["Include one fenced JSON block with merged and a 40-hex merge SHA."]),
         (TaskClose, QaNotOnStack) => row(Qa, &["Your verdict is for <sha>; <branch> is at <head>. Review <head>, then close again."]),

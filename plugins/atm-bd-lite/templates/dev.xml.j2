@@ -71,7 +71,7 @@ UPDATED=$(printf '%s' "$META" | jq --arg branch "$BRANCH" --arg head "$HEAD" --a
 BEADS_ACTOR="$ATM_IDENTITY" bd update "$STACK" --if-assignee "$ATM_IDENTITY" --metadata "$UPDATED"
 ```
 
-In the primary checkout, fetch the pushed branch so the close hook can verify the commit. Close your bead, then close the ATM task with both fenced JSON blocks in its inline report. The fix block is {"fixed": "40-hex sha"}; the layer block is {"layer": 1, "base": "main", "head": "0123456789abcdef0123456789abcdef01234567"}, using your recorded layer, base and head:
+In the primary checkout, fetch the pushed branch so the close hook can verify the commit. Close your bead, then close the ATM task with the dev-close template and JSON vars containing your branch, head, PR, base, layer and fixed SHA:
 
 ```bash
 set -euo pipefail
@@ -93,8 +93,17 @@ LAYER_BLOCK=$(jq -cn --argjson layer "$LAYER" --arg base "$TOP" --arg head "$HEA
 if [ "$(printf '%s' "$ROW" | jq -er '.status')" != "closed" ]; then
   BEADS_ACTOR="$ATM_IDENTITY" bd close "$TASK_ID" --reason "completed"
 fi
-printf 'Completed\n```json\n%s\n```\n```json\n%s\n```\n' "$FIX_BLOCK" "$LAYER_BLOCK" | atm task close "$TASK_ID" completed --stdin
+CLOSE_VARS=$(jq -cn --arg branch "$BRANCH" --arg head "$HEAD" --arg fixed "$HEAD" --arg pr "$PR" --arg base "$TOP" --argjson layer "$LAYER" '{branch:$branch,head:$head,fixed:$fixed,pr:$pr,base:$base,layer:$layer,warning:""}')
+printf '%s\n' "$CLOSE_VARS" > "$ROOT/$TASK_ID-close.json"
+atm task close "$TASK_ID" completed --template skills/atm-bd-lite/templates/dev-close.md.j2 --vars "$ROOT/$TASK_ID-close.json"
 ```
 If close fails, read the error, fix its named cause, and rerun the close; do not end your turn while your ATM task is open.
+
+
+Close command format (replace the example values with this task's values):
+
+```sh
+atm task close phase-1.dev completed --template skills/atm-bd-lite/templates/dev-close.md.j2 --vars '{"branch":"feature/dev","head":"0123456789abcdef0123456789abcdef01234567","fixed":"0123456789abcdef0123456789abcdef01234567","pr":"1","base":"main","layer":1,"warning":""}'
+```
   ]]></instructions>
 </dev-task>

@@ -55,7 +55,7 @@ def result(
 def setup_phase(monkeypatch, tmp_path):
     (tmp_path / ".atm-bd").mkdir()
     (tmp_path / ".atm-bd" / "phase-lite.toml").write_text(
-        'phase = "lite"\nteam = "team"\nphase-lead = "lead"\n[plugin]\nprofile = "atm-bd-lite"\nroot = "phase-root"\n',
+        'phase = "lite"\nteam = "team"\nphase-lead = "lead"\n[plugin]\nprofile = "atm-bd-lite"\nroot = "phase-root"\nrepo = "owner/repo"\n',
         encoding="utf-8",
     )
     monkeypatch.chdir(tmp_path)
@@ -154,15 +154,16 @@ def test_missing_bead_is_not_applicable(monkeypatch, tmp_path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("title", "message"),
+    ("stage", "template"),
     [
-        ("Next task", "Next task"),
-        ("", "bead next-bead"),
-        (None, "bead next-bead"),
+        ("dev", "dev.xml.j2"),
+        ("fix", "dev.xml.j2"),
+        ("qa", "qa.xml.j2"),
+        ("land", "land.xml.j2"),
     ],
 )
-def test_closed_bead_ready_candidate_assignment_failure_does_not_refuse(
-    monkeypatch, tmp_path, title, message
+def test_closed_bead_returns_stage_template_assignment_action(
+    monkeypatch, tmp_path, stage, template
 ) -> None:
     setup_phase(monkeypatch, tmp_path)
     calls = []
@@ -177,21 +178,34 @@ def test_closed_bead_ready_candidate_assignment_failure_does_not_refuse(
                     [
                         {
                             "id": "next-bead",
-                            "title": title,
                             "assignee": "dev",
+                            "labels": [f"stage:{stage}"],
                             "parent": "phase-root",
+                            "metadata": {
+                                "worktree": "/tmp/next-bead",
+                                "base_commit": "0123456789abcdef0123456789abcdef01234567",
+                                "pr": 1,
+                                "branch": "feature/next",
+                                "head": "0123456789abcdef0123456789abcdef01234567",
+                            },
                         }
                     ]
                 )
             )
-        return result("assignment unavailable", returncode=1)
 
     reply = load_hook().hook(request(), run, lambda: 0.0)
-    assert "pass-through" in reply.to_json(Hook.TASK_CLOSE)
+    wire = json.loads(reply)
+    assert wire["result"] == "handled"
+    action = wire["atm-action"][0]
+    assert action["command"] == "task.assign"
+    assert action["as"] == "lead"
+    assert action["request"]["task_id"] == "next-bead"
+    source = action["request"]["message_source"]["Template"]
+    assert source["canonical_template_path"].endswith(f"/templates/{template}")
+    assert source["var_file_values"]["task_id"] == "next-bead"
     assert calls == [
         ["bd", "show", "closed-bead", "--json"],
         ["bd", "ready", "--json"],
-        ["atm", "task", "assign", "dev", "--task-id", "next-bead", message],
     ]
 
 
@@ -217,7 +231,12 @@ def test_ready_pick_skips_wrong_assignee_and_out_of_phase(
                             "id": "next-bead",
                             "title": "next",
                             "assignee": "dev",
+                            "labels": ["stage:dev"],
                             "parent": "phase-child",
+                            "metadata": {
+                                "worktree": "/tmp/next-bead",
+                                "base_commit": "0123456789abcdef0123456789abcdef01234567",
+                            },
                         },
                         {"id": "phase-child", "parent": "phase-root"},
                     ]
@@ -226,15 +245,15 @@ def test_ready_pick_skips_wrong_assignee_and_out_of_phase(
         return result("")
 
     reply = load_hook().hook(request(), run, lambda: 0.0)
-    assert "pass-through" in reply.to_json(Hook.TASK_CLOSE)
-    assert calls[-1] == [
-        "atm",
-        "task",
-        "assign",
-        "dev",
-        "--task-id",
-        "next-bead",
-        "next",
+    wire = json.loads(reply)
+    assert wire["result"] == "handled"
+    assert wire["atm-action"][0]["command"] == "task.assign"
+    assert wire["atm-action"][0]["request"]["task_id"] == "next-bead"
+    assert calls == [
+        ["bd", "show", "closed-bead", "--json"],
+        ["bd", "ready", "--json"],
+        ["bd", "show", "another-root", "--json"],
+        ["bd", "show", "outside-root", "--json"],
     ]
 
 

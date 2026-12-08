@@ -20,15 +20,23 @@ EXPECTED='{{ commit | string | cdata_escape }}'
 INFO=$(gh pr view "$PR" --repo "$REPO" --json headRefOid,statusCheckRollup)
 if [ "$(printf '%s' "$INFO" | jq -er '.headRefOid')" != "$EXPECTED" ] ||
    ! printf '%s' "$INFO" | jq -e '.statusCheckRollup | length > 0 and all(.[]; (.conclusion // .state) as $state | ["SUCCESS", "NEUTRAL", "SKIPPED"] | index($state) != null)' >/dev/null; then
-  printf '%s\n' 'Assigned head changed or its checks are not passing.' | atm task close '{{ task_id | string | cdata_escape }}' refused --stdin
+  jq -cn --arg reason 'Assigned head changed or its checks are not passing.' '{reason:$reason,warning:""}' > "$TMPDIR/{{ task_id | string | cdata_escape }}-close.json"
+  atm task close '{{ task_id | string | cdata_escape }}' refused --template skills/atm-bd-lite/templates/refuse.md.j2 --vars "$TMPDIR/{{ task_id | string | cdata_escape }}-close.json"
   exit 0
 fi
 gh pr merge "$PR" --repo "$REPO" --merge
 RESULT=$(gh pr view "$PR" --repo "$REPO" --json state,mergeCommit)
 test "$(printf '%s' "$RESULT" | jq -er '.state')" = MERGED
 MERGED=$(printf '%s' "$RESULT" | jq -er '.mergeCommit.oid')
-printf 'Merged\n```json\n{"merged":"%s"}\n```\n' "$MERGED" | atm task close '{{ task_id | string | cdata_escape }}' completed --stdin
+jq -cn --arg merged "$MERGED" --arg sha "$MERGED" '{merged:$merged,sha:$sha,warning:""}' > "$TMPDIR/{{ task_id | string | cdata_escape }}-close.json"
+atm task close '{{ task_id | string | cdata_escape }}' completed --template skills/atm-bd-lite/templates/land-close.md.j2 --vars "$TMPDIR/{{ task_id | string | cdata_escape }}-close.json"
 ```
 If the task close fails, read the error, fix its named cause, and rerun the close with the same merge SHA; do not merge again or end your turn while the ATM task is open.
+
+Example close command format:
+```sh
+atm task close phase-1.land completed --template skills/atm-bd-lite/templates/land-close.md.j2 --vars '{"merged":"0123456789abcdef0123456789abcdef01234567","sha":"0123456789abcdef0123456789abcdef01234567","warning":""}'
+```
+
   ]]></instructions>
 </land-task>

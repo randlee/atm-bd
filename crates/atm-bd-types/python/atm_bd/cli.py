@@ -340,7 +340,10 @@ def compile_profile(name: str, cwd: Path) -> int:
     """Run the alignment compiler on a profile: the cwd if its profile.toml names it, else the installed package."""
     here = cwd / "profile.toml"
     named = here.is_file() and tomllib.loads(here.read_text()).get("name") == name
-    roots = {name: cwd} if named else {key: assets.parent for key, assets in plugins.registry().items()}
+    if named:
+        roots = {name: here.parent}
+    else:
+        roots = {key: assets.parent for key, assets in plugins.registry().items()}
     if name not in roots:
         raise plugins.ProfileUnavailable(name, "no installed profile has this name")
     env = {**os.environ, "PY": sys.executable, "PYTEST": f"{sys.executable} -m pytest", "PROFILE": name}

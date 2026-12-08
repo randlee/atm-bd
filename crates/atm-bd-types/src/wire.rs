@@ -218,18 +218,63 @@ impl HookRequest {
             _ => None,
         }
     }
+    /// Values supplied to `atm task close --template --vars` are the report.
+    fn close_values(&self) -> Option<Value> {
+        match &self.body.message_source {
+            Source::Template(source) => {
+                let mut values = source.get("var_file_values")?.as_object()?.clone();
+                if let Some(explicit) = source.get("explicit_values").and_then(Value::as_object) {
+                    values.extend(explicit.clone());
+                }
+                Some(Value::Object(values))
+            }
+            _ => None,
+        }
+    }
+    fn evidence_values(&self, fields: &[&str]) -> Option<Value> {
+        let values = self.close_values()?;
+        let source = values.as_object()?;
+        let mut selected = serde_json::Map::new();
+        for field in fields {
+            if let Some(value) = source.get(*field) {
+                selected.insert((*field).to_owned(), value.clone());
+            }
+        }
+        Some(Value::Object(selected))
+    }
+    pub fn template_vars(&self) -> Option<String> {
+        self.close_values().map(|values| values.to_string())
+    }
     pub fn close_reason(&self) -> Option<&str> {
         match &self.body.task_op {
             Some(TaskOp::Close {
                 reason: Some(r), ..
             }) if !r.trim().is_empty() => Some(r),
-            _ => self.inline(),
+            _ => self.inline().or_else(|| match &self.body.message_source {
+                Source::Template(source) => source
+                    .get("var_file_values")
+                    .and_then(|values| values.get("reason"))
+                    .and_then(Value::as_str)
+                    .filter(|reason| !reason.trim().is_empty())
+                    .or_else(|| {
+                        source
+                            .get("explicit_values")
+                            .and_then(|values| values.get("reason"))
+                            .and_then(Value::as_str)
+                            .filter(|reason| !reason.trim().is_empty())
+                    }),
+                _ => None,
+            }),
         }
     }
 
     fn verdict(&self) -> Result<Verdict, Refusal> {
-        let report = self.inline().unwrap_or("");
-        let raw: RawVerdict = fenced_json(report, "verdict").map_err(bad_verdict)?;
+        let raw: RawVerdict = match self.evidence_values(&["verdict", "sha", "findings"]) {
+            Some(values) => {
+                serde_json::from_value(values).map_err(|e| bad_verdict(e.to_string()))?
+            }
+            None => fenced_json(self.inline().unwrap_or(""), "verdict").map_err(bad_verdict)?,
+        };
         let sha = Sha::parse(&raw.sha).ok_or_else(|| bad_verdict("invalid verdict sha"))?;
         let findings = raw
             .findings
@@ -250,8 +295,10 @@ impl HookRequest {
     }
 
     pub fn fix_evidence(&self) -> Result<FixEvidence, Refusal> {
-        let report = self.inline().unwrap_or("");
-        let raw: RawFix = fenced_json(report, "fix").map_err(bad_fix)?;
+        let raw: RawFix = match self.evidence_values(&["fixed", "not_reproducible"]) {
+            Some(values) => serde_json::from_value(values).map_err(|e| bad_fix(e.to_string()))?,
+            None => fenced_json(self.inline().unwrap_or(""), "fix").map_err(bad_fix)?,
+        };
         match raw {
             RawFix::Fixed(raw) => Sha::parse(&raw.fixed)
                 .map(FixEvidence::Fixed)
@@ -280,9 +327,18 @@ impl HookRequest {
     }
 
     pub fn merged(&self) -> Result<Merged, Refusal> {
-        let report = self.inline().unwrap_or("");
-        let raw: RawMerged = fenced_json(report, "merged")
-            .map_err(|cause| Refusal::new(ErrorId::LandEvidence).with("cause", Ctx::One(cause)))?;
+        let merged_values = self.close_values().map(|values| {
+            let merged = values.get("merged").or_else(|| values.get("sha")).cloned();
+            serde_json::json!({"merged": merged})
+        });
+        let raw: RawMerged = match merged_values {
+            Some(values) => serde_json::from_value(values).map_err(|e| {
+                Refusal::new(ErrorId::LandEvidence).with("cause", Ctx::One(e.to_string()))
+            })?,
+            None => fenced_json(self.inline().unwrap_or(""), "merged").map_err(|cause| {
+                Refusal::new(ErrorId::LandEvidence).with("cause", Ctx::One(cause))
+            })?,
+        };
         let sha = Sha::parse(&raw.merged).ok_or_else(|| {
             Refusal::new(ErrorId::LandEvidence)
                 .with("cause", Ctx::One("invalid merged sha".to_owned()))
@@ -566,6 +622,48 @@ mod tests {
                 "task_op": {"op": "close", "outcome": "completed"}, "dry_run": false}
         });
         HookRequest::parse(&stdin.to_string()).expect("fixture decodes")
+    }
+
+    fn template_close_request(values: Value) -> HookRequest {
+        let stdin = serde_json::json!({
+            "schema_version": "1.0.0", "hook": "task.close", "team": "t", "phase": "bo",
+            "caller": {"identity": "qa", "team": "t", "host": null}, "custom": {},
+            "request": {"home_dir": "/h", "current_dir": "/r", "caller_identity": "qa", "caller_team": "t",
+                "to": {"agent":"lead", "chat_id":"chat", "team":"t", "host":"host"},
+                "message_source": {"Template": {"canonical_template_path": "/r/templates/close.md.j2",
+                    "canonical_template_root": "/r/templates", "raw_file_bytes": [],
+                    "input_defaults": {}, "var_file_values": values, "explicit_values": {},
+                    "environment_values": {}}},
+                "requires_ack": false, "task_id": "bo-3",
+                "task_op": {"op": "close", "outcome": "completed"}, "dry_run": false}
+        });
+        HookRequest::parse(&stdin.to_string()).expect("template fixture decodes")
+    }
+
+    #[test]
+    fn close_template_vars_are_typed_evidence() {
+        assert_eq!(
+            template_close_request(serde_json::json!({"fixed": SHA}))
+                .fix_evidence()
+                .unwrap(),
+            FixEvidence::Fixed(Sha::parse(SHA).unwrap())
+        );
+        assert_eq!(
+            template_close_request(
+                serde_json::json!({"verdict":"PASS", "sha":SHA, "warning":"reviewed"})
+            )
+            .qa_pass()
+            .unwrap()
+            .sha,
+            Sha::parse(SHA).unwrap()
+        );
+        assert_eq!(
+            template_close_request(serde_json::json!({"merged": SHA}))
+                .merged()
+                .unwrap()
+                .sha,
+            Sha::parse(SHA).unwrap()
+        );
     }
 
     fn cause(refusal: &Refusal) -> &str {

@@ -1,0 +1,12 @@
+name: lite-task-assign
+decisions:
+  - id: assignment-template
+    edges:
+      - id: stage-dev-fix
+        when: stage is dev or fix
+      - id: stage-qa
+        when: stage is qa
+      - id: stage-land
+        when: stage is land
+      - id: stage-unmapped
+        when: no supported stage template exists

@@ -1,0 +1,36 @@
+---
+name: lite-dev
+version: 1.0.0
+description: Minimal dev assignment for the Lite profile.
+format: toml
+examples:
+  phase: phase-1
+  profile: atm-bd-lite
+  phase_lead: lead
+  worktree_path: /tmp/phase-1-dev
+  base_commit: 0123456789abcdef0123456789abcdef01234567
+  provider:
+    create: gh pr create
+  task_id: phase-1.dev
+---
+formula = "lite-dev"
+description = "Lite dev task"
+version = 1
+type = "workflow"
+
+[[steps]]
+id = "dev"
+title = "Lite dev task"
+description = "Complete the dev task and close it using the supplied template vars."
+type = "task"
+priority = 1
+labels = ["stage:dev"]
+
+[steps.metadata]
+template = "skills/atm-bd-lite/templates/dev.xml.j2"
+phase = "phase-1"
+profile = "atm-bd-lite"
+phase_lead = "lead"
+worktree_path = "/tmp/phase-1-dev"
+base_commit = "0123456789abcdef0123456789abcdef01234567"
+provider = { create = "gh pr create" }

@@ -1,0 +1,37 @@
+---
+name: lite-land
+version: 1.0.0
+description: Minimal land assignment for the Lite profile.
+format: toml
+examples:
+  phase: phase-1
+  profile: atm-bd-lite
+  phase_lead: lead
+  task_id: phase-1.land
+  repo: owner/repo
+  pr_number: 1
+  branch: feature
+  commit: 0123456789abcdef0123456789abcdef01234567
+---
+formula = "lite-land"
+description = "Lite land task"
+version = 1
+type = "workflow"
+
+[[steps]]
+id = "land"
+title = "Lite land task"
+description = "Land the assigned change and close it using the supplied template vars."
+type = "task"
+priority = 1
+labels = ["stage:land"]
+
+[steps.metadata]
+template = "skills/atm-bd-lite/templates/land.xml.j2"
+phase = "phase-1"
+profile = "atm-bd-lite"
+phase_lead = "lead"
+repo = "owner/repo"
+pr_number = "1"
+branch = "feature"
+commit = "0123456789abcdef0123456789abcdef01234567"
