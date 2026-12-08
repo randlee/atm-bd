@@ -118,10 +118,7 @@ def handle(
 
 
 def run(
-    policy: ClosePolicy,
-    stdin: str | None = None,
-    cwd: Path | None = None,
-    reader: BeadReader | None = None,
+    policy: ClosePolicy, stdin: str | None = None, cwd: Path | None = None, reader: BeadReader | None = None
 ) -> str:
     """Parse one task.close request, run the shared flow, and serialize its reply."""
     try:

@@ -36,17 +36,12 @@ def sync_timeout_from_env(environment: Mapping[str, str] | None = None) -> float
     except (TypeError, ValueError):
         timeout = math.nan
     if not math.isfinite(timeout) or timeout <= 0:
-        return Refusal(
-            ErrorId.PHASE_CONFIG_INVALID,
-            cause=f"{name} must be a positive number of seconds, got {raw!r}",
-        )
+        return Refusal(ErrorId.PHASE_CONFIG_INVALID, cause=f"{name} must be a positive number of seconds, got {raw!r}")
     return timeout
 
 
 def journal_tick(
-    phase: str,
-    store: Any,
-    sync_timeout_seconds: float = DEFAULT_SYNC_TIMEOUT_SECONDS,
+    phase: str, store: Any, sync_timeout_seconds: float = DEFAULT_SYNC_TIMEOUT_SECONDS
 ) -> JournalTickResult | Refusal:
     """Drain and refresh before collecting; defer escalation acknowledgement."""
     try:
@@ -96,12 +91,7 @@ def _phase_context(repo: Path, phase: str):
 
 
 def _tick(
-    phase: str,
-    repo: Path,
-    store,
-    phase_file,
-    decide,
-    sync_timeout_seconds: float = DEFAULT_SYNC_TIMEOUT_SECONDS,
+    phase: str, repo: Path, store, phase_file, decide, sync_timeout_seconds: float = DEFAULT_SYNC_TIMEOUT_SECONDS
 ) -> dict[str, Any]:
     from atm_bd.cron_collect import collect, load_params
     from atm_bd.cron_execute import acknowledge_outputs, execute
