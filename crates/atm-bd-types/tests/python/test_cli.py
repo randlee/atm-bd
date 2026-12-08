@@ -839,7 +839,7 @@ def test_remedy_names_the_phase_lead_when_the_caller_is_someone_else(tmp_path, m
     monkeypatch.setenv("ATM_IDENTITY", "oversight")
     assert cli.main(["queues", "--phase", "sample"]) == 0
     notify = "The phase-lead must be notified: atm send phase-lead@test-team "
-    ask = "'Run atm-bd queues --phase sample and fix issues immediately'"
+    ask = '"Run atm-bd verify --phase sample and fix issues immediately"'
     assert json.loads(capsys.readouterr().out)["warnings"][0].endswith(notify + ask)
 
 

@@ -154,8 +154,8 @@ def _addressed(text: str, config: PhaseConfig | None, command: str) -> str:
         return text
     if os.environ.get("ATM_IDENTITY") == config.phase_lead:  # the phase file's phase-lead runs it
         return f"{text} You are the phase-lead: fix the errors immediately."
-    ask = f"Run atm-bd {command} --phase {config.phase} and fix issues immediately"
-    return f"{text} The phase-lead must be notified: atm send {config.phase_lead}@{config.team} {shlex.quote(ask)}"
+    ask = f'"Run atm-bd verify --phase {config.phase} and fix issues immediately"'  # Rand's words
+    return f"{text} The phase-lead must be notified: atm send {config.phase_lead}@{config.team} {ask}"
 
 
 def _preflight(loaded: _Loaded, *, override: bool, command: str, report: list | None = None) -> None:
