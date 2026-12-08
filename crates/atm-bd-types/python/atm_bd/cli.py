@@ -6,6 +6,7 @@ import argparse
 import json
 import os
 import shlex
+import subprocess
 import sys
 import tomllib
 from collections.abc import Sequence
@@ -262,6 +263,18 @@ def profiles() -> list[str]:
     return lines
 
 
+def compile_profile(name: str, cwd: Path) -> int:
+    """Run the alignment compiler on a profile: the cwd if its profile.toml names it, else the installed package."""
+    here = cwd / "profile.toml"
+    named = here.is_file() and tomllib.loads(here.read_text()).get("name") == name
+    roots = {name: cwd} if named else {key: assets.parent for key, assets in plugins.registry().items()}
+    if name not in roots:
+        raise plugins.ProfileUnavailable(name, "no installed profile has this name")
+    env = {**os.environ, "PY": sys.executable, "PYTEST": f"{sys.executable} -m pytest", "PROFILE": name}
+    chain = Path(__file__).with_name("compile") / "chain.sh"
+    return subprocess.run(["sh", str(chain), str(roots[name])], check=False, env=env).returncode
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="atm-bd")
     parser.add_argument("--version", action="version", version=f"atm-bd {plugins.__version__}")
@@ -274,6 +287,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     install_parser.add_argument("plugin")
     install_parser.add_argument("--repo", type=Path, default=Path.cwd())
     commands.add_parser("profiles")
+    commands.add_parser("compile").add_argument("plugin")
     instructions_parser = commands.add_parser("instructions")
     instructions_parser.add_argument("--identity")
     session_parser = commands.add_parser("session-start")
@@ -296,6 +310,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             cron(args.phase, argv=rest)
         elif args.command == "queues":
             print(queues(args.phase, argv=rest))
+        elif args.command == "compile":
+            return compile_profile(args.plugin, Path.cwd())
         elif args.command == "profiles":
             print("\n".join(profiles()))
         elif args.command == "install-hooks":
