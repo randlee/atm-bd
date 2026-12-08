@@ -76,3 +76,5 @@
 {"id":"REQ-ABL-0029","lowest":0.67,"runs":["abd-1ua-84-lite-1","abd-1ua-84-lite-2","abd-1ua-84-lite-3"],"sha256":"d3a5cc1126d92179c89c916558c62ba03d73c2c06d927fa9522a1f66d53c5dc2"}
 {"id":"REQ-ABL-0029","sha256":"62372f43442b62cd6dabf865802c00ff50b8ebbcaae1ecf2547d4ce59ee6c25d","runs":["abd-1ua-84-lite-v2-r1","abd-1ua-84-lite-v2-r2","abd-1ua-84-lite-v2-r3"],"lowest":0.68}
 {"id":"REQ-ABD-0030","sha256":"404b04f3e49176b1a66c5169bfdf3a68d12e1d0a8996c2faa340846e5483987f","runs":["abd-1ua-84-core-v2-r1","abd-1ua-84-core-v2-r2","abd-1ua-84-core-v2-r3"],"lowest":0.79}
+{"id": "REQ-ABD-0040", "lowest": 0.71, "runs": ["abd-1ua-92-v2-r1", "abd-1ua-92-v2-r2", "abd-1ua-92-v2-r3"], "sha256": "c5eab9926e9203801a0106e2052217f979312c3fa5a7009f37e6feb73254d915"}
+{"id": "REQ-ABD-0040", "lowest": 0.71, "runs": ["abd-1ua-92-v3-r1", "abd-1ua-92-v3-r2", "abd-1ua-92-v3-r3"], "sha256": "5c62918303ec9e5b71314470c930ba5c0e116605e0e5843e48fecaed189335fd"}

@@ -54,14 +54,19 @@ def timestamp_prefix(iso_timestamp: str) -> str:
         return iso_timestamp.replace("-", "").replace(":", "").replace("T", "").replace("Z", "")
 
 
+def find_existing_session_record(sessions_dir: Path, session_id: str) -> Path | None:
+    try:
+        matches = sorted(sessions_dir.glob(f"*-{session_id}.json"))
+    except Exception:
+        return None
+    return matches[0] if matches else None
+
+
 def resolve_project_dir(cwd: str) -> Path:
     base = Path(cwd).expanduser().resolve()
     try:
         result = subprocess.run(
-            ["git", "-C", str(base), "rev-parse", "--show-toplevel"],
-            check=True,
-            capture_output=True,
-            text=True,
+            ["git", "-C", str(base), "rev-parse", "--show-toplevel"], check=True, capture_output=True, text=True
         )
         root = result.stdout.strip()
         if root:
@@ -160,11 +165,7 @@ def collect_mode_startup_fragments(identity_prompts: dict[str, Any], mode: str, 
 
 
 def build_repo_startup_context(
-    project_dir: Path | None,
-    atm_config: dict[str, Any] | None,
-    identity: str,
-    source: str,
-    payload: dict[str, Any],
+    project_dir: Path | None, atm_config: dict[str, Any] | None, identity: str, source: str, payload: dict[str, Any]
 ) -> str | None:
     if project_dir is None or not isinstance(atm_config, dict) or not identity:
         return None
@@ -184,12 +185,7 @@ def build_repo_startup_context(
     return "\n".join(fragments)
 
 
-def run_project_startup_context(
-    project_dir: Path | None,
-    source: str,
-    *,
-    stderr_prefix: str,
-) -> str | None:
+def run_project_startup_context(project_dir: Path | None, source: str, *, stderr_prefix: str) -> str | None:
     if project_dir is None:
         return None
     startup_script = project_dir / ".startup" / "team-lead"
@@ -236,21 +232,12 @@ def collect_atm_session_record_fields(existing_data: dict[str, Any]) -> dict[str
 
 
 def build_tmux_pane_warning(
-    *,
-    atm_team: str | None,
-    atm_identity: str | None,
-    tmux_pane: str | None,
-    run: Callable[..., Any] = subprocess.run,
+    *, atm_team: str | None, atm_identity: str | None, tmux_pane: str | None, run: Callable[..., Any] = subprocess.run
 ) -> str | None:
     if not atm_team or not atm_identity or not tmux_pane:
         return None
     try:
-        result = run(
-            ["atm", "members", "--team", atm_team, "--json"],
-            check=False,
-            capture_output=True,
-            text=True,
-        )
+        result = run(["atm", "members", "--team", atm_team, "--json"], check=False, capture_output=True, text=True)
     except Exception:
         return None
     if getattr(result, "returncode", 1) != 0:

@@ -680,3 +680,38 @@ def test_start_accepts_qualified_lead(tmp_path, monkeypatch):
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: Refusal(ErrorId.ATM_UNAVAILABLE, reason="stop"))
     with pytest.raises(cli.CommandFailure, match="ATM_UNAVAILABLE"):
         cli.start("sample", cwd=tmp_path)
+
+
+def _compile_calls(monkeypatch) -> list[tuple[list[str], dict[str, str]]]:
+    calls: list[tuple[list[str], dict[str, str]]] = []
+    run = lambda argv, check, env: calls.append((argv, env)) or SimpleNamespace(returncode=3)
+    monkeypatch.setattr(cli.subprocess, "run", run)
+    return calls
+
+
+def test_compile_runs_the_chain_on_the_installed_profile_package(tmp_path, monkeypatch):
+    calls = _compile_calls(monkeypatch)
+    monkeypatch.chdir(tmp_path)
+    assert cli.main(["compile", "atm-bd-lite"]) == 3  # the chain's exit status
+    ((argv, env),) = calls
+    assert argv == [
+        "sh",
+        str(Path(cli.__file__).with_name("compile") / "chain.sh"),
+        str(Path(atm_bd_lite.__file__).parent),
+    ]
+    assert env["PROFILE"] == "atm-bd-lite" and env["PY"] and env["PYTEST"].endswith(" -m pytest")
+
+
+def test_compile_uses_the_cwd_when_its_profile_toml_names_the_profile(tmp_path, monkeypatch):
+    calls = _compile_calls(monkeypatch)
+    (tmp_path / "profile.toml").write_text('name = "atm-bd-lite"\n')
+    monkeypatch.chdir(tmp_path)
+    assert cli.main(["compile", "atm-bd-lite"]) == 3
+    assert calls[0][0][2] == str(tmp_path)
+
+
+def test_compile_refuses_a_profile_that_is_not_installed(tmp_path, monkeypatch, capsys):
+    calls = _compile_calls(monkeypatch)
+    monkeypatch.chdir(tmp_path)
+    assert cli.main(["compile", "nope"]) == 1 and calls == []
+    assert "PLUGIN_UNAVAILABLE: plugin=nope" in capsys.readouterr().err

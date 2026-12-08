@@ -15,6 +15,7 @@ from .session_start_shared import (
     build_tmux_pane_warning,
     collect_atm_session_record_fields,
     find_atm_toml,
+    find_existing_session_record,
     iso_from_launch_id,
     iso_now,
     read_repo_atm_toml,
@@ -64,14 +65,6 @@ def resolve_session_record_override(project_dir: Path, tool: str = "codex") -> t
     except Exception as exc:
         sys.stderr.write(f"[codex-hook] Ignoring invalid session record override: {exc}\n")
         return None, None
-
-
-def find_existing_session_record(sessions_dir: Path, session_id: str) -> Path | None:
-    try:
-        matches = sorted(sessions_dir.glob(f"*-{session_id}.json"))
-    except Exception:
-        return None
-    return matches[0] if matches else None
 
 
 def write_idle_marker(
