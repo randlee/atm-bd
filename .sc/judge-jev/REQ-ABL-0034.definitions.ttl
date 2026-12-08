@@ -1,0 +1,21 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d:  <urn:judge-jev:definition:> .
+@prefix a:  <urn:judge-jev:attachment:> .
+
+d:stage-template-mapping-abl-0034 a jj:Definition ; jj:term "stage template mapping" ;
+    jj:text "The Lite policy settings that name one template per stage: dev_template for dev and fix, qa_template for QA, and land_template for land." ;
+    jj:source "plugins/atm-bd-lite/policy.toml" ;
+    jj:attachedTo a:stage-template-mapping-abl-0034 .
+a:stage-template-mapping-abl-0034 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0034> .
+
+d:stage-template-abl-0034 a jj:Definition ; jj:term "stage template" ;
+    jj:text "The existing template that the stage template mapping names for an assignment's stage." ;
+    jj:source "plugins/atm-bd-lite/policy.toml" ;
+    jj:attachedTo a:stage-template-abl-0034 .
+a:stage-template-abl-0034 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0034> .
+
+d:template-message-source-abl-0034 a jj:Definition ; jj:term "`Template` message source" ;
+    jj:text "An ATM message source that holds a template path together with the variable values for that template." ;
+    jj:source "plugins/atm-bd-lite/scripts/atm-bd-task-hook-impl.py" ;
+    jj:attachedTo a:template-message-source-abl-0034 .
+a:template-message-source-abl-0034 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0034> .
