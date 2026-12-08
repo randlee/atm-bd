@@ -1,6 +1,6 @@
 # Requirement: Close hook applies only to lite-stage beads
 
-**Status:** Draft  
+**Status:** Superseded
 **Version:** 0.2.0  
 **Created:** 2026-12-01  
 **Last Updated:** 2026-12-02  
@@ -10,7 +10,9 @@
 
 ## REQ-ABL-0013: Close hook applies only to lite-stage beads
 
-**Status:** Draft  
+Superseded 2026-12-06: Lite's close hook follows H8 and no longer applies the prior stage-based behavior.
+
+**Status:** Superseded
 
 ### Requirement Statement
 

@@ -10,7 +10,7 @@ from atm_bd_types import ErrorId, PatchKind, Refusal, Stage, Status
 from atm_bd_types._native import stack_of
 
 from atm_bd import bead, encode_evidence, layer, stack
-from atm_bd.beads import _stage
+from atm_bd.beads import _optional_text, _stage
 
 from ._cache_binding import cache_module as bd_cache_rs
 
@@ -73,6 +73,7 @@ class CacheStore:
                 f"blockers for {row['id']} are unknown; run `atm cron trigger --phase {self.phase}` and retry"
             )
         blocks_ids = blocks_index.get(row["id"], [])
+        worktree, base_commit = _optional_text(metadata.get("worktree")), _optional_text(metadata.get("base_commit"))
         ledger = None
         if stage == Stage.STACK:
             ledger = stack(
@@ -86,6 +87,8 @@ class CacheStore:
             open_blockers=open_blockers,
             blocks_ids=blocks_ids,
             branch=metadata.get("branch") or None,
+            worktree=worktree,
+            base_commit=base_commit,
             stack_bead=metadata.get("stack_bead") or None,
             sprint=metadata.get("sprint_bead") or None,
             phase=metadata.get("phase_bead") or None,

@@ -1,6 +1,6 @@
 # Requirement: Lite's verify_dev_evidence requires one layer block
 
-**Status:** Draft  
+**Status:** Superseded
 **Version:** 0.1.0  
 **Created:** 2026-12-02  
 **Last Updated:** 2026-12-02  
@@ -10,7 +10,9 @@
 
 ## REQ-ABL-0021: Lite's verify_dev_evidence requires one layer block
 
-**Status:** Draft  
+Superseded 2026-12-06: Lite's close hook follows H8 and no longer validates layer evidence.
+
+**Status:** Superseded
 
 ### Requirement Statement
 

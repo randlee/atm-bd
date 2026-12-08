@@ -21,6 +21,7 @@ __all__ = [
     "refresh",
     "relations",
     "stack",
+    "template_source",
 ]
 
 class _RefreshCache(Protocol):
@@ -40,12 +41,15 @@ def bead(
     open_blockers: list[str] = ...,
     blocks_ids: list[str] = ...,
     branch: str | None = ...,
+    worktree: str | None = ...,
+    base_commit: str | None = ...,
     stack_bead: str | None = ...,
     sprint: str | None = ...,
     phase: str | None = ...,
     checked_bead: str | None = ...,
     stack: Stack | None = ...,
 ) -> Bead: ...
+def template_source(path: Path, vars: Mapping[str, object]) -> dict[str, object]: ...
 def layer(branch: str, head: str, pr: int, base: str | None) -> Layer: ...
 def stack(layers: list[Layer]) -> Stack: ...
 def encode_evidence(evidence: Layer | QaPass | QaFail | Merged) -> str: ...

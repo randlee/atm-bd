@@ -13,9 +13,7 @@ use crate::framework::{
     ActionOutcome, CommandResult, Decision, PhaseView, Policy, TickResult, ViewAction, ViewRow,
     ViewSprint, ViewStep, ViewTask,
 };
-use crate::phase_config::{
-    PhaseConfig, PhaseCron, PhaseHook, Plugin, PluginEntryPoint, PluginSettings,
-};
+use crate::phase_config::{PhaseConfig, Plugin, PluginSettings};
 use crate::plugin::{
     Action, Assign as ActionAssign, AssignVars, Bead, BeadId, BranchName, CollectError, Finding,
     Layer, Merged, Notify as ActionNotify, ParamValue, Params, PhaseFacts, PrBase, Profile, QaFail,
@@ -228,6 +226,8 @@ record! {
         open_blockers: Vec<BeadId> = Vec::new() => "...",
         blocks_ids: Vec<BeadId> = Vec::new() => "...",
         branch: Option<BranchName> = None => "None",
+        worktree: Option<String> = None => "None",
+        base_commit: Option<String> = None => "None",
         stack_bead: Option<BeadId> = None => "None",
         sprint: Option<String> = None => "None",
         phase: Option<String> = None => "None",
@@ -282,23 +282,8 @@ impl Conv for PluginSettings {
 }
 
 record! {
-    PyPhaseHook = PhaseHook as "PhaseHook" in "atm_bd_types", doc None;
-    { name: crate::plugin::Hook, module: String, timeout_ms: u64 }
-}
-
-record! {
-    PyPhaseCron = PhaseCron as "PhaseCron" in "atm_bd_types", doc None;
-    { name: String, expression: String, module: String, stop: String }
-}
-
-record! {
-    PyPluginEntryPoint = PluginEntryPoint as "PluginEntryPoint" in "atm_bd_types", doc None;
-    { package: String, class_name: String }
-}
-
-record! {
     PyPlugin = Plugin as "Plugin" in "atm_bd_types", doc None;
-    { profile: PluginEntryPoint, settings: PluginSettings => "dict[str, object]" }
+    { profile: String, settings: PluginSettings => "dict[str, object]" }
 }
 
 record! {
@@ -307,8 +292,6 @@ record! {
         phase: String,
         team: String,
         phase_lead: String,
-        hooks: Vec<PhaseHook>,
-        cron: Vec<PhaseCron>,
         external_repo: Option<String>,
         integration_branch: Option<String>,
         plugin: Plugin,
@@ -367,7 +350,7 @@ record! {
 
 record! {
     PyAssignVars = AssignVars as "AssignVars" in "atm_bd_types", doc None;
-    { task_id: String, phase: String, profile: String, review: Option<ReviewTarget> = None => "None" }
+    { task_id: String, phase: String, profile: String, review: Option<ReviewTarget> = None => "None", worktree_path: String = String::new() => "\"\"", base_commit: String = String::new() => "\"\"" }
 }
 
 record! {

@@ -147,19 +147,8 @@ phase = "lite"
 team = "atm-bd"
 phase-lead = "quality-owner"
 
-[[hooks]]
-name = "task.assign"
-module = "atm_bd_lite.hooks.assign"
-timeout_ms = 2500
-
-[[cron]]
-name = "lite"
-expression = "*/5 * * * *"
-module = "atm_bd_lite.cron"
-stop = "atm cron stop lite"
-
 [plugin]
-profile = "atm_bd_lite:PhaseProfile"
+profile = "atm-bd-lite"
 enabled = true
 tags = ["one", "two"]
 when = 2026-12-02T11:30:00Z
@@ -169,7 +158,7 @@ when = 2026-12-02T11:30:00Z
     config = load_phase_config(str(path))
     assert isinstance(config, PhaseConfig)
     assert (config.phase, config.team, config.phase_lead) == ("lite", "atm-bd", "quality-owner")
-    assert (config.plugin.profile.package, config.plugin.profile.class_name) == ("atm_bd_lite", "PhaseProfile")
+    assert config.plugin.profile == "atm-bd-lite"
     assert config.external_repo is None
     assert config.integration_branch is None
     path.write_text(
@@ -186,10 +175,6 @@ when = 2026-12-02T11:30:00Z
         assert isinstance(invalid_branch, Refusal) and invalid_branch.id == ErrorId.PHASE_CONFIG_INVALID
         assert "integration_branch" in invalid_branch.message(Hook.START)
         assert "Fix it, then run atm-bd start again" in invalid_branch.message(Hook.START)
-    assert [(hook.name, hook.module, hook.timeout_ms) for hook in config.hooks] == [
-        (Hook.TASK_ASSIGN, "atm_bd_lite.hooks.assign", 2500)
-    ]
-    assert config.cron[0].stop == "atm cron stop lite"
     assert config.plugin.settings == {
         "enabled": True,
         "tags": ["one", "two"],
@@ -312,6 +297,12 @@ def test_give_back_reason_and_unknown_template() -> None:
     assert unknown == (
         '{"result":"refused","message":"REQUEST_INVALID: Not yours to fix: field=template. The lead has it."}'
     )
+    unlisted = [*TEMPLATES[:2], ("", TEMPLATES[2][1], b""), *TEMPLATES[3:]]  # the profile lists no qa-pass template
+    phase = _phase_file("other", "lead", unlisted, [])
+    refused = HookAction.close(req, phase, phase.template(Template.QA_PASS), "blocked")
+    message = HookReply.handled([refused]).to_json(Hook.TASK_CLOSE)
+    assert '"result":"refused"' in message and "PHASE_UNREADABLE" in message and "task.close" not in message
+    assert "profile=other" in message and "add it under [templates], run atm-bd install, then retry" in message
 
 
 def test_phase_loader_refuses_missing_file(tmp_path) -> None:
@@ -332,7 +323,7 @@ def test_params_delegate() -> None:
 
 
 def test_records_construct_positionally_and_by_name() -> None:
-    vars_ = AssignVars("q", "bo", "lite")
+    vars_ = AssignVars("q", "bo", "lite", None, "/tmp/work", "0123456789abcdef0123456789abcdef01234567")
     assert Assign("k", "qa", "q", "t.j2", vars_) == Assign(key="k", to="qa", bead_id="q", template="t.j2", vars=vars_)
     assert Report("k", "config", None, "text").bead_id is None and Notify("lead", ["k"]).keys == ["k"]
     facts = PhaseFacts("bo", 0, _phase_file("lite", "lead", TEMPLATES, []))
@@ -346,6 +337,20 @@ def test_records_construct_positionally_and_by_name() -> None:
     profile = Profile("lite", ["dev", "qa"], {Hook.TASK_CLOSE: "s.py"}, {Template.REFUSE: "r.j2"}, "policy.toml")
     assert profile.cron is None and profile.hooks == {Hook.TASK_CLOSE: "s.py"}
     assert FactKind.TOP_CHECKS.name == "TOP_CHECKS"
+
+
+def test_bead_exposes_cached_worktree_and_base_commit() -> None:
+    from atm_bd import bead
+
+    bead_ = bead(
+        "work-item",
+        Status.OPEN,
+        Stage.DEV,
+        worktree="/tmp/work-item",
+        base_commit="0123456789abcdef0123456789abcdef01234567",
+    )
+    assert bead_.worktree == "/tmp/work-item"
+    assert bead_.base_commit == "0123456789abcdef0123456789abcdef01234567"
 
 
 def test_wheel_is_abi3() -> None:

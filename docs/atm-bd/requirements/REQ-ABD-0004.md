@@ -1,9 +1,9 @@
 # Requirement: PhaseProfile protocol and plugin context
 
 **Status:** Draft  
-**Version:** 0.1.0  
+**Version:** 0.1.1  
 **Created:** 2026-12-02  
-**Last Updated:** 2026-12-02  
+**Last Updated:** 2026-12-05  
 **Owner:** Rand Lee  
 
 ---
@@ -17,7 +17,7 @@
 **MUST statements:**
 
 - Each plugin package MUST provide a class that implements the PhaseProfile protocol.
-- atm-bd MUST call each PhaseProfile method with the plugin context.
+- Every call atm-bd makes to a PhaseProfile method MUST pass the plugin context.
 
 ### Rationale
 
@@ -38,6 +38,7 @@ One protocol lets atm-bd run any plugin the phase config names. The plugin conte
 - REQ-ABT-0023
 - REQ-ABD-0001
 - REQ-ABD-0002
+- REQ-ABD-0036
 
 ### Implementation Notes
 

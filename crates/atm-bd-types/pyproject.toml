@@ -1,6 +1,6 @@
 [project]
 name = "atm-bd"
-version = "0.24.0"
+version = "0.25.0"
 description = "atm-bd framework contract: hook and monitor types, ATM hook wire (pyo3 bindings)"
 license = "MIT"
 authors = [{ name = "Rand Lee" }]
@@ -33,7 +33,8 @@ module-name = "atm_bd_types._native"
 python-source = "python"
 python-packages = ["atm_bd_types", "atm_bd", "atm_bd_lite"]
 include = [
-    { path = "atm-bd-lite/**/*", from = "out-dir", to = "atm_bd/assets/skills/" },
+    { path = "atm-bd-lite/**/*", from = "out-dir", to = "atm_bd_lite/assets/skills/" },
+    { path = "assets/profile.toml", from = "out-dir", to = "atm_bd_lite/" },
     { path = "lite-source/**/*", format = "sdist" },
 ]
 

@@ -1,22 +1,20 @@
-"""Profile-agnostic cached cron planning, closes, and assignment selection."""
+"""ATM cron entry: one tick syncs the cache, collects facts, decides and encodes the actions."""
 
 from __future__ import annotations
 
-import heapq
 import json
 import math
 import os
-import re
 import sys
-from collections.abc import Callable, Collection, Iterable, Mapping
+from collections.abc import Mapping
+from contextlib import nullcontext
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any
 
-from atm_bd_types import Action, Assign, ErrorId, Refusal, Report, Status, TaskFact, TaskState
+from atm_bd_types import ErrorId, Refusal
 
 from atm_bd import DEFAULT_SYNC_TIMEOUT_SECONDS, refresh
-from atm_bd.beads import CachedBead
 from atm_bd.cron_errors import CronFailure, start_failure
 from atm_bd.identity import caller_identity
 
@@ -87,93 +85,14 @@ def _ack_escalations(phase: str, escalations: list[dict[str, Any]]) -> None:
         store.cache.close()
 
 
-def _pack_output(items: list[dict[str, str]]) -> list[dict[str, str]]:
-    """Preserve report text while meeting ATM's 32-item, 65536-byte limits."""
-    if len(items) <= 32 and all(0 < len(item["body"].encode("utf-8")) <= 65536 for item in items):
-        return items
-    result = []
-    for kind in ("message", "error"):
-        remaining = "\n\n".join(item["body"] for item in items if item["kind"] == kind).encode("utf-8")
-        while remaining:
-            body = remaining[:65536].decode("utf-8", errors="ignore")
-            if not body:
-                raise CronFailure(Refusal(ErrorId.REQUEST_INVALID, field="cron-output"), "Fix empty output and retry.")
-            result.append({"kind": kind, "body": body})
-            remaining = remaining[len(body.encode("utf-8")) :]
-    if len(result) > 32:
-        raise CronFailure(
-            Refusal(ErrorId.REQUEST_INVALID, field="cron-output"),
-            "Reduce cron output to at most 32 messages of 65536 bytes, then retry.",
-        )
-    return result
-
-
 def _phase_context(repo: Path, phase: str):
     from atm_bd.store.phase import PhaseFilesCli
 
     path = repo / ".atm-bd" / f"phase-{phase}.toml"
-    value = PhaseFilesCli().load(str(path), "lite")
+    value = PhaseFilesCli().load(str(path), None)
     if isinstance(value, Refusal):
-        raise CronFailure(value, "Fix the phase file and installed lite profile, then retry.")
+        raise CronFailure(value, "Fix the phase file and installed profile, then retry.")
     return value
-
-
-def _stop_check(
-    phase: str,
-    phase_file,
-    store,
-    sync_timeout_seconds: float = DEFAULT_SYNC_TIMEOUT_SECONDS,
-) -> dict[str, Any]:
-    root = phase_file.key("root")
-    if not root:
-        raise CronFailure(
-            Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="missing plugin.root"),
-            "Set plugin.root in the phase file, then retry.",
-        )
-    try:
-        fresh = refresh(store.cache, phase, sync_timeout_seconds)
-        if isinstance(fresh, Refusal):
-            raise CronFailure(fresh, "Check the beads cache and phase configuration, then retry.")
-        if not fresh:
-            return {"stop": False}
-        reply = store.cache.get(root)
-        if reply.get("pending", 0):
-            return {"stop": False}
-        row = reply["row"]["bead"]
-        return {"stop": True, "reason": "phase closed"} if row["status"] == "closed" else {"stop": False}
-    except Exception as error:
-        if getattr(error, "code", "") == "BD_CACHE.NOT_FOUND":
-            raise CronFailure(
-                Refusal(ErrorId.PHASE_CONFIG_INVALID, cause=f"plugin.root names missing bead {root}"),
-                "Set plugin.root in the phase file to the id of an existing bead, then retry.",
-            ) from error
-        if isinstance(error, CronFailure):
-            raise
-        raise CronFailure(
-            Refusal(ErrorId.CACHE_UNAVAILABLE, phase=phase, reason=str(error)),
-            "Check the beads cache and phase configuration, then retry.",
-        ) from error
-
-
-def _assignment_retry_actions(
-    actions: list[Action],
-    previous_attempts: set[str],
-    previous_retries: set[str],
-    cursor: str | None,
-) -> tuple[list[Action], set[str], set[str], str | None]:
-    """Hold unconfirmed attempts for a report tick; rotate one retry at a time."""
-    decided = {action.bead_id for action in actions if isinstance(action, Assign)}
-    held = decided & previous_attempts
-    retries = (previous_retries | held) & decided
-    other = [action for action in actions if not isinstance(action, Assign)]
-    fresh = [action for action in actions if isinstance(action, Assign) and action.bead_id not in retries]
-    ids = sorted(retries)
-    selected = None
-    if ids and not held:
-        selected = next((bead_id for bead_id in ids if cursor is None or bead_id > cursor), ids[0])
-    retry = next((action for action in actions if isinstance(action, Assign) and action.bead_id == selected), None)
-    # Delete when atm-core #2664 and #2665 ship: it must run every action and deliver cron-output.
-    return [*other, *fresh, *([retry] if retry is not None else [])], retries, held, selected
 
 
 def _tick(
@@ -185,93 +104,31 @@ def _tick(
     sync_timeout_seconds: float = DEFAULT_SYNC_TIMEOUT_SECONDS,
 ) -> dict[str, Any]:
     from atm_bd.cron_collect import collect, load_params
-    from atm_bd.cron_execute import _read_keys, _write_json, acknowledge_outputs, execute
+    from atm_bd.cron_execute import acknowledge_outputs, execute
 
     try:
         gate = _tick_sync_gate(phase, store, sync_timeout_seconds)
         if isinstance(gate, dict):
             return gate
-        escalations = gate.escalations
-        facts, ci_error = collect(phase, phase_file, store, repo)
+        facts = collect(phase, phase_file, store, repo)
     finally:
         store.cache.close()
-    skill = repo / ".claude" / "skills" / "atm-bd-lite"
-    params = load_params(skill)
-    from atm_bd.atm import read_team_roles
-
-    team = phase_file.key("team")
-    lead = phase_file.phase_lead
-    roles = read_team_roles(team, phase, repo)
-    if isinstance(roles, Refusal):
-        raise start_failure(roles)
-    if lead not in roles:
-        raise start_failure(Refusal(ErrorId.PHASE_LEAD_NOT_ON_TEAM, agent=lead, team=team, phase=phase))
-    actions = decide(facts, params)
-    if not isinstance(actions, list):
-        raise TypeError("cron decide must return a list of actions")
-    completed_tasks = {
-        task.bead_id
-        for task in (getattr(facts, "tasks", None) or ())
-        if task.state == TaskState.COMPLETE and task.bead_id is not None
-    }
-    if ci_error is not None:
-        actions.append(
-            Report(
-                "cron:ci-read",
-                "provider",
-                None,
-                ci_error.message() + " Check provider access and pull request checks, then retry.",
-            )
-        )
-    if not team or not lead:
-        raise ValueError("phase team and phase-lead are required")
+    skill = repo / ".claude" / "skills" / phase_file.key("profile")
     state_dir = repo / ".atm-bd" / "state" / f"phase-{phase}"
-    attempted_path = state_dir / "assignment-attempts.json"
-    retries_path = state_dir / "assignment-retries.json"
-    cursor_path = state_dir / "assignment-cursor.json"
-    previous_cursor = _read_keys(cursor_path)
-    cursor = min(previous_cursor, default=None)
-    previous_attempts = _read_keys(attempted_path)
-    previous_retries = _read_keys(retries_path)
-    actions, retries, held, selected = _assignment_retry_actions(actions, previous_attempts, previous_retries, cursor)
-    outcomes = execute(actions, repo, skill, state_dir, lead, team)
-    attempted = {
-        outcome.action.bead_id
-        for outcome in outcomes
-        if outcome.kind == "ACTION" and isinstance(outcome.action, Assign)
-    }
-    output = [_escalation_output(item) for item in escalations]
-    output.extend(
-        {
-            "kind": "message" if bead_id in completed_tasks else "error",
-            "body": (
-                f"{bead_id}: previous task complete, bead still open; assigning again"
-                if bead_id in completed_tasks
-                else f"Assignment for {bead_id} is not confirmed: no open ATM task was found. Check the assignee, template, and ATM action errors; retrying on a later tick."
-            ),
-        }
-        for bead_id in sorted(held)
-    )
+    actions = decide(facts, load_params(skill))
+    outcomes = execute(actions, repo, skill, state_dir, phase_file.phase_lead, phase_file.key("team"))
+    output = [_escalation_output(item) for item in gate.escalations]
     for outcome in outcomes:
         if outcome.refusal is not None:
             output.append({"kind": "error", "body": start_failure(outcome.refusal).message()})
         elif outcome.output is not None:
             output.append(outcome.output)
-    packed = _pack_output(output)
-    actions_to_run = [outcome.atm_action for outcome in outcomes if outcome.kind == "ACTION"]
-    reply: dict[str, Any] = (
-        {"result": "handled", "atm-action": actions_to_run} if actions_to_run else {"result": "pass-through"}
-    )
-    if packed:
-        reply["cron-output"] = packed
-    _ack_escalations(phase, escalations)
+    assigns = [outcome.atm_action for outcome in outcomes if outcome.kind == "ACTION"]
+    reply: dict[str, Any] = {"result": "handled", "atm-action": assigns} if assigns else {"result": "pass-through"}
+    if output:
+        reply["cron-output"] = output[:32]  # ATM's limit
+    _ack_escalations(phase, gate.escalations)
     acknowledge_outputs(outcomes, state_dir)
-    if attempted or previous_attempts:
-        _write_json(attempted_path, sorted(attempted))
-    if retries or previous_retries:
-        _write_json(retries_path, sorted(retries))
-    if selected in attempted:
-        _write_json(cursor_path, [selected])
     return reply
 
 
@@ -302,17 +159,8 @@ def _handle_cron(
     decide=None,
     sync_timeout_seconds: float = DEFAULT_SYNC_TIMEOUT_SECONDS,
 ) -> dict[str, Any]:
-    """Handle ATM cron requests using the selected phase's store and lite decision function."""
-    hook, phase = envelope.get("hook"), envelope.get("phase")
-    if hook not in ("cron.tick", "cron.stop") or not isinstance(phase, str):
-        raise CronFailure(
-            Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="unsupported hook or missing phase"),
-            "Supply a supported cron hook and phase, then retry.",
-        )
-    if not re.fullmatch(r"[A-Za-z0-9_.-]+", phase) or phase in {".", ".."}:
-        raise CronFailure(
-            Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="invalid phase name"), "Use a single phase name, then retry."
-        )
+    """Run one tick against the phase's store with the profile's decision function."""
+    phase = envelope["phase"]
     repo = Path.cwd() if repo is None else repo
     try:
         from atm_bd.store.cache import CacheStore
@@ -325,26 +173,14 @@ def _handle_cron(
             reason="bd_cache_rs is not on PyPI; install the bd-cache-rs 0.2.0 wheel built from beads-cache, then retry",
         )
         failure = CronFailure(missing, "Install the bd-cache-rs 0.2.0 wheel, then retry.")
-        if hook == "cron.stop":
-            raise failure
         return {"result": "refused", "message": failure.message()}
     try:
         phase_file = _phase_context(repo, phase)
         store = CacheStore.for_phase(phase)
         if isinstance(store, Refusal):
             raise CronFailure(store, "Check the beads cache and phase configuration, then retry.")
-        if hook == "cron.stop":
-            try:
-                return _stop_check(phase, phase_file, store, sync_timeout_seconds)
-            finally:
-                store.cache.close()
-        if not callable(decide):
-            store.cache.close()
-            raise TypeError("lite cron decision function is unavailable")
         return _tick(phase, repo, store, phase_file, decide, sync_timeout_seconds)
     except CronFailure as error:
-        if hook == "cron.stop":
-            raise
         return {"result": "refused", "message": error.message()}
 
 
@@ -354,15 +190,10 @@ def handle_cron(
     decide=None,
     sync_timeout_seconds: float = DEFAULT_SYNC_TIMEOUT_SECONDS,
 ) -> dict[str, Any]:
-    caller = envelope.get("caller")
-    identity = caller.get("identity") if isinstance(caller, dict) else None
-    if not isinstance(identity, str) or not identity.strip():
-        refusal = Refusal(ErrorId.REQUEST_INVALID, field="caller.identity", cause="missing caller identity")
-        failure = CronFailure(refusal, "Provide caller.identity in the ATM request, then retry.")
-        if envelope.get("hook") == "cron.stop":
-            raise failure
-        return {"result": "refused", "message": failure.message()}
-    with caller_identity(identity):
+    if envelope["hook"] == "cron.stop":
+        return {"stop": False}  # no self-stop: only `atm-bd stop` ends the cron
+    identity = (envelope.get("caller") or {}).get("identity")
+    with caller_identity(identity) if identity else nullcontext():
         return _handle_cron(envelope, repo, decide, sync_timeout_seconds)
 
 
@@ -386,176 +217,3 @@ def main(decide, sync_timeout_seconds: float | Refusal = DEFAULT_SYNC_TIMEOUT_SE
     except (CronFailure, KeyError, TypeError, ValueError, OSError, RuntimeError) as error:
         print(f"cron entry: {type(error).__name__}: {error}", file=sys.stderr)
         raise SystemExit(1) from error
-
-
-@dataclass(frozen=True)
-class Plan:
-    close_ids: tuple[str, ...]
-    beads: dict[str, CachedBead]
-    children: dict[str, list[str]]
-
-
-@dataclass(frozen=True)
-class AssignContext:
-    open_tasks: tuple[TaskFact, ...]
-    assigned_beads: tuple[CachedBead, ...]
-    agent_roles: Mapping[str, str]
-
-
-class PassCache(Protocol):
-    """Cache operations used by one complete cron pass."""
-
-    def list(self) -> list[CachedBead] | Refusal: ...
-    def close(self, bead: CachedBead) -> Refusal | None: ...
-    def close_handle(self) -> None: ...
-
-
-AssignBuilder = Callable[[CachedBead, AssignContext], Assign | Report | None]
-AssignGate = Callable[[CachedBead], Report | None]
-
-
-def plan(beads: Iterable[CachedBead]) -> Plan:
-    rows = tuple(beads)
-    by_id = {bead.id: bead for bead in rows}
-    children: dict[str, list[str]] = {}
-    parents: dict[str, str] = {}
-    blocked_targets: dict[str, list[str]] = {}
-    for bead in rows:
-        for blocker in bead.open_blockers:
-            blocked_targets.setdefault(blocker, []).append(bead.id)
-        if bead.parent_id in by_id:
-            children.setdefault(bead.parent_id, []).append(bead.id)
-            parents[bead.id] = bead.parent_id
-
-    remaining = {
-        parent: sum(by_id[child].status != Status.CLOSED for child in child_ids)
-        for parent, child_ids in children.items()
-    }
-    remaining_blockers = {bead.id: len(bead.open_blockers) for bead in rows if bead.id in children}
-    ready = [
-        parent
-        for parent, count in remaining.items()
-        if count == 0 and remaining_blockers[parent] == 0 and by_id[parent].status != Status.CLOSED
-    ]
-    heapq.heapify(ready)
-    closes: list[str] = []
-    while ready:
-        bead_id = heapq.heappop(ready)
-        closes.append(bead_id)
-        parent = parents.get(bead_id)
-        if parent is not None:
-            remaining[parent] -= 1
-            if remaining[parent] == 0 and remaining_blockers[parent] == 0 and by_id[parent].status != Status.CLOSED:
-                heapq.heappush(ready, parent)
-        for target in blocked_targets.get(bead_id, ()):
-            if target in remaining_blockers:
-                remaining_blockers[target] -= 1
-                if remaining_blockers[target] == 0 and remaining[target] == 0 and by_id[target].status != Status.CLOSED:
-                    heapq.heappush(ready, target)
-    return Plan(tuple(closes), by_id, children)
-
-
-def close_pass(cache: PassCache, beads: Iterable[CachedBead]) -> tuple[list[Action], set[str]]:
-    """Close finished parents bottom-up and return the ids closed successfully."""
-    rows = tuple(beads)
-    work = plan(rows)
-    failed: set[str] = set()
-    closed: set[str] = set()
-    actions: list[Action] = []
-    for bead_id in work.close_ids:
-        bead = work.beads[bead_id]
-        if any(child_id in failed for child_id in work.children.get(bead_id, ())) or any(
-            blocker in failed for blocker in bead.open_blockers
-        ):
-            failed.add(bead_id)
-            continue
-        refusal = cache.close(bead)
-        if refusal is not None:
-            phase = getattr(cache, "phase", None)
-            text = refusal.message()
-            actions.append(Report(f"cron:close:{bead_id}", "cache", bead_id, f"{phase}: {text}" if phase else text))
-            failed.add(bead_id)
-        else:
-            closed.add(bead_id)
-    return actions, closed
-
-
-def assign_pass(
-    cache: PassCache,
-    tasks: Iterable[TaskFact] | None,
-    build_assign: AssignBuilder,
-    *,
-    beads: Iterable[CachedBead] | None = None,
-    closed_ids: set[str] | None = None,
-    uncapped_roles: Collection[str] = (),
-    agent_roles: Mapping[str, str] | None = None,
-    gate_assign: AssignGate | None = None,
-) -> list[Action]:
-    """Assign ready work through a profile builder.
-
-    When a close pass already listed the cache, pass its rows and successful
-    close ids to avoid another read. Standalone calls list the cache once.
-    """
-    if beads is None:
-        listed = cache.list()
-        if isinstance(listed, Refusal):
-            phase = getattr(cache, "phase", None)
-            text = listed.message()
-            return [Report("cron:read", "cache", None, f"{phase}: {text}" if phase else text)]
-        beads = listed
-    rows = tuple(beads)
-    if tasks is None:
-        return []
-    tasks = tuple(task for task in tasks if task.state != TaskState.COMPLETE)
-    closed_after = {bead.id for bead in rows if bead.status == Status.CLOSED}
-    closed_after.update(closed_ids or ())
-    tasked_beads = {task.bead_id for task in tasks if task.bead_id is not None}
-    ready = [
-        bead
-        for bead in rows
-        if bead.status == Status.OPEN
-        and bead.id not in tasked_beads
-        and all(blocker in closed_after for blocker in bead.open_blockers)
-    ]
-
-    queued: dict[str, int] = {}
-    for task in tasks:
-        if task.state != TaskState.COMPLETE:
-            queued[task.assignee] = queued.get(task.assignee, 0) + 1
-    ready.sort(key=lambda bead: (bead.assignee or "", bead.priority, bead.id))
-    actions: list[Action] = []
-    assigned_beads: list[CachedBead] = []
-    roles = agent_roles or {}
-    for bead in ready:
-        if gate_assign is not None:
-            held = gate_assign(bead)
-            if held is not None:
-                actions.append(held)
-                continue
-        if not bead.assignee:
-            context = AssignContext(tasks, tuple(assigned_beads), roles)
-            if build_assign(bead, context) is not None:
-                actions.append(Report(f"cron:params:{bead.id}", "config", bead.id, "bead has no assignee"))
-            continue
-        agent = bead.assignee
-        if roles.get(agent) not in uncapped_roles and queued.get(agent, 0) >= 2:
-            continue
-        context = AssignContext(tasks, tuple(assigned_beads), roles)
-        action = build_assign(bead, context)
-        if action is None:
-            continue
-        if isinstance(action, Assign) and action.to != bead.assignee:
-            actions.append(
-                Report(
-                    f"cron:assign-mismatch:{bead.id}",
-                    "config",
-                    bead.id,
-                    f"builder assigned {action.to}, but bead assignee is {bead.assignee}",
-                )
-            )
-            continue
-        actions.append(action)
-        if isinstance(action, Assign):
-            queued[agent] = queued.get(agent, 0) + 1
-            assigned_beads.append(bead)
-    return actions

@@ -14,12 +14,11 @@ from atm_bd_types._stores import PhaseFilesCli
 
 
 def test_phase_loader_reads_shared_phase_lead_and_plugin_root(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setattr("atm_bd.plugins.require_cache", lambda: None)
+    monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
     assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
     path = tmp_path / ".atm-bd/phase-lite.toml"
     path.write_text(
-        'phase = "lite"\nteam = "team"\nphase-lead = "alice"\n'
-        '[plugin]\nprofile = "atm_bd_lite:PhaseProfile"\nroot = "root-1"\n',
+        'phase = "lite"\nteam = "team"\nphase-lead = "alice"\n[plugin]\nprofile = "atm-bd-lite"\nroot = "root-1"\n',
         encoding="utf-8",
     )
     phase = PhaseFilesCli().load(str(path), "lite")
@@ -29,11 +28,11 @@ def test_phase_loader_reads_shared_phase_lead_and_plugin_root(tmp_path: Path, mo
 
 
 def test_phase_loader_reads_only_top_level_integration_branch(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setattr("atm_bd.plugins.require_cache", lambda: None)
+    monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
     assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
     path = tmp_path / ".atm-bd/phase-lite.toml"
     head = 'phase = "lite"\nteam = "team"\nphase-lead = "alice"\n'
-    plugin = '[plugin]\nprofile = "atm_bd_lite:PhaseProfile"\nroot = "root-1"\nrepo = "owner/repo"\nintegration_branch = "ignored"\n'
+    plugin = '[plugin]\nprofile = "atm-bd-lite"\nroot = "root-1"\nrepo = "owner/repo"\nintegration_branch = "ignored"\n'
     path.write_text(head + 'integration_branch = "develop"\n' + plugin)
     phase = PhaseFilesCli().load(str(path), "lite")
     assert not isinstance(phase, Refusal)
@@ -164,7 +163,7 @@ def test_cron_runner_drains_before_collect_decide_and_execute(monkeypatch, tmp_p
     from atm_bd import cron
 
     calls = []
-    phase_file = SimpleNamespace(key=lambda key: {"team": "team"}.get(key), phase_lead="lead")
+    phase_file = SimpleNamespace(key={"team": "team", "profile": "atm-bd-lite"}.get, phase_lead="lead")
     cache = SimpleNamespace(
         sync=lambda phase, timeout: calls.append(("sync", phase, timeout)) or {"deferred": False},
         list=lambda phase: {"rows": [], "outage": None},
@@ -179,7 +178,7 @@ def test_cron_runner_drains_before_collect_decide_and_execute(monkeypatch, tmp_p
         sys.modules,
         "atm_bd.cron_collect",
         SimpleNamespace(
-            collect=lambda *_: (calls.append(("collect",)) or "facts", None),
+            collect=lambda *_: calls.append(("collect",)) or "facts",
             load_params=lambda *_: "params",
         ),
     )
@@ -235,74 +234,73 @@ def test_lite_store_drains_with_core_budgets_and_filters_phase(monkeypatch) -> N
     assert calls == [(20, 25), ("mark", 1)]
 
 
-def test_cron_stop_syncs_root_and_waits_for_pending_journal() -> None:
-    from atm_bd.cron import _stop_check
+def _other_profile(root: Path, manifest: str) -> Path:
+    skill = root / ".claude/skills/other-profile"
+    (skill / "templates").mkdir(parents=True)
+    (skill / "profile.toml").write_text(manifest)
+    (skill / "templates/refuse.md.j2").write_text("no")
+    path = root / ".atm-bd/phase-o.toml"
+    path.parent.mkdir()
+    path.write_text('phase = "o"\nteam = "team"\nphase-lead = "alice"\n[plugin]\nprofile = "other-profile"\n')
+    return path
 
-    calls = []
-    response = {"pending": 1, "row": {"bead": {"status": "closed"}}}
+
+def test_a_hook_loads_the_profile_the_phase_file_names_with_only_its_own_templates(tmp_path: Path) -> None:
+    from atm_bd_types import Template
+
+    path = _other_profile(tmp_path, 'name = "other"\n[templates]\nrefuse = "templates/refuse.md.j2"\n')
+    phase = PhaseFilesCli().load(str(path), "other")
+    assert not isinstance(phase, Refusal)
+    assert phase.profile == "other" and phase.key("profile") == "other-profile"
+    assert phase.template(Template.REFUSE).endswith(".claude/skills/other-profile/templates/refuse.md.j2")
+    lite = PhaseFilesCli().load(str(path), "lite")
+    assert isinstance(lite, Refusal) and lite.id == ErrorId.PROFILE_MISMATCH
+    assert "profile=other-profile," in lite.message() and "expected=lite" in lite.message()
+    assert "set [plugin] profile to the lite profile, then retry" in lite.message()
+
+
+def test_a_template_the_manifest_names_but_is_missing_is_refused_with_its_path(tmp_path: Path) -> None:
+    path = _other_profile(tmp_path, 'name = "other"\n[templates]\nqa-pass = "templates/gone.md.j2"\n')
+    refusal = PhaseFilesCli().load(str(path), "other")
+    assert isinstance(refusal, Refusal) and refusal.id == ErrorId.PHASE_UNREADABLE
+    assert "templates/gone.md.j2" in refusal.message() and "then retry" in refusal.message()
+
+
+def test_an_unknown_or_uninstalled_profile_is_a_profile_mismatch(tmp_path: Path) -> None:
+    path = _other_profile(tmp_path, 'name = "other"\n')
+    for name in ("not-installed", "../other-profile"):
+        path.write_text(f'phase = "o"\nteam = "team"\nphase-lead = "alice"\n[plugin]\nprofile = "{name}"\n')
+        refusal = PhaseFilesCli().load(str(path), "other")
+        assert isinstance(refusal, Refusal) and refusal.id == ErrorId.PROFILE_MISMATCH
+        assert f"profile={name}" in refusal.message() and f"run atm-bd install {name}, then retry" in refusal.message()
+
+
+def test_the_tick_uses_the_skill_folder_of_the_phase_files_profile(monkeypatch, tmp_path: Path) -> None:
+    from atm_bd import cron
+
+    _other_profile(tmp_path, 'name = "other"\n')
+    seen = []
     cache = SimpleNamespace(
-        sync=lambda phase, timeout: calls.append((phase, timeout)) or {"deferred": False},
-        list=lambda phase: {"rows": [], "outage": None},
-        get=lambda root: response,
+        sync=lambda *_: {"deferred": False}, list=lambda _: {"rows": [], "outage": None}, close=lambda: None
     )
-    phase_file = SimpleNamespace(key=lambda key: "root" if key == "root" else None)
-    assert _stop_check("lite", phase_file, SimpleNamespace(cache=cache)) == {"stop": False}
-    response["pending"] = 0
-    assert _stop_check("lite", phase_file, SimpleNamespace(cache=cache)) == {
-        "stop": True,
-        "reason": "phase closed",
-    }
-    assert calls == [("lite", 4), ("lite", 4)]
-
-
-@pytest.mark.parametrize(
-    ("sync_report", "rows", "list_error"),
-    [
-        ({"deferred": True}, [], None),
-        (
-            {"deferred": False},
-            [{"bead": {"id": "root", "status": "open", "priority": 1}, "blocked": None}],
-            None,
-        ),
-    ],
-)
-def test_cron_stop_skips_stale_root_read_when_snapshot_is_not_fresh(sync_report, rows, list_error) -> None:
-    from atm_bd.cron import _stop_check
-
-    calls = []
-
-    def list_rows(phase):
-        if list_error is not None:
-            raise list_error
-        return {"rows": rows, "outage": None}
-
-    cache = SimpleNamespace(
-        sync=lambda phase, timeout: calls.append((phase, timeout)) or sync_report,
-        list=list_rows,
-        get=lambda _root: pytest.fail("must not read a root from a deferred sync"),
+    store = SimpleNamespace(cache=cache, drain=list)
+    fake = SimpleNamespace(CacheStore=SimpleNamespace(for_phase=lambda phase: store))
+    monkeypatch.setitem(sys.modules, "atm_bd.store.cache", fake)
+    monkeypatch.setattr("atm_bd.atm.read_team_roles", lambda *_: {"alice": "lead"})
+    collect = SimpleNamespace(collect=lambda *_: "facts", load_params=lambda skill: seen.append(skill) or "params")
+    monkeypatch.setitem(sys.modules, "atm_bd.cron_collect", collect)
+    execute = SimpleNamespace(
+        execute=lambda _actions, _repo, skill, *_: seen.append(skill) or [],
+        acknowledge_outputs=lambda *_: None,
+        _read_keys=lambda *_: set(),
+        _write_json=lambda *_: None,
     )
-    phase_file = SimpleNamespace(key=lambda key: "root" if key == "root" else None)
+    monkeypatch.setitem(sys.modules, "atm_bd.cron_execute", execute)
+    envelope = {"hook": "cron.tick", "phase": "o", "caller": {"identity": "alice"}}
+    assert cron.handle_cron(envelope, tmp_path, lambda *_: []) == {"result": "pass-through"}
+    assert seen == [tmp_path / ".claude/skills/other-profile"] * 2
 
-    assert _stop_check("lite", phase_file, SimpleNamespace(cache=cache), 12.5) == {"stop": False}
-    assert calls == [("lite", 12.5)]
 
-
-def test_cron_stop_missing_root_bead_is_typed_phase_refusal() -> None:
-    from atm_bd.cron import CronFailure, _stop_check
-
-    class MissingRoot(Exception):
-        code = "BD_CACHE.NOT_FOUND"
-
-    cache = SimpleNamespace(
-        sync=lambda *_: {"deferred": False},
-        list=lambda _: {"rows": [], "outage": None},
-        get=lambda _: (_ for _ in ()).throw(MissingRoot("not found")),
-    )
-    phase_file = SimpleNamespace(key=lambda key: "missing-root" if key == "root" else None)
-    with pytest.raises(CronFailure) as caught:
-        _stop_check("lite", phase_file, SimpleNamespace(cache=cache))
-    assert caught.value.refusal.id == ErrorId.PHASE_CONFIG_INVALID
-    assert caught.value.message() == (
-        "PHASE_CONFIG_INVALID: cause=plugin.root names missing bead missing-root "
-        "Set plugin.root in the phase file to the id of an existing bead, then retry."
-    )
+def test_the_tick_refuses_an_unreadable_phase_file_without_naming_a_profile(tmp_path: Path) -> None:
+    refusal = PhaseFilesCli().load(str(tmp_path / "missing.toml"), None)
+    assert isinstance(refusal, Refusal) and refusal.id == ErrorId.PHASE_UNREADABLE

@@ -33,9 +33,12 @@ def _stage(labels: Iterable[object]) -> Stage:
     return Stage.OTHER
 
 
+def _optional_text(value: object) -> str | None:
+    return value if isinstance(value, str) and value else None
+
+
 class BeadReader(Protocol):
     def show(self, bead_id: str) -> Bead | Refusal: ...
-    def inbox_counts(self, caller: str) -> tuple[int, int] | Refusal: ...
 
 
 class BdCli:
@@ -92,22 +95,18 @@ class BdCli:
         except (json.JSONDecodeError, KeyError, TypeError, ValueError) as error:
             return unavailable(str(error), self.phase)
 
-    def inbox_counts(self, caller: str) -> tuple[int, int] | Refusal:
-        counts = []
-        for selector in ("--unread", "--pending-ack"):
-            result = self._run(["atm", "list", caller, selector, "--json"])
-            if isinstance(result, Refusal):
-                return result
-            if result.returncode:
-                return unavailable(result.stderr.strip(), self.phase)
-            try:
-                data = json.loads(result.stdout)
-                if not isinstance(data, dict):
-                    return unavailable(f"atm list returned non-object JSON: {data!r}", self.phase)
-                counts.append(int(data.get("count", len(data.get("rows", [])))))
-            except (json.JSONDecodeError, TypeError, ValueError) as error:
-                return unavailable(str(error), self.phase)
-        return counts[0], counts[1]
+
+def inbox_clear(agent: str, team: str) -> tuple[int, int] | Refusal:
+    """One agent's unread and pending-ack counts, from a single `atm list`."""
+    args, limit = ["atm", "list", f"{agent}@{team}", "--json", "--limit", "1"], COMMAND_TIMEOUT_SECONDS
+    result = run_command(args, cwd=Path.cwd(), phase="inbox", error_id=ErrorId.CACHE_UNAVAILABLE, timeout=limit)
+    if isinstance(result, Refusal) or result.returncode:
+        return result if isinstance(result, Refusal) else unavailable(f"{' '.join(args[:3])}: {result.stderr}", "inbox")
+    try:
+        counts = json.loads(result.stdout)["bucket_counts"]
+        return int(counts["unread"]), int(counts["pending_ack"])
+    except (KeyError, TypeError, ValueError) as error:
+        return unavailable(f"{' '.join(args[:3])}: {error!r}", "inbox")
 
 
 @dataclass(frozen=True)
@@ -123,6 +122,8 @@ class CachedBead:
     checked_bead: str | None
     open_blockers: tuple[str, ...]
     base: str | None = None
+    worktree: str | None = None
+    base_commit: str | None = None
 
 
 class Cache:
@@ -203,6 +204,8 @@ class Cache:
                 metadata = row.get("metadata") or {}
                 if not isinstance(metadata, dict):
                     raise TypeError(f"cached metadata for {bead_id} must be an object")
+                worktree = _optional_text(metadata.get("worktree"))
+                base_commit = _optional_text(row.get("base_commit") or metadata.get("base_commit"))
                 if blocked is None:
                     if allow_missing_base:
                         missing_ready_base = True
@@ -224,6 +227,8 @@ class Cache:
                     metadata.get("checked_bead"),
                     tuple(blocked),
                     row.get("base") or metadata.get("base"),
+                    worktree,
+                    base_commit,
                 )
                 if bead_id in beads:
                     raise ValueError(f"duplicate cached bead {bead_id}")

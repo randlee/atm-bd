@@ -1,0 +1,11 @@
+{"step":"index","index":"index-base.json","issues":6,"finding":"Retired is not an allowed Raptor status; references to unimported records are dangling until statuses are valid."}
+{"step":"index","index":"index-c1.json","issues":0}
+{"step":"verify-base","error":"VALIDATION.PATH: ran non-nearest installed skill copy; retrying with the local locked copy."}
+{"step":"verify-base","runs":["REQ-ABL-0033-h8-scope-r1","REQ-ABL-0033-h8-scope-r2","REQ-ABL-0033-h8-scope-r3"],"pass":false,"verdicts":["yes","yes","yes"],"lowest_median":0.37}
+{"step":"diagnose","run":"REQ-ABL-0033-h8-scope-diag","weak_statements":[11,12],"answer":"d_obligations_why=single was low-confidence on both statements; d_term and d_check diagnostics were also low-confidence."}
+{"step":"diagnose-custom","run":"REQ-ABL-0033-h8-scope-custom-diag","statement_11":"ordering was selected at 0.08 confidence","statement_12":"filter_conditions was selected at 0.09 confidence"}
+{"step":"edit","statements":[11,12,13,14],"change":"use an attached eligible ready bead term to separate phase scope, assignee, and output order; attach existing phase-epic, assignee, closing-agent, and ready-bead definitions."}
+{"step":"index","index":"index-c2.json","issues":0}
+{"step":"verify-clarified","error":"DEFINITIONS.INVALID: attachment ready-bead-abl-0033 collided with global attachment; corrected local IRI to h8-ready-bead-abl-0033 before retry."}
+{"step":"index","index":"index-c3.json","issues":0}
+{"step":"verify-clarified-retry","runs":["REQ-ABL-0033-h8-clarified-retry-r1","REQ-ABL-0033-h8-clarified-retry-r2","REQ-ABL-0033-h8-clarified-retry-r3"],"pass":true,"verdicts":["yes","yes","yes"],"lowest_median":0.82}

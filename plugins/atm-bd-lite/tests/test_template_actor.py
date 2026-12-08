@@ -30,6 +30,11 @@ def _block(name: str, index: int) -> str:
         blocks[index]
         .replace("{{ task_id | string | cdata_escape }}", "task-1")
         .replace("{{ phase | string | cdata_escape }}", "lite")
+        .replace("{{ worktree_path | string | cdata_escape }}", "/tmp/lite-work-task-1")
+        .replace(
+            "{{ base_commit | string | cdata_escape }}",
+            "0123456789abcdef0123456789abcdef01234567",
+        )
         .replace("PR='<created pull request number>'", "PR='42'")
     )
 
@@ -49,16 +54,17 @@ name = pathlib.Path(sys.argv[0]).name
 args = sys.argv[1:]
 root = pathlib.Path(os.environ["TEST_ROOT"])
 if name == "bd" and args[:2] == ["show", "task-1"]:
-    print(json.dumps([{"status": "open", "metadata": {"branch": "feature/x", "stack_bead": "stack-1", "sprint_bead": "sprint-1", "phase_bead": "root-1"}}]))
+    print(json.dumps([{"status": "open", "metadata": {"branch": "feature/x", "stack_bead": "stack-1", "sprint_bead": "sprint-1", "phase_bead": "root-1", "worktree": "/tmp/lite-work-task-1", "base_commit": "0123456789abcdef0123456789abcdef01234567"}}]))
 elif name == "bd" and args[:2] == ["show", "stack-1"]:
     print(json.dumps([{"metadata": {"trunk": "main", "layers": [{"branch": "feature/x", "base": "main", "head": "0123456789abcdef0123456789abcdef01234567", "pr": 1}]}}]))
 elif name == "bd":
     with (root / "writes.jsonl").open("a") as out:
-        out.write(json.dumps({"op": args[0], "actor": os.environ.get("BEADS_ACTOR"), "identity": os.environ.get("ATM_IDENTITY")}) + "\\n")
+        out.write(json.dumps({"op": args[0], "args": args, "actor": os.environ.get("BEADS_ACTOR"), "identity": os.environ.get("ATM_IDENTITY")}) + "\\n")
 elif name == "git" and args[-2:] == ["rev-parse", "HEAD"]:
     print("0123456789abcdef0123456789abcdef01234567")
 elif name == "git":
-    pass
+    with (root / "git.jsonl").open("a") as out:
+        out.write(json.dumps(args) + "\\n")
 elif name == "atm":
     sys.stdin.read()
 else:
@@ -119,6 +125,26 @@ def test_template_writes_use_atm_identity(
     ]
     assert [write["op"] for write in writes] == expected
     assert all(write["actor"] == write["identity"] == "dev" for write in writes)
+    if name == "dev" and index == 0:
+        git_calls = [
+            json.loads(line)
+            for line in (tmp_path / "git.jsonl").read_text().splitlines()
+        ]
+        worktree = next(
+            call
+            for call in git_calls
+            if call[:3] == ["-C", str(tmp_path / "lite-repo-task-1"), "worktree"]
+        )
+        assert worktree[-2:] == [
+            "/tmp/lite-work-task-1",
+            "0123456789abcdef0123456789abcdef01234567",
+        ]
+    if name == "qa" and index == 0:
+        created = [write for write in writes if write["op"] == "create"]
+        for write in created:
+            metadata = json.loads(write["args"][write["args"].index("--metadata") + 1])
+            assert metadata["worktree"] == "/tmp/lite-work-task-1"
+            assert metadata["base_commit"] == "0123456789abcdef0123456789abcdef01234567"
 
 
 @pytest.mark.parametrize(("name", "index", "_expected"), CASES)

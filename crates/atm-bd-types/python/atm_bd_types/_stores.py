@@ -8,7 +8,7 @@ from atm_bd_types._native import ErrorId, Refusal
 
 
 class PhaseFilesCli:
-    def load(self, path: str, profile: str) -> Any:
+    def load(self, path: str, profile: str | None) -> Any:
         from atm_bd.store.phase import PhaseFilesCli as LitePhaseFiles
 
         return LitePhaseFiles().load(path, profile)

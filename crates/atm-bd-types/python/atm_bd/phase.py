@@ -17,11 +17,23 @@ def _path(repo: Path, phase_name: str) -> Path | Refusal:
     return repo / ".atm-bd" / f"phase-{phase_name}.toml"
 
 
+def _raw(path: Path) -> dict[str, Any]:
+    try:
+        with path.open("rb") as stream:
+            return tomllib.load(stream)
+    except (OSError, tomllib.TOMLDecodeError):
+        return {}
+
+
 def load(repo: Path, phase_name: str, *, allow_missing_phase_lead: bool = False) -> PhaseConfig | Refusal:
     """Load and validate a phase file located in a beads repository."""
     path = _path(repo, phase_name)
     if isinstance(path, Refusal):
         return path
+    raw = _raw(path)
+    if "hooks" in raw or "cron" in raw or ":" in str((raw.get("plugin") or {}).get("profile")):
+        remedy = 'delete [[hooks]] and [[cron]], set profile = "<name>"'
+        return Refusal(ErrorId.PHASE_CONFIG_INVALID, cause=f"{path} is in the old format: {remedy}")
     config = load_phase_config(str(path), allow_missing_phase_lead=allow_missing_phase_lead)
     if isinstance(config, Refusal):
         return config
@@ -53,12 +65,7 @@ def load_identity_for_stop(repo: Path, phase_name: str) -> tuple[str, str] | Ref
 
 def root_hint(path: Path) -> str | None:
     """Read a phase root even when another shared config field is invalid."""
-    try:
-        with path.open("rb") as stream:
-            value = tomllib.load(stream)
-    except (OSError, tomllib.TOMLDecodeError):
-        return None
-    plugin = value.get("plugin")
+    plugin = _raw(path).get("plugin")
     root = plugin.get("root") if isinstance(plugin, dict) else None
     return root if isinstance(root, str) else None
 

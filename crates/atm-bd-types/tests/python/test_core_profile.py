@@ -1,0 +1,93 @@
+"""The core default of each PhaseProfile method, driven with controlled bead, task and file inputs."""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from atm_bd import atm, cli, plugins
+from atm_bd.profile import CoreProfile, context
+from atm_bd_types import Queues
+
+
+class Plain(CoreProfile):
+    """A profile that overrides nothing."""
+
+
+def config(tmp_path: Path):
+    return SimpleNamespace(
+        phase="sample",
+        team="test-team",
+        phase_lead="lead",
+        external_repo=None,
+        plugin=SimpleNamespace(profile="plain", settings={}),
+    )
+
+
+@pytest.fixture
+def scratch(tmp_path, monkeypatch):
+    """A repo whose phase names the `plain` profile; atm commands are recorded."""
+    files = tmp_path / "plain-package" / "assets"
+    (files / "skills" / "plain").mkdir(parents=True)
+    (files / "skills" / "plain" / "SKILL.md").write_text("skill", encoding="utf-8")
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    cfg, sent = config(tmp_path), []
+    monkeypatch.setenv("ATM_IDENTITY", "lead")
+    monkeypatch.chdir(repo)
+    monkeypatch.setattr(plugins, "resolve", lambda _name: Plain())
+    monkeypatch.setattr(plugins, "registry", lambda: {"plain": files})
+    monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: cfg)
+    monkeypatch.setattr(cli.phase, "load_identity_for_stop", lambda *_: ("sample", "test-team"))
+    monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
+    monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
+    monkeypatch.setattr(
+        atm, "_run", lambda args, *_: sent.append(args) or subprocess.CompletedProcess(args, 0, "[]", "")
+    )
+    return SimpleNamespace(repo=repo, files=files, config=cfg, sent=sent)
+
+
+def test_a_profile_overriding_nothing_installs_verifies_starts_and_stops(scratch, capsys):
+    scripts = scratch.files / "skills" / "plain" / "scripts"
+    scripts.mkdir()
+    for name in ("task.close.py", "task.assign.py", "task.start.py", "cron.py"):
+        (scripts / name).write_text("TIMEOUT_MS = 2500\n", encoding="utf-8")
+    for command in ("install plain", "verify --phase sample", "start --phase sample", "stop --phase sample"):
+        assert cli.main(command.split()) == 0, capsys.readouterr().err
+    installed = scratch.repo / ".claude" / "skills" / "plain" / "scripts"
+    hooks = ("task.close", "task.assign", "task.start")
+    assert [args[1:4] for args in scratch.sent[:3]] == [["hook", "register", hook] for hook in hooks]
+    assert [args[args.index("--module") + 1] for args in scratch.sent[:3]] == [
+        str(installed / f"{hook}.py") for hook in hooks
+    ]
+    cron = ["atm", "cron", "start", "plain", "--cron", "0 * * * * *", "--module", str(installed / "cron.py")]
+    assert scratch.sent[3][: len(cron)] == cron and "--until-hook" in scratch.sent[3]
+    assert scratch.sent[4:] == [
+        ["atm", "hook", "disable", "--phase", "sample"],
+        ["atm", "cron", "end", "--phase", "sample"],
+    ]
+    plain = Plain()
+    assert plain.cron(None) == [] and plain.queues(None) == Queues([], [], [], [], [])  # type: ignore[arg-type]
+
+
+def test_core_records_the_install_when_the_profile_installs_its_own_way(scratch, monkeypatch, capsys):
+    monkeypatch.setattr(Plain, "install", lambda _self, _ctx: [], raising=False)
+    assert cli.main(["install", "plain"]) == 0, capsys.readouterr().err
+    assert not (scratch.repo / ".claude").exists()
+    cli._check_installed_version(scratch.repo, override=False)
+    assert (scratch.repo / ".atm-bd" / "python").read_text(encoding="utf-8").strip() == sys.executable
+    assert cli.main(["verify", "--phase", "sample"]) == 0, capsys.readouterr().err
+
+
+def test_default_session_context_points_at_the_installed_role_file(scratch):
+    ctx = context("plain", scratch.repo, scratch.config, identity="alice")
+    assert Plain().session_context(ctx, "dev") == []
+    role_file = scratch.repo / ".plain" / "dev" / "dev-role.md"
+    role_file.parent.mkdir(parents=True)
+    role_file.write_text("directive", encoding="utf-8")
+    assert Plain().session_context(ctx, "dev") == [
+        "plain phase-sample in progress. Read .plain/dev/dev-role.md for your directive"
+    ]

@@ -1,6 +1,6 @@
 //! The framework: the same for every profile. Policy loading, the tick record, the view, executor
 //! outcomes, the process and beads ports, the hook Errors tables and the reply cap. It collects facts, calls
-//! the profile's `Cron::decide`, and executes what it returns; it never decides a meaningful state change itself.
+//! the profile's `PhaseProfile::decide`, and executes what it returns; it never decides a meaningful state change itself.
 use crate::plugin::{
     Action, Bead, BeadStore, CheckState, CollectError, Evidence, Params, PhaseFacts, Refusal,
     Stage, Status, TaskState,

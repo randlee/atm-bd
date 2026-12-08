@@ -17,6 +17,7 @@ import sys
 import uuid
 from pathlib import Path
 
+import atm_bd_lite
 import pytest
 from atm_bd import atm
 from atm_bd_types import Assign, Params
@@ -185,11 +186,7 @@ def test_real_atm_registers_and_disables_the_installed_hooks(tmp_path: Path) -> 
     team = real_atm_team()
     name = f"e2e-{uuid.uuid4().hex[:12]}"
     repo = scratch_repo(tmp_path, FIXTURE.read_text(encoding="utf-8"), PHASE)
-    modules = {
-        "task.assign": "atm-bd-task-assign-hook",
-        "task.start": "atm-bd-task-start-hook",
-        "task.close": "atm-bd-task-hook",
-    }
+    scripts = repo / ".claude/skills/atm-bd-lite/scripts"
 
     def active() -> dict[str, bool]:
         rows = atm._rows("hook", name, team, repo)
@@ -197,11 +194,12 @@ def test_real_atm_registers_and_disables_the_installed_hooks(tmp_path: Path) -> 
         return {row["hook"]: row["active"] for row in rows}
 
     try:
-        for hook, module in modules.items():
-            refusal = atm.register_hook(
-                team, name, hook, module, repo, profile_package="atm_bd_lite"
-            )
-            assert refusal is None, refusal.message()
+        commands = [
+            atm.hook_command(hook, scripts / script, name, repo)
+            for hook, script in atm_bd_lite.HOOK_SCRIPTS.items()
+        ]
+        refusal = atm.run_commands(commands, team, name, repo)
+        assert refusal is None, refusal.message()
         assert active() == dict.fromkeys(HOOKS, True)
     finally:
         refusal = atm.disable_phase(team, name, repo)

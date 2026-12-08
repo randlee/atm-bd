@@ -1,13 +1,11 @@
-import shlex
 import subprocess
 import sys
 import tomllib
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 from atm_bd import cli, plugins
-from atm_bd.cache_preflight import BEADS_CACHE_COMMIT, CachePreflightError
+from atm_bd.profile import CoreProfile
 
 
 def test_install_copies_local_plugin_assets(tmp_path: Path, monkeypatch) -> None:
@@ -23,10 +21,11 @@ def test_install_copies_local_plugin_assets(tmp_path: Path, monkeypatch) -> None
     (repo / ".atm-bd").mkdir()
     (repo / ".atm-bd/installed.toml").write_text('[extension]\nversion = "1.0"\n', encoding="utf-8")
     monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
-    monkeypatch.setattr(plugins, "require_cache", lambda: None)
+    monkeypatch.setattr(plugins, "resolve", lambda _name: CoreProfile())
     monkeypatch.setattr(plugins, "__version__", "0.22.0")
     monkeypatch.setattr("atm_bd.__version__", "0.22.0")
 
+    monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
     assert cli.main(["install", "example", "--repo", str(repo)]) == 0
     assert (repo / ".claude/skills/example/SKILL.md").read_text() == "skill"
     assert (repo / ".claude/agents/example.md").read_text() == "agent"
@@ -39,11 +38,11 @@ def test_install_copies_local_plugin_assets(tmp_path: Path, monkeypatch) -> None
 
 def test_unknown_plugin_fails(tmp_path: Path, capsys) -> None:
     assert cli.main(["install", "missing", "--repo", str(tmp_path)]) == 1
-    assert "unknown plugin" in capsys.readouterr().err
+    assert "`atm-bd install missing`" in capsys.readouterr().err
 
 
 def test_install_bundled_lite(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setattr(plugins, "require_cache", lambda: None)
+    monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
     assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
     assert (tmp_path / ".claude/skills/atm-bd-lite/SKILL.md").is_file()
     assert (tmp_path / ".claude/skills/atm-bd-lite/profile.toml").is_file()
@@ -177,63 +176,6 @@ def test_missing_interpreter_hook_is_not_applicable_and_cron_refuses(tmp_path: P
             assert result.stdout.strip() == '{"result":"not-applicable"}'
 
 
-@pytest.mark.parametrize("version", [None, "0.1.9"])
-def test_install_refuses_missing_or_wrong_cache_before_any_write(tmp_path: Path, monkeypatch, capsys, version) -> None:
-    from atm_bd import cache_preflight
-
-    source = tmp_path / "source"
-    (source / "skills").mkdir(parents=True)
-    repo = tmp_path / "repo"
-    repo.mkdir()
-    sentinel = repo / "untouched.txt"
-    sentinel.write_text("original")
-    monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
-
-    def load(name):
-        assert name == "bd_cache_rs"
-        if version is None:
-            raise ModuleNotFoundError("No module named 'bd_cache_rs'")
-        return SimpleNamespace(__version__=version)
-
-    monkeypatch.setattr(cache_preflight.importlib, "import_module", load)
-    reason = (
-        "bd_cache_rs cannot be imported: No module named 'bd_cache_rs'"
-        if version is None
-        else "bd_cache_rs version is '0.1.9'; required 0.2.0"
-    )
-    expected = (
-        f"CACHE_UNAVAILABLE: reason={reason}\n"
-        "Build and install bd-cache-rs 0.2.0 into this Python environment, then retry:\n"
-        "bd_cache_build_dir=$(mktemp -d)\n"
-        'git clone https://github.com/randlee/beads-cache.git "$bd_cache_build_dir/beads-cache"\n'
-        f'git -C "$bd_cache_build_dir/beads-cache" checkout {BEADS_CACHE_COMMIT}\n'
-        '(cd "$bd_cache_build_dir/beads-cache" && uvx maturin==1.16.0 build --locked --release '
-        '--manifest-path crates/bd-cache-py/Cargo.toml --out "$bd_cache_build_dir/wheels")\n'
-        f'uv pip install --python {shlex.quote(sys.executable)} "$bd_cache_build_dir"/wheels/bd_cache_rs-0.2.0-*.whl'
-    )
-    with pytest.raises(CachePreflightError) as caught:
-        plugins.install("example", repo)
-    assert caught.value.refusal.id.name == "CACHE_UNAVAILABLE"
-    assert str(caught.value) == expected
-    assert cli.main(["install", "example", "--repo", str(repo)]) == 1
-    assert capsys.readouterr().err == expected + "\n"
-    assert list(repo.iterdir()) == [sentinel]
-    assert sentinel.read_text() == "original"
-
-
-def test_preflight_accepts_importable_exact_cache(monkeypatch) -> None:
-    from atm_bd import cache_preflight
-
-    calls = []
-    monkeypatch.setattr(
-        cache_preflight.importlib,
-        "import_module",
-        lambda name: calls.append(name) or SimpleNamespace(__version__="0.2.0"),
-    )
-    cache_preflight.require_cache()
-    assert calls == ["bd_cache_rs"]
-
-
 def test_reinstall_removes_only_recorded_stale_files_in_all_harnesses(tmp_path: Path, monkeypatch) -> None:
     source = tmp_path / "plugin"
     repo = tmp_path / "repo"
@@ -241,7 +183,7 @@ def test_reinstall_removes_only_recorded_stale_files_in_all_harnesses(tmp_path: 
     (repo / ".atm-bd").mkdir()
     (repo / ".atm-bd/installed.toml").write_text('[atm-bd]\nversion = "0.1"\n', encoding="utf-8")
     monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
-    monkeypatch.setattr(plugins, "require_cache", lambda: None)
+    monkeypatch.setattr(plugins, "resolve", lambda _name: CoreProfile())
     monkeypatch.setattr(plugins, "__version__", "0.24.0")
     for kind in ("skills", "agents", "references"):
         (source / kind / "example").mkdir(parents=True)
@@ -292,6 +234,7 @@ def test_reinstall_removes_only_recorded_stale_files_in_all_harnesses(tmp_path: 
             assert (directory / "legacy.md").read_text() == "pre-existing"
     record = tomllib.loads((repo / ".atm-bd/installed.toml").read_text())
     assert record["atm-bd"]["plugins"]["example"]["files"] == [
+        ".atm-bd/base/qa-role.md",
         "agents/example/b.md",
         "references/example/b.md",
         "skills/example/b.md",
@@ -311,7 +254,7 @@ def test_reinstall_formulas_only_preserves_user_files(tmp_path: Path, monkeypatc
     target.mkdir(parents=True)
     (target / "user.formula.json").write_text("mine", encoding="utf-8")
     monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
-    monkeypatch.setattr(plugins, "require_cache", lambda: None)
+    monkeypatch.setattr(plugins, "resolve", lambda _name: CoreProfile())
     monkeypatch.setattr(plugins, "__version__", "0.24.0")
     copies = []
     copy_file = plugins.shutil.copy2
@@ -338,7 +281,10 @@ def test_reinstall_formulas_only_preserves_user_files(tmp_path: Path, monkeypatc
     for harness in (".claude", ".codex", ".cursor"):
         assert not (repo / harness / "formulas").exists()
     record = tomllib.loads((repo / ".atm-bd/installed.toml").read_text())
-    assert record["atm-bd"]["plugins"]["example"]["files"] == ["formulas/f2.formula.json"]
+    assert record["atm-bd"]["plugins"]["example"]["files"] == [
+        ".atm-bd/base/qa-role.md",
+        "formulas/f2.formula.json",
+    ]
 
 
 def test_install_role_manifest_copies_and_replaces_owned_roles(tmp_path: Path, monkeypatch) -> None:
@@ -361,7 +307,7 @@ def test_install_role_manifest_copies_and_replaces_owned_roles(tmp_path: Path, m
     user.parent.mkdir(parents=True)
     user.write_text("user", encoding="utf-8")
     monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
-    monkeypatch.setattr(plugins, "require_cache", lambda: None)
+    monkeypatch.setattr(plugins, "resolve", lambda _name: CoreProfile())
     monkeypatch.setattr(plugins, "CORE_ROLES_DIR", core)
     monkeypatch.setattr(plugins, "__version__", "0.24.0")
 
@@ -415,7 +361,7 @@ def test_install_refuses_invalid_role_file_before_writes(tmp_path: Path, monkeyp
     sentinel = repo / "user.txt"
     sentinel.write_text("unchanged", encoding="utf-8")
     monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
-    monkeypatch.setattr(plugins, "require_cache", lambda: None)
+    monkeypatch.setattr(plugins, "resolve", lambda _name: CoreProfile())
     reason = (
         f"role 'qa' file {value!r} is missing or outside the plugin"
         if value == "roles/missing.md"
@@ -442,7 +388,7 @@ def test_install_refuses_role_destination_outside_repo_before_writes(tmp_path: P
     outside.mkdir()
     (repo / ".example").symlink_to(outside, target_is_directory=True)
     monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
-    monkeypatch.setattr(plugins, "require_cache", lambda: None)
+    monkeypatch.setattr(plugins, "resolve", lambda _name: CoreProfile())
     with pytest.raises(plugins.RoleManifestError, match="outside the repo") as caught:
         plugins.install("example", repo)
     assert caught.value.refusal.id.name == "PLUGIN_UNAVAILABLE"

@@ -1,8 +1,9 @@
-"""Registry of locally installed plugin asset directories."""
+"""Installed profiles, and the copy of one profile's files into a repository."""
 
 from __future__ import annotations
 
 import hashlib
+import importlib
 import re
 import shutil
 import sys
@@ -10,10 +11,9 @@ from importlib.metadata import entry_points
 from pathlib import Path, PurePosixPath
 
 import tomlkit
-from atm_bd_types import ErrorId, Refusal
+from atm_bd_types import ErrorId, PhaseProfile, Refusal
 
 from . import __version__, marketplace
-from .cache_preflight import require_cache
 
 HARNESS_DIRS = (".claude", ".codex", ".cursor")
 ASSET_KINDS = ("skills", "agents", "references")
@@ -68,18 +68,52 @@ def _role_manifest(root: Path, name: str) -> tuple[Path, dict[str, str]]:
     return base, parsed
 
 
-def registry() -> dict[str, Path]:
-    """Resolve plugin names to asset roots; extensions register an entry point.
+BUILTIN_PROFILES = {"atm-bd-lite": "atm_bd_lite:PhaseProfile"}
+PROFILE_METHODS = ("install", "start", "stop", "validate", "cron", "queues", "console", "session_context")
 
-    An ``atm_bd.plugins`` entry point names a module attribute containing the
-    local directory with optional ``skills``, ``agents``, ``references`` and ``formulas`` subdirectories.
-    """
-    plugins = {"atm-bd-lite": Path(__file__).parent / "assets"}
-    for entry in entry_points(group="atm_bd.plugins"):
-        if entry.name in plugins:
-            raise ValueError(f"duplicate plugin: {entry.name}")
-        plugins[entry.name] = Path(entry.load())
-    return plugins
+
+class ProfileUnavailable(ValueError):
+    """The named profile is not installed in this interpreter, or its class is unusable."""
+
+    def __init__(self, name: str, reason: str) -> None:
+        self.refusal = Refusal(ErrorId.PLUGIN_UNAVAILABLE, plugin=name, reason=reason)
+        super().__init__(
+            f"{self.refusal.message()} Install the package that provides the {name} profile into this "
+            f"interpreter ({sys.executable}), then run `atm-bd install {name}`."
+        )
+
+
+def specs() -> dict[str, str]:
+    """Profile name -> `package:Class`: every `atm_bd.plugins` entry point, and the built-in profile."""
+    return {**{entry.name: entry.value for entry in entry_points(group="atm_bd.plugins")}, **BUILTIN_PROFILES}
+
+
+def resolve(name: str) -> PhaseProfile:
+    """Construct the installed profile `name`, the value of a phase file's `profile = "<name>"`."""
+    spec = specs().get(name)
+    if spec is None:
+        raise ProfileUnavailable(name, "no installed profile has this name")
+    package, _, class_name = spec.partition(":")
+    try:
+        profile = getattr(importlib.import_module(package), class_name)()
+    except Exception as error:
+        raise ProfileUnavailable(name, f"{spec}: {type(error).__name__}: {error}") from error
+    missing = [method for method in PROFILE_METHODS if not callable(getattr(profile, method, None))]
+    if missing:
+        raise ProfileUnavailable(name, f"{spec} lacks {', '.join(missing)}; subclass atm_bd.profile.CoreProfile")
+    return profile
+
+
+def registry() -> dict[str, Path]:
+    """Profile name -> its files: the `assets` directory of the package that provides the profile."""
+    roots = {}
+    for name, spec in specs().items():
+        try:
+            module = importlib.import_module(spec.partition(":")[0])
+        except ImportError:
+            continue
+        roots[name] = Path(str(module.__file__)).parent / "assets"
+    return roots
 
 
 def record_python(repo: Path) -> None:
@@ -97,6 +131,16 @@ def record_python(repo: Path) -> None:
     section["python"] = str(Path(sys.executable).absolute())
     record.write_text(tomlkit.dumps(document), encoding="utf-8")
     (record.parent / "python").write_text(f"{Path(sys.executable).absolute()}\n", encoding="utf-8")
+
+
+def record_install(repo: Path) -> None:
+    """Record this atm-bd and its interpreter in the repository; every `atm-bd install` ends with it."""
+    record = repo / ".atm-bd" / "installed.toml"
+    document = tomlkit.parse(record.read_text(encoding="utf-8")) if record.exists() else tomlkit.document()
+    document.setdefault("atm-bd", tomlkit.table())["version"] = __version__
+    record.parent.mkdir(parents=True, exist_ok=True)
+    record.write_text(tomlkit.dumps(document), encoding="utf-8")
+    record_python(repo)
 
 
 def _recorded_paths(value: object, plugin: str) -> set[str]:
@@ -403,12 +447,12 @@ def _apply_install(
 
 
 def install(name: str, repo: Path, *, rust: bool = False, ref: str | None = None) -> None:
+    """Copy the profile's files into `repo` and record them in `.atm-bd/installed.toml`."""
     plugins = registry()
     if name not in plugins:
         raise ValueError(f"unknown plugin {name!r}; available: {', '.join(sorted(plugins))}")
     if not repo.is_dir():
         raise ValueError(f"target repository does not exist: {repo}")
-    require_cache()
     root = plugins[name]
     role_root, roles = _role_manifest(root, name)
     base_roles = _validate_role_destinations(repo, name, role_root, roles)
@@ -419,8 +463,6 @@ def install(name: str, repo: Path, *, rust: bool = False, ref: str | None = None
             "--ref requires --rust or a profile with a declared language",
             "Pass --rust or remove --ref and retry.",
         )
-    if not any((root / kind).is_dir() for kind in (*ASSET_KINDS, "formulas")) and not roles:
-        raise ValueError(f"plugin {name!r} has no installable assets: {root}")
     if __version__ is None:
         raise ValueError("cannot record installation: atm-bd version is unknown")
     record = repo / ".atm-bd" / "installed.toml"

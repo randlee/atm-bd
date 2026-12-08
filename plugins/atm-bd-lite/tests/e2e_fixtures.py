@@ -48,7 +48,7 @@ elif args[0] == "members":
     members = __MEMBERS__
     print(json.dumps({"members": [{"name": n, "agent_type": t} for n, t in members.items()]}))
 elif args[0] == "list":
-    print(json.dumps({"count": 0}))
+    print(json.dumps({"count": 0, "rows": [], "bucket_counts": {"unread": 0, "pending_ack": 0, "history": 0}}))
 elif args[0] in ("hook", "cron") and args[1] == "list":
     print(json.dumps([r for r in state[args[0]] if r["phase"] == option("--phase")]))
 elif args[:2] in (["hook", "register"], ["cron", "start"]):
@@ -57,7 +57,7 @@ elif args[:2] in (["hook", "register"], ["cron", "start"]):
     if args[0] == "hook":
         row["hook"] = args[2]
     else:
-        row.update(name=args[2], cron_expr=option("--cron"), custom=json.loads(option("--custom")))
+        row.update(name=args[2], cron_expr=option("--cron"))
     state[args[0]].append(row)
 elif args[:2] in (["hook", "disable"], ["cron", "end"]):
     for row in state[args[0]]:
@@ -92,6 +92,8 @@ def _bead(bead_id, stage, assignee=None, **fields) -> CachedBead:
         "status": Status.OPEN,
         "priority": 2,
         "branch": None,
+        "worktree": f"/tmp/{bead_id}",
+        "base_commit": "0123456789abcdef0123456789abcdef01234567",
         "parent_id": None,
         "checked_bead": None,
         "open_blockers": (),

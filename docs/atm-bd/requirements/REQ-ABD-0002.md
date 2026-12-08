@@ -1,7 +1,7 @@
 # Requirement: atm-bd start and stop order of plugin calls and phase registration
 
 **Status:** Draft  
-**Version:** 0.1.1  
+**Version:** 0.1.3  
 **Created:** 2026-12-02  
 **Last Updated:** 2026-12-05  
 **Owner:** Rand Lee  

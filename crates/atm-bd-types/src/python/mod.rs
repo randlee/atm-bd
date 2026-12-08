@@ -96,10 +96,7 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyBead>()?;
     m.add_class::<PyPhaseFile>()?;
     m.add_class::<PyPhaseConfig>()?;
-    m.add_class::<PyPhaseHook>()?;
-    m.add_class::<PyPhaseCron>()?;
     m.add_class::<PyPlugin>()?;
-    m.add_class::<PyPluginEntryPoint>()?;
     m.add_class::<PyBeadPatch>()?;
     m.add_class::<PyHookRequest>()?;
     m.add_class::<PyHookAction>()?;
