@@ -1,0 +1,36 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d:  <urn:judge-jev:definition:> .
+@prefix a:  <urn:judge-jev:attachment:> .
+@prefix r:  <urn:raptor:repo:atm-bd#> .
+
+# Terms of REQ-ABT-0026 (Rand, 7 Dec 2026: hooks and cron return atm commands as JSON).
+
+d:atm-bd-types-abt-0026 a jj:Definition ; jj:term "atm-bd-types" ;
+    jj:text "atm-bd-types is the library crate, with Python bindings, that defines the types atm-bd hooks use to read hook requests and build hook replies." ;
+    jj:source "crates/atm-bd-types" ; jj:attachedTo a:atm-bd-types-abt-0026 .
+a:atm-bd-types-abt-0026 a jj:Attachment ; jj:record r:REQ-ABT-0026 .
+
+d:hookaction-abt-0026 a jj:Definition ; jj:term "HookAction" ;
+    jj:text "HookAction is the atm-bd-types class whose static builders each return one atm-action for a hook reply." ;
+    jj:source "crates/atm-bd-types/stubs/atm_bd_types.pyi" ; jj:attachedTo a:hookaction-abt-0026 .
+a:hookaction-abt-0026 a jj:Attachment ; jj:record r:REQ-ABT-0026 .
+
+d:hookrequest-abt-0026 a jj:Definition ; jj:term "HookRequest" ;
+    jj:text "HookRequest is the atm-bd-types class holding the request atm-core passes to a hook, including the hook name and the original atm command." ;
+    jj:source "crates/atm-bd-types/stubs/atm_bd_types.pyi" ; jj:attachedTo a:hookrequest-abt-0026 .
+a:hookrequest-abt-0026 a jj:Attachment ; jj:record r:REQ-ABT-0026 .
+
+d:atm-action-abt-0026 a jj:Definition ; jj:term "atm-action" ;
+    jj:text "An atm-action is one JSON entry in the atm-action list of a handled hook reply; atm-core runs each entry as an atm command named by its command field." ;
+    jj:source "atm-core crates/atm-core/src/hook/reply.rs" ; jj:attachedTo a:atm-action-abt-0026 .
+a:atm-action-abt-0026 a jj:Attachment ; jj:record r:REQ-ABT-0026 .
+
+d:task-start-abt-0026 a jj:Definition ; jj:term "task.start" ;
+    jj:text "task.start is the atm command, and the hook event, by which an agent starts a task." ;
+    jj:source "atm-core crates/atm-core/src/hook/reply.rs" ; jj:attachedTo a:task-start-abt-0026 .
+a:task-start-abt-0026 a jj:Attachment ; jj:record r:REQ-ABT-0026 .
+
+d:task-assign-abt-0026 a jj:Definition ; jj:term "task.assign" ;
+    jj:text "task.assign is the atm command, and the hook event, by which a task is assigned to an agent." ;
+    jj:source "atm-core crates/atm-core/src/hook/reply.rs" ; jj:attachedTo a:task-assign-abt-0026 .
+a:task-assign-abt-0026 a jj:Attachment ; jj:record r:REQ-ABT-0026 .
