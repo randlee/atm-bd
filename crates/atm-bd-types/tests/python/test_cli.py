@@ -411,7 +411,6 @@ def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeyp
     """Use the shipped lite profile, phase file and hook scripts with controlled command inputs."""
     root = Path(__file__).resolve().parents[4]
     phase_fixture = root / "plugins" / "atm-bd-lite" / "tests" / "fixtures" / "phase-lite.toml"
-    monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
     assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
     phase_dir = tmp_path / ".atm-bd"
     (phase_dir / "phase-lite.toml").write_text(phase_fixture.read_text(encoding="utf-8"), encoding="utf-8")
@@ -864,3 +863,13 @@ def test_queues_says_prominently_when_the_phase_is_not_running(tmp_path, monkeyp
     assert captured.err.splitlines() == [
         "PHASE NOT RUNNING: phase sample has no active atm cron; run atm-bd start to run it."
     ]
+
+
+def test_beads_error_names_the_bead_the_rule_and_the_cause(tmp_path, monkeypatch):
+    failed = subprocess.CompletedProcess(["bd"], 1, "", "no database")
+    monkeypatch.setattr(cli, "run_command", lambda *_args, **_kwargs: failed)
+    refusal = cli._validate_beads(tmp_path, "sample")
+    assert isinstance(refusal, Refusal) and refusal.message() == (
+        "PHASE_BEADS_INVALID: phase=sample, bead=none, rule=bd list --json exits 0 and prints a JSON array, "
+        "cause=exit 1: no database"
+    )

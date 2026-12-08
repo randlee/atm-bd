@@ -25,7 +25,6 @@ def test_install_copies_local_plugin_assets(tmp_path: Path, monkeypatch) -> None
     monkeypatch.setattr(plugins, "__version__", "0.22.0")
     monkeypatch.setattr("atm_bd.__version__", "0.22.0")
 
-    monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
     assert cli.main(["install", "example", "--repo", str(repo)]) == 0
     assert (repo / ".claude/skills/example/SKILL.md").read_text() == "skill"
     assert (repo / ".claude/agents/example.md").read_text() == "agent"
@@ -42,8 +41,11 @@ def test_unknown_plugin_fails(tmp_path: Path, capsys) -> None:
 
 
 def test_install_bundled_lite(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
+    home = tmp_path / "home"
+    monkeypatch.setattr(Path, "home", lambda: home)
+    monkeypatch.setenv("HOME", str(home))
     assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
+    assert not home.exists()  # the global session hooks are atm-bd install-hooks' alone
     assert (tmp_path / ".claude/skills/atm-bd-lite/SKILL.md").is_file()
     assert (tmp_path / ".claude/skills/atm-bd-lite/profile.toml").is_file()
     assert (tmp_path / ".claude/skills/atm-bd-lite/scripts/atm_bd_bootstrap.py").is_file()

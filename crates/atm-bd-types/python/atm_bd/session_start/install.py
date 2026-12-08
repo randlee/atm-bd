@@ -34,15 +34,13 @@ class HookValidationError(ValueError):
 
 
 def _owned(command: object, harness: str) -> bool:
+    """atm-bd's own session-start entry; every other entry, legacy scripts included, is kept."""
     if not isinstance(command, str):
         return False
     try:
         words = shlex.split(command)
     except ValueError:
         return False
-    legacy = f"/.{harness}/scripts/session-start.py"
-    if harness in {"claude", "codex"} and any(word.endswith(legacy) for word in words):
-        return True
     bare = len(words) == 4 and Path(words[0]).name == "atm-bd" and words[1:] == ["session-start", "--harness", harness]
     module = len(words) == 6 and words[1:] == ["-m", "atm_bd", "session-start", "--harness", harness]
     return bare or module
@@ -88,34 +86,41 @@ def _validate(harness: str, command: list[str]) -> None:
         raise HookValidationError(command, error) from error
 
 
-def _rewrite(document: dict[str, Any], harness: str, event: str) -> dict[str, Any]:
+def _claim(old: str, new: str, path: Path, force: bool) -> str:
+    """The new command, unless the old one runs another interpreter that still exists and --force is not given."""
+    theirs = shlex.split(old)[0]
+    if not force and os.path.abspath(theirs) != shlex.split(new)[0] and Path(theirs).exists():
+        found = Refusal(ErrorId.REQUEST_INVALID, field="session hook interpreter").message()
+        raise ValueError(f"{found}. {path} runs {theirs}. Run `atm-bd install-hooks --force` to point it here.")
+    return new
+
+
+def _rewrite(document: dict[str, Any], harness: str, event: str, path: Path, force: bool) -> dict[str, Any]:
     hooks = document.setdefault("hooks", {})
     if not isinstance(hooks, dict):
         raise TypeError("hooks must be an object")
     entries = hooks.get(event, [])
     if not isinstance(entries, list):
         raise TypeError(f"hooks.{event} must be an array")
-    result = []
-    for entry in entries:
+    command, found = shlex.join(_command(harness)), False
+    for entry in entries:  # replace atm-bd's entry in place; every other entry stays as it is
         if not isinstance(entry, dict):
             raise TypeError(f"hooks.{event} contains a non-object entry")
         nested = entry.get("hooks")
-        if isinstance(nested, list):
-            kept = [hook for hook in nested if not (isinstance(hook, dict) and _owned(hook.get("command"), harness))]
-            if kept or kept == nested:
-                result.append({**entry, "hooks": kept})
-        elif not _owned(entry.get("command"), harness):
-            result.append(entry)
-    command = shlex.join(_command(harness))
+        for hook in nested if isinstance(nested, list) else [entry]:
+            if isinstance(hook, dict) and _owned(hook.get("command"), harness):
+                hook["command"], found = _claim(hook["command"], command, path, force), True
+    if found:
+        return document
     if harness == "cursor":
-        result.append({"command": command})
+        entries.append({"command": command})
         document.setdefault("version", 1)
     else:
         entry: dict[str, Any] = {"hooks": [{"type": "command", "command": command}]}
         if harness == "claude":
             entry["matcher"] = ""
-        result.append(entry)
-    hooks[event] = result
+        entries.append(entry)
+    hooks[event] = entries
     return document
 
 
@@ -129,7 +134,7 @@ def _backup(path: Path) -> Path:
     return target
 
 
-def install(home: Path, *, dry_run: bool = False) -> None:
+def install(home: Path, *, dry_run: bool = False, force: bool = False) -> None:
     changes = []
     for harness, relative, event in SPECS:
         path = home / relative
@@ -140,22 +145,16 @@ def install(home: Path, *, dry_run: bool = False) -> None:
             raise ValueError(f"Invalid JSON in {path}. Fix the JSON in {path}, then rerun atm-bd install.") from error
         if not isinstance(document, dict):
             raise TypeError(f"{path} must contain a JSON object")
-        new = json.dumps(_rewrite(document, harness, event), indent=2, ensure_ascii=False) + "\n"
+        new = json.dumps(_rewrite(document, harness, event, path, force), indent=2, ensure_ascii=False) + "\n"
         if old != new:
             changes.append((harness, path, old, new))
     if not dry_run:
         for harness, _, _, _ in changes:
             _validate(harness, _command(harness))
     for _, path, old, new in changes:
+        diff = difflib.unified_diff(old.splitlines(True), new.splitlines(True), fromfile=str(path), tofile=str(path))
+        print("".join(diff), end="")
         if dry_run:
-            print(
-                "".join(
-                    difflib.unified_diff(
-                        old.splitlines(True), new.splitlines(True), fromfile=str(path), tofile=str(path)
-                    )
-                ),
-                end="",
-            )
             continue
         path.parent.mkdir(parents=True, exist_ok=True)
         if path.exists():

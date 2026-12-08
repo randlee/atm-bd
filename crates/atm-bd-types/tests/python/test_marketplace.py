@@ -177,7 +177,6 @@ def test_cli_rust_ref_and_core_base_role(environment, monkeypatch):
     core.mkdir()
     (core / "quality-mgr.md").write_text("base qa")
     monkeypatch.setattr(plugins, "CORE_ROLES_DIR", core)
-    monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
     assert cli.main(["install", "example", "--repo", str(env["repo"]), "--rust", "--ref", env["first"]]) == 0
     assert (env["repo"] / ".atm-bd/base/qa-role.md").read_text() == "base qa"
     assert recorded(env["repo"])["languages"]["rust"]["ref"] == env["first"]

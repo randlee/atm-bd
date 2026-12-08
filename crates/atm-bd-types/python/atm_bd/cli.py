@@ -98,24 +98,28 @@ def _record_installed_python(beads_repo: Path) -> tuple[bytes, bytes | None]:
     return previous, previous_interpreter
 
 
+BEADS_RULE = "bd list --json exits 0 and prints a JSON array"
+
+
 def _validate_beads(beads_repo: Path, phase_name: str) -> Refusal | None:
+    """The core checks no single bead, so its error names bead=none, the rule and the cause."""
+    args = ["bd", "list", "--json"]
+    result = run_command(
+        args,
+        cwd=beads_repo,
+        phase=phase_name,
+        error_id=ErrorId.PHASE_BEADS_INVALID,
+        timeout=START_STOP_COMMAND_TIMEOUT_SECONDS,
+    )
     try:
-        result = run_command(
-            ["bd", "list", "--json"],
-            cwd=beads_repo,
-            phase=phase_name,
-            error_id=ErrorId.PHASE_BEADS_INVALID,
-            timeout=START_STOP_COMMAND_TIMEOUT_SECONDS,
-        )
         if isinstance(result, Refusal):
-            return result
+            raise OSError(result.message().partition(": ")[2])
         if result.returncode:
-            return Refusal(ErrorId.PHASE_BEADS_INVALID, phase=phase_name)
-        rows = json.loads(result.stdout)
-        if not isinstance(rows, list):
-            raise TypeError("bd list --json did not return an array")
-    except (OSError, UnicodeError, json.JSONDecodeError, TypeError):
-        return Refusal(ErrorId.PHASE_BEADS_INVALID, phase=phase_name)
+            raise OSError(f"exit {result.returncode}: {(result.stderr or result.stdout).strip()}")
+        if not isinstance(json.loads(result.stdout), list):
+            raise TypeError("not a JSON array")
+    except (OSError, UnicodeError, json.JSONDecodeError, TypeError) as error:
+        return Refusal(ErrorId.PHASE_BEADS_INVALID, phase=phase_name, bead="none", rule=BEADS_RULE, cause=str(error))
     return None
 
 
@@ -171,7 +175,7 @@ def _preflight(loaded: _Loaded, *, override: bool, command: str, report: list | 
         _check_installed_version(beads_repo, override=override, plugin_name=config.plugin.profile)
         beads_refusal = _validate_beads(beads_repo, config.phase)
         if beads_refusal is not None:
-            raise CommandFailure(beads_refusal.message(Hook.START))
+            raise CommandFailure(f"{beads_refusal.message()}. {beads_refusal.message(Hook.START).partition(': ')[2]}")
         try:
             findings = loaded.profile.validate(loaded.context)
         except Exception as error:
@@ -373,6 +377,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     session_parser.add_argument("--harness", choices=("claude", "codex", "cursor"), required=True)
     hooks_parser = commands.add_parser("install-hooks")
     hooks_parser.add_argument("--dry-run", action="store_true")
+    hooks_parser.add_argument("--force", action="store_true")
     args, rest = parser.parse_known_args(argv)  # words the core does not parse go to the profile as ctx.argv
     if rest and args.command not in ("start", "verify", "stop", "console", "cron", "queues", "install"):
         parser.error(f"unrecognized arguments: {' '.join(rest)}")
@@ -396,7 +401,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         elif args.command == "install-hooks":
             from .session_start.install import install as install_hooks
 
-            install_hooks(Path.home(), dry_run=args.dry_run)
+            install_hooks(Path.home(), dry_run=args.dry_run, force=args.force)
         elif args.command == "session-start":
             from .session_start.runner import run
 
@@ -409,10 +414,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             for line in instructions.resolve(Path.cwd(), args.identity):
                 print(line)
         else:
-            install(args.plugin, args.repo, rest)
-            from .session_start.install import install as install_session_hooks
-
-            install_session_hooks(Path.home())
+            install(args.plugin, args.repo, rest)  # never the global session hooks: atm-bd install-hooks does that
     except Exception as error:  # noqa: BLE001 - CLI failures are standard text errors with nonzero status.
         print(str(error), file=sys.stderr)
         return 1

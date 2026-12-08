@@ -66,12 +66,17 @@ def test_install_preserves_other_entries_backs_up_and_is_idempotent(hook_home, c
     originals = {path: path.read_bytes() for path in (claude, codex, cursor)}
     install.install(hook_home)
     message = capsys.readouterr().out
+    assert f"+++ {claude}" in message and f"+++ {cursor}" in message  # the diff of each changed file
     assert "Codex:" in message and "trust" in message and "Cursor" in message
     for path, original in originals.items():
         assert path.with_name(path.name + ".bak").read_bytes() == original
     result = json.loads(claude.read_text())
     assert result["keep"] == 1 and result["hooks"]["Stop"] == [{"hooks": [{"command": "stop"}]}]
-    assert result["hooks"]["SessionStart"][0]["hooks"] == [{"type": "command", "command": "unrelated"}]
+    assert result["hooks"]["SessionStart"][0]["hooks"] == [  # legacy scripts are not atm-bd's entry: kept
+        {"type": "command", "command": "python3 /home/user/.claude/scripts/session-start.py"},
+        {"type": "command", "command": "unrelated"},
+    ]
+    assert json.loads(codex.read_text())["hooks"]["SessionStart"][0]["hooks"][0]["command"].endswith("session-start.py")
     assert shlex.split(result["hooks"]["SessionStart"][1]["hooks"][0]["command"]) == [
         str(Path(sys.executable).absolute()),
         "-m",
@@ -82,7 +87,9 @@ def test_install_preserves_other_entries_backs_up_and_is_idempotent(hook_home, c
     ]
     assert json.loads(cursor.read_text())["hooks"]["sessionStart"][0] == {"command": "other-hook"}
     after = {path: path.read_bytes() for path in originals}
+    capsys.readouterr()
     install.install(hook_home)
+    assert "+++" not in capsys.readouterr().out
     assert all(path.read_bytes() == content for path, content in after.items())
     assert all(not path.with_name(path.name + ".bak.1").exists() for path in originals)
 
@@ -270,3 +277,42 @@ def test_command_preserves_virtualenv_python_symlink(tmp_path, monkeypatch):
     executable.symlink_to(sys.executable)
     monkeypatch.setattr(install.sys, "executable", str(executable))
     assert install._command("codex")[0] == str(executable)
+
+
+def _entry(python):
+    return {
+        "hooks": {
+            "SessionStart": [
+                {"hooks": [{"type": "command", "command": f"{python} -m atm_bd session-start --harness claude"}]}
+            ]
+        }
+    }
+
+
+def test_entry_on_another_existing_interpreter_is_refused_unless_forced(hook_home, tmp_path):
+    other = tmp_path / "other-python"
+    other.write_text("")
+    path = hook_home / ".claude/settings.json"
+    write_json(path, _entry(other))
+    before = path.read_bytes()
+    with pytest.raises(ValueError) as error:
+        install.install(hook_home)
+    assert str(error.value) == (
+        f"REQUEST_INVALID: field=session hook interpreter. {path} runs {other}. "
+        "Run `atm-bd install-hooks --force` to point it here."
+    )
+    assert path.read_bytes() == before and not (hook_home / ".codex").exists()
+    install.install(hook_home, force=True)
+    command = json.loads(path.read_text())["hooks"]["SessionStart"][0]["hooks"][0]["command"]
+    assert shlex.split(command)[0] == str(Path(sys.executable).absolute())
+
+
+def test_entry_on_a_missing_interpreter_is_replaced_in_place(hook_home, tmp_path):
+    path = hook_home / ".claude/settings.json"
+    document = _entry(tmp_path / "gone" / "python")
+    document["hooks"]["SessionStart"].append({"hooks": [{"type": "command", "command": "after"}]})
+    write_json(path, document)
+    install.install(hook_home)
+    entries = json.loads(path.read_text())["hooks"]["SessionStart"]
+    assert shlex.split(entries[0]["hooks"][0]["command"])[0] == str(Path(sys.executable).absolute())
+    assert entries[1:] == [{"hooks": [{"type": "command", "command": "after"}]}]  # order kept
