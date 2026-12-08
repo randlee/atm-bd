@@ -144,14 +144,17 @@ jobs:
         # Excluded installer-managed copies are hash-locked in these manifests:
         # .sc/judge-jev/install-lock.json and .sc/plan-anchor/install-lock.json.
         # Excluded sc-publish kit files stay byte-identical to the revision in
-        # release/sc-publish-pin.toml: install.py, .github/scripts, prerelease skill.
+        # release/sc-publish-pin.toml: install.py, .github/scripts (except line_budget.py and its test), prerelease skill.
         run: |
-          git ls-files -z -- '*.py' \
-            ':!.claude/skills/judge-jev/**' ':!.claude/skills/plan-anchoring/**' \
-            ':!.codex/skills/judge-jev/**' ':!.codex/skills/plan-anchoring/**' \
-            ':!.cursor/skills/judge-jev/**' ':!.cursor/skills/plan-anchoring/**' \
-            ':!install.py' ':!.github/scripts/**' ':!.claude/skills/prerelease/**' \
-            | xargs -0 uv run --project crates/atm-bd-types --frozen --no-sync ruff format --check
+          {
+            git ls-files -z -- '*.py' \
+              ':!.claude/skills/judge-jev/**' ':!.claude/skills/plan-anchoring/**' \
+              ':!.codex/skills/judge-jev/**' ':!.codex/skills/plan-anchoring/**' \
+              ':!.cursor/skills/judge-jev/**' ':!.cursor/skills/plan-anchoring/**' \
+              ':!install.py' ':!.github/scripts/**' ':!.claude/skills/prerelease/**'
+            # .github/scripts is the kit's, except these two atm-bd files, which stay checked.
+            git ls-files -z -- .github/scripts/line_budget.py .github/scripts/tests/test_line_budget.py
+          } | xargs -0 uv run --project crates/atm-bd-types --frozen --no-sync ruff format --check
 
   release-tooling:
     runs-on: ubuntu-latest
