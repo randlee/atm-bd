@@ -1,7 +1,7 @@
 {
   "metadata": {
     "repository": "urn:raptor:repo:atm-bd",
-    "generated": "2026-12-08T01:41:47.128019+00:00",
+    "generated": "2026-12-08T01:54:52.345834+00:00",
     "files": 100,
     "records": 100
   },
@@ -3711,11 +3711,11 @@
         "text": "",
         "acceptance_criteria": [
           {
-            "text": "On the reference copy of the hexide-bd-lite plugin, `atm-bd compile hexide-bd-lite` prints the same 100 `ok` lines as the reference `chain.sh` and exits 0.",
+            "text": "On a profile with the reference plugin layout, `atm-bd compile <profile>` prints the same `ok` lines as the reference `chain.sh` run on the same files and exits 0.",
             "checked": false
           },
           {
-            "text": "With one close template of that copy changed to use an undefined variable, `atm-bd compile hexide-bd-lite` prints a `FAIL` line for each close that uses it and exits 1.",
+            "text": "With one close template of that profile changed to use an undefined variable, `atm-bd compile <profile>` prints a `FAIL` line for each close that uses it and exits 1.",
             "checked": false
           },
           {
@@ -3757,7 +3757,7 @@
         "does_not_apply_to": []
       },
       "implementation_notes": {
-        "text": "Source: Rand Lee, 7 Dec 2026 (via hex-lead), verbatim: \"yes, have ab-lead@atm-bd port the compiler and any records defining its behavior. you can keep a copy local to validate/compare to the atm-bd verion to insure it works the same.\" Name `atm-bd compile <profile>` (Rand). Bead abd-1ua.92 (ab-lead, 8 Dec 2026), which includes bead abd-1ua.90 (validate hook replies against the installed atm's contract, read with `atm api spec` on every run, never pinned or stored). The compiler is hex-lead's reference (`chain.sh`, `close.sh`, `closes.jq`, fake `bd`, `atm` and `git`), copied unchanged except the three hexide-specific parts the bead names: the `plugins/hexide-bd/` template prefix (now any `plugins/<name>/`), the `task_close_hook_impl.py` entry (now the profile's registered `task.close.py`) and the fixed `bo-3`/`bo` task and phase values (now neutral fixture values). Run-time tools: `sc-compose`, `jq`, `atm`, the profile's `pytest`, and `yq` and `check-jsonschema` fetched by `uvx` (ab-lead, 8 Dec 2026: no new dependency). `atm-bd verify` does not run the compiler (ab-lead, 8 Dec 2026).",
+        "text": "Source: Rand Lee, 7 Dec 2026, verbatim: \"yes, have ab-lead@atm-bd port the compiler and any records defining its behavior. you can keep a copy local to validate/compare to the atm-bd verion to insure it works the same.\" Name `atm-bd compile <profile>` (Rand). Bead abd-1ua.92 (ab-lead, 8 Dec 2026), which includes bead abd-1ua.90 (validate hook replies against the installed atm's contract, read with `atm api spec` on every run, never pinned or stored). The compiler is the reference compiler (`chain.sh`, `close.sh`, `closes.jq`, fake `bd`, `atm` and `git`), copied unchanged except three profile-specific parts the bead names: a fixed template prefix (now any `plugins/<name>/`), a fixed close hook entry (now the profile's registered `task.close.py`) and fixed task and phase values (now neutral fixture values). Run-time tools: `sc-compose`, `jq`, `atm`, the profile's `pytest`, and `yq` and `check-jsonschema` fetched by `uvx` (ab-lead, 8 Dec 2026: no new dependency). `atm-bd verify` does not run the compiler (ab-lead, 8 Dec 2026).",
         "key_considerations": []
       },
       "test_strategy": {

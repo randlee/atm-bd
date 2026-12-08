@@ -41,8 +41,8 @@ Every prompt a profile ships must send only template messages, and every close i
 
 **Acceptance Criteria:**
 
-- [ ] On the reference copy of the hexide-bd-lite plugin, `atm-bd compile hexide-bd-lite` prints the same 100 `ok` lines as the reference `chain.sh` and exits 0.
-- [ ] With one close template of that copy changed to use an undefined variable, `atm-bd compile hexide-bd-lite` prints a `FAIL` line for each close that uses it and exits 1.
+- [ ] On a profile with the reference plugin layout, `atm-bd compile <profile>` prints the same `ok` lines as the reference `chain.sh` run on the same files and exits 0.
+- [ ] With one close template of that profile changed to use an undefined variable, `atm-bd compile <profile>` prints a `FAIL` line for each close that uses it and exits 1.
 - [ ] Run in a directory whose `profile.toml` has `name = "atm-bd-lite"`, `atm-bd compile atm-bd-lite` runs the compiler on that directory.
 - [ ] Run elsewhere, `atm-bd compile atm-bd-lite` runs the compiler on the folder of the installed `atm_bd_lite` package.
 - [ ] `atm-bd compile <name>` for a name no installed profile has exits 1 with one `PLUGIN_UNAVAILABLE` line that names the profile and `atm-bd install <name>`.
@@ -57,7 +57,7 @@ Every prompt a profile ships must send only template messages, and every close i
 
 ### Implementation Notes
 
-Source: Rand Lee, 7 Dec 2026 (via hex-lead), verbatim: "yes, have ab-lead@atm-bd port the compiler and any records defining its behavior. you can keep a copy local to validate/compare to the atm-bd verion to insure it works the same." Name `atm-bd compile <profile>` (Rand). Bead abd-1ua.92 (ab-lead, 8 Dec 2026), which includes bead abd-1ua.90 (validate hook replies against the installed atm's contract, read with `atm api spec` on every run, never pinned or stored). The compiler is hex-lead's reference (`chain.sh`, `close.sh`, `closes.jq`, fake `bd`, `atm` and `git`), copied unchanged except the three hexide-specific parts the bead names: the `plugins/hexide-bd/` template prefix (now any `plugins/<name>/`), the `task_close_hook_impl.py` entry (now the profile's registered `task.close.py`) and the fixed `bo-3`/`bo` task and phase values (now neutral fixture values). Run-time tools: `sc-compose`, `jq`, `atm`, the profile's `pytest`, and `yq` and `check-jsonschema` fetched by `uvx` (ab-lead, 8 Dec 2026: no new dependency). `atm-bd verify` does not run the compiler (ab-lead, 8 Dec 2026).
+Source: Rand Lee, 7 Dec 2026, verbatim: "yes, have ab-lead@atm-bd port the compiler and any records defining its behavior. you can keep a copy local to validate/compare to the atm-bd verion to insure it works the same." Name `atm-bd compile <profile>` (Rand). Bead abd-1ua.92 (ab-lead, 8 Dec 2026), which includes bead abd-1ua.90 (validate hook replies against the installed atm's contract, read with `atm api spec` on every run, never pinned or stored). The compiler is the reference compiler (`chain.sh`, `close.sh`, `closes.jq`, fake `bd`, `atm` and `git`), copied unchanged except three profile-specific parts the bead names: a fixed template prefix (now any `plugins/<name>/`), a fixed close hook entry (now the profile's registered `task.close.py`) and fixed task and phase values (now neutral fixture values). Run-time tools: `sc-compose`, `jq`, `atm`, the profile's `pytest`, and `yq` and `check-jsonschema` fetched by `uvx` (ab-lead, 8 Dec 2026: no new dependency). `atm-bd verify` does not run the compiler (ab-lead, 8 Dec 2026).
 
 ### Related Documents
 
