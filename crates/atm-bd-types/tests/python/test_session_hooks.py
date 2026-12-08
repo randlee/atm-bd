@@ -316,3 +316,29 @@ def test_entry_on_a_missing_interpreter_is_replaced_in_place(hook_home, tmp_path
     entries = json.loads(path.read_text())["hooks"]["SessionStart"]
     assert shlex.split(entries[0]["hooks"][0]["command"])[0] == str(Path(sys.executable).absolute())
     assert entries[1:] == [{"hooks": [{"type": "command", "command": "after"}]}]  # order kept
+
+
+def test_this_installs_launcher_form_is_the_same_install(hook_home):
+    path = hook_home / ".claude/settings.json"
+    launcher = Path(sys.executable).absolute().parent / "atm-bd"
+    write_json(
+        path,
+        {
+            "hooks": {
+                "SessionStart": [
+                    {"hooks": [{"type": "command", "command": f"{launcher} session-start --harness claude"}]}
+                ]
+            }
+        },
+    )
+    install.install(hook_home)  # no --force: the launcher sits in this interpreter's own bin directory
+    command = json.loads(path.read_text())["hooks"]["SessionStart"][0]["hooks"][0]["command"]
+    assert shlex.split(command)[0] == str(Path(sys.executable).absolute())
+
+
+def test_the_files_own_indent_is_kept(hook_home):
+    path = hook_home / ".claude/settings.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({"keep": 1, "hooks": {}}, indent=4) + "\n")
+    install.install(hook_home)
+    assert path.read_text().startswith('{\n    "keep": 1,\n    "hooks": {')

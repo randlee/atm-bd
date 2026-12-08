@@ -5,6 +5,7 @@ from __future__ import annotations
 import difflib
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -88,8 +89,8 @@ def _validate(harness: str, command: list[str]) -> None:
 
 def _claim(old: str, new: str, path: Path, force: bool) -> str:
     """The new command, unless the old one runs another interpreter that still exists and --force is not given."""
-    theirs = shlex.split(old)[0]
-    if not force and os.path.abspath(theirs) != shlex.split(new)[0] and Path(theirs).exists():
+    theirs, ours = os.path.abspath(shlex.split(old)[0]), shlex.split(new)[0]
+    if not force and Path(theirs).parent != Path(ours).parent and Path(theirs).exists():  # bin dir = this install
         found = Refusal(ErrorId.REQUEST_INVALID, field="session hook interpreter").message()
         raise ValueError(f"{found}. {path} runs {theirs}. Run `atm-bd install-hooks --force` to point it here.")
     return new
@@ -145,7 +146,8 @@ def install(home: Path, *, dry_run: bool = False, force: bool = False) -> None:
             raise ValueError(f"Invalid JSON in {path}. Fix the JSON in {path}, then rerun atm-bd install.") from error
         if not isinstance(document, dict):
             raise TypeError(f"{path} must contain a JSON object")
-        new = json.dumps(_rewrite(document, harness, event, path, force), indent=2, ensure_ascii=False) + "\n"
+        indent = found.group(1) if (found := re.search(r"\n([ \t]+)\S", old)) else 2  # keep the file's own indent
+        new = json.dumps(_rewrite(document, harness, event, path, force), indent=indent, ensure_ascii=False) + "\n"
         if old != new:
             changes.append((harness, path, old, new))
     if not dry_run:
@@ -161,7 +163,5 @@ def install(home: Path, *, dry_run: bool = False, force: bool = False) -> None:
             print(f"Backup: {_backup(path)}")
         path.write_text(new, encoding="utf-8")
         print(f"Updated: {path}")
-    print(
-        "Codex: if disabled, enable features.hooks in ~/.codex/config.toml; restart Codex, open /hooks, and review and trust the new SessionStart hook."
-    )
+    print("Codex: enable features.hooks in ~/.codex/config.toml, restart, then trust the SessionStart hook in /hooks.")
     print("Cursor sessionStart runs on startup; Cursor has no post-compaction event.")

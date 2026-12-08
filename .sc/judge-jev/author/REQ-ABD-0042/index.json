@@ -1,7 +1,7 @@
 {
   "metadata": {
     "repository": "urn:raptor:repo:atm-bd",
-    "generated": "2026-12-08T03:22:56.917154+00:00",
+    "generated": "2026-12-08T03:32:41.940781+00:00",
     "files": 102,
     "records": 102
   },
@@ -4008,7 +4008,7 @@
           },
           {
             "modal": "Must",
-            "text": "When the atm-bd entry runs an existing interpreter other than the one running `atm-bd install-hooks`, `atm-bd install-hooks` MUST refuse with a typed error."
+            "text": "When the atm-bd entry runs an existing file from another install, `atm-bd install-hooks` MUST refuse with a typed error."
           },
           {
             "modal": "Must",
@@ -4036,7 +4036,7 @@
           }
         ]
       },
-      "rationale": "Rand Lee, 8 Dec 2026 (via ab-lead): \"You can't rewrite the global session hooks without very careful maintenance.\" On 7 Dec, installing hexide-bd-lite from develop rewrote all three files to point at the venv that ran the install, and ab-lead restored them from their backups. Other tools' entries live in the same files, so atm-bd edits its own entry in place and nothing else. An entry that points at another existing interpreter belongs to an install someone may still use, so replacing it needs `--force`.",
+      "rationale": "Rand Lee, 8 Dec 2026 (via ab-lead): \"You can't rewrite the global session hooks without very careful maintenance.\" On 7 Dec, installing a profile from develop rewrote all three files to point at the venv that ran the install, and ab-lead restored them from their backups. Other tools' entries live in the same files, so atm-bd edits its own entry in place and nothing else. An entry that points at another existing interpreter belongs to an install someone may still use, so replacing it needs `--force`.",
       "success_criteria": {
         "text": "",
         "acceptance_criteria": [
@@ -4053,7 +4053,7 @@
             "checked": false
           },
           {
-            "text": "With an atm-bd entry whose interpreter is another existing file, `atm-bd install-hooks` exits 1, prints `REQUEST_INVALID: field=session hook interpreter` with that interpreter and the remedy `atm-bd install-hooks --force`, and changes no file.",
+            "text": "With an atm-bd entry whose interpreter is an existing file outside the running interpreter's bin directory, `atm-bd install-hooks` exits 1, prints `REQUEST_INVALID: field=session hook interpreter` with that interpreter and the remedy `atm-bd install-hooks --force`, and changes no file.",
             "checked": false
           },
           {
@@ -4062,6 +4062,14 @@
           },
           {
             "text": "With an atm-bd entry whose interpreter no longer exists, `atm-bd install-hooks` replaces it without `--force`.",
+            "checked": false
+          },
+          {
+            "text": "With an atm-bd entry in the launcher form `<bin>/atm-bd session-start --harness <h>`, where `<bin>` is the running interpreter's bin directory, `atm-bd install-hooks` replaces it without `--force`.",
+            "checked": false
+          },
+          {
+            "text": "A file indented with 4 spaces keeps a 4-space indent, so the diff shows only the atm-bd entry.",
             "checked": false
           },
           {
@@ -4091,7 +4099,7 @@
         "does_not_apply_to": []
       },
       "implementation_notes": {
-        "text": "Source: bead abd-1ua.99; ab-lead, 8 Dec 2026: \"Only an explicit 'atm-bd install-hooks' may write them. It preserves every other entry and changes only atm-bd's own entry. It refuses, with a typed error plus remedy, when that entry points at another existing interpreter, unless --force. It prints the diff. Also: PHASE_BEADS_INVALID must name the bead and the rule broken.\"\n\nThe writer is `session_start/install.py`. An atm-bd entry is `<python> -m atm_bd session-start --harness <h>` or `<path>/atm-bd session-start --harness <h>`; its first word is the interpreter compared. The legacy `~/.<harness>/scripts/session-start.py` entries are not atm-bd's own entry, so they are kept. The core's only bead check is that `bd list --json` exits 0 and prints a JSON array; it checks no single bead, so its error names `bead=none`.",
+        "text": "Source: bead abd-1ua.99; ab-lead, 8 Dec 2026: \"Only an explicit 'atm-bd install-hooks' may write them. It preserves every other entry and changes only atm-bd's own entry. It refuses, with a typed error plus remedy, when that entry points at another existing interpreter, unless --force. It prints the diff. Also: PHASE_BEADS_INVALID must name the bead and the rule broken.\"\n\nThe writer is `session_start/install.py`. An atm-bd entry is `<python> -m atm_bd session-start --harness <h>` or `<path>/atm-bd session-start --harness <h>`; its first word is the file compared. A file in the running interpreter's own bin directory (the interpreter itself or its `atm-bd` launcher) is the same install; any other existing file is another install. The file keeps its own JSON indent. The legacy `~/.<harness>/scripts/session-start.py` entries are not atm-bd's own entry, so they are kept. The core's only bead check is that `bd list --json` exits 0 and prints a JSON array; it checks no single bead, so its error names `bead=none`.",
         "key_considerations": []
       },
       "test_strategy": {

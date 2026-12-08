@@ -46,9 +46,9 @@ jobs:
           cmp plugins/atm-bd-lite/roles/quality-mgr.atm-bd.md "$RUNNER_TEMP/scratch/.atm-bd/base/qa-role.md"
           test -f "$RUNNER_TEMP/scratch/.claude/skills/atm-bd-lite/SKILL.md"
           test -f "$RUNNER_TEMP/scratch/.claude/skills/atm-bd-lite/scripts/atm-bd-task-hook.py"
-          test -f "$HOME/.claude/settings.json"
-          test -f "$HOME/.codex/hooks.json"
-          test -f "$HOME/.cursor/hooks.json"
+          for f in .claude/settings.json .codex/hooks.json .cursor/hooks.json; do test ! -e "$HOME/$f"; done  # install never writes them
+          "$RUNNER_TEMP/clean-venv/bin/atm-bd" install-hooks
+          for f in .claude/settings.json .codex/hooks.json .cursor/hooks.json; do test -f "$HOME/$f"; done
           marketplace="$RUNNER_TEMP/marketplace"
           mkdir -p "$marketplace/.claude-plugin" "$marketplace/packages/sc-rust/agents" "$marketplace/packages/sc-rust/assets/sc-rust/quality-mgr"
           printf '%s\n' '{"plugins":[{"name":"sc-rust","source":"./packages/sc-rust"}]}' > "$marketplace/.claude-plugin/marketplace.json"
