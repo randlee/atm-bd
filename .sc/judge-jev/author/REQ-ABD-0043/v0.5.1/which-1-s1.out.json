@@ -1,0 +1,564 @@
+{
+  "success": true,
+  "error": null,
+  "data": {
+    "dry_run": false,
+    "results": [
+      {
+        "record": {
+          "id": "REQ-ABD-0043",
+          "kind": "req",
+          "source": {
+            "raptor_index": ".sc/judge-jev/author/REQ-ABD-0043/v0.5.1/index.json"
+          }
+        },
+        "tree": {
+          "id": "diag-req",
+          "sha256": "20c296639d281c09f47ef58d57b4dbec7da3840bf71172c15c9d0b5f3665f174",
+          "source": "override",
+          "path": ".sc/judge-jev/author/REQ-ABD-0043/v0.5.1/which-1-s1.json"
+        },
+        "definitions": [
+          {
+            "iri": "urn:judge-jev:definition:harness-abd-0043",
+            "term": "<harness>",
+            "digest": "a3de6d521a83e49c8dd2ff33aad5c83458eaef2b75800562743049267ac6c03d"
+          },
+          {
+            "iri": "urn:judge-jev:definition:atm-team-abd-0043",
+            "term": "ATM team",
+            "digest": "ec3427177629fdd4789351482a26a579b700df34bfe9404c952377fc1f1d9856"
+          },
+          {
+            "iri": "urn:judge-jev:definition:hook-json-abd-0043",
+            "term": "hook JSON",
+            "digest": "25e38c181d702642ddd586ed8d89471092279b40c60969cbb2f0ebd1f8c94493"
+          },
+          {
+            "iri": "urn:judge-jev:definition:identity-abd-0043",
+            "term": "identity",
+            "digest": "c1b7c5dfabcd37eefb20db2dad34b722c9196882df6b8359ea9cc1d5accfbc64"
+          },
+          {
+            "iri": "urn:judge-jev:definition:role-line-abd-0043",
+            "term": "role line",
+            "digest": "dec119e6bccb92f93d5c7252b88ffba30071e7fbb645781457622bd63f6cd82a"
+          },
+          {
+            "iri": "urn:judge-jev:definition:roster-role-abd-0043",
+            "term": "roster role",
+            "digest": "d202ce90512f9addc3db50a7a78f03cd1dd3a87cf5afb8a4f1ede1c8becb8d83"
+          },
+          {
+            "iri": "urn:judge-jev:definition:session-id-abd-0043",
+            "term": "session id",
+            "digest": "f1b1f8febb02341482b86ae787b37e527fdf9ebda97275e39b55995c1ae558dc"
+          }
+        ],
+        "verdict": "yes",
+        "path": [
+          "wave-1",
+          "yes"
+        ],
+        "waves": [
+          {
+            "node": "wave-1",
+            "per": "statement",
+            "request_ids": [
+              "quality/REQ-ABD-0043.s1/wave-1/r1",
+              "quality/REQ-ABD-0043.s2/wave-1/r1"
+            ],
+            "reason": [
+              {
+                "statement": {
+                  "index": 1,
+                  "modal": "Must",
+                  "text": "`atm-bd instructions --harness <harness>` MUST print the line `session=<session id> team=<ATM team> identity=<identity>`, with the session id read from the hook JSON on stdin."
+                },
+                "answers": [
+                  {
+                    "id": "obligations",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. How many independent obligations does this statement impose?",
+                    "choice": "1",
+                    "criterion": "One obligation.",
+                    "confidence": 0.31,
+                    "probabilities": {
+                      "1": 0.48,
+                      "2": 0.19,
+                      "3": 0.27,
+                      "4+": 0.06
+                    },
+                    "runner_up": {
+                      "choice": "3",
+                      "probability": 0.27,
+                      "criterion": "Three independent obligations."
+                    }
+                  },
+                  {
+                    "id": "checkable",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. Can a tester decide whether this statement holds?",
+                    "choice": "yes",
+                    "criterion": "Yes, by a test, a command run, or reading files.",
+                    "confidence": 0.98,
+                    "probabilities": {
+                      "needs a measure": 0.01,
+                      "no": 0.0,
+                      "yes": 0.99
+                    },
+                    "runner_up": {
+                      "choice": "needs a measure",
+                      "probability": 0.01,
+                      "criterion": "A check exists only once a measure is stated."
+                    }
+                  },
+                  {
+                    "id": "d_term_kind",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What kind of term in this statement is unclear?",
+                    "choice": "none",
+                    "criterion": "Every term is common usage or defined in the record.",
+                    "confidence": 0.92,
+                    "probabilities": {
+                      "none": 0.94,
+                      "project term defined in a linked record": 0.0,
+                      "project term defined nowhere": 0.03,
+                      "undefined acronym": 0.03,
+                      "vague qualifier": 0.0
+                    },
+                    "runner_up": {
+                      "choice": "project term defined nowhere",
+                      "probability": 0.03,
+                      "criterion": "A project term defined neither here nor in a linked record. Fix: define it or link the record."
+                    }
+                  },
+                  {
+                    "id": "d_check_method",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What would check this statement?",
+                    "choice": "CLI run",
+                    "criterion": "Running a command and reading its output or exit code.",
+                    "confidence": 0.89,
+                    "probabilities": {
+                      "CLI run": 0.91,
+                      "inspection or grep": 0.01,
+                      "needs a measure": 0.0,
+                      "none": 0.0,
+                      "unit test": 0.08
+                    },
+                    "runner_up": {
+                      "choice": "unit test",
+                      "probability": 0.08,
+                      "criterion": "A unit or integration test."
+                    }
+                  },
+                  {
+                    "id": "d_term_where",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. If a word or phrase in `statement` is neither common usage nor defined in `record`, which kind is it?",
+                    "choice": "none",
+                    "criterion": "Every word is common usage or defined in `record`.",
+                    "confidence": 0.63,
+                    "probabilities": {
+                      "acronym": 0.03,
+                      "actor": 0.05,
+                      "artifact": 0.2,
+                      "condition": 0.01,
+                      "none": 0.68,
+                      "qualifier": 0.02,
+                      "reference": 0.01
+                    },
+                    "runner_up": {
+                      "choice": "artifact",
+                      "probability": 0.2,
+                      "criterion": "A named type, crate, file, function, field, table or command."
+                    }
+                  },
+                  {
+                    "id": "d_term_fix",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What one change would most raise confidence that every term in `statement` is understood?",
+                    "choice": "nothing",
+                    "criterion": "No change is needed.",
+                    "confidence": 0.54,
+                    "probabilities": {
+                      "define in record": 0.27,
+                      "name the owner": 0.01,
+                      "nothing": 0.63,
+                      "plain words": 0.06,
+                      "replace reference": 0.03
+                    },
+                    "runner_up": {
+                      "choice": "define in record",
+                      "probability": 0.27,
+                      "criterion": "Add a one-sentence definition of the term to the record's definitions."
+                    }
+                  },
+                  {
+                    "id": "d_term_why",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. `definitions`, when present, holds the definitions this record carries. Is every term in this statement common usage, defined in this record, or defined in a linked record? Choose the reason that fits best.",
+                    "choice": "sure yes",
+                    "criterion": "Every term is clearly common usage or defined.",
+                    "confidence": 0.8,
+                    "probabilities": {
+                      "acronym": 0.05,
+                      "definition elsewhere": 0.0,
+                      "definition missing": 0.07,
+                      "definition unclear": 0.01,
+                      "sure no": 0.02,
+                      "sure yes": 0.83,
+                      "term differs": 0.02
+                    },
+                    "runner_up": {
+                      "choice": "definition missing",
+                      "probability": 0.07,
+                      "criterion": "A term has no definition in `record` or `definitions`. Fix: add a definition attached to this record, its term spelled exactly as the statement uses it."
+                    }
+                  },
+                  {
+                    "id": "d_check_why",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What would a tester most need, to know how to check `statement`?",
+                    "choice": "observable",
+                    "criterion": "The observable outcome (an error, a returned value, a file or row content).",
+                    "confidence": 0.18,
+                    "probabilities": {
+                      "location": 0.13,
+                      "nothing": 0.26,
+                      "number": 0.01,
+                      "observable": 0.32,
+                      "test kind": 0.02,
+                      "trigger": 0.26
+                    },
+                    "runner_up": {
+                      "choice": "nothing",
+                      "probability": 0.26,
+                      "criterion": "How to check it is already clear."
+                    }
+                  },
+                  {
+                    "id": "d_obligations_why",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. If `statement` could be read as more than one obligation, what causes that?",
+                    "choice": "single",
+                    "criterion": "It reads as exactly one obligation.",
+                    "confidence": 0.76,
+                    "probabilities": {
+                      "condition": 0.12,
+                      "default": 0.0,
+                      "list": 0.08,
+                      "ordering": 0.0,
+                      "purpose": 0.0,
+                      "single": 0.8
+                    },
+                    "runner_up": {
+                      "choice": "condition",
+                      "probability": 0.12,
+                      "criterion": "A condition hides a second duty."
+                    }
+                  },
+                  {
+                    "id": "d_ambiguous",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. Is any phrase in `statement` open to two readings?",
+                    "choice": "no",
+                    "criterion": "No phrase has two readings.",
+                    "confidence": 0.68,
+                    "probabilities": {
+                      "negation": 0.0,
+                      "no": 0.73,
+                      "noun": 0.06,
+                      "quantifier": 0.03,
+                      "reference": 0.05,
+                      "time": 0.13
+                    },
+                    "runner_up": {
+                      "choice": "time",
+                      "probability": 0.13,
+                      "criterion": "A time or ordering word."
+                    }
+                  },
+                  {
+                    "id": "d_check_kind",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. Is the obligation about what the software does when run, or about what files contain?",
+                    "choice": "runtime",
+                    "criterion": "Behaviour when run: a returned value, an error, an exit code, a written row or output.",
+                    "confidence": 0.99,
+                    "probabilities": {
+                      "both": 0.01,
+                      "runtime": 0.99,
+                      "static": 0.0,
+                      "unclear": 0.0
+                    },
+                    "runner_up": {
+                      "choice": "both",
+                      "probability": 0.01,
+                      "criterion": "It mixes runtime behaviour and file content."
+                    }
+                  },
+                  {
+                    "id": "d_which_part",
+                    "text": "item.text is JSON: `statement` is one MUST or MUST NOT statement of the record in `record`. Which part of this statement makes its obligations answer uncertain or wrong? Choose a part that occurs in this statement; if none does, choose none.",
+                    "choice": "none",
+                    "criterion": "No single part.",
+                    "confidence": 0.49,
+                    "probabilities": {
+                      "--harness <harness>": 0.05,
+                      "none": 0.62,
+                      "the printed line `session=<session id> team=<ATM team> identity=<identity>` with three fields": 0.14,
+                      "with the session id read from the hook JSON on stdin": 0.19
+                    },
+                    "runner_up": {
+                      "choice": "with the session id read from the hook JSON on stdin",
+                      "probability": 0.19,
+                      "criterion": "This part."
+                    }
+                  }
+                ]
+              },
+              {
+                "statement": {
+                  "index": 2,
+                  "modal": "Must",
+                  "text": "For an identity that has no roster role, `atm-bd instructions` MUST print exactly one line on stderr."
+                },
+                "answers": [
+                  {
+                    "id": "obligations",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. How many independent obligations does this statement impose?",
+                    "choice": "1",
+                    "criterion": "One obligation.",
+                    "confidence": 0.81,
+                    "probabilities": {
+                      "1": 0.86,
+                      "2": 0.11,
+                      "3": 0.03,
+                      "4+": 0.0
+                    },
+                    "runner_up": {
+                      "choice": "2",
+                      "probability": 0.11,
+                      "criterion": "Two independent obligations."
+                    }
+                  },
+                  {
+                    "id": "checkable",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. Can a tester decide whether this statement holds?",
+                    "choice": "yes",
+                    "criterion": "Yes, by a test, a command run, or reading files.",
+                    "confidence": 0.91,
+                    "probabilities": {
+                      "needs a measure": 0.06,
+                      "no": 0.0,
+                      "yes": 0.94
+                    },
+                    "runner_up": {
+                      "choice": "needs a measure",
+                      "probability": 0.06,
+                      "criterion": "A check exists only once a measure is stated."
+                    }
+                  },
+                  {
+                    "id": "d_term_kind",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What kind of term in this statement is unclear?",
+                    "choice": "none",
+                    "criterion": "Every term is common usage or defined in the record.",
+                    "confidence": 0.6,
+                    "probabilities": {
+                      "none": 0.68,
+                      "project term defined in a linked record": 0.01,
+                      "project term defined nowhere": 0.16,
+                      "undefined acronym": 0.05,
+                      "vague qualifier": 0.1
+                    },
+                    "runner_up": {
+                      "choice": "project term defined nowhere",
+                      "probability": 0.16,
+                      "criterion": "A project term defined neither here nor in a linked record. Fix: define it or link the record."
+                    }
+                  },
+                  {
+                    "id": "d_check_method",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What would check this statement?",
+                    "choice": "CLI run",
+                    "criterion": "Running a command and reading its output or exit code.",
+                    "confidence": 0.86,
+                    "probabilities": {
+                      "CLI run": 0.89,
+                      "inspection or grep": 0.01,
+                      "needs a measure": 0.06,
+                      "none": 0.0,
+                      "unit test": 0.04
+                    },
+                    "runner_up": {
+                      "choice": "needs a measure",
+                      "probability": 0.06,
+                      "criterion": "A check exists only once a number is given. Fix: add a threshold."
+                    }
+                  },
+                  {
+                    "id": "d_term_where",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. If a word or phrase in `statement` is neither common usage nor defined in `record`, which kind is it?",
+                    "choice": "none",
+                    "criterion": "Every word is common usage or defined in `record`.",
+                    "confidence": 0.44,
+                    "probabilities": {
+                      "acronym": 0.11,
+                      "actor": 0.08,
+                      "artifact": 0.17,
+                      "condition": 0.01,
+                      "none": 0.52,
+                      "qualifier": 0.1,
+                      "reference": 0.01
+                    },
+                    "runner_up": {
+                      "choice": "artifact",
+                      "probability": 0.17,
+                      "criterion": "A named type, crate, file, function, field, table or command."
+                    }
+                  },
+                  {
+                    "id": "d_term_fix",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What one change would most raise confidence that every term in `statement` is understood?",
+                    "choice": "define in record",
+                    "criterion": "Add a one-sentence definition of the term to the record's definitions.",
+                    "confidence": 0.41,
+                    "probabilities": {
+                      "define in record": 0.53,
+                      "name the owner": 0.01,
+                      "nothing": 0.31,
+                      "plain words": 0.13,
+                      "replace reference": 0.02
+                    },
+                    "runner_up": {
+                      "choice": "nothing",
+                      "probability": 0.31,
+                      "criterion": "No change is needed."
+                    }
+                  },
+                  {
+                    "id": "d_term_why",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. `definitions`, when present, holds the definitions this record carries. Is every term in this statement common usage, defined in this record, or defined in a linked record? Choose the reason that fits best.",
+                    "choice": "sure yes",
+                    "criterion": "Every term is clearly common usage or defined.",
+                    "confidence": 0.67,
+                    "probabilities": {
+                      "acronym": 0.05,
+                      "definition elsewhere": 0.01,
+                      "definition missing": 0.13,
+                      "definition unclear": 0.03,
+                      "sure no": 0.03,
+                      "sure yes": 0.72,
+                      "term differs": 0.03
+                    },
+                    "runner_up": {
+                      "choice": "definition missing",
+                      "probability": 0.13,
+                      "criterion": "A term has no definition in `record` or `definitions`. Fix: add a definition attached to this record, its term spelled exactly as the statement uses it."
+                    }
+                  },
+                  {
+                    "id": "d_check_why",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What would a tester most need, to know how to check `statement`?",
+                    "choice": "number",
+                    "criterion": "A number or threshold.",
+                    "confidence": 0.21,
+                    "probabilities": {
+                      "location": 0.09,
+                      "nothing": 0.11,
+                      "number": 0.34,
+                      "observable": 0.22,
+                      "test kind": 0.01,
+                      "trigger": 0.23
+                    },
+                    "runner_up": {
+                      "choice": "trigger",
+                      "probability": 0.23,
+                      "criterion": "The input or event that triggers the obligation."
+                    }
+                  },
+                  {
+                    "id": "d_obligations_why",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. If `statement` could be read as more than one obligation, what causes that?",
+                    "choice": "single",
+                    "criterion": "It reads as exactly one obligation.",
+                    "confidence": 0.98,
+                    "probabilities": {
+                      "condition": 0.02,
+                      "default": 0.0,
+                      "list": 0.0,
+                      "ordering": 0.0,
+                      "purpose": 0.0,
+                      "single": 0.98
+                    },
+                    "runner_up": {
+                      "choice": "condition",
+                      "probability": 0.02,
+                      "criterion": "A condition hides a second duty."
+                    }
+                  },
+                  {
+                    "id": "d_ambiguous",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. Is any phrase in `statement` open to two readings?",
+                    "choice": "no",
+                    "criterion": "No phrase has two readings.",
+                    "confidence": 0.58,
+                    "probabilities": {
+                      "negation": 0.0,
+                      "no": 0.65,
+                      "noun": 0.25,
+                      "quantifier": 0.06,
+                      "reference": 0.03,
+                      "time": 0.01
+                    },
+                    "runner_up": {
+                      "choice": "noun",
+                      "probability": 0.25,
+                      "criterion": "A noun that could mean two different things."
+                    }
+                  },
+                  {
+                    "id": "d_check_kind",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. Is the obligation about what the software does when run, or about what files contain?",
+                    "choice": "runtime",
+                    "criterion": "Behaviour when run: a returned value, an error, an exit code, a written row or output.",
+                    "confidence": 1.0,
+                    "probabilities": {
+                      "both": 0.0,
+                      "runtime": 1.0,
+                      "static": 0.0,
+                      "unclear": 0.0
+                    },
+                    "runner_up": null
+                  },
+                  {
+                    "id": "d_which_part",
+                    "text": "item.text is JSON: `statement` is one MUST or MUST NOT statement of the record in `record`. Which part of this statement makes its obligations answer uncertain or wrong? Choose a part that occurs in this statement; if none does, choose none.",
+                    "choice": "none",
+                    "criterion": "No single part.",
+                    "confidence": 0.65,
+                    "probabilities": {
+                      "--harness <harness>": 0.2,
+                      "none": 0.74,
+                      "the printed line `session=<session id> team=<ATM team> identity=<identity>` with three fields": 0.02,
+                      "with the session id read from the hook JSON on stdin": 0.04
+                    },
+                    "runner_up": {
+                      "choice": "--harness <harness>",
+                      "probability": 0.2,
+                      "criterion": "This part."
+                    }
+                  }
+                ]
+              }
+            ],
+            "matched_statements": [
+              1,
+              2
+            ],
+            "next": "yes",
+            "verdict": null,
+            "models": [
+              "jev-1.14.0"
+            ]
+          }
+        ]
+      }
+    ],
+    "log": {
+      "run": "REQ-ABD-0043-v051-1-which-s1"
+    }
+  }
+}

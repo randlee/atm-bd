@@ -1,68 +1,46 @@
-# Requirement: Role startup lines from atm-bd instructions
+# Requirement: atm-bd instructions prints the startup identity lines
 
 **Status:** Draft  
-**Version:** 0.3.0  
+**Version:** 0.6.0  
 **Created:** 2026-12-09  
 **Last Updated:** 2026-12-09  
 **Owner:** Rand Lee  
 
 ---
 
-## REQ-ABD-0043: Role startup lines from atm-bd instructions
+## REQ-ABD-0043: atm-bd instructions prints the startup identity lines
 
 **Status:** Draft  
 
 ### Requirement Statement
 
-`atm-bd instructions --harness <harness>`, where `<harness>` is `claude`, `codex` or `cursor`, prints, for the identity it is given, the role's base directive line and, while a phase is active, the active profile's role lines. The role is the identity's type in the ATM roster. A profile registers roles only in the `[roles]` table of its installed package's `assets/roles.toml`; nothing is copied into the repository. Hooks install is out of scope.
+`atm-bd instructions --harness <harness>` prints one session line naming the session id, the ATM team and the identity, and reports an identity with no roster role on stderr.
 
 **MUST statements:**
 
-- `atm-bd session-start` MUST get its role lines from `instructions.resolve()`.
-- `atm-bd instructions` MUST print the role lines that `instructions.resolve()` returns.
-- `atm-bd instructions` MUST accept a `--harness <harness>` option.
-- `atm-bd instructions` MUST print the session id that it reads from the hook JSON passed to it on stdin.
-- For an identity whose ATM roster role is `qa`, `atm-bd instructions --harness <harness>` MUST print the line `Read .<harness>/agents/quality-mgr.md for your directive`.
-- For an identity whose ATM roster role is `<role>`, other than `qa`, `atm-bd instructions --harness <harness>` MUST print the line `Read .<harness>/agents/<role>.md for your directive`.
-- `atm-bd instructions` MUST print the `Read .<harness>/agents/` line in a repository that has no `.atm-bd/` directory.
-- For each active phase <phase> of profile <profile>, atm-bd instructions MUST print the line `<profile> active on phase <phase>; read <role file>`.
-- For the phase file's `phase_lead`, `atm-bd instructions` MUST print the `phase-lead` role's lines in addition to the lines for the identity's roster role.
-- For an identity that is not in the ATM roster, `atm-bd instructions` MUST print one line on stderr.
-
-**MUST NOT statements:**
-
-- For an identity that is not in the ATM roster, `atm-bd instructions` MUST NOT print a role line to stdout.
-- While no phase is active, `atm-bd instructions` MUST NOT print a line that names a profile.
-- `atm-bd install` MUST NOT write a role file into the repository.
-- The `.atm-bd/installed.toml` file MUST NOT contain a roles section.
-- A profile's `assets/profile.toml` MUST NOT contain a `[startup]` table.
-- A profile's `policy.toml` MUST NOT contain a key whose name ends in `_startup`.
-- The `atm_bd` Python package MUST NOT contain a `roles/` directory of base role files.
+- `atm-bd instructions --harness <harness>` MUST print the line `session=<session id> team=<ATM team> identity=<identity>`.
+- For an identity that has no roster role, `atm-bd instructions` MUST print exactly one line on stderr.
 
 ### Rationale
 
-One producer, `instructions.resolve()`, keeps `atm-bd session-start` and `atm-bd instructions` from drifting apart; Rand's global session-start scripts will later make one call to `atm-bd instructions --harness <h>`. The base directive line names the agent file of the harness in use, so it needs the harness and never depends on `.atm-bd/`; `qa` maps to `quality-mgr` as the only entry in a built-in exception table. Role extension files are read from the installed profile package, the single source of truth for each profile, so per-repo copies, their tracking in `.atm-bd/installed.toml`, and the core base role files are deleted. A profile registers a role only in `roles.toml` `[roles]`, under any role name, including roles only that profile uses, and `profile.toml` gains no fields. The unused `[startup]` table, `*_startup` policy strings and `Profile.startup` field are deleted because nothing reads them. The phase lead keeps its `phase-lead` lines, but its roster role's base line is never lost. An identity missing from the roster is reported on stderr instead of being swallowed.
+An agent starting a session needs to know which session, team and identity it runs as. An identity missing from the roster gets no role line, and the one stderr line tells the operator why instead of the failure being swallowed. Rand's global session-start scripts will later make one call to `atm-bd instructions --harness <harness>`.
 
 ### Success Criteria
 
 **Acceptance Criteria:**
 
-- [ ] Session id: with a hook JSON whose session id is `test-session` passed on stdin, and no session option on the command line, `atm-bd instructions --harness claude` prints `test-session`.
-- [ ] qa with no active phase: `atm-bd instructions --harness claude` for a roster `qa` identity prints exactly `Read .claude/agents/quality-mgr.md for your directive` and no line that names a profile.
-- [ ] qa with an `atm-bd-lite` phase `sample` active: the same command prints exactly `Read .claude/agents/quality-mgr.md for your directive` and `atm-bd-lite active on phase sample; read <absolute path of the file that atm-bd-lite's installed roles.toml [roles] qa key names>`.
-- [ ] Phase lead: for phase `sample`'s `phase_lead` with roster role `<role>`, the command prints `Read .claude/agents/<role>.md for your directive` and also the `phase-lead` role's line `atm-bd-lite active on phase sample; read <absolute path of the file that roles.toml [roles] phase-lead names>`.
-- [ ] Profile-only role: for a roster role named only in a test profile's `roles.toml` `[roles]` table, with that profile active on phase `sample`, the command prints `Read .claude/agents/<role>.md for your directive` and `<profile> active on phase sample; read <absolute path of the file that key names>`.
-- [ ] General-purpose or unknown identity: for an identity not in the ATM roster, the command prints no role line to stdout and exactly one line to stderr.
-- [ ] claude vs codex harness: for a roster `qa` identity, `--harness claude` prints `Read .claude/agents/quality-mgr.md for your directive` and `--harness codex` prints `Read .codex/agents/quality-mgr.md for your directive`.
-- [ ] In a test repository with no `.atm-bd/` directory, the line `Read .claude/agents/quality-mgr.md for your directive` is still printed for a roster `qa` identity.
-- [ ] After `atm-bd install` into a fresh test repository, no role file exists in the repository and `.atm-bd/installed.toml` has no roles section.
+- [ ] With `ATM_IDENTITY` set to an identity missing from the roster, `atm-bd instructions --harness claude` prints exactly one line on stderr, and no line on stdout starts with `Read .`.
+- [ ] With `ATM_IDENTITY=dev@atm-bd` in the roster and `{"session_id":"s-0043"}` on stdin, `atm-bd instructions --harness claude` prints the line `session=s-0043 team=atm-bd identity=dev@atm-bd`.
+- [ ] For the same roster identity and hook JSON, `atm-bd instructions --harness claude` and `atm-bd instructions --harness codex` print the same `session=` line.
 
 ### Dependencies
 
 **Related:**
 
-- REQ-ABD-0041
+- REQ-ABD-0044
+- REQ-ABD-0045
+- REQ-ABD-0046
 
 ### Implementation Notes
 
-Source: atm-bd role startup, final design v3, arch-ai for Rand Lee, 9 Dec 2026 (`~/.config/atm/share/sc-ai/atm-bd-startup-design-v3.md`). It supersedes version 0.2.0 of this record: per-repo role copies, `quality-mgr.<profile>.md` install paths and the `phase-<x> in progress` line are gone. A profile is an installed Python package found by entry point `atm_bd.plugins`, plus the built-in lite profile. Deletions D1 to D3: lite `profile.toml` `[startup]`, the `*_startup` strings in `policy.toml` and `Profile.startup` (plugin.rs:34); per-repo role copies in plugins.py:233-290 and their tracking (159-164, 204, 354-355), the roles section of `.atm-bd/installed.toml`, and instructions.py:126-137; `atm_bd/roles/*.md` and the `quality-mgr.md` to `qa` filename special case (plugins.py:238). Rewrite, not delete, the tests that used them: test_core_profile.py:85-91, test_cli.py:192-321, and the CI check ci.yml:45-46. Line c changes the Rust default (plugin.rs:269), the Python default (profile.py:96) and the type stubs (stubs/atm_bd_types.pyi:501, src/python/stub.rs:91, tests/fixtures/contract/*.pyi:501) together. Line a (session id): `atm-bd instructions` takes the session id from the hook's stdin JSON, passed through, with no new flag; arch-ai, 9 Dec 2026, msg 01M9DDA18TGKGBS0EJCFAVDYD3. Line c is one printed line per active phase, `<profile> active on phase <phase>; read <role file>`; arch-ai, msg 01M9DEJ6XE7M68848FRM9P8N8N. The roster error goes to stderr, not swallowed in runner.py:26-28. Hooks install stays untouched.
+Source: atm-bd role startup, final design v3, goal a) and R5, arch-ai for Rand Lee, 9 Dec 2026 (`~/.config/atm/share/sc-ai/atm-bd-startup-design-v3.md`); the session id comes from the hook JSON on stdin per msg 01M9DDA18TGKGBS0EJCFAVDYD3. Version 0.3.0 of this record was cut to REQ-ABD-0043 to REQ-ABD-0046 per msg 01M9DFSTR180KJW24B62ET0T2F. Version 0.6.0 takes the statement wording arch-ai approved in msg 01M9DH0H95M7B8MXW3BKF2YMWH, with statement 1 as approved in msg 01M9DJ7A37PCCF95APKCG9M6PK; the session id still comes from the hook JSON on stdin (see the session id definition).

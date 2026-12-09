@@ -1,0 +1,28 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d:  <urn:judge-jev:definition:> .
+@prefix a:  <urn:judge-jev:attachment:> .
+
+d:active-phase-abd-0045 a jj:Definition ; jj:term "active phase" ;
+    jj:text "a phase <phase> for which `atm-bd start --phase <phase>` has succeeded and `atm-bd stop --phase <phase>` has not run since." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0045.md" ; jj:attachedTo a:active-phase-abd-0045-1 .
+a:active-phase-abd-0045-1 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0045> .
+
+d:roster-role-abd-0045 a jj:Definition ; jj:term "roster role" ;
+    jj:text "the agent type of the identity in the ATM roster of its team." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0045.md" ; jj:attachedTo a:roster-role-abd-0045-1 .
+a:roster-role-abd-0045-1 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0045> .
+
+d:phase-roles-abd-0045 a jj:Definition ; jj:term "phase roles" ;
+    jj:text "in an active phase, the identity's roster role, plus `phase-lead` when the phase file names the identity as phase_lead." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0045.md" ; jj:attachedTo a:phase-roles-abd-0045-1 .
+a:phase-roles-abd-0045-1 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0045> .
+
+d:harness-abd-0045 a jj:Definition ; jj:term "<harness>" ;
+    jj:text "The agent harness named by `--harness`: `claude`, `codex` or `cursor`." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0045.md" ; jj:attachedTo a:harness-abd-0045-1 .
+a:harness-abd-0045-1 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0045> .
+
+d:identity-abd-0045 a jj:Definition ; jj:term "identity" ;
+    jj:text "The agent identity in the `ATM_IDENTITY` environment variable." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0045.md" ; jj:attachedTo a:identity-abd-0045-1 .
+a:identity-abd-0045-1 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0045> .

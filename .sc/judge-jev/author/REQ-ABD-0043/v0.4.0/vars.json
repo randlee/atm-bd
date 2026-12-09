@@ -1,0 +1,23 @@
+{
+  "id": "REQ-ABD-0043",
+  "title": "One producer of role startup lines",
+  "status": "Draft",
+  "version": "0.4.0",
+  "created": "2026-12-09",
+  "last_updated": "2026-12-09",
+  "owner": "Rand Lee",
+  "definitions": "",
+  "requirement_statement": "`atm-bd session-start` and `atm-bd instructions` share one producer of role lines, `instructions.resolve()`.",
+  "must": [
+    "`atm-bd session-start` MUST get its role lines from `instructions.resolve()`.",
+    "`atm-bd instructions` MUST print the role lines that `instructions.resolve()` returns."
+  ],
+  "rationale": "One producer, `instructions.resolve()`, keeps `atm-bd session-start` and `atm-bd instructions` from drifting apart; global session-start scripts will later make one call to `atm-bd instructions --harness <h>`.",
+  "acceptance_criteria": [
+    "For a roster `qa` identity with no active phase, `atm-bd session-start` and `atm-bd instructions --harness claude` both print exactly the role line `Read .claude/agents/quality-mgr.md for your directive`.",
+    "With an `atm-bd-lite` phase `sample` active, both commands print the same role lines, including `atm-bd-lite active on phase sample; read <role file>`.",
+    "A test that replaces `instructions.resolve()` with a stub returning the line `stub role line` sees `stub role line` in the output of both commands."
+  ],
+  "related": [],
+  "implementation_notes": "Source: atm-bd role startup, final design v3, R1, arch-ai for Rand Lee, 9 Dec 2026 (`~/.config/atm/share/sc-ai/atm-bd-startup-design-v3.md`). Version 0.3.0 of this record (17 statements) was split into REQ-ABD-0043 to REQ-ABD-0049 per Rand's ruling (msg 01M9DFK3ZZCJFFE1E9WMSA366T): small records of one or two statements each. Hooks install is out of scope. Sibling records: REQ-ABD-0043 to REQ-ABD-0049; they are listed here, not under Related, until REQ-ABD-0044 to REQ-ABD-0049 exist in the repository."
+}

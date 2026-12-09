@@ -1,0 +1,13 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d:  <urn:judge-jev:definition:> .
+@prefix a:  <urn:judge-jev:attachment:> .
+
+d:profile-abd-0046 a jj:Definition ; jj:term "profile" ;
+    jj:text "An atm-bd workflow profile: a Python package installed for atm-bd that ships an `assets/` directory." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0046.md" ; jj:attachedTo a:profile-abd-0046-1 .
+a:profile-abd-0046-1 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0046> .
+
+d:role-file-abd-0046 a jj:Definition ; jj:term "role file" ;
+    jj:text "A file that a `[roles]` entry `<role> = \"<file>\"` in a profile's `assets/roles.toml` names." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0046.md" ; jj:attachedTo a:role-file-abd-0046-1 .
+a:role-file-abd-0046-1 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0046> .
