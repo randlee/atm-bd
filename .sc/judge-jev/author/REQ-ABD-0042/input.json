@@ -4,7 +4,7 @@
   "file": "docs/atm-bd/requirements/REQ-ABD-0042.md",
   "source": {"record": "docs/atm-bd/requirements/REQ-ABD-0042.md"},
   "vars": {"id": "REQ-ABD-0042", "title": "Only an explicit atm-bd install-hooks writes the global session hooks", "status": "Draft", "version": "0.1.0", "created": "2026-12-08", "last_updated": "2026-12-08", "owner": "Rand Lee"},
-  "statement_limit": 10,
+  "statement_limit": 12,
   "project": "atm-bd",
   "raptor": "<a randlee/raptor checkout, branch integration/judge-jev, with .venv>"
 }

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import difflib
+import itertools
 import json
 import os
 import re
@@ -35,16 +36,21 @@ class HookValidationError(ValueError):
 
 
 def _owned(command: object, harness: str) -> bool:
-    """atm-bd's own session-start entry; every other entry, legacy scripts included, is kept."""
-    if not isinstance(command, str):
-        return False
+    """atm-bd's own session-start entry; every other entry, the global session-start scripts included, is kept."""
     try:
-        words = shlex.split(command)
+        words, tail = shlex.split(command) if isinstance(command, str) else [], ["session-start", "--harness", harness]
     except ValueError:
         return False
-    bare = len(words) == 4 and Path(words[0]).name == "atm-bd" and words[1:] == ["session-start", "--harness", harness]
-    module = len(words) == 6 and words[1:] == ["-m", "atm_bd", "session-start", "--harness", harness]
-    return bare or module
+    return (words[1:] == tail and Path(words[0]).name == "atm-bd") or words[1:] == ["-m", "atm_bd", *tail]
+
+
+def _refuse_interpreter(executable: str) -> None:
+    """A hook must not run an interpreter that a temp-dir cleanup or a checkout change can remove."""
+    dirs = ((here := Path(os.path.realpath(os.path.dirname(executable)))), *here.parents)
+    checkout = any((d / ".git").exists() for d in dirs)
+    if checkout or any(Path(os.path.realpath(t)) in dirs for t in ("/tmp", tempfile.gettempdir())):
+        found, where = Refusal(ErrorId.REQUEST_INVALID, field="session hook interpreter").message(), "a temp directory"
+        raise ValueError(f"{found}. {executable} is in {'a git checkout' if checkout else where}. Install atm-bd.")
 
 
 def _command(harness: str) -> list[str]:
@@ -100,7 +106,7 @@ def _rewrite(document: dict[str, Any], harness: str, event: str, path: Path, for
     hooks = document.setdefault("hooks", {})
     if not isinstance(hooks, dict):
         raise TypeError("hooks must be an object")
-    entries = hooks.get(event, [])
+    entries = hooks.setdefault(event, [])
     if not isinstance(entries, list):
         raise TypeError(f"hooks.{event} must be an array")
     command, found = shlex.join(_command(harness)), False
@@ -113,33 +119,29 @@ def _rewrite(document: dict[str, Any], harness: str, event: str, path: Path, for
                 hook["command"], found = _claim(hook["command"], command, path, force), True
     if found:
         return document
+    matcher = {"matcher": ""} if harness == "claude" else {}
+    nested_entry = {"hooks": [{"type": "command", "command": command}], **matcher}
+    entries.append({"command": command} if harness == "cursor" else nested_entry)
     if harness == "cursor":
-        entries.append({"command": command})
         document.setdefault("version", 1)
-    else:
-        entry: dict[str, Any] = {"hooks": [{"type": "command", "command": command}]}
-        if harness == "claude":
-            entry["matcher"] = ""
-        entries.append(entry)
-    hooks[event] = entries
     return document
 
 
 def _backup(path: Path) -> Path:
-    target = path.with_name(path.name + ".bak")
-    index = 1
-    while target.exists():
-        target = path.with_name(path.name + f".bak.{index}")
-        index += 1
-    shutil.copy2(path, target)
+    names = (path.with_name(path.name + (f".bak.{index}" if index else ".bak")) for index in itertools.count())
+    shutil.copy2(path, target := next(name for name in names if not name.exists()))
     return target
 
 
 def install(home: Path, *, dry_run: bool = False, force: bool = False) -> None:
+    _refuse_interpreter(sys.executable)
     changes = []
     for harness, relative, event in SPECS:
         path = home / relative
         old = path.read_text(encoding="utf-8") if path.exists() else ""
+        if any(f"/.{name}/scripts/session-start.py" in old for name in ("claude", "codex")):
+            print(f"Kept: {path} runs the global session-start script, which is the user's own.")
+            continue
         try:
             document = json.loads(old) if old.strip() else {}
         except json.JSONDecodeError as error:
@@ -150,9 +152,8 @@ def install(home: Path, *, dry_run: bool = False, force: bool = False) -> None:
         new = json.dumps(_rewrite(document, harness, event, path, force), indent=indent, ensure_ascii=False) + "\n"
         if old != new:
             changes.append((harness, path, old, new))
-    if not dry_run:
-        for harness, _, _, _ in changes:
-            _validate(harness, _command(harness))
+    for harness, *_ in [] if dry_run else changes:
+        _validate(harness, _command(harness))
     for _, path, old, new in changes:
         diff = difflib.unified_diff(old.splitlines(True), new.splitlines(True), fromfile=str(path), tofile=str(path))
         print("".join(diff), end="")
