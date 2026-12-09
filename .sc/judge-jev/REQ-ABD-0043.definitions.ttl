@@ -1,0 +1,8 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d:  <urn:judge-jev:definition:> .
+@prefix a:  <urn:judge-jev:attachment:> .
+
+d:harness-directory-abd-0043 a jj:Definition ; jj:term "harness directory" ;
+    jj:text "A harness directory is one of the directories `.claude`, `.codex` and `.cursor` that `atm-bd install` installs into." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0043.md" ; jj:attachedTo a:harness-directory-abd-0043-1 .
+a:harness-directory-abd-0043-1 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0043> .
