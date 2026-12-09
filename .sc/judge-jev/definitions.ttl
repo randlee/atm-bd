@@ -576,3 +576,9 @@ a:ap-abd-0031 a jj:Attachment ; jj:definition d:assignment-pass ; jj:record <urn
     jj:text "Lite pour is the profile's template-driven operation that creates beads for Lite work." ;
     jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0029.md" ; jj:attachedTo <urn:judge-jev:attachment:lpt-abl-0029> .
 <urn:judge-jev:attachment:lpt-abl-0029> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0029> .
+
+# arch-ai for Rand Lee, 9 Dec 2026 (abd-4b2 review on #169): the session id in REQ-ABD-0043's session line.
+<urn:judge-jev:definition:session-id-0043> a jj:Definition ; jj:term "session id" ;
+    jj:text "The session id is the `session_id` value of the hook JSON object on stdin, or the literal `unavailable` when stdin holds no such value." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0043.md" ; jj:attachedTo <urn:judge-jev:attachment:sid-abd-0043> .
+<urn:judge-jev:attachment:sid-abd-0043> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0043> .

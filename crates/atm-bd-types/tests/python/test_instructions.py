@@ -53,7 +53,7 @@ def profile_roles(tmp_path, monkeypatch, **roles):
 def lite_qa_file():
     import atm_bd_lite
 
-    return (Path(atm_bd_lite.__file__).parent / "assets/skills/atm-bd-lite/roles/quality-mgr.atm-bd.md").resolve()
+    return (Path(atm_bd_lite.__file__).parent / "assets/roles/quality-mgr.atm-bd.md").resolve()
 
 
 QA = "Read .claude/agents/quality-mgr.md for your directive"

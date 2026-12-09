@@ -52,6 +52,9 @@ def test_install_bundled_lite(tmp_path: Path, monkeypatch) -> None:
     written = [path for path in tmp_path.rglob("*") if path.is_file()]
     assert not [path for path in written if path.name in role_names or path.name.endswith("-role.md")]
     assert not (tmp_path / ".atm-bd-lite").exists() and not (tmp_path / ".atm-bd/base").exists()
+    assert not [path for path in tmp_path.rglob("roles") if path.is_dir()]  # no empty roles/ left behind
+    roles_toml = Path(plugins.registry()["atm-bd-lite"]) / "roles.toml"  # REQ-ABD-0046: assets/roles.toml exactly
+    assert roles_toml.is_file() and roles_toml.parent.name == "assets"
     record = tomllib.loads((tmp_path / ".atm-bd/installed.toml").read_text())
     assert record["atm-bd"]["python"] == str(Path(sys.executable).absolute())
     assert "roles" not in record["atm-bd"]["plugins"]["atm-bd-lite"]

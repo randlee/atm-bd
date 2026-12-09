@@ -31,15 +31,13 @@ class RoleManifestError(ValueError):
         )
 
 
-def _role_manifest(root: Path, name: str) -> tuple[Path, dict[str, Path]]:
-    """Read an optional role map from the asset root or its packaged skill root: role -> absolute file path."""
-    direct = root / "roles.toml"
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", name) or name in {".", ".."}:
-        raise RoleManifestError(name, direct, "invalid plugin name for role directory")
-    base = root if direct.exists() or direct.is_symlink() else root / "skills" / name
+def _role_manifest(base: Path, name: str) -> dict[str, Path]:
+    """Read the optional role map at the package's assets/roles.toml, its only location: role -> absolute file path."""
     manifest = base / "roles.toml"
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", name) or name in {".", ".."}:
+        raise RoleManifestError(name, manifest, "invalid plugin name for role directory")
     if not manifest.exists() and not manifest.is_symlink():
-        return base, {}
+        return {}
     try:
         document = tomlkit.parse(manifest.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, ValueError) as error:
@@ -64,13 +62,13 @@ def _role_manifest(root: Path, name: str) -> tuple[Path, dict[str, Path]]:
         if not valid:
             raise RoleManifestError(name, manifest, f"role {role!r} file {value!r} is missing or outside the plugin")
         parsed[role] = source.resolve()
-    return base, parsed
+    return parsed
 
 
 def role_files(name: str) -> dict[str, Path]:
     """Role -> the absolute path of its file in profile `name`'s installed package, from its roles.toml [roles]."""
     root = registry().get(name)
-    return {} if root is None else _role_manifest(root, name)[1]
+    return {} if root is None else _role_manifest(root, name)
 
 
 BUILTIN_PROFILES = {"atm-bd-lite": "atm_bd_lite:PhaseProfile"}
@@ -239,8 +237,8 @@ def _copy_assets(root: Path, repo: Path, roles: frozenset[Path]) -> set[str]:
     return copied
 
 
-def _declared_languages(role_root: Path, name: str) -> set[str]:
-    path = role_root / "roles.toml"
+def _declared_languages(root: Path, name: str) -> set[str]:
+    path = root / "roles.toml"
     if not path.exists():
         return set()
     document = tomlkit.parse(path.read_text(encoding="utf-8"))
@@ -388,8 +386,8 @@ def install(name: str, repo: Path, *, rust: bool = False, ref: str | None = None
     if not repo.is_dir():
         raise ValueError(f"target repository does not exist: {repo}")
     root = plugins[name]
-    role_root, roles = _role_manifest(root, name)
-    selected = _declared_languages(role_root, name) | ({"rust"} if rust else set())
+    roles = _role_manifest(root, name)
+    selected = _declared_languages(root, name) | ({"rust"} if rust else set())
     if ref is not None and not selected:
         raise marketplace.MarketplaceError(
             ErrorId.LANGUAGE_UNAVAILABLE,
