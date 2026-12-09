@@ -9,7 +9,7 @@ import json
 import re
 import shutil
 import sys
-from importlib.metadata import entry_points
+from importlib.metadata import distribution, entry_points
 from pathlib import Path, PurePosixPath
 
 import tomlkit
@@ -22,63 +22,18 @@ ASSET_KINDS = ("skills", "agents", "references")
 RECORD_KINDS = (*ASSET_KINDS, "assets")
 
 
-def _copy_file(
-    source: Path, destination: Path, repo: Path, records: list[dict], origin: str,
-    source_root: Path, profile: str, how: str,
-) -> str:
-    result = shutil.copy2(source, destination)
-    records.append({"destination": destination.relative_to(repo).as_posix(), "origin": origin,
-                    "source": source.relative_to(source_root).as_posix(), "profile": profile,
-                    "how": how, "sha256": hashlib.sha256(destination.read_bytes()).hexdigest()})
+def _copy_file(source, destination, repo, records, origin, source_root, profile, how):
+    result = shutil.copy2(source, destination); records.append({"destination": destination.relative_to(repo).as_posix(), "origin": origin, "source": Path(source).relative_to(source_root).as_posix(), "profile": profile, "how": how, "sha256": hashlib.sha256(destination.read_bytes()).hexdigest()})
     return result
-
-
 def _report_rows(records: list[dict]) -> list[dict]:
-    destinations = {}
-    for record in records:
-        key = (record["origin"], record["sha256"])
-        destinations.setdefault(record["destination"], {}).setdefault(key, []).append(record)
-    rows = []
-    for destination, copies in destinations.items():
-        profiles = {item["profile"] for items in copies.values() for item in items}
-        status = "COLLISION" if len(copies) > 1 else "SHARED" if len(profiles) > 1 else "SINGLE"
-        items = [item for group in copies.values() for item in group]
-        rows.append({"destination": destination,
-                     "origin": ", ".join(sorted({item["origin"] for item in items})),
-                     "source": ", ".join(sorted({item["source"] for item in items})),
-                     "profiles": sorted({item["profile"] for item in items}),
-                     "how": ", ".join(sorted({item["how"] for item in items})),
-                     "sha256": ", ".join(sorted({item["sha256"] for item in items})), "status": status})
-    return sorted(rows, key=lambda row: (row["status"] != "COLLISION", row["destination"], row["origin"]))
-
-
+    grouped = {}
+    for item in records: grouped.setdefault(item["destination"], []).append(item)
+    rows = ({"destination": d, "origin": ", ".join(sorted({i["origin"] for i in xs})), "source": ", ".join(sorted({i["source"] for i in xs})), "profiles": sorted({i["profile"] for i in xs}), "how": ", ".join(sorted({i["how"] for i in xs})), "status": "COLLISION" if len({(i["origin"], i["sha256"]) for i in xs}) > 1 else "SHARED" if len({i["profile"] for i in xs}) > 1 else "SINGLE"} for d, xs in grouped.items())
+    return sorted(rows, key=lambda r: (r["status"] != "COLLISION", r["destination"], r["origin"]))
 def _write_install_report(records: list[dict], path: Path) -> None:
-    sections = []
-    for row in _report_rows(records):
-        cells = (row["destination"], row["origin"], row["source"], ", ".join(row["profiles"]), row["how"], row["status"])
-        body = "".join(f"<td>{html.escape(value)}</td>" for value in cells)
-        headings = "".join(f"<th>{label}</th>" for label in
-                            ("Destination", "Origin", "Source path", "Profile(s)", "Produced by", "Status"))
-        sections.append(f'<details><summary>{html.escape(row["destination"])} — {row["status"]}</summary>'
-                        f'<table><thead><tr>{headings}</tr></thead><tr>{body}</tr></table></details>')
-    content = ('<!doctype html><meta charset="utf-8"><title>atm-bd install report</title>'
-               '<style>body{font:14px sans-serif}details{margin:.4em}table{border-collapse:collapse}td{border:1px solid #aaa;padding:.3em}</style>'
-               '<h1>atm-bd install report</h1><p>Destination tree and copy records</p>' + "".join(sections))
-    path.write_text(content, encoding="utf-8")
-
-
-def _origin(name: str, root: Path) -> str:
-    manifest = root / "pyproject.toml"
-    try:
-        project = tomlkit.parse(manifest.read_text(encoding="utf-8")).get("project", {})
-        name, version = project.get("name", name), project.get("version")
-    except (OSError, UnicodeError, ValueError, AttributeError):
-        version = None
-    if not manifest.is_file() and name == "atm-bd-lite":
-        name = "atm-bd"
-    return f"{name}@{version or __version__ or 'unknown'}"
-
-
+    headers = "".join(f"<th>{x}</th>" for x in ("Destination", "Origin", "Source path", "Profile(s)", "Produced by", "Status"))
+    body = "".join(f'<details><summary>{html.escape(r["destination"])} — {r["status"]}</summary><table><tr>{headers}</tr><tr>' + "".join(f'<td>{html.escape(str(v))}</td>' for v in (r["destination"], r["origin"], r["source"], ", ".join(r["profiles"]), r["how"], r["status"])) + "</tr></table></details>" for r in _report_rows(records))
+    path.write_text('<!doctype html><meta charset="utf-8"><title>atm-bd install report</title><h1>atm-bd install report</h1>' + body, encoding="utf-8")
 class RoleManifestError(ValueError):
     """A typed, actionable plugin role manifest refusal."""
 
@@ -270,14 +225,13 @@ def _remove_stale(repo: Path, stale: set[str], protected: set[str]) -> None:
             _prune_empty(path.parent, boundary)
 
 
-def _copy_tree(source: Path, target: Path, root: Path, copied: set[str], repo: Path, source_root: Path,
-               records: list[dict], origin: str, profile: str, skip: frozenset[Path] = frozenset()) -> None:
+def _copy_tree(source: Path, target: Path, root: Path, copied: set[str], copier, skip: frozenset[Path] = frozenset()) -> None:
     if not source.is_dir():
         return
 
     def copy_file(source_file: str, destination: str) -> str:
-        source_path, destination_path = Path(source_file), Path(destination)
-        result = _copy_file(source_path, destination_path, repo, records, origin, source_root, profile, "copytree")
+        destination_path = Path(destination)
+        result = copier(Path(source_file), destination_path)
         copied.add(destination_path.relative_to(root).as_posix())
         return result
 
@@ -290,12 +244,14 @@ def _copy_tree(source: Path, target: Path, root: Path, copied: set[str], repo: P
 def _copy_assets(root: Path, repo: Path, roles: frozenset[Path], records: list[dict], profile: str) -> set[str]:
     """Copy the profile's assets into each harness; its role files stay in the installed package."""
     copied: set[str] = set()
+    dist = next((e.dist for e in entry_points(group="atm_bd.plugins") if e.name == profile), None) or distribution("atm-bd")
+    origin = f"{dist.metadata['Name']}@{dist.version}"
+    copy_file = lambda source, destination: _copy_file(source, destination, repo, records, origin, root, profile, "copytree")
     for harness in HARNESS_DIRS:
         target = repo / harness
         for kind in ASSET_KINDS:
-            _copy_tree(root / kind, target / kind, target, copied, repo, root, records, _origin(profile, root), profile, roles)
-    _copy_tree(root / "formulas", repo / ".beads/formulas", repo / ".beads", copied, repo, root, records,
-               _origin(profile, root), profile, roles)
+            _copy_tree(root / kind, target / kind, target, copied, copy_file, roles)
+    _copy_tree(root / "formulas", repo / ".beads/formulas", repo / ".beads", copied, copy_file, roles)
     return copied
 
 
@@ -487,13 +443,10 @@ def install(name: str, repo: Path, *, rust: bool = False, ref: str | None = None
         record.write_text(tomlkit.dumps(document), encoding="utf-8")
         (record.parent / "python").write_text(f"{Path(sys.executable).absolute()}\n", encoding="utf-8")
         manifest_path = record.parent / "install-records.json"
-        try:
-            prior_copies = json.loads(manifest_path.read_text(encoding="utf-8"))
-        except FileNotFoundError:
-            prior_copies = []
-        copies = [item for item in prior_copies if item.get("profile") != name] + copies
+        copies = [item for item in json.loads(manifest_path.read_text()) if item.get("profile") != name] + copies if manifest_path.exists() else copies
         manifest_path.write_text(json.dumps(copies, indent=2) + "\n", encoding="utf-8")
-        _write_install_report(copies, record.parent / "install-report.html")
+        report = repo / "site/reports/install" / name / "install-report.html"; report.parent.mkdir(parents=True, exist_ok=True)
+        _write_install_report(copies, report)
     except Exception:
         if original is None:
             record.unlink(missing_ok=True)

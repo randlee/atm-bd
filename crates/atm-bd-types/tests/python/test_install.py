@@ -1,7 +1,9 @@
+import json
 import subprocess
 import sys
 import tomllib
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from atm_bd import cli, plugins
@@ -24,6 +26,8 @@ def test_install_copies_local_plugin_assets(tmp_path: Path, monkeypatch) -> None
     (repo / ".atm-bd").mkdir()
     (repo / ".atm-bd/installed.toml").write_text('[extension]\nversion = "1.0"\n', encoding="utf-8")
     monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
+    dist = SimpleNamespace(metadata={"Name": "example-dist"}, version="1.2.3")
+    monkeypatch.setattr(plugins, "entry_points", lambda **_kwargs: [SimpleNamespace(name="example", dist=dist)])
     monkeypatch.setattr(plugins, "resolve", lambda _name: CoreProfile())
     monkeypatch.setattr(plugins, "__version__", "0.22.0")
     monkeypatch.setattr("atm_bd.__version__", "0.22.0")
@@ -36,6 +40,7 @@ def test_install_copies_local_plugin_assets(tmp_path: Path, monkeypatch) -> None
         assert not (repo / harness / "skills/example/tests").exists()
     assert (repo / ".claude/agents/example.md").read_text() == "agent"
     assert (repo / ".claude/references/guide.md").read_text() == "guide"
+    assert json.loads((repo / ".atm-bd/install-records.json").read_text())[0]["origin"] == "example-dist@1.2.3"
     assert '[extension]\nversion = "1.0"' in (repo / ".atm-bd/installed.toml").read_text()
     assert f'python = "{Path(sys.executable).absolute()}"' in (repo / ".atm-bd/installed.toml").read_text()
     assert (repo / ".atm-bd/python").read_text().strip() == str(Path(sys.executable).absolute())
@@ -67,7 +72,8 @@ def test_install_bundled_lite(tmp_path: Path, monkeypatch) -> None:
     assert record["atm-bd"]["python"] == str(Path(sys.executable).absolute())
     assert "roles" not in record["atm-bd"]["plugins"]["atm-bd-lite"]
     assert (tmp_path / ".atm-bd/python").read_text().strip() == str(Path(sys.executable).absolute())
-    assert (tmp_path / ".atm-bd/install-report.html").is_file()
+    assert (tmp_path / "site/reports/install/atm-bd-lite/install-report.html").is_file()
+    assert json.loads((tmp_path / ".atm-bd/install-records.json").read_text())[0]["origin"].startswith("atm-bd@")
 
 
 def test_install_report_records_shared_and_colliding_copies(tmp_path: Path, monkeypatch) -> None:
@@ -98,7 +104,7 @@ def test_install_report_records_shared_and_colliding_copies(tmp_path: Path, monk
     ]
     shared = rows[-1]
     assert shared["profiles"] == ["lite", "swarm"]
-    assert shared["origin"] == "shared@1.0" and shared["sha256"] == plugins._sha256(shared_source)
+    assert shared["origin"] == "shared@1.0" and records[0]["sha256"] == plugins._sha256(shared_source)
     report = repo / ".atm-bd/install-report.html"
     report.parent.mkdir()
     plugins._write_install_report(records, report)
