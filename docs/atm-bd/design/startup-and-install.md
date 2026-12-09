@@ -55,3 +55,114 @@ The role name determines the directive name consistently; there is no
 `quality-mgr` exception table. Other repositories own their corresponding
 renames. Changes to code and requirements follow design approval; this document
 makes neither change.
+
+## Plan location in the QA directive
+
+The base `qa` directive must not prescribe a plan location or name a plan
+storage system. It tells QA to consult the active profile's QA role guidance
+for where the plan lives and how to find it. The current base
+`.claude/agents/quality-mgr.md` in the sc-agent repository requires an open
+plan PR and calls the review docs-only; the orchestration QA role instead
+identifies the plan as the beads under the root. Those assumptions cannot be
+universal. The lite `profile.toml` currently declares stages, policy, cron,
+hooks and templates; it has no plan-location field. Lite's existing QA role
+file merely refers to the assigned task and does not supply a plan location.
+
+The minimal proposal uses the existing `roles.toml` `qa` registration: the
+selected profile's QA role file explains how to locate its plan, including any
+phase-specific identifier needed to find it. The base directive says: “For the
+plan location and how to find it, follow the active profile's QA role guidance.”
+For lite, add that guidance to its QA role file when its plan convention is
+decided; for orchestration, retain its profile-specific guidance. No new
+`profile.toml` field is needed. If no profile is active, the QA role is absent,
+or its guidance does not identify the plan, report that the plan location is
+unknown and ask the task owner; do not guess. This is a proposed content and
+lookup contract, not a claim that existing lite guidance already satisfies it.
+
+## First stable release and orchestration installation
+
+A stable `atm-bd` release, globally installed with `uv tool`, is the critical
+path. Starting with its first release, `atm-bd-orchestration` installs through
+the `atm-bd` installer. Retire the orchestration standalone installer and its
+`sc-install` hook in the same transition; change the synaptic-canvas registry
+entry accordingly. Do not install global session hooks by script.
+
+Fenix reports that orchestration currently publishes its console under the PyPI
+name `atm-bd`, which conflicts with the framework wheel, and that the profile
+distribution `atm-bd-orchestration` is not yet published. Resolve the package
+name and ownership conflict before publishing the framework. Proposed release
+sequence:
+
+1. Coordinate with the orchestration owner to rename or otherwise move the
+   existing console distribution, preserve its users' upgrade path, and make
+   the `atm-bd` distribution name available to the framework. Verify registry
+   ownership and the actual published artifact; do not assume the name is free.
+2. Fenix packages the orchestration profile as `atm-bd-orchestration`, moves
+   its assets under the profile asset layout, and registers its complete roles
+   including `qa`. Publish the profile distribution to PyPI. Ensure its entry
+   point is discoverable by `atm-bd` in the same Python environment.
+3. Complete the integration gates below, including migration and phase startup,
+   and test a clean install and an upgrade of a previously installed repo.
+   Both lite and orchestration must work together. Confirm supported Python and
+   dependency versions with Fenix.
+4. Build and verify the framework's stable wheels and source distribution,
+   run release preflight and CI, and publish the first stable `atm-bd` release
+   only after the profile integration and PyPI name gates pass. The current
+   release manifest has framework PyPI publication disabled; enabling it is
+   part of the release work, not an action taken by this design.
+5. Retire the old orchestration installer and sc-install integration, update
+   documentation and registry entries, and announce the supported upgrade
+   path as part of the coordinated release.
+
+The intended consumer steps after publication are:
+
+```sh
+uv tool install atm-bd
+uv tool inject atm-bd atm-bd-orchestration
+atm-bd install atm-bd-orchestration --repo <repo>
+```
+
+The profile is injected into the tool's environment because profile discovery
+uses Python entry points there; installing it into an unrelated environment is
+insufficient. The `uv tool` and profile installation commands must be verified
+against the released artifacts before publishing the instructions. For an
+upgrade, update the tool and injected profile in the same environment, then run
+the supported `atm-bd` upgrade flow with the ownership rules above. Exact
+upgrade CLI spelling is to be defined and verified during implementation.
+
+### Integration gates before first release
+
+Fenix's current gap list drives these decisions. The atm-bd installer owns the
+single user-facing operation; the profile can supply its profile-specific
+behavior through that operation. The old installer is not a fallback.
+
+- **Layout and roles:** orchestration supplies skills, agents, references,
+  formulas and its role manifest in the profile asset layout. Preserve
+  harness-specific variants and its Claude-only agents; do not flatten those
+  differences into identical copies.
+- **Configuration:** the profile provides its configuration schema and render
+  behavior; the atm-bd operation resolves the repo values, validates them and
+  renders the effective profile configuration. Missing required values fail
+  before writes. A later runtime-lookup design may replace rendering only if it
+  preserves the same behavior.
+- **Preflight:** check declared tools, compatible versions, configuration,
+  beads mode and destination safety before writes. Include orchestration's
+  ATM, bd, jq and sc-compose requirements and its supported Python/composer
+  versions. Surface actionable failures.
+- **Ownership and migration:** import or reconcile the old orchestration lock
+  with `.atm-bd/installed.toml`; preserve user edits, refuse foreign files,
+  back up files explicitly replaced and make migration repeatable. A conflict
+  fails safely with a remedy; do not silently adopt or delete foreign files.
+- **ATM provisioning:** the install operation provisions the tool notification
+  identity and dev-sanity member using the team's configuration and verifies
+  the result. Failure is reported without claiming installation succeeded.
+- **Per-phase setup:** verify that the non-builtin profile creates its required
+  launchers and registers and verifies task hooks and cron for the phase through
+  ATM. This is phase registration, not global session-hook installation.
+- **Lite coexistence:** detect existing lite and orchestration installations,
+  preserve each profile's owned files and report incompatible overlaps before
+  changing them. No automatic cleanup of old per-repo copies in this release.
+- **Verification:** exercise fresh install, dry run, user-edited and foreign
+  files, migration from the old lock, both harness variants, roster
+  provisioning, phase registration, and the two profiles together. Use
+  controlled inputs rather than timing-dependent tests.
