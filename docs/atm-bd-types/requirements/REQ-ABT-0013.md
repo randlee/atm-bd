@@ -1,9 +1,9 @@
 # Requirement: Reject unknown profile fields
 
 **Status:** Draft  
-**Version:** 0.1.0  
+**Version:** 0.1.1  
 **Created:** 2026-11-30  
-**Last Updated:** 2026-11-30  
+**Last Updated:** 2026-12-09  
 **Owner:** Rand Lee  
 
 ---
@@ -14,7 +14,7 @@
 
 ### Requirement Statement
 
-Definitions: A profile manifest is a TOML document deserialized as the Rust Profile type. An unknown field is a top-level TOML key that is not a field of Profile. Profile deserialization parses TOML into the Rust Profile type. Profile is the Rust structure containing name, stages, hooks, templates, policy, cron, and startup fields. To reject a manifest is to return a deserialization error instead of a Profile value.
+Definitions: A profile manifest is a TOML document deserialized as the Rust Profile type. An unknown field is a top-level TOML key that is not a field of Profile. Profile deserialization parses TOML into the Rust Profile type. Profile is the Rust structure containing name, stages, hooks, templates, policy, and cron fields. To reject a manifest is to return a deserialization error instead of a Profile value.
 
 **MUST statements:**
 
@@ -32,4 +32,4 @@ Rejecting unrecognized profile keys exposes misspelled or unsupported configurat
 
 ### Implementation Notes
 
-The current Profile stores hook scripts in a map keyed by Hook. Its template names use the closed Template enum; redesign target: variable template sets / phase lifecycle.
+The current Profile stores hook scripts in a map keyed by Hook. Its template names use the closed Template enum; redesign target: variable template sets / phase lifecycle. The startup field was removed per D1 of the locked atm-bd startup design v3 (arch-ai for Rand Lee, 9 Dec 2026), which deletes the unused Profile.startup field.
