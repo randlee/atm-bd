@@ -34,6 +34,7 @@ __pycache__/
 .sc/sessions/
 .sc/sc-gh-stack/output/
 .sc/**/logs/
+.sc/judge-jev/author/
 *.log
 .beads.gate.lock
 
