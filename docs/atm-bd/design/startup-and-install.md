@@ -25,7 +25,7 @@ not edit them. Do not move harness skill destinations.
 Install and upgrade support `--dry-run` and `--overwrite`. Preserve user
 configuration on upgrade. Back up every file replaced, and refuse to overwrite
 files atm-bd did not install unless `--overwrite` is given. A dry run makes no installation changes and shows creates, preserved files,
-replacements and conflicts; an explicitly requested HTML report is the only
+replacements and conflicts; its required HTML report is the only
 output file it writes;
 `--dry-run --overwrite` previews an overwrite. Existing repos on rand-m5 get a
 one-time manual cleanup and fresh install; do not build old-lock migration.
@@ -115,7 +115,7 @@ flow and ownership rules; its exact CLI spelling remains implementation work.
 
 ### Current orchestration rendering and `--rust`
 
-Fenix verified the orchestration develop installer. It currently renders the
+As background, Fenix verified the orchestration develop installer. It currently renders the
 configuration from `registry.yaml`, and separately substitutes seven variables
 in 44 shipped files: three agents, five docs, 31 example vars JSON files and
 five test files. The target removes both kinds of install-time rendering:
@@ -132,14 +132,25 @@ Claude and skills in Claude, Codex and Cursor, with no Codex-specific content.
 
 ## Compiler and install reports
 
-`abd-tg4` owns report implementation. The decisions are:
+`abd-tg4` owns implementation; the install report is required before the first
+release. Both `atm-bd install` and `atm-bd install --dry-run` generate an HTML
+report file as part of the install package itself. The report, rather than a
+static inventory, is the answer to what an installation produces.
 
-- `atm-bd compile atm-bd-orchestration` runs without errors.
-- `install --dry-run` can write an HTML report with an expandable tree of every
-  file that would land, each showing its source.
-- Install every profile into the same empty directory structure for comparison
-  and report every location where two profiles land different files. Collisions
-  fail the coexistence check, making wrong installations visible at a glance.
+The report presents an expandable tree of every destination file, including
+the global profile home, `.claude`, `.codex`, `.cursor`, `.beads`, `.atm-bd`,
+and any other destination. Each file has columns for its source repository,
+source path, how it was produced (copied, rendered from a `.j2`, or selected
+by a flag such as `--rust` or a language), and conflict status. Reporting a
+rendered source does not authorize install-time content rendering, which is
+ruled out above.
+
+List as conflicts every destination where two sources or profiles would land
+different content, and every file atm-bd would refuse to overwrite. Running all
+profiles into one empty directory gives the cross-profile conflict view; a
+collision fails the coexistence check. The report must let Rand spot an
+incorrect install at a glance. `atm-bd compile atm-bd-orchestration` must also
+run without errors.
 
 ## Shared GitHub and QA reports
 
