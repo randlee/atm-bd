@@ -6,3 +6,13 @@ d:harness-directory-abd-0043 a jj:Definition ; jj:term "harness directory" ;
     jj:text "A harness directory is one of the directories `.claude`, `.codex` and `.cursor` that `atm-bd install` installs into." ;
     jj:source "docs/atm-bd/requirements/REQ-ABD-0043.md" ; jj:attachedTo a:harness-directory-abd-0043-1 .
 a:harness-directory-abd-0043-1 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0043> .
+
+d:active-profile-abd-0043 a jj:Definition ; jj:term "active" ;
+    jj:text "A profile is active in a phase when that phase's phase file names it as `[plugin]` `profile` and `atm hook list` or `atm cron list` has an active row for that phase." ;
+    jj:source "crates/atm-bd-types/python/atm_bd/instructions.py" ; jj:attachedTo a:active-profile-abd-0043-1 .
+a:active-profile-abd-0043-1 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0043> .
+
+d:qa-agent-abd-0043 a jj:Definition ; jj:term "qa agent" ;
+    jj:text "A qa agent is a team member whose role in the ATM roster (`atm members --json`) is `qa` and who is not the phase file's `phase_lead`." ;
+    jj:source "crates/atm-bd-types/python/atm_bd/instructions.py" ; jj:attachedTo a:qa-agent-abd-0043-1 .
+a:qa-agent-abd-0043-1 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0043> .
