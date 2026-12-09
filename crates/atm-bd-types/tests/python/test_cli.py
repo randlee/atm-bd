@@ -717,7 +717,13 @@ def test_start_accepts_qualified_lead(tmp_path, monkeypatch):
 
 def _compile_calls(monkeypatch) -> list[tuple[list[str], dict[str, str]]]:
     calls: list[tuple[list[str], dict[str, str]]] = []
-    run = lambda argv, check, env: calls.append((argv, env)) or SimpleNamespace(returncode=3)
+
+    def run(argv, check, env, **kwargs):
+        if argv[0] == "sh":
+            calls.append((argv, env))
+            return SimpleNamespace(returncode=3, stdout="FAIL example\n", stderr="")
+        return SimpleNamespace(returncode=0, stdout="Read directive\n", stderr="")
+
     monkeypatch.setattr(cli.subprocess, "run", run)
     return calls
 
@@ -737,7 +743,7 @@ def test_compile_runs_the_chain_on_the_installed_profile_package(tmp_path, monke
 
 def test_compile_uses_the_cwd_when_its_profile_toml_names_the_profile(tmp_path, monkeypatch):
     calls = _compile_calls(monkeypatch)
-    (tmp_path / "profile.toml").write_text('name = "atm-bd-lite"\n')
+    (tmp_path / "profile.toml").write_text('name = "atm-bd-lite"\nversion = "1.2.3"\n')
     monkeypatch.chdir(tmp_path)
     assert cli.main(["compile", "atm-bd-lite"]) == 3
     assert calls[0][0][2] == str(tmp_path)
@@ -868,3 +874,26 @@ def test_queues_says_prominently_when_the_phase_is_not_running(tmp_path, monkeyp
     assert captured.err.splitlines() == [
         "PHASE NOT RUNNING: phase sample has no active atm cron; run atm-bd start to run it."
     ]
+
+
+def test_compile_report_renders_failures_and_missing_instructions(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "profile.toml").write_text('name = "example"\nversion = "1.2.3"\n')
+    (tmp_path / "roles.toml").write_text('[roles]\nauditor = "auditor.md"\n')
+
+    def run(argv, check, env, **kwargs):
+        if argv[0] == "sh":
+            return SimpleNamespace(returncode=1, stdout="ok route\nFAIL <unsafe>\n", stderr="")
+        role = env["COMPILER_ROLE"]
+        return SimpleNamespace(
+            returncode=1 if role == "auditor" else 0,
+            stdout="" if role == "auditor" else "Read <directive>\n",
+            stderr="missing <role>" if role == "auditor" else "",
+        )
+
+    monkeypatch.setattr(cli.subprocess, "run", run)
+    assert cli.compile_profile("example", tmp_path) == 1
+    report = (tmp_path / "site/reports/compiler/example/compiler-report-1-2-3.html").read_text()
+    assert "FAIL &lt;unsafe&gt;" in report and "Read &lt;directive&gt;" in report
+    assert "MISSING" in report and "missing &lt;role&gt;" in report
+    assert report.index("MISSING") < report.index("<td>architect</td>")
