@@ -348,6 +348,15 @@ def compile_profile(name: str, cwd: Path) -> int:
     return subprocess.run(["sh", str(chain), str(roots[name])], check=False, env=env).returncode
 
 
+def _hook_input() -> dict:
+    """The hook JSON object on stdin; empty when stdin is a terminal or holds no object."""
+    try:
+        data = {} if sys.stdin.isatty() else json.load(sys.stdin)
+    except (ValueError, OSError):
+        data = {}
+    return data if isinstance(data, dict) else {}
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="atm-bd")
     parser.add_argument("--version", action="version", version=f"atm-bd {plugins.__version__}")
@@ -370,7 +379,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     instructions_parser = commands.add_parser("instructions")
     instructions_parser.add_argument("--identity")
     session_parser = commands.add_parser("session-start")
-    session_parser.add_argument("--harness", choices=("claude", "codex", "cursor"), required=True)
+    for harness_parser in (instructions_parser, session_parser):
+        harness_parser.add_argument("--harness", choices=("claude", "codex", "cursor"), required=True)
     hooks_parser = commands.add_parser("install-hooks")
     hooks_parser.add_argument("--dry-run", action="store_true")
     args, rest = parser.parse_known_args(argv)  # words the core does not parse go to the profile as ctx.argv
@@ -400,13 +410,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         elif args.command == "session-start":
             from .session_start.runner import run
 
-            try:
-                data = json.load(sys.stdin)
-            except (ValueError, OSError):
-                data = {}
-            print(json.dumps(run(args.harness, data if isinstance(data, dict) else {})))
+            print(json.dumps(run(args.harness, _hook_input())))
         elif args.command == "instructions":
-            for line in instructions.resolve(Path.cwd(), args.identity):
+            session = _hook_input().get("session_id")
+            session = session if isinstance(session, str) and session else "unavailable"
+            for line in instructions.resolve(Path.cwd(), args.harness, args.identity, session):
                 print(line)
         else:
             install(args.plugin, args.repo, rest)
