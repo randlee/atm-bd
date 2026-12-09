@@ -3,7 +3,7 @@ name: lite-qa-findings
 version: 1.0.0
 description: QA findings report for the atm-bd-lite profile.
 format: markdown
-required_variables: [sha, ids, warning]
+required_variables: [sha, ids, warning, identity, team]
 metadata:
   type: qa-findings
   tags: [stage:qa, profile:lite]
@@ -16,3 +16,5 @@ Finding IDs: {{ ids }}
 {% if warning %}
 > Warning: {{ warning }}
 {% endif %}
+
+-- {{ identity }}@{{ team }}
