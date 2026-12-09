@@ -11,8 +11,9 @@ Install each profile's configuration under
 `$ATM_HOME/.atm-bd/profiles/<profile>/`. When `ATM_HOME` is unset, use the
 user's home, giving `~/.atm-bd/profiles/<profile>/` by default. The installed
 profile home is the single source of truth for `profile.toml`, templates,
-policy, and role registrations and files. Runtime readers use that home for
-those files, rather than independently selecting package or repository copies.
+policy, and role registrations and files. Repository-specific configuration
+is held separately and resolved through sc-config as described below; package
+or repository copies of profile assets are not independent sources of truth.
 This decision does not move skills from their existing harness locations.
 
 ## Editing and upgrades
@@ -32,14 +33,16 @@ On first install, seed the editable files from the distribution. On upgrade,
 preserve existing user files, including edits, and add newly supplied files
 that are absent. Report changed upstream defaults and any conflicts so that a
 user can review them; do not silently overwrite editable files. Refresh the
-installer-managed files independently. Retain existing per-repository copies
-for now; their cleanup is deferred to the PyPI release.
+installer-managed files independently. Existing repositories receive a one-time
+manual cleanup and fresh install; no automated old-lock migration is built.
 
 Both install and upgrade support `--dry-run` and `--overwrite`. A dry run makes
 no changes and reports the creates, preserved files, replacements, and
 conflicts that the same operation would produce. With `--overwrite`, explicitly
 replace editable files with the distribution versions; without it, preserve
-them. The flags can be combined to preview an overwrite without writing.
+them. Back up every file replaced. Refuse to overwrite a file atm-bd did not
+install unless `--overwrite` is supplied. The flags can be combined to preview
+an overwrite without writing.
 
 ## Quality-manager directive mapping
 
@@ -94,16 +97,15 @@ distribution `atm-bd-orchestration` is not yet published. Resolve the package
 name and ownership conflict before publishing the framework. Proposed release
 sequence:
 
-1. Coordinate with the orchestration owner to rename or otherwise move the
-   existing console distribution, preserve its users' upgrade path, and make
-   the `atm-bd` distribution name available to the framework. Verify registry
-   ownership and the actual published artifact; do not assume the name is free.
-2. Fenix packages the orchestration profile as `atm-bd-orchestration`, moves
-   its assets under the profile asset layout, and registers its complete roles,
-   mapping roster role `qa` to the named quality-manager profile directive. Publish the profile distribution to PyPI. Ensure its entry
-   point is discoverable by `atm-bd` in the same Python environment.
-3. Complete the integration gates below, including migration and phase startup,
-   and test a clean install and an upgrade of a previously installed repo.
+1. Resolve the PyPI name clash with Rand and the orchestration owner; verify
+   registry ownership, the published artifact, and the upgrade path before
+   publishing the framework.
+2. Fenix packages the orchestration profile, moves its assets under the profile
+   asset layout, and registers its complete roles, mapping roster role `qa` to
+   the quality-manager profile directive. Decide its distribution source and
+   ensure its entry point is discoverable in the atm-bd environment.
+3. Complete the integration gates below, including manual cleanup and phase
+   startup, and test a fresh install after cleanup of an existing repo.
    Both lite and orchestration must work together. Confirm supported Python and
    dependency versions with Fenix.
 4. Build and verify the framework's stable wheels and source distribution,
@@ -115,21 +117,18 @@ sequence:
    documentation and registry entries, and announce the supported upgrade
    path as part of the coordinated release.
 
-The intended consumer steps after publication are:
+Two release questions for Rand remain open:
 
-```sh
-uv tool install atm-bd
-uv tool inject atm-bd atm-bd-orchestration
-atm-bd install atm-bd-orchestration --repo <repo>
-```
+1. How should the PyPI name clash be resolved, given that the orchestration
+   console currently publishes as `atm-bd`?
+2. Which distribution will supply the `atm-bd-orchestration` profile?
 
-The profile is injected into the tool's environment because profile discovery
-uses Python entry points there; installing it into an unrelated environment is
-insufficient. The `uv tool` and profile installation commands must be verified
-against the released artifacts before publishing the instructions. For an
-upgrade, update the tool and injected profile in the same environment, then run
-the supported `atm-bd` upgrade flow with the ownership rules above. Exact
-upgrade CLI spelling is to be defined and verified during implementation.
+After those decisions and publication, install the stable framework globally
+with `uv tool install atm-bd`, make the profile distribution available in the
+same tool environment using the chosen distribution source, then run
+`atm-bd install atm-bd-orchestration --repo <repo>`. The profile entry point
+must be visible in that environment. Verify exact distribution and upgrade
+commands against the released artifacts before publishing instructions.
 
 ### Integration gates before first release
 
@@ -137,36 +136,34 @@ Fenix's current gap list drives these decisions. The atm-bd installer owns the
 single user-facing operation; the profile can supply its profile-specific
 behavior through that operation. The old installer is not a fallback.
 
-- **Layout and roles:** orchestration supplies skills, agents, references,
-  formulas and its role manifest in the profile asset layout. Preserve
-  harness-specific variants and its Claude-only agents; do not flatten those
-  differences into identical copies.
-- **Configuration:** the profile provides its configuration schema and render
-  behavior; the atm-bd operation resolves the repo values, validates them and
-  renders the effective profile configuration. Missing required values fail
-  before writes. A later runtime-lookup design may replace rendering only if it
-  preserves the same behavior.
-- **Preflight:** check declared tools, compatible versions, configuration,
-  beads mode and destination safety before writes. Include orchestration's
-  ATM, bd, jq and sc-compose requirements and its supported Python/composer
-  versions. Surface actionable failures.
-- **Ownership and migration:** import or reconcile the old orchestration lock
-  with `.atm-bd/installed.toml`; preserve user edits, refuse foreign files,
-  back up files explicitly replaced and make migration repeatable. A conflict
-  fails safely with a remedy; do not silently adopt or delete foreign files.
-- **ATM provisioning:** the install operation provisions the tool notification
-  identity and dev-sanity member using the team's configuration and verifies
-  the result. Failure is reported without claiming installation succeeded.
-- **Per-phase setup:** verify that the non-builtin profile creates its required
-  launchers and registers and verifies task hooks and cron for the phase through
-  ATM. This is phase registration, not global session-hook installation.
-- **Lite coexistence:** detect existing lite and orchestration installations,
-  preserve each profile's owned files and report incompatible overlaps before
-  changing them. No automatic cleanup of old per-repo copies in this release.
-- **Verification:** exercise fresh install, dry run, user-edited and foreign
-  files, migration from the old lock, both harness variants, roster
-  provisioning, phase registration, and the two profiles together. Use
-  controlled inputs rather than timing-dependent tests.
+- **Layout and roles:** orchestration supplies assets and its role manifest.
+  Copy common files first, then apply a per-harness override folder, preserving
+  harness-specific variants and Claude-only agents.
+- **Configuration:** there is no install-time templating. Each profile keeps
+  repo-specific configuration in `.atm-bd/<profile>/<config>`. Configuration
+  shared by every profile, such as the repository URL, lives in
+  `.atm-bd/shared.toml` (or `.yml`). All configuration is sc-config compatible
+  and resolves through sc-config's built-in seven-layer override, with no
+  custom layering. Remove the rendered `atm-bd-orchestration.yaml`.
+- **Preflight:** before writing, verify that `atm`, `bd`, and `sc-compose` are
+  on PATH. Report missing tools with an actionable remedy.
+- **Install safety:** back up every replaced file, and refuse to overwrite a
+  file atm-bd did not install unless `--overwrite` is given. Preserve editable
+  user files on upgrade unless explicitly overwritten. There is no old-lock
+  migration code: each existing repository on rand-m5 gets a one-time manual
+  cleanup followed by a fresh install.
+- **ATM members:** atm-bd install adds no members by default. A profile may add
+  members through a process defined by atm-bd; orchestration uses it for its
+  notification identity and dev-sanity. Before adding, the process checks that
+  every member name is unique on the host, as required by Herdr.
+- **Per-phase setup:** the profile's phase hook owns launchers, hook and cron
+  registration. This is phase registration, not global session-hook install.
+- **Profile coexistence:** installing a second profile warns rather than
+  blocks. Preserve ownership and apply the safety rules to any replacement.
+- **Verification:** exercise clean install, dry run, backup and overwrite,
+  manual cleanup followed by fresh install, harness override order, sc-config
+  resolution, host-wide member uniqueness, phase setup and the second-profile
+  warning. Use controlled inputs rather than timing-dependent tests.
 
 ## QA report templates
 
