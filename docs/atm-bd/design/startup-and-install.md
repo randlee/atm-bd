@@ -1,4 +1,4 @@
-# Profile home and QA directive decisions
+# Profile home and quality-manager decisions
 
 Status: design for review, 9 December 2026. This document records the revised
 scope for `abd-27g`, approved by Rand and relayed in ATM message
@@ -41,20 +41,21 @@ conflicts that the same operation would produce. With `--overwrite`, explicitly
 replace editable files with the distribution versions; without it, preserve
 them. The flags can be combined to preview an overwrite without writing.
 
-## QA directive rename
+## Quality-manager directive mapping
 
-Rename `quality-mgr` to `qa` throughout atm-bd, including the shipped directive,
-profile assets, and references. The atm-bd default startup prompt for the `qa`
-role is exactly:
+Rand withdrew the proposed `quality-mgr` to `qa` rename. Keep
+`quality-mgr.md` and `quality-mgr.<profile>.md` under those names. `qa` is
+the roster role type; atm-bd maps it to the base `quality-mgr.md` directive
+and the active profile's `quality-mgr.<profile>.md` directive. For Claude,
+the base directive line is:
 
 ```text
-Read .claude/agents/qa.md for your directive
+Read .claude/agents/quality-mgr.md for your directive
 ```
 
-The role name determines the directive name consistently; there is no
-`quality-mgr` exception table. Other repositories own their corresponding
-renames. Changes to code and requirements follow design approval; this document
-makes neither change.
+Retain this explicit role-to-filename mapping rather than renaming the files
+or prompts. Changes to code and requirements follow design approval; this
+document makes neither change.
 
 ## Plan location in the QA directive
 
@@ -98,8 +99,8 @@ sequence:
    the `atm-bd` distribution name available to the framework. Verify registry
    ownership and the actual published artifact; do not assume the name is free.
 2. Fenix packages the orchestration profile as `atm-bd-orchestration`, moves
-   its assets under the profile asset layout, and registers its complete roles
-   including `qa`. Publish the profile distribution to PyPI. Ensure its entry
+   its assets under the profile asset layout, and registers its complete roles,
+   mapping roster role `qa` to the named quality-manager profile directive. Publish the profile distribution to PyPI. Ensure its entry
    point is discoverable by `atm-bd` in the same Python environment.
 3. Complete the integration gates below, including migration and phase startup,
    and test a clean install and an upgrade of a previously installed repo.
