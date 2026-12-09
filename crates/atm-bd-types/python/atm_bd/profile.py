@@ -94,7 +94,5 @@ class CoreProfile:
         return 1
 
     def session_context(self, ctx: PhaseContext, role: str) -> list[str]:
-        role_file = f".{ctx.profile}/{role}/{role}-role.md"
-        if not (ctx.beads_repo / role_file).is_file():
-            return []
-        return [f"{ctx.profile} phase-{_config(ctx).phase} in progress. Read {role_file} for your directive"]
+        path = plugins.role_files(ctx.profile).get(role)
+        return [] if path is None else [f"{ctx.profile} active on phase {_config(ctx).phase}; read {path}"]

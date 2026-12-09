@@ -32,6 +32,8 @@ An agent starting a session needs to know which session, team and identity it ru
 - [ ] With `ATM_IDENTITY` set to an identity missing from the roster, `atm-bd instructions --harness claude` prints exactly one line on stderr, and no line on stdout starts with `Read .`.
 - [ ] With `ATM_IDENTITY=dev@atm-bd` in the roster and `{"session_id":"s-0043"}` on stdin, `atm-bd instructions --harness claude` prints the line `session=s-0043 team=atm-bd identity=dev@atm-bd`.
 - [ ] For the same roster identity and hook JSON, `atm-bd instructions --harness claude` and `atm-bd instructions --harness codex` print the same `session=` line.
+- [ ] For an identity missing from the roster, `atm-bd instructions --harness claude` exits 0.
+- [ ] `atm-bd session-start --harness <harness>` keeps its existing session, team and identity lines.
 
 ### Dependencies
 

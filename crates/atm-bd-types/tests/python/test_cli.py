@@ -532,7 +532,11 @@ def test_each_command_calls_its_method_on_the_phases_profile(tmp_path, monkeypat
         "cron": (["cron", "--phase", "sample"], ("cron", "sample"), 0),
         "stop": (["stop", "--phase", "sample"], ("stop", "sample"), 0),
     }
-    expected["instructions"] = (["instructions", "--identity", "alice"], ("session_context", "sample"), 0)
+    expected["instructions"] = (
+        ["instructions", "--harness", "claude", "--identity", "alice"],
+        ("session_context", "sample"),
+        0,
+    )
     for argv, event, status in expected.values():
         profile.events.clear()
         assert cli.main(argv) == status, capsys.readouterr().err

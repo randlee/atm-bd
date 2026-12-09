@@ -485,7 +485,7 @@ class PhaseProfile(typing.Protocol):
     r"""The one contract a profile implements: one method per atm-bd command. Subclass
     atm_bd.profile.CoreProfile for the core default of each and override only what differs."""
     def install(self, ctx: PhaseContext) -> list[AtmCommand]:
-        r"""`atm-bd install <profile>`: copy the profile's roles, skill and templates into the repo."""
+        r"""`atm-bd install <profile>`: copy the profile's skill and templates into the repo; its role files stay in the installed package."""
     def start(self, ctx: PhaseContext) -> list[AtmCommand]:
         r"""`atm-bd start --phase <x>`: register the profile's hook scripts and the cron with atm."""
     def stop(self, ctx: PhaseContext) -> list[AtmCommand]:
@@ -499,7 +499,7 @@ class PhaseProfile(typing.Protocol):
     def console(self, ctx: PhaseContext) -> int:
         r"""`atm-bd console --phase <x>`: the exit status."""
     def session_context(self, ctx: PhaseContext, role: str) -> list[str]:
-        r"""`atm-bd session-start`: the context lines an agent with `role` gets for this phase."""
+        r"""`atm-bd instructions`: the lines an agent with `role` gets for this phase; the core default reads the profile's installed roles.toml and returns `<profile> active on phase <phase>; read <path>`."""
 
 @_record
 class Profile:
@@ -510,4 +510,3 @@ class Profile:
     templates: dict[Template, str]
     policy: str
     cron: str | None = None
-    startup: dict[str, str] = {}

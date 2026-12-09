@@ -85,9 +85,12 @@ def test_core_records_the_install_when_the_profile_installs_its_own_way(scratch,
 def test_default_session_context_points_at_the_installed_role_file(scratch):
     ctx = context("plain", scratch.repo, scratch.config, identity="alice")
     assert Plain().session_context(ctx, "dev") == []
-    role_file = scratch.repo / ".plain" / "dev" / "dev-role.md"
-    role_file.parent.mkdir(parents=True)
-    role_file.write_text("directive", encoding="utf-8")
+    package = scratch.files
+    (package / "roles").mkdir()
+    (package / "roles" / "dev.md").write_text("directive", encoding="utf-8")
+    (package / "roles.toml").write_text('[roles]\ndev = "roles/dev.md"\n', encoding="utf-8")
+    assert not (scratch.repo / ".plain").exists()
     assert Plain().session_context(ctx, "dev") == [
-        "plain phase-sample in progress. Read .plain/dev/dev-role.md for your directive"
+        f"plain active on phase sample; read {(package / 'roles' / 'dev.md').resolve()}"
     ]
+    assert Plain().session_context(ctx, "qa") == []

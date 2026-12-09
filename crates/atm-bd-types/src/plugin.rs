@@ -29,9 +29,6 @@ pub struct Profile {
     /// The script whose `decide` the framework calls each tick (`Cron`); none: the cron decides nothing.
     #[serde(default)]
     pub cron: Option<String>,
-    /// Policy agent parameter -> startup-message parameter.
-    #[serde(default)]
-    pub startup: BTreeMap<String, String>,
 }
 
 /// One member per collector.
@@ -237,7 +234,7 @@ pub struct PhaseContext {
 /// default, so a profile overrides only what differs; the working defaults are the core's
 /// (`atm_bd.profile.CoreProfile` in the wheel). Hooks are not methods: a profile ships them as files.
 pub trait PhaseProfile {
-    /// `atm-bd install <profile>`: copy the profile's roles, skill and templates into the repo.
+    /// `atm-bd install <profile>`: copy the profile's skill and templates into the repo; its role files stay in the installed package.
     fn install(&self, _ctx: &PhaseContext) -> Vec<AtmCommand> {
         Vec::new()
     }
@@ -265,7 +262,8 @@ pub trait PhaseProfile {
     fn console(&self, _ctx: &PhaseContext) -> i32 {
         1
     }
-    /// `atm-bd session-start`: the context lines one agent with `role` gets for this phase.
+    /// `atm-bd instructions`: the lines one agent with `role` gets for this phase. The Python core default
+    /// reads the profile's installed `roles.toml` and returns `<profile> active on phase <phase>; read <path>`.
     fn session_context(&self, _ctx: &PhaseContext, _role: &str) -> Vec<String> {
         Vec::new()
     }

@@ -37,7 +37,7 @@ The core knows no profile: a profile is a package of files plus one class, so ea
 - [ ] The Rust profile trait is the trait in atm-bd-types, and its methods have the eight names above and no other name.
 - [ ] With a test profile that records its calls, `atm-bd install <test-profile>` calls its `install` method once, with `--rust` and without it.
 - [ ] With the same profile named by a phase file, `atm-bd start`, `stop`, `verify`, `cron`, `queues` and `console`, each with `--phase <x>`, call `start`, `stop`, `validate`, `cron`, `queues` and `console` respectively.
-- [ ] With the same profile, `atm-bd session-start --harness <h>` calls `session_context` once for each active phase of that profile.
+- [ ] With the same profile, `atm-bd session-start --harness <h>` calls `session_context` once for each active phase of that profile and each of the caller's roles in that phase (its roster role, plus `phase-lead` for the phase lead, per REQ-ABD-0045).
 - [ ] A test profile that overrides no method accepts each of those calls.
 - [ ] With a test profile that overrides no `console`, `atm-bd console --phase <x>` prints `console: not implemented for <profile>`.
 - [ ] `atm-bd --version` prints `atm-bd <version>` and calls no profile method.
