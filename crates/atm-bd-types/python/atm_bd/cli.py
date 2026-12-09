@@ -409,10 +409,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             for line in instructions.resolve(Path.cwd(), args.identity):
                 print(line)
         else:
-            install(args.plugin, args.repo, rest)
-            from .session_start.install import install as install_session_hooks
-
-            install_session_hooks(Path.home())
+            install(args.plugin, args.repo, rest)  # never the global session hooks: atm-bd install-hooks does that
     except Exception as error:  # noqa: BLE001 - CLI failures are standard text errors with nonzero status.
         print(str(error), file=sys.stderr)
         return 1

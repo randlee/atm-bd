@@ -5,9 +5,17 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 CRATE = Path(__file__).resolve().parents[2]
 
 SHA = "0123456789abcdef0123456789abcdef01234567"
+
+
+@pytest.fixture(autouse=True)
+def isolated_home(tmp_path_factory, monkeypatch):
+    """No test, or subprocess it starts, reads or writes the real HOME and its global session hooks."""
+    monkeypatch.setenv("HOME", str(tmp_path_factory.mktemp("home")))
 
 
 def request_json(hook: str, report: str = "", op: dict[str, str] | None = None, to: str | None = None) -> str:
