@@ -48,6 +48,8 @@ def test_unknown_plugin_fails(tmp_path: Path, capsys) -> None:
 
 
 def test_install_bundled_lite(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("ATM_HOME", str(tmp_path / "atm-home"))
     monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
     assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
     assert (tmp_path / ".claude/skills/atm-bd-lite/SKILL.md").is_file()
@@ -65,6 +67,44 @@ def test_install_bundled_lite(tmp_path: Path, monkeypatch) -> None:
     assert record["atm-bd"]["python"] == str(Path(sys.executable).absolute())
     assert "roles" not in record["atm-bd"]["plugins"]["atm-bd-lite"]
     assert (tmp_path / ".atm-bd/python").read_text().strip() == str(Path(sys.executable).absolute())
+    assert (tmp_path / ".atm-bd/install-report.html").is_file()
+
+
+def test_install_report_records_shared_and_colliding_copies(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("ATM_HOME", str(tmp_path / "atm-home"))
+    repo, first, second = tmp_path / "repo", tmp_path / "first", tmp_path / "second"
+    repo.mkdir()
+    first.mkdir()
+    second.mkdir()
+    shared_source = first / "shared.md"
+    shared_source.write_text("same", encoding="utf-8")
+    other_source = second / "other.md"
+    other_source.write_text("different", encoding="utf-8")
+    records = []
+    for profile in ("lite", "swarm"):
+        destination = repo / ".claude/skills/shared.md"
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        plugins._copy_file(shared_source, destination, repo, records, "shared@1.0", first, profile, "copytree")
+    destination = repo / ".claude/agents/reviewer.md"
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    plugins._copy_file(shared_source, destination, repo, records, "package-a@1.0", first, "lite", "copytree")
+    plugins._copy_file(other_source, destination, repo, records, "package-b@2.0", second, "swarm", "marketplace")
+
+    rows = plugins._report_rows(records)
+    assert [(row["destination"], row["status"]) for row in rows] == [
+        (".claude/agents/reviewer.md", "COLLISION"),
+        (".claude/skills/shared.md", "SHARED"),
+    ]
+    shared = rows[-1]
+    assert shared["profiles"] == ["lite", "swarm"]
+    assert shared["origin"] == "shared@1.0" and shared["sha256"] == plugins._sha256(shared_source)
+    report = repo / ".atm-bd/install-report.html"
+    report.parent.mkdir()
+    plugins._write_install_report(records, report)
+    content = report.read_text(encoding="utf-8")
+    assert "<th>Destination</th>" in content and "<th>Origin</th>" in content
+    assert content.count("COLLISION") == 2 and "SHARED" in content
 
 
 def _run_registered_entry(
