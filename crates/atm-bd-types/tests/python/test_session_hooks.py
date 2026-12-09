@@ -364,6 +364,23 @@ def test_interpreter_in_a_temp_dir_or_a_repo_venv_is_refused(tmp_path, monkeypat
     monkeypatch.setattr(install.sys, "executable", str(python))
     monkeypatch.setenv("HOME", str(home))
 
-    with pytest.raises(ValueError, match=f"REQUEST_INVALID.*is in {named}. Install atm-bd"):
+    with pytest.raises(ValueError, match=f"REQUEST_INVALID.*is in {named}. ") as refused:
         install.install(home)
+    assert str(refused.value).endswith("Run `uv tool install atm-bd`, then `~/.local/bin/atm-bd install-hooks`.")
     assert not home.exists()
+
+
+def test_a_dotfiles_git_at_or_above_home_is_not_a_checkout(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    (home / ".git").mkdir(parents=True)  # dotfiles repo in HOME
+    (tmp_path / ".git").mkdir()  # and one above HOME
+    python = home / ".local/share/uv/tools/atm-bd/bin/python"
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setattr(install, "TEMP_DIRS", ())  # tmp_path itself is under the temp directory
+    monkeypatch.setattr(install.tempfile, "gettempdir", lambda: str(tmp_path / "elsewhere"))
+
+    install._refuse_interpreter(str(python))
+
+    (home / ".local/.git").mkdir(parents=True)  # the first .git below HOME is a checkout
+    with pytest.raises(ValueError, match="is in a git checkout"):
+        install._refuse_interpreter(str(python))

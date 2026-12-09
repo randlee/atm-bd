@@ -22,6 +22,8 @@ SPECS = (
     ("codex", ".codex/hooks.json", "SessionStart"),
     ("cursor", ".cursor/hooks.json", "sessionStart"),
 )
+TEMP_DIRS = ("/tmp",)  # and Python's own temp directory
+REMEDY = "Run `uv tool install atm-bd`, then `~/.local/bin/atm-bd install-hooks`."
 
 
 class HookValidationError(ValueError):
@@ -46,11 +48,11 @@ def _owned(command: object, harness: str) -> bool:
 
 def _refuse_interpreter(executable: str) -> None:
     """A hook must not run an interpreter that a temp-dir cleanup or a checkout change can remove."""
-    dirs = ((here := Path(os.path.realpath(os.path.dirname(executable)))), *here.parents)
-    checkout = any((d / ".git").exists() for d in dirs)
-    if checkout or any(Path(os.path.realpath(t)) in dirs for t in ("/tmp", tempfile.gettempdir())):
+    dirs, home = ((here := Path(os.path.realpath(os.path.dirname(executable)))), *here.parents), Path.home().resolve()
+    checkout = any((d / ".git").exists() for d in dirs if d != home and d not in home.parents)  # not dotfiles ~/.git
+    if checkout or any(Path(os.path.realpath(t)) in dirs for t in (*TEMP_DIRS, tempfile.gettempdir())):
         found, where = Refusal(ErrorId.REQUEST_INVALID, field="session hook interpreter").message(), "a temp directory"
-        raise ValueError(f"{found}. {executable} is in {'a git checkout' if checkout else where}. Install atm-bd.")
+        raise ValueError(f"{found}. {executable} is in {'a git checkout' if checkout else where}. {REMEDY}")
 
 
 def _command(harness: str) -> list[str]:
@@ -61,9 +63,8 @@ def _validate(harness: str, command: list[str]) -> None:
     """Run the exact hook command in an isolated HOME before changing settings."""
     try:
         with tempfile.TemporaryDirectory(prefix="atm-bd-hook-check-") as directory:
-            env = {**os.environ, "HOME": directory, "ATM_HOME": directory}
-            for key in ("ATM_IDENTITY", "ATM_TEAM", "TMUX_PANE", "SC_LAUNCH_ID", "SC_SESSION_RECORD"):
-                env.pop(key, None)
+            drop = ("ATM_IDENTITY", "ATM_TEAM", "TMUX_PANE", "SC_LAUNCH_ID", "SC_SESSION_RECORD")
+            env = {k: v for k, v in os.environ.items() if k not in drop} | {"HOME": directory, "ATM_HOME": directory}
             event = {"session_id": "atm-bd-hook-check", "source": "compact", "cwd": directory}
             result = subprocess.run(
                 command,
@@ -94,7 +95,6 @@ def _validate(harness: str, command: list[str]) -> None:
 
 
 def _claim(old: str, new: str, path: Path, force: bool) -> str:
-    """The new command, unless the old one runs another interpreter that still exists and --force is not given."""
     theirs, ours = os.path.abspath(shlex.split(old)[0]), shlex.split(new)[0]
     if not force and Path(theirs).parent != Path(ours).parent and Path(theirs).exists():  # bin dir = this install
         found = Refusal(ErrorId.REQUEST_INVALID, field="session hook interpreter").message()
