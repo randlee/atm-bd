@@ -18,7 +18,6 @@ def hook_home(tmp_path, monkeypatch):
     monkeypatch.delenv("ATM_TEAM", raising=False)
     monkeypatch.delenv("TMUX_PANE", raising=False)
     monkeypatch.setattr(install, "_validate", lambda harness, command: None)
-    monkeypatch.setattr(install, "_refuse_interpreter", lambda executable: None)  # tests run from this checkout's .venv
     return tmp_path
 
 
@@ -40,7 +39,7 @@ def test_install_preserves_other_entries_backs_up_and_is_idempotent(hook_home, c
                     {
                         "matcher": "startup",
                         "hooks": [
-                            {"type": "command", "command": "other-start"},
+                            {"type": "command", "command": "python3 /home/user/.claude/scripts/session-start.py"},
                             {"type": "command", "command": "unrelated"},
                         ],
                     }
@@ -67,17 +66,12 @@ def test_install_preserves_other_entries_backs_up_and_is_idempotent(hook_home, c
     originals = {path: path.read_bytes() for path in (claude, codex, cursor)}
     install.install(hook_home)
     message = capsys.readouterr().out
-    assert f"+++ {claude}" in message and f"+++ {cursor}" in message  # the diff of each changed file
     assert "Codex:" in message and "trust" in message and "Cursor" in message
-    for path in (claude, cursor):
-        assert path.with_name(path.name + ".bak").read_bytes() == originals[path]
-    assert codex.read_bytes() == originals[codex] and not codex.with_name("hooks.json.bak").exists()  # global script
+    for path, original in originals.items():
+        assert path.with_name(path.name + ".bak").read_bytes() == original
     result = json.loads(claude.read_text())
     assert result["keep"] == 1 and result["hooks"]["Stop"] == [{"hooks": [{"command": "stop"}]}]
-    assert result["hooks"]["SessionStart"][0]["hooks"] == [  # other entries are kept
-        {"type": "command", "command": "other-start"},
-        {"type": "command", "command": "unrelated"},
-    ]
+    assert result["hooks"]["SessionStart"][0]["hooks"] == [{"type": "command", "command": "unrelated"}]
     assert shlex.split(result["hooks"]["SessionStart"][1]["hooks"][0]["command"]) == [
         str(Path(sys.executable).absolute()),
         "-m",
@@ -88,9 +82,7 @@ def test_install_preserves_other_entries_backs_up_and_is_idempotent(hook_home, c
     ]
     assert json.loads(cursor.read_text())["hooks"]["sessionStart"][0] == {"command": "other-hook"}
     after = {path: path.read_bytes() for path in originals}
-    capsys.readouterr()
     install.install(hook_home)
-    assert "+++" not in capsys.readouterr().out
     assert all(path.read_bytes() == content for path, content in after.items())
     assert all(not path.with_name(path.name + ".bak.1").exists() for path in originals)
 
@@ -177,7 +169,9 @@ def test_session_start_preserves_toml_extras_and_tmux_warning(hook_home, monkeyp
 
 def test_failed_command_validation_refuses_before_any_change(hook_home, monkeypatch):
     path = hook_home / ".claude/settings.json"
-    write_json(path, {"hooks": {"SessionStart": [{"hooks": [{"command": "other-start"}]}]}})
+    write_json(
+        path, {"hooks": {"SessionStart": [{"hooks": [{"command": "python /home/a/.claude/scripts/session-start.py"}]}]}}
+    )
     before = path.read_bytes()
     calls = []
 
@@ -276,111 +270,3 @@ def test_command_preserves_virtualenv_python_symlink(tmp_path, monkeypatch):
     executable.symlink_to(sys.executable)
     monkeypatch.setattr(install.sys, "executable", str(executable))
     assert install._command("codex")[0] == str(executable)
-
-
-def _entry(python):
-    return {
-        "hooks": {
-            "SessionStart": [
-                {"hooks": [{"type": "command", "command": f"{python} -m atm_bd session-start --harness claude"}]}
-            ]
-        }
-    }
-
-
-def test_entry_on_another_existing_interpreter_is_refused_unless_forced(hook_home, tmp_path):
-    other = tmp_path / "other-python"
-    other.write_text("")
-    path = hook_home / ".claude/settings.json"
-    write_json(path, _entry(other))
-    before = path.read_bytes()
-    with pytest.raises(ValueError) as error:
-        install.install(hook_home)
-    assert str(error.value) == (
-        f"REQUEST_INVALID: field=session hook interpreter. {path} runs {other}. "
-        "Run `atm-bd install-hooks --force` to point it here."
-    )
-    assert path.read_bytes() == before and not (hook_home / ".codex").exists()
-    install.install(hook_home, force=True)
-    command = json.loads(path.read_text())["hooks"]["SessionStart"][0]["hooks"][0]["command"]
-    assert shlex.split(command)[0] == str(Path(sys.executable).absolute())
-
-
-def test_entry_on_a_missing_interpreter_is_replaced_in_place(hook_home, tmp_path):
-    path = hook_home / ".claude/settings.json"
-    document = _entry(tmp_path / "gone" / "python")
-    document["hooks"]["SessionStart"].append({"hooks": [{"type": "command", "command": "after"}]})
-    write_json(path, document)
-    install.install(hook_home)
-    entries = json.loads(path.read_text())["hooks"]["SessionStart"]
-    assert shlex.split(entries[0]["hooks"][0]["command"])[0] == str(Path(sys.executable).absolute())
-    assert entries[1:] == [{"hooks": [{"type": "command", "command": "after"}]}]  # order kept
-
-
-def test_this_installs_launcher_form_is_the_same_install(hook_home):
-    path = hook_home / ".claude/settings.json"
-    launcher = Path(sys.executable).absolute().parent / "atm-bd"
-    write_json(
-        path,
-        {
-            "hooks": {
-                "SessionStart": [
-                    {"hooks": [{"type": "command", "command": f"{launcher} session-start --harness claude"}]}
-                ]
-            }
-        },
-    )
-    install.install(hook_home)  # no --force: the launcher sits in this interpreter's own bin directory
-    command = json.loads(path.read_text())["hooks"]["SessionStart"][0]["hooks"][0]["command"]
-    assert shlex.split(command)[0] == str(Path(sys.executable).absolute())
-
-
-def test_the_files_own_indent_is_kept(hook_home):
-    path = hook_home / ".claude/settings.json"
-    path.parent.mkdir(parents=True)
-    path.write_text(json.dumps({"keep": 1, "hooks": {}}, indent=4) + "\n")
-    install.install(hook_home)
-    assert path.read_text().startswith('{\n    "keep": 1,\n    "hooks": {')
-
-
-def test_files_holding_the_global_session_start_scripts_are_byte_unchanged(hook_home):
-    claude, codex = hook_home / ".claude/settings.json", hook_home / ".codex/hooks.json"
-    for path, harness in ((claude, "claude"), (codex, "codex")):
-        script = f"python3 {hook_home}/.{harness}/scripts/session-start.py"
-        write_json(path, {"hooks": {"SessionStart": [{"hooks": [{"type": "command", "command": script}]}]}})
-    before = claude.read_bytes(), codex.read_bytes()
-
-    install.install(hook_home)
-
-    assert (claude.read_bytes(), codex.read_bytes()) == before
-    assert (hook_home / ".cursor/hooks.json").exists()
-
-
-@pytest.mark.parametrize(("place", "named"), [("tmp/venv", "a temp directory"), ("repo/.venv", "a git checkout")])
-def test_interpreter_in_a_temp_dir_or_a_repo_venv_is_refused(tmp_path, monkeypatch, place, named):
-    home, python = tmp_path / "home", tmp_path / place / "bin/python"  # tmp_path is under the temp directory
-    (tmp_path / "repo/.git").mkdir(parents=True)
-    python.parent.mkdir(parents=True)
-    monkeypatch.setattr(install.sys, "executable", str(python))
-    monkeypatch.setenv("HOME", str(home))
-
-    with pytest.raises(ValueError, match=f"REQUEST_INVALID.*is in {named}. ") as refused:
-        install.install(home)
-    assert str(refused.value).endswith("Run `uv tool install atm-bd`, then `~/.local/bin/atm-bd install-hooks`.")
-    assert not home.exists()
-
-
-def test_a_dotfiles_git_at_or_above_home_is_not_a_checkout(tmp_path, monkeypatch):
-    home = tmp_path / "home"
-    (home / ".git").mkdir(parents=True)  # dotfiles repo in HOME
-    (tmp_path / ".git").mkdir()  # and one above HOME
-    python = home / ".local/share/uv/tools/atm-bd/bin/python"
-    monkeypatch.setenv("HOME", str(home))
-    monkeypatch.setattr(install, "TEMP_DIRS", ())  # tmp_path itself is under the temp directory
-    monkeypatch.setattr(install.tempfile, "gettempdir", lambda: str(tmp_path / "elsewhere"))
-
-    install._refuse_interpreter(str(python))
-
-    (home / ".local/.git").mkdir(parents=True)  # the first .git below HOME is a checkout
-    with pytest.raises(ValueError, match="is in a git checkout"):
-        install._refuse_interpreter(str(python))

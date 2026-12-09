@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 import difflib
-import itertools
 import json
 import os
-import re
 import shlex
 import shutil
 import subprocess
@@ -22,8 +20,6 @@ SPECS = (
     ("codex", ".codex/hooks.json", "SessionStart"),
     ("cursor", ".cursor/hooks.json", "sessionStart"),
 )
-TEMP_DIRS = ("/tmp",)  # and Python's own temp directory
-REMEDY = "Run `uv tool install atm-bd`, then `~/.local/bin/atm-bd install-hooks`."
 
 
 class HookValidationError(ValueError):
@@ -38,21 +34,18 @@ class HookValidationError(ValueError):
 
 
 def _owned(command: object, harness: str) -> bool:
-    """atm-bd's own session-start entry; every other entry, the global session-start scripts included, is kept."""
+    if not isinstance(command, str):
+        return False
     try:
-        words, tail = shlex.split(command) if isinstance(command, str) else [], ["session-start", "--harness", harness]
+        words = shlex.split(command)
     except ValueError:
         return False
-    return (words[1:] == tail and Path(words[0]).name == "atm-bd") or words[1:] == ["-m", "atm_bd", *tail]
-
-
-def _refuse_interpreter(executable: str) -> None:
-    """A hook must not run an interpreter that a temp-dir cleanup or a checkout change can remove."""
-    dirs, home = ((here := Path(os.path.realpath(os.path.dirname(executable)))), *here.parents), Path.home().resolve()
-    checkout = any((d / ".git").exists() for d in dirs if d != home and d not in home.parents)  # not dotfiles ~/.git
-    if checkout or any(Path(os.path.realpath(t)) in dirs for t in (*TEMP_DIRS, tempfile.gettempdir())):
-        found, where = Refusal(ErrorId.REQUEST_INVALID, field="session hook interpreter").message(), "a temp directory"
-        raise ValueError(f"{found}. {executable} is in {'a git checkout' if checkout else where}. {REMEDY}")
+    legacy = f"/.{harness}/scripts/session-start.py"
+    if harness in {"claude", "codex"} and any(word.endswith(legacy) for word in words):
+        return True
+    bare = len(words) == 4 and Path(words[0]).name == "atm-bd" and words[1:] == ["session-start", "--harness", harness]
+    module = len(words) == 6 and words[1:] == ["-m", "atm_bd", "session-start", "--harness", harness]
+    return bare or module
 
 
 def _command(harness: str) -> list[str]:
@@ -63,8 +56,9 @@ def _validate(harness: str, command: list[str]) -> None:
     """Run the exact hook command in an isolated HOME before changing settings."""
     try:
         with tempfile.TemporaryDirectory(prefix="atm-bd-hook-check-") as directory:
-            drop = ("ATM_IDENTITY", "ATM_TEAM", "TMUX_PANE", "SC_LAUNCH_ID", "SC_SESSION_RECORD")
-            env = {k: v for k, v in os.environ.items() if k not in drop} | {"HOME": directory, "ATM_HOME": directory}
+            env = {**os.environ, "HOME": directory, "ATM_HOME": directory}
+            for key in ("ATM_IDENTITY", "ATM_TEAM", "TMUX_PANE", "SC_LAUNCH_ID", "SC_SESSION_RECORD"):
+                env.pop(key, None)
             event = {"session_id": "atm-bd-hook-check", "source": "compact", "cwd": directory}
             result = subprocess.run(
                 command,
@@ -94,75 +88,81 @@ def _validate(harness: str, command: list[str]) -> None:
         raise HookValidationError(command, error) from error
 
 
-def _claim(old: str, new: str, path: Path, force: bool) -> str:
-    theirs, ours = os.path.abspath(shlex.split(old)[0]), shlex.split(new)[0]
-    if not force and Path(theirs).parent != Path(ours).parent and Path(theirs).exists():  # bin dir = this install
-        found = Refusal(ErrorId.REQUEST_INVALID, field="session hook interpreter").message()
-        raise ValueError(f"{found}. {path} runs {theirs}. Run `atm-bd install-hooks --force` to point it here.")
-    return new
-
-
-def _rewrite(document: dict[str, Any], harness: str, event: str, path: Path, force: bool) -> dict[str, Any]:
+def _rewrite(document: dict[str, Any], harness: str, event: str) -> dict[str, Any]:
     hooks = document.setdefault("hooks", {})
     if not isinstance(hooks, dict):
         raise TypeError("hooks must be an object")
-    entries = hooks.setdefault(event, [])
+    entries = hooks.get(event, [])
     if not isinstance(entries, list):
         raise TypeError(f"hooks.{event} must be an array")
-    command, found = shlex.join(_command(harness)), False
-    for entry in entries:  # replace atm-bd's entry in place; every other entry stays as it is
+    result = []
+    for entry in entries:
         if not isinstance(entry, dict):
             raise TypeError(f"hooks.{event} contains a non-object entry")
         nested = entry.get("hooks")
-        for hook in nested if isinstance(nested, list) else [entry]:
-            if isinstance(hook, dict) and _owned(hook.get("command"), harness):
-                hook["command"], found = _claim(hook["command"], command, path, force), True
-    if found:
-        return document
-    matcher = {"matcher": ""} if harness == "claude" else {}
-    nested_entry = {"hooks": [{"type": "command", "command": command}], **matcher}
-    entries.append({"command": command} if harness == "cursor" else nested_entry)
+        if isinstance(nested, list):
+            kept = [hook for hook in nested if not (isinstance(hook, dict) and _owned(hook.get("command"), harness))]
+            if kept or kept == nested:
+                result.append({**entry, "hooks": kept})
+        elif not _owned(entry.get("command"), harness):
+            result.append(entry)
+    command = shlex.join(_command(harness))
     if harness == "cursor":
+        result.append({"command": command})
         document.setdefault("version", 1)
+    else:
+        entry: dict[str, Any] = {"hooks": [{"type": "command", "command": command}]}
+        if harness == "claude":
+            entry["matcher"] = ""
+        result.append(entry)
+    hooks[event] = result
     return document
 
 
 def _backup(path: Path) -> Path:
-    names = (path.with_name(path.name + (f".bak.{index}" if index else ".bak")) for index in itertools.count())
-    shutil.copy2(path, target := next(name for name in names if not name.exists()))
+    target = path.with_name(path.name + ".bak")
+    index = 1
+    while target.exists():
+        target = path.with_name(path.name + f".bak.{index}")
+        index += 1
+    shutil.copy2(path, target)
     return target
 
 
-def install(home: Path, *, dry_run: bool = False, force: bool = False) -> None:
-    _refuse_interpreter(sys.executable)
+def install(home: Path, *, dry_run: bool = False) -> None:
     changes = []
     for harness, relative, event in SPECS:
         path = home / relative
         old = path.read_text(encoding="utf-8") if path.exists() else ""
-        if any(f"/.{name}/scripts/session-start.py" in old for name in ("claude", "codex")):
-            print(f"Kept: {path} runs the global session-start script, which is the user's own.")
-            continue
         try:
             document = json.loads(old) if old.strip() else {}
         except json.JSONDecodeError as error:
             raise ValueError(f"Invalid JSON in {path}. Fix the JSON in {path}, then rerun atm-bd install.") from error
         if not isinstance(document, dict):
             raise TypeError(f"{path} must contain a JSON object")
-        indent = found.group(1) if (found := re.search(r"\n([ \t]+)\S", old)) else 2  # keep the file's own indent
-        new = json.dumps(_rewrite(document, harness, event, path, force), indent=indent, ensure_ascii=False) + "\n"
+        new = json.dumps(_rewrite(document, harness, event), indent=2, ensure_ascii=False) + "\n"
         if old != new:
             changes.append((harness, path, old, new))
-    for harness, *_ in [] if dry_run else changes:
-        _validate(harness, _command(harness))
+    if not dry_run:
+        for harness, _, _, _ in changes:
+            _validate(harness, _command(harness))
     for _, path, old, new in changes:
-        diff = difflib.unified_diff(old.splitlines(True), new.splitlines(True), fromfile=str(path), tofile=str(path))
-        print("".join(diff), end="")
         if dry_run:
+            print(
+                "".join(
+                    difflib.unified_diff(
+                        old.splitlines(True), new.splitlines(True), fromfile=str(path), tofile=str(path)
+                    )
+                ),
+                end="",
+            )
             continue
         path.parent.mkdir(parents=True, exist_ok=True)
         if path.exists():
             print(f"Backup: {_backup(path)}")
         path.write_text(new, encoding="utf-8")
         print(f"Updated: {path}")
-    print("Codex: enable features.hooks in ~/.codex/config.toml, restart, then trust the SessionStart hook in /hooks.")
+    print(
+        "Codex: if disabled, enable features.hooks in ~/.codex/config.toml; restart Codex, open /hooks, and review and trust the new SessionStart hook."
+    )
     print("Cursor sessionStart runs on startup; Cursor has no post-compaction event.")

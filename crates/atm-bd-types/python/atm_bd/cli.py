@@ -377,7 +377,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     session_parser.add_argument("--harness", choices=("claude", "codex", "cursor"), required=True)
     hooks_parser = commands.add_parser("install-hooks")
     hooks_parser.add_argument("--dry-run", action="store_true")
-    hooks_parser.add_argument("--force", action="store_true")
     args, rest = parser.parse_known_args(argv)  # words the core does not parse go to the profile as ctx.argv
     if rest and args.command not in ("start", "verify", "stop", "console", "cron", "queues", "install"):
         parser.error(f"unrecognized arguments: {' '.join(rest)}")
@@ -401,7 +400,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         elif args.command == "install-hooks":
             from .session_start.install import install as install_hooks
 
-            install_hooks(Path.home(), dry_run=args.dry_run, force=args.force)
+            install_hooks(Path.home(), dry_run=args.dry_run)
         elif args.command == "session-start":
             from .session_start.runner import run
 
