@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import os
+import re
 import shlex
 import subprocess
 import sys
+import tempfile
 import tomllib
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -345,7 +348,80 @@ def compile_profile(name: str, cwd: Path) -> int:
         raise plugins.ProfileUnavailable(name, "no installed profile has this name")
     env = {**os.environ, "PY": sys.executable, "PYTEST": f"{sys.executable} -m pytest", "PROFILE": name}
     chain = Path(__file__).with_name("compile") / "chain.sh"
-    return subprocess.run(["sh", str(chain), str(roots[name])], check=False, env=env).returncode
+    result = subprocess.run(["sh", str(chain), str(roots[name])], check=False, env=env, capture_output=True, text=True)
+    print(result.stdout, end="")
+    print(result.stderr, end="", file=sys.stderr)
+    root = roots[name]
+    manifest = root / "assets" / "roles.toml"
+    if not manifest.is_file():
+        manifest = root / "roles.toml"
+    roles = {"lead", "phase-lead", "dev", "qa", "architect", "sanity", "publisher"}
+    if manifest.is_file():
+        roles.update(tomllib.loads(manifest.read_text()).get("roles", {}))
+    roles = sorted(role for role in roles if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", role))
+    rows = []
+    with tempfile.TemporaryDirectory(prefix="atm-bd-compile-") as scratch:
+        fake = Path(scratch) / "atm"
+        fake.write_text(
+            '#!/bin/sh\nprintf \'%s\\n\' "{\\"members\\":[{\\"name\\":\\"sample\\",\\"agent_type\\":\\"$COMPILER_ROLE\\"}]}"\n'
+        )
+        fake.chmod(0o700)
+        for role in roles:
+            role_env = {
+                **env,
+                "ATM_TEAM": "compiler",
+                "ATM_IDENTITY": "sample",
+                "COMPILER_ROLE": role,
+                "PATH": scratch + os.pathsep + env.get("PATH", ""),
+            }
+            output = subprocess.run(
+                [sys.executable, "-m", "atm_bd", "instructions", "--harness", "claude", "--identity", "sample"],
+                cwd=scratch,
+                env=role_env,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            missing = output.returncode != 0 or not output.stdout.strip()
+            rows.append((missing, role, output))
+    escape = html.escape
+    startup = "".join(
+        f'<tr class="{"missing" if missing else "ok"}"><td>{"MISSING" if missing else "ok"}</td>'
+        f"<td>{escape(role)}</td><td>claude</td><td><pre>{escape(output.stdout)}</pre></td>"
+        f"<td><pre>{escape(output.stderr)}</pre></td><td>{output.returncode}</td></tr>"
+        for missing, role, output in sorted(rows, key=lambda row: not row[0])
+    )
+    workflow = "".join(
+        f"<tr><td>{escape(line.split(' ', 1)[0])}</td><td>{escape(line)}</td></tr>"
+        for line in result.stdout.splitlines()
+        if line.startswith(("ok ", "FAIL "))
+    )
+    report_dir = cwd / "site" / "reports" / "compiler" / name
+    report_dir.mkdir(parents=True, exist_ok=True)
+    profile_file = root / "assets" / "profile.toml"
+    if not profile_file.is_file():
+        profile_file = root / "profile.toml"
+    version = str(tomllib.loads(profile_file.read_text()).get("version", ""))
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+        raise ValueError(f"{profile_file} must declare a major.minor.patch version")
+    report = report_dir / f"compiler-report-{version.replace('.', '-')}.html"
+    install_dir = cwd / "site" / "reports" / "install" / name
+    install = next(iter(sorted(install_dir.glob("*.html"))), None) if install_dir.is_dir() else None
+    link = (
+        f'<p><a href="{escape(os.path.relpath(install, report_dir), quote=True)}">Install report</a></p>'
+        if install
+        else ""
+    )
+    report.write_text(
+        f"""<!doctype html><html lang="en"><meta charset="utf-8"><title>{escape(name)} compiler report</title>
+<style>body{{font-family:sans-serif}}table{{border-collapse:collapse}}td,th{{border:1px solid #999;padding:.4em}}.missing{{color:#b00020;font-weight:bold}}pre{{white-space:pre-wrap}}</style>
+<h1>{escape(name)} compiler report</h1><p>Chain exit: {result.returncode}</p>{link}
+<h2>Startup instructions</h2><table><tr><th>Status</th><th>Role</th><th>Harness</th><th>Output</th><th>Error</th><th>Exit</th></tr>{startup}</table>
+<h2>Workflow paths</h2><table><tr><th>Status</th><th>Line</th></tr>{workflow}</table></html>""",
+        encoding="utf-8",
+    )
+    print(f"Compiler report: {report}")
+    return result.returncode
 
 
 def _hook_input() -> dict:
