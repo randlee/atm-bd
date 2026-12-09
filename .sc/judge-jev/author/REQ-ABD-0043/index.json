@@ -1,7 +1,7 @@
 {
   "metadata": {
     "repository": "urn:raptor:repo:atm-bd",
-    "generated": "2026-12-09T11:57:06.393733+00:00",
+    "generated": "2026-12-09T13:06:10.966421+00:00",
     "files": 102,
     "records": 102
   },
@@ -3983,77 +3983,125 @@
     },
     {
       "id": "REQ-ABD-0043",
-      "title": "Each profile installs its own quality-mgr extension, and atm-bd instructions points the qa agent at the active profile's file",
+      "title": "Role startup lines from atm-bd instructions",
       "status": "Draft",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "created": "2026-12-09",
       "last_updated": "2026-12-09",
       "owner": "Rand Lee",
       "supersedes": null,
       "superseded_by": null,
       "requirement_statement": {
-        "text": "Every profile that `atm-bd install` installs, whether one of atm-bd's own profiles (`atm-bd-orchestration`, `atm-bd-lite`) or another package's profile, has its own quality-mgr extension file, `quality-mgr.<profile>.md`, installed with that profile in each harness directory (`.claude`, `.codex`, `.cursor`). quality-mgr reads only the active profile's file. `atm-bd instructions --identity <id>` tells a qa agent to read it. No hook install changes: injecting this output at session start is out of scope.",
+        "text": "`atm-bd instructions --harness <harness>`, where `<harness>` is `claude`, `codex` or `cursor`, prints, for the identity it is given, the role's base directive line and, while a phase is active, the active profile's role lines. The role is the identity's type in the ATM roster. A profile registers roles only in the `[roles]` table of its installed package's `assets/roles.toml`; nothing is copied into the repository. Hooks install is out of scope.",
         "statements": [
           {
             "modal": "Must",
-            "text": "After `atm-bd install` installs profile `<profile>`, `assets/<profile>/quality-mgr/quality-mgr.<profile>.md` MUST exist in the harness directories."
+            "text": "`atm-bd session-start` MUST get its role lines from `instructions.resolve()`."
           },
           {
             "modal": "Must",
-            "text": "The installer MUST copy that file from the file in the profile package that the `qa` key of the `[roles]` table of the profile's `roles.toml` names."
+            "text": "`atm-bd instructions` MUST print the role lines that `instructions.resolve()` returns."
           },
           {
             "modal": "Must",
-            "text": "The `atm-bd-orchestration` profile package MUST name its quality-mgr file in the `qa` key of the `[roles]` table of its `roles.toml`."
+            "text": "`atm-bd instructions` MUST accept a `--harness <harness>` option."
           },
           {
             "modal": "Must",
-            "text": "When profile `<profile>` is active in phase `<x>`, `atm-bd instructions --identity <id>` for a qa agent MUST print the line `<profile> phase-<x> in progress. Read .claude/assets/<profile>/quality-mgr/quality-mgr.<profile>.md for your directive`."
+            "text": "`atm-bd instructions` MUST print the session id that it reads from the hook JSON passed to it on stdin."
+          },
+          {
+            "modal": "Must",
+            "text": "For an identity whose ATM roster role is `qa`, `atm-bd instructions --harness <harness>` MUST print the line `Read .<harness>/agents/quality-mgr.md for your directive`."
+          },
+          {
+            "modal": "Must",
+            "text": "For an identity whose ATM roster role is `<role>`, other than `qa`, `atm-bd instructions --harness <harness>` MUST print the line `Read .<harness>/agents/<role>.md for your directive`."
+          },
+          {
+            "modal": "Must",
+            "text": "`atm-bd instructions` MUST print the `Read .<harness>/agents/` line in a repository that has no `.atm-bd/` directory."
+          },
+          {
+            "modal": "Must",
+            "text": "For each active phase <phase> of profile <profile>, atm-bd instructions MUST print the line `<profile> active on phase <phase>; read <role file>`."
+          },
+          {
+            "modal": "Must",
+            "text": "For the phase file's `phase_lead`, `atm-bd instructions` MUST print the `phase-lead` role's lines in addition to the lines for the identity's roster role."
+          },
+          {
+            "modal": "Must",
+            "text": "For an identity that is not in the ATM roster, `atm-bd instructions` MUST print one line on stderr."
           },
           {
             "modal": "MustNot",
-            "text": "When no profile is active, `atm-bd instructions --identity <id>` MUST NOT print a line that names a profile."
+            "text": "For an identity that is not in the ATM roster, `atm-bd instructions` MUST NOT print a role line to stdout."
           },
           {
             "modal": "MustNot",
-            "text": "A `quality-mgr.<profile>.md` file MUST NOT repeat a rule that `quality-mgr.md` holds."
+            "text": "While no phase is active, `atm-bd instructions` MUST NOT print a line that names a profile."
           },
           {
             "modal": "MustNot",
-            "text": "`atm-bd install` MUST NOT write any file under `skills/*/roles/`."
+            "text": "`atm-bd install` MUST NOT write a role file into the repository."
+          },
+          {
+            "modal": "MustNot",
+            "text": "The `.atm-bd/installed.toml` file MUST NOT contain a roles section."
+          },
+          {
+            "modal": "MustNot",
+            "text": "A profile's `assets/profile.toml` MUST NOT contain a `[startup]` table."
+          },
+          {
+            "modal": "MustNot",
+            "text": "A profile's `policy.toml` MUST NOT contain a key whose name ends in `_startup`."
+          },
+          {
+            "modal": "MustNot",
+            "text": "The `atm_bd` Python package MUST NOT contain a `roles/` directory of base role files."
           }
         ]
       },
-      "rationale": "Today the `atm-bd-orchestration` quality-mgr file is `roles/quality-mgr.md`, installed under `skills/atm-bd-orchestration/roles/` (wrong name and place), and the `atm-bd-lite` file is `roles/quality-mgr.atm-bd.md` (wrong name). One name and place per profile copies the Rust language extension, installed at `.claude/assets/sc-rust/quality-mgr/quality-mgr.rust.md`. The profile declares its file in `roles.toml`, so a profile package needs no installer change; `atm-bd-orchestration` gets a `roles.toml` so that it declares its file the same way. quality-mgr reads only the file of the profile of the phase being executed, and `atm-bd instructions` already emits the active phase's role startup lines, so the qa line copies its existing format. The path is repository-relative under `.claude` so that an agent of any harness can read it with no `--harness` option; the installer still writes the same file into `.codex` and `.cursor`. The extension holds only what differs from `quality-mgr.md`, so a rule has one home.",
+      "rationale": "One producer, `instructions.resolve()`, keeps `atm-bd session-start` and `atm-bd instructions` from drifting apart; Rand's global session-start scripts will later make one call to `atm-bd instructions --harness <h>`. The base directive line names the agent file of the harness in use, so it needs the harness and never depends on `.atm-bd/`; `qa` maps to `quality-mgr` as the only entry in a built-in exception table. Role extension files are read from the installed profile package, the single source of truth for each profile, so per-repo copies, their tracking in `.atm-bd/installed.toml`, and the core base role files are deleted. A profile registers a role only in `roles.toml` `[roles]`, under any role name, including roles only that profile uses, and `profile.toml` gains no fields. The unused `[startup]` table, `*_startup` policy strings and `Profile.startup` field are deleted because nothing reads them. The phase lead keeps its `phase-lead` lines, but its roster role's base line is never lost. An identity missing from the roster is reported on stderr instead of being swallowed.",
       "success_criteria": {
         "text": "",
         "acceptance_criteria": [
           {
-            "text": "For each of `atm-bd-orchestration` and `atm-bd-lite`, a clean `atm-bd install` of that profile into a fresh test repository, with `HOME` set to a temporary directory, writes exactly that profile's `quality-mgr.<profile>.md` under `<harness>/assets/<profile>/quality-mgr/` in each of `.claude`, `.codex` and `.cursor`.",
+            "text": "Session id: with a hook JSON whose session id is `test-session` passed on stdin, and no session option on the command line, `atm-bd instructions --harness claude` prints `test-session`.",
             "checked": false
           },
           {
-            "text": "In each of those installs, each written `quality-mgr.<profile>.md` is byte-identical to the file that the profile's `roles.toml` `[roles]` `qa` key names.",
+            "text": "qa with no active phase: `atm-bd instructions --harness claude` for a roster `qa` identity prints exactly `Read .claude/agents/quality-mgr.md for your directive` and no line that names a profile.",
             "checked": false
           },
           {
-            "text": "In each of those installs, no file exists under `<harness>/skills/*/roles/`.",
+            "text": "qa with an `atm-bd-lite` phase `sample` active: the same command prints exactly `Read .claude/agents/quality-mgr.md for your directive`, and `atm-bd-lite active on phase sample; read <absolute path of the file that atm-bd-lite's installed roles.toml [roles] qa key names>`.",
             "checked": false
           },
           {
-            "text": "For each of `atm-bd-orchestration` and `atm-bd-lite` active in phase `sample` (an active hook row for the phase), `atm-bd instructions --identity <id>` for a team member with roster role `qa` prints exactly `<profile> phase-sample in progress. Read .claude/assets/<profile>/quality-mgr/quality-mgr.<profile>.md for your directive`.",
+            "text": "Phase lead: for phase `sample`'s `phase_lead` with roster role `<role>`, the command prints `Read .claude/agents/<role>.md for your directive` and also the `phase-lead` role's line `atm-bd-lite active on phase sample; read <absolute path of the file that roles.toml [roles] phase-lead names>`.",
             "checked": false
           },
           {
-            "text": "For each of those profiles active in phase `sample`, with `.<profile>/dev/dev-role.md` present, `atm-bd instructions --identity <id>` for a member with roster role `dev` prints exactly `<profile> phase-sample in progress. Read .<profile>/dev/dev-role.md for your directive`.",
+            "text": "Profile-only role: for a roster role named only in a test profile's `roles.toml` `[roles]` table, with that profile active on phase `sample`, the command prints `Read .claude/agents/<role>.md for your directive`, and `<profile> active on phase sample; read <absolute path of the file that key names>`.",
             "checked": false
           },
           {
-            "text": "For each of those profiles active in phase `sample`, with `.<profile>/phase-lead/phase-lead-role.md` present, `atm-bd instructions --identity <id>` for the phase file's `phase_lead` prints exactly `<profile> phase-sample in progress. Read .<profile>/phase-lead/phase-lead-role.md for your directive`.",
+            "text": "General-purpose or unknown identity: for an identity not in the ATM roster, the command prints no role line to stdout and exactly one line to stderr.",
             "checked": false
           },
           {
-            "text": "With phase `sample`'s file present but no active hook or cron row for it, `atm-bd instructions --identity <id>` for a member with roster role `qa` prints no line that names a profile.",
+            "text": "claude vs codex harness: for a roster `qa` identity, `--harness claude` prints `Read .claude/agents/quality-mgr.md for your directive` and `--harness codex` prints `Read .codex/agents/quality-mgr.md for your directive`.",
+            "checked": false
+          },
+          {
+            "text": "In a test repository with no `.atm-bd/` directory, the line `Read .claude/agents/quality-mgr.md for your directive` is still printed for a roster `qa` identity.",
+            "checked": false
+          },
+          {
+            "text": "After `atm-bd install` into a fresh test repository, no role file exists in the repository and `.atm-bd/installed.toml` has no roles section.",
             "checked": false
           }
         ],
@@ -4075,7 +4123,7 @@
         "does_not_apply_to": []
       },
       "implementation_notes": {
-        "text": "Source: Rand Lee, relayed by arch-ai on 9 Dec 2026: every installed profile has its own quality-mgr extension file named `quality-mgr.<profile>.md`, installed by the atm-bd installer with that profile; this covers atm-bd's own profiles and any other package's profile that `atm-bd install` installs. Corrections, Rand Lee, relayed on 9 Dec 2026: quality-mgr reads only the active profile's file, the profile of the phase being executed; `atm-bd instructions --identity <id>` (`crates/atm-bd-types/python/atm_bd/instructions.py`) emits the instruction for a qa agent; with no active profile it emits nothing profile-specific; Rand's global session-start hook will inject this output later, out of scope here, so no hook install changes. Decision relayed by the coordinator: the qa line copies the default `session_context` format in `profile.py`, with a `.claude` path, and no `--harness` option is added. A phase is active when `atm hook list` or `atm cron list` has an active row for it, as `_active_phases` in `instructions.py` reads it. The qa line comes from the profile's `session_context` for role `qa`. Today `atm-bd-orchestration`'s qa file is `crates/atm-bd-types/python/atm_bd/roles/quality-mgr.md` with no `roles.toml`, and `atm-bd-lite`'s `roles.toml` names `roles/quality-mgr.atm-bd.md`.",
+        "text": "Source: atm-bd role startup, final design v3, arch-ai for Rand Lee, 9 Dec 2026 (`~/.config/atm/share/sc-ai/atm-bd-startup-design-v3.md`). It supersedes version 0.2.0 of this record: per-repo role copies, `quality-mgr.<profile>.md` install paths and the `phase-<x> in progress` line are gone. A profile is an installed Python package found by entry point `atm_bd.plugins`, plus the built-in lite profile. Deletions D1 to D3: lite `profile.toml` `[startup]`, the `*_startup` strings in `policy.toml` and `Profile.startup` (plugin.rs:34); per-repo role copies in plugins.py:233-290 and their tracking (159-164, 204, 354-355), the roles section of `.atm-bd/installed.toml`, and instructions.py:126-137; `atm_bd/roles/*.md` and the `quality-mgr.md` to `qa` filename special case (plugins.py:238). Rewrite, not delete, the tests that used them: test_core_profile.py:85-91, test_cli.py:192-321, and the CI check ci.yml:45-46. Line c changes the Rust default (plugin.rs:269), the Python default (profile.py:96) and the type stubs (stubs/atm_bd_types.pyi:501, src/python/stub.rs:91, tests/fixtures/contract/*.pyi:501) together. Line a (session id): `atm-bd instructions` takes the session id from the hook's stdin JSON, passed through, with no new flag; arch-ai, 9 Dec 2026, msg 01M9DDA18TGKGBS0EJCFAVDYD3. Line c is one printed line per active phase, `<profile> active on phase <phase>; read <role file>`; arch-ai, msg 01M9DEJ6XE7M68848FRM9P8N8N. The roster error goes to stderr, not swallowed in runner.py:26-28. Hooks install stays untouched.",
         "key_considerations": []
       },
       "test_strategy": {
@@ -7149,14 +7197,14 @@
       "id": "REQ-ABT-0013",
       "title": "Reject unknown profile fields",
       "status": "Draft",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "created": "2026-11-30",
-      "last_updated": "2026-11-30",
+      "last_updated": "2026-12-09",
       "owner": "Rand Lee",
       "supersedes": null,
       "superseded_by": null,
       "requirement_statement": {
-        "text": "Definitions: A profile manifest is a TOML document deserialized as the Rust Profile type. An unknown field is a top-level TOML key that is not a field of Profile. Profile deserialization parses TOML into the Rust Profile type. Profile is the Rust structure containing name, stages, hooks, templates, policy, cron, and startup fields. To reject a manifest is to return a deserialization error instead of a Profile value.",
+        "text": "Definitions: A profile manifest is a TOML document deserialized as the Rust Profile type. An unknown field is a top-level TOML key that is not a field of Profile. Profile deserialization parses TOML into the Rust Profile type. Profile is the Rust structure containing name, stages, hooks, templates, policy, and cron fields. To reject a manifest is to return a deserialization error instead of a Profile value.",
         "statements": [
           {
             "modal": "Must",
@@ -7186,7 +7234,7 @@
         "does_not_apply_to": []
       },
       "implementation_notes": {
-        "text": "The current Profile stores hook scripts in a map keyed by Hook. Its template names use the closed Template enum; redesign target: variable template sets / phase lifecycle.",
+        "text": "The current Profile stores hook scripts in a map keyed by Hook. Its template names use the closed Template enum; redesign target: variable template sets / phase lifecycle. The startup field was removed per D1 of the locked atm-bd startup design v3 (arch-ai for Rand Lee, 9 Dec 2026), which deletes the unused Profile.startup field.",
         "key_considerations": []
       },
       "test_strategy": {

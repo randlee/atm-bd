@@ -141,11 +141,11 @@
         },
         "d_which_part": {
           "type": "choice",
-          "instructions": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the record in `record`. Which part of this statement makes its obligations answer uncertain or wrong? Choose a part that occurs in this statement; if none does, choose none.",
+          "instructions": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the record in `record`. Which part of this statement makes its obligations/joined_by answer uncertain or wrong? Choose a part that occurs in this statement; if none does, choose none.",
           "criteria": {
-            "For each profile `<profile>` that `atm-bd install` installs": "This part.",
-            "the installer MUST write `<harness>/assets/<profile>/quality-mgr/quality-mgr.<profile>.md`": "This part.",
-            "in each of `.claude`, `.codex` and `.cursor`": "This part.",
+            "`atm-bd session-start` and `atm-bd instructions`": "This part.",
+            "`instructions.resolve()`": "This part.",
+            "get their role lines": "This part.",
             "none": "No single part."
           }
         }
