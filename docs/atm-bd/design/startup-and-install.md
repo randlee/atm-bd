@@ -166,3 +166,17 @@ behavior through that operation. The old installer is not a fallback.
   files, migration from the old lock, both harness variants, roster
   provisioning, phase registration, and the two profiles together. Use
   controlled inputs rather than timing-dependent tests.
+
+## QA report templates
+
+Every profile must ship QA report templates. The QA role renders its reports
+from the active profile's templates; it does not hand-write reports. Each
+rendered report includes a signature footer rendered by the template from the
+current ATM identity and team, in this exact form:
+
+```text
+-- <ATM_IDENTITY>@<ATM_TEAM>
+```
+
+The angle-bracketed names represent the corresponding environment values. If
+one is missing, report the missing value and do not invent a signature.
