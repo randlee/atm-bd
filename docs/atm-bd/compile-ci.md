@@ -25,11 +25,11 @@ Upload the report even if compilation fails:
   if: always()
   with:
     name: compiler-report
-    path: site/reports/compiler/<your-profile>/compiler-report.html
+    path: site/reports/<your-profile>/
     if-no-files-found: warn
 ```
 
-The stable file contains the same report as the versioned
-`compiler-report-<major>-<minor>-<patch>.html` beside it. Any compiler issue or
-compiler error gives a nonzero exit status. An error before report generation
+`compiler.html` embeds `stage1.xhtml`, `stage2.xhtml`, and `stage3.xhtml`;
+the folder also contains `compiler.json`. Any compiler issue or compiler error
+gives a nonzero exit status. An error before report generation
 can leave no artifact; consult the job log in that case.
