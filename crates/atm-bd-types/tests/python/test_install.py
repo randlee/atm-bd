@@ -509,3 +509,28 @@ def test_invalid_agent_registry_refuses_before_any_writes(tmp_path: Path, monkey
     else:
         assert f"fix the YAML at {registry}, then rerun atm-bd install example" in str(failure.value)
     assert {p.relative_to(repo): p.read_bytes() if p.is_file() else None for p in repo.rglob("*")} == before
+
+
+def test_shared_agent_registry_is_not_a_collision_or_local_edit(tmp_path, monkeypatch, capsys):
+    sources = {}
+    for name in ("first", "second"):
+        source = tmp_path / name
+        (source / "agents").mkdir(parents=True)
+        (source / f"agents/{name}.md").write_text(name)
+        (source / "agents/registry.yaml").write_text(f"agents:\n  {name}:\n    path: agents/{name}.md\n")
+        sources[name] = source
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    monkeypatch.setattr(plugins, "registry", lambda: sources)
+    monkeypatch.setattr(plugins, "__version__", "1.0")
+    plugins.install("first", repo)
+    plugins.install("second", repo)
+    records = json.loads((repo / ".atm-bd/install-records.json").read_text())
+    rows = {row["destination"]: row for row in plugins._report_rows(records)}
+    for harness in plugins.HARNESS_DIRS:
+        row = rows[f"{harness}/agents/registry.yaml"]
+        assert row["status"] == "SHARED" and row["profiles"] == ["first", "second"]
+    report = (repo / "site/reports/install/second/install-report.html").read_text()
+    assert ".claude/agents/registry.yaml — SHARED" in report
+    plugins.install("first", repo)
+    assert "registry.yaml was edited locally; replaced" not in capsys.readouterr().out

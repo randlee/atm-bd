@@ -51,7 +51,7 @@ def _copy_file(source, destination, repo, records, origin, source_root, profile,
 
 # fmt: off
 def _report_rows(records: list[dict]) -> list[dict]:
-    grouped = {d: [i for i in records if i["destination"] == d] for d in {i["destination"] for i in records}}; return sorted(({"destination": d, "origin": ", ".join(sorted({i["origin"] for i in xs})), "source": ", ".join(sorted({i["source"] for i in xs})), "profiles": sorted({i["profile"] for i in xs}), "how": ", ".join(sorted({i["how"] for i in xs})), "status": "COLLISION" if len({(i["origin"], i["sha256"]) for i in xs}) > 1 else "SHARED" if len({i["profile"] for i in xs}) > 1 else "SINGLE"} for d, xs in grouped.items()), key=lambda r: (r["status"] != "COLLISION", r["destination"], r["origin"]))
+    grouped = {d: [i for i in records if i["destination"] == d] for d in {i["destination"] for i in records}}; return sorted(({"destination": d, "origin": ", ".join(sorted({i["origin"] for i in xs})), "source": ", ".join(sorted({i["source"] for i in xs})), "profiles": sorted({i["profile"] for i in xs}), "how": ", ".join(sorted({i["how"] for i in xs})), "status": "COLLISION" if d not in {f"{h}/agents/registry.yaml" for h in HARNESS_DIRS} and len({(i["origin"], i["sha256"]) for i in xs}) > 1 else "SHARED" if len({i["profile"] for i in xs}) > 1 else "SINGLE"} for d, xs in grouped.items()), key=lambda r: (r["status"] != "COLLISION", r["destination"], r["origin"]))
 def _write_install_report(records: list[dict], path: Path) -> None:
     headers = "".join(f"<th>{x}</th>" for x in ("Destination", "Origin", "Source path", "Profile(s)", "Produced by", "Status")); body = "".join(f'<details><summary>{html.escape(r["destination"])} — {r["status"]}</summary><table><tr>{headers}</tr><tr>' + "".join(f'<td>{html.escape(str(v))}</td>' for v in (r["destination"], r["origin"], r["source"], ", ".join(r["profiles"]), r["how"], r["status"])) + "</tr></table></details>" for r in _report_rows(records)); path.write_text('<!doctype html><meta charset="utf-8"><title>atm-bd install report</title><h1>atm-bd install report</h1>' + body, encoding="utf-8")
 # fmt: on
@@ -486,7 +486,11 @@ def _warn_local_edits(repo: Path, planned: set[str], manifests: list[object]) ->
             hashes.update(manifest["sha256"])
     for relative in sorted(planned & hashes.keys()):
         path = repo / relative
-        if path.is_file() and _sha256(path) != hashes[relative]:
+        if (
+            relative not in {f"{h}/agents/registry.yaml" for h in HARNESS_DIRS}
+            and path.is_file()
+            and _sha256(path) != hashes[relative]
+        ):
             print(f"{relative} was edited locally; replaced. Put repo-specific rules in quality-policy.md.")
 
 
