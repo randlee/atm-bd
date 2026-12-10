@@ -125,6 +125,8 @@ class CachedBead:
     worktree: str | None = None
     base_commit: str | None = None
     template: str | None = None
+    issue_type: str | None = None
+    metadata: dict | None = None
 
 
 class Cache:
@@ -231,6 +233,8 @@ class Cache:
                     worktree,
                     base_commit,
                     _optional_text(metadata.get("template")),
+                    row.get("issue_type"),
+                    metadata,
                 )
                 if bead_id in beads:
                     raise ValueError(f"duplicate cached bead {bead_id}")

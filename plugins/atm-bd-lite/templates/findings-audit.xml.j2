@@ -1,0 +1,17 @@
+---
+name: lite-phase-findings-audit
+version: 1.0.0
+description: Reconcile phase finding dispositions against the integration head.
+format: xml
+required_variables: [task_id, phase, worktree_path, base_commit, repo, pr_number, branch, commit]
+---
+<atm-review id="{{ task_id }}" phase="{{ phase }}">
+  <worktree><![CDATA[{{ worktree_path | string | cdata_escape }}]]></worktree>
+  <instructions><![CDATA[Start with `atm task start {{ task_id | string | cdata_escape }}`. Use repository `{{ repo | string | cdata_escape }}`, PR `{{ pr_number | string | cdata_escape }}`, branch `{{ branch | string | cdata_escape }}` and commit `{{ commit | string | cdata_escape }}` from this bead; verify the integration head matches that commit. Inventory all phase findings, including closed and nested findings and historical findings missing phase labels. Reconcile that inventory with the phase's QA and review reports; account for every reported finding ID. For each fixed finding, check its remedy and verification evidence against source and focused checks at the pinned head. For each non-fix closure, verify the recorded reason and any authorized deferral. Report missing, unverified, open or regressed resolutions and inventory gaps; do not silently accept an incomplete inventory or infer authorization to defer. Close the bead, then the task with the active profile's audit report template:
+```
+OPEN=$(bd list -l 'phase-{{ phase | string | cdata_escape }}' -l stage:finding --status open -n 0 --json | jq -c '[.[].id]')
+bd close {{ task_id | string | cdata_escape }}
+atm task close {{ task_id | string | cdata_escape }} completed --template .claude/skills/atm-bd-lite/templates/audit-close.md.j2 --vars "$(jq -cn --argjson open "$OPEN" '{open:$open}')"
+```
+]]></instructions>
+</atm-review>

@@ -4,26 +4,19 @@ from __future__ import annotations
 
 import json
 import subprocess
-import time
-import tomllib
 from pathlib import Path
 
 from atm_bd_types import (
-    CheckState,
     ErrorId,
-    Params,
-    PhaseFacts,
     Refusal,
     StackFact,
     Stage,
     TaskFact,
     TaskState,
-    TopChecks,
 )
 from atm_bd_types._native import stack_of
 
-from atm_bd.cron_errors import CronFailure, start_failure
-from atm_bd.phase import provider
+from atm_bd.cron_errors import start_failure
 
 
 def _command(args: list[str], repo: Path) -> str:
@@ -31,16 +24,6 @@ def _command(args: list[str], repo: Path) -> str:
     if result.returncode:
         raise ValueError(f"{' '.join(args[:3])}: {result.stderr.strip() or result.stdout.strip()}")
     return result.stdout
-
-
-def load_params(skill: Path) -> Params:
-    """policy.toml's params; an unreadable file gives none, and each bead reports its unset template."""
-    try:
-        with (skill / "policy.toml").open("rb") as source:
-            values = tomllib.load(source)["params"]
-        return Params([(key, value) for key, value in values.items() if type(value) in (str, int)])
-    except (OSError, ValueError, KeyError, TypeError, AttributeError):
-        return Params([])
 
 
 def collect_tasks(repo: Path, beads: list, team: str) -> list[TaskFact]:
@@ -77,43 +60,3 @@ def collect_stack(beads: list, phase_file):
     if not trunk:
         raise ValueError("top-level integration_branch is required")
     return StackFact(candidates[0], stack, trunk, None)
-
-
-def collect_checks(repo: Path, phase_file, stack, cfg: dict):
-    if stack is None or not stack.stack.layers:
-        return None
-    layer, name = stack.stack.layers[-1], phase_file.key("repo") or ""
-    suffix = cfg.get("repo_args", []) if name else []
-    argv = {k: [p.format(pr=layer.pr, repo=name) for p in [*cfg[k], *suffix]] for k in ("head", "checks")}
-    if (head := _command(argv["head"], repo).strip()).lower() != layer.head.lower():
-        raise ValueError("pull request head differs from the recorded stack head")
-    checks = json.loads(_command(argv["checks"], repo))
-    if _command(argv["head"], repo).strip().lower() != head.lower():
-        raise ValueError("pull request head changed during check collection")
-    if not isinstance(checks, list) or any(not isinstance(value, str) for value in checks):
-        raise ValueError("provider checks must be an array of strings")
-    values = {value.lower() for value in checks}
-    groups = {getattr(CheckState, k.upper()): {v.lower() for v in cfg[k]} for k in ("failing", "pending", "passing")}
-    if values - set().union(*groups.values()):
-        raise ValueError("provider returned an unknown check state")
-    state = next((state for state, group in groups.items() if values & group), CheckState.NONE)
-    return TopChecks(layer.head, state)
-
-
-def collect(phase: str, phase_file, store, repo: Path) -> PhaseFacts:
-    beads = store.list(phase)
-    if isinstance(beads, Refusal):
-        raise CronFailure(beads, "Check the beads cache and phase configuration, then retry.")
-    if not (team := phase_file.key("team")):
-        no_team = Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="phase file has no team")
-        raise CronFailure(no_team, "Set team in the phase file, then retry.")
-    tasks = collect_tasks(repo, beads, team)
-    try:
-        stack = collect_stack(beads, phase_file)
-    except (ValueError, TypeError):
-        stack = None  # QA and LAND beads then report their missing review layer, one bead each
-    try:
-        checks = collect_checks(repo, phase_file, stack, provider(repo, phase))
-    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
-        checks = None  # an unread CI state holds LAND silently, like a pending one
-    return PhaseFacts(phase, int(time.time()), phase_file, tasks=tasks, stack=stack, top_checks=checks)

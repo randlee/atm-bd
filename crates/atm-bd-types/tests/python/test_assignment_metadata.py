@@ -9,8 +9,7 @@ from types import SimpleNamespace
 
 from atm_bd import bead
 from atm_bd.beads import Cache
-from atm_bd.cron_execute import _assignment_action
-from atm_bd_types import Assign, AssignVars, Stage, Status
+from atm_bd_types import Stage, Status
 
 SHA = "0123456789abcdef0123456789abcdef01234567"
 
@@ -59,32 +58,6 @@ def test_rust_backed_bead_cache_exposes_worktree_and_base_commit(monkeypatch) ->
     result = CacheStore(None, "lite")._convert(view, {})
     assert result.worktree == "/tmp/task-1"
     assert result.base_commit == SHA
-
-
-def test_assignment_template_source_has_phase_lead_and_bead_values(tmp_path: Path) -> None:
-    template = tmp_path / "dev.xml.j2"
-    template.write_text("{{ phase_lead }} {{ worktree_path }} {{ base_commit }}", encoding="utf-8")
-    action = Assign(
-        "assign:task-1",
-        "dev",
-        "task-1",
-        "dev.xml.j2",
-        AssignVars("task-1", "lite", "lite", None, "/tmp/task-1", SHA),
-    )
-
-    wire = _assignment_action(action, tmp_path, tmp_path, "phase-lead", "team")
-    source = wire["request"]["message_source"]["Template"]
-    assert source["var_file_values"] == {
-        "task_id": "task-1",
-        "phase": "lite",
-        "profile": "lite",
-        "phase_lead": "phase-lead",
-        "worktree_path": "/tmp/task-1",
-        "base_commit": SHA,
-        "provider": {
-            "create": "gh pr create --base '{base}' --head '{head}' --title '{title}' --body-file '{body_file}'"
-        },
-    }
 
 
 def test_python_bead_factory_keeps_new_metadata_optional() -> None:
