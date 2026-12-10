@@ -84,7 +84,7 @@ One package removes three drifting copies, so a fix lands once. One wheel means 
 - The lite skill installs from the wheel without a repo checkout.
 - Hooks see current bead state rather than a cache up to 60 s behind.
 - No hook depends on the network.
-- Extensions test against stubs from the shipped stub generator rather than a copy.
+- Keeping stub generation in `scripts/` avoids packaging build-only tooling in the runtime wheel, while extensions can still refresh stubs from the repository.
 
 **Negative:**
 
