@@ -32,6 +32,14 @@ class RoleManifestError(ValueError):
         )
 
 
+class AgentRegistryError(ValueError):
+    """A typed, actionable agent registry refusal."""
+
+    def __init__(self, plugin: str, reason: str, remedy: str) -> None:
+        self.refusal = Refusal(ErrorId.PLUGIN_UNAVAILABLE, plugin=plugin, reason=reason)
+        super().__init__(f"{self.refusal.message()} {remedy}")
+
+
 def _role_manifest(base: Path, name: str) -> dict[str, Path]:
     """Read the optional role map at the package's assets/roles.toml, its only location: role -> absolute file path."""
     manifest = base / "roles.toml"
@@ -191,26 +199,84 @@ def _remove_bytecode(source: Path, root: Path, protected: set[str]) -> None:
     _prune_empty(cache, source.parent)
 
 
-def _registered_agents(root: Path) -> set[Path]:
-    registry = root / "agents/registry.yaml"
+def _read_agent_registry(registry: Path, plugin: str) -> dict:
     if not registry.is_file():
-        return set()
-    document = yaml.safe_load(registry.read_text(encoding="utf-8"))
-    if document is None:
-        document = {}
-    if not isinstance(document, dict) or not isinstance(document.get("agents", {}), dict):
-        raise TypeError(f"agent registry must contain an agents mapping: {registry}")
-    paths = set()
+        return {}
+    try:
+        document = yaml.safe_load(registry.read_text(encoding="utf-8"))
+        document = {} if document is None else document
+        if not isinstance(document, dict) or not isinstance(document.get("agents", {}), dict):
+            raise TypeError("expected an agents mapping")
+        return document
+    except (OSError, UnicodeError, TypeError, yaml.YAMLError) as error:
+        raise AgentRegistryError(
+            plugin,
+            f"invalid agent registry {registry}: {error}",
+            f"fix the YAML at {registry}, then rerun atm-bd install {plugin}",
+        ) from error
+
+
+def _agent_paths(document: dict, root: Path, plugin: str) -> dict[str, Path]:
+    registry = root / "agents/registry.yaml"
+    paths = {}
     for name, entry in document.get("agents", {}).items():
         value = entry.get("path") if isinstance(entry, dict) else None
-        if not isinstance(value, str) or not value:
-            raise ValueError(f"agent {name!r} in {registry} needs a path")
-        relative = PurePosixPath(value)
+        relative = PurePosixPath(value) if isinstance(value, str) else PurePosixPath()
         if not relative.parts or relative.is_absolute() or ".." in relative.parts or "\\" in value:
-            raise ValueError(f"agent {name!r} in {registry} has an invalid path")
+            raise AgentRegistryError(
+                plugin,
+                f"invalid path for agent {name!r} in {registry}: {value!r}",
+                f"remove the entry or restore the file, then rerun atm-bd install {plugin}",
+            )
         base = root.parent if relative.parts[0] in HARNESS_DIRS else root
-        paths.add((base / relative).resolve())
+        paths[name] = (base / relative).resolve()
     return paths
+
+
+def _registered_agents(root: Path) -> set[Path]:
+    return set(_agent_paths(_read_agent_registry(root / "agents/registry.yaml", "profile"), root, "profile").values())
+
+
+def _merge_agent_registry(original: dict, incoming: dict, source: Path) -> dict:
+    def merge(existing: dict, additions: dict) -> None:
+        for key, value in additions.items():
+            if isinstance(value, dict) and isinstance(existing.get(key), dict):
+                merge(existing[key], value)
+            else:
+                existing[key] = value
+
+    existing_agents = original.setdefault("agents", {})
+    incoming_agents = incoming.pop("agents", {})
+    for name, entry in incoming_agents.items():
+        value = entry.get("path") if isinstance(entry, dict) else None
+        relative = PurePosixPath(value) if isinstance(value, str) else PurePosixPath()
+        parts = relative.parts[1:] if relative.parts and relative.parts[0] in HARNESS_DIRS else relative.parts
+        installed = bool(parts) and (source.parent.parent.joinpath(*parts)).is_file()
+        if name not in existing_agents or installed:
+            existing_agents[name] = entry
+    merge(original, incoming)
+    return original
+
+
+def _preflight_agent_registries(repo: Path, root: Path, packages: list[marketplace.Package], plugin: str) -> None:
+    sources = [root / "agents/registry.yaml"] + [
+        package.root / "agents/registry.yaml" for package in packages if "agents/registry.yaml" in package.files
+    ]
+    planned = {(repo / path).resolve() for path in _planned_paths(repo, root, packages)}
+    for harness in HARNESS_DIRS:
+        target = repo / harness
+        registry = target / "agents/registry.yaml"
+        document = _read_agent_registry(registry, plugin)
+        for source in sources:
+            if source.is_file():
+                document = _merge_agent_registry(document, _read_agent_registry(source, plugin), source)
+        for name, path in _agent_paths(document, target, plugin).items():
+            if not path.is_file() and path not in planned:
+                raise AgentRegistryError(
+                    plugin,
+                    f"agent {name!r} in {registry} references missing file {path}",
+                    f"remove the entry or restore the file, then rerun atm-bd install {plugin}",
+                )
 
 
 def _remove_stale(repo: Path, stale: set[str], protected: set[str]) -> None:
@@ -240,33 +306,10 @@ def _remove_stale(repo: Path, stale: set[str], protected: set[str]) -> None:
 
 def _copy_file(source: Path, destination: Path, root: Path) -> None:
     if destination == root / "agents/registry.yaml" and destination.is_file():
-        original = yaml.safe_load(destination.read_text(encoding="utf-8"))
-        incoming = yaml.safe_load(source.read_text(encoding="utf-8"))
-        original = {} if original is None else original
-        incoming = {} if incoming is None else incoming
-        if not isinstance(original, dict) or not isinstance(incoming, dict):
-            raise ValueError(f"agent registry must be a mapping: {destination}")
-
-        def merge(existing: dict, additions: dict) -> None:
-            for key, value in additions.items():
-                if isinstance(value, dict) and isinstance(existing.get(key), dict):
-                    merge(existing[key], value)
-                else:
-                    existing[key] = value
-
-        existing_agents = original.setdefault("agents", {})
-        incoming_agents = incoming.pop("agents", {})
-        if not isinstance(existing_agents, dict) or not isinstance(incoming_agents, dict):
-            raise ValueError(f"agent registry must contain an agents mapping: {destination}")
-        for name, entry in incoming_agents.items():
-            value = entry.get("path") if isinstance(entry, dict) else None
-            relative = PurePosixPath(value) if isinstance(value, str) else PurePosixPath()
-            parts = relative.parts[1:] if relative.parts and relative.parts[0] in HARNESS_DIRS else relative.parts
-            installed = bool(parts) and (source.parent.parent.joinpath(*parts)).is_file()
-            if name not in existing_agents or installed:
-                existing_agents[name] = entry
-        merge(original, incoming)
-        destination.write_text(yaml.safe_dump(original, sort_keys=False, allow_unicode=True), encoding="utf-8")
+        original = _read_agent_registry(destination, "profile")
+        incoming = _read_agent_registry(source, "profile")
+        merged = _merge_agent_registry(original, incoming, source)
+        destination.write_text(yaml.safe_dump(merged, sort_keys=False, allow_unicode=True), encoding="utf-8")
     else:
         shutil.copy2(source, destination)
 
@@ -489,6 +532,7 @@ def install(name: str, repo: Path, *, rust: bool = False, ref: str | None = None
         raise TypeError(f"{record} must contain plugin and language manifest tables")
     languages = document["languages"]
     packages = [marketplace.fetch(language, ref, languages.get(language, {})) for language in sorted(selected)]
+    _preflight_agent_registries(repo, root, packages, name)
     try:
         _apply_install(repo, root, name, frozenset(roles.values()), document, packages)
         record.parent.mkdir(parents=True, exist_ok=True)

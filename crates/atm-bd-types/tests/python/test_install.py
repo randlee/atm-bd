@@ -426,3 +426,35 @@ def test_install_merges_agent_registries_and_preserves_registered_agents(tmp_pat
         agents = repo / harness / "agents"
         assert (agents / "registry.yaml").is_file() and (agents / "new.md").is_file()
         assert "new" in yaml.safe_load((agents / "registry.yaml").read_text())["agents"]
+
+
+@pytest.mark.parametrize("problem", ["missing", "malformed", "incoming_malformed"])
+def test_invalid_agent_registry_refuses_before_any_writes(tmp_path: Path, monkeypatch, problem: str) -> None:
+    source = tmp_path / "profile"
+    (source / "agents").mkdir(parents=True)
+    (source / "agents/new.md").write_text("new agent")
+    repo = tmp_path / "repo"
+    registry = repo / ".cursor/agents/registry.yaml"
+    registry.parent.mkdir(parents=True)
+    registry.write_text("agents:\n  absent:\n    path: agents/absent.md\n" if problem == "missing" else "agents: {}\n")
+    if problem == "malformed":
+        registry.write_text("agents: [invalid\n")
+    if problem == "incoming_malformed":
+        registry = source / "agents/registry.yaml"
+        registry.write_text("agents: [invalid\n")
+    (repo / "sentinel").write_text("keep")
+    before = {p.relative_to(repo): p.read_bytes() if p.is_file() else None for p in repo.rglob("*")}
+    monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
+    monkeypatch.setattr(plugins, "__version__", "1.0")
+
+    with pytest.raises(plugins.AgentRegistryError) as failure:
+        plugins.install("example", repo)
+
+    assert failure.value.refusal.id is not None
+    assert str(registry) in str(failure.value)
+    if problem == "missing":
+        assert "absent" in str(failure.value)
+        assert "remove the entry or restore the file, then rerun atm-bd install example" in str(failure.value)
+    else:
+        assert f"fix the YAML at {registry}, then rerun atm-bd install example" in str(failure.value)
+    assert {p.relative_to(repo): p.read_bytes() if p.is_file() else None for p in repo.rglob("*")} == before
