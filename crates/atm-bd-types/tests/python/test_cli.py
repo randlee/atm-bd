@@ -891,6 +891,7 @@ def test_compile_report_renders_failures_and_missing_instructions(tmp_path, monk
                 stdout='ok route\nFAIL <unsafe>\nWORKFLOW\t["ok","skill","f/s [dev]","task.j2","assign","s","close.j2","handled","send"]\nCRON\t["described","cron","ready → assign","—","—","—","—","action","task.assign"]\nok edge cron/ready\n',
                 stderr="",
             )
+        assert kwargs["stdin"] == subprocess.DEVNULL
         role = env["COMPILER_ROLE"]
         return SimpleNamespace(
             returncode=1 if role == "auditor" else 0,

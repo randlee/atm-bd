@@ -357,9 +357,7 @@ def compile_profile(name: str, cwd: Path) -> int:
     print(result.stdout, end="")
     print(result.stderr, end="", file=sys.stderr)
     root = roots[name]
-    manifest = root / "assets" / "roles.toml"
-    if not manifest.is_file():
-        manifest = root / "roles.toml"
+    manifest = root / ("assets/roles.toml" if (root / "assets/roles.toml").is_file() else "roles.toml")
     roles = {"lead", "phase-lead", "dev", "qa", "architect", "sanity", "publisher"}
     if manifest.is_file():
         roles.update(tomllib.loads(manifest.read_text()).get("roles", {}))
@@ -382,6 +380,7 @@ def compile_profile(name: str, cwd: Path) -> int:
             output = subprocess.run(
                 [sys.executable, "-m", "atm_bd", "instructions", "--harness", "claude", "--identity", "sample"],
                 cwd=scratch,
+                stdin=subprocess.DEVNULL,
                 env=role_env,
                 check=False,
                 capture_output=True,
@@ -417,9 +416,7 @@ def compile_profile(name: str, cwd: Path) -> int:
     failures = "".join(f"<li>{escape(line)}</li>" for line in result.stdout.splitlines() if line.startswith("FAIL "))
     report_dir = cwd / "site" / "reports" / "compiler" / name
     report_dir.mkdir(parents=True, exist_ok=True)
-    profile_file = root / "assets" / "profile.toml"
-    if not profile_file.is_file():
-        profile_file = root / "profile.toml"
+    profile_file = root / ("assets/profile.toml" if (root / "assets/profile.toml").is_file() else "profile.toml")
     version = str(tomllib.loads(profile_file.read_text()).get("version", ""))
     if not version and name in plugins.registry():
         installed = plugins.registry()[name] / "profile.toml"
