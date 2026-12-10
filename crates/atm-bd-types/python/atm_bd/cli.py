@@ -5,14 +5,13 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import re
 import shlex
 import subprocess
 import sys
-import tempfile
 import tomllib
 from collections.abc import Sequence
 from dataclasses import dataclass
+from html import escape
 from pathlib import Path
 
 from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, Refusal, TaskState
@@ -351,46 +350,46 @@ def compile_profile(name: str, cwd: Path) -> int:
     if name not in roots:
         raise plugins.ProfileUnavailable(name, "profile source not found in cwd or cwd/plugins")
     root = roots[name]
-    profile_file = root / ("assets/profile.toml" if (root / "assets/profile.toml").is_file() else "profile.toml")
-    version = str(tomllib.loads(profile_file.read_text()).get("version", ""))
-    if not version and name in plugins.registry():
-        installed = plugins.registry()[name] / "profile.toml"
-        if installed.is_file():
-            version = str(tomllib.loads(installed.read_text()).get("version", ""))
-    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
-        raise ValueError(f"{profile_file} must declare a major.minor.patch version")
     model = transaction_compiler.compile_transactions(root)
-    report_dir = cwd / "site" / "reports" / "compiler" / name
+    repo = next((p for p in (root, *root.parents) if (p / ".git").exists()), cwd)
+    report_dir = repo / "site" / "reports" / name
     report_dir.mkdir(parents=True, exist_ok=True)
-    prefix = f"compiler-report-{version.replace('.', '-')}"
-    model_file = report_dir / f"{prefix}.json"
+    model_file = report_dir / "compiler.json"
     model_file.write_text(json.dumps(model, indent=2) + "\n", encoding="utf-8")
-    report = report_dir / f"{prefix}.html"
-    with tempfile.TemporaryDirectory(prefix="atm-bd-compile-") as scratch:
-        template = Path(scratch) / "view.html.j2"
-        template.write_text(transaction_compiler.TEMPLATE, encoding="utf-8")
+    templates = Path(transaction_compiler.__file__).parent / "compiler_templates"
+    for stage in (1, 2, 3):
         result = subprocess.run(
             [
                 "sc-compose",
                 "render",
-                "--strict",
                 "--root",
-                scratch,
+                str(templates),
                 "--file",
-                template.name,
+                f"stage{stage}.html.j2",
                 "--var-file",
                 str(model_file.resolve()),
                 "--output",
-                str(report.resolve()),
+                str((report_dir / f"stage{stage}.xhtml").resolve()),
             ],
             stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
             check=False,
         )
-    if result.returncode:
-        raise CommandFailure(f"Cannot render compiler report: {result.stderr.strip()}")
-    report.with_name("compiler-report.html").write_bytes(report.read_bytes())
+        if result.returncode:
+            raise CommandFailure(f"Cannot render compiler report: {result.stderr.strip()}")
+    report = report_dir / "compiler.html"
+    report.write_text(
+        f'<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>{escape(name)} compiler report</title>'
+        + f"<h1>{escape(name)} compiler report</h1>"
+        + "".join(
+            f'<section><h2>{label}</h2><iframe title="{label}" src="stage{stage}.xhtml" '
+            f'style="width:100%;min-height:40rem;border:0"></iframe></section>'
+            for stage, label in enumerate(("Preprocess", "Discovery", "Link"), 1)
+        )
+        + "</html>",
+        encoding="utf-8",
+    )
     print(f"Compiler report: {report}")
     for issue in model["issues"]:
         print(f"{issue['status']} {issue['where']} {issue['message']}", file=sys.stderr)

@@ -5,6 +5,7 @@ import re
 import tomllib
 from collections import defaultdict
 from pathlib import Path
+from typing import Any
 
 
 def compile_transactions(root: Path) -> dict:
@@ -33,7 +34,7 @@ def compile_transactions(root: Path) -> dict:
     stages_by_template = defaultdict(set)
     closes = []  # (template file, stage-or-None, message, evidence)
     for f in sorted((root / "formulas").glob("*.formula.toml.j2")):
-        cur = None
+        cur: dict[str, Any] | None = None
         for i, l in enumerate(f.read_text().splitlines(), 1):
             if l.strip() == "[[steps]]":
                 cur = {"line": i}
@@ -75,7 +76,7 @@ def compile_transactions(root: Path) -> dict:
                     ev = f"{r}:{i}"
                     if m := re.search(r"sc-compose bead (?:pour|attach) (\S+)", c):
                         edge(f"agent:{a}", "POURS", f"formula:{formula_named(m.group(1))}", ev)
-                    if m := re.search(r"bd create .*-l stage:([\w-]+)", c):
+                    if m := re.search(r"bd create .*(?:-l|--labels)\s+\S*stage:([\w-]+)", c):
                         edge(f"agent:{a}", "PRODUCES", f"bead:{m.group(1)}", ev)
                     if m := re.search(r"bd (?:list|show) .*-l stage:([\w-]+)", c):
                         edge(f"bead:{m.group(1)}", "CONSUMED BY", f"agent:{a}", ev)
@@ -86,15 +87,15 @@ def compile_transactions(root: Path) -> dict:
 
     # task.close routes: string literals in match cases of the close implementation
     routes = set()
-    for p in root.glob("*.py"):
-        if p.name.startswith("test_"):
+    for p in root.rglob("*.py"):
+        if p.name.startswith("test_") or {"tests", "diagrams"}.intersection(p.relative_to(root).parts):
             continue
         for m in (n for n in ast.walk(ast.parse(p.read_text())) if isinstance(n, ast.Match)):
             for c in m.cases:
                 routes |= {
                     n.value[6:]
                     for n in ast.walk(c.pattern)
-                    if isinstance(n, ast.Constant) and str(n.value).startswith("stage:")
+                    if isinstance(n, ast.Constant) and isinstance(n.value, str) and n.value.startswith("stage:")
                 }
     for x in list(E):  # noqa: PERF101 - this loop appends to E
         if x["to"].startswith("message:"):
@@ -113,6 +114,12 @@ def compile_transactions(root: Path) -> dict:
                     "where": ev,
                     "message": f"{msg} closes bead:{st}, which task.close does not route",
                 }
+            )
+
+    for b in sorted({x["from"] for x in E if x["rel"] == "CONSUMED BY" and x["from"].startswith("bead:")}):
+        if not any(x["to"] == b and x["rel"] == "PRODUCES" for x in E):
+            issues.append(
+                {"status": "MISSING TRANSACTION", "where": "", "message": f"{b} is consumed but nothing produces it"}
             )
 
     # sub-graphs: one per formula (pourers -> formula -> beads -> agents -> what they produce) + one per agent-created bead type
@@ -148,26 +155,53 @@ def compile_transactions(root: Path) -> dict:
             lines.append(f'  {nid(x["from"])}["{x["from"]}"] -->|{x["rel"].lower()}| {nid(x["to"])}["{x["to"]}"]')
         return "\n".join(dict.fromkeys(lines))
 
+    profile = tomllib.loads((root / "profile.toml").read_text())
+    files = sorted(
+        str(p.relative_to(root))
+        for p in root.rglob("*")
+        if p.is_file()
+        and (p.suffix in {".py", ".j2"} or str(p.relative_to(root)) in roles.values())
+        and not {"tests", "diagrams"}.intersection(p.relative_to(root).parts)
+    )
+    hooks = [
+        {"hook": p.stem, "entry": str(p.relative_to(root)), "impl": [], "diagrams": []}
+        for p in root.glob("skills/*/scripts/*.py")
+    ]
+    facts = [
+        {
+            "kind": {"PRODUCES": "PRODUCE", "POURS": "POUR", "CONSUMED BY": "CONSUME", "ASSIGNED TO": "DISPATCH"}.get(
+                e["rel"], e["rel"]
+            ),
+            "where": e["ev"].split(":", 1)[0],
+            "line": e["ev"].split(":", 1)[-1],
+            "from": e["from"],
+            "to": e["to"],
+        }
+        for e in E
+    ]
+    counts = {kind: sum(f["kind"] == kind for f in facts) for kind in sorted({f["kind"] for f in facts})}
+    for issue in issues:
+        issue["stage"] = "link"
     model = {
+        "profile": profile.get("name", root.name),
+        "version": profile.get("version", ""),
+        "preprocess": {
+            "roles": [{"role": r, "file": f, "exists": (root / f).is_file()} for r, f in roles.items()],
+            "hooks": hooks,
+            "close_types": profile.get("close_types") or [],
+            "files": files,
+        },
+        "discovery": {"counts": counts, "facts": facts},
+        "link": {
+            "task_close_routes": sorted(routes),
+            "graphs": [
+                {"bead_type": k, "producers": sum(x["rel"] == "PRODUCES" for x in v), "mermaid": mermaid(v)}
+                for k, v in graphs.items()
+            ],
+        },
         "root": str(root),
         "edges": E,
         "issues": issues,
         "graphs": [{"name": k, "edges": v, "mermaid": mermaid(v)} for k, v in graphs.items()],
     }
     return model
-
-
-TEMPLATE = """---
-required_variables: [root, graphs, issues]
----
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>transaction compile</title>
-<script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs"; mermaid.initialize({startOnLoad: true});</script>
-<style>body{font:14px sans-serif;margin:1.5em}section{border:1px solid #ccc;padding:.5em 1em;margin:1em 0}.bad{color:#b00020}</style></head>
-<body><h1>transaction compile: {{ graphs | length }} sub-graphs, {{ issues | length }} issues</h1><p>root: {{ root }}</p>
-{% for i in issues %}<p class="bad">{{ i.status }} {{ i.where }} {{ i.message }}</p>{% endfor %}
-{% for g in graphs %}<section><h2>{{ g.name }}</h2><pre class="mermaid">
-{{ g.mermaid }}
-</pre></section>{% endfor %}
-</body></html>
-"""

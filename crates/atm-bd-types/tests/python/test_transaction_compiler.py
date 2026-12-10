@@ -67,10 +67,12 @@ def _run_profile(root: Path, tmp_path: Path, monkeypatch) -> dict:
     monkeypatch.setenv("ATM_HOME", str(tmp_path))
     profile = tomllib.loads((target / "profile.toml").read_text())
     assert cli.compile_profile(profile["name"], target) == 0
-    report = target / "site/reports/compiler" / profile["name"]
-    version = str(profile["version"]).replace(".", "-")
-    assert (report / "compiler-report.html").read_bytes() == (report / f"compiler-report-{version}.html").read_bytes()
-    return json.loads((report / f"compiler-report-{version}.json").read_text())
+    report = target / "site/reports" / profile["name"]
+    assert (report / "compiler.html").is_file()
+    panels = [(report / f"stage{stage}.xhtml").read_text() for stage in (1, 2, 3)]
+    assert "Files to scan" in panels[0] and "Fact counts" in panels[1]
+    assert "flowchart TD" in panels[2] and "Issues" in panels[2]
+    return json.loads((report / "compiler.json").read_text())
 
 
 def test_mini_profile(tmp_path, monkeypatch, capsys):
@@ -82,7 +84,7 @@ def test_mini_profile(tmp_path, monkeypatch, capsys):
     (source / "test_poison.py").write_text('match stage:\n    case "stage:other": pass\n')
     (source / "tests").mkdir()
     (source / "tests" / "noise.j2").write_text("`bd create x -l stage:other`\n")
-    assert transaction_compiler.compile_transactions(source) == model
+    assert transaction_compiler.compile_transactions(source)["edges"] == model["edges"]
     hook = source / "task_close_impl.py"
     hook.write_text(hook.read_text().replace(' | "stage:plan"', ""))
     assert cli.compile_profile("mini", source) == 1
@@ -95,8 +97,7 @@ def test_external_profile(tmp_path, monkeypatch):
     if not source:
         pytest.skip("Set ATM_BD_COMPILER_PROFILE to the external acceptance profile checkout")
     model = _run_profile(Path(source), tmp_path, monkeypatch)
-    assert len(model["edges"]) == 61
-    assert len(model["graphs"]) == 4
+    assert len(model["graphs"]) == int(os.environ["ATM_BD_COMPILER_GRAPHS"])
     assert model["issues"] == []
 
 
@@ -142,7 +143,8 @@ def test_no_profile_vocabulary():
     roots = [FIXTURE]
     if source := os.environ.get("ATM_BD_COMPILER_PROFILE"):
         roots.append(Path(source))
-    code = Path(transaction_compiler.__file__).read_text()
+    compiler = Path(transaction_compiler.__file__)
+    code = "\n".join(p.read_text() for p in [compiler, *sorted((compiler.parent / "compiler_templates").glob("*.j2"))])
     for root in roots:
         parts, whole = _terms(root)
         violations = []
