@@ -295,6 +295,7 @@ record! {
         external_repo: Option<String>,
         integration_branch: Option<String>,
         plugin: Plugin,
+        provider: Option<PluginSettings> = None => "None",
     }
 }
 

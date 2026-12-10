@@ -204,6 +204,7 @@ class PhaseConfig:
     external_repo: str | None
     integration_branch: str | None
     plugin: Plugin
+    provider: dict[str, object] | None = None
 
 def load_phase_config(path: str, *, allow_missing_phase_lead: bool = False) -> PhaseConfig | Refusal: ...
 

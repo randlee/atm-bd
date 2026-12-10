@@ -23,6 +23,7 @@ from atm_bd_types import (
 from atm_bd_types._native import stack_of
 
 from atm_bd.cron_errors import CronFailure, start_failure
+from atm_bd.phase import provider
 
 
 def _command(args: list[str], repo: Path) -> str:
@@ -78,45 +79,24 @@ def collect_stack(beads: list, phase_file):
     return StackFact(candidates[0], stack, trunk, None)
 
 
-def collect_checks(repo: Path, phase_file, stack):
+def collect_checks(repo: Path, phase_file, stack, cfg: dict):
     if stack is None or not stack.stack.layers:
         return None
-    layer = stack.stack.layers[-1]
-    name = phase_file.key("repo")
-    suffix = ["--repo", name] if name else []
-    base = ["gh", "pr", "view", str(layer.pr)]
-    head_cmd = [*base, "--json", "headRefOid", "--jq", ".headRefOid", *suffix]
-    head = _command(head_cmd, repo).strip()
-    if head.lower() != layer.head.lower():
+    layer, name = stack.stack.layers[-1], phase_file.key("repo") or ""
+    suffix = cfg.get("repo_args", []) if name else []
+    argv = {k: [p.format(pr=layer.pr, repo=name) for p in [*cfg[k], *suffix]] for k in ("head", "checks")}
+    if (head := _command(argv["head"], repo).strip()).lower() != layer.head.lower():
         raise ValueError("pull request head differs from the recorded stack head")
-    checks_cmd = [
-        *base,
-        "--json",
-        "statusCheckRollup",
-        "--jq",
-        "[.statusCheckRollup[] | .conclusion // .state // .status]",
-        *suffix,
-    ]
-    checks = json.loads(_command(checks_cmd, repo))
-    if _command(head_cmd, repo).strip().lower() != head.lower():
+    checks = json.loads(_command(argv["checks"], repo))
+    if _command(argv["head"], repo).strip().lower() != head.lower():
         raise ValueError("pull request head changed during check collection")
     if not isinstance(checks, list) or any(not isinstance(value, str) for value in checks):
         raise ValueError("provider checks must be an array of strings")
     values = {value.lower() for value in checks}
-    failing = {"failure", "error", "cancelled", "timed_out", "action_required"}
-    pending = {"pending", "queued", "in_progress", "expected", "waiting", "requested", ""}
-    passing = {"success", "neutral", "skipped"}
-    if values - failing - pending - passing:
+    groups = {getattr(CheckState, k.upper()): {v.lower() for v in cfg[k]} for k in ("failing", "pending", "passing")}
+    if values - set().union(*groups.values()):
         raise ValueError("provider returned an unknown check state")
-    state = (
-        CheckState.FAILING
-        if values & failing
-        else CheckState.PENDING
-        if values & pending
-        else CheckState.PASSING
-        if values
-        else CheckState.NONE
-    )
+    state = next((state for state, group in groups.items() if values & group), CheckState.NONE)
     return TopChecks(layer.head, state)
 
 
@@ -124,19 +104,16 @@ def collect(phase: str, phase_file, store, repo: Path) -> PhaseFacts:
     beads = store.list(phase)
     if isinstance(beads, Refusal):
         raise CronFailure(beads, "Check the beads cache and phase configuration, then retry.")
-    team = phase_file.key("team")
-    if not team:
-        raise CronFailure(
-            Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="phase file has no team"),
-            "Set team in the phase file, then retry.",
-        )
+    if not (team := phase_file.key("team")):
+        no_team = Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="phase file has no team")
+        raise CronFailure(no_team, "Set team in the phase file, then retry.")
     tasks = collect_tasks(repo, beads, team)
     try:
         stack = collect_stack(beads, phase_file)
     except (ValueError, TypeError):
         stack = None  # QA and LAND beads then report their missing review layer, one bead each
     try:
-        checks = collect_checks(repo, phase_file, stack)
+        checks = collect_checks(repo, phase_file, stack, provider(repo, phase))
     except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
         checks = None  # an unread CI state holds LAND silently, like a pending one
     return PhaseFacts(phase, int(time.time()), phase_file, tasks=tasks, stack=stack, top_checks=checks)
