@@ -343,18 +343,21 @@ def compile_profile(name: str, cwd: Path) -> int:
     """Run the alignment compiler on a profile: the cwd if its profile.toml names it, else the installed package."""
     here = cwd / "profile.toml"
     named = here.is_file() and tomllib.loads(here.read_text()).get("name") == name
-    roots = {name: cwd} if named else {key: assets.parent for key, assets in plugins.registry().items()}
+    candidates = [cwd] if named else sorted((cwd / "plugins").glob("*/"))
+    roots = {}
+    for candidate in candidates:
+        source = candidate / "profile.toml"
+        if source.is_file() and (tomllib.loads(source.read_text()).get("name") == name or candidate.name == name):
+            roots[name] = candidate
     if name not in roots:
-        raise plugins.ProfileUnavailable(name, "no installed profile has this name")
+        raise plugins.ProfileUnavailable(name, "profile source not found in cwd or cwd/plugins")
     env = {**os.environ, "PY": sys.executable, "PYTEST": f"{sys.executable} -m pytest", "PROFILE": name}
     chain = Path(__file__).with_name("compile") / "chain.sh"
     result = subprocess.run(["sh", str(chain), str(roots[name])], check=False, env=env, capture_output=True, text=True)
     print(result.stdout, end="")
     print(result.stderr, end="", file=sys.stderr)
     root = roots[name]
-    manifest = root / "assets" / "roles.toml"
-    if not manifest.is_file():
-        manifest = root / "roles.toml"
+    manifest = root / ("assets/roles.toml" if (root / "assets/roles.toml").is_file() else "roles.toml")
     roles = {"lead", "phase-lead", "dev", "qa", "architect", "sanity", "publisher"}
     if manifest.is_file():
         roles.update(tomllib.loads(manifest.read_text()).get("roles", {}))
@@ -377,6 +380,7 @@ def compile_profile(name: str, cwd: Path) -> int:
             output = subprocess.run(
                 [sys.executable, "-m", "atm_bd", "instructions", "--harness", "claude", "--identity", "sample"],
                 cwd=scratch,
+                stdin=subprocess.DEVNULL,
                 env=role_env,
                 check=False,
                 capture_output=True,
@@ -391,17 +395,33 @@ def compile_profile(name: str, cwd: Path) -> int:
         f"<td><pre>{escape(output.stderr)}</pre></td><td>{output.returncode}</td></tr>"
         for missing, role, output in sorted(rows, key=lambda row: not row[0])
     )
-    workflow = "".join(
+
+    def table_rows(kind: str) -> str:
+        entries = []
+        for line in result.stdout.splitlines():
+            if line.startswith(kind + "\t"):
+                try:
+                    entries.append(json.loads(line.split("\t", 1)[1]))
+                except json.JSONDecodeError:
+                    continue
+        return "".join("<tr>" + "".join(f"<td>{escape(str(value))}</td>" for value in row) + "</tr>" for row in entries)
+
+    workflow = table_rows("WORKFLOW")
+    cron = table_rows("CRON")
+    edges = "".join(
         f"<tr><td>{escape(line.split(' ', 1)[0])}</td><td>{escape(line)}</td></tr>"
         for line in result.stdout.splitlines()
-        if line.startswith(("ok ", "FAIL "))
+        if line.startswith(("ok edge ", "FAIL edge ", "FAIL diagram "))
     )
+    failures = "".join(f"<li>{escape(line)}</li>" for line in result.stdout.splitlines() if line.startswith("FAIL "))
     report_dir = cwd / "site" / "reports" / "compiler" / name
     report_dir.mkdir(parents=True, exist_ok=True)
-    profile_file = root / "assets" / "profile.toml"
-    if not profile_file.is_file():
-        profile_file = root / "profile.toml"
+    profile_file = root / ("assets/profile.toml" if (root / "assets/profile.toml").is_file() else "profile.toml")
     version = str(tomllib.loads(profile_file.read_text()).get("version", ""))
+    if not version and name in plugins.registry():
+        installed = plugins.registry()[name] / "profile.toml"
+        if installed.is_file():
+            version = str(tomllib.loads(installed.read_text()).get("version", ""))
     if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
         raise ValueError(f"{profile_file} must declare a major.minor.patch version")
     report = report_dir / f"compiler-report-{version.replace('.', '-')}.html"
@@ -417,7 +437,8 @@ def compile_profile(name: str, cwd: Path) -> int:
 <style>body{{font-family:sans-serif}}table{{border-collapse:collapse}}td,th{{border:1px solid #999;padding:.4em}}.missing{{color:#b00020;font-weight:bold}}pre{{white-space:pre-wrap}}</style>
 <h1>{escape(name)} compiler report</h1><p>Chain exit: {result.returncode}</p>{link}
 <h2>Startup instructions</h2><table><tr><th>Status</th><th>Role</th><th>Harness</th><th>Output</th><th>Error</th><th>Exit</th></tr>{startup}</table>
-<h2>Workflow paths</h2><table><tr><th>Status</th><th>Line</th></tr>{workflow}</table></html>""",
+<h2>Workflow paths</h2><table><tr><th>Status</th><th>Entry</th><th>Formula / step [stage]</th><th>Task template</th><th>Assign hook</th><th>Task / bead</th><th>Close template</th><th>Close hook result</th><th>ATM actions</th></tr>{workflow}{cron}</table>
+<h2>Diagram-edge tests</h2><table><tr><th>Status</th><th>Edge</th></tr>{edges}</table><h2>Failures</h2><ul>{failures}</ul></html>""",
         encoding="utf-8",
     )
     print(f"Compiler report: {report}")

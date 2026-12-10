@@ -12,6 +12,9 @@ def test_install_copies_local_plugin_assets(tmp_path: Path, monkeypatch) -> None
     source = tmp_path / "plugin"
     (source / "skills" / "example").mkdir(parents=True)
     (source / "skills" / "example" / "SKILL.md").write_text("skill", encoding="utf-8")
+    for folder in ("diagrams", "tests"):
+        (source / "skills" / "example" / folder).mkdir()
+        (source / "skills" / "example" / folder / "excluded.txt").write_text("excluded")
     (source / "agents").mkdir()
     (source / "agents" / "example.md").write_text("agent", encoding="utf-8")
     (source / "references").mkdir()
@@ -28,6 +31,9 @@ def test_install_copies_local_plugin_assets(tmp_path: Path, monkeypatch) -> None
     monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
     assert cli.main(["install", "example", "--repo", str(repo)]) == 0
     assert (repo / ".claude/skills/example/SKILL.md").read_text() == "skill"
+    for harness in plugins.HARNESS_DIRS:
+        assert not (repo / harness / "skills/example/diagrams").exists()
+        assert not (repo / harness / "skills/example/tests").exists()
     assert (repo / ".claude/agents/example.md").read_text() == "agent"
     assert (repo / ".claude/references/guide.md").read_text() == "guide"
     assert '[extension]\nversion = "1.0"' in (repo / ".atm-bd/installed.toml").read_text()

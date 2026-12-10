@@ -728,15 +728,18 @@ def _compile_calls(monkeypatch) -> list[tuple[list[str], dict[str, str]]]:
     return calls
 
 
-def test_compile_runs_the_chain_on_the_installed_profile_package(tmp_path, monkeypatch):
+def test_compile_runs_the_chain_on_the_profile_source(tmp_path, monkeypatch):
     calls = _compile_calls(monkeypatch)
+    source = tmp_path / "plugins" / "lite-source"
+    source.mkdir(parents=True)
+    (source / "profile.toml").write_text('name = "atm-bd-lite"\nversion = "1.2.3"\n')
     monkeypatch.chdir(tmp_path)
     assert cli.main(["compile", "atm-bd-lite"]) == 3  # the chain's exit status
     ((argv, env),) = calls
     assert argv == [
         "sh",
         str(Path(cli.__file__).with_name("compile") / "chain.sh"),
-        str(Path(atm_bd_lite.__file__).parent),
+        str(source),
     ]
     assert env["PROFILE"] == "atm-bd-lite" and env["PY"] and env["PYTEST"].endswith(" -m pytest")
 
@@ -883,7 +886,12 @@ def test_compile_report_renders_failures_and_missing_instructions(tmp_path, monk
 
     def run(argv, check, env, **kwargs):
         if argv[0] == "sh":
-            return SimpleNamespace(returncode=1, stdout="ok route\nFAIL <unsafe>\n", stderr="")
+            return SimpleNamespace(
+                returncode=1,
+                stdout='ok route\nFAIL <unsafe>\nWORKFLOW\t["ok","skill","f/s [dev]","task.j2","assign","s","close.j2","handled","send"]\nCRON\t["described","cron","ready → assign","—","—","—","—","action","task.assign"]\nok edge cron/ready\n',
+                stderr="",
+            )
+        assert kwargs["stdin"] == subprocess.DEVNULL
         role = env["COMPILER_ROLE"]
         return SimpleNamespace(
             returncode=1 if role == "auditor" else 0,
@@ -896,4 +904,7 @@ def test_compile_report_renders_failures_and_missing_instructions(tmp_path, monk
     report = (tmp_path / "site/reports/compiler/example/compiler-report-1-2-3.html").read_text()
     assert "FAIL &lt;unsafe&gt;" in report and "Read &lt;directive&gt;" in report
     assert "MISSING" in report and "missing &lt;role&gt;" in report
+    assert "f/s [dev]" in report and "task.j2" in report and "close.j2" in report
+    assert "ready → assign" in report and "task.assign" in report
+    assert "Diagram-edge tests" in report and "ok edge cron/ready" in report
     assert report.index("MISSING") < report.index("<td>architect</td>")

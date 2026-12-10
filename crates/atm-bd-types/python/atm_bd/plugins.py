@@ -221,7 +221,7 @@ def _copy_tree(source: Path, target: Path, root: Path, copied: set[str], skip: f
         return result
 
     def skipped(directory: str, names: list[str]) -> list[str]:
-        return [name for name in names if (Path(directory) / name).resolve() in skip]
+        return [name for name in names if name in {"diagrams", "tests"} or (Path(directory) / name).resolve() in skip]
 
     shutil.copytree(source, target, dirs_exist_ok=True, copy_function=copy_file, ignore=skipped)
 
@@ -253,6 +253,8 @@ def _copy_language(package: marketplace.Package, repo: Path) -> set[str]:
     for harness in HARNESS_DIRS:
         root = repo / harness
         for relative in package.files:
+            if {"diagrams", "tests"}.intersection(PurePosixPath(relative).parts):
+                continue
             source = package.root.joinpath(*PurePosixPath(relative).parts)
             destination = root.joinpath(*PurePosixPath(relative).parts)
             if not destination.resolve().is_relative_to(root.resolve()) or not root.resolve().is_relative_to(
@@ -292,11 +294,13 @@ def _planned_paths(repo: Path, root: Path, packages: list[marketplace.Package]) 
         source = root / kind
         if source.is_dir():
             for item in source.rglob("*"):
-                if item.is_file():
+                if item.is_file() and not {"diagrams", "tests"}.intersection(item.relative_to(root).parts):
                     relative = item.relative_to(root).as_posix()
                     planned.update(path.relative_to(repo).as_posix() for path in _destinations(repo, relative))
     for package in packages:
         for relative in package.files:
+            if {"diagrams", "tests"}.intersection(PurePosixPath(relative).parts):
+                continue
             planned.update(path.relative_to(repo).as_posix() for path in _destinations(repo, relative))
     return planned
 
