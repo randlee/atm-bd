@@ -63,6 +63,23 @@ def load_identity_for_stop(repo: Path, phase_name: str) -> tuple[str, str] | Ref
     return phase, team
 
 
+GH_PROVIDER: dict[str, Any] = {  # a phase file without [provider] keeps these (D-CRON-1, abd-d8h)
+    "head": ["gh", "pr", "view", "{pr}", "--json", "headRefOid", "--jq", ".headRefOid"],
+    "checks": ["gh", "pr", "view", "{pr}", "--json", "statusCheckRollup", "--jq", "[.statusCheckRollup[] | .conclusion // .state // .status]"],
+    "repo_args": ["--repo", "{repo}"],
+    "failing": ["failure", "error", "cancelled", "timed_out", "action_required"],
+    "pending": ["pending", "queued", "in_progress", "expected", "waiting", "requested", ""],
+    "passing": ["success", "neutral", "skipped"],
+    "create": "gh pr create --base '{base}' --head '{head}' --title '{title}' --body-file '{body_file}'",
+}  # fmt: skip
+
+
+def provider(repo: Path, phase_name: str) -> dict[str, Any]:
+    """The phase file's shared [provider] section, read by core and any profile alike; gh when absent."""
+    section = _raw(repo / ".atm-bd" / f"phase-{phase_name}.toml").get("provider")
+    return section if isinstance(section, dict) else GH_PROVIDER
+
+
 def root_hint(path: Path) -> str | None:
     """Read a phase root even when another shared config field is invalid."""
     plugin = _raw(path).get("plugin")
