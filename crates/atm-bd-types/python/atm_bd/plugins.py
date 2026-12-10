@@ -13,6 +13,7 @@ from importlib.metadata import distribution, entry_points
 from pathlib import Path, PurePosixPath
 
 import tomlkit
+import yaml
 from atm_bd_types import ErrorId, PhaseProfile, Refusal
 
 from . import __version__, marketplace
@@ -23,7 +24,18 @@ RECORD_KINDS = (*ASSET_KINDS, "assets")
 
 
 def _copy_file(source, destination, repo, records, origin, source_root, profile, how):
-    shutil.copy2(source, destination)
+    if (
+        destination.name == "registry.yaml"
+        and destination.parent.name == "agents"
+        and destination.parent.parent.name in HARNESS_DIRS
+        and destination.is_file()
+    ):
+        original = _read_agent_registry(destination, profile)
+        incoming = _read_agent_registry(source, profile)
+        merged = _merge_agent_registry(original, incoming, source)
+        destination.write_text(yaml.safe_dump(merged, sort_keys=False, allow_unicode=True), encoding="utf-8")
+    else:
+        shutil.copy2(source, destination)
     records.append(
         {
             "destination": destination.relative_to(repo).as_posix(),
@@ -37,6 +49,7 @@ def _copy_file(source, destination, repo, records, origin, source_root, profile,
     return destination
 
 
+# fmt: off
 def _report_rows(records: list[dict]) -> list[dict]:
     grouped = {d: [i for i in records if i["destination"] == d] for d in {i["destination"] for i in records}}
     return sorted(
@@ -48,7 +61,8 @@ def _report_rows(records: list[dict]) -> list[dict]:
                 "profiles": sorted({i["profile"] for i in xs}),
                 "how": ", ".join(sorted({i["how"] for i in xs})),
                 "status": "COLLISION"
-                if len({(i["origin"], i["sha256"]) for i in xs}) > 1
+                if d not in {f"{h}/agents/registry.yaml" for h in HARNESS_DIRS}
+                and len({(i["origin"], i["sha256"]) for i in xs}) > 1
                 else "SHARED"
                 if len({i["profile"] for i in xs}) > 1
                 else "SINGLE",
@@ -88,6 +102,14 @@ class RoleManifestError(ValueError):
             f"{self.refusal.message()} Fix {manifest} or restore the declared role file, "
             f"then retry `atm-bd install {plugin}`."
         )
+
+
+class AgentRegistryError(ValueError):
+    """A typed, actionable agent registry refusal."""
+
+    def __init__(self, plugin: str, reason: str, remedy: str) -> None:
+        self.refusal = Refusal(ErrorId.PLUGIN_UNAVAILABLE, plugin=plugin, reason=reason)
+        super().__init__(f"{self.refusal.message()}; {remedy}")
 
 
 def _role_manifest(base: Path, name: str) -> dict[str, Path]:
@@ -249,8 +271,96 @@ def _remove_bytecode(source: Path, root: Path, protected: set[str]) -> None:
     _prune_empty(cache, source.parent)
 
 
+def _read_agent_registry(registry: Path, plugin: str) -> dict:
+    if not registry.is_file():
+        return {}
+    try:
+        document = yaml.safe_load(registry.read_text(encoding="utf-8"))
+        document = {} if document is None else document
+        if not isinstance(document, dict) or not isinstance(document.get("agents", {}), dict):
+            raise TypeError("expected an agents mapping")
+        return document
+    except (OSError, UnicodeError, TypeError, yaml.YAMLError) as error:
+        raise AgentRegistryError(
+            plugin,
+            f"invalid agent registry {registry}: {error}",
+            f"fix the YAML at {registry}, then rerun atm-bd install {plugin}",
+        ) from error
+
+
+def _agent_paths(document: dict, root: Path, plugin: str) -> dict[str, Path]:
+    registry = root / "agents/registry.yaml"
+    paths = {}
+    for name, entry in document.get("agents", {}).items():
+        value = entry.get("path") if isinstance(entry, dict) else None
+        relative = PurePosixPath(value) if isinstance(value, str) else PurePosixPath()
+        if (
+            not isinstance(value, str)
+            or not relative.parts
+            or relative.is_absolute()
+            or ".." in relative.parts
+            or "\\" in value
+        ):
+            raise AgentRegistryError(
+                plugin,
+                f"invalid path for agent {name!r} in {registry}: {value!r}",
+                f"remove the entry or restore the file, then rerun atm-bd install {plugin}",
+            )
+        base = root.parent if relative.parts[0] in HARNESS_DIRS else root
+        paths[name] = (base / relative).resolve()
+    return paths
+
+
+def _registered_agents(root: Path) -> set[Path]:
+    return set(_agent_paths(_read_agent_registry(root / "agents/registry.yaml", "profile"), root, "profile").values())
+
+
+def _merge_agent_registry(original: dict, incoming: dict, source: Path) -> dict:
+    def merge(existing: dict, additions: dict) -> None:
+        for key, value in additions.items():
+            if isinstance(value, dict) and isinstance(existing.get(key), dict):
+                merge(existing[key], value)
+            else:
+                existing[key] = value
+
+    existing_agents = original.setdefault("agents", {})
+    incoming_agents = incoming.pop("agents", {})
+    for name, entry in incoming_agents.items():
+        value = entry.get("path") if isinstance(entry, dict) else None
+        relative = PurePosixPath(value) if isinstance(value, str) else PurePosixPath()
+        parts = relative.parts[1:] if relative.parts and relative.parts[0] in HARNESS_DIRS else relative.parts
+        installed = bool(parts) and (source.parent.parent.joinpath(*parts)).is_file()
+        if name not in existing_agents or installed:
+            existing_agents[name] = entry
+    merge(original, incoming)
+    return original
+
+
+def _preflight_agent_registries(repo: Path, root: Path, packages: list[marketplace.Package], plugin: str) -> None:
+    sources = [root / "agents/registry.yaml"] + [
+        package.root / "agents/registry.yaml" for package in packages if "agents/registry.yaml" in package.files
+    ]
+    planned = {(repo / path).resolve() for path in _planned_paths(repo, root, packages)}
+    for harness in HARNESS_DIRS:
+        target = repo / harness
+        registry = target / "agents/registry.yaml"
+        document = _read_agent_registry(registry, plugin)
+        for source in sources:
+            if source.is_file():
+                document = _merge_agent_registry(document, _read_agent_registry(source, plugin), source)
+        for name, path in _agent_paths(document, target, plugin).items():
+            if not path.is_file() and path not in planned:
+                raise AgentRegistryError(
+                    plugin,
+                    f"agent {name!r} in {registry} references missing file {path}",
+                    f"remove the entry or restore the file, then rerun atm-bd install {plugin}",
+                )
+
+
 def _remove_stale(repo: Path, stale: set[str], protected: set[str]) -> None:
     for relative in sorted(stale):
+        if relative == "agents/registry.yaml":
+            continue  # shared registry may contain user or other-profile entries
         parts = PurePosixPath(relative).parts
         if parts[0] == "formulas":
             roots = ((repo / ".beads", repo / ".beads/formulas"),)
@@ -263,6 +373,8 @@ def _remove_stale(repo: Path, stale: set[str], protected: set[str]) -> None:
             if not path.parent.resolve().is_relative_to(root.resolve()):
                 continue
             if path.is_dir() and not path.is_symlink():
+                continue
+            if parts[0] == "agents" and path.resolve() in _registered_agents(root):
                 continue
             if path.is_file() or path.is_symlink():
                 path.unlink()
@@ -280,12 +392,24 @@ def _copy_tree(
         destination_path = Path(destination)
         result = copier(Path(source_file), destination_path)
         copied.add(destination_path.relative_to(root).as_posix())
-        return result
+        return str(result)
 
     def skipped(directory: str, names: list[str]) -> list[str]:
         return [name for name in names if name in {"diagrams", "tests"} or (Path(directory) / name).resolve() in skip]
 
     shutil.copytree(source, target, dirs_exist_ok=True, copy_function=copy_file, ignore=skipped)
+
+
+def _check_agent_registries(repo: Path) -> None:
+    for harness in HARNESS_DIRS:
+        root = repo / harness
+        registered = _registered_agents(root)
+        for path in sorted(registered):
+            if not path.is_file():
+                raise ValueError(f"registered agent does not exist: {path}")
+        for path in sorted((root / "agents").rglob("*.md")):
+            if path.resolve() not in registered:
+                print(f"WARNING: undeclared agent file: {path}", file=sys.stderr)
 
 
 def _copy_assets(root: Path, repo: Path, roles: frozenset[Path], records: list[dict], profile: str) -> set[str]:
@@ -295,11 +419,16 @@ def _copy_assets(root: Path, repo: Path, roles: frozenset[Path], records: list[d
         "atm-bd"
     )
     origin = f"{dist.metadata['Name']}@{dist.version}"
-    copy_file = lambda source, destination: _copy_file(
-        source, destination, repo, records, origin, root, profile, "copytree"
-    )
-    for h, k in ((h, k) for h in HARNESS_DIRS for k in ASSET_KINDS):
-        _copy_tree(root / k, repo / h / k, repo / h, copied, copy_file, roles)
+
+    def copy_file(source, destination):
+        return _copy_file(source, destination, repo, records, origin, root, profile, "copytree")
+
+    for harness in HARNESS_DIRS:
+        target = repo / harness
+        for kind in ASSET_KINDS:
+            _copy_tree(
+                root / kind, target / kind, target, copied, copy_file, roles if kind != "agents" else frozenset()
+            )
     _copy_tree(root / "formulas", repo / ".beads/formulas", repo / ".beads", copied, copy_file, roles)
     return copied
 
@@ -393,7 +522,11 @@ def _warn_local_edits(repo: Path, planned: set[str], manifests: list[object]) ->
             hashes.update(manifest["sha256"])
     for relative in sorted(planned & hashes.keys()):
         path = repo / relative
-        if path.is_file() and _sha256(path) != hashes[relative]:
+        if (
+            relative not in {f"{h}/agents/registry.yaml" for h in HARNESS_DIRS}
+            and path.is_file()
+            and _sha256(path) != hashes[relative]
+        ):
             print(f"{relative} was edited locally; replaced. Put repo-specific rules in quality-policy.md.")
 
 
@@ -457,6 +590,7 @@ def _apply_install(
             )
         other_paths.update(files)
     _remove_stale(repo, old_paths - current - other_paths, current | other_paths)
+    _check_agent_registries(repo)
     manifest = tomlkit.table()
     manifest["files"] = sorted(current)
     manifests[name] = manifest
@@ -499,6 +633,7 @@ def install(name: str, repo: Path, *, rust: bool = False, ref: str | None = None
         raise TypeError(f"{record} must contain plugin and language manifest tables")
     languages = document["languages"]
     packages = [marketplace.fetch(language, ref, languages.get(language, {})) for language in sorted(selected)]
+    _preflight_agent_registries(repo, root, packages, name)
     copies: list[dict] = []
     try:
         _apply_install(repo, root, name, frozenset(roles.values()), document, packages, copies)
