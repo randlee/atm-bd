@@ -12,7 +12,7 @@ metadata:
 
 Reviewed commit: `{{ sha }}`
 
-Finding IDs: {{ ids }}
+Finding IDs: {{ ids | join(", ") }}
 {% if warning %}
 > Warning: {{ warning }}
 {% endif %}

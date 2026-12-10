@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.metadata
 
 import pytest
+from atm_bd.store.phase import PhaseFilesCli
 from atm_bd_types import (
     Assign,
     AssignTransition,
@@ -24,7 +25,6 @@ from atm_bd_types import (
     PatchKind,
     PhaseConfig,
     PhaseFacts,
-    PhaseFilesCli,
     Profile,
     QaFail,
     QaPass,

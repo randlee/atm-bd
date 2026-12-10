@@ -87,18 +87,6 @@ def test_assignment_template_source_has_phase_lead_and_bead_values(tmp_path: Pat
     }
 
 
-def test_lite_templates_require_and_forward_assignment_metadata() -> None:
-    root = Path(__file__).resolve().parents[4] / "plugins" / "atm-bd-lite" / "templates"
-    dev = (root / "dev.xml.j2").read_text(encoding="utf-8")
-    qa = (root / "qa.xml.j2").read_text(encoding="utf-8")
-    assert "required_variables: [provider, task_id, phase, profile, phase_lead, worktree_path, base_commit]" in dev
-    assert "WORKTREE='{{ worktree_path | string | cdata_escape }}'" in dev
-    assert "BASE_COMMIT='{{ base_commit | string | cdata_escape }}'" in dev
-    assert 'worktree add -b "$BRANCH" "$WORKTREE" "$BASE_COMMIT"' in dev
-    assert '--arg worktree "$WORKTREE" --arg base_commit "$BASE_COMMIT"' in qa
-    assert "worktree:$worktree,base_commit:$base_commit" in qa
-
-
 def test_python_bead_factory_keeps_new_metadata_optional() -> None:
     row = bead("legacy", Status.OPEN, Stage.DEV)
     assert row.worktree is None and row.base_commit is None

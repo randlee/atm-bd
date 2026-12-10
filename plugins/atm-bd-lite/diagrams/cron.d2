@@ -1,65 +1,47 @@
-# cron tick (cron-design.html sections 2 and 3): sync, collect, one list, close pass, assign pass
-# blue = shared base (atm_bd.cron, atm_bd.cron_pass), green = lite (decide, _build_assign), red = report/refusal
+# Lite builds assignments; the shared pass owns readiness, capacity, and cache writes.
 direction: down
 
 classes: {
-  fw: {style: {fill: "#dbe8f7"; stroke: "#3b6ea5"}}
+  decision: {shape: diamond}
   lite: {style: {fill: "#e3f4dc"; stroke: "#4a8a3a"}}
-  refuse: {style: {fill: "#f8d4d0"; stroke: "#b03a2e"}}
-  entry: {shape: oval; style: {fill: "#fff4c2"; stroke: "#a08a20"}}
+  shared: {style: {fill: "#dbe8f7"; stroke: "#3b6ea5"}}
+  report: {style: {fill: "#f8d4d0"; stroke: "#b03a2e"}}
   end: {style: {fill: "#eeeeee"; stroke: "#666666"}}
 }
 
-entry: "ATM cron.tick" {class: entry}
-stop: "ATM cron.stop: always {stop: false}\n(only atm-bd stop ends the cron)" {class: entry}
-drain: "drain journal; sync phase cache" {shape: diamond; class: fw}
-r_journal: "refused CACHE_UNAVAILABLE\n(cache failure)" {class: refuse}
-deferred: "sync deferred: no decisions this tick" {class: end}
-collect: "collect ATM tasks, stack layers, top CI;\npolicy.toml params" {class: fw}
-limits: "roster task limits (atm members max_tasks);\nunread roster = no limits named" {class: lite}
-list: "one cache.list()\n(cron_pass.run)" {shape: diamond; class: fw}
-r_cache: "Report cron:read (cache); stop the run" {class: refuse}
-epic: "keep the phase epic and the beads under it,\nsorted by priority, then id" {class: fw}
-close: "close pass: each ready container (no stage label)\nwith no assignee whose children are all closed,\nbottom-up (a failed close skips that parent)" {class: fw}
-ready: "each bead in that order: open, ready\n(blockers closed, incl. this run), no open ATM task?" {shape: diamond; class: fw}
-cap: "agent's ASSIGNED + ACTIVE tasks >=\nQUEUE_MULTIPLIER x roster limit (default 1)?" {shape: diamond; class: fw}
-skip: "skip bead" {class: end}
-stg: "stage dev/fix/qa/land?\n(_build_assign)" {shape: diamond; class: lite}
-asg: "bead has assignee?" {shape: diamond; class: fw}
-r_noasg: "Report cron:params:<id>\n(bead has no assignee)" {class: refuse}
-tpl: "policy template set?" {shape: diamond; class: lite}
-r_tpl: "Report lite-cron:params:<id>" {class: refuse}
-review: "qa/land: repo + recorded layer (qa: dev bead's\nbranch; land: top layer) with pr, branch, head?" {shape: diamond; class: lite}
-r_review: "Report lite-cron:review:<id>" {class: refuse}
-ci: "land: top layer head CI?" {shape: diamond; class: lite}
-r_ci: "Report lite-cron:ci:<id>" {class: refuse}
-assign: "prepare_assignment (shared with task.assign hook);\nAssign; agent's count += 1" {class: end}
-execute: "return task.assign atm-actions as phase-lead;\nreports and escalations in cron-output" {class: fw}
+entry: "cron.tick"
+cache: "Cache.for_phase(phase)" {class: shared}
+read_error: "Report cron:read\n(cache refusal)" {class: report}
+limits: "read task limits for phase-file team" {class: lite}
+pass: "cron_pass.run\nreadiness, task caps, parent closes" {class: shared}
+each: "ready bead" {class: shared}
+template: "bead.template is set?\n(metadata.template)" {class: decision}
+skip: "no action" {class: end}
+review: "QA: checked dev layer;\nLAND: top layer" {class: lite}
+review_data: "repo, PR, branch, and head present?" {class: decision}
+missing: "Report lite-cron:review:<id>\nMissing repo or layer data." {class: report}
+assign: "Assign to bead.assignee\nwith bead.template and optional review" {class: lite}
+fields: "assignee, worktree, and base_commit present?\n(shared pass)" {class: decision}
+params: "Report cron:params:<id>\n(shared pass)" {class: report}
+close: "close cache handle\n(finally)" {class: shared}
+done: "return actions" {class: end}
 
-entry -> drain
-drain -> r_journal: failure
-drain -> deferred: deferred
-drain -> collect: ok
-collect -> limits
-limits -> list
-list -> r_cache: refusal
-list -> epic: beads
-epic -> close
-close -> ready
-ready -> skip: no
-ready -> cap: yes
-cap -> skip: yes
-cap -> stg: no
-stg -> skip: no
-stg -> asg: yes
-asg -> r_noasg: no
-asg -> tpl: yes
-tpl -> r_tpl: no
-tpl -> review: yes
-review -> r_review: no
-review -> ci: yes
-ci -> skip: "pending / other head / unread"
-ci -> r_ci: failing
-ci -> assign: "passing (or not land)"
-assign -> execute: after loop {style.stroke-dash: 4}
-r_cache -> execute
+entry -> cache
+cache -> read_error: refusal
+cache -> limits: open
+limits -> pass
+pass -> each
+each -> template
+template -> skip: no
+template -> review: QA or LAND
+template -> assign: other stages
+review -> review_data
+review_data -> missing: no
+review_data -> assign: yes
+assign -> fields
+fields -> params: no
+fields -> close: yes
+missing -> close
+params -> close
+skip -> close
+close -> done

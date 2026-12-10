@@ -1,4 +1,4 @@
-"""pyright strict, 0 errors, on the contract's three lite hooks and its cron script against the generated stub."""
+"""pyright strict, 0 errors, on the contract's three lite hooks and its cron script against the generated types stub and atm_bd store implementations."""
 
 from __future__ import annotations
 

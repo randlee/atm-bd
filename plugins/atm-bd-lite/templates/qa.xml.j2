@@ -20,38 +20,33 @@ metadata:
     verify the supplied PR base and head against the phase stack bead and report the catalog limitation.
     Report concrete evidence for every criterion.
     Close the QA task with PASS only when all criteria pass and no blocking or important findings remain;
-    otherwise file findings and close with FAIL. Follow task-close T-CLOSE-03 and T-CLOSE-04.
-    The task-close hook journals the bead update; never close or modify the QA bead directly.
+    otherwise file findings and close with FAIL.     Your only write to the QA bead is the final `bd close` below.
     For FINDINGS, write a JSON array to a file, one object per finding with `id`, `title`, `description`, and
-    boolean `blocking`. Then pour each finding and its required edge with this block (creating findings is allowed):
+    boolean `blocking`. Then file each finding; a blocking one also blocks the sprint with this block (creating findings is allowed):
 
 ```bash
 set -euo pipefail
-: "${ATM_IDENTITY:?ATM_IDENTITY must be set to your agent identity before writing beads}"
 TASK_ID='{{ task_id | string | cdata_escape }}'
 PHASE='{{ phase | string | cdata_escape }}'
 FINDINGS_FILE="${TMPDIR:-/tmp}/$TASK_ID-findings.json"
 ROW=$(bd show "$TASK_ID" --json | jq -e '.[0]')
 SPRINT=$(printf '%s' "$ROW" | jq -er '.metadata.sprint_bead')
 ROOT=$(printf '%s' "$ROW" | jq -er '.metadata.phase_bead')
-WORKTREE=$(printf '%s' "$ROW" | jq -er '.metadata.worktree')
-BASE_COMMIT=$(printf '%s' "$ROW" | jq -er '.metadata.base_commit')
 jq -ce '.[]' "$FINDINGS_FILE" | while IFS= read -r finding; do
   ID=$(printf '%s' "$finding" | jq -er '.id')
   TITLE=$(printf '%s' "$finding" | jq -er '.title')
   DESCRIPTION=$(printf '%s' "$finding" | jq -er '.description')
   BLOCKING=$(printf '%s' "$finding" | jq -er '.blocking | if type == "boolean" then tostring else error("blocking must be boolean") end')
-  BEADS_ACTOR="$ATM_IDENTITY" bd create "$TITLE" --id "$ID" --force --type bug --parent "$ROOT" --description "$DESCRIPTION" --labels "phase-$PHASE,stage:finding" \
-    --metadata "$(jq -cn --arg sprint "$SPRINT" --arg phase "$ROOT" --arg worktree "$WORKTREE" --arg base_commit "$BASE_COMMIT" --argjson blocking "$BLOCKING" '{sprint_bead:$sprint,phase_bead:$phase,worktree:$worktree,base_commit:$base_commit,blocking:$blocking}')"
-  if [ "$BLOCKING" = true ]; then
-    BEADS_ACTOR="$ATM_IDENTITY" bd dep add "$SPRINT" --blocked-by "$ID"
-  fi
+  bd create "$TITLE" --id "$ID" --force --type bug --description "$DESCRIPTION" --labels "phase-$PHASE,stage:finding" \
+    --metadata "$(jq -cn --arg sprint "$SPRINT" --arg phase "$ROOT" --argjson blocking "$BLOCKING" --arg qa "$TASK_ID" '{sprint_bead:$sprint,phase_bead:$phase,qa_bead:$qa,blocking:$blocking}')"
+  if [ "$BLOCKING" = true ]; then bd dep add "$SPRINT" --blocked-by "$ID"; fi
 done
 ```
     Close with the active profile's report template; never write the report body by hand. Require `ATM_IDENTITY` and `ATM_TEAM`,
     and pass them as `identity` and `team` so the template can render the final signature line. PASS uses `qa-pass.md.j2` with
     `sha`, `warning`, `identity`, and `team`. FINDINGS uses `qa-findings.md.j2` with `sha`, `ids`, `warning`, `identity`,
-    and `team`. Use these commands, setting `WARNING` to any report warning or to the empty string:
+    and `team`. First close the bead, then close the ATM task using these commands; set `WARNING` to any report warning or to
+    the empty string:
 
     ```bash
     set -euo pipefail
@@ -60,11 +55,12 @@ done
     TASK_ID='{{ task_id | string | cdata_escape }}'
     SHA='{{ commit | string | cdata_escape }}'
     WARNING=''
+    bd close "$TASK_ID"
     PASS_VARS=$(jq -cn --arg sha "$SHA" --arg warning "$WARNING" --arg identity "$ATM_IDENTITY" --arg team "$ATM_TEAM" '{sha:$sha,warning:$warning,identity:$identity,team:$team}')
-    atm task close "$TASK_ID" completed --template skills/atm-bd-lite/templates/qa-pass.md.j2 --vars "$PASS_VARS"
+    atm task close "$TASK_ID" completed --template .claude/skills/atm-bd-lite/templates/qa-pass.md.j2 --vars "$PASS_VARS"
     ```
 
-    For FINDINGS, derive `IDS` from every poured finding ID in the order reported, then close with its report template:
+    For FINDINGS, derive `IDS` from every poured finding ID in the order reported, close the bead, then close with its report template:
 
     ```bash
     set -euo pipefail
@@ -73,9 +69,10 @@ done
     TASK_ID='{{ task_id | string | cdata_escape }}'
     SHA='{{ commit | string | cdata_escape }}'
     WARNING=''
-    IDS='phase-1.finding-1'
-    FINDINGS_VARS=$(jq -cn --arg sha "$SHA" --arg ids "$IDS" --arg warning "$WARNING" --arg identity "$ATM_IDENTITY" --arg team "$ATM_TEAM" '{sha:$sha,ids:$ids,warning:$warning,identity:$identity,team:$team}')
-    atm task close "$TASK_ID" completed --template skills/atm-bd-lite/templates/qa-findings.md.j2 --vars "$FINDINGS_VARS"
+    IDS='["phase-1.finding-1"]'
+    bd close "$TASK_ID"
+    FINDINGS_VARS=$(jq -cn --arg sha "$SHA" --argjson ids "$IDS" --arg warning "$WARNING" --arg identity "$ATM_IDENTITY" --arg team "$ATM_TEAM" '{sha:$sha,ids:$ids,warning:$warning,identity:$identity,team:$team}')
+    atm task close "$TASK_ID" completed --template .claude/skills/atm-bd-lite/templates/qa-findings.md.j2 --vars "$FINDINGS_VARS"
     ```
 
     If close fails, read the error, fix its named cause, and rerun the close; do not end your turn while your ATM task is open.
