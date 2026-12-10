@@ -1,0 +1,13 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d: <urn:judge-jev:definition:> .
+@prefix a: <urn:judge-jev:attachment:> .
+
+d:abd-0040-transaction a jj:Definition ; jj:term "transaction" ;
+  jj:text "A transaction is a formula step with an assignee, stage label and template; a fenced command in a template or role prompt; or a task.close route. Assignment and closure commands are fenced atm task assign --template and atm task close --template commands." ;
+  jj:source "docs/atm-bd/requirements/REQ-ABD-0040.md" ; jj:attachedTo a:abd-0040-transaction .
+a:abd-0040-transaction a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0040> .
+
+d:abd-0040-profile-graph a jj:Definition ; jj:term "profile graph" ;
+  jj:text "A profile graph represents a profile as a graph in which every edge is a transaction. Its nouns are agents or roles, its verbs are task templates, hooks and cron, and its things are bead types, close messages and pours." ;
+  jj:source "docs/atm-bd/requirements/REQ-ABD-0040.md" ; jj:attachedTo a:abd-0040-profile-graph .
+a:abd-0040-profile-graph a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0040> .

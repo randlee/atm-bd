@@ -16,37 +16,25 @@
 
 **MUST statements:**
 
-- `atm-bd compile <profile>` MUST run the alignment compiler on the current directory when the current directory's `profile.toml` has `name = "<profile>"`.
-- In every other case, `atm-bd compile <profile>` MUST run the alignment compiler on the package folder of the installed profile named `<profile>`.
-- The compiler MUST report a failure for each formula under `formulas/` that does not render with `sc-compose --strict` from the `examples` in its header.
-- The compiler MUST report a failure for each poured step that has no `stage:` label.
-- The compiler MUST report a failure for each poured step whose assignment template does not render with the step's metadata.
-- The compiler MUST report a failure for each assignment template whose rendered text has no fenced `atm task close` command.
-- The compiler MUST report a failure for each fenced `atm task close` command whose close template does not render with that command's `--vars`.
-- The compiler MUST run the profile's `skills/<profile>/scripts/task.close.py` on each close that renders.
-- The compiler MUST report a failure for each close on which that hook returns a result other than `handled` or `not-applicable`.
-- The compiler MUST validate each `send` request in the hook's reply against the `WriteRequest` schema of the contract that `atm api spec` prints in the same run.
-- The compiler MUST report a failure for each edge of each `diagrams/*.yaml` that has no passing test in a test file that loads that diagram.
-- `atm-bd compile <profile>` MUST exit 1 when the compiler reports any failure.
+- `atm-bd compile <profile>` MUST represent the profile as a profile graph.
 
 **MUST NOT statements:**
 
-- The compiler MUST NOT read the atm contract from a stored file.
+- `atm-bd compile <profile>` MUST NOT treat prose as evidence of a transaction.
 
 ### Rationale
 
-Every prompt a profile ships must send only template messages, and every close it asks for must be one the profile's own close hook accepts. The compiler checks this the way an agent would meet it: pour each formula, render each assignment, take the close commands out of it, render each close and give it to the real hook. The atm contract comes from the installed atm each run, so the check follows the atm that will receive the messages.
+The profile graph describes the work in a profile through transactions that can be traced to source evidence. Prose may explain that work but does not establish a transaction.
 
 ### Success Criteria
 
 **Acceptance Criteria:**
 
-- [ ] On a profile with the reference plugin layout, `atm-bd compile <profile>` prints the same `ok` lines as the reference `chain.sh` run on the same files and exits 0.
-- [ ] With one close template of that profile changed to use an undefined variable, `atm-bd compile <profile>` prints a `FAIL` line for each close that uses it and exits 1.
-- [ ] Run in a directory whose `profile.toml` has `name = "atm-bd-lite"`, `atm-bd compile atm-bd-lite` runs the compiler on that directory.
-- [ ] Run elsewhere, `atm-bd compile atm-bd-lite` runs the compiler on the folder of the installed `atm_bd_lite` package.
-- [ ] `atm-bd compile <name>` for a name no installed profile has exits 1 with one `PLUGIN_UNAVAILABLE` line that names the profile and `atm-bd install <name>`.
-- [ ] The compiler's files in the wheel contain no copy of the atm contract.
+- [ ] Given a profile, inspect each edge of its profile graph and verify that it represents a transaction.
+- [ ] Verify that a formula step's graph edge carries its assignee, stage label and template.
+- [ ] Verify that a fenced command in a template or role prompt and a task.close route can each supply a graph edge.
+- [ ] Verify that fenced `atm task assign --template` and `atm task close --template` commands supply transaction evidence.
+- [ ] Add prose describing a transaction without a supporting transaction; verify that it creates no graph edge.
 
 ### Dependencies
 
@@ -57,7 +45,7 @@ Every prompt a profile ships must send only template messages, and every close i
 
 ### Implementation Notes
 
-Source: Rand Lee, 7 Dec 2026, verbatim: "yes, have ab-lead@atm-bd port the compiler and any records defining its behavior. you can keep a copy local to validate/compare to the atm-bd verion to insure it works the same." Name `atm-bd compile <profile>` (Rand). Bead abd-1ua.92 (ab-lead, 8 Dec 2026), which includes bead abd-1ua.90 (validate hook replies against the installed atm's contract, read with `atm api spec` on every run, never pinned or stored). The compiler is the reference compiler (`chain.sh`, `close.sh`, `closes.jq`, fake `bd`, `atm` and `git`), copied unchanged except three profile-specific parts the bead names: a fixed template prefix (now any `plugins/<name>/`), a fixed close hook entry (now the profile's registered `task.close.py`) and fixed task and phase values (now neutral fixture values). Run-time tools: `sc-compose`, `jq`, `atm`, the profile's `pytest`, and `yq` and `check-jsonschema` fetched by `uvx` (ab-lead, 8 Dec 2026: no new dependency). `atm-bd verify` does not run the compiler (ab-lead, 8 Dec 2026).
+Source: Rand's profile-graph and transaction evidence direction, relayed in bead `abd-l7i`, inputs (1) and (2): “profile is a graph; every edge a transaction: formula step (assignee, stage label, template), fenced command in a template or role prompt, or task.close route. Nouns = agents/roles; verbs = task templates, hooks, cron; things = bead types, close messages, pours.” “Assign/close are fenced 'atm task assign --template' / 'atm task close --template'; prose is not evidence.” The earlier alignment-compiler obligations were replaced by that direction.
 
 ### Related Documents
 
