@@ -3,20 +3,25 @@
 from __future__ import annotations
 
 import importlib
+import importlib.util
 from pathlib import Path
 
 import pytest
-from atm_bd_types import stubgen as gen_stubs
 from conftest import CRATE
 
 CONTRACT = CRATE / "tests" / "fixtures" / "contract"  # documented approved-contract snapshots; see README.md
 STUBS = CRATE / "stubs"
+STUBGEN_PATH = CRATE.parents[1] / "scripts" / "stubgen.py"
+STUBGEN_SPEC = importlib.util.spec_from_file_location("atm_bd_stubgen", STUBGEN_PATH)
+assert STUBGEN_SPEC is not None and STUBGEN_SPEC.loader is not None
+gen_stubs = importlib.util.module_from_spec(STUBGEN_SPEC)
+STUBGEN_SPEC.loader.exec_module(gen_stubs)
 
 
 @pytest.mark.parametrize("name", sorted(gen_stubs.SURFACES))
 def test_checked_in_stub_is_generated_from_the_rust(name: str) -> None:
     assert (STUBS / f"{name}.pyi").read_text(encoding="utf-8") == gen_stubs.stub_text(name), (
-        "stale; run: python -m atm_bd_types.stubgen --stubs-dir crates/atm-bd-types/stubs"
+        "stale; run: python scripts/stubgen.py --stubs-dir crates/atm-bd-types/stubs"
     )
 
 
