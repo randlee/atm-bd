@@ -1,95 +1,32 @@
-# task.assign: scripts/atm-bd-task-assign-hook.py + scripts/ownership.py
-# blue = framework (ownership.py / atm_bd_types), green = lite hook body, red = refusal
+# task.assign uses the same read-only check as task.start.
 direction: down
 
 classes: {
-  fw: {style: {fill: "#dbe8f7"; stroke: "#3b6ea5"}}
-  lite: {style: {fill: "#e3f4dc"; stroke: "#4a8a3a"}}
-  refuse: {style: {fill: "#f8d4d0"; stroke: "#b03a2e"}}
-  entry: {shape: oval; style: {fill: "#fff4c2"; stroke: "#a08a20"}}
+  decision: {shape: diamond}
+  refusal: {style: {fill: "#f8d4d0"; stroke: "#b03a2e"}}
   end: {style: {fill: "#eeeeee"; stroke: "#666666"}}
 }
 
-entry: "atm task.assign\n(run_hook)" {class: entry}
-parse: "parse request\n(HookRequest.parse)?" {shape: diamond; class: fw}
-r_parse: "refused REQUEST_INVALID" {class: refuse}
-root: ".beads dir in cwd or parent?\n(repo_root)" {shape: diamond; class: fw}
-na_root: "not-applicable" {class: end}
-cands: "any .atm-bd/phase-*.toml loads as lite\nwith plugin root?\n(owned_phase)" {shape: diamond; class: fw}
-na_cands: "not-applicable" {class: end}
-tree: "bd dep tree task --json\n(bd_dep_tree)" {shape: diamond; class: fw}
-na_tree: "not-applicable\n(BEAD_NOT_FOUND)" {class: end}
-r_tree: "refused CACHE_UNAVAILABLE" {class: refuse}
-walk: "task reached from a phase root via\nparent-child edges only?\n(owned_phase)" {shape: diamond; class: fw}
-na_walk: "not-applicable" {class: end}
-tp: "task metadata phase_bead set?\n(dispatch)" {shape: diamond; class: fw}
-tp_match: "a lite phase file has root == phase_bead?" {shape: diamond; class: fw}
-req_file: ".atm-bd/phase-<req.phase>.toml exists?" {shape: diamond; class: fw}
-na_phase: "not-applicable" {class: end}
-cache: "open phase cache\n(CacheStore.for_phase)" {shape: diamond; class: fw}
-r_cache: "refused (cache refusal)" {class: refuse}
-pt: "req.phase non-empty?\n(is_phase_task)" {shape: diamond; class: lite}
-na_pt: "not-applicable" {class: end}
-show: "read bead with pending journal overlay\n(prepare_assignment; beads.show)" {shape: diamond; class: lite}
-na_show: "not-applicable\n(BEAD_NOT_FOUND)" {class: end}
-r_show: "refused (read refusal)" {class: refuse}
-stage: "stage in configured stages?\n(LITE_STAGES: dev/fix/qa/land)" {shape: diamond; class: lite}
-na_stage: "not-applicable" {class: end}
-agent: "request assignee given?" {shape: diamond; class: lite}
-r_agent: "refused REQUEST_INVALID (assignee)" {class: refuse}
-lead: "caller == phase lead?" {shape: diamond; class: lite}
-r_lead: "refused ASSIGN_NOT_LEAD" {class: refuse}
-blk: "open blockers?" {shape: diamond; class: lite}
-r_blk: "refused BEAD_NOT_READY (ids)" {class: refuse}
-tr: "transition (AssignTransition.select\nstatus, assignee, agent)" {shape: diamond; class: lite}
-write: "journal assignee (cron drains later)\n(BeadPatch.assign, beads.update)" {shape: diamond; class: lite}
-r_write: "refused (update refusal)" {class: refuse}
-rec: "bead.phase unset?" {shape: diamond; class: lite}
-recw: "set metadata phase_bead=root\n(record_phase; failure only warns)" {class: fw}
-ok: "pass-through" {class: end}
-r_closed: "refused BEAD_CLOSED" {class: refuse}
-r_nr: "refused BEAD_NOT_READY (status)" {class: refuse}
+entry: "task.assign request"
+parse: "HookRequest.parse"
+bd: "bd show <task-id> --json"
+phase: "bead phase matches request\nand phase file exists?" {class: decision}
+stage: "bead has any stage:* label?" {class: decision}
+owner: "bead.assignee == request.assignee?" {class: decision}
+na: "not-applicable" {class: end}
+invalid: "refused REQUEST_INVALID" {class: refusal}
+unavailable: "refused CACHE_UNAVAILABLE\n(bd or JSON read failed)" {class: refusal}
+wrong: "refused TASK_NOT_ASSIGNEE" {class: refusal}
+pass: "pass-through\n(no writes)" {class: end}
 
 entry -> parse
-parse -> r_parse: refusal
-parse -> root: ok
-root -> na_root: no
-root -> cands: yes
-cands -> na_cands: none
-cands -> tree: yes
-tree -> na_tree: not found
-tree -> r_tree: bd/json error
-tree -> walk: rows
-walk -> r_tree: malformed rows
-walk -> na_walk: no
-walk -> tp: yes
-tp -> tp_match: yes
-tp -> req_file: no
-tp_match -> na_phase: no
-req_file -> na_phase: no
-tp_match -> cache: yes
-req_file -> cache: yes
-cache -> r_cache: refusal
-cache -> pt: ok
-pt -> na_pt: no
-pt -> show: yes
-show -> na_show: not found
-show -> r_show: other refusal
-show -> stage: bead
-stage -> na_stage: no
-stage -> agent: yes
-agent -> r_agent: no
-agent -> lead: yes
-lead -> r_lead: no
-lead -> blk: yes
-blk -> r_blk: yes
-blk -> tr: no
-tr -> rec: "ASSIGN_SAME (no write)"
-tr -> write: ASSIGN
-tr -> r_closed: ASSIGN_CLOSED
-tr -> r_nr: ASSIGN_NOT_READY
-write -> r_write: refusal
-write -> rec: ok
-rec -> recw: yes
-rec -> ok: no
-recw -> ok
+parse -> invalid: invalid
+parse -> bd: valid
+bd -> unavailable: command or JSON error
+bd -> phase: rows
+phase -> na: no
+phase -> stage: yes
+stage -> na: no
+stage -> owner: yes
+owner -> wrong: no or unassigned
+owner -> pass: yes

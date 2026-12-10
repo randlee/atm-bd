@@ -1,0 +1,7 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d: <urn:judge-jev:definition:> .
+@prefix a: <urn:judge-jev:attachment:> .
+d:abd-0054-command a jj:Definition ; jj:term "fenced task command" ;
+  jj:text "A fenced code block line running atm task assign --template or atm task close --template." ;
+  jj:source "docs/atm-bd/requirements/REQ-ABD-0054.md" ; jj:attachedTo a:abd-0054-command .
+a:abd-0054-command a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0054> .

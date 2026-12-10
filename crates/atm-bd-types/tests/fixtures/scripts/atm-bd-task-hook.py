@@ -6,17 +6,18 @@
 """task.close: diagrams/task-close.d2. One write, to the caller's own bead."""
 
 import sys
+
+from atm_bd.store.cache import CacheStore
+from atm_bd.store.phase import PhaseFilesCli
 from atm_bd_types import (
     Hook,
     BeadPatch,
     BeadStore,
-    CacheStore,
     ErrorId,
     HookAction,
     HookReply,
     HookRequest,
     PhaseFiles,
-    PhaseFilesCli,
     Refusal,
     Status,
     Template,

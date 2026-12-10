@@ -190,6 +190,7 @@ def test_new_error_ids_are_available_on_both_surfaces():
     assert ErrorId.COMPOSE_FAILED.name == "COMPOSE_FAILED"
     assert ErrorId.COMPOSE_TIMEOUT.name == "COMPOSE_TIMEOUT"
     assert ErrorId.COMPOSE_TEMPLATE_OUTSIDE_REPO.name == "COMPOSE_TEMPLATE_OUTSIDE_REPO"
+    assert ErrorId.FINDINGS_IDS_INVALID.name == "FINDINGS_IDS_INVALID"
 
 
 def test_symlinked_template_outside_repo_is_refused(tmp_path):

@@ -56,7 +56,6 @@ from atm_bd_types._native import (
     TopChecks,
     load_phase_config,
 )
-from atm_bd_types._stores import CacheStore, PhaseFilesCli
 
 Sha: typing.TypeAlias = str
 Action: typing.TypeAlias = Assign | Report | Notify
@@ -127,7 +126,6 @@ __all__ = [
     "Bead",
     "BeadPatch",
     "BeadStore",
-    "CacheStore",
     "CheckState",
     "CloseTransition",
     "CollectError",
@@ -150,7 +148,6 @@ __all__ = [
     "PhaseFacts",
     "PhaseFile",
     "PhaseFiles",
-    "PhaseFilesCli",
     "PhaseProfile",
     "Plugin",
     "PrBase",
