@@ -7,6 +7,7 @@ import os
 import re
 import shutil
 import tomllib
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
@@ -60,8 +61,8 @@ FRAMEWORK = {
 }
 
 
-def _run_profile(root: Path, tmp_path: Path, monkeypatch) -> dict:
-    target = tmp_path / "source"
+def _run_profile(root: Path, tmp_path: Path, monkeypatch, target_name: str = "source") -> dict:
+    target = tmp_path / target_name
     shutil.copytree(root, target, symlinks=True)
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("ATM_HOME", str(tmp_path))
@@ -99,6 +100,16 @@ def test_external_profile(tmp_path, monkeypatch):
     model = _run_profile(Path(source), tmp_path, monkeypatch)
     assert len(model["graphs"]) == int(os.environ["ATM_BD_COMPILER_GRAPHS"])
     assert model["issues"] == []
+
+
+def test_generated_stage_reports_are_well_formed_xhtml(tmp_path, monkeypatch):
+    _run_profile(FIXTURE, tmp_path, monkeypatch, target_name="source&project")
+    report = tmp_path / "source&project/site/reports/mini"
+    panels = sorted(report.glob("stage*.xhtml"))
+    assert [panel.name for panel in panels] == ["stage1.xhtml", "stage2.xhtml", "stage3.xhtml"]
+    for panel in panels:
+        ET.parse(panel)
+    assert "source&amp;project" in panels[0].read_text()
 
 
 def _terms(root: Path) -> tuple[set[str], set[str]]:
