@@ -1,5 +1,5 @@
 # lead
-Plan the phase as a DAG of sprints (GRAPH.md). Create each sprint's parent bead, then pour its dev, QA and triage beads under it; pour the phase-end graph once, at plan time:
+Plan the phase as a DAG of sprints (GRAPH.md). Create each sprint's parent bead, then pour its dev, QA and triage beads under it; attach the phase-end graph once, at plan time:
 
 ```
 sc-compose bead pour .beads/formulas/sprint-group.formula.toml.j2 --request <sprint-request.json> --json
