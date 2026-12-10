@@ -356,26 +356,37 @@ def compile_profile(name: str, cwd: Path) -> int:
     report_dir.mkdir(parents=True, exist_ok=True)
     model_file = report_dir / "compiler.json"
     model_file.write_text(json.dumps(model, indent=2) + "\n", encoding="utf-8")
+    if any(issue["status"] == "SC-COMPOSE MISSING" for issue in model["issues"]):
+        for issue in model["issues"]:
+            print(f"{issue['status']} {issue['where']} {issue['message']}", file=sys.stderr)
+        return 1
     templates = Path(transaction_compiler.__file__).parent / "compiler_templates"
     for stage in (1, 2, 3):
-        result = subprocess.run(
-            [
-                "sc-compose",
-                "render",
-                "--root",
-                str(templates),
-                "--file",
-                f"stage{stage}.html.j2",
-                "--var-file",
-                str(model_file.resolve()),
-                "--output",
-                str((report_dir / f"stage{stage}.xhtml").resolve()),
-            ],
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        try:
+            result = subprocess.run(
+                [
+                    "sc-compose",
+                    "render",
+                    "--root",
+                    str(templates),
+                    "--file",
+                    f"stage{stage}.html.j2",
+                    "--var-file",
+                    str(model_file.resolve()),
+                    "--output",
+                    str((report_dir / f"stage{stage}.xhtml").resolve()),
+                ],
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        except FileNotFoundError:
+            print(
+                f"SC-COMPOSE MISSING sc-compose was not found on PATH; install sc-compose 1.9.0, then rerun atm-bd compile {name}",
+                file=sys.stderr,
+            )
+            return 1
         if result.returncode:
             raise CommandFailure(f"Cannot render compiler report: {result.stderr.strip()}")
     report = report_dir / "compiler.html"

@@ -13,6 +13,7 @@ import yaml
 
 
 def compile_transactions(root: Path) -> dict:
+    profile = tomllib.loads((root / "profile.toml").read_text())
     roles = tomllib.loads((root / "roles.toml").read_text())["roles"]
     role_of_file = {f: r for r, f in roles.items()}
     rel = lambda p: str(p.relative_to(root))
@@ -91,6 +92,17 @@ def compile_transactions(root: Path) -> dict:
             steps = document.get("steps", [])
             if not isinstance(steps, list):
                 raise TypeError("rendered formula steps must be an array")
+        except FileNotFoundError as error:
+            if error.filename not in (None, "sc-compose"):
+                raise
+            issues.append(
+                {
+                    "status": "SC-COMPOSE MISSING",
+                    "where": rel(f),
+                    "message": f"sc-compose was not found on PATH; install sc-compose 1.9.0, then rerun atm-bd compile {profile.get('name', root.name)}",
+                }
+            )
+            continue
         except (IndexError, OSError, TypeError, ValueError, subprocess.TimeoutExpired, yaml.YAMLError) as error:
             issues.append({"status": "FORMULA RENDER ERROR", "where": rel(f), "message": str(error)})
             continue
@@ -214,7 +226,6 @@ def compile_transactions(root: Path) -> dict:
             lines.append(f'  {nid(x["from"])}["{x["from"]}"] -->|{x["rel"].lower()}| {nid(x["to"])}["{x["to"]}"]')
         return "\n".join(dict.fromkeys(lines))
 
-    profile = tomllib.loads((root / "profile.toml").read_text())
     files = sorted(
         str(p.relative_to(root))
         for p in root.rglob("*")

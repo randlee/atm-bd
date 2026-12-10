@@ -239,3 +239,20 @@ def test_formula_without_examples_is_reported_without_invented_values(tmp_path, 
         i["status"] == "FORMULA RENDER ERROR" and "examples front matter" in i["message"] for i in model["issues"]
     )
     assert not any(e["from"].startswith("formula:") for e in model["edges"])
+
+
+def test_missing_sc_compose_is_an_actionable_issue(tmp_path, monkeypatch, capsys):
+    source = tmp_path / "source"
+    shutil.copytree(FIXTURE, source)
+
+    def missing(*args, **kwargs):
+        raise FileNotFoundError(2, "No such file or directory", "sc-compose")
+
+    monkeypatch.setattr(transaction_compiler.subprocess, "run", missing)
+    model = transaction_compiler.compile_transactions(source)
+    missing_issues = [issue for issue in model["issues"] if issue["status"] == "SC-COMPOSE MISSING"]
+    assert len(missing_issues) == len(list((source / "formulas").glob("*.formula.toml.j2")))
+    remedy = "sc-compose was not found on PATH; install sc-compose 1.9.0, then rerun atm-bd compile mini"
+    assert all(issue["message"] == remedy for issue in missing_issues)
+    assert cli.compile_profile("mini", source) == 1
+    assert "SC-COMPOSE MISSING" in capsys.readouterr().err
