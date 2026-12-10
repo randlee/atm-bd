@@ -6,8 +6,10 @@ import argparse
 import json
 import os
 import shlex
+import shutil
 import subprocess
 import sys
+import tempfile
 import tomllib
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -347,11 +349,35 @@ def compile_profile(name: str, cwd: Path) -> int:
         source = candidate / "profile.toml"
         if source.is_file() and (tomllib.loads(source.read_text()).get("name") == name or candidate.name == name):
             roots[name] = candidate
-    if name not in roots:
-        raise plugins.ProfileUnavailable(name, "profile source not found in cwd or cwd/plugins")
-    root = roots[name]
-    model = transaction_compiler.compile_transactions(root)
-    repo = next((p for p in (root, *root.parents) if (p / ".git").exists()), cwd)
+    installed = name not in roots
+    root = plugins.registry().get(name) if installed else roots[name]
+    if root is None or not root.is_dir():
+        raise plugins.ProfileUnavailable(name, "profile source is not available in the repository or installed package")
+    nested = root / "skills" / name
+    if installed and nested.is_dir() and not (root / "formulas").is_dir():
+        with tempfile.TemporaryDirectory(prefix="atm-bd-profile-") as scratch:
+            staged = Path(scratch) / "source"
+            shutil.copytree(nested, staged, ignore=shutil.ignore_patterns("tests", "diagrams", "__pycache__"))
+            for item in ("profile.toml", "roles.toml"):
+                if (root / item).is_file():
+                    shutil.copy2(root / item, staged / item)
+            if (root / "roles").is_dir():
+                shutil.copytree(
+                    root / "roles",
+                    staged / "roles",
+                    dirs_exist_ok=True,
+                    ignore=shutil.ignore_patterns("tests", "diagrams", "__pycache__"),
+                )
+            scripts = staged / "scripts"
+            if scripts.is_dir() and not (staged / "skills" / name / "scripts").exists():
+                (staged / "skills" / name).mkdir(parents=True, exist_ok=True)
+                (staged / "skills" / name / "scripts").symlink_to(scripts, target_is_directory=True)
+            model = transaction_compiler.compile_transactions(staged)
+            model["root"] = str(root)
+    else:
+        model = transaction_compiler.compile_transactions(root)
+    location = cwd if installed else root
+    repo = next((p for p in (location, *location.parents) if (p / ".git").exists()), cwd)
     report_dir = repo / "site" / "reports" / name
     report_dir.mkdir(parents=True, exist_ok=True)
     model_file = report_dir / "compiler.json"
