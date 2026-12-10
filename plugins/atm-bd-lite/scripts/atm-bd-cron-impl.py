@@ -52,6 +52,7 @@ def run(envelope, cache_factory=Cache.for_phase, read=command):
                 if alias:
                     aliases[alias] = name
                     caps[name] = 2 * limit
+        skips = []
         by_id = {bead.id: bead for bead in beads}
         parents = {bead.parent_id for bead in beads if bead.parent_id in by_id}
         closed = {bead.id for bead in beads if bead.status == Status.CLOSED}
@@ -67,68 +68,90 @@ def run(envelope, cache_factory=Cache.for_phase, read=command):
         ]:
             for bead in sorted(ready, key=lambda item: item.id):
                 attempted.add(bead.id)
-                current = read("bd", "show", bead.id, "--json")
-                children = read(
-                    "bd", "list", "--parent", bead.id, "--all", "-n", "0", "--json"
-                )
-                if (
-                    current
-                    and current[0].get("status") != "closed"
-                    and not current[0].get("assignee")
-                    and children
-                    and all(c.get("status") == "closed" for c in children)
-                ):
-                    read(
-                        "bd", "close", bead.id, "--reason", "children closed", "--json"
+                try:
+                    current = read("bd", "show", bead.id, "--json")
+                    children = read(
+                        "bd", "list", "--parent", bead.id, "--all", "-n", "0", "--json"
                     )
-                    closed.add(bead.id)
+                    if (
+                        current
+                        and current[0].get("status") != "closed"
+                        and not current[0].get("assignee")
+                        and children
+                        and all(c.get("status") == "closed" for c in children)
+                    ):
+                        read(
+                            "bd",
+                            "close",
+                            bead.id,
+                            "--reason",
+                            "children closed",
+                            "--json",
+                        )
+                        closed.add(bead.id)
+                except Exception as error:  # noqa: BLE001 - one bead must not stop the tick
+                    skips.append(
+                        {"kind": "error", "body": f"skipped {bead.id}: {error}"}
+                    )
         actions = []
         for bead in sorted(beads, key=lambda item: (item.priority, item.id)):
-            agent = bead.assignee
-            if (
-                not agent
-                or bead.status != Status.OPEN
-                or bead.id in closed
-                or any(b not in closed for b in bead.open_blockers)
-            ):
-                continue
-            if any(t.get("task_id") == bead.id for t in opened) or sum(
-                aliases.get(t.get("assignee"), t.get("assignee"))
-                == aliases.get(agent, agent)
-                for t in opened
-            ) >= caps.get(aliases.get(agent, agent), 2):
-                continue
-            if not bead.template:
-                continue
-            path = (ROOT / bead.template).resolve()
-            if not path.is_relative_to(ROOT) or not path.is_file():
-                continue
-            values = {
-                **(bead.metadata or {}),
-                "task_id": bead.id,
-                "assigned_by": "atm-bd-lite.cron",
-            }
-            if bead.template == "templates/dev.xml.j2":
-                values["provider"] = {
-                    "create": provider(Path.cwd(), envelope["phase"])["create"]
+            try:
+                agent = bead.assignee
+                if (
+                    not agent
+                    or bead.status != Status.OPEN
+                    or bead.id in closed
+                    or any(b not in closed for b in bead.open_blockers)
+                ):
+                    continue
+                if any(t.get("task_id") == bead.id for t in opened) or sum(
+                    aliases.get(t.get("assignee"), t.get("assignee"))
+                    == aliases.get(agent, agent)
+                    for t in opened
+                ) >= caps.get(aliases.get(agent, agent), 2):
+                    continue
+                if not bead.template:
+                    continue
+                path = (ROOT / bead.template).resolve()
+                if not path.is_relative_to(ROOT) or not path.is_file():
+                    continue
+                values = {
+                    **(bead.metadata or {}),
+                    "task_id": bead.id,
+                    "assigned_by": "atm-bd-lite.cron",
                 }
-            source = {"canonical_template_path": str(path), "input_defaults": {}}
-            source.update(canonical_template_root=str(ROOT), var_file_values={})
-            source.update(raw_file_bytes=list(path.read_bytes()), environment_values={})
-            source["explicit_values"] = values
-            caller = envelope["caller"]["identity"]
-            request = {"home_dir": str(Path.home()), "current_dir": str(Path.cwd())}
-            request.update(caller_identity=caller, caller_team=team)
-            request.update(to={"agent": agent, "team": team}, task_id=bead.id)
-            request.update(requires_ack=False, dry_run=False, nudge_mode="deferred")
-            request["message_source"] = {"Template": source}
-            actions.append({"command": "task.assign", "as": caller, "request": request})
-            opened.append({"task_id": bead.id, "assignee": agent, "state": "assigned"})
-        return (
+                if bead.template == "templates/dev.xml.j2":
+                    values["provider"] = {
+                        "create": provider(Path.cwd(), envelope["phase"])["create"]
+                    }
+                source = {"canonical_template_path": str(path), "input_defaults": {}}
+                source.update(canonical_template_root=str(ROOT), var_file_values={})
+                source.update(
+                    raw_file_bytes=list(path.read_bytes()), environment_values={}
+                )
+                source["explicit_values"] = values
+                caller = envelope["caller"]["identity"]
+                request = {"home_dir": str(Path.home()), "current_dir": str(Path.cwd())}
+                request.update(caller_identity=caller, caller_team=team)
+                request.update(to={"agent": agent, "team": team}, task_id=bead.id)
+                request.update(requires_ack=False, dry_run=False, nudge_mode="deferred")
+                request["message_source"] = {"Template": source}
+                actions.append(
+                    {"command": "task.assign", "as": caller, "request": request}
+                )
+                opened.append(
+                    {"task_id": bead.id, "assignee": agent, "state": "assigned"}
+                )
+            except Exception as error:  # noqa: BLE001 - one bead must not stop the tick
+                skips.append({"kind": "error", "body": f"skipped {bead.id}: {error}"})
+        reply = (
             {"result": "handled", "atm-action": actions}
             if actions
             else {"result": "pass-through"}
         )
+        if skips:
+            reply["cron-output"] = skips[:32]
+        return reply
     except CronFailure as error:
         return {"result": "refused", "message": error.message()}
     except Exception:  # noqa: BLE001 - a failed tick does not emit partial assignments

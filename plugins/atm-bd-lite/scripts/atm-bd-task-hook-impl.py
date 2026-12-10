@@ -97,6 +97,7 @@ def handle(req, envelope, cwd, run=subprocess.run):
                 return Refusal(E.FINDINGS_NOT_POURED, ids=missing, sprint=sprint)
     if (
         stage == "stage:triage"
+        and (bead.get("metadata") or {}).get("hold_for_children") is True
         and bead.get("status") == "open"
         and not bead.get("assignee")
     ):

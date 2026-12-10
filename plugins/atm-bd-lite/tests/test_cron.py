@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
 from atm_bd_types import Status
 
 from .hook_support import load
@@ -280,4 +281,63 @@ def test_invalid_phase_provider_returns_a_typed_refusal(tmp_path, monkeypatch):
         raise AssertionError(args)
 
     result = cron.run(envelope(), lambda _: FakeCache([row]), read)
-    assert result["result"] == "refused" and "PHASE_CONFIG_INVALID" in result["message"]
+    assert result["result"] == "pass-through"
+    assert "PHASE_CONFIG_INVALID" in result["cron-output"][0]["body"]
+
+
+@pytest.mark.parametrize("failure", ["show", "close"])
+def test_failed_parent_does_not_block_ready_assignment(tmp_path, monkeypatch, failure):
+    setup_template(tmp_path, monkeypatch)
+    cache = FakeCache(
+        [
+            bead("bad"),
+            bead("child", parent="bad", status=Status.CLOSED),
+            bead("ready", assignee="qa"),
+        ]
+    )
+
+    def read(*args):
+        if args[:3] == ("atm", "task", "list"):
+            return []
+        if args[:2] == ("atm", "members"):
+            return {"members": []}
+        if args[:2] == ("bd", failure):
+            raise RuntimeError("controlled failure")
+        if args[:2] == ("bd", "show"):
+            return [{"status": "open", "assignee": None}]
+        if args[:2] == ("bd", "list"):
+            return [{"id": "child", "status": "closed"}]
+        raise AssertionError(args)
+
+    result = cron.run(envelope(), lambda _: cache, read)
+    assert [a["request"]["task_id"] for a in result["atm-action"]] == ["ready"]
+    assert "skipped bad: controlled failure" in result["cron-output"][0]["body"]
+    assert cache.closed
+
+
+def test_failed_assignment_does_not_block_next_bead(tmp_path, monkeypatch):
+    setup_template(tmp_path, monkeypatch)
+    (tmp_path / "templates/dev.xml.j2").write_text("{{ provider.create }}")
+    broken = bead("broken", assignee="dev")
+    broken.template = "templates/dev.xml.j2"
+    cache = FakeCache([broken, bead("good", assignee="qa")])
+
+    def fail_provider(*args):
+        raise RuntimeError("controlled provider failure")
+
+    monkeypatch.setattr(cron, "provider", fail_provider)
+
+    def read(*args):
+        if args[:3] == ("atm", "task", "list"):
+            return []
+        if args[:2] == ("atm", "members"):
+            return {"members": []}
+        raise AssertionError(args)
+
+    result = cron.run(envelope(), lambda _: cache, read)
+    assert [a["request"]["task_id"] for a in result["atm-action"]] == ["good"]
+    assert (
+        "skipped broken: controlled provider failure"
+        in result["cron-output"][0]["body"]
+    )
+    assert cache.closed

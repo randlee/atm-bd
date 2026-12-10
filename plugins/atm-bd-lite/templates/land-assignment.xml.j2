@@ -14,6 +14,7 @@ defaults:
     <step id="b"><![CDATA[Read `bd show {{ task_id | string | cdata_escape }}`; perform only this bead's named action. For Land stack, after stack QA and CI pass, run `gh stack merge <stack#> --yes --merge`. For Open phase PR, run `gh pr create --base <base> --head integrate/phase-<phase>` with a body listing what the phase delivered (its intent items), then `bd update {{ task_id | string | cdata_escape }} --set-metadata pr_url=<url>`. For Complete phase PR, after the fixes bead and its children close, run `gh pr merge <pr> --match-head-commit <full-head-sha> --merge`. The phase PR creation command is a placeholder pending the base-schema layer.]]></step>
     <step id="metadata"><![CDATA[For Open phase PR, after creating the PR and before closing this bead, merge its repo, PR number, branch and current head into the phase review, findings audit and complete-PR beads named in this bead's metadata. Repeating the updates is safe:
 ```
+set -euo pipefail
 TASK_ID='{{ task_id | string | cdata_escape }}'
 WORKTREE='{{ worktree_path | string | cdata_escape }}'
 ROW=$(bd show "$TASK_ID" --json | jq -e '.[0].metadata')

@@ -246,7 +246,7 @@
       {
         "kind": "PRODUCE",
         "where": "templates/dev.xml.j2",
-        "line": "77",
+        "line": "78",
         "from": "agent:dev",
         "to": "message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2"
       },
@@ -267,7 +267,7 @@
       {
         "kind": "PRODUCE",
         "where": "templates/land-assignment.xml.j2",
-        "line": "35",
+        "line": "36",
         "from": "agent:lead",
         "to": "message:.claude/skills/atm-bd-lite/templates/land-close.md.j2"
       },
@@ -587,7 +587,7 @@
       "from": "agent:dev",
       "rel": "PRODUCES",
       "to": "message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2",
-      "ev": "templates/dev.xml.j2:77"
+      "ev": "templates/dev.xml.j2:78"
     },
     {
       "from": "bead:finding",
@@ -605,7 +605,7 @@
       "from": "agent:lead",
       "rel": "PRODUCES",
       "to": "message:.claude/skills/atm-bd-lite/templates/land-close.md.j2",
-      "ev": "templates/land-assignment.xml.j2:35"
+      "ev": "templates/land-assignment.xml.j2:36"
     },
     {
       "from": "agent:qa",
@@ -785,7 +785,7 @@
           "from": "agent:dev",
           "rel": "PRODUCES",
           "to": "message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2",
-          "ev": "templates/dev.xml.j2:77"
+          "ev": "templates/dev.xml.j2:78"
         },
         {
           "from": "bead:finding",
@@ -803,7 +803,7 @@
           "from": "agent:lead",
           "rel": "PRODUCES",
           "to": "message:.claude/skills/atm-bd-lite/templates/land-close.md.j2",
-          "ev": "templates/land-assignment.xml.j2:35"
+          "ev": "templates/land-assignment.xml.j2:36"
         },
         {
           "from": "agent:qa",
@@ -1037,7 +1037,7 @@
           "from": "agent:lead",
           "rel": "PRODUCES",
           "to": "message:.claude/skills/atm-bd-lite/templates/land-close.md.j2",
-          "ev": "templates/land-assignment.xml.j2:35"
+          "ev": "templates/land-assignment.xml.j2:36"
         },
         {
           "from": "agent:qa",
@@ -1217,7 +1217,7 @@
           "from": "agent:dev",
           "rel": "PRODUCES",
           "to": "message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2",
-          "ev": "templates/dev.xml.j2:77"
+          "ev": "templates/dev.xml.j2:78"
         },
         {
           "from": "bead:finding",
@@ -1235,7 +1235,7 @@
           "from": "agent:lead",
           "rel": "PRODUCES",
           "to": "message:.claude/skills/atm-bd-lite/templates/land-close.md.j2",
-          "ev": "templates/land-assignment.xml.j2:35"
+          "ev": "templates/land-assignment.xml.j2:36"
         },
         {
           "from": "agent:qa",
