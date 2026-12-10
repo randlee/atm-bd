@@ -69,6 +69,11 @@ def handle(req, envelope, cwd, run=subprocess.run):
         case "stage:triage" | "stage:audit":  # report closes: no evidence to check
             pass
         case "stage:qa":  # every finding exists; a blocking one blocks the sprint
+            ids = values.get("ids", [])
+            if not isinstance(ids, list) or any(
+                not isinstance(ident, str) or not ident for ident in ids
+            ):
+                return Refusal(E.FINDINGS_IDS_INVALID)
             sprint = (bead.get("metadata") or {}).get("sprint_bead")
             deps = (
                 read("bd", "show", sprint, "--json", cwd=cwd, run=run)[0].get(
@@ -80,7 +85,7 @@ def handle(req, envelope, cwd, run=subprocess.run):
                 d.get("depends_on_id") for d in deps if d.get("type") == "blocks"
             }
             missing = []
-            for ident in values.get("ids") or []:
+            for ident in ids:
                 found = read("bd", "show", ident, "--json", cwd=cwd, run=run)
                 meta = (found[0].get("metadata") or {}) if found else {}
                 if not found or (meta.get("blocking") and ident not in blockers):

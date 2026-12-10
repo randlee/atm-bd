@@ -3,7 +3,7 @@ Plan the phase as a DAG of sprints (GRAPH.md). Create each sprint's parent bead,
 
 ```
 sc-compose bead pour .beads/formulas/sprint-group.formula.toml.j2 --request <sprint-request.json> --json
-sc-compose bead pour .beads/formulas/phase-end.formula.toml.j2 --request <phase-end-request.json> --json
+sc-compose bead attach .beads/formulas/phase-end.formula.toml.j2 --request <phase-end-request.json> --json
 ```
 
 All work lands on a single /sc-gh-stack. Cron assigns every ready bead to the agent named in it.

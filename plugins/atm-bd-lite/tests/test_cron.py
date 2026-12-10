@@ -21,11 +21,15 @@ def test_phase_review_targets_phase_end_land_fixes() -> None:
         Path(__file__).resolve().parents[1] / "formulas" / "phase-end.formula.toml.j2"
     )
     formula = formula_path.read_text(encoding="utf-8").split("---", 2)[2]
-    rendered = re.sub(r"\{\{\s*[^}]+\}\}", "phase", formula)
+    rendered = re.sub(r"\{\{\s*parent\s*\}\}", "phase", formula)
+    rendered = re.sub(r"\{\{\s*ref\s*\}\}", "end", rendered)
+    rendered = re.sub(r"\{\{\s*[^}]+\}\}", "phase", rendered)
     steps = tomllib.loads(rendered)["steps"]
     phase_review = next(step for step in steps if step["id"] == "phase_review")
+    phase_triage = next(step for step in steps if step["id"] == "phase_triage")
 
-    assert phase_review["metadata"]["sprint_bead"] == "phase.land_fixes"
+    assert phase_review["metadata"]["sprint_bead"] == "phase.end-land_fixes"
+    assert phase_triage["metadata"]["qa_bead"] == "phase.end-phase_review"
 
 
 def cached(stage=Stage.DEV, **changes):

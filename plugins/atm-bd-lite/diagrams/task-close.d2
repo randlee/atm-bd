@@ -25,6 +25,7 @@ unavailable: "refused CACHE_UNAVAILABLE" {class: refusal}
 still: "refused BEAD_STILL_CLAIMED" {class: refusal}
 fix_error: "refused FIX_EVIDENCE" {class: refusal}
 qa_error: "refused FINDINGS_NOT_POURED" {class: refusal}
+qa_ids_error: "refused FINDINGS_IDS_INVALID" {class: refusal}
 not_closed: "refused BEAD_NOT_CLOSED" {class: refusal}
 
 entry -> parse
@@ -45,6 +46,7 @@ evidence -> qa: qa
 evidence -> closed: triage, audit
 fix -> fix_error: invalid
 fix -> closed: valid
+qa -> qa_ids_error: ids is not a JSON array
 qa -> qa_error: missing id or unlinked blocker
 qa -> closed: valid
 closed -> not_closed: no

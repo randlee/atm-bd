@@ -3,8 +3,8 @@ name: lite-phase-end
 version: 1.0.0
 description: Land the stack on integrate, review the phase, triage, audit open findings, land the fixes.
 format: toml
-required_variables: [phase, lead, qa, worktree, base_commit]
-examples: {phase: "p1", lead: "lead", qa: "qa", worktree: "/w", base_commit: "abc"}
+required_variables: [phase, lead, qa, worktree, base_commit, parent, ref]
+examples: {phase: "p1", lead: "lead", qa: "qa", worktree: "/w", base_commit: "abc", parent: "p1", ref: "end"}
 ---
 formula = "lite-phase-end"
 description = "Phase {{ phase }} end."
@@ -35,7 +35,7 @@ profile = "lite"
 phase = "{{ phase }}"
 worktree = "{{ worktree }}"
 base_commit = "{{ base_commit }}"
-sprint_bead = "{{ phase }}.land_fixes"
+sprint_bead = "{{ parent }}.{{ ref }}-land_fixes"
 
 [[steps]]
 id = "phase_triage"
@@ -49,7 +49,7 @@ profile = "lite"
 phase = "{{ phase }}"
 worktree = "{{ worktree }}"
 base_commit = "{{ base_commit }}"
-qa_bead = "phase_review"
+qa_bead = "{{ parent }}.{{ ref }}-phase_review"
 
 [[steps]]
 id = "findings_audit"
