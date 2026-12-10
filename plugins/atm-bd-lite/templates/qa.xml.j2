@@ -27,25 +27,21 @@ metadata:
 
 ```bash
 set -euo pipefail
-: "${ATM_IDENTITY:?ATM_IDENTITY must be set to your agent identity before writing beads}"
 TASK_ID='{{ task_id | string | cdata_escape }}'
 PHASE='{{ phase | string | cdata_escape }}'
 FINDINGS_FILE="${TMPDIR:-/tmp}/$TASK_ID-findings.json"
 ROW=$(bd show "$TASK_ID" --json | jq -e '.[0]')
 SPRINT=$(printf '%s' "$ROW" | jq -er '.metadata.sprint_bead')
 ROOT=$(printf '%s' "$ROW" | jq -er '.metadata.phase_bead')
-WORKTREE=$(printf '%s' "$ROW" | jq -er '.metadata.worktree')
-BASE_COMMIT=$(printf '%s' "$ROW" | jq -er '.metadata.base_commit')
 jq -ce '.[]' "$FINDINGS_FILE" | while IFS= read -r finding; do
   ID=$(printf '%s' "$finding" | jq -er '.id')
   TITLE=$(printf '%s' "$finding" | jq -er '.title')
   DESCRIPTION=$(printf '%s' "$finding" | jq -er '.description')
   BLOCKING=$(printf '%s' "$finding" | jq -er '.blocking | if type == "boolean" then tostring else error("blocking must be boolean") end')
-  BEADS_ACTOR="$ATM_IDENTITY" bd create "$TITLE" --id "$ID" --force --type bug --parent "$ROOT" --description "$DESCRIPTION" --labels "phase-$PHASE,stage:finding" \
-    --metadata "$(jq -cn --arg sprint "$SPRINT" --arg phase "$ROOT" --arg worktree "$WORKTREE" --arg base_commit "$BASE_COMMIT" --argjson blocking "$BLOCKING" '{sprint_bead:$sprint,phase_bead:$phase,worktree:$worktree,base_commit:$base_commit,blocking:$blocking}')"
-  if [ "$BLOCKING" = true ]; then
-    BEADS_ACTOR="$ATM_IDENTITY" bd dep add "$SPRINT" --blocked-by "$ID"
-  fi
+  bd create "$TITLE" --id "$ID" --force --type bug --description "$DESCRIPTION" --labels "phase-$PHASE,stage:fix" \
+    --metadata "$(jq -cn --arg sprint "$SPRINT" --arg phase "$ROOT" --argjson blocking "$BLOCKING" '{sprint_bead:$sprint,phase_bead:$phase,blocking:$blocking}')"
+  if [ "$BLOCKING" = true ]; then TARGET="$SPRINT"; else TARGET="$ROOT"; fi
+  bd dep add "$TARGET" --blocked-by "$ID"
 done
 ```
     Close with an inline report ending in a single fenced JSON verdict: PASS has `verdict` and `sha`;
