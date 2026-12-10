@@ -2,60 +2,59 @@
 # requires-python = ">=3.11"
 # dependencies = ["atm-bd-types==0.4.0"]
 # ///
-"""task.start: diagrams/task-start.d2. One write: in_progress. Does not read the ledger."""
+"""task.start and task.assign (diagrams/task-start.d2): the bead's assignee is the agent; no writes."""
 
 TIMEOUT_MS = 2500
 
+import json
+import subprocess
 import sys
+from pathlib import Path
 
-from atm_bd_types import (
-    BeadPatch,
-    BeadStore,
-    ErrorId,
-    Hook,
-    HookReply,
-    HookRequest,
-    Refusal,
-    Stage,
-)
-from atm_bd_types import StartTransition as Transition
-from ownership import OwnedPhase, run_hook
+import atm_bd_types as types
+from atm_bd_types import ErrorId as E, HookReply as Reply, Refusal
 
 
-def hook(req: HookRequest, beads: BeadStore, owner: OwnedPhase) -> HookReply:
-    if not req.is_phase_task():
-        return HookReply.not_applicable()
-    if isinstance(bead := beads.show(req.task_id), Refusal):
-        if bead.id == ErrorId.BEAD_NOT_FOUND:
-            return HookReply.not_applicable()
-        return HookReply.refused(bead)
-    if bead.stage not in (Stage.DEV, Stage.FIX, Stage.QA, Stage.LAND):
-        return HookReply.not_applicable()
-    if bead.assignee != req.caller:
-        return HookReply.refused(
-            Refusal(ErrorId.TASK_NOT_ASSIGNEE, bead=bead.id, agent=bead.assignee or "")
+def handle(req, cwd, hook, run=subprocess.run):
+    result = run(
+        ["bd", "show", req.task_id, "--json"],
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        timeout=1,
+    )
+    if result.returncode:
+        raise RuntimeError(result.stderr or result.stdout)
+    rows = json.loads(result.stdout)
+    bead = rows[0] if rows else {}
+    name = (bead.get("metadata") or {}).get("phase")
+    if name != req.phase or not (cwd / ".atm-bd" / f"phase-{name}.toml").is_file():
+        return Reply.not_applicable()
+    if not any(label.startswith("stage:") for label in bead.get("labels") or []):
+        return Reply.not_applicable()
+    target = req.assignee if hook == types.Hook.TASK_ASSIGN else req.caller
+    if not target or bead.get("assignee") != target:
+        return Refusal(
+            E.TASK_NOT_ASSIGNEE,
+            bead=req.task_id,
+            agent=bead.get("assignee") or "unassigned",
         )
-    if bead.open_blockers:
-        return HookReply.refused(
-            Refusal(ErrorId.BEAD_NOT_READY, bead=bead.id, ids=bead.open_blockers)
+    return Reply.pass_through()
+
+
+def run(stdin=None, cwd=None, runner=subprocess.run, hook=types.Hook.TASK_START):
+    stdin = sys.stdin.read() if stdin is None else stdin
+    try:
+        req = types.HookRequest.parse(stdin)
+        reply = (
+            req
+            if isinstance(req, Refusal)
+            else handle(req, (cwd or Path.cwd()).resolve(), hook, runner)
         )
-
-    match Transition.select(bead.status):
-        case Transition.START:  # T-START-01
-            patch = BeadPatch.start(bead)
-        case Transition.START_AGAIN:  # T-START-02
-            return HookReply.pass_through()
-        case Transition.START_CLOSED:  # T-START-03
-            return HookReply.refused(Refusal(ErrorId.BEAD_CLOSED, bead=bead.id))
-        case Transition.START_NOT_READY:  # T-START-04
-            return HookReply.refused(
-                Refusal(ErrorId.BEAD_NOT_READY, bead=bead.id, status=bead.status.name)
-            )
-
-    if (failed := beads.update(patch, actor=req.caller)) is not None:
-        return HookReply.refused(failed)
-    return HookReply.pass_through()
+    except Exception as error:
+        reply = Refusal(E.CACHE_UNAVAILABLE, phase="", reason=str(error))
+    return (Reply.refused(reply) if isinstance(reply, Refusal) else reply).to_json(hook)
 
 
 if __name__ == "__main__":
-    print(run_hook(sys.stdin.read(), Hook.TASK_START, hook))
+    print(run())

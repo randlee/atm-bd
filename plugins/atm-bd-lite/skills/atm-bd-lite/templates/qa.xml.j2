@@ -20,8 +20,7 @@ metadata:
     verify the supplied PR base and head against the phase stack bead and report the catalog limitation.
     Report concrete evidence for every criterion.
     Close the QA task with PASS only when all criteria pass and no blocking or important findings remain;
-    otherwise file findings and close with FAIL. Follow task-close T-CLOSE-03 and T-CLOSE-04.
-    The task-close hook journals the bead update; never close or modify the QA bead directly.
+    otherwise file findings and close with FAIL.     Your only write to the QA bead is the final `bd close` below.
     For FINDINGS, write a JSON array to a file, one object per finding with `id`, `title`, `description`, and
     boolean `blocking`. Then pour each finding and its required edge with this block (creating findings is allowed):
 
@@ -44,9 +43,13 @@ jq -ce '.[]' "$FINDINGS_FILE" | while IFS= read -r finding; do
   bd dep add "$TARGET" --blocked-by "$ID"
 done
 ```
-    Close with an inline report ending in a single fenced JSON verdict: PASS has `verdict` and `sha`;
-    FINDINGS additionally has `findings`, an array of objects containing each poured `id` and its `blocking` boolean.
-    Use `atm task close {{ task_id | string | cdata_escape }} completed --stdin`. If close fails, read the error, fix its named cause,
-    and rerun the close; do not end your turn while your ATM task is open.
+    Done when every criterion has evidence and every finding is poured with its edge. Then close the bead and the task, PASS or FINDINGS:
+
+```bash
+bd close {{ task_id | string | cdata_escape }}
+atm task close {{ task_id | string | cdata_escape }} completed --template .claude/skills/atm-bd-lite/templates/qa-pass.md.j2 --vars '{"sha":"<reviewed sha>"}'
+atm task close {{ task_id | string | cdata_escape }} completed --template .claude/skills/atm-bd-lite/templates/qa-findings.md.j2 --vars '{"sha":"<reviewed sha>","ids":["<poured finding id>"]}'
+```
+    If close fails, read the error, fix its named cause, and rerun the close; do not end your turn while your ATM task is open.
   ]]></instructions>
 </qa-task>
