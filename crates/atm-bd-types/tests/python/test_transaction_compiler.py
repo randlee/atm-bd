@@ -73,7 +73,7 @@ def _run_profile(root: Path, tmp_path: Path, monkeypatch) -> dict:
     return json.loads((report / f"compiler-report-{version}.json").read_text())
 
 
-def test_mini_profile(tmp_path, monkeypatch):
+def test_mini_profile(tmp_path, monkeypatch, capsys):
     model = _run_profile(FIXTURE, tmp_path, monkeypatch)
     assert len(model["edges"]) == 56
     assert len(model["graphs"]) == 5
@@ -83,6 +83,11 @@ def test_mini_profile(tmp_path, monkeypatch):
     (source / "tests").mkdir()
     (source / "tests" / "noise.j2").write_text("`bd create x -l stage:other`\n")
     assert transaction_compiler.compile_transactions(source) == model
+    hook = source / "task_close_impl.py"
+    hook.write_text(hook.read_text().replace(' | "stage:plan"', ""))
+    assert cli.compile_profile("mini", source) == 1
+    errors = capsys.readouterr().err
+    assert "NO-HANDLER " in errors and "bead:plan" in errors
 
 
 def test_external_profile(tmp_path, monkeypatch):

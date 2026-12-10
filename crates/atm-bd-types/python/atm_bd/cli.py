@@ -392,6 +392,8 @@ def compile_profile(name: str, cwd: Path) -> int:
         raise CommandFailure(f"Cannot render compiler report: {result.stderr.strip()}")
     report.with_name("compiler-report.html").write_bytes(report.read_bytes())
     print(f"Compiler report: {report}")
+    for issue in model["issues"]:
+        print(f"{issue['status']} {issue['where']} {issue['message']}", file=sys.stderr)
     return int(bool(model["issues"]))
 
 
