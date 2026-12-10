@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Generate stubs/atm_bd_types.pyi from the Rust bindings, through the built wheel.
 
-    python -m atm_bd_types.stubgen --stubs-dir crates/atm-bd-types/stubs
-    python -m atm_bd_types.stubgen --check --stubs-dir crates/atm-bd-types/stubs
+    python scripts/stubgen.py --stubs-dir crates/atm-bd-types/stubs
+    python scripts/stubgen.py --check --stubs-dir crates/atm-bd-types/stubs
 
 The text comes from `atm_bd_types._native._stub(module)`: enum and record stubs are rendered from the Rust
 declarations, method signatures from the text each binding carries. Before anything is written, every name a stub
@@ -224,7 +224,7 @@ def main(argv: list[str]) -> int:
             print(
                 "stale stubs: "
                 + ", ".join(stale)
-                + f"; run: python -m atm_bd_types.stubgen --stubs-dir {args.stubs_dir}"
+                + f"; run: python scripts/stubgen.py --stubs-dir {args.stubs_dir}"
             )
             return 1
         return 0
