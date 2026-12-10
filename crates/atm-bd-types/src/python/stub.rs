@@ -122,8 +122,6 @@ pub(crate) fn plugin() -> String {
         HOOK_REPLY_STUB.to_owned(),
         BEAD_STORE.to_owned(),
         PHASE_FILES.to_owned(),
-        PHASE_FILES_CLI_STUB.to_owned(),
-        CACHE_STORE_STUB.to_owned(),
         format!("{PLUGIN_RECORD_HEADER}{RECORD_DECORATOR}\n"),
         PyHook::stub(),
         PyFactKind::stub(),

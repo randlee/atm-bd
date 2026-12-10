@@ -11,10 +11,10 @@ from atm_bd import COMMAND_TIMEOUT_SECONDS
 from atm_bd.beads import _not_found
 from atm_bd.doctor import doctor_reply
 from atm_bd.identity import caller_identity
+from atm_bd.store.phase import PhaseFilesCli
 from atm_bd_types import ErrorId as E
 from atm_bd_types import HookReply as Reply
 from atm_bd_types import Refusal, Stage
-from atm_bd_types._stores import PhaseFilesCli
 
 
 @dataclass(frozen=True)
@@ -214,7 +214,22 @@ def run_hook(stdin: str, hook: types.Hook, function):
     elif (root := repo_root(Path.cwd())) is None:
         reply = Reply.not_applicable()
     else:
-        from atm_bd_types._stores import CacheStore
+
+        def cache_for_phase(phase):
+            try:
+                from atm_bd.store.cache import CacheStore
+            except ModuleNotFoundError as exc:
+                if exc.name != "bd_cache_rs":
+                    raise
+                return Refusal(
+                    types.ErrorId.CACHE_UNAVAILABLE,
+                    phase=phase,
+                    reason=(
+                        "bd_cache_rs is not on PyPI; install the bd-cache-rs 0.2.0 wheel built from beads-cache "
+                        "into this environment, then retry"
+                    ),
+                )
+            return CacheStore.for_phase(phase)
 
         with caller_identity(request.caller):
             reply = dispatch(
@@ -222,7 +237,7 @@ def run_hook(stdin: str, hook: types.Hook, function):
                 PhaseFilesCli(),
                 root,
                 lambda task_id: bd_dep_tree(root, task_id, request.phase),
-                CacheStore.for_phase,
+                cache_for_phase,
                 function,
             )
     return reply.to_json(hook)
