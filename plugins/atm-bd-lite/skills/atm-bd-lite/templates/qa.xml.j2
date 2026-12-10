@@ -22,7 +22,7 @@ metadata:
     Close the QA task with PASS only when all criteria pass and no blocking or important findings remain;
     otherwise file findings and close with FAIL.     Your only write to the QA bead is the final `bd close` below.
     For FINDINGS, write a JSON array to a file, one object per finding with `id`, `title`, `description`, and
-    boolean `blocking`. Then pour each finding and its required edge with this block (creating findings is allowed):
+    boolean `blocking`. Then file each finding; a blocking one also blocks the sprint with this block (creating findings is allowed):
 
 ```bash
 set -euo pipefail
@@ -37,10 +37,9 @@ jq -ce '.[]' "$FINDINGS_FILE" | while IFS= read -r finding; do
   TITLE=$(printf '%s' "$finding" | jq -er '.title')
   DESCRIPTION=$(printf '%s' "$finding" | jq -er '.description')
   BLOCKING=$(printf '%s' "$finding" | jq -er '.blocking | if type == "boolean" then tostring else error("blocking must be boolean") end')
-  bd create "$TITLE" --id "$ID" --force --type bug --description "$DESCRIPTION" --labels "phase-$PHASE,stage:fix" \
-    --metadata "$(jq -cn --arg sprint "$SPRINT" --arg phase "$ROOT" --argjson blocking "$BLOCKING" '{sprint_bead:$sprint,phase_bead:$phase,blocking:$blocking}')"
-  if [ "$BLOCKING" = true ]; then TARGET="$SPRINT"; else TARGET="$ROOT"; fi
-  bd dep add "$TARGET" --blocked-by "$ID"
+  bd create "$TITLE" --id "$ID" --force --type bug --description "$DESCRIPTION" --labels "phase-$PHASE,stage:finding" \
+    --metadata "$(jq -cn --arg sprint "$SPRINT" --arg phase "$ROOT" --argjson blocking "$BLOCKING" --arg qa "$TASK_ID" '{sprint_bead:$sprint,phase_bead:$phase,qa_bead:$qa,blocking:$blocking}')"
+  if [ "$BLOCKING" = true ]; then bd dep add "$SPRINT" --blocked-by "$ID"; fi
 done
 ```
     Done when every criterion has evidence and every finding is poured with its edge. Then close the bead and the task, PASS or FINDINGS:

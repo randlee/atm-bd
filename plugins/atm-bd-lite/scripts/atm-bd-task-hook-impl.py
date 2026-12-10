@@ -15,7 +15,14 @@ from pathlib import Path
 import atm_bd_types as types
 from atm_bd_types import ErrorId as E, HookReply as Reply, Refusal
 
-STAGES = ("stage:dev", "stage:fix", "stage:qa", "stage:land")
+STAGES = (
+    "stage:dev",
+    "stage:fix",
+    "stage:qa",
+    "stage:triage",
+    "stage:audit",
+    "stage:land",
+)
 SHA = re.compile(r"[0-9a-f]{40}")
 
 
@@ -57,6 +64,8 @@ def handle(req, envelope, cwd, run=subprocess.run):
                 return Refusal(
                     E.FIX_EVIDENCE, cause="head or sha must be a 40-hex commit"
                 )
+        case "stage:triage" | "stage:audit":  # report closes: no evidence to check
+            pass
         case "stage:qa":  # every finding exists; a blocking one blocks the sprint
             sprint = (bead.get("metadata") or {}).get("sprint_bead")
             deps = (

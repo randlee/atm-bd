@@ -8,12 +8,6 @@ from atm_bd.beads import Cache
 from atm_bd_types import Assign, AssignVars, Refusal, Report, ReviewTarget, Stage
 
 CRON_TIMEOUT_MS = 30000
-TEMPLATE = {
-    Stage.DEV: "dev_template",
-    Stage.FIX: "dev_template",
-    Stage.QA: "qa_template",
-    Stage.LAND: "land_template",
-}
 
 
 def decide(facts, params, cache_factory=Cache.for_phase):
@@ -36,16 +30,10 @@ def decide(facts, params, cache_factory=Cache.for_phase):
 
 
 def build(bead, by_id, facts, params):
-    name = TEMPLATE.get(bead.stage)
-    if name is None:
+    if not (
+        template := bead.template
+    ):  # the bead names its template (formula metadata.template)
         return None
-    if not (template := params.text(name)):
-        return Report(
-            f"lite-cron:params:{bead.id}",
-            "config",
-            bead.id,
-            f"Missing policy.toml {name}.",
-        )
     review, layers = None, facts.stack.stack.layers if facts.stack else []
     if bead.stage in (
         Stage.QA,

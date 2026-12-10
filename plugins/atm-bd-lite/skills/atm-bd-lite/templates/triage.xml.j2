@@ -1,0 +1,35 @@
+---
+name: lite-triage-assignment
+version: 1.0.0
+description: Lead triage of one QA round's findings into fixes.
+format: xml
+required_variables: [task_id, phase, profile]
+metadata:
+  type: triage-assignment
+---
+<triage-task id="{{ task_id }}">
+  <instructions><![CDATA[
+Start with `atm task start {{ task_id | string | cdata_escape }}`. Read this bead's `metadata.qa_bead` and `metadata.sprint_bead`, and every finding that QA bead filed:
+
+```bash
+bd show {{ task_id | string | cdata_escape }} --json
+bd list -l stage:finding --json
+```
+
+Group the findings (metadata.qa_bead = this round's QA bead) into as few fixes as possible: one fix per module or root cause, never one per finding.
+Pour each fix with the finding-group formula (type fix, same shape as a sprint: fix + QA + triage). For a fix that covers a blocking finding, make the fix block the sprint; a fix covering only non-blocking findings blocks nothing. Then close each covered finding, naming its fix:
+
+```bash
+sc-compose bead pour .beads/formulas/finding-group.formula.toml.j2 --request <fix-request.json> --json
+bd dep add <sprint_bead> --blocked-by <fix>
+bd close <finding> --reason "fix <fix>"
+```
+
+Done when every finding of this round is closed against a fix, and every blocking finding's fix blocks the sprint. Then close your bead and the task:
+
+```bash
+bd close {{ task_id | string | cdata_escape }}
+atm task close {{ task_id | string | cdata_escape }} completed --template .claude/skills/atm-bd-lite/templates/triage-close.md.j2 --vars '{"fixes":["<fix id>"]}'
+```
+  ]]></instructions>
+</triage-task>
