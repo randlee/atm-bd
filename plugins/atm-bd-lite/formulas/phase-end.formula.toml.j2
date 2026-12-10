@@ -17,7 +17,7 @@ title = "{{ phase }}: land_integrate"
 labels = ["phase-{{ phase }}", "stage:land"]
 assignee = "{{ lead }}"
 [steps.metadata]
-template = "skills/atm-bd-lite/templates/land.xml.j2"
+template = "templates/land.xml.j2"
 profile = "lite"
 phase = "{{ phase }}"
 worktree = "{{ worktree }}"
@@ -30,11 +30,12 @@ labels = ["phase-{{ phase }}", "stage:qa"]
 assignee = "{{ qa }}"
 needs = ["land_integrate"]
 [steps.metadata]
-template = "skills/atm-bd-lite/templates/qa.xml.j2"
+template = "templates/qa.xml.j2"
 profile = "lite"
 phase = "{{ phase }}"
 worktree = "{{ worktree }}"
 base_commit = "{{ base_commit }}"
+sprint_bead = "{{ phase }}.land_fixes"
 
 [[steps]]
 id = "phase_triage"
@@ -43,7 +44,7 @@ labels = ["phase-{{ phase }}", "stage:triage"]
 assignee = "{{ lead }}"
 needs = ["phase_review"]
 [steps.metadata]
-template = "skills/atm-bd-lite/templates/triage.xml.j2"
+template = "templates/triage.xml.j2"
 profile = "lite"
 phase = "{{ phase }}"
 worktree = "{{ worktree }}"
@@ -57,7 +58,7 @@ labels = ["phase-{{ phase }}", "stage:audit"]
 assignee = "{{ qa }}"
 needs = ["phase_triage"]
 [steps.metadata]
-template = "skills/atm-bd-lite/templates/audit.xml.j2"
+template = "templates/audit.xml.j2"
 profile = "lite"
 phase = "{{ phase }}"
 worktree = "{{ worktree }}"
@@ -70,7 +71,7 @@ labels = ["phase-{{ phase }}", "stage:land"]
 assignee = "{{ lead }}"
 needs = ["findings_audit"]
 [steps.metadata]
-template = "skills/atm-bd-lite/templates/land.xml.j2"
+template = "templates/land.xml.j2"
 profile = "lite"
 phase = "{{ phase }}"
 worktree = "{{ worktree }}"

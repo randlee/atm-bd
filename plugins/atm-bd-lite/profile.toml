@@ -10,9 +10,9 @@ cron = "scripts/atm-bd-cron.py"
 "task.close" = "scripts/atm-bd-task-hook.py"
 
 [templates]
-refuse = "skills/atm-bd-lite/templates/refuse.md.j2"
-dev-close = "skills/atm-bd-lite/templates/dev-close.md.j2"
-qa-pass = "skills/atm-bd-lite/templates/qa-pass.md.j2"
-qa-findings = "skills/atm-bd-lite/templates/qa-findings.md.j2"
-land-close = "skills/atm-bd-lite/templates/land-close.md.j2"
+refuse = "templates/refuse.md.j2"
+dev-close = "templates/dev-close.md.j2"
+qa-pass = "templates/qa-pass.md.j2"
+qa-findings = "templates/qa-findings.md.j2"
+land-close = "templates/land-close.md.j2"
 

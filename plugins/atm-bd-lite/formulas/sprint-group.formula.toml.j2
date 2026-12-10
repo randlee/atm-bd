@@ -40,7 +40,7 @@ labels = ["phase-{{{ phase }}}", "stack:{{{ stack }}}", "stage:dev"]
 assignee = "{{{ dev }}}"
 
 [steps.metadata]
-template = "skills/atm-bd-lite/templates/dev.xml.j2"
+template = "templates/dev.xml.j2"
 profile = "lite"
 role = "dev"
 phase = "{{{ phase }}}"
@@ -71,7 +71,7 @@ assignee = "{{{ qa }}}"
 needs = ["dev"]
 
 [steps.metadata]
-template = "skills/atm-bd-lite/templates/qa.xml.j2"
+template = "templates/qa.xml.j2"
 profile = "lite"
 role = "qa"
 phase = "{{{ phase }}}"
@@ -104,7 +104,7 @@ assignee = "{{{ lead }}}"
 needs = ["qa"]
 
 [steps.metadata]
-template = "skills/atm-bd-lite/templates/triage.xml.j2"
+template = "templates/triage.xml.j2"
 profile = "lite"
 phase = "{{{ phase }}}"
 worktree = "{{{ worktree }}}"

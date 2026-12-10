@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import re
+import tomllib
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -10,7 +13,19 @@ from .hook_support import load
 
 cron = load("atm-bd-cron-impl.py")
 SHA = "0123456789abcdef0123456789abcdef01234567"
-TEMPLATE = "skills/atm-bd-lite/templates/dev.xml.j2"
+TEMPLATE = "templates/dev.xml.j2"
+
+
+def test_phase_review_targets_phase_end_land_fixes() -> None:
+    formula_path = (
+        Path(__file__).resolve().parents[1] / "formulas" / "phase-end.formula.toml.j2"
+    )
+    formula = formula_path.read_text(encoding="utf-8").split("---", 2)[2]
+    rendered = re.sub(r"\{\{\s*[^}]+\}\}", "phase", formula)
+    steps = tomllib.loads(rendered)["steps"]
+    phase_review = next(step for step in steps if step["id"] == "phase_review")
+
+    assert phase_review["metadata"]["sprint_bead"] == "phase.land_fixes"
 
 
 def cached(stage=Stage.DEV, **changes):
