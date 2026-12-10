@@ -1,0 +1,1 @@
+Every GitHub comment, review, pull request description, and issue comment you post must end with a separate final line in this form, replacing both placeholders with your ATM identity and team: `-- <ATM_IDENTITY>@<ATM_TEAM>`.
