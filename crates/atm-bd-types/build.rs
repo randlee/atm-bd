@@ -5,7 +5,7 @@ fn copy_tree(source: &Path, target: &Path) -> std::io::Result<()> {
     for entry in fs::read_dir(source)? {
         let entry = entry?;
         let name = entry.file_name();
-        if name == "tests" || name == "__pycache__" {
+        if name == "tests" || name == "diagrams" || name == "__pycache__" {
             continue;
         }
         let path = entry.path();
