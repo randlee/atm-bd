@@ -61,7 +61,7 @@ git -C "$WORKTREE" rebase "origin/$TOP"
 git -C "$WORKTREE" push --force-with-lease origin "$BRANCH"
 ```
 
-Write `Lite development layer` to `<scratch>/{{ task_id | string | cdata_escape }}-pr-body.md`, create the pull request against `$TOP` with the provider command above, then record its number in `PR` before continuing:
+Write `Lite development layer` to `<scratch>/{{ task_id | string | cdata_escape }}-pr-body.md`, create the pull request against `$TOP` with the provider command above, then record its number in `PR` before continuing. End the PR description with a separate final line in this form, replacing both placeholders with your ATM identity and team: `-- <ATM_IDENTITY>@<ATM_TEAM>`:
 
 ```bash
 : "${ATM_IDENTITY:?ATM_IDENTITY must be set to your agent identity before writing beads}"

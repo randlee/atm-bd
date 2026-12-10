@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import hashlib
+import html
 import importlib
+import json
 import re
 import shutil
 import sys
-from importlib.metadata import entry_points
+from importlib.metadata import distribution, entry_points
 from pathlib import Path, PurePosixPath
 
 import tomlkit
@@ -18,6 +20,15 @@ from . import __version__, marketplace
 HARNESS_DIRS = (".claude", ".codex", ".cursor")
 ASSET_KINDS = ("skills", "agents", "references")
 RECORD_KINDS = (*ASSET_KINDS, "assets")
+
+
+# fmt: off
+def _copy_file(source, destination, repo, records, origin, source_root, profile, how): shutil.copy2(source, destination); records.append({"destination": destination.relative_to(repo).as_posix(), "origin": origin, "source": Path(source).relative_to(source_root).as_posix(), "profile": profile, "how": how, "sha256": hashlib.sha256(destination.read_bytes()).hexdigest()}); return destination
+def _report_rows(records: list[dict]) -> list[dict]:
+    grouped = {d: [i for i in records if i["destination"] == d] for d in {i["destination"] for i in records}}; return sorted(({"destination": d, "origin": ", ".join(sorted({i["origin"] for i in xs})), "source": ", ".join(sorted({i["source"] for i in xs})), "profiles": sorted({i["profile"] for i in xs}), "how": ", ".join(sorted({i["how"] for i in xs})), "status": "COLLISION" if len({(i["origin"], i["sha256"]) for i in xs}) > 1 else "SHARED" if len({i["profile"] for i in xs}) > 1 else "SINGLE"} for d, xs in grouped.items()), key=lambda r: (r["status"] != "COLLISION", r["destination"], r["origin"]))
+def _write_install_report(records: list[dict], path: Path) -> None:
+    headers = "".join(f"<th>{x}</th>" for x in ("Destination", "Origin", "Source path", "Profile(s)", "Produced by", "Status")); body = "".join(f'<details><summary>{html.escape(r["destination"])} — {r["status"]}</summary><table><tr>{headers}</tr><tr>' + "".join(f'<td>{html.escape(str(v))}</td>' for v in (r["destination"], r["origin"], r["source"], ", ".join(r["profiles"]), r["how"], r["status"])) + "</tr></table></details>" for r in _report_rows(records)); path.write_text('<!doctype html><meta charset="utf-8"><title>atm-bd install report</title><h1>atm-bd install report</h1>' + body, encoding="utf-8")
+# fmt: on
 
 
 class RoleManifestError(ValueError):
@@ -211,14 +222,12 @@ def _remove_stale(repo: Path, stale: set[str], protected: set[str]) -> None:
             _prune_empty(path.parent, boundary)
 
 
-def _copy_tree(source: Path, target: Path, root: Path, copied: set[str], skip: frozenset[Path] = frozenset()) -> None:
+def _copy_tree(source: Path, target: Path, root: Path, copied: set[str], copier, skip: frozenset[Path] = frozenset()) -> None:  # fmt: skip
     if not source.is_dir():
         return
 
     def copy_file(source_file: str, destination: str) -> str:
-        result = shutil.copy2(source_file, destination)
-        copied.add(Path(destination).relative_to(root).as_posix())
-        return result
+        destination_path = Path(destination); result = copier(Path(source_file), destination_path); copied.add(destination_path.relative_to(root).as_posix()); return result  # fmt: skip
 
     def skipped(directory: str, names: list[str]) -> list[str]:
         return [name for name in names if name in {"diagrams", "tests"} or (Path(directory) / name).resolve() in skip]
@@ -226,15 +235,11 @@ def _copy_tree(source: Path, target: Path, root: Path, copied: set[str], skip: f
     shutil.copytree(source, target, dirs_exist_ok=True, copy_function=copy_file, ignore=skipped)
 
 
-def _copy_assets(root: Path, repo: Path, roles: frozenset[Path]) -> set[str]:
+def _copy_assets(root: Path, repo: Path, roles: frozenset[Path], records: list[dict], profile: str) -> set[str]:
     """Copy the profile's assets into each harness; its role files stay in the installed package."""
-    copied: set[str] = set()
-    for harness in HARNESS_DIRS:
-        target = repo / harness
-        for kind in ASSET_KINDS:
-            _copy_tree(root / kind, target / kind, target, copied, roles)
-    _copy_tree(root / "formulas", repo / ".beads/formulas", repo / ".beads", copied)
-    return copied
+    copied: set[str] = set(); dist = next((e.dist for e in entry_points(group="atm_bd.plugins") if e.name == profile), None) or distribution("atm-bd"); origin = f"{dist.metadata['Name']}@{dist.version}"; copy_file = lambda source, destination: _copy_file(source, destination, repo, records, origin, root, profile, "copytree")  # fmt: skip
+    for h, k in ((h, k) for h in HARNESS_DIRS for k in ASSET_KINDS): _copy_tree(root / k, repo / h / k, repo / h, copied, copy_file, roles)  # fmt: skip
+    _copy_tree(root / "formulas", repo / ".beads/formulas", repo / ".beads", copied, copy_file, roles); return copied  # fmt: skip
 
 
 def _declared_languages(root: Path, name: str) -> set[str]:
@@ -248,7 +253,7 @@ def _declared_languages(root: Path, name: str) -> set[str]:
     return set(languages)
 
 
-def _copy_language(package: marketplace.Package, repo: Path) -> set[str]:
+def _copy_language(package: marketplace.Package, repo: Path, records: list[dict], profile: str) -> set[str]:
     copied = set()
     for harness in HARNESS_DIRS:
         root = repo / harness
@@ -266,8 +271,7 @@ def _copy_language(package: marketplace.Package, repo: Path) -> set[str]:
                     "Fix the destination and retry.",
                 )
             destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(source, destination)
-            copied.add(relative)
+            _copy_file(source, destination, repo, records, f"{package.name}@{package.version}", package.root, profile, "marketplace"); copied.add(relative)  # fmt: skip
     return copied
 
 
@@ -330,9 +334,7 @@ def _record_hashes(repo: Path, manifest) -> None:
     manifest["sha256"] = hashes
 
 
-def _apply_install(
-    repo: Path, root: Path, name: str, roles: frozenset[Path], document, packages: list[marketplace.Package]
-) -> None:
+def _apply_install(repo: Path, root: Path, name: str, roles: frozenset[Path], document, packages: list[marketplace.Package], records: list[dict]) -> None:  # fmt: skip
     section = document["atm-bd"]
     manifests = section["plugins"]
     languages = document["languages"]
@@ -347,11 +349,11 @@ def _apply_install(
         if plugin_name != name and isinstance(manifest, dict):
             plugin_paths.update(_recorded_paths(manifest.get("files")))
     other_paths = _language_paths(languages) | plugin_paths
-    current = _copy_assets(root, repo, roles)
+    current = _copy_assets(root, repo, roles, records, name)
     for package in packages:
         prior = languages.get(package.language, {})
         old = _recorded_paths(prior.get("files")) if isinstance(prior, dict) else set()
-        files = _copy_language(package, repo)
+        files = _copy_language(package, repo, records, name)
         _remove_stale(
             repo,
             old - files - current - plugin_paths - _language_paths(languages, package.language),
@@ -414,13 +416,11 @@ def install(name: str, repo: Path, *, rust: bool = False, ref: str | None = None
         document["languages"] = tomlkit.table()
     if not isinstance(section["plugins"], dict) or not isinstance(document["languages"], dict):
         raise TypeError(f"{record} must contain plugin and language manifest tables")
-    languages = document["languages"]
-    packages = [marketplace.fetch(language, ref, languages.get(language, {})) for language in sorted(selected)]
+    languages = document["languages"]; packages = [marketplace.fetch(language, ref, languages.get(language, {})) for language in sorted(selected)]; copies: list[dict] = []  # fmt: skip
     try:
-        _apply_install(repo, root, name, frozenset(roles.values()), document, packages)
-        record.parent.mkdir(parents=True, exist_ok=True)
-        record.write_text(tomlkit.dumps(document), encoding="utf-8")
-        (record.parent / "python").write_text(f"{Path(sys.executable).absolute()}\n", encoding="utf-8")
+        _apply_install(repo, root, name, frozenset(roles.values()), document, packages, copies); record.parent.mkdir(parents=True, exist_ok=True)  # fmt: skip
+        record.write_text(tomlkit.dumps(document), encoding="utf-8"); (record.parent / "python").write_text(f"{Path(sys.executable).absolute()}\n", encoding="utf-8"); manifest_path = record.parent / "install-records.json"  # fmt: skip
+        copies = ([item for item in json.loads(manifest_path.read_text()) if item.get("profile") != name] if manifest_path.exists() else []) + copies; manifest_path.write_text(json.dumps(copies, indent=2) + "\n", encoding="utf-8"); report = repo / "site/reports/install" / name / "install-report.html"; report.parent.mkdir(parents=True, exist_ok=True); _write_install_report(copies, report)  # fmt: skip
     except Exception:
         if original is None:
             record.unlink(missing_ok=True)
