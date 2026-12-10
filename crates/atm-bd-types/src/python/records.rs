@@ -18,7 +18,7 @@ use crate::plugin::{
     Action, Assign as ActionAssign, AssignVars, Bead, BeadId, BranchName, CollectError, Finding,
     Layer, Merged, Notify as ActionNotify, ParamValue, Params, PhaseFacts, PrBase, Profile, QaFail,
     QaPass, RemoteBranch, Report as ActionReport, ReviewTarget, Sha, Stack, StackFact, TaskEvents,
-    TaskFact, TopChecks,
+    TaskFact,
 };
 
 /// A record constructor's arguments, matched to its fields by position, then by name.
@@ -305,11 +305,6 @@ record! {
 }
 
 record! {
-    PyTopChecks = TopChecks as "TopChecks" in "atm_bd_types", doc None;
-    { head: crate::plugin::Sha, state: crate::plugin::CheckState }
-}
-
-record! {
     PyPrBase = PrBase as "PrBase" in "atm_bd_types", doc None;
     { pr: u64, base: String }
 }
@@ -333,7 +328,6 @@ record! {
         beads: Option<Vec<crate::plugin::Bead>> = None => "None",
         ready: Option<Vec<crate::plugin::Bead>> = None => "None",
         stack: Option<StackFact> = None => "None",
-        top_checks: Option<TopChecks> = None => "None",
         pr_bases: Option<Vec<PrBase>> = None => "None",
         errors: Vec<CollectError> = Vec::new() => "...",
     }

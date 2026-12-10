@@ -1,14 +1,19 @@
 """Static transaction discovery for profile sources."""
 
 import ast
+import json
 import re
+import subprocess
+import tempfile
 import tomllib
 from collections import defaultdict
 from pathlib import Path
-from typing import Any
+
+import yaml
 
 
 def compile_transactions(root: Path) -> dict:
+    profile = tomllib.loads((root / "profile.toml").read_text())
     roles = tomllib.loads((root / "roles.toml").read_text())["roles"]
     role_of_file = {f: r for r, f in roles.items()}
     rel = lambda p: str(p.relative_to(root))
@@ -17,10 +22,14 @@ def compile_transactions(root: Path) -> dict:
     def edge(a, rel_, b, ev):
         E.append({"from": a, "rel": rel_, "to": b, "ev": ev})
 
+    example_roles: dict[str, set[str]] = {}
+
     def role_from_var(v):  # assignee variable -> role: the variable's last name segment must be a role
         v = re.sub(r"[{}\s]", "", v or "").split("|")[0]
         last = v.split(".")[-1]
-        return next((c for c in (last, last.replace("_", "-")) if c in roles), None)
+        direct = next((c for c in (last, last.replace("_", "-")) if c in roles), None)
+        matches = example_roles.get(v, set())
+        return direct or (next(iter(matches)) if len(matches) == 1 else None)
 
     def stage_of(labels):
         m = re.search(r"stage:(\{\{.*?\}\}|[\w-]+)", labels or "")
@@ -34,26 +43,91 @@ def compile_transactions(root: Path) -> dict:
     stages_by_template = defaultdict(set)
     closes = []  # (template file, stage-or-None, message, evidence)
     for f in sorted((root / "formulas").glob("*.formula.toml.j2")):
-        cur: dict[str, Any] | None = None
-        for i, l in enumerate(f.read_text().splitlines(), 1):
-            if l.strip() == "[[steps]]":
-                cur = {"line": i}
+        text = f.read_text(encoding="utf-8")
+        try:
+            header = yaml.safe_load(text.split("---", 2)[1]) if text.startswith("---") else {}
+            examples = header.get("examples") if isinstance(header, dict) else None
+            missing_examples = not isinstance(examples, dict)
+            examples = {} if missing_examples else examples
+            example_roles = {}
+
+            def collect(value):
+                if isinstance(value, dict):
+                    for key, child in value.items():
+                        role = key if key in roles else str(key).replace("_", "-")
+                        if role in roles and isinstance(child, str):
+                            example_roles.setdefault(child, set()).add(role)  # noqa: B023
+                        collect(child)
+                elif isinstance(value, list):
+                    for child in value:
+                        collect(child)
+
+            collect(examples)
+            with tempfile.TemporaryDirectory(prefix="atm-bd-formula-") as scratch:
+                variables = Path(scratch) / "examples.json"
+                variables.write_text(json.dumps(examples), encoding="utf-8")
+                render_args = ["sc-compose", "render", "--strict"]
+                if "{{{" in text:
+                    render_args.extend(["--brace-count", "3"])
+                render_args.extend(
+                    [
+                        "--root",
+                        str(root.resolve()),
+                        "--file",
+                        rel(f),
+                        "--var-file",
+                        str(variables),
+                    ]
+                )
+                result = subprocess.run(
+                    render_args,
+                    capture_output=True,
+                    timeout=60,
+                    text=True,
+                    check=False,
+                    stdin=subprocess.DEVNULL,
+                )
+            if missing_examples:
+                raise TypeError("examples front matter must be a mapping")
+            if result.returncode:
+                raise ValueError(result.stderr.strip() or f"sc-compose exited {result.returncode}")
+            document = tomllib.loads(result.stdout)
+            steps = document.get("steps", [])
+            if not isinstance(steps, list):
+                raise TypeError("rendered formula steps must be an array")
+        except FileNotFoundError as error:
+            if error.filename not in (None, "sc-compose"):
+                raise
+            issues.append(
+                {
+                    "status": "SC-COMPOSE MISSING",
+                    "where": rel(f),
+                    "message": f"sc-compose was not found on PATH; install sc-compose 1.9.0, then rerun atm-bd compile {profile.get('name', root.name)}",
+                }
+            )
+            continue
+        except (IndexError, OSError, TypeError, ValueError, subprocess.TimeoutExpired, yaml.YAMLError) as error:
+            issues.append({"status": "FORMULA RENDER ERROR", "where": rel(f), "message": str(error)})
+            continue
+        for i, step in enumerate(steps, 1):
+            if not isinstance(step, dict):
                 continue
-            if cur is None:
+            metadata = step.get("metadata", {})
+            if (
+                not isinstance(metadata, dict)
+                or not all(key in step for key in ("assignee", "labels"))
+                or "template" not in metadata
+            ):
                 continue
-            m = re.match(r"\s*(assignee|labels|template)\s*=\s*(.*)", l)
-            if m:
-                cur[m.group(1)] = m.group(2).strip().strip('"')
-            if "template" in cur and "assignee" in cur and "labels" in cur and not cur.get("done"):
-                cur["done"] = True
-                st, role = stage_of(cur["labels"]), role_from_var(cur["assignee"])
-                ev = f"{rel(f)}:{cur['line']}"
-                edge(f"formula:{rel(f)}", "PRODUCES", f"bead:{st}", ev)
-                if role is None:
-                    issues.append({"status": "UNMAPPED ASSIGNEE", "where": ev, "message": cur["assignee"]})
-                edge(f"bead:{st}", "ASSIGNED TO", f"agent:{role}", ev + f" via {cur['template']}")
-                steps_by_template[cur["template"]].add(role)
-                stages_by_template[cur["template"]].add(st)
+            st, role = stage_of(" ".join(step["labels"])), role_from_var(step["assignee"])
+            template = metadata["template"]
+            ev = f"{rel(f)}:step {i}"
+            edge(f"formula:{rel(f)}", "PRODUCES", f"bead:{st}", ev)
+            if role is None:
+                issues.append({"status": "UNMAPPED ASSIGNEE", "where": ev, "message": step["assignee"]})
+            edge(f"bead:{st}", "ASSIGNED TO", f"agent:{role}", ev + f" via {template}")
+            steps_by_template[template].add(role)
+            stages_by_template[template].add(st)
 
     def formula_named(path):  # a pour names its formula by path; match the profile's formula by file name
         hits = [rel(f) for f in (root / "formulas").glob("*.formula.toml.j2") if f.name == Path(path).name]
@@ -155,7 +229,6 @@ def compile_transactions(root: Path) -> dict:
             lines.append(f'  {nid(x["from"])}["{x["from"]}"] -->|{x["rel"].lower()}| {nid(x["to"])}["{x["to"]}"]')
         return "\n".join(dict.fromkeys(lines))
 
-    profile = tomllib.loads((root / "profile.toml").read_text())
     files = sorted(
         str(p.relative_to(root))
         for p in root.rglob("*")

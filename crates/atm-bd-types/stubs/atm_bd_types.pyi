@@ -313,7 +313,6 @@ class FactKind(enum.Enum):
     BEADS = ...
     READY = ...
     STACK = ...
-    TOP_CHECKS = ...
     PR_BASES = ...
 
 class TaskState(enum.Enum):
@@ -353,11 +352,6 @@ class StackFact:
     since: int | None
 
 @_record
-class TopChecks:
-    head: Sha
-    state: CheckState
-
-@_record
 class PrBase:
     pr: int
     base: str
@@ -383,7 +377,6 @@ class PhaseFacts:
     beads: list[Bead] | None = None
     ready: list[Bead] | None = None
     stack: StackFact | None = None
-    top_checks: TopChecks | None = None
     pr_bases: list[PrBase] | None = None
     errors: list[CollectError] = ...
 

@@ -32,6 +32,38 @@ required_variables:
   - phase_feature
   - lint_command
   - policy_path
+examples:
+  dev: dev
+  qa: qa
+  lead: lead
+  parent: p1.sprint-1
+  ref: finding-1-r1
+  finding_ref: finding-1
+  round: 1
+  severity: high
+  reviewer: reviewer
+  finding_title: Example blocking finding
+  remedy: Apply the required correction and verify it.
+  filed_by: p1.sprint-1-qa
+  found_at_commit: 0123456789abcdef0123456789abcdef01234567
+  requirements:
+    - REQ-ABD-0048
+  adrs:
+    - ADR-ABD-0002
+  phase: p1
+  sprint: sprint-1
+  stack: p1-stack
+  difficulty: medium
+  branch: fix/p1-finding-1
+  worktree: /tmp/p1-finding-1
+  pr_target: develop
+  priority: 1
+  stack_bead: p1-stack
+  checked_title: Example sprint work
+  phase_feature: Example phase feature
+  lint_command: uv run ruff check .
+  policy_path: .atm/policy.toml
+  has_found_on_layer: false
 defaults:
   found_on_layer: ""
   has_found_on_layer: false

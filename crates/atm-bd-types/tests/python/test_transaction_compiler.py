@@ -157,6 +157,110 @@ def test_no_profile_vocabulary():
         assert not violations, "compiler contains profile-specific terms:\n" + "\n".join(violations)
 
 
+def test_formula_steps_come_from_one_render_with_examples(tmp_path, monkeypatch):
+    import subprocess
+
+    source = tmp_path / "source"
+    shutil.copytree(FIXTURE, source)
+    for file in (source / "formulas").glob("*.j2"):
+        if not file.name.startswith("wave."):
+            file.unlink()
+    formula = next((source / "formulas").glob("*.j2"))
+    formula.write_text(formula.read_text().replace("{{ item.", "{{{ item.").replace(" }}", " }}}"))
+    calls = []
+
+    def render(argv, **kwargs):
+        calls.append(argv)
+        examples = json.loads(Path(argv[argv.index("--var-file") + 1]).read_text())
+        assert examples == {"work": [{"id": "w1", "dev": "d1", "stage": "dev"}]}
+        return subprocess.CompletedProcess(
+            argv,
+            0,
+            stdout="""
+[[steps]]
+assignee = "d1"
+labels = ["stage:one"]
+[steps.metadata]
+template = "templates/dev.xml.j2"
+[[steps]]
+assignee = "d1"
+labels = ["stage:two"]
+[steps.metadata]
+template = "templates/dev.xml.j2"
+""",
+            stderr="",
+        )
+
+    monkeypatch.setattr(transaction_compiler.subprocess, "run", render)
+    model = transaction_compiler.compile_transactions(source)
+    assert len(calls) == 1 and calls[0][1:3] == ["render", "--strict"]
+    assert calls[0][calls[0].index("--brace-count") + 1] == "3"
+    produced = {e["to"] for e in model["edges"] if e["from"].startswith("formula:")}
+    assert produced == {"bead:one", "bead:two"}
+    assert any(e["from"] == "bead:two" and e["to"] == "agent:dev" for e in model["edges"])
+
+
+def test_formula_render_failure_reports_issue_without_source_steps(tmp_path, monkeypatch):
+    import subprocess
+
+    source = tmp_path / "source"
+    shutil.copytree(FIXTURE, source)
+    calls = []
+
+    def render(argv, **kwargs):
+        calls.append(argv)
+        return subprocess.CompletedProcess(argv, 1, stdout="", stderr="render refused")
+
+    monkeypatch.setattr(transaction_compiler.subprocess, "run", render)
+    model = transaction_compiler.compile_transactions(source)
+    assert len(calls) == len(list((source / "formulas").glob("*.formula.toml.j2")))
+    errors = [i for i in model["issues"] if i["status"] == "FORMULA RENDER ERROR"]
+    assert len(errors) == len(calls) and all("render refused" in i["message"] for i in errors)
+    assert not any(e["from"].startswith("formula:") for e in model["edges"])
+
+
+def test_formula_without_examples_is_reported_without_invented_values(tmp_path, monkeypatch):
+    import subprocess
+
+    source = tmp_path / "source"
+    shutil.copytree(FIXTURE, source)
+    for file in (source / "formulas").glob("*.j2"):
+        if not file.name.startswith("phase-end."):
+            file.unlink()
+    formula = next((source / "formulas").glob("*.j2"))
+    formula.write_text("\n".join(line for line in formula.read_text().splitlines() if not line.startswith("examples:")))
+    calls = []
+
+    def render(argv, **kwargs):
+        calls.append(json.loads(Path(argv[argv.index("--var-file") + 1]).read_text()))
+        return subprocess.CompletedProcess(argv, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(transaction_compiler.subprocess, "run", render)
+    model = transaction_compiler.compile_transactions(source)
+    assert calls == [{}]
+    assert any(
+        i["status"] == "FORMULA RENDER ERROR" and "examples front matter" in i["message"] for i in model["issues"]
+    )
+    assert not any(e["from"].startswith("formula:") for e in model["edges"])
+
+
+def test_missing_sc_compose_is_an_actionable_issue(tmp_path, monkeypatch, capsys):
+    source = tmp_path / "source"
+    shutil.copytree(FIXTURE, source)
+
+    def missing(*args, **kwargs):
+        raise FileNotFoundError(2, "No such file or directory", "sc-compose")
+
+    monkeypatch.setattr(transaction_compiler.subprocess, "run", missing)
+    model = transaction_compiler.compile_transactions(source)
+    missing_issues = [issue for issue in model["issues"] if issue["status"] == "SC-COMPOSE MISSING"]
+    assert len(missing_issues) == len(list((source / "formulas").glob("*.formula.toml.j2")))
+    remedy = "sc-compose was not found on PATH; install sc-compose 1.9.0, then rerun atm-bd compile mini"
+    assert all(issue["message"] == remedy for issue in missing_issues)
+    assert cli.compile_profile("mini", source) == 1
+    assert "SC-COMPOSE MISSING" in capsys.readouterr().err
+
+
 def test_compile_falls_back_to_split_installed_profile(tmp_path, monkeypatch):
     source = tmp_path / "installed" / "assets"
     skill = source / "skills/mini"

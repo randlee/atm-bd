@@ -53,7 +53,6 @@ from atm_bd_types._native import (
     TaskFact,
     TaskState,
     Template,
-    TopChecks,
     load_phase_config,
 )
 
@@ -169,6 +168,5 @@ __all__ = [
     "TaskFact",
     "TaskState",
     "Template",
-    "TopChecks",
     "load_phase_config",
 ]

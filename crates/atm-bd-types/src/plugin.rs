@@ -41,7 +41,6 @@ pub enum FactKind {
     Beads,
     Ready,
     Stack,
-    TopChecks,
     PrBases,
 }
 
@@ -87,11 +86,6 @@ pub enum CheckState {
     None,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct TopChecks {
-    pub head: Sha,
-    pub state: CheckState,
-}
-#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PrBase {
     pub pr: u64,
     pub base: String,
@@ -119,7 +113,6 @@ pub struct PhaseFacts {
     pub beads: Option<Vec<Bead>>,
     pub ready: Option<Vec<Bead>>,
     pub stack: Option<StackFact>,
-    pub top_checks: Option<TopChecks>,
     pub pr_bases: Option<Vec<PrBase>>,
     pub errors: Vec<CollectError>,
 }

@@ -131,7 +131,6 @@ pub(crate) fn plugin() -> String {
         PyTaskEvents::stub(),
         PyRemoteBranch::stub(),
         PyStackFact::stub(),
-        PyTopChecks::stub(),
         PyPrBase::stub(),
         PyCollectError::stub(),
         PyPhaseFacts::stub(),

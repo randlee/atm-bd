@@ -13,7 +13,6 @@ from atm_bd_types import (
     BeadPatch,
     CloseTransition,
     ErrorId,
-    FactKind,
     FixEvidence,
     Hook,
     HookAction,
@@ -336,7 +335,6 @@ def test_records_construct_positionally_and_by_name() -> None:
         RemoteBranch("main", "not-a-sha")
     profile = Profile("lite", ["dev", "qa"], {Hook.TASK_CLOSE: "s.py"}, {Template.REFUSE: "r.j2"}, "policy.toml")
     assert profile.cron is None and profile.hooks == {Hook.TASK_CLOSE: "s.py"}
-    assert FactKind.TOP_CHECKS.name == "TOP_CHECKS"
 
 
 def test_bead_exposes_cached_worktree_and_base_commit() -> None:

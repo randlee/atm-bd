@@ -167,7 +167,7 @@ py_enum! {
     PyFactKind = FactKind as "FactKind" in "atm_bd_types", doc None, stub "";
     {
         Tasks = "TASKS", TaskEvents = "TASK_EVENTS", ReportedKeys = "REPORTED_KEYS", RemoteBranches = "REMOTE_BRANCHES",
-        Beads = "BEADS", Ready = "READY", Stack = "STACK", TopChecks = "TOP_CHECKS",
+        Beads = "BEADS", Ready = "READY", Stack = "STACK",
         PrBases = "PR_BASES",
     }
 }
