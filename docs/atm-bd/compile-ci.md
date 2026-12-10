@@ -1,12 +1,13 @@
 # Profile compiler in CI
 
 Run the compiler from the profile repository root, where its source lives under
-`plugins/`. Once the profile passes, make this job a required check. For
-hexide-bd-lite, the install-and-compile step is one shell line:
+`plugins/`. Once the profile passes, make this job a required check. Replace
+`<your-profile>` with the profile name in the step and artifact path.
+The install-and-compile step is one shell line:
 
 ```yaml
 - name: Compile profile
-  run: export PATH="$(dirname "$(rustup which cargo)"):$PATH"; export HOME="$(mktemp -d)" ATM_HOME="$(mktemp -d)"; python -m pip install 'atm-bd @ git+https://github.com/randlee/atm-bd.git@develop#subdirectory=crates/atm-bd-types' pytest && atm-bd compile hexide-bd-lite </dev/null
+  run: export PATH="$(dirname "$(rustup which cargo)"):$PATH"; export HOME="$(mktemp -d)" ATM_HOME="$(mktemp -d)"; python -m pip install 'atm-bd @ git+https://github.com/randlee/atm-bd.git@develop#subdirectory=crates/atm-bd-types' pytest && atm-bd compile '<your-profile>' </dev/null
 ```
 
 The runner must have Python 3.11+, a rustup-managed Rust toolchain, and Git to
@@ -24,7 +25,7 @@ Upload the report even if compilation fails:
   if: always()
   with:
     name: compiler-report
-    path: site/reports/compiler/hexide-bd-lite/compiler-report.html
+    path: site/reports/compiler/<your-profile>/compiler-report.html
     if-no-files-found: warn
 ```
 
