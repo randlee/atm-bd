@@ -86,7 +86,7 @@ def test_install_bundled_lite(tmp_path: Path, monkeypatch) -> None:
     assert record["atm-bd"]["python"] == str(Path(sys.executable).absolute())
     assert "roles" not in record["atm-bd"]["plugins"]["atm-bd-lite"]
     assert (tmp_path / ".atm-bd/python").read_text().strip() == str(Path(sys.executable).absolute())
-    assert (tmp_path / "site/reports/install/atm-bd-lite/install-report.html").is_file()
+    assert (tmp_path / "site/reports/atm-bd-lite/install.html").is_file()
     assert json.loads((tmp_path / ".atm-bd/install-records.json").read_text())[0]["origin"].startswith("atm-bd@")
 
 
@@ -543,7 +543,7 @@ def test_shared_agent_registry_is_not_a_collision_or_local_edit(tmp_path, monkey
     for harness in plugins.HARNESS_DIRS:
         row = rows[f"{harness}/agents/registry.yaml"]
         assert row["status"] == "SHARED" and row["profiles"] == ["first", "second"]
-    report = (repo / "site/reports/install/second/install-report.html").read_text()
+    report = (repo / "site/reports/second/install.html").read_text()
     assert ".claude/agents/registry.yaml — SHARED" in report
     plugins.install("first", repo)
     assert "registry.yaml was edited locally; replaced" not in capsys.readouterr().out

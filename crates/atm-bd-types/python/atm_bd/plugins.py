@@ -51,10 +51,46 @@ def _copy_file(source, destination, repo, records, origin, source_root, profile,
 
 # fmt: off
 def _report_rows(records: list[dict]) -> list[dict]:
-    grouped = {d: [i for i in records if i["destination"] == d] for d in {i["destination"] for i in records}}; return sorted(({"destination": d, "origin": ", ".join(sorted({i["origin"] for i in xs})), "source": ", ".join(sorted({i["source"] for i in xs})), "profiles": sorted({i["profile"] for i in xs}), "how": ", ".join(sorted({i["how"] for i in xs})), "status": "COLLISION" if d not in {f"{h}/agents/registry.yaml" for h in HARNESS_DIRS} and len({(i["origin"], i["sha256"]) for i in xs}) > 1 else "SHARED" if len({i["profile"] for i in xs}) > 1 else "SINGLE"} for d, xs in grouped.items()), key=lambda r: (r["status"] != "COLLISION", r["destination"], r["origin"]))
+    grouped = {d: [i for i in records if i["destination"] == d] for d in {i["destination"] for i in records}}
+    return sorted(
+        (
+            {
+                "destination": d,
+                "origin": ", ".join(sorted({i["origin"] for i in xs})),
+                "source": ", ".join(sorted({i["source"] for i in xs})),
+                "profiles": sorted({i["profile"] for i in xs}),
+                "how": ", ".join(sorted({i["how"] for i in xs})),
+                "status": "COLLISION"
+                if d not in {f"{h}/agents/registry.yaml" for h in HARNESS_DIRS}
+                and len({(i["origin"], i["sha256"]) for i in xs}) > 1
+                else "SHARED"
+                if len({i["profile"] for i in xs}) > 1
+                else "SINGLE",
+            }
+            for d, xs in grouped.items()
+        ),
+        key=lambda r: (r["status"] != "COLLISION", r["destination"], r["origin"]),
+    )
+
+
 def _write_install_report(records: list[dict], path: Path) -> None:
-    headers = "".join(f"<th>{x}</th>" for x in ("Destination", "Origin", "Source path", "Profile(s)", "Produced by", "Status")); body = "".join(f'<details><summary>{html.escape(r["destination"])} — {r["status"]}</summary><table><tr>{headers}</tr><tr>' + "".join(f'<td>{html.escape(str(v))}</td>' for v in (r["destination"], r["origin"], r["source"], ", ".join(r["profiles"]), r["how"], r["status"])) + "</tr></table></details>" for r in _report_rows(records)); path.write_text('<!doctype html><meta charset="utf-8"><title>atm-bd install report</title><h1>atm-bd install report</h1>' + body, encoding="utf-8")
-# fmt: on
+    headers = "".join(
+        f"<th>{x}</th>" for x in ("Destination", "Origin", "Source path", "Profile(s)", "Produced by", "Status")
+    )
+    body = "".join(
+        f"<details><summary>{html.escape(r['destination'])} — {r['status']}</summary><table><tr>{headers}</tr><tr>"
+        + "".join(
+            f"<td>{html.escape(str(v))}</td>"
+            for v in (r["destination"], r["origin"], r["source"], ", ".join(r["profiles"]), r["how"], r["status"])
+        )
+        + "</tr></table></details>"
+        for r in _report_rows(records)
+    )
+    path.write_text(
+        '<!doctype html><meta charset="utf-8"><title>atm-bd install report</title><h1>atm-bd install report</h1>'
+        + body,
+        encoding="utf-8",
+    )
 
 
 class RoleManifestError(ValueError):
@@ -377,7 +413,7 @@ def _check_agent_registries(repo: Path) -> None:
 
 
 def _copy_assets(root: Path, repo: Path, roles: frozenset[Path], records: list[dict], profile: str) -> set[str]:
-    """Copy agent assets and profile files into each harness, leaving role extensions in the package."""
+    """Copy the profile's assets into each harness; its role files stay in the installed package."""
     copied: set[str] = set()
     dist = next((e.dist for e in entry_points(group="atm_bd.plugins") if e.name == profile), None) or distribution(
         "atm-bd"
@@ -549,7 +585,8 @@ def _apply_install(
         languages[package.language] = entry
         if isinstance(prior, dict) and prior.get("sha") != package.sha:
             print(
-                f"{package.name}: {prior.get('version', 'none')} ({prior.get('sha', 'none')}) -> {package.version} ({package.sha})"
+                f"{package.name}: {prior.get('version', 'none')} ({prior.get('sha', 'none')}) -> "
+                f"{package.version} ({package.sha})"
             )
         other_paths.update(files)
     _remove_stale(repo, old_paths - current - other_paths, current | other_paths)
@@ -610,7 +647,7 @@ def install(name: str, repo: Path, *, rust: bool = False, ref: str | None = None
             else []
         ) + copies
         manifest_path.write_text(json.dumps(copies, indent=2) + "\n", encoding="utf-8")
-        report = repo / "site/reports/install" / name / "install-report.html"
+        report = repo / "site/reports" / name / "install.html"
         report.parent.mkdir(parents=True, exist_ok=True)
         _write_install_report(copies, report)
     except Exception:
