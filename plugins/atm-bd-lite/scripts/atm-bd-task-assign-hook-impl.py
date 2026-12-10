@@ -1,25 +1,10 @@
-# /// script
-# requires-python = ">=3.11"
-# dependencies = ["atm-bd-types==0.4.0"]
-# ///
-"""task.assign: diagrams/task-assign.d2."""
+"""task.assign: the same check as task.start, against the assignee."""
 
-TIMEOUT_MS = 2500
+from pathlib import Path
+from runpy import run_path
 
-import sys
-
-from atm_bd_types import BeadStore, Hook, HookReply, HookRequest, Refusal
-from ownership import OwnedPhase, prepare_assignment, run_hook
-
-
-def hook(req: HookRequest, beads: BeadStore, owner: OwnedPhase) -> HookReply:
-    if not req.is_phase_task():
-        return HookReply.not_applicable()
-    result = prepare_assignment(beads, owner, req.task_id, req.assignee, req.caller)
-    if isinstance(result, Refusal):
-        return HookReply.refused(result)
-    return HookReply.pass_through() if result else HookReply.not_applicable()
-
+import atm_bd_types as types
 
 if __name__ == "__main__":
-    print(run_hook(sys.stdin.read(), Hook.TASK_ASSIGN, hook))
+    start = run_path(str(Path(__file__).with_name("atm-bd-task-start-hook-impl.py")))
+    print(start["run"](hook=types.Hook.TASK_ASSIGN))

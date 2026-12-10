@@ -2,87 +2,114 @@
 # requires-python = ">=3.11"
 # dependencies = ["atm-bd-types==0.4.0"]
 # ///
+"""task.close (diagrams/task-close.yaml): route on stage, as hexide-bd does; no parsing."""
+
 TIMEOUT_MS = 2500
-BD_SHOW_TIMEOUT_SECONDS = 1.5
 
 import json
+import re
 import subprocess
 import sys
-import time
-from collections.abc import Callable
 from pathlib import Path
 
 import atm_bd_types as types
-from atm_bd.beads import _not_found
-from atm_bd.doctor import doctor_reply
+from atm_bd_types import ErrorId as E
+from atm_bd_types import HookReply as Reply
+from atm_bd_types import Refusal
+
+STAGES = (
+    "stage:dev",
+    "stage:fix",
+    "stage:qa",
+    "stage:triage",
+    "stage:audit",
+    "stage:land",
+)
+SHA = re.compile(r"[0-9a-f]{40}")
 
 
-# fmt: off
-def _under(row: dict, root: str, by_id: dict, run: Callable[..., subprocess.CompletedProcess[str]], started: float, clock: Callable[[], float]) -> bool | None:
-    parent, seen = row.get("parent"), set()
-    while isinstance(parent, str) and parent not in seen:
-        if parent == root: return True
-        seen.add(parent)
-        ancestor = by_id.get(parent)
-        if ancestor is None:
-            remaining = TIMEOUT_MS / 1000 - (clock() - started)
-            if remaining <= 0: return None
-            result = run(["bd", "show", parent, "--json"], timeout=remaining, check=False, capture_output=True, text=True)
-            if result.returncode: return None
-            rows = json.loads(result.stdout)
-            if not rows: return None
-            ancestor = rows[0]
-        parent = ancestor.get("parent")
-    return False
+def read(*args, cwd, run):
+    result = run(args, cwd=cwd, capture_output=True, text=True, timeout=1)
+    if result.returncode:
+        raise RuntimeError(result.stderr or result.stdout)
+    return json.loads(result.stdout)
 
 
-def hook(raw: str, run: Callable[..., subprocess.CompletedProcess[str]], clock: Callable[[], float]) -> types.HookReply | str:
-    doctor = doctor_reply(raw)
-    if doctor is not None:
-        return json.dumps(doctor)
-    request = types.HookRequest.parse(raw)
-    if isinstance(request, types.Refusal):
-        return types.HookReply.refused(request)
-    envelope = json.loads(raw)
-    task_op = envelope.get("request", {}).get("task_op", {})
-    if task_op.get("outcome") != "completed":
-        return types.HookReply.pass_through()
-    path = Path.cwd().resolve() / ".atm-bd" / f"phase-{request.phase}.toml"
-    config = types.load_phase_config(str(path))
-    if isinstance(config, types.Refusal) or config.plugin.profile != "atm-bd-lite":
-        return types.HookReply.not_applicable()
-    root = config.plugin.settings.get("root")
-    started = clock()
+def handle(req, envelope, cwd, run=subprocess.run):
+    rows = read("bd", "show", req.task_id, "--json", cwd=cwd, run=run)
+    bead = rows[0] if rows else {}
+    name = (bead.get("metadata") or {}).get("phase")
+    if name != req.phase or not (cwd / ".atm-bd" / f"phase-{name}.toml").is_file():
+        return Reply.not_applicable()
+    stage = next((s for s in STAGES if s in (bead.get("labels") or [])), None)
+    if stage is None:
+        return Reply.not_applicable()
+    actions = [
+        types.HookAction.close_original(req),
+        types.HookAction.cron_trigger(name),
+    ]
+    claimed = (
+        bead.get("status") in ("in_progress", "hooked")
+        and bead.get("assignee") == req.caller
+    )
+    if envelope["request"]["task_op"]["outcome"] in ("refused", "cancelled"):
+        return (
+            Refusal(E.BEAD_STILL_CLAIMED, bead=req.task_id)
+            if claimed
+            else Reply.handled(actions)
+        )
+    source = envelope["request"]["message_source"].get("Template") or {}
+    values = {**source.get("var_file_values", {}), **source.get("explicit_values", {})}
+    match stage:
+        case "stage:dev" | "stage:fix" | "stage:land":
+            if not SHA.fullmatch(str(values.get("head") or values.get("sha") or "")):
+                return Refusal(
+                    E.FIX_EVIDENCE, cause="head or sha must be a 40-hex commit"
+                )
+        case "stage:triage" | "stage:audit":  # report closes: no evidence to check
+            pass
+        case "stage:qa":  # every finding exists; a blocking one blocks the sprint
+            ids = values.get("ids", [])
+            if not isinstance(ids, list) or any(
+                not isinstance(ident, str) or not ident for ident in ids
+            ):
+                return Refusal(E.FINDINGS_IDS_INVALID)
+            sprint = (bead.get("metadata") or {}).get("sprint_bead")
+            deps = (
+                read("bd", "show", sprint, "--json", cwd=cwd, run=run)[0].get(
+                    "dependencies"
+                )
+                or []
+            )
+            blockers = {
+                d.get("depends_on_id") for d in deps if d.get("type") == "blocks"
+            }
+            missing = []
+            for ident in ids:
+                found = read("bd", "show", ident, "--json", cwd=cwd, run=run)
+                meta = (found[0].get("metadata") or {}) if found else {}
+                if not found or (meta.get("blocking") and ident not in blockers):
+                    missing.append(ident)
+            if missing:
+                return Refusal(E.FINDINGS_NOT_POURED, ids=missing, sprint=sprint)
+    if bead.get("status") != "closed":
+        return Refusal(E.BEAD_NOT_CLOSED, bead=req.task_id)
+    return Reply.handled(actions)
+
+
+def run(stdin=None, cwd=None, runner=subprocess.run):
+    stdin = sys.stdin.read() if stdin is None else stdin
     try:
-        bead = run(["bd", "show", request.task_id, "--json"], timeout=BD_SHOW_TIMEOUT_SECONDS, check=False, capture_output=True, text=True)
-        if bead.returncode: return types.HookReply.not_applicable() if _not_found(f"{bead.stderr}\n{bead.stdout}") else types.HookReply.refused(types.Refusal(types.ErrorId.CACHE_UNAVAILABLE, phase=request.phase))
-        rows = json.loads(bead.stdout)
-        if not rows: return types.HookReply.not_applicable()
-        if rows[0].get("status") != "closed": return types.HookReply.refused(types.Refusal(types.ErrorId.BEAD_NOT_CLOSED, bead=request.task_id))
-    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError): return types.HookReply.refused(types.Refusal(types.ErrorId.CACHE_UNAVAILABLE, phase=request.phase))
-    try:
-        remaining = TIMEOUT_MS / 1000 - (clock() - started)
-        if remaining <= 0: return types.HookReply.pass_through()
-        ready = run(["bd", "ready", "--json"], timeout=remaining, check=False, capture_output=True, text=True)
-        if ready.returncode or not isinstance(root, str) or not root: return types.HookReply.pass_through()
-        candidates = json.loads(ready.stdout)
-        by_id = {candidate["id"]: candidate for candidate in candidates if isinstance(candidate, dict) and isinstance(candidate.get("id"), str)}
-        for row in candidates:
-            if not isinstance(row, dict) or row.get("assignee") != request.caller:
-                continue
-            under = _under(row, root, by_id, run, started, clock)
-            if under is None: return types.HookReply.pass_through()
-            if not under: continue
-            next_bead = row["id"]
-            message = str(row.get("title") or f"bead {next_bead}")
-            remaining = TIMEOUT_MS / 1000 - (clock() - started)
-            if remaining > 0: run(["atm", "task", "assign", request.caller, "--task-id", next_bead, message], timeout=remaining, check=False, capture_output=True, text=True)
-            break
-        return types.HookReply.pass_through()
-    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError): return types.HookReply.pass_through()
+        req = types.HookRequest.parse(stdin)
+        if isinstance(req, Refusal):
+            return Reply.refused(req).to_json(types.Hook.TASK_CLOSE)
+        reply = handle(req, json.loads(stdin), (cwd or Path.cwd()).resolve(), runner)
+    except Exception as error:  # noqa: BLE001 - a hook replies with a refusal, never crashes
+        reply = Refusal(E.CACHE_UNAVAILABLE, phase="", reason=str(error))
+    if isinstance(reply, Refusal):
+        reply = Reply.refused(reply)
+    return reply.to_json(types.Hook.TASK_CLOSE)
 
 
-# fmt: on
 if __name__ == "__main__":
-    reply = hook(sys.stdin.read(), subprocess.run, time.monotonic)
-    print(reply if isinstance(reply, str) else reply.to_json(types.Hook.TASK_CLOSE))
+    print(run())

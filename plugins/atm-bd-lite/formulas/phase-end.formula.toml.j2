@@ -1,0 +1,78 @@
+---
+name: lite-phase-end
+version: 1.0.0
+description: Land the stack on integrate, review the phase, triage, audit open findings, land the fixes.
+format: toml
+required_variables: [phase, lead, qa, worktree, base_commit, parent, ref]
+examples: {phase: "p1", lead: "lead", qa: "qa", worktree: "/w", base_commit: "abc", parent: "p1", ref: "end"}
+---
+formula = "lite-phase-end"
+description = "Phase {{ phase }} end."
+version = 1
+type = "workflow"
+
+[[steps]]
+id = "land_integrate"
+title = "{{ phase }}: land_integrate"
+labels = ["phase-{{ phase }}", "stage:land"]
+assignee = "{{ lead }}"
+[steps.metadata]
+template = "templates/land.xml.j2"
+profile = "lite"
+phase = "{{ phase }}"
+worktree = "{{ worktree }}"
+base_commit = "{{ base_commit }}"
+
+[[steps]]
+id = "phase_review"
+title = "{{ phase }}: phase_review"
+labels = ["phase-{{ phase }}", "stage:qa"]
+assignee = "{{ qa }}"
+needs = ["land_integrate"]
+[steps.metadata]
+template = "templates/qa.xml.j2"
+profile = "lite"
+phase = "{{ phase }}"
+worktree = "{{ worktree }}"
+base_commit = "{{ base_commit }}"
+sprint_bead = "{{ parent }}.{{ ref }}-land_fixes"
+
+[[steps]]
+id = "phase_triage"
+title = "{{ phase }}: phase_triage"
+labels = ["phase-{{ phase }}", "stage:triage"]
+assignee = "{{ lead }}"
+needs = ["phase_review"]
+[steps.metadata]
+template = "templates/triage.xml.j2"
+profile = "lite"
+phase = "{{ phase }}"
+worktree = "{{ worktree }}"
+base_commit = "{{ base_commit }}"
+qa_bead = "{{ parent }}.{{ ref }}-phase_review"
+
+[[steps]]
+id = "findings_audit"
+title = "{{ phase }}: findings_audit"
+labels = ["phase-{{ phase }}", "stage:audit"]
+assignee = "{{ qa }}"
+needs = ["phase_triage"]
+[steps.metadata]
+template = "templates/audit.xml.j2"
+profile = "lite"
+phase = "{{ phase }}"
+worktree = "{{ worktree }}"
+base_commit = "{{ base_commit }}"
+
+[[steps]]
+id = "land_fixes"
+title = "{{ phase }}: land_fixes"
+labels = ["phase-{{ phase }}", "stage:land"]
+assignee = "{{ lead }}"
+needs = ["findings_audit"]
+[steps.metadata]
+template = "templates/land.xml.j2"
+profile = "lite"
+phase = "{{ phase }}"
+worktree = "{{ worktree }}"
+base_commit = "{{ base_commit }}"
