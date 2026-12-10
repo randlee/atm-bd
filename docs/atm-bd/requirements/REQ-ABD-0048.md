@@ -1,4 +1,4 @@
-# Requirement: Compiler rendering and report
+# Requirement: Compiler formula rendering
 
 **Status:** Draft  
 **Version:** 0.1.0  
@@ -8,7 +8,7 @@
 
 ---
 
-## REQ-ABD-0048: Compiler rendering and report
+## REQ-ABD-0048: Compiler formula rendering
 
 **Status:** Draft  
 

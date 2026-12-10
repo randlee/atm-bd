@@ -1,4 +1,4 @@
-# Requirement: Compiler transaction findings and inputs
+# Requirement: Compiler findings
 
 **Status:** Draft  
 **Version:** 0.1.0  
@@ -8,7 +8,7 @@
 
 ---
 
-## REQ-ABD-0047: Compiler transaction findings and inputs
+## REQ-ABD-0047: Compiler findings
 
 **Status:** Draft  
 
