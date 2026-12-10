@@ -228,3 +228,56 @@ def test_malformed_roster_extra_defaults_to_two_slots(tmp_path, monkeypatch):
 
     result = cron.run(envelope(), lambda _: cache, read)
     assert [a["request"]["task_id"] for a in result["atm-action"]] == ["a", "b"]
+
+
+def test_dev_assignment_receives_phase_provider_create(tmp_path, monkeypatch):
+    setup_template(tmp_path, monkeypatch)
+    (tmp_path / "templates/dev.xml.j2").write_text("{{ provider.create }}")
+    (tmp_path / ".atm-bd").mkdir()
+    (tmp_path / ".atm-bd/phase-p1.toml").write_text("""[provider]
+head = ["provider", "head"]
+checks = ["provider", "checks"]
+failing = ["failed"]
+pending = ["pending"]
+passing = ["passed"]
+create = "provider pr create"
+""")
+    monkeypatch.chdir(tmp_path)
+    row = bead("dev", assignee="dev")
+    row.template = "templates/dev.xml.j2"
+    cache = FakeCache([row])
+
+    def read(*args):
+        if args[:3] == ("atm", "task", "list"):
+            return []
+        if args[:2] == ("atm", "members"):
+            return {"members": []}
+        raise AssertionError(args)
+
+    result = cron.run(envelope(), lambda _: cache, read)
+    values = result["atm-action"][0]["request"]["message_source"]["Template"][
+        "explicit_values"
+    ]
+    assert values["provider"] == {"create": "provider pr create"}
+
+
+def test_invalid_phase_provider_returns_a_typed_refusal(tmp_path, monkeypatch):
+    setup_template(tmp_path, monkeypatch)
+    (tmp_path / "templates/dev.xml.j2").write_text("{{ provider.create }}")
+    (tmp_path / ".atm-bd").mkdir()
+    (tmp_path / ".atm-bd/phase-p1.toml").write_text(
+        '[provider]\ncreate = "only-create"\n'
+    )
+    monkeypatch.chdir(tmp_path)
+    row = bead("dev", assignee="dev")
+    row.template = "templates/dev.xml.j2"
+
+    def read(*args):
+        if args[:3] == ("atm", "task", "list"):
+            return []
+        if args[:2] == ("atm", "members"):
+            return {"members": []}
+        raise AssertionError(args)
+
+    result = cron.run(envelope(), lambda _: FakeCache([row]), read)
+    assert result["result"] == "refused" and "PHASE_CONFIG_INVALID" in result["message"]

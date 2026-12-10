@@ -6,7 +6,9 @@ import sys
 from pathlib import Path
 
 from atm_bd.beads import Cache
+from atm_bd.cron_errors import CronFailure
 from atm_bd.doctor import doctor_reply
+from atm_bd.phase import provider
 from atm_bd_types import Refusal, Status
 
 CRON_TIMEOUT_MS = 30000
@@ -77,12 +79,7 @@ def run(envelope, cache_factory=Cache.for_phase, read=command):
                     and all(c.get("status") == "closed" for c in children)
                 ):
                     read(
-                        "bd",
-                        "close",
-                        bead.id,
-                        "--reason",
-                        "all child beads are closed",
-                        "--json",
+                        "bd", "close", bead.id, "--reason", "children closed", "--json"
                     )
                     closed.add(bead.id)
         actions = []
@@ -106,32 +103,25 @@ def run(envelope, cache_factory=Cache.for_phase, read=command):
             path = (ROOT / bead.template).resolve()
             if not path.is_relative_to(ROOT) or not path.is_file():
                 continue
-            source = {
-                "canonical_template_path": str(path),
-                "canonical_template_root": str(ROOT),
-                "input_defaults": {},
-                "var_file_values": {},
-                "environment_values": {},
-                "raw_file_bytes": list(path.read_bytes()),
-                "explicit_values": {
-                    **(bead.metadata or {}),
-                    "task_id": bead.id,
-                    "assigned_by": "atm-bd-lite.cron",
-                },
-            }
-            caller = envelope["caller"]["identity"]
-            request = {
-                "home_dir": str(Path.home()),
-                "current_dir": str(Path.cwd()),
-                "caller_identity": caller,
-                "caller_team": team,
-                "to": {"agent": agent, "team": team},
+            values = {
+                **(bead.metadata or {}),
                 "task_id": bead.id,
-                "requires_ack": False,
-                "dry_run": False,
-                "nudge_mode": "deferred",
-                "message_source": {"Template": source},
+                "assigned_by": "atm-bd-lite.cron",
             }
+            if bead.template == "templates/dev.xml.j2":
+                values["provider"] = {
+                    "create": provider(Path.cwd(), envelope["phase"])["create"]
+                }
+            source = {"canonical_template_path": str(path), "input_defaults": {}}
+            source.update(canonical_template_root=str(ROOT), var_file_values={})
+            source.update(raw_file_bytes=list(path.read_bytes()), environment_values={})
+            source["explicit_values"] = values
+            caller = envelope["caller"]["identity"]
+            request = {"home_dir": str(Path.home()), "current_dir": str(Path.cwd())}
+            request.update(caller_identity=caller, caller_team=team)
+            request.update(to={"agent": agent, "team": team}, task_id=bead.id)
+            request.update(requires_ack=False, dry_run=False, nudge_mode="deferred")
+            request["message_source"] = {"Template": source}
             actions.append({"command": "task.assign", "as": caller, "request": request})
             opened.append({"task_id": bead.id, "assignee": agent, "state": "assigned"})
         return (
@@ -139,14 +129,9 @@ def run(envelope, cache_factory=Cache.for_phase, read=command):
             if actions
             else {"result": "pass-through"}
         )
-    except (
-        OSError,
-        ValueError,
-        KeyError,
-        TypeError,
-        RuntimeError,
-        subprocess.TimeoutExpired,
-    ):
+    except CronFailure as error:
+        return {"result": "refused", "message": error.message()}
+    except Exception:  # noqa: BLE001 - a failed tick does not emit partial assignments
         return {"result": "pass-through"}
     finally:
         if cache is not None and not isinstance(cache, Refusal):
