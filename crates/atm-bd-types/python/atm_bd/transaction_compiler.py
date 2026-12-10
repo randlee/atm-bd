@@ -66,18 +66,21 @@ def compile_transactions(root: Path) -> dict:
             with tempfile.TemporaryDirectory(prefix="atm-bd-formula-") as scratch:
                 variables = Path(scratch) / "examples.json"
                 variables.write_text(json.dumps(examples), encoding="utf-8")
-                result = subprocess.run(
+                render_args = ["sc-compose", "render", "--strict"]
+                if "{{{" in text:
+                    render_args.extend(["--brace-count", "3"])
+                render_args.extend(
                     [
-                        "sc-compose",
-                        "render",
-                        "--strict",
                         "--root",
                         str(root.resolve()),
                         "--file",
                         rel(f),
                         "--var-file",
                         str(variables),
-                    ],
+                    ]
+                )
+                result = subprocess.run(
+                    render_args,
                     capture_output=True,
                     timeout=60,
                     text=True,

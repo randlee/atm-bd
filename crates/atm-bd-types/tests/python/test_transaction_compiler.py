@@ -165,6 +165,8 @@ def test_formula_steps_come_from_one_render_with_examples(tmp_path, monkeypatch)
     for file in (source / "formulas").glob("*.j2"):
         if not file.name.startswith("wave."):
             file.unlink()
+    formula = next((source / "formulas").glob("*.j2"))
+    formula.write_text(formula.read_text().replace("{{ item.", "{{{ item.").replace(" }}", " }}}"))
     calls = []
 
     def render(argv, **kwargs):
@@ -192,6 +194,7 @@ template = "templates/dev.xml.j2"
     monkeypatch.setattr(transaction_compiler.subprocess, "run", render)
     model = transaction_compiler.compile_transactions(source)
     assert len(calls) == 1 and calls[0][1:3] == ["render", "--strict"]
+    assert calls[0][calls[0].index("--brace-count") + 1] == "3"
     produced = {e["to"] for e in model["edges"] if e["from"].startswith("formula:")}
     assert produced == {"bead:one", "bead:two"}
     assert any(e["from"] == "bead:two" and e["to"] == "agent:dev" for e in model["edges"])
