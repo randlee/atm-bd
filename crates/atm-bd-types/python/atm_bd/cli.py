@@ -353,7 +353,9 @@ def compile_profile(name: str, cwd: Path) -> int:
         raise plugins.ProfileUnavailable(name, "profile source not found in cwd or cwd/plugins")
     env = {**os.environ, "PY": sys.executable, "PYTEST": f"{sys.executable} -m pytest", "PROFILE": name}
     chain = Path(__file__).with_name("compile") / "chain.sh"
-    result = subprocess.run(["sh", str(chain), str(roots[name])], check=False, env=env, capture_output=True, text=True)
+    cmd = ["sh", str(chain), str(roots[name])]
+    result = subprocess.run(cmd, stdin=subprocess.DEVNULL, check=False, env=env, capture_output=True, text=True)
+    result.returncode = result.returncode or int(any(line.startswith("FAIL") for line in result.stdout.splitlines()))
     print(result.stdout, end="")
     print(result.stderr, end="", file=sys.stderr)
     root = roots[name]
@@ -406,8 +408,6 @@ def compile_profile(name: str, cwd: Path) -> int:
                     continue
         return "".join("<tr>" + "".join(f"<td>{escape(str(value))}</td>" for value in row) + "</tr>" for row in entries)
 
-    workflow = table_rows("WORKFLOW")
-    cron = table_rows("CRON")
     edges = "".join(
         f"<tr><td>{escape(line.split(' ', 1)[0])}</td><td>{escape(line)}</td></tr>"
         for line in result.stdout.splitlines()
@@ -437,10 +437,11 @@ def compile_profile(name: str, cwd: Path) -> int:
 <style>body{{font-family:sans-serif}}table{{border-collapse:collapse}}td,th{{border:1px solid #999;padding:.4em}}.missing{{color:#b00020;font-weight:bold}}pre{{white-space:pre-wrap}}</style>
 <h1>{escape(name)} compiler report</h1><p>Chain exit: {result.returncode}</p>{link}
 <h2>Startup instructions</h2><table><tr><th>Status</th><th>Role</th><th>Harness</th><th>Output</th><th>Error</th><th>Exit</th></tr>{startup}</table>
-<h2>Workflow paths</h2><table><tr><th>Status</th><th>Entry</th><th>Formula / step [stage]</th><th>Task template</th><th>Assign hook</th><th>Task / bead</th><th>Close template</th><th>Close hook result</th><th>ATM actions</th></tr>{workflow}{cron}</table>
+<h2>Workflow paths</h2><table><tr><th>Status</th><th>Entry</th><th>Formula / step [stage]</th><th>Task template</th><th>Assign hook</th><th>Task / bead</th><th>Close template</th><th>Close hook result</th><th>ATM actions</th></tr>{table_rows("WORKFLOW")}{table_rows("CRON")}</table>
 <h2>Diagram-edge tests</h2><table><tr><th>Status</th><th>Edge</th></tr>{edges}</table><h2>Failures</h2><ul>{failures}</ul></html>""",
         encoding="utf-8",
     )
+    report.with_name("compiler-report.html").write_bytes(report.read_bytes())
     print(f"Compiler report: {report}")
     return result.returncode
 
