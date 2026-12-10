@@ -42,13 +42,39 @@ jq -ce '.[]' "$FINDINGS_FILE" | while IFS= read -r finding; do
   if [ "$BLOCKING" = true ]; then bd dep add "$SPRINT" --blocked-by "$ID"; fi
 done
 ```
-    Done when every criterion has evidence and every finding is poured with its edge. Then close the bead and the task, PASS or FINDINGS:
+    Close with the active profile's report template; never write the report body by hand. Require `ATM_IDENTITY` and `ATM_TEAM`,
+    and pass them as `identity` and `team` so the template can render the final signature line. PASS uses `qa-pass.md.j2` with
+    `sha`, `warning`, `identity`, and `team`. FINDINGS uses `qa-findings.md.j2` with `sha`, `ids`, `warning`, `identity`,
+    and `team`. First close the bead, then close the ATM task using these commands; set `WARNING` to any report warning or to
+    the empty string:
 
-```bash
-bd close {{ task_id | string | cdata_escape }}
-atm task close {{ task_id | string | cdata_escape }} completed --template .claude/skills/atm-bd-lite/templates/qa-pass.md.j2 --vars '{"sha":"<reviewed sha>"}'
-atm task close {{ task_id | string | cdata_escape }} completed --template .claude/skills/atm-bd-lite/templates/qa-findings.md.j2 --vars '{"sha":"<reviewed sha>","ids":["<poured finding id>"]}'
-```
+    ```bash
+    set -euo pipefail
+    : "${ATM_IDENTITY:?ATM_IDENTITY must be set}"
+    : "${ATM_TEAM:?ATM_TEAM must be set}"
+    TASK_ID='{{ task_id | string | cdata_escape }}'
+    SHA='{{ commit | string | cdata_escape }}'
+    WARNING=''
+    bd close "$TASK_ID"
+    PASS_VARS=$(jq -cn --arg sha "$SHA" --arg warning "$WARNING" --arg identity "$ATM_IDENTITY" --arg team "$ATM_TEAM" '{sha:$sha,warning:$warning,identity:$identity,team:$team}')
+    atm task close "$TASK_ID" completed --template .claude/skills/atm-bd-lite/templates/qa-pass.md.j2 --vars "$PASS_VARS"
+    ```
+
+    For FINDINGS, derive `IDS` from every poured finding ID in the order reported, close the bead, then close with its report template:
+
+    ```bash
+    set -euo pipefail
+    : "${ATM_IDENTITY:?ATM_IDENTITY must be set}"
+    : "${ATM_TEAM:?ATM_TEAM must be set}"
+    TASK_ID='{{ task_id | string | cdata_escape }}'
+    SHA='{{ commit | string | cdata_escape }}'
+    WARNING=''
+    IDS='phase-1.finding-1'
+    bd close "$TASK_ID"
+    FINDINGS_VARS=$(jq -cn --arg sha "$SHA" --arg ids "$IDS" --arg warning "$WARNING" --arg identity "$ATM_IDENTITY" --arg team "$ATM_TEAM" '{sha:$sha,ids:$ids,warning:$warning,identity:$identity,team:$team}')
+    atm task close "$TASK_ID" completed --template .claude/skills/atm-bd-lite/templates/qa-findings.md.j2 --vars "$FINDINGS_VARS"
+    ```
+
     If close fails, read the error, fix its named cause, and rerun the close; do not end your turn while your ATM task is open.
   ]]></instructions>
 </qa-task>
