@@ -908,3 +908,66 @@ def test_compile_report_renders_failures_and_missing_instructions(tmp_path, monk
     assert "ready → assign" in report and "task.assign" in report
     assert "Diagram-edge tests" in report and "ok edge cron/ready" in report
     assert report.index("MISSING") < report.index("<td>architect</td>")
+
+
+@pytest.mark.parametrize(
+    ("chain_output", "chain_status", "expected"), [("ok path\n", 0, 0), ("FAIL bad\n", 0, 1), ("", 2, 2)]
+)
+def test_compile_ci_exit_and_stable_report(tmp_path, monkeypatch, chain_output, chain_status, expected):
+    (tmp_path / "profile.toml").write_text('name = "example"\nversion = "1.2.3"\n')
+
+    def run(argv, check, env, **kwargs):
+        assert kwargs["stdin"] == subprocess.DEVNULL
+        if argv[0] == "sh":
+            return SimpleNamespace(returncode=chain_status, stdout=chain_output, stderr="")
+        return SimpleNamespace(returncode=0, stdout="Read directive\n", stderr="")
+
+    monkeypatch.setattr(cli.subprocess, "run", run)
+    assert cli.compile_profile("example", tmp_path) == expected
+    directory = tmp_path / "site/reports/compiler/example"
+    assert (directory / "compiler-report.html").read_bytes() == (directory / "compiler-report-1-2-3.html").read_bytes()
+
+
+def test_compile_chain_exit_on_pass_and_failure(tmp_path):
+    import os
+    import sys
+
+    tools_dir = tmp_path / "bin"
+    tools_dir.mkdir()
+    for name, body in {
+        "atm": "echo '{}'",
+        "uvx": "case \"$*\" in *tomlq*) exit 0;; *) echo '{}';; esac",
+        "sc-compose": 'while [ $# -gt 0 ]; do if [ "$1" = --output ]; then shift; : > "$1"; fi; shift; done',
+    }.items():
+        program = tools_dir / name
+        program.write_text("#!/bin/sh\n" + body + "\n")
+        program.chmod(0o755)
+    root = tmp_path / "profile"
+    (root / "formulas").mkdir(parents=True)
+    formula = root / "formulas/example.formula.toml.j2"
+    env = {
+        **os.environ,
+        "HOME": str(tmp_path),
+        "ATM_HOME": str(tmp_path),
+        "PY": sys.executable,
+        "PYTEST": "true",
+        "PROFILE": "example",
+        "PATH": str(tools_dir) + os.pathsep + os.environ["PATH"],
+    }
+    chain = Path(cli.__file__).with_name("compile") / "chain.sh"
+    formula.write_text("---\nexamples: {}\n---\n")
+    passed = subprocess.run(
+        ["sh", str(chain), str(root)], check=False, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True
+    )
+    assert passed.returncode == 0, passed.stdout + passed.stderr
+    formula.write_text("missing frontmatter\n")
+    failed = subprocess.run(
+        ["sh", str(chain), str(root)], check=False, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True
+    )
+    assert failed.returncode != 0 and "FAIL example: no examples frontmatter" in failed.stdout
+    formula.write_text("---\nexamples: {}\n---\n")
+    (tools_dir / "uvx").write_text('#!/bin/sh\ncase "$*" in *tomlq*) exit 1;; *) echo "{}";; esac\n')
+    failed = subprocess.run(
+        ["sh", str(chain), str(root)], check=False, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True
+    )
+    assert failed.returncode != 0 and "FAIL example: cannot parse formula" in failed.stdout
