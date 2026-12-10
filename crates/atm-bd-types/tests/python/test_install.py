@@ -454,7 +454,7 @@ def test_invalid_agent_registry_refuses_before_any_writes(tmp_path: Path, monkey
     assert str(registry) in str(failure.value)
     if problem == "missing":
         assert "absent" in str(failure.value)
-        assert "remove the entry or restore the file, then rerun atm-bd install example" in str(failure.value)
+        assert "; remove the entry or restore the file, then rerun atm-bd install example" in str(failure.value)
     else:
         assert f"fix the YAML at {registry}, then rerun atm-bd install example" in str(failure.value)
     assert {p.relative_to(repo): p.read_bytes() if p.is_file() else None for p in repo.rglob("*")} == before

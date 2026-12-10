@@ -37,7 +37,7 @@ class AgentRegistryError(ValueError):
 
     def __init__(self, plugin: str, reason: str, remedy: str) -> None:
         self.refusal = Refusal(ErrorId.PLUGIN_UNAVAILABLE, plugin=plugin, reason=reason)
-        super().__init__(f"{self.refusal.message()} {remedy}")
+        super().__init__(f"{self.refusal.message()}; {remedy}")
 
 
 def _role_manifest(base: Path, name: str) -> dict[str, Path]:
@@ -222,7 +222,13 @@ def _agent_paths(document: dict, root: Path, plugin: str) -> dict[str, Path]:
     for name, entry in document.get("agents", {}).items():
         value = entry.get("path") if isinstance(entry, dict) else None
         relative = PurePosixPath(value) if isinstance(value, str) else PurePosixPath()
-        if not relative.parts or relative.is_absolute() or ".." in relative.parts or "\\" in value:
+        if (
+            not isinstance(value, str)
+            or not relative.parts
+            or relative.is_absolute()
+            or ".." in relative.parts
+            or "\\" in value
+        ):
             raise AgentRegistryError(
                 plugin,
                 f"invalid path for agent {name!r} in {registry}: {value!r}",
