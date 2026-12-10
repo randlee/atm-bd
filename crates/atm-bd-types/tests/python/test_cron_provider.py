@@ -8,8 +8,10 @@ from types import SimpleNamespace
 
 import pytest
 from atm_bd import cron_collect
+from atm_bd.cron_errors import CronFailure
 from atm_bd.cron_execute import execute
-from atm_bd_types import Assign, AssignVars, CheckState
+from atm_bd.phase import load
+from atm_bd_types import Assign, AssignVars, CheckState, ErrorId, Refusal
 
 HEAD = "a" * 40
 AZ = """
@@ -103,3 +105,34 @@ def test_an_az_provider_section_is_read_for_checks_and_create(tmp_path, monkeypa
 def test_a_check_state_outside_the_provider_sets_is_refused(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="unknown check state"):
         checks(monkeypatch, phase(tmp_path, AZ), '["success"]')
+
+
+def test_a_full_phase_file_with_a_provider_section_loads_and_drives_cron(tmp_path, monkeypatch):
+    repo = phase(tmp_path, 'team = "t"\nphase-lead = "lead"\n[plugin]\nprofile = "atm-bd-lite"\n' + AZ)
+    config = load(repo, "x")
+    assert not isinstance(config, Refusal), config.message()
+    assert config.provider is not None and config.provider["passing"] == ["succeeded"]
+    assert checks(monkeypatch, repo, '["succeeded"]')[0] == CheckState.PASSING
+    assert created(tmp_path, monkeypatch).startswith("az repos pr create")
+
+
+def test_a_literal_brace_is_written_doubled(tmp_path, monkeypatch):
+    repo = phase(tmp_path, AZ.replace('"[].state"', '"[].{{s: state}}"'))
+    assert checks(monkeypatch, repo, '["succeeded"]')[1][1][8] == "[].{s: state}"
+
+
+@pytest.mark.parametrize(
+    ("section", "key", "shape"),
+    [
+        (AZ.replace("create =", "# create ="), "create", "a string"),
+        (AZ.replace("head = [", 'head = "az" #'), "head", "an array of strings"),
+        (AZ.replace('passing = ["succeeded"]', "passing = [1]"), "passing", "an array of strings"),
+    ],
+)
+def test_an_invalid_provider_section_is_refused_with_its_remedy(tmp_path, section, key, shape):
+    repo = phase(tmp_path, section)
+    with pytest.raises(CronFailure) as failure:
+        cron_collect.provider(repo, "x")
+    assert failure.value.refusal.id == ErrorId.PHASE_CONFIG_INVALID
+    path = repo / ".atm-bd" / "phase-x.toml"
+    assert failure.value.remedy == f"Set [provider] {key} to {shape} in {path}, or delete [provider] to use gh."

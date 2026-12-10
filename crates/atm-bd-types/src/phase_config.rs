@@ -34,6 +34,9 @@ pub struct PhaseConfig {
     #[serde(default)]
     pub integration_branch: Option<String>,
     pub plugin: Plugin,
+    /// The shared `[provider]` table (gh/az commands); `None` keeps the built-in gh settings.
+    #[serde(default)]
+    pub provider: Option<PluginSettings>,
 }
 
 impl PhaseConfig {

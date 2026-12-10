@@ -79,17 +79,13 @@ def collect_stack(beads: list, phase_file):
     return StackFact(candidates[0], stack, trunk, None)
 
 
-STATE_ORDER = (CheckState.FAILING, CheckState.PENDING, CheckState.PASSING)  # the first matched state wins
-
-
-def collect_checks(repo: Path, phase_file, stack, settings: dict):
+def collect_checks(repo: Path, phase_file, stack, cfg: dict):
     if stack is None or not stack.stack.layers:
         return None
     layer, name = stack.stack.layers[-1], phase_file.key("repo") or ""
-    suffix = settings.get("repo_args", []) if name else []
-    argv = {k: [p.format(pr=layer.pr, repo=name) for p in [*settings[k], *suffix]] for k in ("head", "checks")}
-    head = _command(argv["head"], repo).strip()
-    if head.lower() != layer.head.lower():
+    suffix = cfg.get("repo_args", []) if name else []
+    argv = {k: [p.format(pr=layer.pr, repo=name) for p in [*cfg[k], *suffix]] for k in ("head", "checks")}
+    if (head := _command(argv["head"], repo).strip()).lower() != layer.head.lower():
         raise ValueError("pull request head differs from the recorded stack head")
     checks = json.loads(_command(argv["checks"], repo))
     if _command(argv["head"], repo).strip().lower() != head.lower():
@@ -97,7 +93,7 @@ def collect_checks(repo: Path, phase_file, stack, settings: dict):
     if not isinstance(checks, list) or any(not isinstance(value, str) for value in checks):
         raise ValueError("provider checks must be an array of strings")
     values = {value.lower() for value in checks}
-    groups = {state: {str(v).lower() for v in settings[state.name.lower()]} for state in STATE_ORDER}
+    groups = {getattr(CheckState, k.upper()): {v.lower() for v in cfg[k]} for k in ("failing", "pending", "passing")}
     if values - set().union(*groups.values()):
         raise ValueError("provider returned an unknown check state")
     state = next((state for state, group in groups.items() if values & group), CheckState.NONE)
@@ -108,12 +104,9 @@ def collect(phase: str, phase_file, store, repo: Path) -> PhaseFacts:
     beads = store.list(phase)
     if isinstance(beads, Refusal):
         raise CronFailure(beads, "Check the beads cache and phase configuration, then retry.")
-    team = phase_file.key("team")
-    if not team:
-        raise CronFailure(
-            Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="phase file has no team"),
-            "Set team in the phase file, then retry.",
-        )
+    if not (team := phase_file.key("team")):
+        no_team = Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="phase file has no team")
+        raise CronFailure(no_team, "Set team in the phase file, then retry.")
     tasks = collect_tasks(repo, beads, team)
     try:
         stack = collect_stack(beads, phase_file)
