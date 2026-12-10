@@ -259,3 +259,36 @@ def test_missing_sc_compose_is_an_actionable_issue(tmp_path, monkeypatch, capsys
     assert all(issue["message"] == remedy for issue in missing_issues)
     assert cli.compile_profile("mini", source) == 1
     assert "SC-COMPOSE MISSING" in capsys.readouterr().err
+
+
+def test_compile_falls_back_to_split_installed_profile(tmp_path, monkeypatch):
+    source = tmp_path / "installed" / "assets"
+    skill = source / "skills/mini"
+    skill.parent.mkdir(parents=True)
+    shutil.copytree(FIXTURE, skill)
+    shutil.move(str(skill / "roles.toml"), source / "roles.toml")
+    shutil.move(str(skill / "roles"), source / "roles")
+    shutil.copy2(skill / "profile.toml", source / "profile.toml")
+    (skill / "tests").mkdir()
+    (skill / "tests/test_poison.py").write_text("invalid python (")
+    (skill / "diagrams").mkdir()
+    (skill / "diagrams/noise.j2").write_text("`bd create x -l stage:noise`")
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / ".git").mkdir()
+    monkeypatch.setattr(cli.plugins, "registry", lambda: {"mini": source})
+    assert cli.compile_profile("mini", repo) == 0
+    report = repo / "site/reports/mini"
+    model = json.loads((report / "compiler.json").read_text())
+    assert model["root"] == str(source)
+    assert len(model["graphs"]) == 5 and model["issues"] == []
+    assert (report / "compiler.html").is_file()
+    assert not (source / "site").exists()
+
+
+def test_compile_prefers_local_profile_over_installed(tmp_path, monkeypatch):
+    source = tmp_path / "local"
+    shutil.copytree(FIXTURE, source)
+    monkeypatch.setattr(cli.plugins, "registry", lambda: {"mini": tmp_path / "missing"})
+    assert cli.compile_profile("mini", source) == 0
+    assert (source / "site/reports/mini/compiler.html").is_file()

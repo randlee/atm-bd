@@ -109,7 +109,6 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyTaskEvents>()?;
     m.add_class::<PyRemoteBranch>()?;
     m.add_class::<PyStackFact>()?;
-    m.add_class::<PyTopChecks>()?;
     m.add_class::<PyPrBase>()?;
     m.add_class::<PyCollectError>()?;
     m.add_class::<PyPhaseFacts>()?;

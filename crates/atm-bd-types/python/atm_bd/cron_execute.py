@@ -11,8 +11,7 @@ from atm_bd_types import Assign, ErrorId, Refusal, Report
 
 from atm_bd.atm import template_source
 from atm_bd.cron_errors import CronFailure
-
-PROVIDER_CREATE = "gh pr create --base '{base}' --head '{head}' --title '{title}' --body-file '{body_file}'"
+from atm_bd.phase import provider
 
 
 def _read_keys(path: Path) -> set[str]:
@@ -49,7 +48,7 @@ def _assignment_action(action: Assign, repo: Path, skill: Path, lead: str, team:
         "base_commit": action.vars.base_commit,
     }
     if path.name == "dev.xml.j2":
-        values["provider"] = {"create": PROVIDER_CREATE}
+        values["provider"] = {"create": provider(repo, action.vars.phase)["create"]}
     if (review := action.vars.review) is not None:
         values.update(repo=review.repo, pr_number=review.pr_number, branch=review.branch, commit=review.commit)
     return {

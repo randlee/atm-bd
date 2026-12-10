@@ -299,7 +299,7 @@ def test_a_bad_stack_bead_leaves_the_tick_running_with_no_stack(monkeypatch, tmp
     monkeypatch.setattr(cron_collect, "stack_of", lambda _: object())
     monkeypatch.setattr(cron_collect, "PhaseFacts", lambda *a, **kw: SimpleNamespace(**kw))
     facts = cron_collect.collect("lite", phase_file, store, tmp_path)
-    assert facts.stack is None and facts.top_checks is None
+    assert facts.stack is None
 
 
 def test_every_team_task_counts_with_or_without_a_bead_and_an_unknown_state_is_not_open(monkeypatch, tmp_path):
