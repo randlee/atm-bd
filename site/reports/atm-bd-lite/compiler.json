@@ -425,7 +425,7 @@
       }
     ]
   },
-  "root": "/private/tmp/atm-bd-abd-cxa/plugins/atm-bd-lite",
+  "root": "plugins/atm-bd-lite",
   "edges": [
     {
       "from": "formula:formulas/finding-group.formula.toml.j2",
