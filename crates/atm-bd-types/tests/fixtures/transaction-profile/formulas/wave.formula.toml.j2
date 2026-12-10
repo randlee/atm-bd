@@ -1,0 +1,14 @@
+---
+required_variables: [work]
+examples:
+  work: [{"id": "w1", "dev": "d1", "stage": "dev"}]
+---
+formula = "wave"
+{% for item in work %}
+[[steps]]
+id = "{{ item.id }}"
+assignee = "{{ item.dev }}"
+labels = ["stage:{{ item.stage | default('dev') }}"]
+[steps.metadata]
+template = "templates/dev.xml.j2"
+{% endfor %}

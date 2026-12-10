@@ -1,0 +1,36 @@
+---
+required_variables: [issues, architect, qa]
+examples: {issues: [{"id": "i1", "dev": "d1", "path": "clear"}], architect: "a1", qa: "q1"}
+---
+formula = "hotfix"
+{% for item in issues if item.path == "clear" %}
+[[steps]]
+id = "{{ item.id }}"
+assignee = "{{ item.dev }}"
+labels = ["stage:dev"]
+[steps.metadata]
+template = "templates/dev.xml.j2"
+{% endfor %}
+[[steps]]
+id = "plan"
+assignee = "{{ architect }}"
+labels = ["stage:plan"]
+[steps.metadata]
+template = "templates/plan.xml.j2"
+
+[[steps]]
+id = "plan_review"
+assignee = "{{ qa }}"
+labels = ["stage:qa"]
+needs = ["plan"]
+[steps.metadata]
+template = "templates/plan-review.xml.j2"
+
+[[steps]]
+id = "plan_triage"
+assignee = "{{ architect }}"
+labels = ["stage:triage"]
+needs = ["plan_review"]
+[steps.metadata]
+template = "templates/triage.xml.j2"
+qa_bead = "plan_review"

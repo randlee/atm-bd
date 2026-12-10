@@ -1,0 +1,45 @@
+---
+required_variables: [lead, qa, architect]
+examples: {lead: "l1", qa: "q1", architect: "a1"}
+---
+formula = "phase-end"
+[[steps]]
+id = "land_open"
+assignee = "{{ lead }}"
+labels = ["stage:land"]
+[steps.metadata]
+template = "templates/land.xml.j2"
+
+[[steps]]
+id = "phase_review"
+assignee = "{{ qa }}"
+labels = ["stage:qa"]
+needs = ["land_open"]
+[steps.metadata]
+template = "templates/qa.xml.j2"
+
+[[steps]]
+id = "final_triage"
+assignee = "{{ architect }}"
+labels = ["stage:triage"]
+needs = ["phase_review"]
+[steps.metadata]
+template = "templates/triage.xml.j2"
+qa_bead = "phase_review"
+
+[[steps]]
+id = "findings_audit"
+assignee = "{{ qa }}"
+labels = ["stage:audit"]
+needs = ["final_triage"]
+[steps.metadata]
+template = "templates/audit.xml.j2"
+qa_bead = "phase_review"
+
+[[steps]]
+id = "land_close"
+assignee = "{{ lead }}"
+labels = ["stage:land"]
+needs = ["findings_audit"]
+[steps.metadata]
+template = "templates/land.xml.j2"

@@ -1,2 +1,0 @@
-#!/bin/sh
-echo '{"bucket_counts":{"unread":0,"pending_ack":0}}'

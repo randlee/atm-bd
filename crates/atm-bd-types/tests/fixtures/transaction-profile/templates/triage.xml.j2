@@ -1,0 +1,7 @@
+<task id="{{ task_id }}">Triage every finding; pour accepted fixes into the next wave:
+```
+bd list --parent {{ qa_bead }} -l stage:finding --json
+sc-compose bead pour formulas/wave.formula.toml.j2 --request <fix-request.json> --json
+atm task close {{ task_id }} completed --template templates/done-close.md.j2
+```
+</task>

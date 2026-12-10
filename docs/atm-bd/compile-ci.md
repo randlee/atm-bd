@@ -30,6 +30,6 @@ Upload the report even if compilation fails:
 ```
 
 The stable file contains the same report as the versioned
-`compiler-report-<major>-<minor>-<patch>.html` beside it. A `FAIL` line or a
+`compiler-report-<major>-<minor>-<patch>.html` beside it. Any compiler issue or
 compiler error gives a nonzero exit status. An error before report generation
 can leave no artifact; consult the job log in that case.

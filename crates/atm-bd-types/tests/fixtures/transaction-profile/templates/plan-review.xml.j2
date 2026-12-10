@@ -1,0 +1,7 @@
+<task id="{{ task_id }}">Review the architect's plan. File each finding:
+```
+bd list -l stage:plan --json
+bd create "<title>" --parent {{ task_id }} -l stage:finding --json
+atm task close {{ task_id }} completed --template templates/done-close.md.j2
+```
+</task>
