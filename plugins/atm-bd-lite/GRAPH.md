@@ -12,12 +12,13 @@ atm-bd-orchestration's lite skill (3916f29b4).
    with the same shape and children as a sprint (`finding-group`: fix + QA). The fix's edge replaces the
    finding's edge; a fix for a non-blocking finding blocks nothing.
 4. All work lands on a single /sc-gh-stack.
-5. When all work is done the stack lands on integrate, then phase-end review (QA) and findings audit
-   (QA, open findings), then fixes land when done.
+5. The lead lands the stack, opens a phase PR, and QA runs phase review and findings audit in parallel.
+   The lead triages findings into fix groups under the fixes bead; after their QA and all children close,
+   the lead completes the phase PR.
 
 Mechanics:
 - Cron is a dispatcher: each ready bead goes to the agent named in the bead, with the bead's template
-  (`atm task assign --template`). Hooks are the hexide-bd pattern, about 100 lines. No parsing.
+  (`atm task assign --template`). The dispatcher uses bead metadata and roster capacity.
 - Every task closes with `atm task close --template <close> --vars <json>`. Every template outlines the work,
   defines DONE, and requires that close.
-- task.close: dev/fix same as hexide-bd; QA same plus one check — a blocking finding blocks the sprint.
+- task.close validates dev/fix evidence; QA additionally checks that a blocking finding blocks the sprint.

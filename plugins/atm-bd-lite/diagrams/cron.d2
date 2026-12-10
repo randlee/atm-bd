@@ -1,47 +1,30 @@
-# Lite builds assignments; the shared pass owns readiness, capacity, and cache writes.
+# Lite dispatcher reads the phase graph and returns ATM assignment actions.
 direction: down
-
 classes: {
   decision: {shape: diamond}
-  lite: {style: {fill: "#e3f4dc"; stroke: "#4a8a3a"}}
-  shared: {style: {fill: "#dbe8f7"; stroke: "#3b6ea5"}}
-  report: {style: {fill: "#f8d4d0"; stroke: "#b03a2e"}}
+  refusal: {style: {fill: "#f8d4d0"; stroke: "#b03a2e"}}
   end: {style: {fill: "#eeeeee"; stroke: "#666666"}}
 }
-
 entry: "cron.tick"
-cache: "Cache.for_phase(phase)" {class: shared}
-read_error: "Report cron:read\n(cache refusal)" {class: report}
-limits: "read task limits for phase-file team" {class: lite}
-pass: "cron_pass.run\nreadiness, task caps, parent closes" {class: shared}
-each: "ready bead" {class: shared}
-template: "bead.template is set?\n(metadata.template)" {class: decision}
-skip: "no action" {class: end}
-review: "QA: checked dev layer;\nLAND: top layer" {class: lite}
-review_data: "repo, PR, branch, and head present?" {class: decision}
-missing: "Report lite-cron:review:<id>\nMissing repo or layer data." {class: report}
-assign: "Assign to bead.assignee\nwith bead.template and optional review" {class: lite}
-fields: "assignee, worktree, and base_commit present?\n(shared pass)" {class: decision}
-params: "Report cron:params:<id>\n(shared pass)" {class: report}
-close: "close cache handle\n(finally)" {class: shared}
-done: "return actions" {class: end}
-
-entry -> cache
-cache -> read_error: refusal
-cache -> limits: open
-limits -> pass
-pass -> each
-each -> template
-template -> skip: no
-template -> review: QA or LAND
-template -> assign: other stages
-review -> review_data
-review_data -> missing: no
-review_data -> assign: yes
-assign -> fields
-fields -> params: no
-fields -> close: yes
-missing -> close
-params -> close
-skip -> close
-close -> done
+read: "read phase beads, ATM tasks and roster"
+parents: "unassigned parent with closed children and blockers?" {class: decision}
+recheck: "re-read parent and children; close if still eligible"
+ready: "open bead, named assignee, no blockers or active task?" {class: decision}
+capacity: "assignee below 2 × max_tasks?" {class: decision}
+template: "bead template exists inside profile?" {class: decision}
+assign: "return task.assign with bead metadata"
+close: "close cache handle"
+end: "handled actions or pass-through" {class: end}
+entry -> read
+read -> parents
+parents -> recheck: yes
+parents -> ready: no
+recheck -> parents: next parent
+ready -> capacity: yes
+ready -> close: no more
+capacity -> template: yes
+capacity -> ready: no
+template -> assign: yes
+template -> ready: no
+assign -> ready: next bead
+close -> end

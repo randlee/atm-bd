@@ -11,13 +11,14 @@ entry: "task.close request"
 parse: "HookRequest.parse"
 bd: "bd show <task-id> --json"
 phase: "phase matches and phase file exists?" {class: decision}
-stage: "first matching stage label?\ndev, fix, qa, triage, audit, land" {class: decision}
+stage: "first matching stage label?\ndev, fix, qa, review, triage, audit, land" {class: decision}
 outcome: "refused or cancelled?" {class: decision}
 claimed: "in_progress or hooked\nand assignee is caller?" {class: decision}
 evidence: "completed: verify stage evidence" {class: decision}
 fix: "dev/fix/land: head or sha is 40-hex" {class: decision}
 qa: "QA: every id exists; blocking ids\nblock metadata.sprint_bead" {class: decision}
 closed: "bead status is closed?" {class: decision}
+hold: "released fixes bead with children?" {class: decision}
 actions: "close_original + cron_trigger" {class: end}
 na: "not-applicable" {class: end}
 invalid: "refused REQUEST_INVALID" {class: refusal}
@@ -43,11 +44,13 @@ claimed -> still: yes
 claimed -> actions: no
 evidence -> fix: dev, fix, land
 evidence -> qa: qa
-evidence -> closed: triage, audit
+evidence -> closed: triage, audit, review
 fix -> fix_error: invalid
 fix -> closed: valid
 qa -> qa_ids_error: ids is not a JSON array
 qa -> qa_error: missing id or unlinked blocker
 qa -> closed: valid
-closed -> not_closed: no
+closed -> hold: no
+hold -> actions: yes
+hold -> not_closed: no
 closed -> actions: yes

@@ -4,14 +4,10 @@ from __future__ import annotations
 
 import json
 import subprocess
-import time
-import tomllib
 from pathlib import Path
 
 from atm_bd_types import (
     ErrorId,
-    Params,
-    PhaseFacts,
     Refusal,
     StackFact,
     Stage,
@@ -20,7 +16,7 @@ from atm_bd_types import (
 )
 from atm_bd_types._native import stack_of
 
-from atm_bd.cron_errors import CronFailure, start_failure
+from atm_bd.cron_errors import start_failure
 
 
 def _command(args: list[str], repo: Path) -> str:
@@ -28,16 +24,6 @@ def _command(args: list[str], repo: Path) -> str:
     if result.returncode:
         raise ValueError(f"{' '.join(args[:3])}: {result.stderr.strip() or result.stdout.strip()}")
     return result.stdout
-
-
-def load_params(skill: Path) -> Params:
-    """policy.toml's params; an unreadable file gives none, and each bead reports its unset template."""
-    try:
-        with (skill / "policy.toml").open("rb") as source:
-            values = tomllib.load(source)["params"]
-        return Params([(key, value) for key, value in values.items() if type(value) in (str, int)])
-    except (OSError, ValueError, KeyError, TypeError, AttributeError):
-        return Params([])
 
 
 def collect_tasks(repo: Path, beads: list, team: str) -> list[TaskFact]:
@@ -74,18 +60,3 @@ def collect_stack(beads: list, phase_file):
     if not trunk:
         raise ValueError("top-level integration_branch is required")
     return StackFact(candidates[0], stack, trunk, None)
-
-
-def collect(phase: str, phase_file, store, repo: Path) -> PhaseFacts:
-    beads = store.list(phase)
-    if isinstance(beads, Refusal):
-        raise CronFailure(beads, "Check the beads cache and phase configuration, then retry.")
-    if not (team := phase_file.key("team")):
-        no_team = Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="phase file has no team")
-        raise CronFailure(no_team, "Set team in the phase file, then retry.")
-    tasks = collect_tasks(repo, beads, team)
-    try:
-        stack = collect_stack(beads, phase_file)
-    except (ValueError, TypeError):
-        stack = None  # QA and LAND beads then report their missing review layer, one bead each
-    return PhaseFacts(phase, int(time.time()), phase_file, tasks=tasks, stack=stack)

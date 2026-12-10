@@ -133,6 +133,8 @@ jobs:
         run: |
           test -x "$ATM_TEST_BD"
           uv run --frozen --no-sync pytest -q --ignore=tests/python/test_pyright.py tests/python ../../plugins/atm-bd-lite/tests
+      - name: Compile atm-bd-lite (fails on any compiler issue)
+        run: uv run --frozen --no-sync --directory "$GITHUB_WORKSPACE" --project crates/atm-bd-types atm-bd compile atm-bd-lite </dev/null
       - name: Ruff
         run: uv run --frozen --no-sync ruff check .
       - name: Pyright atm_bd package
