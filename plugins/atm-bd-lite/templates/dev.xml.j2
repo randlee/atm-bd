@@ -69,6 +69,10 @@ bd update "$STACK" --if-assignee "$ATM_IDENTITY" --metadata "$UPDATED"
 Done when the layer is pushed, its PR is open against `$TOP`, and the stack bead records it. Then close your bead and the task:
 
 ```bash
+QA=$(bd show {{ task_id | string | cdata_escape }} --json | jq -er '.[0].metadata.qa_bead')
+QA_META=$(bd show "$QA" --json | jq -e '.[0].metadata // {}')
+QA_UPDATED=$(printf '%s' "$QA_META" | jq --arg repo "$REPO" --argjson pr_number "$PR" --arg branch "$BRANCH" --arg commit "$HEAD" '. + {repo:$repo,pr_number:$pr_number,branch:$branch,commit:$commit}')
+bd update "$QA" --metadata "$QA_UPDATED"
 bd close {{ task_id | string | cdata_escape }}
 atm task close {{ task_id | string | cdata_escape }} completed --template .claude/skills/atm-bd-lite/templates/dev-close.md.j2 --vars "$(jq -cn --arg branch "$BRANCH" --arg head "$HEAD" --arg pr "$PR" --arg base "$TOP" '{branch:$branch,head:$head,pr:$pr,base:$base}')"
 ```

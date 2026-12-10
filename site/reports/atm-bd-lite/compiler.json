@@ -38,25 +38,27 @@
       "scripts/atm-bd-task-start-hook.py",
       "scripts/atm_bd_bootstrap.py",
       "templates/audit-close.md.j2",
-      "templates/audit.xml.j2",
       "templates/dev-close.md.j2",
       "templates/dev.xml.j2",
+      "templates/findings-audit.xml.j2",
+      "templates/land-assignment.xml.j2",
       "templates/land-close.md.j2",
-      "templates/land.xml.j2",
+      "templates/phase-review.xml.j2",
       "templates/qa-findings.md.j2",
       "templates/qa-pass.md.j2",
       "templates/qa.xml.j2",
       "templates/refuse.md.j2",
+      "templates/triage-assignment.xml.j2",
       "templates/triage-close.md.j2",
       "templates/triage.xml.j2"
     ]
   },
   "discovery": {
     "counts": {
-      "CONSUME": 9,
-      "DISPATCH": 11,
-      "POUR": 3,
-      "PRODUCE": 19
+      "CONSUME": 10,
+      "DISPATCH": 12,
+      "POUR": 4,
+      "PRODUCE": 21
     },
     "facts": [
       {
@@ -111,63 +113,77 @@
       {
         "kind": "DISPATCH",
         "where": "formulas/phase-end.formula.toml.j2",
-        "line": "14 via templates/land.xml.j2",
+        "line": "14 via templates/land-assignment.xml.j2",
         "from": "bead:land",
         "to": "agent:lead"
       },
       {
         "kind": "PRODUCE",
         "where": "formulas/phase-end.formula.toml.j2",
-        "line": "26",
-        "from": "formula:formulas/phase-end.formula.toml.j2",
-        "to": "bead:qa"
-      },
-      {
-        "kind": "DISPATCH",
-        "where": "formulas/phase-end.formula.toml.j2",
-        "line": "26 via templates/qa.xml.j2",
-        "from": "bead:qa",
-        "to": "agent:qa"
-      },
-      {
-        "kind": "PRODUCE",
-        "where": "formulas/phase-end.formula.toml.j2",
-        "line": "40",
-        "from": "formula:formulas/phase-end.formula.toml.j2",
-        "to": "bead:triage"
-      },
-      {
-        "kind": "DISPATCH",
-        "where": "formulas/phase-end.formula.toml.j2",
-        "line": "40 via templates/triage.xml.j2",
-        "from": "bead:triage",
-        "to": "agent:lead"
-      },
-      {
-        "kind": "PRODUCE",
-        "where": "formulas/phase-end.formula.toml.j2",
-        "line": "54",
-        "from": "formula:formulas/phase-end.formula.toml.j2",
-        "to": "bead:audit"
-      },
-      {
-        "kind": "DISPATCH",
-        "where": "formulas/phase-end.formula.toml.j2",
-        "line": "54 via templates/audit.xml.j2",
-        "from": "bead:audit",
-        "to": "agent:qa"
-      },
-      {
-        "kind": "PRODUCE",
-        "where": "formulas/phase-end.formula.toml.j2",
-        "line": "67",
+        "line": "25",
         "from": "formula:formulas/phase-end.formula.toml.j2",
         "to": "bead:land"
       },
       {
         "kind": "DISPATCH",
         "where": "formulas/phase-end.formula.toml.j2",
-        "line": "67 via templates/land.xml.j2",
+        "line": "25 via templates/land-assignment.xml.j2",
+        "from": "bead:land",
+        "to": "agent:lead"
+      },
+      {
+        "kind": "PRODUCE",
+        "where": "formulas/phase-end.formula.toml.j2",
+        "line": "40",
+        "from": "formula:formulas/phase-end.formula.toml.j2",
+        "to": "bead:review"
+      },
+      {
+        "kind": "DISPATCH",
+        "where": "formulas/phase-end.formula.toml.j2",
+        "line": "40 via templates/phase-review.xml.j2",
+        "from": "bead:review",
+        "to": "agent:qa"
+      },
+      {
+        "kind": "PRODUCE",
+        "where": "formulas/phase-end.formula.toml.j2",
+        "line": "52",
+        "from": "formula:formulas/phase-end.formula.toml.j2",
+        "to": "bead:audit"
+      },
+      {
+        "kind": "DISPATCH",
+        "where": "formulas/phase-end.formula.toml.j2",
+        "line": "52 via templates/findings-audit.xml.j2",
+        "from": "bead:audit",
+        "to": "agent:qa"
+      },
+      {
+        "kind": "PRODUCE",
+        "where": "formulas/phase-end.formula.toml.j2",
+        "line": "64",
+        "from": "formula:formulas/phase-end.formula.toml.j2",
+        "to": "bead:triage"
+      },
+      {
+        "kind": "DISPATCH",
+        "where": "formulas/phase-end.formula.toml.j2",
+        "line": "64 via templates/triage-assignment.xml.j2",
+        "from": "bead:triage",
+        "to": "agent:lead"
+      },
+      {
+        "kind": "PRODUCE",
+        "where": "formulas/phase-end.formula.toml.j2",
+        "line": "79",
+        "from": "formula:formulas/phase-end.formula.toml.j2",
+        "to": "bead:land"
+      },
+      {
+        "kind": "DISPATCH",
+        "where": "formulas/phase-end.formula.toml.j2",
+        "line": "79 via templates/land-assignment.xml.j2",
         "from": "bead:land",
         "to": "agent:lead"
       },
@@ -228,39 +244,39 @@
         "to": "formula:formulas/phase-end.formula.toml.j2"
       },
       {
+        "kind": "PRODUCE",
+        "where": "templates/dev.xml.j2",
+        "line": "77",
+        "from": "agent:dev",
+        "to": "message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2"
+      },
+      {
         "kind": "CONSUME",
-        "where": "templates/audit.xml.j2",
-        "line": "15",
+        "where": "templates/findings-audit.xml.j2",
+        "line": "12",
         "from": "bead:finding",
         "to": "agent:qa"
       },
       {
         "kind": "PRODUCE",
-        "where": "templates/audit.xml.j2",
-        "line": "22",
+        "where": "templates/findings-audit.xml.j2",
+        "line": "14",
         "from": "agent:qa",
         "to": "message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2"
       },
       {
         "kind": "PRODUCE",
-        "where": "templates/dev.xml.j2",
-        "line": "73",
-        "from": "agent:dev",
-        "to": "message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2"
-      },
-      {
-        "kind": "PRODUCE",
-        "where": "templates/land.xml.j2",
-        "line": "24",
-        "from": "agent:lead",
-        "to": "message:.claude/skills/atm-bd-lite/templates/refuse.md.j2"
-      },
-      {
-        "kind": "PRODUCE",
-        "where": "templates/land.xml.j2",
-        "line": "32",
+        "where": "templates/land-assignment.xml.j2",
+        "line": "35",
         "from": "agent:lead",
         "to": "message:.claude/skills/atm-bd-lite/templates/land-close.md.j2"
+      },
+      {
+        "kind": "PRODUCE",
+        "where": "templates/phase-review.xml.j2",
+        "line": "13",
+        "from": "agent:qa",
+        "to": "message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2"
       },
       {
         "kind": "PRODUCE",
@@ -282,6 +298,20 @@
         "line": "75",
         "from": "agent:qa",
         "to": "message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2"
+      },
+      {
+        "kind": "POUR",
+        "where": "templates/triage-assignment.xml.j2",
+        "line": "16",
+        "from": "agent:lead",
+        "to": "formula:formulas/finding-group.formula.toml.j2"
+      },
+      {
+        "kind": "PRODUCE",
+        "where": "templates/triage-assignment.xml.j2",
+        "line": "29",
+        "from": "agent:lead",
+        "to": "message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2"
       },
       {
         "kind": "CONSUME",
@@ -306,13 +336,6 @@
       },
       {
         "kind": "CONSUME",
-        "where": "routes ['audit', 'qa']",
-        "line": "routes ['audit', 'qa']",
-        "from": "message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2",
-        "to": "hook:task.close"
-      },
-      {
-        "kind": "CONSUME",
         "where": "routes ['dev', 'fix']",
         "line": "routes ['dev', 'fix']",
         "from": "message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2",
@@ -320,9 +343,9 @@
       },
       {
         "kind": "CONSUME",
-        "where": "routes ['land', 'triage']",
-        "line": "routes ['land', 'triage']",
-        "from": "message:.claude/skills/atm-bd-lite/templates/refuse.md.j2",
+        "where": "routes ['audit', 'qa', 'review']",
+        "line": "routes ['audit', 'qa', 'review']",
+        "from": "message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2",
         "to": "hook:task.close"
       },
       {
@@ -334,16 +357,30 @@
       },
       {
         "kind": "CONSUME",
-        "where": "routes ['audit', 'qa']",
-        "line": "routes ['audit', 'qa']",
+        "where": "routes ['audit', 'qa', 'review']",
+        "line": "routes ['audit', 'qa', 'review']",
         "from": "message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2",
         "to": "hook:task.close"
       },
       {
         "kind": "CONSUME",
-        "where": "routes ['audit', 'qa']",
-        "line": "routes ['audit', 'qa']",
+        "where": "routes ['audit', 'qa', 'review']",
+        "line": "routes ['audit', 'qa', 'review']",
+        "from": "message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2",
+        "to": "hook:task.close"
+      },
+      {
+        "kind": "CONSUME",
+        "where": "routes ['audit', 'qa', 'review']",
+        "line": "routes ['audit', 'qa', 'review']",
         "from": "message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2",
+        "to": "hook:task.close"
+      },
+      {
+        "kind": "CONSUME",
+        "where": "routes ['land', 'triage']",
+        "line": "routes ['land', 'triage']",
+        "from": "message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2",
         "to": "hook:task.close"
       },
       {
@@ -362,23 +399,24 @@
       "fix",
       "land",
       "qa",
+      "review",
       "triage"
     ],
     "graphs": [
       {
         "bead_type": "formula:formulas/finding-group.formula.toml.j2",
-        "producers": 11,
-        "mermaid": "flowchart TD\n  n0[\"formula:formulas/finding-group.formula.toml.j2\"] -->|produces| n1[\"bead:fix\"]\n  n1[\"bead:fix\"] -->|assigned to| n2[\"agent:dev\"]\n  n0[\"formula:formulas/finding-group.formula.toml.j2\"] -->|produces| n3[\"bead:qa\"]\n  n3[\"bead:qa\"] -->|assigned to| n4[\"agent:qa\"]\n  n0[\"formula:formulas/finding-group.formula.toml.j2\"] -->|produces| n5[\"bead:triage\"]\n  n5[\"bead:triage\"] -->|assigned to| n6[\"agent:lead\"]\n  n6[\"agent:lead\"] -->|pours| n7[\"formula:formulas/sprint-group.formula.toml.j2\"]\n  n6[\"agent:lead\"] -->|pours| n8[\"formula:formulas/phase-end.formula.toml.j2\"]\n  n9[\"bead:finding\"] -->|consumed by| n4[\"agent:qa\"]\n  n4[\"agent:qa\"] -->|produces| n10[\"message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2\"]\n  n2[\"agent:dev\"] -->|produces| n11[\"message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2\"]\n  n6[\"agent:lead\"] -->|produces| n12[\"message:.claude/skills/atm-bd-lite/templates/refuse.md.j2\"]\n  n6[\"agent:lead\"] -->|produces| n13[\"message:.claude/skills/atm-bd-lite/templates/land-close.md.j2\"]\n  n4[\"agent:qa\"] -->|produces| n9[\"bead:finding\"]\n  n4[\"agent:qa\"] -->|produces| n14[\"message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2\"]\n  n4[\"agent:qa\"] -->|produces| n15[\"message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2\"]\n  n9[\"bead:finding\"] -->|consumed by| n6[\"agent:lead\"]\n  n6[\"agent:lead\"] -->|pours| n0[\"formula:formulas/finding-group.formula.toml.j2\"]\n  n6[\"agent:lead\"] -->|produces| n16[\"message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2\"]\n  n10[\"message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2\"] -->|consumed by| n17[\"hook:task.close\"]\n  n11[\"message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2\"] -->|consumed by| n17[\"hook:task.close\"]\n  n12[\"message:.claude/skills/atm-bd-lite/templates/refuse.md.j2\"] -->|consumed by| n17[\"hook:task.close\"]\n  n13[\"message:.claude/skills/atm-bd-lite/templates/land-close.md.j2\"] -->|consumed by| n17[\"hook:task.close\"]\n  n14[\"message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2\"] -->|consumed by| n17[\"hook:task.close\"]\n  n15[\"message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2\"] -->|consumed by| n17[\"hook:task.close\"]\n  n16[\"message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2\"] -->|consumed by| n17[\"hook:task.close\"]"
+        "producers": 12,
+        "mermaid": "flowchart TD\n  n0[\"formula:formulas/finding-group.formula.toml.j2\"] -->|produces| n1[\"bead:fix\"]\n  n1[\"bead:fix\"] -->|assigned to| n2[\"agent:dev\"]\n  n0[\"formula:formulas/finding-group.formula.toml.j2\"] -->|produces| n3[\"bead:qa\"]\n  n3[\"bead:qa\"] -->|assigned to| n4[\"agent:qa\"]\n  n0[\"formula:formulas/finding-group.formula.toml.j2\"] -->|produces| n5[\"bead:triage\"]\n  n5[\"bead:triage\"] -->|assigned to| n6[\"agent:lead\"]\n  n6[\"agent:lead\"] -->|pours| n7[\"formula:formulas/sprint-group.formula.toml.j2\"]\n  n6[\"agent:lead\"] -->|pours| n8[\"formula:formulas/phase-end.formula.toml.j2\"]\n  n2[\"agent:dev\"] -->|produces| n9[\"message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2\"]\n  n10[\"bead:finding\"] -->|consumed by| n4[\"agent:qa\"]\n  n4[\"agent:qa\"] -->|produces| n11[\"message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2\"]\n  n6[\"agent:lead\"] -->|produces| n12[\"message:.claude/skills/atm-bd-lite/templates/land-close.md.j2\"]\n  n4[\"agent:qa\"] -->|produces| n13[\"message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2\"]\n  n4[\"agent:qa\"] -->|produces| n10[\"bead:finding\"]\n  n4[\"agent:qa\"] -->|produces| n14[\"message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2\"]\n  n6[\"agent:lead\"] -->|pours| n0[\"formula:formulas/finding-group.formula.toml.j2\"]\n  n6[\"agent:lead\"] -->|produces| n15[\"message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2\"]\n  n10[\"bead:finding\"] -->|consumed by| n6[\"agent:lead\"]\n  n9[\"message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2\"] -->|consumed by| n16[\"hook:task.close\"]\n  n11[\"message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2\"] -->|consumed by| n16[\"hook:task.close\"]\n  n12[\"message:.claude/skills/atm-bd-lite/templates/land-close.md.j2\"] -->|consumed by| n16[\"hook:task.close\"]\n  n13[\"message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2\"] -->|consumed by| n16[\"hook:task.close\"]\n  n14[\"message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2\"] -->|consumed by| n16[\"hook:task.close\"]\n  n15[\"message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2\"] -->|consumed by| n16[\"hook:task.close\"]"
       },
       {
         "bead_type": "formula:formulas/phase-end.formula.toml.j2",
-        "producers": 12,
-        "mermaid": "flowchart TD\n  n0[\"bead:qa\"] -->|assigned to| n1[\"agent:qa\"]\n  n2[\"bead:triage\"] -->|assigned to| n3[\"agent:lead\"]\n  n4[\"formula:formulas/phase-end.formula.toml.j2\"] -->|produces| n5[\"bead:land\"]\n  n5[\"bead:land\"] -->|assigned to| n3[\"agent:lead\"]\n  n4[\"formula:formulas/phase-end.formula.toml.j2\"] -->|produces| n0[\"bead:qa\"]\n  n4[\"formula:formulas/phase-end.formula.toml.j2\"] -->|produces| n2[\"bead:triage\"]\n  n4[\"formula:formulas/phase-end.formula.toml.j2\"] -->|produces| n6[\"bead:audit\"]\n  n6[\"bead:audit\"] -->|assigned to| n1[\"agent:qa\"]\n  n3[\"agent:lead\"] -->|pours| n7[\"formula:formulas/sprint-group.formula.toml.j2\"]\n  n3[\"agent:lead\"] -->|pours| n4[\"formula:formulas/phase-end.formula.toml.j2\"]\n  n8[\"bead:finding\"] -->|consumed by| n1[\"agent:qa\"]\n  n1[\"agent:qa\"] -->|produces| n9[\"message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2\"]\n  n3[\"agent:lead\"] -->|produces| n10[\"message:.claude/skills/atm-bd-lite/templates/refuse.md.j2\"]\n  n3[\"agent:lead\"] -->|produces| n11[\"message:.claude/skills/atm-bd-lite/templates/land-close.md.j2\"]\n  n1[\"agent:qa\"] -->|produces| n8[\"bead:finding\"]\n  n1[\"agent:qa\"] -->|produces| n12[\"message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2\"]\n  n1[\"agent:qa\"] -->|produces| n13[\"message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2\"]\n  n8[\"bead:finding\"] -->|consumed by| n3[\"agent:lead\"]\n  n3[\"agent:lead\"] -->|pours| n14[\"formula:formulas/finding-group.formula.toml.j2\"]\n  n3[\"agent:lead\"] -->|produces| n15[\"message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2\"]\n  n9[\"message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2\"] -->|consumed by| n16[\"hook:task.close\"]\n  n10[\"message:.claude/skills/atm-bd-lite/templates/refuse.md.j2\"] -->|consumed by| n16[\"hook:task.close\"]\n  n11[\"message:.claude/skills/atm-bd-lite/templates/land-close.md.j2\"] -->|consumed by| n16[\"hook:task.close\"]\n  n12[\"message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2\"] -->|consumed by| n16[\"hook:task.close\"]\n  n13[\"message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2\"] -->|consumed by| n16[\"hook:task.close\"]\n  n15[\"message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2\"] -->|consumed by| n16[\"hook:task.close\"]"
+        "producers": 14,
+        "mermaid": "flowchart TD\n  n0[\"bead:triage\"] -->|assigned to| n1[\"agent:lead\"]\n  n2[\"formula:formulas/phase-end.formula.toml.j2\"] -->|produces| n3[\"bead:land\"]\n  n3[\"bead:land\"] -->|assigned to| n1[\"agent:lead\"]\n  n2[\"formula:formulas/phase-end.formula.toml.j2\"] -->|produces| n4[\"bead:review\"]\n  n4[\"bead:review\"] -->|assigned to| n5[\"agent:qa\"]\n  n2[\"formula:formulas/phase-end.formula.toml.j2\"] -->|produces| n6[\"bead:audit\"]\n  n6[\"bead:audit\"] -->|assigned to| n5[\"agent:qa\"]\n  n2[\"formula:formulas/phase-end.formula.toml.j2\"] -->|produces| n0[\"bead:triage\"]\n  n1[\"agent:lead\"] -->|pours| n7[\"formula:formulas/sprint-group.formula.toml.j2\"]\n  n1[\"agent:lead\"] -->|pours| n2[\"formula:formulas/phase-end.formula.toml.j2\"]\n  n8[\"bead:finding\"] -->|consumed by| n5[\"agent:qa\"]\n  n5[\"agent:qa\"] -->|produces| n9[\"message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2\"]\n  n1[\"agent:lead\"] -->|produces| n10[\"message:.claude/skills/atm-bd-lite/templates/land-close.md.j2\"]\n  n5[\"agent:qa\"] -->|produces| n11[\"message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2\"]\n  n5[\"agent:qa\"] -->|produces| n8[\"bead:finding\"]\n  n5[\"agent:qa\"] -->|produces| n12[\"message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2\"]\n  n1[\"agent:lead\"] -->|pours| n13[\"formula:formulas/finding-group.formula.toml.j2\"]\n  n1[\"agent:lead\"] -->|produces| n14[\"message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2\"]\n  n8[\"bead:finding\"] -->|consumed by| n1[\"agent:lead\"]\n  n9[\"message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2\"] -->|consumed by| n15[\"hook:task.close\"]\n  n10[\"message:.claude/skills/atm-bd-lite/templates/land-close.md.j2\"] -->|consumed by| n15[\"hook:task.close\"]\n  n11[\"message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2\"] -->|consumed by| n15[\"hook:task.close\"]\n  n12[\"message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2\"] -->|consumed by| n15[\"hook:task.close\"]\n  n14[\"message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2\"] -->|consumed by| n15[\"hook:task.close\"]"
       },
       {
         "bead_type": "formula:formulas/sprint-group.formula.toml.j2",
-        "producers": 11,
-        "mermaid": "flowchart TD\n  n0[\"bead:qa\"] -->|assigned to| n1[\"agent:qa\"]\n  n2[\"bead:triage\"] -->|assigned to| n3[\"agent:lead\"]\n  n4[\"formula:formulas/sprint-group.formula.toml.j2\"] -->|produces| n5[\"bead:dev\"]\n  n5[\"bead:dev\"] -->|assigned to| n6[\"agent:dev\"]\n  n4[\"formula:formulas/sprint-group.formula.toml.j2\"] -->|produces| n0[\"bead:qa\"]\n  n4[\"formula:formulas/sprint-group.formula.toml.j2\"] -->|produces| n2[\"bead:triage\"]\n  n3[\"agent:lead\"] -->|pours| n4[\"formula:formulas/sprint-group.formula.toml.j2\"]\n  n3[\"agent:lead\"] -->|pours| n7[\"formula:formulas/phase-end.formula.toml.j2\"]\n  n8[\"bead:finding\"] -->|consumed by| n1[\"agent:qa\"]\n  n1[\"agent:qa\"] -->|produces| n9[\"message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2\"]\n  n6[\"agent:dev\"] -->|produces| n10[\"message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2\"]\n  n3[\"agent:lead\"] -->|produces| n11[\"message:.claude/skills/atm-bd-lite/templates/refuse.md.j2\"]\n  n3[\"agent:lead\"] -->|produces| n12[\"message:.claude/skills/atm-bd-lite/templates/land-close.md.j2\"]\n  n1[\"agent:qa\"] -->|produces| n8[\"bead:finding\"]\n  n1[\"agent:qa\"] -->|produces| n13[\"message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2\"]\n  n1[\"agent:qa\"] -->|produces| n14[\"message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2\"]\n  n8[\"bead:finding\"] -->|consumed by| n3[\"agent:lead\"]\n  n3[\"agent:lead\"] -->|pours| n15[\"formula:formulas/finding-group.formula.toml.j2\"]\n  n3[\"agent:lead\"] -->|produces| n16[\"message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2\"]\n  n9[\"message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2\"] -->|consumed by| n17[\"hook:task.close\"]\n  n10[\"message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2\"] -->|consumed by| n17[\"hook:task.close\"]\n  n11[\"message:.claude/skills/atm-bd-lite/templates/refuse.md.j2\"] -->|consumed by| n17[\"hook:task.close\"]\n  n12[\"message:.claude/skills/atm-bd-lite/templates/land-close.md.j2\"] -->|consumed by| n17[\"hook:task.close\"]\n  n13[\"message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2\"] -->|consumed by| n17[\"hook:task.close\"]\n  n14[\"message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2\"] -->|consumed by| n17[\"hook:task.close\"]\n  n16[\"message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2\"] -->|consumed by| n17[\"hook:task.close\"]"
+        "producers": 12,
+        "mermaid": "flowchart TD\n  n0[\"bead:qa\"] -->|assigned to| n1[\"agent:qa\"]\n  n2[\"bead:triage\"] -->|assigned to| n3[\"agent:lead\"]\n  n4[\"formula:formulas/sprint-group.formula.toml.j2\"] -->|produces| n5[\"bead:dev\"]\n  n5[\"bead:dev\"] -->|assigned to| n6[\"agent:dev\"]\n  n4[\"formula:formulas/sprint-group.formula.toml.j2\"] -->|produces| n0[\"bead:qa\"]\n  n4[\"formula:formulas/sprint-group.formula.toml.j2\"] -->|produces| n2[\"bead:triage\"]\n  n3[\"agent:lead\"] -->|pours| n4[\"formula:formulas/sprint-group.formula.toml.j2\"]\n  n3[\"agent:lead\"] -->|pours| n7[\"formula:formulas/phase-end.formula.toml.j2\"]\n  n6[\"agent:dev\"] -->|produces| n8[\"message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2\"]\n  n9[\"bead:finding\"] -->|consumed by| n1[\"agent:qa\"]\n  n1[\"agent:qa\"] -->|produces| n10[\"message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2\"]\n  n3[\"agent:lead\"] -->|produces| n11[\"message:.claude/skills/atm-bd-lite/templates/land-close.md.j2\"]\n  n1[\"agent:qa\"] -->|produces| n12[\"message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2\"]\n  n1[\"agent:qa\"] -->|produces| n9[\"bead:finding\"]\n  n1[\"agent:qa\"] -->|produces| n13[\"message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2\"]\n  n3[\"agent:lead\"] -->|pours| n14[\"formula:formulas/finding-group.formula.toml.j2\"]\n  n3[\"agent:lead\"] -->|produces| n15[\"message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2\"]\n  n9[\"bead:finding\"] -->|consumed by| n3[\"agent:lead\"]\n  n8[\"message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2\"] -->|consumed by| n16[\"hook:task.close\"]\n  n10[\"message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2\"] -->|consumed by| n16[\"hook:task.close\"]\n  n11[\"message:.claude/skills/atm-bd-lite/templates/land-close.md.j2\"] -->|consumed by| n16[\"hook:task.close\"]\n  n12[\"message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2\"] -->|consumed by| n16[\"hook:task.close\"]\n  n13[\"message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2\"] -->|consumed by| n16[\"hook:task.close\"]\n  n15[\"message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2\"] -->|consumed by| n16[\"hook:task.close\"]"
       },
       {
         "bead_type": "bead:finding",
@@ -387,7 +425,7 @@
       }
     ]
   },
-  "root": "plugins/atm-bd-lite",
+  "root": "/private/tmp/atm-bd-abd-lnu/plugins/atm-bd-lite",
   "edges": [
     {
       "from": "formula:formulas/finding-group.formula.toml.j2",
@@ -435,55 +473,67 @@
       "from": "bead:land",
       "rel": "ASSIGNED TO",
       "to": "agent:lead",
-      "ev": "formulas/phase-end.formula.toml.j2:14 via templates/land.xml.j2"
-    },
-    {
-      "from": "formula:formulas/phase-end.formula.toml.j2",
-      "rel": "PRODUCES",
-      "to": "bead:qa",
-      "ev": "formulas/phase-end.formula.toml.j2:26"
-    },
-    {
-      "from": "bead:qa",
-      "rel": "ASSIGNED TO",
-      "to": "agent:qa",
-      "ev": "formulas/phase-end.formula.toml.j2:26 via templates/qa.xml.j2"
-    },
-    {
-      "from": "formula:formulas/phase-end.formula.toml.j2",
-      "rel": "PRODUCES",
-      "to": "bead:triage",
-      "ev": "formulas/phase-end.formula.toml.j2:40"
-    },
-    {
-      "from": "bead:triage",
-      "rel": "ASSIGNED TO",
-      "to": "agent:lead",
-      "ev": "formulas/phase-end.formula.toml.j2:40 via templates/triage.xml.j2"
-    },
-    {
-      "from": "formula:formulas/phase-end.formula.toml.j2",
-      "rel": "PRODUCES",
-      "to": "bead:audit",
-      "ev": "formulas/phase-end.formula.toml.j2:54"
-    },
-    {
-      "from": "bead:audit",
-      "rel": "ASSIGNED TO",
-      "to": "agent:qa",
-      "ev": "formulas/phase-end.formula.toml.j2:54 via templates/audit.xml.j2"
+      "ev": "formulas/phase-end.formula.toml.j2:14 via templates/land-assignment.xml.j2"
     },
     {
       "from": "formula:formulas/phase-end.formula.toml.j2",
       "rel": "PRODUCES",
       "to": "bead:land",
-      "ev": "formulas/phase-end.formula.toml.j2:67"
+      "ev": "formulas/phase-end.formula.toml.j2:25"
     },
     {
       "from": "bead:land",
       "rel": "ASSIGNED TO",
       "to": "agent:lead",
-      "ev": "formulas/phase-end.formula.toml.j2:67 via templates/land.xml.j2"
+      "ev": "formulas/phase-end.formula.toml.j2:25 via templates/land-assignment.xml.j2"
+    },
+    {
+      "from": "formula:formulas/phase-end.formula.toml.j2",
+      "rel": "PRODUCES",
+      "to": "bead:review",
+      "ev": "formulas/phase-end.formula.toml.j2:40"
+    },
+    {
+      "from": "bead:review",
+      "rel": "ASSIGNED TO",
+      "to": "agent:qa",
+      "ev": "formulas/phase-end.formula.toml.j2:40 via templates/phase-review.xml.j2"
+    },
+    {
+      "from": "formula:formulas/phase-end.formula.toml.j2",
+      "rel": "PRODUCES",
+      "to": "bead:audit",
+      "ev": "formulas/phase-end.formula.toml.j2:52"
+    },
+    {
+      "from": "bead:audit",
+      "rel": "ASSIGNED TO",
+      "to": "agent:qa",
+      "ev": "formulas/phase-end.formula.toml.j2:52 via templates/findings-audit.xml.j2"
+    },
+    {
+      "from": "formula:formulas/phase-end.formula.toml.j2",
+      "rel": "PRODUCES",
+      "to": "bead:triage",
+      "ev": "formulas/phase-end.formula.toml.j2:64"
+    },
+    {
+      "from": "bead:triage",
+      "rel": "ASSIGNED TO",
+      "to": "agent:lead",
+      "ev": "formulas/phase-end.formula.toml.j2:64 via templates/triage-assignment.xml.j2"
+    },
+    {
+      "from": "formula:formulas/phase-end.formula.toml.j2",
+      "rel": "PRODUCES",
+      "to": "bead:land",
+      "ev": "formulas/phase-end.formula.toml.j2:79"
+    },
+    {
+      "from": "bead:land",
+      "rel": "ASSIGNED TO",
+      "to": "agent:lead",
+      "ev": "formulas/phase-end.formula.toml.j2:79 via templates/land-assignment.xml.j2"
     },
     {
       "from": "formula:formulas/sprint-group.formula.toml.j2",
@@ -534,34 +584,34 @@
       "ev": "roles/lead.md:6"
     },
     {
+      "from": "agent:dev",
+      "rel": "PRODUCES",
+      "to": "message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2",
+      "ev": "templates/dev.xml.j2:77"
+    },
+    {
       "from": "bead:finding",
       "rel": "CONSUMED BY",
       "to": "agent:qa",
-      "ev": "templates/audit.xml.j2:15"
+      "ev": "templates/findings-audit.xml.j2:12"
     },
     {
       "from": "agent:qa",
       "rel": "PRODUCES",
       "to": "message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2",
-      "ev": "templates/audit.xml.j2:22"
-    },
-    {
-      "from": "agent:dev",
-      "rel": "PRODUCES",
-      "to": "message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2",
-      "ev": "templates/dev.xml.j2:73"
-    },
-    {
-      "from": "agent:lead",
-      "rel": "PRODUCES",
-      "to": "message:.claude/skills/atm-bd-lite/templates/refuse.md.j2",
-      "ev": "templates/land.xml.j2:24"
+      "ev": "templates/findings-audit.xml.j2:14"
     },
     {
       "from": "agent:lead",
       "rel": "PRODUCES",
       "to": "message:.claude/skills/atm-bd-lite/templates/land-close.md.j2",
-      "ev": "templates/land.xml.j2:32"
+      "ev": "templates/land-assignment.xml.j2:35"
+    },
+    {
+      "from": "agent:qa",
+      "rel": "PRODUCES",
+      "to": "message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2",
+      "ev": "templates/phase-review.xml.j2:13"
     },
     {
       "from": "agent:qa",
@@ -582,6 +632,18 @@
       "ev": "templates/qa.xml.j2:75"
     },
     {
+      "from": "agent:lead",
+      "rel": "POURS",
+      "to": "formula:formulas/finding-group.formula.toml.j2",
+      "ev": "templates/triage-assignment.xml.j2:16"
+    },
+    {
+      "from": "agent:lead",
+      "rel": "PRODUCES",
+      "to": "message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2",
+      "ev": "templates/triage-assignment.xml.j2:29"
+    },
+    {
       "from": "bead:finding",
       "rel": "CONSUMED BY",
       "to": "agent:lead",
@@ -600,22 +662,16 @@
       "ev": "templates/triage.xml.j2:32"
     },
     {
-      "from": "message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2",
-      "rel": "CONSUMED BY",
-      "to": "hook:task.close",
-      "ev": "routes ['audit', 'qa']"
-    },
-    {
       "from": "message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2",
       "rel": "CONSUMED BY",
       "to": "hook:task.close",
       "ev": "routes ['dev', 'fix']"
     },
     {
-      "from": "message:.claude/skills/atm-bd-lite/templates/refuse.md.j2",
+      "from": "message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2",
       "rel": "CONSUMED BY",
       "to": "hook:task.close",
-      "ev": "routes ['land', 'triage']"
+      "ev": "routes ['audit', 'qa', 'review']"
     },
     {
       "from": "message:.claude/skills/atm-bd-lite/templates/land-close.md.j2",
@@ -627,13 +683,25 @@
       "from": "message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2",
       "rel": "CONSUMED BY",
       "to": "hook:task.close",
-      "ev": "routes ['audit', 'qa']"
+      "ev": "routes ['audit', 'qa', 'review']"
+    },
+    {
+      "from": "message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2",
+      "rel": "CONSUMED BY",
+      "to": "hook:task.close",
+      "ev": "routes ['audit', 'qa', 'review']"
     },
     {
       "from": "message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2",
       "rel": "CONSUMED BY",
       "to": "hook:task.close",
-      "ev": "routes ['audit', 'qa']"
+      "ev": "routes ['audit', 'qa', 'review']"
+    },
+    {
+      "from": "message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2",
+      "rel": "CONSUMED BY",
+      "to": "hook:task.close",
+      "ev": "routes ['land', 'triage']"
     },
     {
       "from": "message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2",
@@ -684,16 +752,10 @@
           "ev": "formulas/finding-group.formula.toml.j2:119 via templates/triage.xml.j2"
         },
         {
-          "from": "bead:qa",
-          "rel": "ASSIGNED TO",
-          "to": "agent:qa",
-          "ev": "formulas/phase-end.formula.toml.j2:26 via templates/qa.xml.j2"
-        },
-        {
           "from": "bead:triage",
           "rel": "ASSIGNED TO",
           "to": "agent:lead",
-          "ev": "formulas/phase-end.formula.toml.j2:40 via templates/triage.xml.j2"
+          "ev": "formulas/phase-end.formula.toml.j2:64 via templates/triage-assignment.xml.j2"
         },
         {
           "from": "bead:qa",
@@ -720,34 +782,34 @@
           "ev": "roles/lead.md:6"
         },
         {
+          "from": "agent:dev",
+          "rel": "PRODUCES",
+          "to": "message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2",
+          "ev": "templates/dev.xml.j2:77"
+        },
+        {
           "from": "bead:finding",
           "rel": "CONSUMED BY",
           "to": "agent:qa",
-          "ev": "templates/audit.xml.j2:15"
+          "ev": "templates/findings-audit.xml.j2:12"
         },
         {
           "from": "agent:qa",
           "rel": "PRODUCES",
           "to": "message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2",
-          "ev": "templates/audit.xml.j2:22"
-        },
-        {
-          "from": "agent:dev",
-          "rel": "PRODUCES",
-          "to": "message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2",
-          "ev": "templates/dev.xml.j2:73"
-        },
-        {
-          "from": "agent:lead",
-          "rel": "PRODUCES",
-          "to": "message:.claude/skills/atm-bd-lite/templates/refuse.md.j2",
-          "ev": "templates/land.xml.j2:24"
+          "ev": "templates/findings-audit.xml.j2:14"
         },
         {
           "from": "agent:lead",
           "rel": "PRODUCES",
           "to": "message:.claude/skills/atm-bd-lite/templates/land-close.md.j2",
-          "ev": "templates/land.xml.j2:32"
+          "ev": "templates/land-assignment.xml.j2:35"
+        },
+        {
+          "from": "agent:qa",
+          "rel": "PRODUCES",
+          "to": "message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2",
+          "ev": "templates/phase-review.xml.j2:13"
         },
         {
           "from": "agent:qa",
@@ -768,6 +830,18 @@
           "ev": "templates/qa.xml.j2:75"
         },
         {
+          "from": "agent:lead",
+          "rel": "POURS",
+          "to": "formula:formulas/finding-group.formula.toml.j2",
+          "ev": "templates/triage-assignment.xml.j2:16"
+        },
+        {
+          "from": "agent:lead",
+          "rel": "PRODUCES",
+          "to": "message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2",
+          "ev": "templates/triage-assignment.xml.j2:29"
+        },
+        {
           "from": "bead:finding",
           "rel": "CONSUMED BY",
           "to": "agent:lead",
@@ -786,22 +860,16 @@
           "ev": "templates/triage.xml.j2:32"
         },
         {
-          "from": "message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2",
-          "rel": "CONSUMED BY",
-          "to": "hook:task.close",
-          "ev": "routes ['audit', 'qa']"
-        },
-        {
           "from": "message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2",
           "rel": "CONSUMED BY",
           "to": "hook:task.close",
           "ev": "routes ['dev', 'fix']"
         },
         {
-          "from": "message:.claude/skills/atm-bd-lite/templates/refuse.md.j2",
+          "from": "message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2",
           "rel": "CONSUMED BY",
           "to": "hook:task.close",
-          "ev": "routes ['land', 'triage']"
+          "ev": "routes ['audit', 'qa', 'review']"
         },
         {
           "from": "message:.claude/skills/atm-bd-lite/templates/land-close.md.j2",
@@ -813,13 +881,25 @@
           "from": "message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2",
           "rel": "CONSUMED BY",
           "to": "hook:task.close",
-          "ev": "routes ['audit', 'qa']"
+          "ev": "routes ['audit', 'qa', 'review']"
+        },
+        {
+          "from": "message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2",
+          "rel": "CONSUMED BY",
+          "to": "hook:task.close",
+          "ev": "routes ['audit', 'qa', 'review']"
         },
         {
           "from": "message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2",
           "rel": "CONSUMED BY",
           "to": "hook:task.close",
-          "ev": "routes ['audit', 'qa']"
+          "ev": "routes ['audit', 'qa', 'review']"
+        },
+        {
+          "from": "message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2",
+          "rel": "CONSUMED BY",
+          "to": "hook:task.close",
+          "ev": "routes ['land', 'triage']"
         },
         {
           "from": "message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2",
@@ -831,20 +911,20 @@
           "from": "agent:lead",
           "rel": "POURS",
           "to": "formula:formulas/finding-group.formula.toml.j2",
+          "ev": "templates/triage-assignment.xml.j2:16"
+        },
+        {
+          "from": "agent:lead",
+          "rel": "POURS",
+          "to": "formula:formulas/finding-group.formula.toml.j2",
           "ev": "templates/triage.xml.j2:23"
         }
       ],
-      "mermaid": "flowchart TD\n  n0[\"formula:formulas/finding-group.formula.toml.j2\"] -->|produces| n1[\"bead:fix\"]\n  n1[\"bead:fix\"] -->|assigned to| n2[\"agent:dev\"]\n  n0[\"formula:formulas/finding-group.formula.toml.j2\"] -->|produces| n3[\"bead:qa\"]\n  n3[\"bead:qa\"] -->|assigned to| n4[\"agent:qa\"]\n  n0[\"formula:formulas/finding-group.formula.toml.j2\"] -->|produces| n5[\"bead:triage\"]\n  n5[\"bead:triage\"] -->|assigned to| n6[\"agent:lead\"]\n  n6[\"agent:lead\"] -->|pours| n7[\"formula:formulas/sprint-group.formula.toml.j2\"]\n  n6[\"agent:lead\"] -->|pours| n8[\"formula:formulas/phase-end.formula.toml.j2\"]\n  n9[\"bead:finding\"] -->|consumed by| n4[\"agent:qa\"]\n  n4[\"agent:qa\"] -->|produces| n10[\"message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2\"]\n  n2[\"agent:dev\"] -->|produces| n11[\"message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2\"]\n  n6[\"agent:lead\"] -->|produces| n12[\"message:.claude/skills/atm-bd-lite/templates/refuse.md.j2\"]\n  n6[\"agent:lead\"] -->|produces| n13[\"message:.claude/skills/atm-bd-lite/templates/land-close.md.j2\"]\n  n4[\"agent:qa\"] -->|produces| n9[\"bead:finding\"]\n  n4[\"agent:qa\"] -->|produces| n14[\"message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2\"]\n  n4[\"agent:qa\"] -->|produces| n15[\"message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2\"]\n  n9[\"bead:finding\"] -->|consumed by| n6[\"agent:lead\"]\n  n6[\"agent:lead\"] -->|pours| n0[\"formula:formulas/finding-group.formula.toml.j2\"]\n  n6[\"agent:lead\"] -->|produces| n16[\"message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2\"]\n  n10[\"message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2\"] -->|consumed by| n17[\"hook:task.close\"]\n  n11[\"message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2\"] -->|consumed by| n17[\"hook:task.close\"]\n  n12[\"message:.claude/skills/atm-bd-lite/templates/refuse.md.j2\"] -->|consumed by| n17[\"hook:task.close\"]\n  n13[\"message:.claude/skills/atm-bd-lite/templates/land-close.md.j2\"] -->|consumed by| n17[\"hook:task.close\"]\n  n14[\"message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2\"] -->|consumed by| n17[\"hook:task.close\"]\n  n15[\"message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2\"] -->|consumed by| n17[\"hook:task.close\"]\n  n16[\"message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2\"] -->|consumed by| n17[\"hook:task.close\"]"
+      "mermaid": "flowchart TD\n  n0[\"formula:formulas/finding-group.formula.toml.j2\"] -->|produces| n1[\"bead:fix\"]\n  n1[\"bead:fix\"] -->|assigned to| n2[\"agent:dev\"]\n  n0[\"formula:formulas/finding-group.formula.toml.j2\"] -->|produces| n3[\"bead:qa\"]\n  n3[\"bead:qa\"] -->|assigned to| n4[\"agent:qa\"]\n  n0[\"formula:formulas/finding-group.formula.toml.j2\"] -->|produces| n5[\"bead:triage\"]\n  n5[\"bead:triage\"] -->|assigned to| n6[\"agent:lead\"]\n  n6[\"agent:lead\"] -->|pours| n7[\"formula:formulas/sprint-group.formula.toml.j2\"]\n  n6[\"agent:lead\"] -->|pours| n8[\"formula:formulas/phase-end.formula.toml.j2\"]\n  n2[\"agent:dev\"] -->|produces| n9[\"message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2\"]\n  n10[\"bead:finding\"] -->|consumed by| n4[\"agent:qa\"]\n  n4[\"agent:qa\"] -->|produces| n11[\"message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2\"]\n  n6[\"agent:lead\"] -->|produces| n12[\"message:.claude/skills/atm-bd-lite/templates/land-close.md.j2\"]\n  n4[\"agent:qa\"] -->|produces| n13[\"message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2\"]\n  n4[\"agent:qa\"] -->|produces| n10[\"bead:finding\"]\n  n4[\"agent:qa\"] -->|produces| n14[\"message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2\"]\n  n6[\"agent:lead\"] -->|pours| n0[\"formula:formulas/finding-group.formula.toml.j2\"]\n  n6[\"agent:lead\"] -->|produces| n15[\"message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2\"]\n  n10[\"bead:finding\"] -->|consumed by| n6[\"agent:lead\"]\n  n9[\"message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2\"] -->|consumed by| n16[\"hook:task.close\"]\n  n11[\"message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2\"] -->|consumed by| n16[\"hook:task.close\"]\n  n12[\"message:.claude/skills/atm-bd-lite/templates/land-close.md.j2\"] -->|consumed by| n16[\"hook:task.close\"]\n  n13[\"message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2\"] -->|consumed by| n16[\"hook:task.close\"]\n  n14[\"message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2\"] -->|consumed by| n16[\"hook:task.close\"]\n  n15[\"message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2\"] -->|consumed by| n16[\"hook:task.close\"]"
     },
     {
       "name": "formula:formulas/phase-end.formula.toml.j2",
       "edges": [
-        {
-          "from": "bead:qa",
-          "rel": "ASSIGNED TO",
-          "to": "agent:qa",
-          "ev": "formulas/finding-group.formula.toml.j2:84 via templates/qa.xml.j2"
-        },
         {
           "from": "bead:triage",
           "rel": "ASSIGNED TO",
@@ -861,61 +941,67 @@
           "from": "bead:land",
           "rel": "ASSIGNED TO",
           "to": "agent:lead",
-          "ev": "formulas/phase-end.formula.toml.j2:14 via templates/land.xml.j2"
-        },
-        {
-          "from": "formula:formulas/phase-end.formula.toml.j2",
-          "rel": "PRODUCES",
-          "to": "bead:qa",
-          "ev": "formulas/phase-end.formula.toml.j2:26"
-        },
-        {
-          "from": "bead:qa",
-          "rel": "ASSIGNED TO",
-          "to": "agent:qa",
-          "ev": "formulas/phase-end.formula.toml.j2:26 via templates/qa.xml.j2"
-        },
-        {
-          "from": "formula:formulas/phase-end.formula.toml.j2",
-          "rel": "PRODUCES",
-          "to": "bead:triage",
-          "ev": "formulas/phase-end.formula.toml.j2:40"
-        },
-        {
-          "from": "bead:triage",
-          "rel": "ASSIGNED TO",
-          "to": "agent:lead",
-          "ev": "formulas/phase-end.formula.toml.j2:40 via templates/triage.xml.j2"
-        },
-        {
-          "from": "formula:formulas/phase-end.formula.toml.j2",
-          "rel": "PRODUCES",
-          "to": "bead:audit",
-          "ev": "formulas/phase-end.formula.toml.j2:54"
-        },
-        {
-          "from": "bead:audit",
-          "rel": "ASSIGNED TO",
-          "to": "agent:qa",
-          "ev": "formulas/phase-end.formula.toml.j2:54 via templates/audit.xml.j2"
+          "ev": "formulas/phase-end.formula.toml.j2:14 via templates/land-assignment.xml.j2"
         },
         {
           "from": "formula:formulas/phase-end.formula.toml.j2",
           "rel": "PRODUCES",
           "to": "bead:land",
-          "ev": "formulas/phase-end.formula.toml.j2:67"
+          "ev": "formulas/phase-end.formula.toml.j2:25"
         },
         {
           "from": "bead:land",
           "rel": "ASSIGNED TO",
           "to": "agent:lead",
-          "ev": "formulas/phase-end.formula.toml.j2:67 via templates/land.xml.j2"
+          "ev": "formulas/phase-end.formula.toml.j2:25 via templates/land-assignment.xml.j2"
         },
         {
-          "from": "bead:qa",
+          "from": "formula:formulas/phase-end.formula.toml.j2",
+          "rel": "PRODUCES",
+          "to": "bead:review",
+          "ev": "formulas/phase-end.formula.toml.j2:40"
+        },
+        {
+          "from": "bead:review",
           "rel": "ASSIGNED TO",
           "to": "agent:qa",
-          "ev": "formulas/sprint-group.formula.toml.j2:63 via templates/qa.xml.j2"
+          "ev": "formulas/phase-end.formula.toml.j2:40 via templates/phase-review.xml.j2"
+        },
+        {
+          "from": "formula:formulas/phase-end.formula.toml.j2",
+          "rel": "PRODUCES",
+          "to": "bead:audit",
+          "ev": "formulas/phase-end.formula.toml.j2:52"
+        },
+        {
+          "from": "bead:audit",
+          "rel": "ASSIGNED TO",
+          "to": "agent:qa",
+          "ev": "formulas/phase-end.formula.toml.j2:52 via templates/findings-audit.xml.j2"
+        },
+        {
+          "from": "formula:formulas/phase-end.formula.toml.j2",
+          "rel": "PRODUCES",
+          "to": "bead:triage",
+          "ev": "formulas/phase-end.formula.toml.j2:64"
+        },
+        {
+          "from": "bead:triage",
+          "rel": "ASSIGNED TO",
+          "to": "agent:lead",
+          "ev": "formulas/phase-end.formula.toml.j2:64 via templates/triage-assignment.xml.j2"
+        },
+        {
+          "from": "formula:formulas/phase-end.formula.toml.j2",
+          "rel": "PRODUCES",
+          "to": "bead:land",
+          "ev": "formulas/phase-end.formula.toml.j2:79"
+        },
+        {
+          "from": "bead:land",
+          "rel": "ASSIGNED TO",
+          "to": "agent:lead",
+          "ev": "formulas/phase-end.formula.toml.j2:79 via templates/land-assignment.xml.j2"
         },
         {
           "from": "bead:triage",
@@ -939,25 +1025,25 @@
           "from": "bead:finding",
           "rel": "CONSUMED BY",
           "to": "agent:qa",
-          "ev": "templates/audit.xml.j2:15"
+          "ev": "templates/findings-audit.xml.j2:12"
         },
         {
           "from": "agent:qa",
           "rel": "PRODUCES",
           "to": "message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2",
-          "ev": "templates/audit.xml.j2:22"
-        },
-        {
-          "from": "agent:lead",
-          "rel": "PRODUCES",
-          "to": "message:.claude/skills/atm-bd-lite/templates/refuse.md.j2",
-          "ev": "templates/land.xml.j2:24"
+          "ev": "templates/findings-audit.xml.j2:14"
         },
         {
           "from": "agent:lead",
           "rel": "PRODUCES",
           "to": "message:.claude/skills/atm-bd-lite/templates/land-close.md.j2",
-          "ev": "templates/land.xml.j2:32"
+          "ev": "templates/land-assignment.xml.j2:35"
+        },
+        {
+          "from": "agent:qa",
+          "rel": "PRODUCES",
+          "to": "message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2",
+          "ev": "templates/phase-review.xml.j2:13"
         },
         {
           "from": "agent:qa",
@@ -976,6 +1062,18 @@
           "rel": "PRODUCES",
           "to": "message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2",
           "ev": "templates/qa.xml.j2:75"
+        },
+        {
+          "from": "agent:lead",
+          "rel": "POURS",
+          "to": "formula:formulas/finding-group.formula.toml.j2",
+          "ev": "templates/triage-assignment.xml.j2:16"
+        },
+        {
+          "from": "agent:lead",
+          "rel": "PRODUCES",
+          "to": "message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2",
+          "ev": "templates/triage-assignment.xml.j2:29"
         },
         {
           "from": "bead:finding",
@@ -999,13 +1097,7 @@
           "from": "message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2",
           "rel": "CONSUMED BY",
           "to": "hook:task.close",
-          "ev": "routes ['audit', 'qa']"
-        },
-        {
-          "from": "message:.claude/skills/atm-bd-lite/templates/refuse.md.j2",
-          "rel": "CONSUMED BY",
-          "to": "hook:task.close",
-          "ev": "routes ['land', 'triage']"
+          "ev": "routes ['audit', 'qa', 'review']"
         },
         {
           "from": "message:.claude/skills/atm-bd-lite/templates/land-close.md.j2",
@@ -1017,13 +1109,25 @@
           "from": "message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2",
           "rel": "CONSUMED BY",
           "to": "hook:task.close",
-          "ev": "routes ['audit', 'qa']"
+          "ev": "routes ['audit', 'qa', 'review']"
+        },
+        {
+          "from": "message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2",
+          "rel": "CONSUMED BY",
+          "to": "hook:task.close",
+          "ev": "routes ['audit', 'qa', 'review']"
         },
         {
           "from": "message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2",
           "rel": "CONSUMED BY",
           "to": "hook:task.close",
-          "ev": "routes ['audit', 'qa']"
+          "ev": "routes ['audit', 'qa', 'review']"
+        },
+        {
+          "from": "message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2",
+          "rel": "CONSUMED BY",
+          "to": "hook:task.close",
+          "ev": "routes ['land', 'triage']"
         },
         {
           "from": "message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2",
@@ -1038,7 +1142,7 @@
           "ev": "roles/lead.md:6"
         }
       ],
-      "mermaid": "flowchart TD\n  n0[\"bead:qa\"] -->|assigned to| n1[\"agent:qa\"]\n  n2[\"bead:triage\"] -->|assigned to| n3[\"agent:lead\"]\n  n4[\"formula:formulas/phase-end.formula.toml.j2\"] -->|produces| n5[\"bead:land\"]\n  n5[\"bead:land\"] -->|assigned to| n3[\"agent:lead\"]\n  n4[\"formula:formulas/phase-end.formula.toml.j2\"] -->|produces| n0[\"bead:qa\"]\n  n4[\"formula:formulas/phase-end.formula.toml.j2\"] -->|produces| n2[\"bead:triage\"]\n  n4[\"formula:formulas/phase-end.formula.toml.j2\"] -->|produces| n6[\"bead:audit\"]\n  n6[\"bead:audit\"] -->|assigned to| n1[\"agent:qa\"]\n  n3[\"agent:lead\"] -->|pours| n7[\"formula:formulas/sprint-group.formula.toml.j2\"]\n  n3[\"agent:lead\"] -->|pours| n4[\"formula:formulas/phase-end.formula.toml.j2\"]\n  n8[\"bead:finding\"] -->|consumed by| n1[\"agent:qa\"]\n  n1[\"agent:qa\"] -->|produces| n9[\"message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2\"]\n  n3[\"agent:lead\"] -->|produces| n10[\"message:.claude/skills/atm-bd-lite/templates/refuse.md.j2\"]\n  n3[\"agent:lead\"] -->|produces| n11[\"message:.claude/skills/atm-bd-lite/templates/land-close.md.j2\"]\n  n1[\"agent:qa\"] -->|produces| n8[\"bead:finding\"]\n  n1[\"agent:qa\"] -->|produces| n12[\"message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2\"]\n  n1[\"agent:qa\"] -->|produces| n13[\"message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2\"]\n  n8[\"bead:finding\"] -->|consumed by| n3[\"agent:lead\"]\n  n3[\"agent:lead\"] -->|pours| n14[\"formula:formulas/finding-group.formula.toml.j2\"]\n  n3[\"agent:lead\"] -->|produces| n15[\"message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2\"]\n  n9[\"message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2\"] -->|consumed by| n16[\"hook:task.close\"]\n  n10[\"message:.claude/skills/atm-bd-lite/templates/refuse.md.j2\"] -->|consumed by| n16[\"hook:task.close\"]\n  n11[\"message:.claude/skills/atm-bd-lite/templates/land-close.md.j2\"] -->|consumed by| n16[\"hook:task.close\"]\n  n12[\"message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2\"] -->|consumed by| n16[\"hook:task.close\"]\n  n13[\"message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2\"] -->|consumed by| n16[\"hook:task.close\"]\n  n15[\"message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2\"] -->|consumed by| n16[\"hook:task.close\"]"
+      "mermaid": "flowchart TD\n  n0[\"bead:triage\"] -->|assigned to| n1[\"agent:lead\"]\n  n2[\"formula:formulas/phase-end.formula.toml.j2\"] -->|produces| n3[\"bead:land\"]\n  n3[\"bead:land\"] -->|assigned to| n1[\"agent:lead\"]\n  n2[\"formula:formulas/phase-end.formula.toml.j2\"] -->|produces| n4[\"bead:review\"]\n  n4[\"bead:review\"] -->|assigned to| n5[\"agent:qa\"]\n  n2[\"formula:formulas/phase-end.formula.toml.j2\"] -->|produces| n6[\"bead:audit\"]\n  n6[\"bead:audit\"] -->|assigned to| n5[\"agent:qa\"]\n  n2[\"formula:formulas/phase-end.formula.toml.j2\"] -->|produces| n0[\"bead:triage\"]\n  n1[\"agent:lead\"] -->|pours| n7[\"formula:formulas/sprint-group.formula.toml.j2\"]\n  n1[\"agent:lead\"] -->|pours| n2[\"formula:formulas/phase-end.formula.toml.j2\"]\n  n8[\"bead:finding\"] -->|consumed by| n5[\"agent:qa\"]\n  n5[\"agent:qa\"] -->|produces| n9[\"message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2\"]\n  n1[\"agent:lead\"] -->|produces| n10[\"message:.claude/skills/atm-bd-lite/templates/land-close.md.j2\"]\n  n5[\"agent:qa\"] -->|produces| n11[\"message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2\"]\n  n5[\"agent:qa\"] -->|produces| n8[\"bead:finding\"]\n  n5[\"agent:qa\"] -->|produces| n12[\"message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2\"]\n  n1[\"agent:lead\"] -->|pours| n13[\"formula:formulas/finding-group.formula.toml.j2\"]\n  n1[\"agent:lead\"] -->|produces| n14[\"message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2\"]\n  n8[\"bead:finding\"] -->|consumed by| n1[\"agent:lead\"]\n  n9[\"message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2\"] -->|consumed by| n15[\"hook:task.close\"]\n  n10[\"message:.claude/skills/atm-bd-lite/templates/land-close.md.j2\"] -->|consumed by| n15[\"hook:task.close\"]\n  n11[\"message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2\"] -->|consumed by| n15[\"hook:task.close\"]\n  n12[\"message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2\"] -->|consumed by| n15[\"hook:task.close\"]\n  n14[\"message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2\"] -->|consumed by| n15[\"hook:task.close\"]"
     },
     {
       "name": "formula:formulas/sprint-group.formula.toml.j2",
@@ -1056,16 +1160,10 @@
           "ev": "formulas/finding-group.formula.toml.j2:119 via templates/triage.xml.j2"
         },
         {
-          "from": "bead:qa",
-          "rel": "ASSIGNED TO",
-          "to": "agent:qa",
-          "ev": "formulas/phase-end.formula.toml.j2:26 via templates/qa.xml.j2"
-        },
-        {
           "from": "bead:triage",
           "rel": "ASSIGNED TO",
           "to": "agent:lead",
-          "ev": "formulas/phase-end.formula.toml.j2:40 via templates/triage.xml.j2"
+          "ev": "formulas/phase-end.formula.toml.j2:64 via templates/triage-assignment.xml.j2"
         },
         {
           "from": "formula:formulas/sprint-group.formula.toml.j2",
@@ -1116,34 +1214,34 @@
           "ev": "roles/lead.md:6"
         },
         {
+          "from": "agent:dev",
+          "rel": "PRODUCES",
+          "to": "message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2",
+          "ev": "templates/dev.xml.j2:77"
+        },
+        {
           "from": "bead:finding",
           "rel": "CONSUMED BY",
           "to": "agent:qa",
-          "ev": "templates/audit.xml.j2:15"
+          "ev": "templates/findings-audit.xml.j2:12"
         },
         {
           "from": "agent:qa",
           "rel": "PRODUCES",
           "to": "message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2",
-          "ev": "templates/audit.xml.j2:22"
-        },
-        {
-          "from": "agent:dev",
-          "rel": "PRODUCES",
-          "to": "message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2",
-          "ev": "templates/dev.xml.j2:73"
-        },
-        {
-          "from": "agent:lead",
-          "rel": "PRODUCES",
-          "to": "message:.claude/skills/atm-bd-lite/templates/refuse.md.j2",
-          "ev": "templates/land.xml.j2:24"
+          "ev": "templates/findings-audit.xml.j2:14"
         },
         {
           "from": "agent:lead",
           "rel": "PRODUCES",
           "to": "message:.claude/skills/atm-bd-lite/templates/land-close.md.j2",
-          "ev": "templates/land.xml.j2:32"
+          "ev": "templates/land-assignment.xml.j2:35"
+        },
+        {
+          "from": "agent:qa",
+          "rel": "PRODUCES",
+          "to": "message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2",
+          "ev": "templates/phase-review.xml.j2:13"
         },
         {
           "from": "agent:qa",
@@ -1164,6 +1262,18 @@
           "ev": "templates/qa.xml.j2:75"
         },
         {
+          "from": "agent:lead",
+          "rel": "POURS",
+          "to": "formula:formulas/finding-group.formula.toml.j2",
+          "ev": "templates/triage-assignment.xml.j2:16"
+        },
+        {
+          "from": "agent:lead",
+          "rel": "PRODUCES",
+          "to": "message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2",
+          "ev": "templates/triage-assignment.xml.j2:29"
+        },
+        {
           "from": "bead:finding",
           "rel": "CONSUMED BY",
           "to": "agent:lead",
@@ -1182,22 +1292,16 @@
           "ev": "templates/triage.xml.j2:32"
         },
         {
-          "from": "message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2",
-          "rel": "CONSUMED BY",
-          "to": "hook:task.close",
-          "ev": "routes ['audit', 'qa']"
-        },
-        {
           "from": "message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2",
           "rel": "CONSUMED BY",
           "to": "hook:task.close",
           "ev": "routes ['dev', 'fix']"
         },
         {
-          "from": "message:.claude/skills/atm-bd-lite/templates/refuse.md.j2",
+          "from": "message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2",
           "rel": "CONSUMED BY",
           "to": "hook:task.close",
-          "ev": "routes ['land', 'triage']"
+          "ev": "routes ['audit', 'qa', 'review']"
         },
         {
           "from": "message:.claude/skills/atm-bd-lite/templates/land-close.md.j2",
@@ -1209,13 +1313,25 @@
           "from": "message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2",
           "rel": "CONSUMED BY",
           "to": "hook:task.close",
-          "ev": "routes ['audit', 'qa']"
+          "ev": "routes ['audit', 'qa', 'review']"
+        },
+        {
+          "from": "message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2",
+          "rel": "CONSUMED BY",
+          "to": "hook:task.close",
+          "ev": "routes ['audit', 'qa', 'review']"
         },
         {
           "from": "message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2",
           "rel": "CONSUMED BY",
           "to": "hook:task.close",
-          "ev": "routes ['audit', 'qa']"
+          "ev": "routes ['audit', 'qa', 'review']"
+        },
+        {
+          "from": "message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2",
+          "rel": "CONSUMED BY",
+          "to": "hook:task.close",
+          "ev": "routes ['land', 'triage']"
         },
         {
           "from": "message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2",
@@ -1230,7 +1346,7 @@
           "ev": "roles/lead.md:5"
         }
       ],
-      "mermaid": "flowchart TD\n  n0[\"bead:qa\"] -->|assigned to| n1[\"agent:qa\"]\n  n2[\"bead:triage\"] -->|assigned to| n3[\"agent:lead\"]\n  n4[\"formula:formulas/sprint-group.formula.toml.j2\"] -->|produces| n5[\"bead:dev\"]\n  n5[\"bead:dev\"] -->|assigned to| n6[\"agent:dev\"]\n  n4[\"formula:formulas/sprint-group.formula.toml.j2\"] -->|produces| n0[\"bead:qa\"]\n  n4[\"formula:formulas/sprint-group.formula.toml.j2\"] -->|produces| n2[\"bead:triage\"]\n  n3[\"agent:lead\"] -->|pours| n4[\"formula:formulas/sprint-group.formula.toml.j2\"]\n  n3[\"agent:lead\"] -->|pours| n7[\"formula:formulas/phase-end.formula.toml.j2\"]\n  n8[\"bead:finding\"] -->|consumed by| n1[\"agent:qa\"]\n  n1[\"agent:qa\"] -->|produces| n9[\"message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2\"]\n  n6[\"agent:dev\"] -->|produces| n10[\"message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2\"]\n  n3[\"agent:lead\"] -->|produces| n11[\"message:.claude/skills/atm-bd-lite/templates/refuse.md.j2\"]\n  n3[\"agent:lead\"] -->|produces| n12[\"message:.claude/skills/atm-bd-lite/templates/land-close.md.j2\"]\n  n1[\"agent:qa\"] -->|produces| n8[\"bead:finding\"]\n  n1[\"agent:qa\"] -->|produces| n13[\"message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2\"]\n  n1[\"agent:qa\"] -->|produces| n14[\"message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2\"]\n  n8[\"bead:finding\"] -->|consumed by| n3[\"agent:lead\"]\n  n3[\"agent:lead\"] -->|pours| n15[\"formula:formulas/finding-group.formula.toml.j2\"]\n  n3[\"agent:lead\"] -->|produces| n16[\"message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2\"]\n  n9[\"message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2\"] -->|consumed by| n17[\"hook:task.close\"]\n  n10[\"message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2\"] -->|consumed by| n17[\"hook:task.close\"]\n  n11[\"message:.claude/skills/atm-bd-lite/templates/refuse.md.j2\"] -->|consumed by| n17[\"hook:task.close\"]\n  n12[\"message:.claude/skills/atm-bd-lite/templates/land-close.md.j2\"] -->|consumed by| n17[\"hook:task.close\"]\n  n13[\"message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2\"] -->|consumed by| n17[\"hook:task.close\"]\n  n14[\"message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2\"] -->|consumed by| n17[\"hook:task.close\"]\n  n16[\"message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2\"] -->|consumed by| n17[\"hook:task.close\"]"
+      "mermaid": "flowchart TD\n  n0[\"bead:qa\"] -->|assigned to| n1[\"agent:qa\"]\n  n2[\"bead:triage\"] -->|assigned to| n3[\"agent:lead\"]\n  n4[\"formula:formulas/sprint-group.formula.toml.j2\"] -->|produces| n5[\"bead:dev\"]\n  n5[\"bead:dev\"] -->|assigned to| n6[\"agent:dev\"]\n  n4[\"formula:formulas/sprint-group.formula.toml.j2\"] -->|produces| n0[\"bead:qa\"]\n  n4[\"formula:formulas/sprint-group.formula.toml.j2\"] -->|produces| n2[\"bead:triage\"]\n  n3[\"agent:lead\"] -->|pours| n4[\"formula:formulas/sprint-group.formula.toml.j2\"]\n  n3[\"agent:lead\"] -->|pours| n7[\"formula:formulas/phase-end.formula.toml.j2\"]\n  n6[\"agent:dev\"] -->|produces| n8[\"message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2\"]\n  n9[\"bead:finding\"] -->|consumed by| n1[\"agent:qa\"]\n  n1[\"agent:qa\"] -->|produces| n10[\"message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2\"]\n  n3[\"agent:lead\"] -->|produces| n11[\"message:.claude/skills/atm-bd-lite/templates/land-close.md.j2\"]\n  n1[\"agent:qa\"] -->|produces| n12[\"message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2\"]\n  n1[\"agent:qa\"] -->|produces| n9[\"bead:finding\"]\n  n1[\"agent:qa\"] -->|produces| n13[\"message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2\"]\n  n3[\"agent:lead\"] -->|pours| n14[\"formula:formulas/finding-group.formula.toml.j2\"]\n  n3[\"agent:lead\"] -->|produces| n15[\"message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2\"]\n  n9[\"bead:finding\"] -->|consumed by| n3[\"agent:lead\"]\n  n8[\"message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2\"] -->|consumed by| n16[\"hook:task.close\"]\n  n10[\"message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2\"] -->|consumed by| n16[\"hook:task.close\"]\n  n11[\"message:.claude/skills/atm-bd-lite/templates/land-close.md.j2\"] -->|consumed by| n16[\"hook:task.close\"]\n  n12[\"message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2\"] -->|consumed by| n16[\"hook:task.close\"]\n  n13[\"message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2\"] -->|consumed by| n16[\"hook:task.close\"]\n  n15[\"message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2\"] -->|consumed by| n16[\"hook:task.close\"]"
     },
     {
       "name": "bead:finding",
@@ -1239,7 +1355,7 @@
           "from": "bead:finding",
           "rel": "CONSUMED BY",
           "to": "agent:qa",
-          "ev": "templates/audit.xml.j2:15"
+          "ev": "templates/findings-audit.xml.j2:12"
         },
         {
           "from": "agent:qa",

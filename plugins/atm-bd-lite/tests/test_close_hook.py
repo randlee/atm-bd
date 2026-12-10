@@ -184,3 +184,138 @@ def test_bd_failure_and_invalid_request_are_refused(tmp_path):
         reply_json(hook, request("task.close"), tmp_path, runner), "CACHE_UNAVAILABLE"
     )
     refused(reply_json(hook, "{", tmp_path, FakeBd({})), "REQUEST_INVALID")
+
+
+def test_fixes_task_can_close_while_children_keep_bead_open(tmp_path):
+    setup_phase(tmp_path)
+    hook = load("atm-bd-task-hook-impl.py")
+    row = bead("stage:triage", status="open", assignee=None, hold_for_children=True)
+
+    def runner(args, **kwargs):
+        if args[:2] == ("bd", "show"):
+            return subprocess.CompletedProcess(args, 0, json.dumps([row]), "")
+        if args[:2] == ("bd", "list"):
+            return subprocess.CompletedProcess(
+                args, 0, json.dumps([{"id": "child", "status": "open"}]), ""
+            )
+        raise AssertionError(args)
+
+    result = json.loads(
+        hook.run(stdin=request("task.close"), cwd=tmp_path, runner=runner)
+    )
+    assert result["result"] == "handled"
+
+
+def test_open_triage_without_fix_parent_flag_cannot_close_task(tmp_path):
+    row = bead("stage:triage", status="open", assignee=None)
+    result, _ = invoke(tmp_path, "stage:triage", {"t1": [row]})
+    refused(result, "BEAD_NOT_CLOSED")
+
+
+@pytest.mark.parametrize("fail_update", [False, True])
+def test_dev_close_updates_qa_metadata_before_closing(tmp_path, fail_update):
+    import os
+
+    template = Path(__file__).resolve().parents[1] / "templates/dev.xml.j2"
+    text = template.read_text()
+    start = text.index("QA=$(bd show")
+    end = text.index("atm task close", start)
+    block = text[start:end].replace("{{ task_id | string | cdata_escape }}", "dev")
+    state = tmp_path / "qa.json"
+    state.write_text(json.dumps({"metadata": {"keep": "value"}}))
+    binary = tmp_path / "bin"
+    binary.mkdir()
+    fake_bd = binary / "bd"
+    fake_bd.write_text("""#!/bin/sh
+case "$1 $2" in
+  "show dev") printf '%s\\n' '[{"metadata":{"qa_bead":"qa"}}]' ;;
+  "show qa") printf '[%s]\\n' "$(cat "$STATE_FILE")" ;;
+  "update qa") if [ "$FAIL_UPDATE" = 1 ]; then exit 1; fi; printf '{"metadata":%s}\\n' "$4" > "$STATE_FILE" ;;
+  "close dev") : > "$CLOSE_FILE" ;;
+  *) exit 2 ;;
+esac
+""")
+    fake_bd.chmod(0o755)
+    env = {
+        **os.environ,
+        "PATH": f"{binary}:{os.environ['PATH']}",
+        "STATE_FILE": str(state),
+        "CLOSE_FILE": str(tmp_path / "closed"),
+        "FAIL_UPDATE": str(int(fail_update)),
+        "REPO": "org/repo",
+        "PR": "42",
+        "BRANCH": "feature/x",
+        "HEAD": SHA,
+    }
+    result = subprocess.run(
+        ["bash", "-euc", block], env=env, capture_output=True, text=True, check=False
+    )
+    assert (result.returncode == 0) is not fail_update
+    assert (tmp_path / "closed").exists() is not fail_update
+    metadata = json.loads(state.read_text())["metadata"]
+    if fail_update:
+        assert metadata == {"keep": "value"}
+    else:
+        assert metadata == {
+            "keep": "value",
+            "repo": "org/repo",
+            "pr_number": 42,
+            "branch": "feature/x",
+            "commit": SHA,
+        }
+        subprocess.run(
+            ["bash", "-euc", block], env=env, capture_output=True, text=True, check=True
+        )
+        assert json.loads(state.read_text())["metadata"] == metadata
+
+
+def test_phase_pr_metadata_is_merged_into_all_downstream_beads(tmp_path):
+    import os
+
+    template = Path(__file__).resolve().parents[1] / "templates/land-assignment.xml.j2"
+    text = template.read_text()
+    section = text.split("For Open phase PR, after creating", 1)[1]
+    block = section.split("```", 2)[1]
+    block = block.replace("{{ task_id | string | cdata_escape }}", "create")
+    block = block.replace("{{ worktree_path | string | cdata_escape }}", str(tmp_path))
+    for name in ("review", "audit", "complete"):
+        (tmp_path / f"{name}.json").write_text(json.dumps({"metadata": {"keep": name}}))
+    binary = tmp_path / "bin"
+    binary.mkdir()
+    scripts = {
+        "bd": """#!/bin/sh
+case "$1 $2" in
+  "show create") printf '%s\\n' '[{"metadata":{"phase_review_bead":"review","findings_audit_bead":"audit","complete_pr_bead":"complete"}}]' ;;
+  "show "*) printf '[%s]\\n' "$(cat "$STATE_DIR/$2.json")" ;;
+  "update "*) printf '{"metadata":%s}\\n' "$4" > "$STATE_DIR/$2.json" ;;
+  *) exit 2 ;;
+esac
+""",
+        "gh": """#!/bin/sh
+case "$1 $2" in "repo view") echo org/repo;; "pr view") echo 42;; *) exit 2;; esac
+""",
+        "git": f"""#!/bin/sh
+case "$3" in branch) echo integrate/phase;; rev-parse) echo {SHA};; *) exit 2;; esac
+""",
+    }
+    for name, script in scripts.items():
+        path = binary / name
+        path.write_text(script)
+        path.chmod(0o755)
+    env = {
+        **os.environ,
+        "PATH": f"{binary}:{os.environ['PATH']}",
+        "STATE_DIR": str(tmp_path),
+    }
+    for _ in range(2):
+        subprocess.run(
+            ["bash", "-euc", block], env=env, capture_output=True, text=True, check=True
+        )
+    for name in ("review", "audit", "complete"):
+        assert json.loads((tmp_path / f"{name}.json").read_text())["metadata"] == {
+            "keep": name,
+            "repo": "org/repo",
+            "pr_number": 42,
+            "branch": "integrate/phase",
+            "commit": SHA,
+        }

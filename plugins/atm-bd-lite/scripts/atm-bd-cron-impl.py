@@ -1,80 +1,159 @@
-"""Lite cron (diagrams/cron.d2): the shared pass dispatches each ready bead to the agent named in it."""
+"""Lite dispatcher: close completed parents and assign ready named beads."""
 
-import os
+import json
+import subprocess
+import sys
 from pathlib import Path
 
-from atm_bd import atm as shared_atm
-from atm_bd import cron as shared_cron
-from atm_bd import cron_pass
 from atm_bd.beads import Cache
-from atm_bd_types import Assign, AssignVars, Refusal, Report, ReviewTarget, Stage
+from atm_bd.doctor import doctor_reply
+from atm_bd_types import Refusal, Status
 
 CRON_TIMEOUT_MS = 30000
+ROOT = Path(__file__).resolve().parent.parent
 
 
-def decide(facts, params, cache_factory=Cache.for_phase):
-    cache = cache_factory(facts.phase)
-    if isinstance(cache, Refusal):
-        return [Report("cron:read", "cache", None, f"{facts.phase}: {cache.message()}")]
-    try:
-        key = facts.phase_file.key
-        limits = shared_atm.read_task_limits(key("team"), facts.phase, Path.cwd())
-        return cron_pass.run(
-            cache,
-            facts.tasks,
-            lambda b, by_id: build(b, by_id, facts, params),
-            limits,
-            key("root"),
-            facts.stack,
-        )
-    finally:
-        cache.close_handle()
-
-
-def build(bead, by_id, facts, params):
-    if not (
-        template := bead.template
-    ):  # the bead names its template (formula metadata.template)
-        return None
-    review, layers = None, facts.stack.stack.layers if facts.stack else []
-    if bead.stage in (
-        Stage.QA,
-        Stage.LAND,
-    ):  # QA reviews its dev layer; land merges the top layer
-        dev = by_id.get(bead.checked_bead or "")
-        layer = (
-            layers[-1]
-            if bead.stage == Stage.LAND and layers
-            else next((x for x in layers if dev and x.branch == dev.branch), None)
-        )
-        if (
-            not (repo := key_repo(facts))
-            or not layer
-            or not layer.pr
-            or not layer.branch
-            or not layer.head
-        ):
-            return Report(
-                f"lite-cron:review:{bead.id}",
-                "config",
-                bead.id,
-                "Missing repo or layer data.",
-            )
-        review = ReviewTarget(repo, layer.pr, layer.branch, layer.head)
-    return Assign(
-        f"assign:{bead.id}",
-        bead.assignee or "",
-        bead.id,
-        template,
-        AssignVars(bead.id, facts.phase, facts.phase_file.profile, review),
+def command(*args):
+    result = subprocess.run(
+        args, capture_output=True, text=True, check=False, timeout=5
     )
+    if result.returncode:
+        raise RuntimeError(result.stderr or result.stdout)
+    return json.loads(result.stdout) if result.stdout.strip() else None
 
 
-def key_repo(facts):
-    return facts.phase_file.key("repo")
+def run(envelope, cache_factory=Cache.for_phase, read=command):
+    if envelope.get("hook") == "cron.stop":
+        return {"stop": False}
+    cache = None
+    try:
+        cache = cache_factory(envelope["phase"])
+        if isinstance(cache, Refusal) or isinstance(beads := cache.list(), Refusal):
+            return {"result": "pass-through"}
+        team = envelope["team"]
+        tasks = read("atm", "task", "list", "--all", "--team", team, "--json")
+        members = read("atm", "members", "--team", team, "--json")["members"]
+        opened = [
+            task
+            for task in tasks
+            if task.get("state", "").lower() in ("assigned", "active")
+        ]
+        caps = {}
+        aliases = {}
+        for member in members:
+            extra = member.get("extra")
+            limit = extra.get("max_tasks", 1) if isinstance(extra, dict) else 1
+            if not isinstance(limit, int) or isinstance(limit, bool) or limit < 1:
+                limit = 1
+            name = member.get("name") or member.get("alias")
+            for alias in (member.get("name"), member.get("alias")):
+                if alias:
+                    aliases[alias] = name
+                    caps[name] = 2 * limit
+        by_id = {bead.id: bead for bead in beads}
+        parents = {bead.parent_id for bead in beads if bead.parent_id in by_id}
+        closed = {bead.id for bead in beads if bead.status == Status.CLOSED}
+        attempted = set()
+        while ready := [
+            bead
+            for bead in beads
+            if bead.id in parents
+            and bead.id not in closed | attempted
+            and not bead.assignee
+            and all(child.id in closed for child in beads if child.parent_id == bead.id)
+            and all(blocker in closed for blocker in bead.open_blockers)
+        ]:
+            for bead in sorted(ready, key=lambda item: item.id):
+                attempted.add(bead.id)
+                current = read("bd", "show", bead.id, "--json")
+                children = read(
+                    "bd", "list", "--parent", bead.id, "--all", "-n", "0", "--json"
+                )
+                if (
+                    current
+                    and current[0].get("status") != "closed"
+                    and not current[0].get("assignee")
+                    and children
+                    and all(c.get("status") == "closed" for c in children)
+                ):
+                    read(
+                        "bd",
+                        "close",
+                        bead.id,
+                        "--reason",
+                        "all child beads are closed",
+                        "--json",
+                    )
+                    closed.add(bead.id)
+        actions = []
+        for bead in sorted(beads, key=lambda item: (item.priority, item.id)):
+            agent = bead.assignee
+            if (
+                not agent
+                or bead.status != Status.OPEN
+                or bead.id in closed
+                or any(b not in closed for b in bead.open_blockers)
+            ):
+                continue
+            if any(t.get("task_id") == bead.id for t in opened) or sum(
+                aliases.get(t.get("assignee"), t.get("assignee"))
+                == aliases.get(agent, agent)
+                for t in opened
+            ) >= caps.get(aliases.get(agent, agent), 2):
+                continue
+            if not bead.template:
+                continue
+            path = (ROOT / bead.template).resolve()
+            if not path.is_relative_to(ROOT) or not path.is_file():
+                continue
+            source = {
+                "canonical_template_path": str(path),
+                "canonical_template_root": str(ROOT),
+                "input_defaults": {},
+                "var_file_values": {},
+                "environment_values": {},
+                "raw_file_bytes": list(path.read_bytes()),
+                "explicit_values": {
+                    **(bead.metadata or {}),
+                    "task_id": bead.id,
+                    "assigned_by": "atm-bd-lite.cron",
+                },
+            }
+            caller = envelope["caller"]["identity"]
+            request = {
+                "home_dir": str(Path.home()),
+                "current_dir": str(Path.cwd()),
+                "caller_identity": caller,
+                "caller_team": team,
+                "to": {"agent": agent, "team": team},
+                "task_id": bead.id,
+                "requires_ack": False,
+                "dry_run": False,
+                "nudge_mode": "deferred",
+                "message_source": {"Template": source},
+            }
+            actions.append({"command": "task.assign", "as": caller, "request": request})
+            opened.append({"task_id": bead.id, "assignee": agent, "state": "assigned"})
+        return (
+            {"result": "handled", "atm-action": actions}
+            if actions
+            else {"result": "pass-through"}
+        )
+    except (
+        OSError,
+        ValueError,
+        KeyError,
+        TypeError,
+        RuntimeError,
+        subprocess.TimeoutExpired,
+    ):
+        return {"result": "pass-through"}
+    finally:
+        if cache is not None and not isinstance(cache, Refusal):
+            cache.close_handle()
 
 
 if __name__ == "__main__":
-    shared_cron.main(
-        decide, sync_timeout_seconds=shared_cron.sync_timeout_from_env(os.environ)
-    )
+    raw = sys.stdin.read()
+    reply = doctor_reply(raw)
+    print(json.dumps(reply if reply is not None else run(json.loads(raw))))

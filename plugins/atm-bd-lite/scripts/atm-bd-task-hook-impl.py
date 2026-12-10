@@ -2,7 +2,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["atm-bd-types==0.4.0"]
 # ///
-"""task.close (diagrams/task-close.yaml): route on stage, as hexide-bd does; no parsing."""
+"""task.close (diagrams/task-close.yaml): route on the task stage."""
 
 TIMEOUT_MS = 2500
 
@@ -21,6 +21,7 @@ STAGES = (
     "stage:dev",
     "stage:fix",
     "stage:qa",
+    "stage:review",
     "stage:triage",
     "stage:audit",
     "stage:land",
@@ -66,7 +67,9 @@ def handle(req, envelope, cwd, run=subprocess.run):
                 return Refusal(
                     E.FIX_EVIDENCE, cause="head or sha must be a 40-hex commit"
                 )
-        case "stage:triage" | "stage:audit":  # report closes: no evidence to check
+        case (
+            "stage:triage" | "stage:audit" | "stage:review"
+        ):  # report closes: no evidence to check
             pass
         case "stage:qa":  # every finding exists; a blocking one blocks the sprint
             ids = values.get("ids", [])
@@ -92,6 +95,25 @@ def handle(req, envelope, cwd, run=subprocess.run):
                     missing.append(ident)
             if missing:
                 return Refusal(E.FINDINGS_NOT_POURED, ids=missing, sprint=sprint)
+    if (
+        stage == "stage:triage"
+        and bead.get("status") == "open"
+        and not bead.get("assignee")
+    ):
+        children = read(
+            "bd",
+            "list",
+            "--parent",
+            req.task_id,
+            "--all",
+            "-n",
+            "0",
+            "--json",
+            cwd=cwd,
+            run=run,
+        )
+        if children:
+            return Reply.handled(actions)
     if bead.get("status") != "closed":
         return Refusal(E.BEAD_NOT_CLOSED, bead=req.task_id)
     return Reply.handled(actions)
