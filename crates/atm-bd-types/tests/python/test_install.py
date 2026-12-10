@@ -72,7 +72,7 @@ def test_install_bundled_lite(tmp_path: Path, monkeypatch) -> None:
     assert record["atm-bd"]["python"] == str(Path(sys.executable).absolute())
     assert "roles" not in record["atm-bd"]["plugins"]["atm-bd-lite"]
     assert (tmp_path / ".atm-bd/python").read_text().strip() == str(Path(sys.executable).absolute())
-    assert (tmp_path / "site/reports/install/atm-bd-lite/install-report.html").is_file()
+    assert (tmp_path / "site/reports/atm-bd-lite/install.html").is_file()
     assert json.loads((tmp_path / ".atm-bd/install-records.json").read_text())[0]["origin"].startswith("atm-bd@")
 
 
