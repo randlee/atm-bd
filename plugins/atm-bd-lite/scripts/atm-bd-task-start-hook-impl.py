@@ -12,7 +12,9 @@ import sys
 from pathlib import Path
 
 import atm_bd_types as types
-from atm_bd_types import ErrorId as E, HookReply as Reply, Refusal
+from atm_bd_types import ErrorId as E
+from atm_bd_types import HookReply as Reply
+from atm_bd_types import Refusal
 
 
 def handle(req, cwd, hook, run=subprocess.run):
@@ -51,7 +53,7 @@ def run(stdin=None, cwd=None, runner=subprocess.run, hook=types.Hook.TASK_START)
             if isinstance(req, Refusal)
             else handle(req, (cwd or Path.cwd()).resolve(), hook, runner)
         )
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001 - a hook replies with a refusal, never crashes
         reply = Refusal(E.CACHE_UNAVAILABLE, phase="", reason=str(error))
     return (Reply.refused(reply) if isinstance(reply, Refusal) else reply).to_json(hook)
 

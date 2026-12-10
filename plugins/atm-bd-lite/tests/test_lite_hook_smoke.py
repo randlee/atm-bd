@@ -1,57 +1,95 @@
-"""In-process entry-point smokes with controlled request and store fakes."""
-
 from __future__ import annotations
 
-import importlib.util
-import sys
-from pathlib import Path
-
 import pytest
-from atm_bd_types import HookReply, Stage, Status
-from atm_bd_types._native import _bead
+from atm_bd_types import Hook
 
-ROOT = Path(__file__).resolve().parents[3]
-SCRIPTS = ROOT / "plugins/atm-bd-lite/scripts"
+from .hook_support import FakeBd, bead, load, refused, reply_json, request, setup_phase
 
 
-class FakeRequest:
-    task_id = "non-lite-task"
-
-    def is_phase_task(self) -> bool:
-        return False
-
-
-class FakeStore:
-    def show(self, _bead_id: str):
-        return _bead("non-lite-task", Status.OPEN, Stage.OTHER)
-
-
-def load_script(name: str):
-    if str(SCRIPTS) not in sys.path:
-        sys.path.insert(0, str(SCRIPTS))
-    path = SCRIPTS / name
-    spec = importlib.util.spec_from_file_location(
-        f"lite_smoke_{name.replace('-', '_')}", path
-    )
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+def invoke(
+    tmp_path,
+    hook,
+    *,
+    caller="dev",
+    target=None,
+    row=None,
+    rows=None,
+    fail=False,
+    configured=True,
+):
+    if configured:
+        setup_phase(tmp_path)
+    else:
+        (tmp_path / ".atm-bd").mkdir(exist_ok=True)
+    records = rows or {"t1": [row or bead("stage:dev")]}
+    runner = FakeBd(records, {"t1"} if fail else set())
+    raw = request(hook, caller=caller, assignee=target)
+    task_hook = load("atm-bd-task-start-hook-impl.py")
+    kind = Hook.TASK_ASSIGN if hook == "task.assign" else Hook.TASK_START
+    return reply_json(task_hook, raw, tmp_path, runner, kind), runner
 
 
 @pytest.mark.parametrize(
-    "script",
+    "hook,caller,target",
+    [("task.start", "dev", None), ("task.assign", "lead", "dev")],
+)
+def test_start_and_assign_accept_the_bead_assignee(hook, caller, target, tmp_path):
+    reply, runner = invoke(tmp_path, hook, caller=caller, target=target)
+    assert reply["result"] == "pass-through"
+    assert runner.calls == [["bd", "show", "t1", "--json"]]
+
+
+@pytest.mark.parametrize(
+    "hook,caller,target",
     [
-        "atm-bd-task-assign-hook-impl.py",
-        "atm-bd-task-start-hook-impl.py",
+        ("task.start", "qa", None),
+        ("task.assign", "lead", "qa"),
+        ("task.assign", "lead", None),
     ],
 )
-def test_hooks_run_in_process_for_non_lite_stage(script: str) -> None:
-    module = load_script(script)
-    reply = module.hook(FakeRequest(), FakeStore(), None)
-    assert isinstance(reply, HookReply)
-    assert "not-applicable" in reply.to_json(None)
+def test_start_and_assign_refuse_a_different_or_missing_assignee(
+    hook, caller, target, tmp_path
+):
+    reply, _ = invoke(tmp_path, hook, caller=caller, target=target)
+    refused(reply, "TASK_NOT_ASSIGNEE")
 
 
-def test_cron_decider_imports_with_the_local_types_crate() -> None:
-    assert callable(load_script("atm-bd-cron-impl.py").decide)
+@pytest.mark.parametrize("change", ["phase", "config", "stage"])
+def test_start_and_assign_skip_non_phase_tasks(change, tmp_path):
+    row = bead("stage:dev")
+    configured = True
+    if change == "phase":
+        row["metadata"]["phase"] = "other"
+    elif change == "config":
+        configured = False
+    else:
+        row["labels"] = ["phase:lite"]
+        configured = True
+    reply, _ = invoke(tmp_path, "task.start", row=row, configured=configured)
+    assert reply["result"] == "not-applicable"
+
+
+@pytest.mark.parametrize("raw", ["bd-error", "bad-json"])
+def test_start_and_assign_refuse_unreadable_bead(raw, tmp_path):
+    setup_phase(tmp_path)
+    value = {"t1": []} if raw == "bd-error" else {"t1": "not-json"}
+    runner = FakeBd(value, {"t1"} if raw == "bd-error" else set())
+    reply = reply_json(
+        load("atm-bd-task-start-hook-impl.py"), request("task.start"), tmp_path, runner
+    )
+    refused(reply, "CACHE_UNAVAILABLE")
+
+
+def test_assign_entrypoint_delegates_to_start_with_assign_hook(monkeypatch, capsys):
+    import runpy
+
+    from .hook_support import SCRIPTS
+
+    execute = runpy.run_path
+    calls = []
+    monkeypatch.setattr(
+        runpy, "run_path", lambda *_: {"run": lambda **kw: calls.append(kw) or "ok"}
+    )
+    execute(str(SCRIPTS / "atm-bd-task-assign-hook-impl.py"), run_name="__main__")
+    assert calls == [{"hook": Hook.TASK_ASSIGN}]
+    assert capsys.readouterr().out == "ok\n"

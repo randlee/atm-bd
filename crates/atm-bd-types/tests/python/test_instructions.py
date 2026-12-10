@@ -117,9 +117,9 @@ def test_profile_only_role_gets_its_registered_file(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("active", [set(), {"one"}])
 def test_role_the_profile_does_not_register_gets_the_directive_only(tmp_path, monkeypatch, active):
-    setup_repo(tmp_path, monkeypatch, [config("one")], active, {"alice": "dev"})
+    setup_repo(tmp_path, monkeypatch, [config("one")], active, {"alice": "architect"})
     monkeypatch.setenv("ATM_IDENTITY", "alice")
-    assert instructions.resolve(tmp_path, "claude") == [DEV]
+    assert instructions.resolve(tmp_path, "claude") == ["Read .claude/agents/architect.md for your directive"]
 
 
 def test_unknown_identity_prints_one_stderr_line_and_no_directive(tmp_path, monkeypatch, capsys):
