@@ -1,4 +1,0 @@
-#!/bin/sh
-# fake bd show: t-1 is the task's bead (stage $STAGE); any other id is a finding poured under it
-if [ "$2" = t-1 ]; then echo "[{\"id\":\"t-1\",\"status\":\"closed\",\"labels\":[\"stage:$STAGE\"],\"assignee\":\"dev\",\"metadata\":{\"phase\":\"p\",\"wave\":\"1\"}}]"
-else echo "[{\"id\":\"$2\",\"labels\":[\"stage:finding\"],\"dependencies\":[{\"type\":\"parent-child\",\"depends_on_id\":\"t-1\"}]}]"; fi

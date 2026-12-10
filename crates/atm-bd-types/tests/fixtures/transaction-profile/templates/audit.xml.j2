@@ -1,0 +1,6 @@
+<task id="{{ task_id }}">For every finding: its fix landed, or it was rejected with a reason.
+```
+bd list --parent {{ qa_bead }} -l stage:finding --json
+atm task close {{ task_id }} completed --template templates/done-close.md.j2
+```
+</task>

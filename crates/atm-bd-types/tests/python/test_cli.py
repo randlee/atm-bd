@@ -715,48 +715,10 @@ def test_start_accepts_qualified_lead(tmp_path, monkeypatch):
         cli.start("sample", cwd=tmp_path)
 
 
-def _compile_calls(monkeypatch) -> list[tuple[list[str], dict[str, str]]]:
-    calls: list[tuple[list[str], dict[str, str]]] = []
-
-    def run(argv, check, env, **kwargs):
-        if argv[0] == "sh":
-            calls.append((argv, env))
-            return SimpleNamespace(returncode=3, stdout="FAIL example\n", stderr="")
-        return SimpleNamespace(returncode=0, stdout="Read directive\n", stderr="")
-
-    monkeypatch.setattr(cli.subprocess, "run", run)
-    return calls
-
-
-def test_compile_runs_the_chain_on_the_profile_source(tmp_path, monkeypatch):
-    calls = _compile_calls(monkeypatch)
-    source = tmp_path / "plugins" / "lite-source"
-    source.mkdir(parents=True)
-    (source / "profile.toml").write_text('name = "atm-bd-lite"\nversion = "1.2.3"\n')
+def test_compile_refuses_missing_profile(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
-    assert cli.main(["compile", "atm-bd-lite"]) == 3  # the chain's exit status
-    ((argv, env),) = calls
-    assert argv == [
-        "sh",
-        str(Path(cli.__file__).with_name("compile") / "chain.sh"),
-        str(source),
-    ]
-    assert env["PROFILE"] == "atm-bd-lite" and env["PY"] and env["PYTEST"].endswith(" -m pytest")
-
-
-def test_compile_uses_the_cwd_when_its_profile_toml_names_the_profile(tmp_path, monkeypatch):
-    calls = _compile_calls(monkeypatch)
-    (tmp_path / "profile.toml").write_text('name = "atm-bd-lite"\nversion = "1.2.3"\n')
-    monkeypatch.chdir(tmp_path)
-    assert cli.main(["compile", "atm-bd-lite"]) == 3
-    assert calls[0][0][2] == str(tmp_path)
-
-
-def test_compile_refuses_a_profile_that_is_not_installed(tmp_path, monkeypatch, capsys):
-    calls = _compile_calls(monkeypatch)
-    monkeypatch.chdir(tmp_path)
-    assert cli.main(["compile", "nope"]) == 1 and calls == []
-    assert "PLUGIN_UNAVAILABLE: plugin=nope" in capsys.readouterr().err
+    assert cli.main(["compile", "missing"]) == 1
+    assert "PLUGIN_UNAVAILABLE" in capsys.readouterr().err
 
 
 RUNNING_ROW = {"active": True, "team": "test-team", "phase": "sample"}
@@ -877,97 +839,3 @@ def test_queues_says_prominently_when_the_phase_is_not_running(tmp_path, monkeyp
     assert captured.err.splitlines() == [
         "PHASE NOT RUNNING: phase sample has no active atm cron; run atm-bd start to run it."
     ]
-
-
-def test_compile_report_renders_failures_and_missing_instructions(tmp_path, monkeypatch):
-    monkeypatch.chdir(tmp_path)
-    (tmp_path / "profile.toml").write_text('name = "example"\nversion = "1.2.3"\n')
-    (tmp_path / "roles.toml").write_text('[roles]\nauditor = "auditor.md"\n')
-
-    def run(argv, check, env, **kwargs):
-        if argv[0] == "sh":
-            return SimpleNamespace(
-                returncode=1,
-                stdout='ok route\nFAIL <unsafe>\nWORKFLOW\t["ok","skill","f/s [dev]","task.j2","assign","s","close.j2","handled","send"]\nCRON\t["described","cron","ready → assign","—","—","—","—","action","task.assign"]\nok edge cron/ready\n',
-                stderr="",
-            )
-        assert kwargs["stdin"] == subprocess.DEVNULL
-        role = env["COMPILER_ROLE"]
-        return SimpleNamespace(
-            returncode=1 if role == "auditor" else 0,
-            stdout="" if role == "auditor" else "Read <directive>\n",
-            stderr="missing <role>" if role == "auditor" else "",
-        )
-
-    monkeypatch.setattr(cli.subprocess, "run", run)
-    assert cli.compile_profile("example", tmp_path) == 1
-    report = (tmp_path / "site/reports/compiler/example/compiler-report-1-2-3.html").read_text()
-    assert "FAIL &lt;unsafe&gt;" in report and "Read &lt;directive&gt;" in report
-    assert "MISSING" in report and "missing &lt;role&gt;" in report
-    assert "f/s [dev]" in report and "task.j2" in report and "close.j2" in report
-    assert "ready → assign" in report and "task.assign" in report
-    assert "Diagram-edge tests" in report and "ok edge cron/ready" in report
-    assert report.index("MISSING") < report.index("<td>architect</td>")
-
-
-@pytest.mark.parametrize(
-    ("chain_output", "chain_status", "expected"), [("ok path\n", 0, 0), ("FAIL bad\n", 0, 1), ("", 2, 2)]
-)
-def test_compile_ci_exit_and_stable_report(tmp_path, monkeypatch, chain_output, chain_status, expected):
-    (tmp_path / "profile.toml").write_text('name = "example"\nversion = "1.2.3"\n')
-
-    def run(argv, check, env, **kwargs):
-        assert kwargs["stdin"] == subprocess.DEVNULL
-        if argv[0] == "sh":
-            return SimpleNamespace(returncode=chain_status, stdout=chain_output, stderr="")
-        return SimpleNamespace(returncode=0, stdout="Read directive\n", stderr="")
-
-    monkeypatch.setattr(cli.subprocess, "run", run)
-    assert cli.compile_profile("example", tmp_path) == expected
-    directory = tmp_path / "site/reports/compiler/example"
-    assert (directory / "compiler-report.html").read_bytes() == (directory / "compiler-report-1-2-3.html").read_bytes()
-
-
-def test_compile_chain_exit_on_pass_and_failure(tmp_path):
-    import os
-    import sys
-
-    tools_dir = tmp_path / "bin"
-    tools_dir.mkdir()
-    for name, body in {
-        "atm": "echo '{}'",
-        "uvx": "case \"$*\" in *tomlq*) exit 0;; *) echo '{}';; esac",
-        "sc-compose": 'while [ $# -gt 0 ]; do if [ "$1" = --output ]; then shift; : > "$1"; fi; shift; done',
-    }.items():
-        program = tools_dir / name
-        program.write_text("#!/bin/sh\n" + body + "\n")
-        program.chmod(0o755)
-    root = tmp_path / "profile"
-    (root / "formulas").mkdir(parents=True)
-    formula = root / "formulas/example.formula.toml.j2"
-    env = {
-        **os.environ,
-        "HOME": str(tmp_path),
-        "ATM_HOME": str(tmp_path),
-        "PY": sys.executable,
-        "PYTEST": "true",
-        "PROFILE": "example",
-        "PATH": str(tools_dir) + os.pathsep + os.environ["PATH"],
-    }
-    chain = Path(cli.__file__).with_name("compile") / "chain.sh"
-    formula.write_text("---\nexamples: {}\n---\n")
-    passed = subprocess.run(
-        ["sh", str(chain), str(root)], check=False, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True
-    )
-    assert passed.returncode == 0, passed.stdout + passed.stderr
-    formula.write_text("missing frontmatter\n")
-    failed = subprocess.run(
-        ["sh", str(chain), str(root)], check=False, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True
-    )
-    assert failed.returncode != 0 and "FAIL example: no examples frontmatter" in failed.stdout
-    formula.write_text("---\nexamples: {}\n---\n")
-    (tools_dir / "uvx").write_text('#!/bin/sh\ncase "$*" in *tomlq*) exit 1;; *) echo "{}";; esac\n')
-    failed = subprocess.run(
-        ["sh", str(chain), str(root)], check=False, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True
-    )
-    assert failed.returncode != 0 and "FAIL example: cannot parse formula" in failed.stdout

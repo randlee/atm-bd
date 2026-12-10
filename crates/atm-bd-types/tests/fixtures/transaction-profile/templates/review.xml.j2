@@ -1,0 +1,6 @@
+<task id="{{ task_id }}">Review the frozen wave. File each finding:
+```
+bd create "<title>" --parent {{ qa_bead }} -l stage:finding --json
+atm task close {{ task_id }} completed --template templates/done-close.md.j2
+```
+</task>

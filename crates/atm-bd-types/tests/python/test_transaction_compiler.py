@@ -1,0 +1,157 @@
+"""Acceptance checks for the transaction compiler and its language boundary."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import tomllib
+from pathlib import Path
+
+import pytest
+from atm_bd import cli, transaction_compiler
+
+FIXTURE = Path(__file__).parents[1] / "fixtures" / "transaction-profile"
+ALWAYS = {
+    "hexide",
+    "architect",
+    "reviewer",
+    "dev",
+    "qa",
+    "quality",
+    "finding",
+    "land",
+    "review",
+    "fix",
+    "lead",
+    "planner",
+    "simplify",
+    "sanity",
+    "assignment",
+}
+FRAMEWORK = {
+    "task",
+    "assign",
+    "start",
+    "close",
+    "cron",
+    "stage",
+    "template",
+    "formula",
+    "formulas",
+    "diagrams",
+    "roles",
+    "role",
+    "profile",
+    "metadata",
+    "labels",
+    "assignee",
+    "needs",
+    "id",
+    "skills",
+    "skill",
+    "scripts",
+    "hook",
+    "phase",
+    "bd",
+    "atm",
+    "module",
+}
+
+
+def _run_profile(root: Path, tmp_path: Path, monkeypatch) -> dict:
+    target = tmp_path / "source"
+    shutil.copytree(root, target, symlinks=True)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("ATM_HOME", str(tmp_path))
+    profile = tomllib.loads((target / "profile.toml").read_text())
+    assert cli.compile_profile(profile["name"], target) == 0
+    report = target / "site/reports" / profile["name"]
+    assert (report / "compiler.html").is_file()
+    panels = [(report / f"stage{stage}.xhtml").read_text() for stage in (1, 2, 3)]
+    assert "Files to scan" in panels[0] and "Fact counts" in panels[1]
+    assert "flowchart TD" in panels[2] and "Issues" in panels[2]
+    return json.loads((report / "compiler.json").read_text())
+
+
+def test_mini_profile(tmp_path, monkeypatch, capsys):
+    model = _run_profile(FIXTURE, tmp_path, monkeypatch)
+    assert len(model["edges"]) == 56
+    assert len(model["graphs"]) == 5
+    assert model["issues"] == []
+    source = tmp_path / "source"
+    (source / "test_poison.py").write_text('match stage:\n    case "stage:other": pass\n')
+    (source / "tests").mkdir()
+    (source / "tests" / "noise.j2").write_text("`bd create x -l stage:other`\n")
+    assert transaction_compiler.compile_transactions(source)["edges"] == model["edges"]
+    hook = source / "task_close_impl.py"
+    hook.write_text(hook.read_text().replace(' | "stage:plan"', ""))
+    assert cli.compile_profile("mini", source) == 1
+    errors = capsys.readouterr().err
+    assert "NO-HANDLER " in errors and "bead:plan" in errors
+
+
+def test_external_profile(tmp_path, monkeypatch):
+    source = os.environ.get("ATM_BD_COMPILER_PROFILE")
+    if not source:
+        pytest.skip("Set ATM_BD_COMPILER_PROFILE to the external acceptance profile checkout")
+    model = _run_profile(Path(source), tmp_path, monkeypatch)
+    assert len(model["graphs"]) == int(os.environ["ATM_BD_COMPILER_GRAPHS"])
+    assert model["issues"] == []
+
+
+def _terms(root: Path) -> tuple[set[str], set[str]]:
+    parts, whole = set(ALWAYS), set()
+
+    def split(value):
+        parts.update(w.lower() for w in re.split(r"[^A-Za-z]+", str(value)) if len(w) > 1)
+
+    profile = tomllib.loads((root / "profile.toml").read_text())
+    split(profile["name"])
+    roles = tomllib.loads((root / "roles.toml").read_text())["roles"]
+    for role, file in roles.items():
+        split(role)
+        whole.add(Path(file).name.split(".")[0].lower())
+    for file in list(root.rglob("*.j2")) + list(root.glob("*.py")):
+        if "tests" not in file.parts and "diagrams" not in file.parts:
+            whole.add(file.name.split(".")[0].lower())
+    for file in (root / "formulas").glob("*.formula.toml.j2"):
+        metadata = False
+        for row in file.read_text().splitlines():
+            if row.strip() == "[[steps]]":
+                metadata = False
+            elif row.strip() == "[steps.metadata]":
+                metadata = True
+            elif row.strip().startswith("["):
+                metadata = False
+            match = re.match(r"\s*([\w.]+)\s*=\s*(.*)$", row)
+            if not match:
+                continue
+            key, value = match.groups()
+            if metadata:
+                whole.add(key.lower())
+            if key in {"assignee", "labels"}:
+                for found in re.findall(r"stage:([\w-]+)|{{\s*([\w.]+)", value):
+                    split("".join(found))
+            if key == "id":
+                whole.add(value.strip().strip('"').lower())
+    return parts - FRAMEWORK, whole - FRAMEWORK
+
+
+def test_no_profile_vocabulary():
+    roots = [FIXTURE]
+    if source := os.environ.get("ATM_BD_COMPILER_PROFILE"):
+        roots.append(Path(source))
+    compiler = Path(transaction_compiler.__file__)
+    code = "\n".join(p.read_text() for p in [compiler, *sorted((compiler.parent / "compiler_templates").glob("*.j2"))])
+    for root in roots:
+        parts, whole = _terms(root)
+        violations = []
+        for number, row in enumerate(code.splitlines(), 1):
+            for token in re.findall(r"[A-Za-z0-9][A-Za-z0-9_-]*", row):
+                lower = token.lower()
+                bad = ({lower} & whole) or (set(re.split(r"[_-]+", lower)) & parts)
+                if bad:
+                    violations.append(f"{number}: {token} ({', '.join(sorted(bad))})")
+        assert not violations, "compiler contains profile-specific terms:\n" + "\n".join(violations)

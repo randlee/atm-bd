@@ -3,23 +3,21 @@
 from __future__ import annotations
 
 import argparse
-import html
 import json
 import os
-import re
 import shlex
 import subprocess
 import sys
-import tempfile
 import tomllib
 from collections.abc import Sequence
 from dataclasses import dataclass
+from html import escape
 from pathlib import Path
 
 from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, Refusal, TaskState
 from packaging.version import InvalidVersion, Version
 
-from . import START_STOP_COMMAND_TIMEOUT_SECONDS, atm, instructions, phase, plugins
+from . import START_STOP_COMMAND_TIMEOUT_SECONDS, atm, instructions, phase, plugins, transaction_compiler
 from .command import run as run_command
 from .cron_collect import collect_tasks
 from .cron_errors import CronFailure
@@ -351,99 +349,51 @@ def compile_profile(name: str, cwd: Path) -> int:
             roots[name] = candidate
     if name not in roots:
         raise plugins.ProfileUnavailable(name, "profile source not found in cwd or cwd/plugins")
-    env = {**os.environ, "PY": sys.executable, "PYTEST": f"{sys.executable} -m pytest", "PROFILE": name}
-    chain = Path(__file__).with_name("compile") / "chain.sh"
-    cmd = ["sh", str(chain), str(roots[name])]
-    result = subprocess.run(cmd, stdin=subprocess.DEVNULL, check=False, env=env, capture_output=True, text=True)
-    result.returncode = result.returncode or int(any(line.startswith("FAIL") for line in result.stdout.splitlines()))
-    print(result.stdout, end="")
-    print(result.stderr, end="", file=sys.stderr)
     root = roots[name]
-    manifest = root / ("assets/roles.toml" if (root / "assets/roles.toml").is_file() else "roles.toml")
-    roles = {"lead", "phase-lead", "dev", "qa", "architect", "sanity", "publisher"}
-    if manifest.is_file():
-        roles.update(tomllib.loads(manifest.read_text()).get("roles", {}))
-    roles = sorted(role for role in roles if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", role))
-    rows = []
-    with tempfile.TemporaryDirectory(prefix="atm-bd-compile-") as scratch:
-        fake = Path(scratch) / "atm"
-        fake.write_text(
-            '#!/bin/sh\nprintf \'%s\\n\' "{\\"members\\":[{\\"name\\":\\"sample\\",\\"agent_type\\":\\"$COMPILER_ROLE\\"}]}"\n'
-        )
-        fake.chmod(0o700)
-        for role in roles:
-            role_env = {
-                **env,
-                "ATM_TEAM": "compiler",
-                "ATM_IDENTITY": "sample",
-                "COMPILER_ROLE": role,
-                "PATH": scratch + os.pathsep + env.get("PATH", ""),
-            }
-            output = subprocess.run(
-                [sys.executable, "-m", "atm_bd", "instructions", "--harness", "claude", "--identity", "sample"],
-                cwd=scratch,
-                stdin=subprocess.DEVNULL,
-                env=role_env,
-                check=False,
-                capture_output=True,
-                text=True,
-            )
-            missing = output.returncode != 0 or not output.stdout.strip()
-            rows.append((missing, role, output))
-    escape = html.escape
-    startup = "".join(
-        f'<tr class="{"missing" if missing else "ok"}"><td>{"MISSING" if missing else "ok"}</td>'
-        f"<td>{escape(role)}</td><td>claude</td><td><pre>{escape(output.stdout)}</pre></td>"
-        f"<td><pre>{escape(output.stderr)}</pre></td><td>{output.returncode}</td></tr>"
-        for missing, role, output in sorted(rows, key=lambda row: not row[0])
-    )
-
-    def table_rows(kind: str) -> str:
-        entries = []
-        for line in result.stdout.splitlines():
-            if line.startswith(kind + "\t"):
-                try:
-                    entries.append(json.loads(line.split("\t", 1)[1]))
-                except json.JSONDecodeError:
-                    continue
-        return "".join("<tr>" + "".join(f"<td>{escape(str(value))}</td>" for value in row) + "</tr>" for row in entries)
-
-    edges = "".join(
-        f"<tr><td>{escape(line.split(' ', 1)[0])}</td><td>{escape(line)}</td></tr>"
-        for line in result.stdout.splitlines()
-        if line.startswith(("ok edge ", "FAIL edge ", "FAIL diagram "))
-    )
-    failures = "".join(f"<li>{escape(line)}</li>" for line in result.stdout.splitlines() if line.startswith("FAIL "))
-    report_dir = cwd / "site" / "reports" / "compiler" / name
+    model = transaction_compiler.compile_transactions(root)
+    repo = next((p for p in (root, *root.parents) if (p / ".git").exists()), cwd)
+    report_dir = repo / "site" / "reports" / name
     report_dir.mkdir(parents=True, exist_ok=True)
-    profile_file = root / ("assets/profile.toml" if (root / "assets/profile.toml").is_file() else "profile.toml")
-    version = str(tomllib.loads(profile_file.read_text()).get("version", ""))
-    if not version and name in plugins.registry():
-        installed = plugins.registry()[name] / "profile.toml"
-        if installed.is_file():
-            version = str(tomllib.loads(installed.read_text()).get("version", ""))
-    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
-        raise ValueError(f"{profile_file} must declare a major.minor.patch version")
-    report = report_dir / f"compiler-report-{version.replace('.', '-')}.html"
-    install_dir = cwd / "site" / "reports" / "install" / name
-    install = next(iter(sorted(install_dir.glob("*.html"))), None) if install_dir.is_dir() else None
-    link = (
-        f'<p><a href="{escape(os.path.relpath(install, report_dir), quote=True)}">Install report</a></p>'
-        if install
-        else ""
-    )
+    model_file = report_dir / "compiler.json"
+    model_file.write_text(json.dumps(model, indent=2) + "\n", encoding="utf-8")
+    templates = Path(transaction_compiler.__file__).parent / "compiler_templates"
+    for stage in (1, 2, 3):
+        result = subprocess.run(
+            [
+                "sc-compose",
+                "render",
+                "--root",
+                str(templates),
+                "--file",
+                f"stage{stage}.html.j2",
+                "--var-file",
+                str(model_file.resolve()),
+                "--output",
+                str((report_dir / f"stage{stage}.xhtml").resolve()),
+            ],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if result.returncode:
+            raise CommandFailure(f"Cannot render compiler report: {result.stderr.strip()}")
+    report = report_dir / "compiler.html"
     report.write_text(
-        f"""<!doctype html><html lang="en"><meta charset="utf-8"><title>{escape(name)} compiler report</title>
-<style>body{{font-family:sans-serif}}table{{border-collapse:collapse}}td,th{{border:1px solid #999;padding:.4em}}.missing{{color:#b00020;font-weight:bold}}pre{{white-space:pre-wrap}}</style>
-<h1>{escape(name)} compiler report</h1><p>Chain exit: {result.returncode}</p>{link}
-<h2>Startup instructions</h2><table><tr><th>Status</th><th>Role</th><th>Harness</th><th>Output</th><th>Error</th><th>Exit</th></tr>{startup}</table>
-<h2>Workflow paths</h2><table><tr><th>Status</th><th>Entry</th><th>Formula / step [stage]</th><th>Task template</th><th>Assign hook</th><th>Task / bead</th><th>Close template</th><th>Close hook result</th><th>ATM actions</th></tr>{table_rows("WORKFLOW")}{table_rows("CRON")}</table>
-<h2>Diagram-edge tests</h2><table><tr><th>Status</th><th>Edge</th></tr>{edges}</table><h2>Failures</h2><ul>{failures}</ul></html>""",
+        f'<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>{escape(name)} compiler report</title>'
+        + f"<h1>{escape(name)} compiler report</h1>"
+        + "".join(
+            f'<section><h2>{label}</h2><iframe title="{label}" src="stage{stage}.xhtml" '
+            f'style="width:100%;min-height:40rem;border:0"></iframe></section>'
+            for stage, label in enumerate(("Preprocess", "Discovery", "Link"), 1)
+        )
+        + "</html>",
         encoding="utf-8",
     )
-    report.with_name("compiler-report.html").write_bytes(report.read_bytes())
     print(f"Compiler report: {report}")
-    return result.returncode
+    for issue in model["issues"]:
+        print(f"{issue['status']} {issue['where']} {issue['message']}", file=sys.stderr)
+    return int(bool(model["issues"]))
 
 
 def _hook_input() -> dict:

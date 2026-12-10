@@ -1,0 +1,28 @@
+---
+required_variables: [qa, reviewer, architect]
+examples: {qa: "q1", reviewer: "r1", architect: "a1"}
+---
+formula = "wave-end"
+[[steps]]
+id = "qa_review"
+assignee = "{{ qa }}"
+labels = ["stage:qa"]
+[steps.metadata]
+template = "templates/qa.xml.j2"
+
+[[steps]]
+id = "hex_review"
+assignee = "{{ reviewer }}"
+labels = ["stage:review"]
+[steps.metadata]
+template = "templates/review.xml.j2"
+qa_bead = "qa_review"
+
+[[steps]]
+id = "triage"
+assignee = "{{ architect }}"
+labels = ["stage:triage"]
+needs = ["qa_review", "hex_review"]
+[steps.metadata]
+template = "templates/triage.xml.j2"
+qa_bead = "qa_review"
