@@ -193,8 +193,14 @@ def compile_transactions(root: Path) -> dict:
                 for c in cmds:
                     for a in who or ["?"]:
                         ev = f"{r}:{set_name}:{i}" if set_name else f"{r}:{i}"
-                        if m := re.search(r"sc-compose bead (?:pour|attach) (\S+)", c):
-                            edge(f"agent:{a}", "POURS", f"formula:{formula_named(m.group(1))}", ev)
+                        if m := re.search(
+                            r"sc-compose bead (?:pour|attach)(?: ([^-\s]\S*))?(?:.*--request <?([^\s>]+?)\.request\.json)?",
+                            c,
+                        ):
+                            named = m.group(1) or (m.group(2) and f"{m.group(2)}.formula.toml.j2")
+                            if not named:
+                                issues.append({"status": "UNNAMED POUR", "where": ev, "message": c.strip()})
+                            edge(f"agent:{a}", "POURS", f"formula:{formula_named(named or '?')}", ev)
                         if m := re.search(r"bd create .*(?:-l|--labels)\s+\S*stage:([\w-]+)", c):
                             edge(f"agent:{a}", "PRODUCES", f"bead:{m.group(1)}", ev)
                         if m := re.search(r"bd (?:list|show) .*-l stage:([\w-]+)", c):
@@ -267,22 +273,28 @@ def compile_transactions(root: Path) -> dict:
     ):
         graphs[b] = [x for x in E if b in (x["from"], x["to"])]
 
-    def mermaid(es):  # nodes colored by type; label = type, line feed, file name
-        ids, kinds = {}, {}
-        nid = lambda n: kinds.setdefault(ids.setdefault(n, f"n{len(ids)}"), n.split(":")[0]) and ids[n]
-        label = lambda n: n.split(":")[0] + "<br/>" + n.split(":", 1)[-1].rsplit("/", 1)[-1]
-        lines = ["flowchart TD"]
-        for x in es:
-            lines.append(
-                f'  {nid(x["from"])}["{label(x["from"])}"] -->|{x["rel"].lower()}| {nid(x["to"])}["{label(x["to"])}"]'
-            )
-        lines += [
-            f"  classDef {k} fill:{v.split(',')[0]},stroke:{v.split(',')[1]},color:#111" for k, v in COLORS.items()
-        ]
-        lines += [
-            f"  class {','.join(n for n, k in kinds.items() if k == c)} {c}" for c in COLORS if c in kinds.values()
-        ]
-        return "\n".join(dict.fromkeys(lines))
+    def dot(es):  # Graphviz: one row per node type; input formulas on top, poured formulas on the bottom row
+        ids = {}
+        nid = lambda n: ids.setdefault(n, f"n{len(ids)}")
+        kind = lambda n: n.split(":")[0]
+        name = lambda n: n.split(":", 1)[-1].rsplit("/", 1)[-1]
+        nodes = list(dict.fromkeys(n for x in es for n in (x["from"], x["to"])))
+        sources = {x["from"] for x in es}
+        lines = ['digraph G { newrank=true; nodesep=0.3; ranksep=0.45;',
+                 'node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, margin="0.12,0.05"];',
+                 'edge [fontname="Helvetica", fontsize=9, color="#777", fontcolor="#555"];']  # fmt: skip
+        for n in nodes:
+            fill, stroke = COLORS.get(kind(n), "#eeeeee,#999999").split(",")
+            lines.append(f'{nid(n)} [label="{kind(n)}\\n{name(n)}", fillcolor="{fill}", color="{stroke}"];')
+        poured = [n for n in nodes if kind(n) == "formula" and n not in sources]
+        rows = [("source", [n for n in nodes if kind(n) == "formula" and n not in poured])]
+        rows += [("same", [n for n in nodes if kind(n) == k]) for k in ("bead", "agent", "message", "hook")]
+        rows += [("sink", poured)]
+        lines += ["{ rank=" + r + "; " + " ".join(nid(n) for n in ns) + " }" for r, ns in rows if ns]
+        above = next((ns for _, ns in reversed(rows[1:-1]) if ns), [])  # pin poured formulas below the last row
+        lines += [f"{nid(a)} -> {nid(b)} [style=invis];" for a in above for b in poured]
+        lines += [f'{nid(x["from"])} -> {nid(x["to"])} [label="{x["rel"].lower()}"];' for x in es]
+        return "\n".join(dict.fromkeys(lines)) + "\n}"
 
     template_graphs = []
     for path, data in template_sets.items():
@@ -300,7 +312,7 @@ def compile_transactions(root: Path) -> dict:
             condition = (
                 ", ".join(f"{key}={json.dumps(values.get(key), sort_keys=True)}" for key in differing) or "all values"
             )
-            branches.append({"name": name, "condition": condition, "edges": edges, "mermaid": mermaid(edges)})
+            branches.append({"name": name, "condition": condition, "edges": edges, "dot": dot(edges)})
         template_graphs.append({"path": path, "branches": branches})
 
     files = sorted(
@@ -343,13 +355,13 @@ def compile_transactions(root: Path) -> dict:
             "task_close_routes": sorted(routes),
             "templates": template_graphs,
             "graphs": [
-                {"bead_type": k, "producers": sum(x["rel"] == "PRODUCES" for x in v), "mermaid": mermaid(v)}
+                {"bead_type": k, "producers": sum(x["rel"] == "PRODUCES" for x in v), "dot": dot(v)}
                 for k, v in graphs.items()
             ],
         },
         "root": str(root),
         "edges": E,
         "issues": issues,
-        "graphs": [{"name": k, "edges": v, "mermaid": mermaid(v)} for k, v in graphs.items()],
+        "graphs": [{"name": k, "edges": v, "dot": dot(v)} for k, v in graphs.items()],
     }
     return model

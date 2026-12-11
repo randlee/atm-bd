@@ -69,7 +69,7 @@ def _run_profile(root: Path, tmp_path: Path, monkeypatch, target_name: str = "so
     assert cli.compile_profile(profile["name"], target) == 0
     report = target / "site/reports" / profile["name"]
     page = (report / "compiler.html").read_text()
-    assert page.index("Files to scan") < page.index("Fact counts") < page.index("flowchart TD")
+    assert page.index("Files to scan") < page.index("Fact counts") < page.index("digraph G")
     assert "<iframe" not in page and not list(report.glob("stage*"))
     return json.loads((report / "compiler.json").read_text())
 
@@ -102,7 +102,7 @@ def test_external_profile(tmp_path, monkeypatch):
 
 
 def test_compiler_report_is_one_html_page(tmp_path, monkeypatch):
-    """Rand 10 Dec 22:49: one HTML page, nodes colored by type, file names without paths, type and name on two lines."""
+    """Rand 10 Dec 22:49 / 11 Dec 08:26: one HTML page; Graphviz graphs, one row per node type, colored by type, file names only."""
     target = tmp_path / "source&project"
     shutil.copytree(FIXTURE, target, symlinks=True)
     (tmp_path / ".git").mkdir()
@@ -110,8 +110,8 @@ def test_compiler_report_is_one_html_page(tmp_path, monkeypatch):
     monkeypatch.setenv("ATM_HOME", str(tmp_path))
     assert cli.compile_profile("mini", target) == 0
     page = (tmp_path / "site/reports/mini/compiler.html").read_text()
-    assert page.count('<pre class="mermaid">') >= 5 and "classDef agent" in page and "class n" in page
-    assert "agent&lt;br/&gt;" in page or "agent<br/>" in page
+    assert page.count('<pre class="dot"') >= 5 and "viz-standalone" in page
+    assert "agent\\nplanner" in page and "{ rank=same;" in page and "{ rank=sink;" in page
     assert ".claude/references/" not in page and "source&amp;project" in page
 
 
