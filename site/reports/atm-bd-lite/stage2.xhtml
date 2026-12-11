@@ -19,15 +19,15 @@
 <tr><td>formulas/sprint-group.formula.toml.j2</td><td>default:step 1</td><td>from=formula:formulas/sprint-group.formula.toml.j2; to=bead:dev</td></tr>
 <tr><td>formulas/sprint-group.formula.toml.j2</td><td>default:step 2</td><td>from=formula:formulas/sprint-group.formula.toml.j2; to=bead:qa</td></tr>
 <tr><td>formulas/sprint-group.formula.toml.j2</td><td>default:step 3</td><td>from=formula:formulas/sprint-group.formula.toml.j2; to=bead:triage</td></tr>
-<tr><td>templates/dev.xml.j2</td><td>78</td><td>from=agent:dev; to=message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2</td></tr>
-<tr><td>templates/findings-audit.xml.j2</td><td>14</td><td>from=agent:qa; to=message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2</td></tr>
-<tr><td>templates/land-assignment.xml.j2</td><td>36</td><td>from=agent:lead; to=message:.claude/skills/atm-bd-lite/templates/land-close.md.j2</td></tr>
-<tr><td>templates/phase-review.xml.j2</td><td>13</td><td>from=agent:qa; to=message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2</td></tr>
-<tr><td>templates/qa.xml.j2</td><td>40</td><td>from=agent:qa; to=bead:finding</td></tr>
-<tr><td>templates/qa.xml.j2</td><td>60</td><td>from=agent:qa; to=message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2</td></tr>
-<tr><td>templates/qa.xml.j2</td><td>75</td><td>from=agent:qa; to=message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2</td></tr>
-<tr><td>templates/triage-assignment.xml.j2</td><td>29</td><td>from=agent:lead; to=message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2</td></tr>
-<tr><td>templates/triage.xml.j2</td><td>32</td><td>from=agent:lead; to=message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2</td></tr>
+<tr><td>templates/dev.xml.j2</td><td>default:69</td><td>from=agent:dev; to=message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2</td></tr>
+<tr><td>templates/findings-audit.xml.j2</td><td>default:7</td><td>from=agent:qa; to=message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2</td></tr>
+<tr><td>templates/land-assignment.xml.j2</td><td>default:27</td><td>from=agent:lead; to=message:.claude/skills/atm-bd-lite/templates/land-close.md.j2</td></tr>
+<tr><td>templates/phase-review.xml.j2</td><td>default:6</td><td>from=agent:qa; to=message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2</td></tr>
+<tr><td>templates/qa.xml.j2</td><td>default:30</td><td>from=agent:qa; to=bead:finding</td></tr>
+<tr><td>templates/qa.xml.j2</td><td>default:50</td><td>from=agent:qa; to=message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2</td></tr>
+<tr><td>templates/qa.xml.j2</td><td>default:65</td><td>from=agent:qa; to=message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2</td></tr>
+<tr><td>templates/triage-assignment.xml.j2</td><td>default:20</td><td>from=agent:lead; to=message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2</td></tr>
+<tr><td>templates/triage.xml.j2</td><td>default:23</td><td>from=agent:lead; to=message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2</td></tr>
 </table></details>
 <details open="open"><summary><b>DISPATCH</b></summary>
 <table><tr><th>where</th><th>line</th><th>detail</th></tr>
@@ -60,13 +60,13 @@
 <table><tr><th>where</th><th>line</th><th>detail</th></tr>
 <tr><td>roles/lead.md</td><td>5</td><td>from=agent:lead; to=formula:formulas/sprint-group.formula.toml.j2</td></tr>
 <tr><td>roles/lead.md</td><td>6</td><td>from=agent:lead; to=formula:formulas/phase-end.formula.toml.j2</td></tr>
-<tr><td>templates/triage-assignment.xml.j2</td><td>16</td><td>from=agent:lead; to=formula:formulas/finding-group.formula.toml.j2</td></tr>
-<tr><td>templates/triage.xml.j2</td><td>23</td><td>from=agent:lead; to=formula:formulas/finding-group.formula.toml.j2</td></tr>
+<tr><td>templates/triage-assignment.xml.j2</td><td>default:7</td><td>from=agent:lead; to=formula:formulas/finding-group.formula.toml.j2</td></tr>
+<tr><td>templates/triage.xml.j2</td><td>default:14</td><td>from=agent:lead; to=formula:formulas/finding-group.formula.toml.j2</td></tr>
 </table></details>
 <details><summary><b>CONSUME</b></summary>
 <table><tr><th>where</th><th>line</th><th>detail</th></tr>
-<tr><td>templates/findings-audit.xml.j2</td><td>12</td><td>from=bead:finding; to=agent:qa</td></tr>
-<tr><td>templates/triage.xml.j2</td><td>16</td><td>from=bead:finding; to=agent:lead</td></tr>
+<tr><td>templates/findings-audit.xml.j2</td><td>default:5</td><td>from=bead:finding; to=agent:qa</td></tr>
+<tr><td>templates/triage.xml.j2</td><td>default:7</td><td>from=bead:finding; to=agent:lead</td></tr>
 <tr><td>routes [&#x27;dev&#x27;, &#x27;fix&#x27;]</td><td>routes [&#x27;dev&#x27;, &#x27;fix&#x27;]</td><td>from=message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2; to=hook:task.close</td></tr>
 <tr><td>routes [&#x27;audit&#x27;, &#x27;qa&#x27;, &#x27;review&#x27;]</td><td>routes [&#x27;audit&#x27;, &#x27;qa&#x27;, &#x27;review&#x27;]</td><td>from=message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2; to=hook:task.close</td></tr>
 <tr><td>routes [&#x27;land&#x27;, &#x27;triage&#x27;]</td><td>routes [&#x27;land&#x27;, &#x27;triage&#x27;]</td><td>from=message:.claude/skills/atm-bd-lite/templates/land-close.md.j2; to=hook:task.close</td></tr>
