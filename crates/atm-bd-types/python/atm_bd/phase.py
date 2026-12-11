@@ -87,21 +87,6 @@ def provider(repo: Path, phase_name: str) -> dict[str, Any]:
     return section
 
 
-def root_hint(path: Path) -> str | None:
-    """Read a phase root even when another shared config field is invalid."""
-    plugin = _raw(path).get("plugin")
-    root = plugin.get("root") if isinstance(plugin, dict) else None
-    return root if isinstance(root, str) else None
-
-
-def task_phase(bead: Any, request: Any, phases: dict[str, Any]) -> str:
-    """Use metadata.phase_bead to select a close phase, falling back to request phase."""
-    root = bead.phase
-    if root is not None:
-        return next((name for name, config in phases.items() if config.plugin.settings.get("root") == root), "")
-    return request.phase
-
-
 def main_repo(config: Any, registration_cwd: Path) -> Path:
     """Use external_repo when set; otherwise use ATM's registration cwd."""
     value = config.external_repo
