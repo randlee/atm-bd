@@ -5,31 +5,21 @@ from __future__ import annotations
 import argparse
 import os
 from pathlib import Path
-from typing import Protocol
 
 from atm_bd_types import (
     AtmCommand,
-    Bead,
     Finding,
-    HookRequest,
     PhaseConfig,
     PhaseContext,
     PhaseProfile,
     Queues,
-    Refusal,
 )
 
 from . import atm, phase, plugins
 
 TASK_HOOKS = ("task.close", "task.assign", "task.start")
 
-__all__ = ["ClosePolicy", "CoreProfile", "PhaseContext", "PhaseProfile", "context"]
-
-
-class ClosePolicy(Protocol):
-    """What a profile's task.close script passes to the core hook: its check of a dev or fix close's evidence."""
-
-    def verify_dev_evidence(self, req: HookRequest, bead: Bead) -> Refusal | None: ...
+__all__ = ["CoreProfile", "PhaseContext", "PhaseProfile", "context"]
 
 
 def context(

@@ -2,28 +2,13 @@
 
 from __future__ import annotations
 
-import json
-import subprocess
 from collections.abc import Iterable
 from dataclasses import dataclass
 from importlib import import_module
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any
 
-from atm_bd_types import Bead, ErrorId, Refusal, Stage, Status
-
-from . import COMMAND_TIMEOUT_SECONDS
-from .command import CommandRunner
-from .command import run as run_command
-
-
-def unavailable(reason: str, phase: str) -> Refusal:
-    return Refusal(ErrorId.CACHE_UNAVAILABLE, phase=phase, reason=reason or "read failed")
-
-
-def _not_found(message: str) -> bool:
-    message = message.lower()
-    return "no issue found matching" in message or "no issues found" in message
+from atm_bd_types import ErrorId, Refusal, Stage, Status
 
 
 def _stage(labels: Iterable[object]) -> Stage:
@@ -35,78 +20,6 @@ def _stage(labels: Iterable[object]) -> Stage:
 
 def _optional_text(value: object) -> str | None:
     return value if isinstance(value, str) and value else None
-
-
-class BeadReader(Protocol):
-    def show(self, bead_id: str) -> Bead | Refusal: ...
-
-
-class BdCli:
-    """Read a bead or inbox using bounded live CLI calls."""
-
-    def __init__(self, repo: Path, phase: str, runner: CommandRunner | None = None) -> None:
-        self.repo = repo
-        self.phase = phase
-        self.runner = runner or subprocess.run
-
-    def _run(self, args: list[str]) -> subprocess.CompletedProcess[str] | Refusal:
-        return run_command(
-            args,
-            cwd=self.repo,
-            phase=self.phase,
-            error_id=ErrorId.CACHE_UNAVAILABLE,
-            timeout=COMMAND_TIMEOUT_SECONDS,
-            runner=self.runner,
-        )
-
-    def show(self, bead_id: str) -> Bead | Refusal:
-        result = self._run(["bd", "show", bead_id, "--json"])
-        if isinstance(result, Refusal):
-            return result
-        if result.returncode:
-            message = f"{result.stderr}\n{result.stdout}".lower()
-            if _not_found(message):
-                return Refusal(ErrorId.BEAD_NOT_FOUND, bead=bead_id)
-            return unavailable(result.stderr.strip(), self.phase)
-        try:
-            rows = json.loads(result.stdout)
-            if not isinstance(rows, list) or not rows or not isinstance(rows[0], dict):
-                return unavailable("bd show returned an invalid bead", self.phase)
-            row = rows[0]
-            metadata = row.get("metadata") or {}
-            status = Status.parse(str(row.get("status", "")))
-            if status is None:
-                return unavailable(f"bd show returned unknown status {row.get('status')!r}", self.phase)
-            stage = _stage(row.get("labels", []))
-            return Bead(
-                id=str(row["id"]),
-                status=status,
-                stage=stage,
-                assignee=row.get("assignee"),
-                open_blockers=[],
-                blocks_ids=[],
-                branch=metadata.get("branch"),
-                stack_bead=metadata.get("stack_bead"),
-                sprint=metadata.get("sprint_bead"),
-                phase=metadata.get("phase_bead"),
-                checked_bead=metadata.get("checked_bead"),
-                stack=None,
-            )
-        except (json.JSONDecodeError, KeyError, TypeError, ValueError) as error:
-            return unavailable(str(error), self.phase)
-
-
-def inbox_clear(agent: str, team: str) -> tuple[int, int] | Refusal:
-    """One agent's unread and pending-ack counts, from a single `atm list`."""
-    args, limit = ["atm", "list", f"{agent}@{team}", "--json", "--limit", "1"], COMMAND_TIMEOUT_SECONDS
-    result = run_command(args, cwd=Path.cwd(), phase="inbox", error_id=ErrorId.CACHE_UNAVAILABLE, timeout=limit)
-    if isinstance(result, Refusal) or result.returncode:
-        return result if isinstance(result, Refusal) else unavailable(f"{' '.join(args[:3])}: {result.stderr}", "inbox")
-    try:
-        counts = json.loads(result.stdout)["bucket_counts"]
-        return int(counts["unread"]), int(counts["pending_ack"])
-    except (KeyError, TypeError, ValueError) as error:
-        return unavailable(f"{' '.join(args[:3])}: {error!r}", "inbox")
 
 
 @dataclass(frozen=True)
