@@ -1,0 +1,10 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d:  <urn:judge-jev:definition:> .
+@prefix a:  <urn:judge-jev:attachment:> .
+
+# Shared terms REQ-ABL-0044 uses (Rand Lee's ruling of 10 Dec 2026 18:44, relayed by arch-ai).
+a:use-lite-cron-abl-0044 a jj:Attachment ; jj:definition d:lite-cron ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0044> .
+a:use-tick-abl-0044 a jj:Attachment ; jj:definition <urn:judge-jev:definition:tick> ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0044> .
+a:use-ready-bead-abl-0044 a jj:Attachment ; jj:definition d:ready-bead ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0044> .
+a:use-task-assign-action-abl-0044 a jj:Attachment ; jj:definition d:task-assign-action ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0044> .
+a:use-assignee-abl-0044 a jj:Attachment ; jj:definition d:assignee ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0044> .

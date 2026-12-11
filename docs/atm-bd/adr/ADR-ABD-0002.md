@@ -64,7 +64,6 @@ atm-bd is the installer and the CLI. Extensions are built on the atm-bd wheel.
 - The stub generator ships as `atm_bd.stubgen` in the target wheel. In the current interim implementation it is `scripts/stubgen.py`, as build tooling outside the package. Stubs (`py.typed` and `*.pyi`) are generated at build time and ship in the wheel.
 - `atm_bd` ships no shared close hook: each profile owns its task.close hook code, which reads the request, runs the applicability check (REQ-ABL-0020) and writes the reply (Rand Lee, 10 Dec 2026).
 - `atm_bd.phase` loads the phase config through the Rust parser (REQ-ABT-0023) and gives the task's phase and the main repo; `atm_bd.applies` holds the one applicability rule (REQ-ABL-0020).
-- `atm_bd.beads` provides `Cache` (REQ-ABD-0008), through which cron reads beads.
 - `atm_bd.cron` holds the lite cron: close bottom-up, then assign (ADR-ABD-0004).
 - `atm_bd.owner` holds the parent-chain walk, called only by task.assign; `atm_bd.atm` registers and disables hooks and cron per (team, phase, hook) (REQ-ABL-0018, REQ-ABL-0019); `atm_bd.profile` holds the PhaseProfile protocol (REQ-ABD-0004); `atm_bd.cli` provides `atm-bd start` and `atm-bd stop` (REQ-ABD-0001..0003).
 - Out of the package: the roster role check, dev-level and difficulty checks, and per-plugin policy.

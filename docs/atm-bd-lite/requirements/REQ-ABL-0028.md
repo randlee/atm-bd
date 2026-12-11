@@ -1,16 +1,18 @@
 # Requirement: Each lite cron pass has a bounded amount of work
 
-**Status:** Draft  
+**Status:** Deprecated  
 **Version:** 0.2.0  
 **Created:** 2026-12-02  
-**Last Updated:** 2026-12-03  
+**Last Updated:** 2026-12-10  
 **Owner:** Rand Lee  
 
 ---
 
 ## REQ-ABL-0028: Each lite cron pass has a bounded amount of work
 
-**Status:** Draft  
+**Status:** Deprecated  
+
+Deprecated 2026-12-10 by Rand Lee's ruling (18:44, relayed by arch-ai): bd_cache_rs is not usable; the lite cron reads ready beads with `bd ready -l phase-<phase> --exclude-label anchor -n 0 --json` and atm_bd.beads.Cache is deleted. Replaced by REQ-ABL-0044. The statements below are kept for history.
 
 ### Requirement Statement
 

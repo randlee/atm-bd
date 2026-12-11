@@ -1,0 +1,23 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d:  <urn:judge-jev:definition:> .
+@prefix a:  <urn:judge-jev:attachment:> .
+
+# Terms REQ-ABD-0060 uses (Rand Lee's rulings of 11 Dec 2026, 09:28 and 09:31 PT).
+d:close-parents-abd-0060 a jj:Definition ; jj:term "close_parents" ;
+    jj:text "close_parents is the function atm_bd.cron_collect.close_parents(phase, profile_root) that a profile's cron calls with its phase and its profile directory." ;
+    jj:source "crates/atm-bd-types/python/atm_bd/cron_collect.py" ; jj:attachedTo a:close-parents-abd-0060 .
+a:close-parents-abd-0060 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0060> .
+
+d:closable-parent-abd-0060 a jj:Definition ; jj:term "closable parent" ;
+    jj:text "A closable parent is a bead of the phase that has at least one child, whose bead type is listed in `close_types` of the profile's profile.toml, that has no assignee, that is not closed, and whose children are all closed. A parent that close_parents closes counts as closed for its own parent." ;
+    jj:source "crates/atm-bd-types/python/atm_bd/cron_collect.py" ; jj:attachedTo a:closable-parent-abd-0060 .
+a:closable-parent-abd-0060 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0060> .
+
+d:cron-failure-abd-0060 a jj:Definition ; jj:term "CronFailure" ;
+    jj:text "CronFailure is the typed exception of atm_bd.cron_errors that a cron returns as its refused result; its message is the text the lead sees." ;
+    jj:source "crates/atm-bd-types/python/atm_bd/cron_errors.py" ; jj:attachedTo a:cron-failure-abd-0060 .
+a:cron-failure-abd-0060 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0060> .
+
+a:use-bead-abd-0060 a jj:Attachment ; jj:definition d:bead ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0060> .
+a:use-child-abd-0060 a jj:Attachment ; jj:definition d:child ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0060> .
+a:use-assignee-abd-0060 a jj:Attachment ; jj:definition d:assignee ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0060> .
