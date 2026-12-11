@@ -49,3 +49,10 @@ cargo_manifest = "crates/atm-bd-types/Cargo.toml"
 module_path = "crates/atm-bd-types/python/atm_bd_types"
 sdist = true
 wheels = ["ubuntu-latest", "macos-latest", "windows-latest"]
+
+[channels.pypi]
+workflow = "pypi-publish.yml"
+dispatch_inputs = { target = "production" }
+credential_rehearsal_inputs = { target = "testpypi" }
+test_repository = "testpypi"
+production_repository = "pypi"
