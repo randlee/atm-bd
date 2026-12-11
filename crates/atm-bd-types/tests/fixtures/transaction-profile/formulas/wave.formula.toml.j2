@@ -1,7 +1,9 @@
 ---
 required_variables: [work]
-examples:
-  work: [{"id": "w1", "dev": "d1", "stage": "dev"}]
+metadata:
+  examples:
+    default:
+      work: [{"id": "w1", "dev": "d1", "stage": "dev"}]
 ---
 formula = "wave"
 {% for item in work %}

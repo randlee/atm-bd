@@ -24,28 +24,30 @@ required_variables:
   - lint_command
   - policy_path
   - reviewers_round1
-examples:
-  dev: dev
-  qa: qa
-  lead: lead
-  parent: p1.sprint-1
-  ref: sprint-1
-  phase: p1
-  sprint: sprint-1
-  stack: p1-stack
-  layer: 1
-  difficulty: medium
-  branch: feature/p1-sprint-1
-  worktree: /tmp/p1-sprint-1
-  pr_target: develop
-  priority: 1
-  stack_bead: p1-stack
-  checked_title: Example sprint work
-  phase_feature: Example phase feature
-  lint_command: uv run ruff check .
-  policy_path: .atm/policy.toml
-  reviewers_round1:
-    - reviewer
+metadata:
+  examples:
+    default:
+      dev: dev
+      qa: qa
+      lead: lead
+      parent: p1.sprint-1
+      ref: sprint-1
+      phase: p1
+      sprint: sprint-1
+      stack: p1-stack
+      layer: 1
+      difficulty: medium
+      branch: feature/p1-sprint-1
+      worktree: /tmp/p1-sprint-1
+      pr_target: develop
+      priority: 1
+      stack_bead: p1-stack
+      checked_title: Example sprint work
+      phase_feature: Example phase feature
+      lint_command: uv run ruff check .
+      policy_path: .atm/policy.toml
+      reviewers_round1:
+        - reviewer
 ---
 formula = "sprint-group"
 description = "Sprint {{{ sprint }}}: dev and QA under sprint container {{{ parent }}}."

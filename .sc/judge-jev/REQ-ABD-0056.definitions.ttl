@@ -3,7 +3,7 @@
 @prefix a: <urn:judge-jev:attachment:> .
 
 d:dcmp-examples-header a jj:Definition ; jj:term "`examples` header" ;
-  jj:text "The `examples` key in the front-matter header of a `*.j2` template. Its value is a mapping from value-set name to a mapping of template variable names to values." ;
+  jj:text "The `metadata.examples` key in the front-matter header of a `*.j2` template. Its value is a mapping from value-set name to a mapping of template variable names to values." ;
   jj:source "docs/atm-bd/requirements/REQ-ABD-0048.md" ; jj:attachedTo a:dcmp-eh-48, a:dcmp-eh-56 .
 a:dcmp-eh-48 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0048> .
 a:dcmp-eh-56 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0056> .

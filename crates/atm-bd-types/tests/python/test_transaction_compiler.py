@@ -81,6 +81,7 @@ def test_mini_profile(tmp_path, monkeypatch, capsys):
     assert len(model["edges"]) == 56
     assert len(model["graphs"]) == 5
     assert model["issues"] == []
+    assert model["root"] == "."
     source = tmp_path / "source"
     (source / "test_poison.py").write_text('match stage:\n    case "stage:other": pass\n')
     (source / "tests").mkdir()
@@ -103,8 +104,13 @@ def test_external_profile(tmp_path, monkeypatch):
 
 
 def test_generated_stage_reports_are_well_formed_xhtml(tmp_path, monkeypatch):
-    _run_profile(FIXTURE, tmp_path, monkeypatch, target_name="source&project")
-    report = tmp_path / "source&project/site/reports/mini"
+    target = tmp_path / "source&project"
+    shutil.copytree(FIXTURE, target, symlinks=True)
+    (tmp_path / ".git").mkdir()
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("ATM_HOME", str(tmp_path))
+    assert cli.compile_profile("mini", target) == 0
+    report = tmp_path / "site/reports/mini"
     panels = sorted(report.glob("stage*.xhtml"))
     assert [panel.name for panel in panels] == ["stage1.xhtml", "stage2.xhtml", "stage3.xhtml"]
     for panel in panels:
@@ -239,7 +245,8 @@ def test_formula_without_examples_is_reported_without_invented_values(tmp_path, 
         if not file.name.startswith("phase-end."):
             file.unlink()
     formula = next((source / "formulas").glob("*.j2"))
-    formula.write_text("\n".join(line for line in formula.read_text().splitlines() if not line.startswith("examples:")))
+    text = formula.read_text()
+    formula.write_text(re.sub(r"(?m)^metadata:\n  examples:\n(?:    .*\n|      .*\n)+", "", text))
     calls = []
 
     def render(argv, **kwargs):
@@ -248,11 +255,59 @@ def test_formula_without_examples_is_reported_without_invented_values(tmp_path, 
 
     monkeypatch.setattr(transaction_compiler.subprocess, "run", render)
     model = transaction_compiler.compile_transactions(source)
-    assert calls == [{}]
-    assert any(
-        i["status"] == "FORMULA RENDER ERROR" and "examples front matter" in i["message"] for i in model["issues"]
-    )
+    assert calls == []
+    assert any(i["status"] == "FORMULA RENDER ERROR" and "metadata.examples" in i["message"] for i in model["issues"])
     assert not any(e["from"].startswith("formula:") for e in model["edges"])
+
+
+def test_all_named_sets_render_but_only_default_drives_graphs(tmp_path, monkeypatch):
+    import subprocess
+
+    source = tmp_path / "source"
+    shutil.copytree(FIXTURE, source)
+    for file in (source / "formulas").glob("*.j2"):
+        if not file.name.startswith("phase-end."):
+            file.unlink()
+    formula = next((source / "formulas").glob("*.j2"))
+    formula.write_text(
+        formula.read_text().replace(
+            'default: {lead: "l1", qa: "q1", architect: "a1"}',
+            'default: {lead: "l1", qa: "q1", architect: "a1"}\n'
+            '    with_fixes: {lead: "other", qa: "q1", architect: "a1"}',
+        )
+    )
+    template = source / "templates/done-close.md.j2"
+    template.write_text(
+        "---\n"
+        "required_variables: []\n"
+        "metadata:\n"
+        "  examples:\n"
+        "    default: {}\n"
+        "    with_fixes: {fixes: true}\n"
+        "---\n"
+        "done\n"
+    )
+    calls = []
+
+    def render(argv, **kwargs):
+        path = argv[argv.index("--file") + 1]
+        variables = json.loads(Path(argv[argv.index("--var-file") + 1]).read_text())
+        calls.append((path, variables))
+        output = '[[steps]]\nid = "ok"\nassignee = "l1"\nlabels = ["stage:land"]\n[steps.metadata]\ntemplate = "templates/land.xml.j2"\n'
+        if path == str(formula.relative_to(source)) and variables["lead"] == "other":
+            output = output.replace('"stage:land"', '"stage:other"')
+        return subprocess.CompletedProcess(
+            argv, 0, stdout=output if path == str(formula.relative_to(source)) else "", stderr=""
+        )
+
+    monkeypatch.setattr(transaction_compiler.subprocess, "run", render)
+    model = transaction_compiler.compile_transactions(source)
+    template_calls = [(path, values) for path, values in calls if path == "templates/done-close.md.j2"]
+    assert template_calls == [("templates/done-close.md.j2", {}), ("templates/done-close.md.j2", {"fixes": True})]
+    formula_edges = [edge for edge in model["edges"] if edge["from"].startswith("formula:")]
+    assert any(edge["to"] == "bead:land" for edge in formula_edges)
+    assert not any(edge["to"] == "bead:other" for edge in formula_edges)
+    assert not any(issue["status"] == "TEMPLATE RENDER ERROR" for issue in model["issues"])
 
 
 def test_missing_sc_compose_is_an_actionable_issue(tmp_path, monkeypatch, capsys):
@@ -291,7 +346,7 @@ def test_compile_falls_back_to_split_installed_profile(tmp_path, monkeypatch):
     assert cli.compile_profile("mini", repo) == 0
     report = repo / "site/reports/mini"
     model = json.loads((report / "compiler.json").read_text())
-    assert model["root"] == str(source)
+    assert model["root"] == "installed/mini"
     assert len(model["graphs"]) == 5 and model["issues"] == []
     assert (report / "compiler.html").is_file()
     assert not (source / "site").exists()

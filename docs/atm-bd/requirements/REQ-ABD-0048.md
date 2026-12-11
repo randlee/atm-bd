@@ -1,7 +1,7 @@
 # Requirement: Compiler template rendering
 
 **Status:** Draft  
-**Version:** 0.1.0  
+**Version:** 0.3.0  
 **Created:** 2026-12-10  
 **Last Updated:** 2026-12-10  
 **Owner:** Rand Lee  
@@ -17,16 +17,17 @@
 **MUST statements:**
 
 - `atm-bd compile <profile>` MUST render every `*.j2` template it reads with `sc-compose`, using values from that template's `examples` header.
-- `atm-bd compile <profile>` MUST read an `examples` header as a mapping from value-set name to a mapping of template variable names to values.
+- `atm-bd compile <profile>` MUST read an `examples` header from the template header's `metadata.examples` key, as a mapping from value-set name to a mapping of template variable names to values.
 
 ### Rationale
 
 Render values travel with each template, so the compiler needs no other source of values. The rule covers every Jinja template the compiler reads, not only formula templates. Example header:
 
 ```yaml
-examples:
-  default: {parent: abd-1, ref: s1}
-  with_fixes: {parent: abd-1, ref: s1, fixes: true}
+metadata:
+  examples:
+    default: {parent: abd-1, ref: s1}
+    with_fixes: {parent: abd-1, ref: s1, fixes: true}
 ```
 
 ### Success Criteria
@@ -46,7 +47,7 @@ examples:
 
 ### Implementation Notes
 
-Source: Rand's rulings D-CMP-1 (render values live in each j2 template front-matter header, key `examples`) and D-CMP-5 (every `*.j2` template the compiler reads, not only `*.formula.toml.j2`); `examples` shape proposed by ab-lead. Earlier source: bead `abd-l7i`, input (4).
+Source: Rand's rulings D-CMP-1 (render values live in each j2 template front-matter header, key `examples`) and D-CMP-5 (every `*.j2` template the compiler reads, not only `*.formula.toml.j2`); `examples` shape proposed by ab-lead. Earlier source: bead `abd-l7i`, input (4). Rand's ruling of 2026-12-10 16:26 moves `examples` under `metadata:` in every template header (`metadata: { examples: { <set>: { variable: value } } }`).
 
 ### Related Documents
 
