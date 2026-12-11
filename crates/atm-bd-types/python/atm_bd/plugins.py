@@ -157,6 +157,16 @@ def registry() -> dict[str, Path]:
     return roots
 
 
+def _record_interpreter(directory: Path) -> None:
+    ignore = directory / ".gitignore"
+    content = ignore.read_text(encoding="utf-8") if ignore.exists() else ""
+    if "python" not in content.splitlines():
+        ignore.write_text(
+            content + ("\n" if content and not content.endswith("\n") else "") + "python\n", encoding="utf-8"
+        )
+    (directory / "python").write_text(f"{Path(sys.executable).absolute()}\n", encoding="utf-8")
+
+
 def record_python(repo: Path) -> None:
     """Record the interpreter containing atm-bd for installed hook bootstraps."""
     record = repo / ".atm-bd" / "installed.toml"
@@ -171,7 +181,7 @@ def record_python(repo: Path) -> None:
         raise TypeError(f"{record} must contain [atm-bd]")
     section.pop("python", None)
     record.write_text(tomlkit.dumps(document), encoding="utf-8")
-    (record.parent / "python").write_text(f"{Path(sys.executable).absolute()}\n", encoding="utf-8")
+    _record_interpreter(record.parent)
 
 
 def record_install(repo: Path) -> None:
@@ -624,7 +634,7 @@ def install(name: str, repo: Path, *, rust: bool = False, ref: str | None = None
         _apply_install(repo, root, name, frozenset(roles.values()), document, packages, copies)
         record.parent.mkdir(parents=True, exist_ok=True)
         record.write_text(tomlkit.dumps(document), encoding="utf-8")
-        (record.parent / "python").write_text(f"{Path(sys.executable).absolute()}\n", encoding="utf-8")
+        _record_interpreter(record.parent)
     except Exception:
         if original is None:
             record.unlink(missing_ok=True)

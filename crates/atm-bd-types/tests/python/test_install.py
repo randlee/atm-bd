@@ -512,3 +512,15 @@ def test_shared_agent_registry_is_not_a_collision_or_local_edit(tmp_path, monkey
     assert not (repo / "site/reports").exists()
     plugins.install("first", repo)
     assert "registry.yaml was edited locally; replaced" not in capsys.readouterr().out
+
+
+def test_interpreter_ignore_is_appended_once(tmp_path):
+    directory = tmp_path / ".atm-bd"
+    directory.mkdir()
+    ignore = directory / ".gitignore"
+    ignore.write_text("local-cache/")
+    plugins._record_interpreter(directory)
+    assert ignore.read_text() == "local-cache/\npython\n"
+    plugins._record_interpreter(directory)
+    assert ignore.read_text() == "local-cache/\npython\n"
+    assert (directory / "python").read_text().strip() == str(Path(sys.executable).absolute())
