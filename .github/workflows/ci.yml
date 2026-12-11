@@ -43,7 +43,10 @@ jobs:
           git init -q "$RUNNER_TEMP/scratch"
           "$RUNNER_TEMP/clean-venv/bin/atm-bd" install atm-bd-lite --repo "$RUNNER_TEMP/scratch"
           test ! -e "$RUNNER_TEMP/scratch/.atm-bd-lite" -a ! -e "$RUNNER_TEMP/scratch/.atm-bd/base"
-          test -z "$(find "$RUNNER_TEMP/scratch" -name quality-mgr.atm-bd.md -o -name '*-role.md')"
+          for harness in .claude .codex .cursor; do
+            test -f "$RUNNER_TEMP/scratch/$harness/roles/quality-mgr.atm-bd.md"
+          done
+          test -z "$(find "$RUNNER_TEMP/scratch" -name '*-role.md')"
           test -f "$RUNNER_TEMP/scratch/.claude/skills/atm-bd-lite/SKILL.md"
           test -f "$RUNNER_TEMP/scratch/.claude/skills/atm-bd-lite/scripts/atm-bd-task-hook.py"
           test ! -e "$HOME/.claude/settings.json"
