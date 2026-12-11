@@ -24,7 +24,7 @@ dev = [
 requires-dist = [
     { name = "packaging", specifier = ">=24" },
     { name = "pyyaml", specifier = ">=6.0,<7" },
-    { name = "sc-compose", specifier = "==1.5.0" },
+    { name = "sc-compose", specifier = ">=1.5.0" },
     { name = "tomlkit", specifier = ">=0.13" },
 ]
 
@@ -239,13 +239,16 @@ wheels = [
 
 [[package]]
 name = "sc-compose"
-version = "1.5.0"
+version = "1.9.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/fa/69/194f8e14553d77e74c234ecb59a4a4f8d297f88baa4f31317325a78adca0/sc_compose-1.5.0.tar.gz", hash = "sha256:1134494ea6a429ddd13f096692073ac5636af6b031254c1613a4303452766ea7", size = 202494, upload-time = "2026-08-21T20:07:29.285Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/fb/d3/bd2b25a1816d0734037f355d82f2298258cbc32a7755f8c5fe85beff4305/sc_compose-1.9.0.tar.gz", hash = "sha256:35cfcf1677b5cde969a7f1ec073583091fb5aeafb632abf45d6a523d11c63621", size = 379183, upload-time = "2026-11-17T09:14:29.253Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c4/9d/9dffcd08fd8ecfc181853534ef5874fd388b985367617abab910b9fb1928/sc_compose-1.5.0-cp311-cp311-macosx_11_0_arm64.whl", hash = "sha256:d32d1f2baa5e4cb8cc5f7ac0873256726289ba3883ea15a184c87a7f590c55e9", size = 1818617, upload-time = "2026-08-21T20:07:21.481Z" },
-    { url = "https://files.pythonhosted.org/packages/7a/78/78bfc07238fd2b2a6e6a69b1c02d8e66d172085f5407f499dbbd330ecb93/sc_compose-1.5.0-cp311-cp311-manylinux_2_34_x86_64.whl", hash = "sha256:e901e6b428dc8403e1c467b855938fd54da82737cd2884bef92dc7e1d66f11de", size = 2035889, upload-time = "2026-08-21T20:07:23.061Z" },
-    { url = "https://files.pythonhosted.org/packages/af/62/6057ee4d897f6ba3dfa6693b0fab91c253d283ebb169d24579dbf8591f35/sc_compose-1.5.0-cp311-cp311-win_amd64.whl", hash = "sha256:4b871a463ca6833b7b803f2202ff088401fda3aaab29134794ce79a843db5b0c", size = 1673537, upload-time = "2026-08-21T20:07:24.542Z" },
+    { url = "https://files.pythonhosted.org/packages/ac/54/a7e74caf54bb8d3c64cb0883620359c89ef4e63dc833d99f9554f8a79d44/sc_compose-1.9.0-cp39-abi3-macosx_10_12_x86_64.whl", hash = "sha256:622579f6b48a528c6e3ced050ae2f9d295638d6b2d73951d280d0be06ae5630f", size = 2009271, upload-time = "2026-11-17T09:14:06.534Z" },
+    { url = "https://files.pythonhosted.org/packages/fa/1a/31a148aa88cefbddf7b0e4f3ef6c40bf22c7210366a2f527096db41c7cc1/sc_compose-1.9.0-cp39-abi3-macosx_11_0_arm64.whl", hash = "sha256:e4d9a989d74d833b4cf33b061e636bf173a8a2fcc62d5c8efb9dcb271a084749", size = 1911998, upload-time = "2026-11-17T09:14:07.955Z" },
+    { url = "https://files.pythonhosted.org/packages/ef/ea/14cab0734370685817aa6e8da1cbdb51ff3d21d1924c3af6b59c5a0fc4b7/sc_compose-1.9.0-cp39-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:25bbfd68610c4a539015383d4160c2bc3994ce26e89d213b9829084585a8eac4", size = 1742278, upload-time = "2026-11-17T09:14:09.262Z" },
+    { url = "https://files.pythonhosted.org/packages/58/b5/a3f886dce2e46a1e94ac1e6866947835c8627c8a6a0cd19d727304a893eb/sc_compose-1.9.0-cp39-abi3-manylinux_2_34_x86_64.whl", hash = "sha256:0352cefc250d9cdc8a1d7572072fadfd11cfcfeb3f3d59b395741dae874c7ed5", size = 1886059, upload-time = "2026-11-17T09:14:10.52Z" },
+    { url = "https://files.pythonhosted.org/packages/0e/a4/75e90c7cbe3aa68d9e52343a885586b96473706f071aa4de866f25d4ebb4/sc_compose-1.9.0-cp39-abi3-win_amd64.whl", hash = "sha256:2d3fa6529eaf01e3b15a8f51ffccb13a9a82a834c19a7bb3043f297adf3ff276", size = 1761748, upload-time = "2026-11-17T09:14:11.857Z" },
+    { url = "https://files.pythonhosted.org/packages/3b/6f/45501510a81a30262e57e588aecf154e89688e7bd41544008ea3fab9d175/sc_compose-1.9.0-cp39-abi3-win_arm64.whl", hash = "sha256:393b70a8c191730bf706fd4e1c85ea4d3aaf933ad6caf827c6af9a58acf89f08", size = 1649748, upload-time = "2026-11-17T09:14:13.046Z" },
 ]
 
 [[package]]
