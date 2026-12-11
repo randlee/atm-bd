@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import os
 import subprocess
-from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -14,16 +13,6 @@ from atm_bd_types import ErrorId, Refusal
 from . import COMMAND_TIMEOUT_SECONDS, START_STOP_COMMAND_TIMEOUT_SECONDS
 from .command import CommandRunner
 from .command import run as run_command
-
-
-def template_source(path: Path, vars: Mapping[str, object]) -> dict[str, object]:
-    """ATM's `Template` message_source for one template file and its variables (what `--template --vars` sends)."""
-    path = path.resolve(strict=True)
-    return {
-        "canonical_template_path": str(path), "canonical_template_root": str(path.parent),
-        "raw_file_bytes": list(path.read_bytes()), "input_defaults": {},
-        "var_file_values": dict(vars), "explicit_values": {}, "environment_values": {},
-    }  # fmt: skip
 
 
 def _run(

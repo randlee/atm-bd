@@ -295,12 +295,12 @@ mod tests {
 
     #[test]
     fn lite_profile_parses_and_its_scripts_exist() {
-        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/profile.toml");
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../plugins/atm-bd-lite");
+        let path = dir.join("profile.toml");
         let profile: Profile = sc_config::Layers::new()
             .push(sc_config::FileSource::new(&path))
             .load()
             .expect("profile.toml parses");
-        let dir = path.parent().expect("profile dir");
         assert_eq!(profile.hooks.len(), 3, "one script per ATM task hook");
         let cron = profile.cron.as_ref().expect("profile names a cron script");
         for script in profile.hooks.values().chain([cron]) {
