@@ -3,6 +3,7 @@
 import json
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 from atm_bd.cron_collect import assign_actions, close_parents
@@ -11,12 +12,13 @@ from atm_bd.doctor import doctor_reply
 from atm_bd.phase import provider
 
 CRON_TIMEOUT_MS = 30000
+CRON_TICK_SECONDS = 28
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def command(*args):
+def command(*args, timeout: float | None = None):
     result = subprocess.run(
-        args, capture_output=True, text=True, check=False, timeout=5
+        args, capture_output=True, text=True, check=False, timeout=timeout
     )
     if result.returncode:
         raise RuntimeError(result.stderr or result.stdout)
@@ -26,12 +28,26 @@ def command(*args):
 def run(envelope, read=command):
     if envelope.get("hook") == "cron.stop":
         return {"stop": False}
+    start = time.monotonic()
+    deadline = start + CRON_TICK_SECONDS
     try:
-        close_parents(envelope["phase"], ROOT)
+        close_parents(envelope["phase"], ROOT, deadline=deadline)
         phase = f"phase-{envelope['phase']}"
-        beads = read(
-            "bd", "ready", "-l", phase, "--exclude-label", "anchor", "-n", "0", "--json"
-        )
+        ready_command = [
+            "bd",
+            "ready",
+            "-l",
+            phase,
+            "--exclude-label",
+            "anchor",
+            "-n",
+            "0",
+            "--json",
+        ]
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise subprocess.TimeoutExpired(ready_command, 0)
+        beads = read(*ready_command, timeout=remaining)
 
         def extra_values(bead):
             if (bead.get("metadata") or {}).get("template") == "templates/dev.xml.j2":
@@ -43,7 +59,7 @@ def run(envelope, read=command):
             return {}
 
         actions, skips = assign_actions(
-            envelope, beads, ROOT, "atm-bd-lite.cron", extra_values
+            envelope, beads, ROOT, "atm-bd-lite.cron", extra_values, deadline=deadline
         )
         reply = (
             {"result": "handled", "atm-action": actions}
@@ -55,6 +71,16 @@ def run(envelope, read=command):
         return reply
     except CronFailure as error:
         return {"result": "refused", "message": error.message()}
+    except subprocess.TimeoutExpired as error:
+        from shlex import join
+
+        cmd = (
+            join(error.cmd) if isinstance(error.cmd, (list, tuple)) else str(error.cmd)
+        )
+        return {
+            "result": "refused",
+            "message": f"bd command failed: {cmd}: {error}. Run `{cmd}` in the repo; check bd is on PATH and the phase beads db opens.",
+        }
     except Exception as error:  # noqa: BLE001 - a failed bd call must be reported
         from shlex import join
 
