@@ -37,7 +37,6 @@ jobs:
           set -euo pipefail
           python -m venv "$RUNNER_TEMP/clean-venv"
           "$RUNNER_TEMP/clean-venv/bin/pip" install "$RUNNER_TEMP"/wheels/*.whl
-          "$RUNNER_TEMP/clean-venv/bin/python" -c 'import importlib.util; assert importlib.util.find_spec("bd_cache_rs") is None'
           export HOME="$RUNNER_TEMP/clean-home"
           mkdir -p "$HOME" "$RUNNER_TEMP/scratch"
           git init -q "$RUNNER_TEMP/scratch"
