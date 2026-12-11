@@ -1,14 +1,16 @@
 # Requirement: Lite task.close follows H8
 
-**Status:** Draft
-**Version:** 0.1.0
+**Status:** Deprecated
+**Version:** 0.2.0
 **Created:** 2026-12-05
-**Last Updated:** 2026-12-06
+**Last Updated:** 2026-12-10
 **Owner:** Rand Lee
 
 ## REQ-ABL-0033: Lite task.close follows H8
 
 ### Requirement Statement
+
+Deprecated 2026-12-10 by Rand Lee's ruling (relayed by the coordinator): records describe the one implementation that compiles, and no code is written to match old records. The compiled lite close hook runs no bd ready and no atm task assign and answers a closed bead's close with the close-and-trigger answer; its kept rules are REQ-ABL-0034 (bd failures refused with CACHE_UNAVAILABLE), REQ-ABL-0036 (closed check) and REQ-ABL-0038 (no assignment). The statements below are kept for history.
 
 **MUST statements:**
 

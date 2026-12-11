@@ -1,18 +1,20 @@
 # Requirement: One close pass closes finished parent beads bottom-up for any profile
 
-**Status:** Draft  
-**Version:** 0.5.0  
+**Status:** Deprecated  
+**Version:** 0.6.0  
 **Created:** 2026-12-03  
-**Last Updated:** 2026-12-06  
+**Last Updated:** 2026-12-10  
 **Owner:** Rand Lee  
 
 ---
 
 ## REQ-ABD-0031: One close pass closes finished parent beads bottom-up for any profile
 
-**Status:** Draft  
+**Status:** Deprecated  
 
 ### Requirement Statement
+
+Deprecated 2026-12-10 by Rand Lee's ruling (relayed by the coordinator): records describe the one implementation that compiles, and no code is written to match old records. The shared close pass (crates/atm-bd-types/python/atm_bd/cron_pass.py) is called by no profile; the lite cron's parent close is REQ-ABL-0041. The statements below are kept for history.
 
 **MUST statements:**
 

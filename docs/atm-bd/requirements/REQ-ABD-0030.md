@@ -1,18 +1,20 @@
 # Requirement: One assignment pass assigns every assignable bead for any profile
 
-**Status:** Draft  
-**Version:** 0.9.0
+**Status:** Deprecated  
+**Version:** 0.9.1  
 **Created:** 2026-12-03  
-**Last Updated:** 2026-12-06  
+**Last Updated:** 2026-12-10  
 **Owner:** Rand Lee  
 
 ---
 
 ## REQ-ABD-0030: One assignment pass assigns every assignable bead for any profile
 
-**Status:** Draft  
+**Status:** Deprecated  
 
 ### Requirement Statement
+
+Deprecated 2026-12-10 by Rand Lee's ruling (relayed by arch-ai): records describe the one implementation that compiles; there is no shared assignment pass. The compiled lite dispatcher implements the assignment rules as REQ-ABL-0039, REQ-ABL-0040 and REQ-ABL-0042, and the parent close as REQ-ABL-0041; base_commit (from a stack or the poured base), any stack read, worktree_path, phase_lead and the configuration Report are not implemented by any profile, and the remaining statements are not rehomed. The statements below are kept for history.
 
 **MUST statements:**
 

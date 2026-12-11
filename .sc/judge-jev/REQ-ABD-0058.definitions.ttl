@@ -1,0 +1,12 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d:  <urn:judge-jev:definition:> .
+@prefix a:  <urn:judge-jev:attachment:> .
+
+<urn:judge-jev:attachment:role-file-abd-0058-1> a jj:Attachment ;
+    jj:definition d:role-file-abd-0046 ;
+    jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0058> .
+
+d:role-file-copy-abd-0058 a jj:Definition ; jj:term "role file copy" ;
+    jj:text "A copy of a role file that `atm-bd install` writes into `.claude/roles/`, `.codex/roles/` or `.cursor/roles/` of the repository (REQ-ABD-0046)." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0058.md" ; jj:attachedTo a:role-file-copy-abd-0058-1 .
+a:role-file-copy-abd-0058-1 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0058> .

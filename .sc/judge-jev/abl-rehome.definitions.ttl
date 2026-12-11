@@ -1,0 +1,108 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d:  <urn:judge-jev:definition:> .
+
+# Terms of the lite close hook and lite cron records rehomed by Rand Lee's ruling of 10 Dec 2026 (relayed by arch-ai).
+
+d:hookrequest a jj:Definition ; jj:term "HookRequest" ;
+    jj:text "HookRequest is the atm-bd-types type of a typed task hook request; HookRequest.parse turns the hook's stdin into a HookRequest or returns a refusal." ;
+    jj:source "crates/atm-bd-types/stubs/atm_bd_types.pyi" ; jj:attachedTo <urn:judge-jev:attachment:abl-rehome/hookrequest-34> .
+<urn:judge-jev:attachment:abl-rehome/hookrequest-34> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0034> .
+
+d:close-sha a jj:Definition ; jj:term "close sha" ;
+    jj:text "The close sha of a task close is its template value `head`, else its template value `sha`, read from the request's Template message source, where explicit values win over var-file values." ;
+    jj:source "plugins/atm-bd-lite/scripts/atm-bd-task-hook-impl.py" ; jj:attachedTo <urn:judge-jev:attachment:abl-rehome/close-sha-35>, <urn:judge-jev:attachment:abl-rehome/close-sha-36> .
+<urn:judge-jev:attachment:abl-rehome/close-sha-35> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0035> .
+<urn:judge-jev:attachment:abl-rehome/close-sha-36> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0036> .
+
+d:stage-check a jj:Definition ; jj:term "stage check" ;
+    jj:text "The stage check of a completed close is the check its bead's `stage:` label selects: the close sha check for stage:dev, stage:fix and stage:land, the findings check for stage:qa, and no check for stage:triage, stage:audit and stage:review. A completed close passes its stage check when that check does not refuse it." ;
+    jj:source "plugins/atm-bd-lite/scripts/atm-bd-task-hook-impl.py" ; jj:attachedTo <urn:judge-jev:attachment:abl-rehome/stage-check-36> .
+<urn:judge-jev:attachment:abl-rehome/stage-check-36> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0036> .
+
+d:held-triage-parent a jj:Definition ; jj:term "held triage parent" ;
+    jj:text "A held triage parent is a bead labelled stage:triage whose metadata `hold_for_children` is true, whose bd status is open, that has no assignee, and that has at least one child." ;
+    jj:source "plugins/atm-bd-lite/scripts/atm-bd-task-hook-impl.py" ; jj:attachedTo <urn:judge-jev:attachment:abl-rehome/held-triage-parent-36> .
+<urn:judge-jev:attachment:abl-rehome/held-triage-parent-36> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0036> .
+
+d:task-assign-action a jj:Definition ; jj:term "task.assign action" ;
+    jj:text "A task.assign action is an action in a hook or cron answer whose command is task.assign; ATM runs it to assign a task to an agent." ;
+    jj:source "plugins/atm-bd-lite/scripts/atm-bd-cron-impl.py" ; jj:attachedTo <urn:judge-jev:attachment:abl-rehome/task-assign-action-38>, <urn:judge-jev:attachment:abl-rehome/task-assign-action-39>, <urn:judge-jev:attachment:abl-rehome/task-assign-action-40>, <urn:judge-jev:attachment:abl-rehome/task-assign-action-42> .
+<urn:judge-jev:attachment:abl-rehome/task-assign-action-38> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0038> .
+<urn:judge-jev:attachment:abl-rehome/task-assign-action-39> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0039> .
+<urn:judge-jev:attachment:abl-rehome/task-assign-action-40> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0040> .
+
+d:dispatchable-bead a jj:Definition ; jj:term "dispatchable bead" ;
+    jj:text "A dispatchable bead is a bead in the tick's Cache adapter list whose status is open, that has an assignee, that the tick has not closed, whose blockers are all closed, that is not the bead of an ATM task in state ASSIGNED or ACTIVE, and whose `template` names a file inside the atm-bd-lite plugin directory." ;
+    jj:source "plugins/atm-bd-lite/scripts/atm-bd-cron-impl.py" ; jj:attachedTo <urn:judge-jev:attachment:abl-rehome/dispatchable-bead-39> .
+<urn:judge-jev:attachment:abl-rehome/dispatchable-bead-39> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0039> .
+
+d:roster-max-tasks a jj:Definition ; jj:term "roster max_tasks" ;
+    jj:text "The roster max_tasks of an agent is the value of `max_tasks` in the `extra` object of that agent's entry in `atm members --team <team> --json`." ;
+    jj:source "plugins/atm-bd-lite/scripts/atm-bd-cron-impl.py" ; jj:attachedTo <urn:judge-jev:attachment:abl-rehome/roster-max-tasks-40> .
+<urn:judge-jev:attachment:abl-rehome/roster-max-tasks-40> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0040> .
+
+d:below-its-lite-cap a jj:Definition ; jj:term "below its lite cap" ;
+    jj:text "An agent is below its lite cap when its open tasks number fewer than 2 times its roster max_tasks." ;
+    jj:source "plugins/atm-bd-lite/scripts/atm-bd-cron-impl.py" ; jj:attachedTo <urn:judge-jev:attachment:abl-rehome/below-its-lite-cap-39>, <urn:judge-jev:attachment:abl-rehome/below-its-lite-cap-40> .
+<urn:judge-jev:attachment:abl-rehome/below-its-lite-cap-39> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0039> .
+<urn:judge-jev:attachment:abl-rehome/below-its-lite-cap-40> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0040> .
+
+d:bead-template a jj:Definition ; jj:term "bead template" ;
+    jj:text "The bead template of a bead is the file of the atm-bd-lite plugin directory named by the bead's `template` field." ;
+    jj:source "plugins/atm-bd-lite/scripts/atm-bd-cron-impl.py" ; jj:attachedTo <urn:judge-jev:attachment:abl-rehome/bead-template-39> .
+<urn:judge-jev:attachment:abl-rehome/bead-template-39> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0039> .
+
+d:bead-metadata-key a jj:Definition ; jj:term "bead metadata key" ;
+    jj:text "A bead metadata key is a key of the bead's bd `metadata` object." ;
+    jj:source "plugins/atm-bd-lite/scripts/atm-bd-cron-impl.py" ; jj:attachedTo <urn:judge-jev:attachment:abl-rehome/bead-metadata-key-39>, <urn:judge-jev:attachment:abl-rehome/bead-metadata-key-42> .
+<urn:judge-jev:attachment:abl-rehome/bead-metadata-key-39> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0039> .
+
+d:lite-finished-parent a jj:Definition ; jj:term "lite finished parent" ;
+    jj:text "A lite finished parent is a parent bead in the tick's Cache adapter list that is not closed, has no assignee, and whose children and blockers in that list are all closed." ;
+    jj:source "plugins/atm-bd-lite/scripts/atm-bd-cron-impl.py" ; jj:attachedTo <urn:judge-jev:attachment:abl-rehome/lite-finished-parent-41> .
+<urn:judge-jev:attachment:abl-rehome/lite-finished-parent-41> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0041> .
+
+# Shared terms attached from this consumer file.
+<urn:judge-jev:attachment:abl-rehome/use-close-hook-34> a jj:Attachment ; jj:definition d:close-hook ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0034> .
+<urn:judge-jev:attachment:abl-rehome/use-close-hook-35> a jj:Attachment ; jj:definition d:close-hook ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0035> .
+<urn:judge-jev:attachment:abl-rehome/use-close-hook-36> a jj:Attachment ; jj:definition d:close-hook ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0036> .
+<urn:judge-jev:attachment:abl-rehome/use-close-hook-37> a jj:Attachment ; jj:definition d:close-hook ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0037> .
+<urn:judge-jev:attachment:abl-rehome/use-close-hook-38> a jj:Attachment ; jj:definition d:close-hook ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0038> .
+<urn:judge-jev:attachment:abl-rehome/use-task-close-34> a jj:Attachment ; jj:definition d:task-close ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0034> .
+<urn:judge-jev:attachment:abl-rehome/use-refused-34> a jj:Attachment ; jj:definition d:refused ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0034> .
+<urn:judge-jev:attachment:abl-rehome/use-refused-35> a jj:Attachment ; jj:definition d:refused ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0035> .
+<urn:judge-jev:attachment:abl-rehome/use-refused-36> a jj:Attachment ; jj:definition d:refused ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0036> .
+<urn:judge-jev:attachment:abl-rehome/use-refused-37> a jj:Attachment ; jj:definition d:refused ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0037> .
+<urn:judge-jev:attachment:abl-rehome/use-cache-unavailable-id-34> a jj:Attachment ; jj:definition d:cache-unavailable-id ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0034> .
+<urn:judge-jev:attachment:abl-rehome/use-completed-close-35> a jj:Attachment ; jj:definition d:completed-close ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0035> .
+<urn:judge-jev:attachment:abl-rehome/use-completed-close-36> a jj:Attachment ; jj:definition d:completed-close ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0036> .
+<urn:judge-jev:attachment:abl-rehome/use-fix-evidence-id-35> a jj:Attachment ; jj:definition d:fix-evidence-id ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0035> .
+<urn:judge-jev:attachment:abl-rehome/use-bead-not-closed-id-36> a jj:Attachment ; jj:definition d:bead-not-closed-id ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0036> .
+<urn:judge-jev:attachment:abl-rehome/use-bead-of-a-task-close-36> a jj:Attachment ; jj:definition d:bead-of-a-task-close ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0036> .
+<urn:judge-jev:attachment:abl-rehome/use-closed-bead-36> a jj:Attachment ; jj:definition d:closed-bead ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0036> .
+<urn:judge-jev:attachment:abl-rehome/use-closed-bead-41> a jj:Attachment ; jj:definition d:closed-bead ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0041> .
+<urn:judge-jev:attachment:abl-rehome/use-close-and-trigger-answer-36> a jj:Attachment ; jj:definition d:close-and-trigger-answer ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0036> .
+<urn:judge-jev:attachment:abl-rehome/use-close-and-trigger-answer-37> a jj:Attachment ; jj:definition d:close-and-trigger-answer ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0037> .
+<urn:judge-jev:attachment:abl-rehome/use-closing-agent-37> a jj:Attachment ; jj:definition d:closing-agent ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0037> .
+<urn:judge-jev:attachment:abl-rehome/use-holds-the-claim-37> a jj:Attachment ; jj:definition d:holds-the-claim ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0037> .
+<urn:judge-jev:attachment:abl-rehome/use-refused-or-cancelled-close-37> a jj:Attachment ; jj:definition d:refused-or-cancelled-close ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0037> .
+<urn:judge-jev:attachment:abl-rehome/use-bead-still-claimed-id-37> a jj:Attachment ; jj:definition d:bead-still-claimed-id ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0037> .
+<urn:judge-jev:attachment:abl-rehome/use-lite-cron-39> a jj:Attachment ; jj:definition d:lite-cron ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0039> .
+<urn:judge-jev:attachment:abl-rehome/use-lite-cron-40> a jj:Attachment ; jj:definition d:lite-cron ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0040> .
+<urn:judge-jev:attachment:abl-rehome/use-lite-cron-41> a jj:Attachment ; jj:definition d:lite-cron ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0041> .
+<urn:judge-jev:attachment:abl-rehome/use-assignee-39> a jj:Attachment ; jj:definition d:assignee ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0039> .
+<urn:judge-jev:attachment:abl-rehome/use-assignee-41> a jj:Attachment ; jj:definition d:assignee ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0041> .
+<urn:judge-jev:attachment:abl-rehome/use-agent-40> a jj:Attachment ; jj:definition d:agent ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0040> .
+<urn:judge-jev:attachment:abl-rehome/use-open-task-39> a jj:Attachment ; jj:definition d:open-task ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0039> .
+<urn:judge-jev:attachment:abl-rehome/use-open-task-40> a jj:Attachment ; jj:definition d:open-task ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0040> .
+<urn:judge-jev:attachment:abl-rehome/use-parent-bead-41> a jj:Attachment ; jj:definition d:parent-bead ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0041> .
+<urn:judge-jev:attachment:abl-rehome/use-child-41> a jj:Attachment ; jj:definition d:child ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0041> .
+<urn:judge-jev:attachment:abl-rehome/use-bead-41> a jj:Attachment ; jj:definition d:bead ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0041> .
+<urn:judge-jev:attachment:abl-rehome/task-assign-action-42> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0042> .
+<urn:judge-jev:attachment:abl-rehome/bead-metadata-key-42> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0042> .
+<urn:judge-jev:attachment:abl-rehome/use-lite-cron-42> a jj:Attachment ; jj:definition d:lite-cron ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0042> .
+<urn:judge-jev:attachment:abl-rehome/use-bead-42> a jj:Attachment ; jj:definition d:bead ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0042> .
+<urn:judge-jev:attachment:abl-rehome/use-task-assign-action-43> a jj:Attachment ; jj:definition d:task-assign-action ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0043> .
+<urn:judge-jev:attachment:abl-rehome/use-lite-cron-43> a jj:Attachment ; jj:definition d:lite-cron ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0043> .
+<urn:judge-jev:attachment:abl-rehome/use-dispatchable-bead-43> a jj:Attachment ; jj:definition d:dispatchable-bead ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0043> .
+<urn:judge-jev:attachment:abl-rehome/use-phase-lead-43> a jj:Attachment ; jj:definition <urn:judge-jev:definition:phase-lead> ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0043> .
