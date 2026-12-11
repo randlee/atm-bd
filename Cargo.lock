@@ -223,9 +223,9 @@ dependencies = [
 
 [[package]]
 name = "sc-config"
-version = "0.4.0"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "debb64fbb51105dcfdf1dc7869b132cbde4e465758acce7bfdb5342ccf9e2b20"
+checksum = "b5f2bc814ce2d66ac4a8e04219d211f4e46b156f33346c5b338eb3931808b647"
 dependencies = [
  "serde",
  "serde_json",
