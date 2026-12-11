@@ -12,16 +12,14 @@ from .session_start_shared import (
     SESSION_SOURCES_CREATE_RECORD,
     build_repo_startup_context,
     build_tmux_pane_warning,
-    collect_atm_session_record_fields,
     find_atm_toml,
-    find_existing_session_record,
-    iso_from_launch_id,
     iso_now,
     read_repo_atm_toml,
     run_project_startup_context,
     safe_str,
-    timestamp_prefix,
+    write_session_record,
 )
+from .session_start_shared import resolve_session_record_override as shared_record_override
 
 
 def atm_home() -> Path:
@@ -54,23 +52,7 @@ def emit_claude_startup_context(lines: list[str]) -> None:
 
 
 def resolve_session_record_override(project_dir: Path) -> tuple[str | None, Path | None]:
-    launch_id = safe_str(os.environ.get("SC_LAUNCH_ID"))
-    record_raw = safe_str(os.environ.get("SC_SESSION_RECORD"))
-    if not launch_id or not record_raw:
-        return None, None
-    try:
-        record_path = Path(record_raw).expanduser()
-        if not record_path.is_absolute():
-            raise ValueError("SC_SESSION_RECORD must be absolute")
-        record_path = record_path.resolve()
-        allowed_root = (project_dir / ".sc" / "sessions" / "claude").resolve()
-        record_path.relative_to(allowed_root)
-        if record_path.suffix != ".json":
-            raise ValueError("SC_SESSION_RECORD must end in .json")
-        return launch_id, record_path
-    except Exception as exc:
-        sys.stderr.write(f"[atm-hook] Ignoring invalid session record override: {exc}\n")
-        return None, None
+    return shared_record_override(project_dir, "claude", "atm-hook")
 
 
 def resolve_project_dir(data: dict[str, Any]) -> tuple[Path | None, Path | None]:
@@ -122,70 +104,8 @@ def write_project_session_record(data: dict[str, Any], session_id: str, source: 
     if project_dir is None:
         return
     try:
-        sessions_dir = project_dir / ".sc" / "sessions" / "claude"
-        sessions_dir.mkdir(parents=True, exist_ok=True)
-        launch_id_override, record_path_override = resolve_session_record_override(project_dir)
-
-        now = iso_now()
-        cwd = safe_str(data.get("cwd"))
-        transcript_path = safe_str(data.get("transcript_path"))
-        agent_id = safe_str(data.get("agent_id"))
-        agent_type = safe_str(data.get("agent_type"))
-        description = safe_str(data.get("description"))
-
-        existing_path = record_path_override or find_existing_session_record(sessions_dir, session_id)
-        existing_data: dict[str, Any] = {}
-        if existing_path and existing_path.exists():
-            try:
-                loaded = json.loads(existing_path.read_text())
-                if isinstance(loaded, dict):
-                    existing_data = loaded
-            except Exception:
-                existing_data = {}
-
-        started_at = safe_str(existing_data.get("started_at")) or iso_from_launch_id(launch_id_override) or now
-        launch_id = launch_id_override or safe_str(existing_data.get("launch_id")) or f"claude-{session_id}"
-        record_path = existing_path or (sessions_dir / f"{timestamp_prefix(started_at)}-{session_id}.json")
-
-        record = {
-            "launch_id": launch_id,
-            "tool": "claude",
-            "native_session_id": session_id,
-            "project_dir": str(project_dir),
-            "cwd": cwd,
-            "transcript_path": transcript_path,
-            "source": source,
-            "launcher": "global-claude-session-start-hook",
-            "mode": "interactive",
-            "status": existing_data.get("status") or "started",
-            "started_at": started_at,
-            "updated_at": now,
-        }
-        if agent_id is not None:
-            record["agent_id"] = agent_id
-        elif existing_data.get("agent_id"):
-            record["agent_id"] = existing_data["agent_id"]
-        if agent_type is not None:
-            record["agent_type"] = agent_type
-        elif existing_data.get("agent_type"):
-            record["agent_type"] = existing_data["agent_type"]
-        if description is not None:
-            record["description"] = description
-        elif existing_data.get("description"):
-            record["description"] = existing_data["description"]
-        record.update(collect_atm_session_record_fields(existing_data))
-        if existing_data.get("end_time"):
-            record["end_time"] = existing_data["end_time"]
-        if existing_data.get("report_path"):
-            record["report_path"] = existing_data["report_path"]
-        if existing_data.get("exit_code") is not None:
-            record["exit_code"] = existing_data["exit_code"]
-        if existing_data.get("error"):
-            record["error"] = existing_data["error"]
-
-        tmp_path = record_path.with_suffix(".json.tmp")
-        tmp_path.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
-        tmp_path.replace(record_path)
+        launch_id, record_path = resolve_session_record_override(project_dir)
+        write_session_record(data, session_id, source, project_dir, "claude", launch_id, record_path)
     except Exception as exc:
         sys.stderr.write(f"[atm-hook] Failed to write project session record: {exc}\n")
 

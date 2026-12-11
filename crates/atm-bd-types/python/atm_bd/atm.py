@@ -93,17 +93,6 @@ def read_team_roles(
     return roles
 
 
-def read_task_limits(team: str | None, phase: str, cwd: Path, runner: CommandRunner | None = None) -> dict[str, int]:
-    """Each member's roster task limit (`atm teams update-member --max-tasks`); none when the roster is unread."""
-    members = _members(team, phase, cwd, runner, None)
-    limits: dict[str, int] = {}
-    for member in [] if isinstance(members, Refusal) else members:
-        limit = (member.get("extra") or {}).get("max_tasks")
-        if isinstance(limit, int) and limit > 0:
-            limits.update({member[key]: limit for key in ("name", "alias") if isinstance(member.get(key), str)})
-    return limits
-
-
 def validate_phase_lead(config: Any, cwd: Path) -> Refusal | None:
     """Return a typed roster-miss diagnostic without requiring a roster role."""
     roster = read_team_roles(config.team, config.phase, cwd)
