@@ -2,7 +2,8 @@
 
 Status: Rand's 13:58 PT review of `abd-27g`, 9 December 2026. This is a
 reviewable design; implementation and record changes follow approval.
-The compiler report is tracked separately as `abd-tg4`.
+The compiler report has landed (`atm-bd compile`); only the install
+and dry-run report remains.
 
 ## Profile home and upgrades
 
@@ -80,8 +81,8 @@ Release steps:
    fresh installs after the one-time manual cleanup and preserve user config.
 3. Build and verify stable artifacts, release preflight and CI for atm-bd and
    the satellite, then publish the framework and orchestration distributions
-   with their assigned names. The current framework release manifest has PyPI
-   publication disabled; enabling it is release work, not this document.
+   with their assigned names.
+   PyPI publication of the framework wheel is enabled from 0.25.
 4. Retire the old installer and integration, update the registry and publish
    the release and user upgrade instructions together.
 
