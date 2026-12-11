@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import shlex
 import subprocess
+import tomllib
 from pathlib import Path
 
 from atm_bd_types import (
@@ -13,7 +15,7 @@ from atm_bd_types import (
     TaskState,
 )
 
-from atm_bd.cron_errors import start_failure
+from atm_bd.cron_errors import CronFailure, start_failure
 
 
 def _command(args: list[str], repo: Path) -> str:
@@ -21,6 +23,127 @@ def _command(args: list[str], repo: Path) -> str:
     if result.returncode:
         raise ValueError(f"{' '.join(args[:3])}: {result.stderr.strip() or result.stdout.strip()}")
     return result.stdout
+
+
+def close_parents(phase: str, profile_root: Path) -> list[str]:
+    with (profile_root / "profile.toml").open("rb") as source:
+        close_types = tomllib.load(source).get("close_types", [])
+
+    def bd(args: list[str]) -> str:
+        cmd = ["bd", *args]
+        try:
+            return _command(cmd, Path.cwd())
+        except (OSError, subprocess.SubprocessError, ValueError) as error:
+            line = shlex.join(cmd)
+            raise CronFailure(
+                Refusal(ErrorId.PHASE_BEADS_INVALID, phase=phase),
+                formatted=f"bd command failed: {line}: {error}. Run `{line}` in the repo; "
+                "check bd is on PATH and the phase beads db opens.",
+            ) from error
+
+    rows = json.loads(bd(["list", "-l", f"phase-{phase}", "--exclude-label", "anchor", "--all", "-n", "0", "--json"]))
+    children: dict[str, list[dict]] = {}
+    for row in rows:
+        if parent := row.get("parent"):
+            children.setdefault(parent, []).append(row)
+    closed = []
+    while True:
+        ready = [
+            row
+            for row in rows
+            if row["id"] in children
+            and row.get("issue_type") in close_types
+            and not row.get("assignee")
+            and row.get("status") != "closed"
+            and all(child.get("status") == "closed" for child in children[row["id"]])
+        ]
+        if not ready:
+            return closed
+        for row in sorted(ready, key=lambda item: item["id"]):
+            bd(["close", row["id"], "--reason", "children closed", "--json"])
+            row["status"] = "closed"
+            closed.append(row["id"])
+
+
+def assign_actions(envelope, beads, template_root, assigned_by, extra_values=None):
+    team = envelope["team"]
+
+    def atm(args):
+        cmd = ["atm", *args]
+        try:
+            return json.loads(_command(cmd, Path.cwd()))
+        except (OSError, subprocess.SubprocessError, ValueError) as error:
+            line = shlex.join(cmd)
+            raise CronFailure(
+                Refusal(ErrorId.ATM_UNAVAILABLE, reason=str(error)),
+                formatted=f"atm command failed: {line}: {error}. Run `{line}` in the repo; "
+                "check atm is on PATH and the team is available.",
+            ) from error
+
+    tasks = atm(["task", "list", "--all", "--team", team, "--json"])
+    members = atm(["members", "--team", team, "--json"])["members"]
+    opened = [task for task in tasks if task.get("state", "").lower() in ("assigned", "active")]
+    caps, aliases = {}, {}
+    for member in members:
+        extra = member.get("extra")
+        limit = extra.get("max_tasks", 1) if isinstance(extra, dict) else 1
+        if not isinstance(limit, int) or isinstance(limit, bool) or limit < 1:
+            limit = 1
+        name = member.get("name") or member.get("alias")
+        for alias in (member.get("name"), member.get("alias")):
+            if alias:
+                aliases[alias] = name
+                caps[name] = 2 * limit
+    actions, skips = [], []
+    root = Path(template_root).resolve()
+    for bead in sorted(beads, key=lambda item: (item.get("priority", 0), item["id"])):
+        try:
+            agent = bead.get("assignee")
+            template = (bead.get("metadata") or {}).get("template")
+            if not agent or not template:
+                continue
+            path = (root / template).resolve()
+            if not path.is_relative_to(root) or not path.is_file():
+                continue
+            if agent not in aliases:
+                skips.append({"kind": "error", "body": f"skipped {bead['id']}: {agent} is not on the ATM roster"})
+                continue
+            if (
+                any(task.get("task_id") == bead["id"] for task in opened)
+                or sum(aliases.get(task.get("assignee"), task.get("assignee")) == aliases[agent] for task in opened)
+                >= caps[aliases[agent]]
+            ):
+                continue
+            values = {**bead.get("metadata", {}), "task_id": bead["id"], "assigned_by": assigned_by}
+            if extra_values:
+                values.update(extra_values(bead))
+            source = {
+                "canonical_template_path": str(path),
+                "input_defaults": {},
+                "canonical_template_root": str(root),
+                "var_file_values": {},
+                "raw_file_bytes": list(path.read_bytes()),
+                "environment_values": {},
+                "explicit_values": values,
+            }
+            caller = envelope["caller"]["identity"]
+            request = {
+                "home_dir": str(Path.home()),
+                "current_dir": str(Path.cwd()),
+                "caller_identity": caller,
+                "caller_team": team,
+                "to": {"agent": agent, "team": team},
+                "task_id": bead["id"],
+                "requires_ack": False,
+                "dry_run": False,
+                "nudge_mode": "deferred",
+                "message_source": {"Template": source},
+            }
+            actions.append({"command": "task.assign", "as": caller, "request": request})
+            opened.append({"task_id": bead["id"], "assignee": agent, "state": "assigned"})
+        except Exception as error:  # noqa: BLE001 - one bad bead must not stop the tick
+            skips.append({"kind": "error", "body": f"skipped {bead['id']}: {error}"})
+    return actions, skips
 
 
 def collect_tasks(repo: Path, beads: list, team: str) -> list[TaskFact]:
