@@ -1,16 +1,18 @@
 # Requirement: The inbox check is one shared call that reads the inbox counts from one atm list
 
-**Status:** Draft  
+**Status:** Deprecated  
 **Version:** 0.1.0  
 **Created:** 2026-12-05  
-**Last Updated:** 2026-12-05  
+**Last Updated:** 2026-12-10  
 **Owner:** Rand Lee  
 
 ---
 
 ## REQ-ABD-0037: The inbox check is one shared call that reads the inbox counts from one atm list
 
-**Status:** Draft  
+**Status:** Deprecated  
+
+Deprecated 2026-12-10 by Rand Lee's ruling (relayed by arch-ai): records describe the one implementation that compiles; each profile owns its close hook and atm-bd ships no shared close hook, so atm_bd.inbox_clear is deleted. The statements below are kept for history.
 
 ### Requirement Statement
 
