@@ -9,12 +9,9 @@ from pathlib import Path
 from atm_bd_types import (
     ErrorId,
     Refusal,
-    StackFact,
-    Stage,
     TaskFact,
     TaskState,
 )
-from atm_bd_types._native import stack_of
 
 from atm_bd.cron_errors import start_failure
 
@@ -45,18 +42,3 @@ def collect_tasks(repo: Path, beads: list, team: str) -> list[TaskFact]:
         ]
     except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError) as error:
         raise start_failure(Refusal(ErrorId.ATM_UNAVAILABLE, reason=str(error))) from error
-
-
-def collect_stack(beads: list, phase_file):
-    candidates = [bead for bead in beads if bead.stage == Stage.STACK]
-    if not candidates:
-        return None
-    if len(candidates) != 1:
-        raise ValueError("phase must have at most one stack bead")
-    stack = stack_of(candidates[0])
-    trunk = phase_file.key("integration_branch")
-    if stack is None:
-        raise ValueError("stack ledger is required")
-    if not trunk:
-        raise ValueError("top-level integration_branch is required")
-    return StackFact(candidates[0], stack, trunk, None)

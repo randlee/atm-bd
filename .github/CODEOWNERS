@@ -23,7 +23,6 @@
 /crates/atm-bd-types/tests/python/test_cron_*.py           @rand-lee
 /crates/atm-bd-types/tests/python/test_shared_hook.py      @rand-lee
 /crates/atm-bd-types/tests/python/test_session_hooks.py    @rand-lee
-/crates/atm-bd-types/tests/python/test_dispatch_gate_*.py  @rand-lee
 /crates/atm-bd-types/tests/fixtures/scripts/               @rand-lee
 /docs/atm-bd/adr/ADR-ABD-0003.md                           @rand-lee
 /docs/atm-bd/adr/ADR-ABD-0004.md                           @rand-lee

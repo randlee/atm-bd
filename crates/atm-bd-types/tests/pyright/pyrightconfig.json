@@ -3,6 +3,5 @@
   "pythonVersion": "3.11",
   "stubPath": "../../stubs",
   "extraPaths": ["../../python"],
-  "include": ["../fixtures/scripts"],
   "reportMatchNotExhaustive": "error"
 }
