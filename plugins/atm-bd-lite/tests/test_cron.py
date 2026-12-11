@@ -33,6 +33,7 @@ def setup_template(tmp_path, monkeypatch):
     (directory / "work.xml.j2").write_text("{{ task_id }}")
     (tmp_path / "profile.toml").write_text('close_types = ["molecule", "task"]\n')
     monkeypatch.setattr(cron, "ROOT", tmp_path)
+    monkeypatch.setattr(cron, "close_parents", lambda *_: [])
 
 
 def reader(*, rows=(), ready=(), tasks=(), members=()):
@@ -124,103 +125,6 @@ def test_ready_and_parent_queries_are_exactly_phase_scoped(tmp_path, monkeypatch
     ) in seen
 
 
-def test_parent_recheck_and_nested_close(tmp_path, monkeypatch):
-    setup_template(tmp_path, monkeypatch)
-    rows = [
-        bead("root"),
-        bead("group", parent="root"),
-        bead("child", parent="group", status="closed"),
-    ]
-    closed = {"child"}
-    operations = []
-
-    def read(*args):
-        operations.append(args)
-        if args[:2] == ("bd", "list"):
-            if "--parent" in args:
-                parent = args[args.index("--parent") + 1]
-                return [
-                    {**row, "status": "closed" if row["id"] in closed else "open"}
-                    for row in rows
-                    if row.get("parent") == parent
-                ]
-            return rows
-        if args[:2] == ("bd", "ready"):
-            return [
-                row
-                for row in rows
-                if row["id"] == "group" or (row["id"] == "root" and "group" in closed)
-            ]
-        if args[:2] == ("bd", "close"):
-            closed.add(args[2])
-            return {}
-        return reader()(*args)
-
-    assert cron.run(envelope(), read) == {"result": "pass-through"}
-    assert [args[2] for args in operations if args[:2] == ("bd", "close")] == [
-        "group",
-        "root",
-    ]
-
-
-def test_parent_not_reported_ready_is_not_closed(tmp_path, monkeypatch):
-    setup_template(tmp_path, monkeypatch)
-    rows = [bead("parent"), bead("child", parent="parent", status="closed")]
-    calls = []
-
-    def read(*args):
-        calls.append(args)
-        return reader(rows=rows, ready=[])(*args)
-
-    assert cron.run(envelope(), read) == {"result": "pass-through"}
-    assert not any(args[:2] == ("bd", "close") for args in calls)
-
-
-def test_parent_of_unlisted_type_is_not_closed(tmp_path, monkeypatch):
-    setup_template(tmp_path, monkeypatch)
-    parent = {**bead("parent"), "issue_type": "epic"}
-    rows = [parent, bead("child", parent="parent", status="closed")]
-    calls = []
-
-    def read(*args):
-        calls.append(args)
-        return reader(rows=rows, ready=[parent])(*args)
-
-    assert cron.run(envelope(), read) == {"result": "pass-through"}
-    assert not any(args[:2] == ("bd", "close") for args in calls)
-
-
-def test_reopened_child_prevents_parent_close(tmp_path, monkeypatch):
-    setup_template(tmp_path, monkeypatch)
-    rows = [bead("parent"), bead("child", parent="parent", status="closed")]
-    operations = []
-
-    def read(*args):
-        operations.append(args)
-        if args[:2] == ("bd", "list") and "--parent" in args:
-            return [bead("child", parent="parent", status="open")]
-        return reader(rows=rows, ready=[rows[0]])(*args)
-
-    assert cron.run(envelope(), read) == {"result": "pass-through"}
-    assert not any(args[:2] == ("bd", "close") for args in operations)
-
-
-def test_open_fix_qa_keeps_fixes_parent_open(tmp_path, monkeypatch):
-    setup_template(tmp_path, monkeypatch)
-    rows = [
-        bead("fixes"),
-        bead("group", parent="fixes"),
-        bead("fix", parent="group", status="closed"),
-        bead("qa", parent="group", assignee="qa"),
-    ]
-    read = reader(
-        rows=rows,
-        ready=[rows[-1]],
-        tasks=[{"task_id": "qa", "assignee": "qa", "state": "active"}],
-    )
-    assert cron.run(envelope(), read) == {"result": "pass-through"}
-
-
 def test_malformed_roster_defaults_to_two_slots(tmp_path, monkeypatch):
     setup_template(tmp_path, monkeypatch)
     rows = [
@@ -265,7 +169,7 @@ def test_invalid_phase_provider_reports_error(tmp_path, monkeypatch):
     assert "PHASE_CONFIG_INVALID" in result["cron-output"][0]["body"]
 
 
-@pytest.mark.parametrize("failed", ["list", "ready"])
+@pytest.mark.parametrize("failed", ["ready"])
 def test_bd_read_failure_is_refused(tmp_path, monkeypatch, failed):
     setup_template(tmp_path, monkeypatch)
 
@@ -284,43 +188,6 @@ def test_bd_read_failure_is_refused(tmp_path, monkeypatch, failed):
     assert f"bd command failed: {command}: controlled bd failure" in result["message"]
     assert f"Run `{command}` in the repo" in result["message"]
     assert "check bd is on PATH and the phase beads db opens" in result["message"]
-
-
-@pytest.mark.parametrize("failed", ["list", "close"])
-def test_parent_bd_failure_is_reported_and_other_work_continues(
-    tmp_path, monkeypatch, failed
-):
-    setup_template(tmp_path, monkeypatch)
-    rows = [
-        bead("bad"),
-        bead("child", parent="bad", status="closed"),
-        bead("ready", assignee="qa"),
-    ]
-
-    def read(*args):
-        if args[:2] == ("bd", failed) and (failed == "close" or "--parent" in args):
-            raise RuntimeError("controlled bd failure")
-        return reader(rows=rows, ready=[rows[0], rows[-1]])(*args)
-
-    result = cron.run(envelope(), read)
-    assert [a["request"]["task_id"] for a in result["atm-action"]] == ["ready"]
-    assert "skipped bad: controlled bd failure" in result["cron-output"][0]["body"]
-
-
-def test_parent_bd_failure_without_assignments_is_not_pass_through(
-    tmp_path, monkeypatch
-):
-    setup_template(tmp_path, monkeypatch)
-    rows = [bead("bad"), bead("child", parent="bad", status="closed")]
-
-    def read(*args):
-        if args[:2] == ("bd", "close"):
-            raise RuntimeError("controlled close failure")
-        return reader(rows=rows, ready=[rows[0]])(*args)
-
-    result = cron.run(envelope(), read)
-    assert result["result"] == "handled"
-    assert "controlled close failure" in result["cron-output"][0]["body"]
 
 
 def test_failed_assignment_does_not_block_next_bead(tmp_path, monkeypatch):

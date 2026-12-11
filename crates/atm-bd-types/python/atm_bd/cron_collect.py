@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import shlex
 import subprocess
+import tomllib
 from pathlib import Path
 
 from atm_bd_types import (
@@ -13,7 +15,7 @@ from atm_bd_types import (
     TaskState,
 )
 
-from atm_bd.cron_errors import start_failure
+from atm_bd.cron_errors import CronFailure, start_failure
 
 
 def _command(args: list[str], repo: Path) -> str:
@@ -21,6 +23,46 @@ def _command(args: list[str], repo: Path) -> str:
     if result.returncode:
         raise ValueError(f"{' '.join(args[:3])}: {result.stderr.strip() or result.stdout.strip()}")
     return result.stdout
+
+
+def close_parents(phase: str, profile_root: Path) -> list[str]:
+    with (profile_root / "profile.toml").open("rb") as source:
+        close_types = tomllib.load(source).get("close_types", [])
+
+    def bd(args: list[str]) -> str:
+        cmd = ["bd", *args]
+        try:
+            return _command(cmd, Path.cwd())
+        except (OSError, subprocess.SubprocessError, ValueError) as error:
+            line = shlex.join(cmd)
+            raise CronFailure(
+                Refusal(ErrorId.PHASE_BEADS_INVALID, phase=phase),
+                formatted=f"bd command failed: {line}: {error}. Run `{line}` in the repo; "
+                "check bd is on PATH and the phase beads db opens.",
+            ) from error
+
+    rows = json.loads(bd(["list", "-l", f"phase-{phase}", "--exclude-label", "anchor", "--all", "-n", "0", "--json"]))
+    children: dict[str, list[dict]] = {}
+    for row in rows:
+        if parent := row.get("parent"):
+            children.setdefault(parent, []).append(row)
+    closed = []
+    while True:
+        ready = [
+            row
+            for row in rows
+            if row["id"] in children
+            and row.get("issue_type") in close_types
+            and not row.get("assignee")
+            and row.get("status") != "closed"
+            and all(child.get("status") == "closed" for child in children[row["id"]])
+        ]
+        if not ready:
+            return closed
+        for row in sorted(ready, key=lambda item: item["id"]):
+            bd(["close", row["id"], "--reason", "children closed", "--json"])
+            row["status"] = "closed"
+            closed.append(row["id"])
 
 
 def collect_tasks(repo: Path, beads: list, team: str) -> list[TaskFact]:

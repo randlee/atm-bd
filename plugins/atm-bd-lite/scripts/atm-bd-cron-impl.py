@@ -3,9 +3,9 @@
 import json
 import subprocess
 import sys
-import tomllib
 from pathlib import Path
 
+from atm_bd.cron_collect import close_parents
 from atm_bd.cron_errors import CronFailure
 from atm_bd.doctor import doctor_reply
 from atm_bd.phase import provider
@@ -27,93 +27,12 @@ def run(envelope, read=command):
     if envelope.get("hook") == "cron.stop":
         return {"stop": False}
     try:
-        with (ROOT / "profile.toml").open("rb") as source:
-            close_types = tomllib.load(source).get("close_types", [])
+        close_parents(envelope["phase"], ROOT)
         phase = f"phase-{envelope['phase']}"
         beads = read(
             "bd", "ready", "-l", phase, "--exclude-label", "anchor", "-n", "0", "--json"
         )
-        ready_ids = {row["id"] for row in beads}
-        rows = read(
-            "bd",
-            "list",
-            "-l",
-            phase,
-            "--exclude-label",
-            "anchor",
-            "--all",
-            "-n",
-            "0",
-            "--json",
-        )
-        skips, closed, attempted = (
-            [],
-            {row["id"] for row in rows if row.get("status") == "closed"},
-            set(),
-        )
-        parents = {row.get("parent") for row in rows if row.get("parent")}
-        while ready_parents := [
-            row
-            for row in rows
-            if row["id"] in parents
-            and row["id"] in ready_ids
-            and row.get("status") == "open"
-            and not row.get("assignee")
-            and row.get("issue_type") in close_types
-            and row["id"] not in closed | attempted
-            and all(
-                child["id"] in closed
-                for child in rows
-                if child.get("parent") == row["id"]
-            )
-        ]:
-            for parent in sorted(ready_parents, key=lambda row: row["id"]):
-                ident = parent["id"]
-                attempted.add(ident)
-                did_close = False
-                try:
-                    children = read(
-                        "bd",
-                        "list",
-                        "-l",
-                        phase,
-                        "--exclude-label",
-                        "anchor",
-                        "--parent",
-                        ident,
-                        "--all",
-                        "-n",
-                        "0",
-                        "--json",
-                    )
-                    if children and all(
-                        child.get("status") == "closed" for child in children
-                    ):
-                        read(
-                            "bd",
-                            "close",
-                            ident,
-                            "--reason",
-                            "children closed",
-                            "--json",
-                        )
-                        closed.add(ident)
-                        did_close = True
-                except Exception as error:  # noqa: BLE001 - one bead must not stop the tick
-                    skips.append({"kind": "error", "body": f"skipped {ident}: {error}"})
-                if did_close:
-                    beads = read(
-                        "bd",
-                        "ready",
-                        "-l",
-                        phase,
-                        "--exclude-label",
-                        "anchor",
-                        "-n",
-                        "0",
-                        "--json",
-                    )
-                    ready_ids = {row["id"] for row in beads}
+        skips = []
         team = envelope["team"]
         tasks = read("atm", "task", "list", "--all", "--team", team, "--json")
         members = read("atm", "members", "--team", team, "--json")["members"]

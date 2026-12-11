@@ -491,3 +491,4 @@ class Profile:
     templates: dict[Template, str]
     policy: str
     cron: str | None = None
+    close_types: list[str] = ...

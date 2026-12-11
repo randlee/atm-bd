@@ -29,6 +29,8 @@ pub struct Profile {
     /// The script whose `decide` the framework calls each tick (`Cron`); none: the cron decides nothing.
     #[serde(default)]
     pub cron: Option<String>,
+    #[serde(default)]
+    pub close_types: Vec<String>,
 }
 
 /// One member per collector.
