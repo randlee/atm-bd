@@ -11,25 +11,21 @@ from pathlib import Path
 
 import sc_compose
 
+_RENDER_ERRORS = (IndexError, OSError, TypeError, ValueError, subprocess.TimeoutExpired, sc_compose.ScConfigError)
+
 
 def _template_examples(text: str, *, required: bool) -> dict | None:
     """Return named metadata.examples contexts from sc-compose's parsed front matter."""
-    parsed = sc_compose.parse_template_document(text)
-    frontmatter = parsed.frontmatter
-    metadata = {} if frontmatter is None else frontmatter.metadata
-    if not isinstance(metadata, dict):
-        raise TypeError("template metadata front matter must be a mapping")
-    if "examples" not in metadata:
+    frontmatter = sc_compose.parse_template_document(text).frontmatter
+    examples = frontmatter.metadata.get("examples") if frontmatter else None
+    if examples is None:
         if required:
-            raise TypeError("metadata.examples front matter must be a mapping of named sets")
+            raise TypeError("metadata.examples front matter is required")
         return None
-    examples = metadata["examples"]
     if (
         not isinstance(examples, dict)
         or not examples
-        or any(
-            not isinstance(name, str) or not name or not isinstance(values, dict) for name, values in examples.items()
-        )
+        or any(not isinstance(values, dict) for values in examples.values())
     ):
         raise TypeError("metadata.examples must map example-set names to variable mappings")
     return examples
@@ -37,13 +33,21 @@ def _template_examples(text: str, *, required: bool) -> dict | None:
 
 def _render(root: Path, path: Path, values: dict, scratch: Path, text: str) -> subprocess.CompletedProcess:
     """Render one named example context with the sc-compose CLI."""
-    scratch.mkdir(parents=True, exist_ok=True)
     variables = scratch / "examples.json"
     variables.write_text(json.dumps(values), encoding="utf-8")
-    args = ["sc-compose", "render", "--strict"]
+    args = [
+        "sc-compose",
+        "render",
+        "--strict",
+        "--root",
+        str(root.resolve()),
+        "--file",
+        str(path.relative_to(root)),
+        "--var-file",
+        str(variables),
+    ]
     if "{{{" in text:
         args.extend(["--brace-count", "3"])
-    args.extend(["--root", str(root.resolve()), "--file", str(path.relative_to(root)), "--var-file", str(variables)])
     return subprocess.run(
         args,
         capture_output=True,
@@ -82,11 +86,16 @@ def compile_transactions(root: Path) -> dict:
     steps_by_template = defaultdict(set)
     stages_by_template = defaultdict(set)
     closes = []  # (template file, stage-or-None, message, evidence)
-    formula_templates = sorted((root / "formulas").glob("*.formula.toml.j2"))
-    for f in formula_templates:
+    formula_templates = {f.resolve() for f in (root / "formulas").glob("*.formula.toml.j2")}
+    for f in sorted(root.rglob("*.j2")):
+        if {"tests", "diagrams"}.intersection(f.relative_to(root).parts):
+            continue
+        formula = f.resolve() in formula_templates
         text = f.read_text(encoding="utf-8")
         try:
-            examples = _template_examples(text, required=True)
+            examples = _template_examples(text, required=formula)
+            if examples is None:
+                continue
 
             def collect(value, example_roles):
                 if isinstance(value, dict):
@@ -99,20 +108,21 @@ def compile_transactions(root: Path) -> dict:
                     for child in value:
                         collect(child, example_roles)
 
-            with tempfile.TemporaryDirectory(prefix="atm-bd-formula-") as temporary:
+            with tempfile.TemporaryDirectory(prefix="atm-bd-template-") as temporary:
                 scratch = Path(temporary)
                 rendered = []
                 for name, values in examples.items():
-                    example_roles = {}
-                    collect(values, example_roles)
                     result = _render(root, f, values, scratch, text)
                     if result.returncode:
                         raise ValueError(result.stderr.strip() or f"sc-compose exited {result.returncode}")
-                    document = tomllib.loads(result.stdout)
-                    steps = document.get("steps", [])
-                    if not isinstance(steps, list):
-                        raise TypeError("rendered formula steps must be an array")
-                    rendered.extend((name, step, example_roles) for step in steps)
+                    if formula:
+                        document = tomllib.loads(result.stdout)
+                        steps = document.get("steps", [])
+                        if not isinstance(steps, list):
+                            raise TypeError("rendered formula steps must be an array")
+                        example_roles = {}
+                        collect(values, example_roles)
+                        rendered.extend((name, step, example_roles) for step in steps)
         except FileNotFoundError as error:
             if error.filename not in (None, "sc-compose"):
                 raise
@@ -124,15 +134,16 @@ def compile_transactions(root: Path) -> dict:
                 }
             )
             continue
-        except (
-            IndexError,
-            OSError,
-            TypeError,
-            ValueError,
-            subprocess.TimeoutExpired,
-            sc_compose.ScConfigError,
-        ) as error:
-            issues.append({"status": "FORMULA RENDER ERROR", "where": rel(f), "message": str(error)})
+        except _RENDER_ERRORS as error:
+            issues.append(
+                {
+                    "status": "FORMULA RENDER ERROR" if formula else "TEMPLATE RENDER ERROR",
+                    "where": rel(f),
+                    "message": str(error),
+                }
+            )
+            continue
+        if not formula:
             continue
         for i, (example_name, step, example_roles) in enumerate(rendered, 1):
             if not isinstance(step, dict):
@@ -153,41 +164,6 @@ def compile_transactions(root: Path) -> dict:
             edge(f"bead:{st}", "ASSIGNED TO", f"agent:{role}", ev + f" via {template}")
             steps_by_template[template].add(role)
             stages_by_template[template].add(st)
-
-    formula_paths = {path.resolve() for path in formula_templates}
-    for f in sorted(root.rglob("*.j2")):
-        if f.resolve() in formula_paths or {"tests", "diagrams"}.intersection(f.relative_to(root).parts):
-            continue
-        text = f.read_text(encoding="utf-8")
-        try:
-            examples = _template_examples(text, required=False)
-            if examples is None:
-                continue
-            with tempfile.TemporaryDirectory(prefix="atm-bd-template-") as temporary:
-                scratch = Path(temporary)
-                for name, values in examples.items():
-                    result = _render(root, f, values, scratch, text)
-                    if result.returncode:
-                        raise ValueError(result.stderr.strip() or f"sc-compose exited {result.returncode}")
-        except FileNotFoundError as error:
-            if error.filename not in (None, "sc-compose"):
-                raise
-            issues.append(
-                {
-                    "status": "SC-COMPOSE MISSING",
-                    "where": rel(f),
-                    "message": f"sc-compose was not found on PATH; install sc-compose 1.9.0, then rerun atm-bd compile {profile.get('name', root.name)}",
-                }
-            )
-        except (
-            IndexError,
-            OSError,
-            TypeError,
-            ValueError,
-            subprocess.TimeoutExpired,
-            sc_compose.ScConfigError,
-        ) as error:
-            issues.append({"status": "TEMPLATE RENDER ERROR", "where": rel(f), "message": str(error)})
 
     def formula_named(path):  # a pour names its formula by path; match the profile's formula by file name
         hits = [rel(f) for f in (root / "formulas").glob("*.formula.toml.j2") if f.name == Path(path).name]
