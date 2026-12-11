@@ -3,9 +3,7 @@
 from __future__ import annotations
 
 import hashlib
-import html
 import importlib
-import json
 import re
 import shutil
 import sys
@@ -32,8 +30,11 @@ def _copy_file(source, destination, repo, records, origin, source_root, profile,
     ):
         original = _read_agent_registry(destination, profile)
         incoming = _read_agent_registry(source, profile)
+        before = yaml.safe_dump(original, sort_keys=False, allow_unicode=True)
         merged = _merge_agent_registry(original, incoming, source)
-        destination.write_text(yaml.safe_dump(merged, sort_keys=False, allow_unicode=True), encoding="utf-8")
+        after = yaml.safe_dump(merged, sort_keys=False, allow_unicode=True)
+        if before != after:
+            destination.write_text(after, encoding="utf-8")
     else:
         shutil.copy2(source, destination)
     records.append(
@@ -47,50 +48,6 @@ def _copy_file(source, destination, repo, records, origin, source_root, profile,
         }
     )
     return destination
-
-
-# fmt: off
-def _report_rows(records: list[dict]) -> list[dict]:
-    grouped = {d: [i for i in records if i["destination"] == d] for d in {i["destination"] for i in records}}
-    return sorted(
-        (
-            {
-                "destination": d,
-                "origin": ", ".join(sorted({i["origin"] for i in xs})),
-                "source": ", ".join(sorted({i["source"] for i in xs})),
-                "profiles": sorted({i["profile"] for i in xs}),
-                "how": ", ".join(sorted({i["how"] for i in xs})),
-                "status": "COLLISION"
-                if d not in {f"{h}/agents/registry.yaml" for h in HARNESS_DIRS}
-                and len({(i["origin"], i["sha256"]) for i in xs}) > 1
-                else "SHARED"
-                if len({i["profile"] for i in xs}) > 1
-                else "SINGLE",
-            }
-            for d, xs in grouped.items()
-        ),
-        key=lambda r: (r["status"] != "COLLISION", r["destination"], r["origin"]),
-    )
-
-
-def _write_install_report(records: list[dict], path: Path) -> None:
-    headers = "".join(
-        f"<th>{x}</th>" for x in ("Destination", "Origin", "Source path", "Profile(s)", "Produced by", "Status")
-    )
-    body = "".join(
-        f"<details><summary>{html.escape(r['destination'])} — {r['status']}</summary><table><tr>{headers}</tr><tr>"
-        + "".join(
-            f"<td>{html.escape(str(v))}</td>"
-            for v in (r["destination"], r["origin"], r["source"], ", ".join(r["profiles"]), r["how"], r["status"])
-        )
-        + "</tr></table></details>"
-        for r in _report_rows(records)
-    )
-    path.write_text(
-        '<!doctype html><meta charset="utf-8"><title>atm-bd install report</title><h1>atm-bd install report</h1>'
-        + body,
-        encoding="utf-8",
-    )
 
 
 class RoleManifestError(ValueError):
@@ -212,7 +169,7 @@ def record_python(repo: Path) -> None:
     section = document.get("atm-bd")
     if not isinstance(section, dict):
         raise TypeError(f"{record} must contain [atm-bd]")
-    section["python"] = str(Path(sys.executable).absolute())
+    section.pop("python", None)
     record.write_text(tomlkit.dumps(document), encoding="utf-8")
     (record.parent / "python").write_text(f"{Path(sys.executable).absolute()}\n", encoding="utf-8")
 
@@ -375,7 +332,16 @@ def _remove_stale(repo: Path, stale: set[str], protected: set[str]) -> None:
             if path.is_dir() and not path.is_symlink():
                 continue
             if parts[0] == "agents" and path.resolve() in _registered_agents(root):
-                continue
+                registry = root / "agents/registry.yaml"
+                document = _read_agent_registry(registry, "profile")
+                names = [
+                    name for name, value in _agent_paths(document, root, "profile").items() if value == path.resolve()
+                ]
+                if any(document["agents"][name].get("generated_by") != "atm-bd" for name in names):
+                    continue
+                for name in names:
+                    del document["agents"][name]
+                registry.write_text(yaml.safe_dump(document, sort_keys=False, allow_unicode=True), encoding="utf-8")
             if path.is_file() or path.is_symlink():
                 path.unlink()
             _remove_bytecode(path, root, protected)
@@ -403,13 +369,32 @@ def _copy_tree(
 def _check_agent_registries(repo: Path) -> None:
     for harness in HARNESS_DIRS:
         root = repo / harness
-        registered = _registered_agents(root)
-        for path in sorted(registered):
-            if not path.is_file():
-                raise ValueError(f"registered agent does not exist: {path}")
-        for path in sorted((root / "agents").rglob("*.md")):
-            if path.resolve() not in registered:
-                print(f"WARNING: undeclared agent file: {path}", file=sys.stderr)
+        path = root / "agents/registry.yaml"
+        document = _read_agent_registry(path, "profile")
+        registered = _agent_paths(document, root, "profile")
+        for agent in registered.values():
+            if not agent.is_file():
+                raise ValueError(f"registered agent does not exist: {agent}")
+        changed = False
+        for agent in sorted((root / "agents").rglob("*.md")):
+            if agent.resolve() in registered.values():
+                continue
+            name = agent.stem
+            if name in registered:
+                name = agent.relative_to(root / "agents").with_suffix("").as_posix()
+                if name in registered:
+                    raise ValueError(f"duplicate agent name: {agent}")
+            entry = {"path": agent.relative_to(root).as_posix(), "generated_by": "atm-bd"}
+            text = agent.read_text(encoding="utf-8")
+            header = re.match(r"\A---[ \t]*\r?\n(.*?)\r?\n---(?:\r?\n|$)", text, re.DOTALL)
+            version = re.search(r"(?m)^version[ \t]*:[ \t]*['\"]?([^\s'\"#]+)", header.group(1)) if header else None
+            if version:
+                entry["version"] = version.group(1)
+            document.setdefault("agents", {})[name] = entry
+            registered[name] = agent.resolve()
+            changed = True
+        if changed:
+            path.write_text(yaml.safe_dump(document, sort_keys=False, allow_unicode=True), encoding="utf-8")
 
 
 def _copy_assets(root: Path, repo: Path, roles: frozenset[Path], records: list[dict], profile: str) -> set[str]:
@@ -624,7 +609,7 @@ def install(name: str, repo: Path, *, rust: bool = False, ref: str | None = None
         document["atm-bd"] = tomlkit.table()
     section = document["atm-bd"]
     section["version"] = __version__
-    section["python"] = str(Path(sys.executable).absolute())
+    section.pop("python", None)
     if "plugins" not in section:
         section["plugins"] = tomlkit.table()
     if "languages" not in document:
@@ -640,16 +625,6 @@ def install(name: str, repo: Path, *, rust: bool = False, ref: str | None = None
         record.parent.mkdir(parents=True, exist_ok=True)
         record.write_text(tomlkit.dumps(document), encoding="utf-8")
         (record.parent / "python").write_text(f"{Path(sys.executable).absolute()}\n", encoding="utf-8")
-        manifest_path = record.parent / "install-records.json"
-        copies = (
-            [item for item in json.loads(manifest_path.read_text()) if item.get("profile") != name]
-            if manifest_path.exists()
-            else []
-        ) + copies
-        manifest_path.write_text(json.dumps(copies, indent=2) + "\n", encoding="utf-8")
-        report = repo / "site/reports" / name / "install.html"
-        report.parent.mkdir(parents=True, exist_ok=True)
-        _write_install_report(copies, report)
     except Exception:
         if original is None:
             record.unlink(missing_ok=True)

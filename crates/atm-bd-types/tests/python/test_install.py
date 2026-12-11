@@ -1,4 +1,3 @@
-import hashlib
 import json
 import re
 import subprocess
@@ -26,7 +25,9 @@ def test_install_copies_local_plugin_assets(tmp_path: Path, monkeypatch) -> None
     repo = tmp_path / "repo"
     repo.mkdir()
     (repo / ".atm-bd").mkdir()
-    (repo / ".atm-bd/installed.toml").write_text('[extension]\nversion = "1.0"\n', encoding="utf-8")
+    (repo / ".atm-bd/installed.toml").write_text(
+        '[extension]\nversion = "1.0"\n[atm-bd]\npython = "/old/machine/python"\n', encoding="utf-8"
+    )
     monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
     dist = SimpleNamespace(metadata={"Name": "example-dist"}, version="1.2.3")
     monkeypatch.setattr(plugins, "entry_points", lambda **_kwargs: [SimpleNamespace(name="example", dist=dist)])
@@ -42,9 +43,10 @@ def test_install_copies_local_plugin_assets(tmp_path: Path, monkeypatch) -> None
         assert not (repo / harness / "skills/example/tests").exists()
     assert (repo / ".claude/agents/example.md").read_text() == "agent"
     assert (repo / ".claude/references/guide.md").read_text() == "guide"
-    assert json.loads((repo / ".atm-bd/install-records.json").read_text())[0]["origin"] == "example-dist@1.2.3"
+    assert not (repo / ".atm-bd/install-records.json").exists()
+    assert not (repo / "site/reports").exists()
     assert '[extension]\nversion = "1.0"' in (repo / ".atm-bd/installed.toml").read_text()
-    assert f'python = "{Path(sys.executable).absolute()}"' in (repo / ".atm-bd/installed.toml").read_text()
+    assert "python =" not in (repo / ".atm-bd/installed.toml").read_text()
     assert (repo / ".atm-bd/python").read_text().strip() == str(Path(sys.executable).absolute())
     cli._check_installed_version(repo, override=False)
 
@@ -83,48 +85,11 @@ def test_install_bundled_lite(tmp_path: Path, monkeypatch) -> None:
     assert template_paths
     assert all((tmp_path / path).is_file() for path in template_paths)
     record = tomllib.loads((tmp_path / ".atm-bd/installed.toml").read_text())
-    assert record["atm-bd"]["python"] == str(Path(sys.executable).absolute())
+    assert "python" not in record["atm-bd"]
     assert "roles" not in record["atm-bd"]["plugins"]["atm-bd-lite"]
     assert (tmp_path / ".atm-bd/python").read_text().strip() == str(Path(sys.executable).absolute())
-    assert (tmp_path / "site/reports/atm-bd-lite/install.html").is_file()
-    assert json.loads((tmp_path / ".atm-bd/install-records.json").read_text())[0]["origin"].startswith("atm-bd@")
-
-
-def test_install_report_records_shared_and_colliding_copies(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setenv("HOME", str(tmp_path / "home"))
-    monkeypatch.setenv("ATM_HOME", str(tmp_path / "atm-home"))
-    repo, first, second = tmp_path / "repo", tmp_path / "first", tmp_path / "second"
-    repo.mkdir()
-    first.mkdir()
-    second.mkdir()
-    shared_source = first / "shared.md"
-    shared_source.write_text("same", encoding="utf-8")
-    other_source = second / "other.md"
-    other_source.write_text("different", encoding="utf-8")
-    records = []
-    for profile in ("lite", "swarm"):
-        destination = repo / ".claude/skills/shared.md"
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        plugins._copy_file(shared_source, destination, repo, records, "shared@1.0", first, profile, "copytree")
-    destination = repo / ".claude/agents/reviewer.md"
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    plugins._copy_file(shared_source, destination, repo, records, "package-a@1.0", first, "lite", "copytree")
-    plugins._copy_file(other_source, destination, repo, records, "package-b@2.0", second, "swarm", "marketplace")
-
-    rows = plugins._report_rows(records)
-    assert [(row["destination"], row["status"]) for row in rows] == [
-        (".claude/agents/reviewer.md", "COLLISION"),
-        (".claude/skills/shared.md", "SHARED"),
-    ]
-    shared = rows[-1]
-    assert shared["profiles"] == ["lite", "swarm"]
-    assert shared["origin"] == "shared@1.0" and records[0]["sha256"] == plugins._sha256(shared_source)
-    report = repo / ".atm-bd/install-report.html"
-    report.parent.mkdir()
-    plugins._write_install_report(records, report)
-    content = report.read_text(encoding="utf-8")
-    assert "<th>Destination</th>" in content and "<th>Origin</th>" in content
-    assert content.count("COLLISION") == 2 and "SHARED" in content
+    assert not (tmp_path / "site/reports").exists()
+    assert not (tmp_path / ".atm-bd/install-records.json").exists()
 
 
 def _run_registered_entry(
@@ -169,7 +134,6 @@ def _run_registered_entry(
 
 
 def test_registered_lite_entries_reexec_from_atm_python3_environment(tmp_path: Path) -> None:
-    import json
 
     cases = {
         "atm-bd-task-assign-hook.py": json.dumps({"hook": "task.assign", "phase": "lite"}),
@@ -457,6 +421,7 @@ def test_install_merges_agent_registries_and_preserves_registered_agents(tmp_pat
         agents.mkdir(parents=True)
         for name in ("old", "shared", "unlisted"):
             (agents / f"{name}.md").write_text(name)
+        (agents / "unlisted.md").write_text("---\nversion: 3.2.1\ndescription: [invalid\n---\nbody\n")
         (agents / "registry.yaml").write_text(
             'agents:\n  old:\n    path: agents/old.md\n    version: "1"\n'
             '  shared:\n    path: agents/shared.md\n    version: "1"\n'
@@ -465,17 +430,18 @@ def test_install_merges_agent_registries_and_preserves_registered_agents(tmp_pat
     monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
     monkeypatch.setattr(plugins, "__version__", "1.0")
     plugins.install("example", repo)
-    warnings = capsys.readouterr().err.splitlines()
-    assert len(warnings) == 3 and all("unlisted.md" in row for row in warnings)
-    records = json.loads((repo / ".atm-bd/install-records.json").read_text())
+    assert capsys.readouterr().err == ""
     for harness in plugins.HARNESS_DIRS:
         agents = repo / harness / "agents"
         registry = yaml.safe_load((agents / "registry.yaml").read_text())
-        recorded = next(item for item in records if item["destination"] == f"{harness}/agents/registry.yaml")
-        assert recorded["source"] == "agents/registry.yaml"
-        assert recorded["sha256"] == hashlib.sha256((agents / "registry.yaml").read_bytes()).hexdigest()
-        assert set(registry["agents"]) == {"old", "shared", "new"}
+        assert set(registry["agents"]) == {"old", "shared", "new", "unlisted"}
+        assert registry["agents"]["unlisted"] == {
+            "path": "agents/unlisted.md",
+            "version": "3.2.1",
+            "generated_by": "atm-bd",
+        }
         assert registry["agents"]["old"]["path"] == "agents/old.md"
+        assert registry["agents"]["old"]["version"] == "1"
         assert registry["agents"]["shared"]["version"] == "2"
         assert set(registry["skills"]) == {"existing", "added"}
         assert (agents / "new.md").read_text() == "new"
@@ -525,6 +491,8 @@ def test_invalid_agent_registry_refuses_before_any_writes(tmp_path: Path, monkey
 
 
 def test_shared_agent_registry_is_not_a_collision_or_local_edit(tmp_path, monkeypatch, capsys):
+    import yaml
+
     sources = {}
     for name in ("first", "second"):
         source = tmp_path / name
@@ -538,12 +506,9 @@ def test_shared_agent_registry_is_not_a_collision_or_local_edit(tmp_path, monkey
     monkeypatch.setattr(plugins, "__version__", "1.0")
     plugins.install("first", repo)
     plugins.install("second", repo)
-    records = json.loads((repo / ".atm-bd/install-records.json").read_text())
-    rows = {row["destination"]: row for row in plugins._report_rows(records)}
     for harness in plugins.HARNESS_DIRS:
-        row = rows[f"{harness}/agents/registry.yaml"]
-        assert row["status"] == "SHARED" and row["profiles"] == ["first", "second"]
-    report = (repo / "site/reports/second/install.html").read_text()
-    assert ".claude/agents/registry.yaml — SHARED" in report
+        registry = yaml.safe_load((repo / harness / "agents/registry.yaml").read_text())
+        assert set(registry["agents"]) == {"first", "second"}
+    assert not (repo / "site/reports").exists()
     plugins.install("first", repo)
     assert "registry.yaml was edited locally; replaced" not in capsys.readouterr().out
