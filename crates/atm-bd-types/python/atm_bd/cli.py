@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -13,7 +14,6 @@ import tempfile
 import tomllib
 from collections.abc import Sequence
 from dataclasses import dataclass
-from html import escape
 from pathlib import Path
 from typing import cast
 
@@ -431,6 +431,7 @@ def compile_profile(name: str, cwd: Path) -> int:
             print(f"{issue['status']} {issue['where']} {issue['message']}", file=sys.stderr)
         return 1
     templates = Path(transaction_compiler.__file__).parent / "compiler_templates"
+    pages = []
     for stage in (1, 2, 3):
         try:
             result = subprocess.run(
@@ -443,8 +444,6 @@ def compile_profile(name: str, cwd: Path) -> int:
                     f"stage{stage}.html.j2",
                     "--var-file",
                     str(model_file.resolve()),
-                    "--output",
-                    str((report_dir / f"stage{stage}.xhtml").resolve()),
                 ],
                 stdin=subprocess.DEVNULL,
                 capture_output=True,
@@ -459,18 +458,17 @@ def compile_profile(name: str, cwd: Path) -> int:
             return 1
         if result.returncode:
             raise CommandFailure(f"Cannot render compiler report: {result.stderr.strip()}")
+        pages.append(result.stdout)
     report = report_dir / "compiler.html"
-    report.write_text(
-        f'<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>{escape(name)} compiler report</title>'
-        + f"<h1>{escape(name)} compiler report</h1>"
-        + "".join(
-            f'<section><h2>{label}</h2><iframe title="{label}" src="stage{stage}.xhtml" '
-            f'style="width:100%;min-height:40rem;border:0"></iframe></section>'
-            for stage, label in enumerate(("Preprocess", "Discovery", "Link"), 1)
-        )
-        + "</html>",
-        encoding="utf-8",
+    between = lambda text, tag: text.split(f"<{tag}>", 1)[1].split(f"</{tag}>", 1)[0]
+    head = between(pages[2], "head")  # stage 3 head: mermaid script and styles
+    legend = "".join(
+        f'<span style="background:{c.split(",")[0]};border:1px solid {c.split(",")[1]};padding:2px 6px;margin-right:6px">{k}</span>'
+        for k, c in transaction_compiler.COLORS.items()
     )
+    bodies = "<hr/>".join(between(page, "body") for page in pages)
+    page = f'<!DOCTYPE html><html lang="en"><head>{head}</head><body><p>{legend}</p>{bodies}</body></html>'
+    report.write_text(re.sub(r"\.claude/(?:references|skills/[^/\s<\"&]+(?:/templates)?)/", "", page), encoding="utf-8")
     print(f"Compiler report: {report}")
     for issue in model["issues"]:
         print(f"{issue['status']} {issue['where']} {issue['message']}", file=sys.stderr)
