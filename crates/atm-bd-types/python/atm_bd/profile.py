@@ -57,13 +57,16 @@ def _config(ctx: PhaseContext) -> PhaseConfig:
 class CoreProfile:
     """Every method's core default."""
 
-    def install(self, ctx: PhaseContext) -> list[AtmCommand]:
+    def install(self, ctx: PhaseContext) -> list[str]:
         parser = argparse.ArgumentParser(prog=f"atm-bd install {ctx.profile}")
         parser.add_argument("--rust", action="store_true")
         parser.add_argument("--ref")
         args = parser.parse_args(ctx.argv)
         plugins.install(ctx.profile, ctx.beads_repo, rust=args.rust, ref=args.ref)
         return []
+
+    def upgrade(self, ctx: PhaseContext, *, from_version: str, to_version: str) -> list[str]:
+        return self.install(ctx)
 
     def start(self, ctx: PhaseContext) -> list[AtmCommand]:
         name, repo = _config(ctx).phase, ctx.beads_repo
