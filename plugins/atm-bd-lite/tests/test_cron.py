@@ -253,15 +253,21 @@ def test_invalid_phase_provider_reports_error(tmp_path, monkeypatch):
 def test_bd_read_failure_is_refused(tmp_path, monkeypatch, failed):
     setup_template(tmp_path, monkeypatch)
 
-    def read(*args):
+    def run_command(args, **kwargs):
         if args[:2] == ("bd", failed):
-            raise RuntimeError("controlled bd failure")
-        return reader()(*args)
+            return cron.subprocess.CompletedProcess(
+                args, 1, "", "controlled bd failure"
+            )
+        return cron.subprocess.CompletedProcess(args, 0, "[]", "")
 
-    result = cron.run(envelope(), read)
-    assert (
-        result["result"] == "refused" and "controlled bd failure" in result["message"]
-    )
+    monkeypatch.setattr(cron.subprocess, "run", run_command)
+    result = cron.run(envelope(), cron.command)
+    command = f"bd {failed} -l phase-p1 --exclude-label anchor "
+    command += "--all -n 0 --json" if failed == "list" else "-n 0 --json"
+    assert result["result"] == "refused"
+    assert f"bd command failed: {command}: controlled bd failure" in result["message"]
+    assert f"Run `{command}` in the repo" in result["message"]
+    assert "check bd is on PATH and the phase beads db opens" in result["message"]
 
 
 @pytest.mark.parametrize("failed", ["list", "close"])

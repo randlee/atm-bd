@@ -193,6 +193,18 @@ def run(envelope, read=command):
     except CronFailure as error:
         return {"result": "refused", "message": error.message()}
     except Exception as error:  # noqa: BLE001 - a failed bd call must be reported
+        from shlex import join
+
+        trace = error.__traceback__
+        while trace:
+            args = trace.tb_frame.f_locals.get("args")
+            if isinstance(args, tuple) and args and args[0] == "bd":
+                cmd = join(args)
+                return {
+                    "result": "refused",
+                    "message": f"bd command failed: {cmd}: {error}. Run `{cmd}` in the repo; check bd is on PATH and the phase beads db opens.",
+                }
+            trace = trace.tb_next
         return {"result": "refused", "message": f"cron failed: {error}"}
 
 
