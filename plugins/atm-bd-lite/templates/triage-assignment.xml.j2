@@ -6,6 +6,8 @@ format: xml
 required_variables: [task_id, worktree_path, phase]
 defaults:
   assigned_by: ""
+metadata:
+  examples: {default: {task_id: example, worktree_path: example, phase: example}}
 ---
 <atm-task id="{{ task_id }}" mode="lite-phase-triage">
   <worktree><![CDATA[{{ worktree_path | string | cdata_escape }}]]></worktree>

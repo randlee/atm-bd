@@ -25,7 +25,7 @@ def _template_examples(text: str, *, required: bool) -> dict | None:
     if (
         not isinstance(examples, dict)
         or not examples
-        or any(not isinstance(values, dict) for values in examples.values())
+        or any(not isinstance(name, str) or not isinstance(values, dict) for name, values in examples.items())
     ):
         raise TypeError("metadata.examples must map example-set names to variable mappings")
     return examples
@@ -87,17 +87,16 @@ def compile_transactions(root: Path) -> dict:
     stages_by_template = defaultdict(set)
     closes = []  # (template file, stage-or-None, message, evidence)
     formula_templates = {f.resolve() for f in (root / "formulas").glob("*.formula.toml.j2")}
+    template_sets = {}
     for f in sorted(root.rglob("*.j2")):
         if {"tests", "diagrams"}.intersection(f.relative_to(root).parts):
             continue
         formula = f.resolve() in formula_templates
         text = f.read_text(encoding="utf-8")
         try:
-            examples = _template_examples(text, required=formula)
-            if examples is None:
-                continue
-            if formula and "default" not in examples:
-                raise TypeError("formula metadata.examples needs a default set for graph discovery")
+            examples = _template_examples(text, required=True)
+            assert examples is not None
+            template_sets[rel(f)] = {"examples": examples, "sets": {}}
 
             def collect(value, example_roles):
                 if isinstance(value, dict):
@@ -117,7 +116,8 @@ def compile_transactions(root: Path) -> dict:
                     result = _render(root, f, values, scratch, text)
                     if result.returncode:
                         raise ValueError(result.stderr.strip() or f"sc-compose exited {result.returncode}")
-                    if formula and name == "default":
+                    template_sets[rel(f)]["sets"][name] = result.stdout
+                    if formula:
                         document = tomllib.loads(result.stdout)
                         steps = document.get("steps", [])
                         if not isinstance(steps, list):
@@ -137,6 +137,7 @@ def compile_transactions(root: Path) -> dict:
             )
             continue
         except _RENDER_ERRORS as error:
+            template_sets.pop(rel(f), None)
             issues.append(
                 {
                     "status": "FORMULA RENDER ERROR" if formula else "TEMPLATE RENDER ERROR",
@@ -177,25 +178,27 @@ def compile_transactions(root: Path) -> dict:
             continue
         r = rel(p)
         who = [role_of_file[r]] if r in role_of_file else sorted(x for x in steps_by_template.get(r, []) if x)
-        fence = False
-        for i, l in enumerate(p.read_text().splitlines(), 1):
-            if l.strip().startswith("```"):
-                fence = not fence
-                continue
-            cmds = [l] if fence else re.findall(r"`([^`]+)`", l)
-            for c in cmds:
-                for a in who or ["?"]:
-                    ev = f"{r}:{i}"
-                    if m := re.search(r"sc-compose bead (?:pour|attach) (\S+)", c):
-                        edge(f"agent:{a}", "POURS", f"formula:{formula_named(m.group(1))}", ev)
-                    if m := re.search(r"bd create .*(?:-l|--labels)\s+\S*stage:([\w-]+)", c):
-                        edge(f"agent:{a}", "PRODUCES", f"bead:{m.group(1)}", ev)
-                    if m := re.search(r"bd (?:list|show) .*-l stage:([\w-]+)", c):
-                        edge(f"bead:{m.group(1)}", "CONSUMED BY", f"agent:{a}", ev)
-                    if m := re.search(r"atm task close .*? (?:completed|refused|cancelled) --template (\S+)", c):
-                        edge(f"agent:{a}", "PRODUCES", f"message:{m.group(1)}", ev)
-                        for st in stages_by_template.get(r, ()):
-                            closes.append((st, f"message:{m.group(1)}", ev))
+        sources = template_sets.get(r, {}).get("sets", {}) if p.suffix == ".j2" else {"": p.read_text()}
+        for set_name, content in sources.items():
+            fence = False
+            for i, l in enumerate(content.splitlines(), 1):
+                if l.strip().startswith("```"):
+                    fence = not fence
+                    continue
+                cmds = [l] if fence else re.findall(r"`([^`]+)`", l)
+                for c in cmds:
+                    for a in who or ["?"]:
+                        ev = f"{r}:{set_name}:{i}" if set_name else f"{r}:{i}"
+                        if m := re.search(r"sc-compose bead (?:pour|attach) (\S+)", c):
+                            edge(f"agent:{a}", "POURS", f"formula:{formula_named(m.group(1))}", ev)
+                        if m := re.search(r"bd create .*(?:-l|--labels)\s+\S*stage:([\w-]+)", c):
+                            edge(f"agent:{a}", "PRODUCES", f"bead:{m.group(1)}", ev)
+                        if m := re.search(r"bd (?:list|show) .*-l stage:([\w-]+)", c):
+                            edge(f"bead:{m.group(1)}", "CONSUMED BY", f"agent:{a}", ev)
+                        if m := re.search(r"atm task close .*? (?:completed|refused|cancelled) --template (\S+)", c):
+                            edge(f"agent:{a}", "PRODUCES", f"message:{m.group(1)}", ev)
+                            for st in stages_by_template.get(r, ()):
+                                closes.append((st, f"message:{m.group(1)}", ev))
 
     # task.close routes: string literals in match cases of the close implementation
     routes = set()
@@ -235,16 +238,17 @@ def compile_transactions(root: Path) -> dict:
             )
 
     # sub-graphs: one per formula (pourers -> formula -> beads -> agents -> what they produce) + one per agent-created bead type
-    def sub(seeds):
+    def sub(seeds, edges=None):
+        edges = E if edges is None else edges
         keep, frontier = set(seeds), list(seeds)
         while frontier:
             n = frontier.pop()
-            for x in E:
+            for x in edges:
                 if x["from"] == n and x["to"] not in keep and not x["to"].startswith("formula:"):
                     keep.add(x["to"])
                     frontier.append(x["to"])
-        return [x for x in E if x["from"] in keep and (x["to"] in keep or x["to"].startswith("formula:"))] + [
-            x for x in E if x["to"] in seeds and x["rel"] == "POURS"
+        return [x for x in edges if x["from"] in keep and (x["to"] in keep or x["to"].startswith("formula:"))] + [
+            x for x in edges if x["to"] in seeds and x["rel"] == "POURS"
         ]
 
     graphs = {}
@@ -266,6 +270,25 @@ def compile_transactions(root: Path) -> dict:
         for x in es:
             lines.append(f'  {nid(x["from"])}["{x["from"]}"] -->|{x["rel"].lower()}| {nid(x["to"])}["{x["to"]}"]')
         return "\n".join(dict.fromkeys(lines))
+
+    template_graphs = []
+    for path, data in template_sets.items():
+        examples = data["examples"]
+        keys = sorted({key for values in examples.values() for key in values})
+        differing = [
+            key for key in keys if len({json.dumps(v.get(key), sort_keys=True) for v in examples.values()}) > 1
+        ]
+        branches = []
+        for name, values in examples.items():
+            edges = [e for e in E if e["ev"].startswith(f"{path}:{name}:")]
+            if path.endswith(".formula.toml.j2"):
+                allowed = [e for e in E if not e["ev"].startswith(f"{path}:") or e in edges]
+                edges = sub([f"formula:{path}"], allowed)
+            condition = (
+                ", ".join(f"{key}={json.dumps(values.get(key), sort_keys=True)}" for key in differing) or "all values"
+            )
+            branches.append({"name": name, "condition": condition, "edges": edges, "mermaid": mermaid(edges)})
+        template_graphs.append({"path": path, "branches": branches})
 
     files = sorted(
         str(p.relative_to(root))
@@ -305,6 +328,7 @@ def compile_transactions(root: Path) -> dict:
         "discovery": {"counts": counts, "facts": facts},
         "link": {
             "task_close_routes": sorted(routes),
+            "templates": template_graphs,
             "graphs": [
                 {"bead_type": k, "producers": sum(x["rel"] == "PRODUCES" for x in v), "mermaid": mermaid(v)}
                 for k, v in graphs.items()

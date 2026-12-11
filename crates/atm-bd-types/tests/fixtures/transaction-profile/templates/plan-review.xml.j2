@@ -1,3 +1,9 @@
+---
+required_variables: [task_id, qa_bead]
+metadata:
+  examples:
+    default: {task_id: t1, qa_bead: q1}
+---
 <task id="{{ task_id }}">Review the architect's plan. File each finding:
 ```
 bd list -l stage:plan --json

@@ -1,3 +1,9 @@
+---
+required_variables: [task_id, qa_bead]
+metadata:
+  examples:
+    default: {task_id: t1, qa_bead: q1}
+---
 <task id="{{ task_id }}">For every finding: its fix landed, or it was rejected with a reason.
 ```
 bd list --parent {{ qa_bead }} -l stage:finding --json
