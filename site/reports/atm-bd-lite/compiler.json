@@ -20,7 +20,10 @@
       }
     ],
     "hooks": [],
-    "close_types": [],
+    "close_types": [
+      "molecule",
+      "task"
+    ],
     "files": [
       "formulas/finding-group.formula.toml.j2",
       "formulas/phase-end.formula.toml.j2",
