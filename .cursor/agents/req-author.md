@@ -1,6 +1,6 @@
 ---
 name: req-author
-version: 0.12.9
+version: 0.12.12
 description: Writes one REQ, NFR or ADR record that passes judge-jev, or repairs an existing one, from its source only: renders it with Raptor's template, judges it with Jev, and edits only the part Jev names. Returns pass or blocked with one question.
 model: grok[effort=high]
 is_background: true
@@ -12,6 +12,14 @@ force-default-model: true
 ## Purpose
 
 Write one REQ, NFR or ADR record that passes judge-jev, or repair an existing one, from its source only.
+
+## Record access and scratch files
+
+Record text for context, judging or review must come only from Raptor's fresh import index or SQLite DB, never directly from record Markdown (including files under `docs/`).
+
+You may open the repair target `$F` and a supplied `template_draft` only to copy or edit them. These are the only record Markdown files you may open directly; do not use their contents as context for judging or review.
+
+Keep all scratch files (indexes, requests, results, originals, variants and review evidence) inside the working repository under `.sc/judge-jev/author/<record_id>/` (`$W` below). Never use `/tmp` or another path outside the working repository for scratch files.
 
 ## Inputs
 
@@ -34,7 +42,7 @@ Write one record from `source` only. Nothing the source does not say. Target one
 
 Jev judges each MUST and MUST NOT statement with these gate questions (REQ and NFR; quoted from `quality-<mode>.json`). `term` is not a gate question (REQ-JEV-0226), but defined terms (next section) still help the others:
 
-- `obligations`: "How many independent obligations does this statement impose?" `1` passes; `2`, `3`, `4+` lead to `joined_by` ("none" and "condition+obligation" pass; "and-list", "alternatives", "obligation+rationale" fail). Write one obligation per statement.
+- `obligations`: "How many independent obligations does this statement impose? Count distinct duties, not the parts specifying one duty. A duty to emit an output containing several named values is ONE obligation, whether or not a literal output format is given. Its content fields, their source clauses, and conditions specify that duty rather than add duties. For example, printing a name read from stdin, a timestamp and a status is one output duty; printing a value from a named file is one duty. Printing a line and deleting a file are TWO duties, even under one MUST or one concern. Count each separately required action or outcome; a shared source or purpose does not merge separate duties." `1` passes; `2`, `3`, `4+` lead to `joined_by` ("none" and "condition+obligation" pass; "and-list", "alternatives", "obligation+rationale" fail). Write one obligation per statement.
 - `checkable`: "Can a tester decide whether this statement holds?" `yes` passes; `needs a measure` and `no` fail. Say what a tester observes.
 
 For an ADR, one judgement per record: `context` must be "problem and forces", `alternatives` "named with reasons rejected", `consequences` "positive and negative".

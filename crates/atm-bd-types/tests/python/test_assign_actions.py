@@ -7,17 +7,25 @@ from atm_bd.cron_errors import CronFailure
 
 @pytest.fixture
 def setup(monkeypatch, tmp_path):
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
     (tmp_path / "work.j2").write_text("{{ task_id }}")
-    data = {"tasks": [], "members": [{"name": "dev", "alias": "alias", "extra": {"max_tasks": 1}}]}
+    data = {
+        "tasks": [],
+        "members": [{"name": "dev", "alias": "alias", "extra": {"max_tasks": 1}}],
+        "timeouts": [],
+    }
 
-    def command(args, repo):
+    def command(args, repo, *, timeout=None):
+        data["timeouts"].append(timeout)
         return json.dumps(data["tasks"] if args[1] == "task" else {"members": data["members"]})
 
     monkeypatch.setattr(cron_collect, "_command", command)
     envelope = {"team": "team", "caller": {"identity": "lead"}}
 
-    def run(beads, extra=None):
-        return cron_collect.assign_actions(envelope, beads, tmp_path, "test.cron", extra)
+    def run(beads, extra=None, deadline=None):
+        return cron_collect.assign_actions(envelope, beads, tmp_path, "test.cron", extra, deadline=deadline)
 
     return data, run
 
@@ -42,9 +50,30 @@ def test_assign(setup):
 
 
 @pytest.mark.parametrize("template", [None, "../outside"])
-def test_no_usable_template(setup, template):
+def test_assigned_bead_without_valid_template_is_reported(setup, template):
     _, run = setup
-    assert run([bead(template=template)]) == ([], [])
+    actions, skips = run([bead(template=template)])
+    assert not actions and skips[0]["body"].startswith("skipped one:")
+    assert "no template" in skips[0]["body"] if template is None else "outside template_root" in skips[0]["body"]
+
+
+def test_assigned_bead_without_template_metadata_is_reported(setup):
+    _, run = setup
+    missing = bead()
+    del missing["metadata"]["template"]
+    actions, skips = run([missing])
+    assert not actions and skips[0]["body"] == "skipped one: no template"
+
+
+def test_assigned_bead_with_missing_template_is_reported(setup):
+    _, run = setup
+    actions, skips = run([bead(template="missing.xml")])
+    assert not actions and skips[0]["body"] == "skipped one: template not found: missing.xml"
+
+
+def test_unassigned_bead_remains_a_silent_skip(setup):
+    _, run = setup
+    assert run([bead(assignee=None, template=None)]) == ([], [])
 
 
 def test_off_roster(setup):
@@ -92,7 +121,7 @@ def test_extra_values(setup):
 def test_read_failure(monkeypatch, setup, failed):
     _, run = setup
 
-    def command(args, repo):
+    def command(args, repo, *, timeout=None):
         if args[1] == failed:
             raise OSError("controlled failure")
         return "[]"
@@ -103,3 +132,22 @@ def test_read_failure(monkeypatch, setup, failed):
     message = caught.value.message()
     expected = "atm task list --all --team team --json" if failed == "task" else "atm members --team team --json"
     assert expected in message and "Run `" in message and "check atm is on PATH" in message
+
+
+def test_each_atm_call_gets_remaining_deadline(setup, monkeypatch):
+    data, run = setup
+    ticks = iter([10.0, 12.0])
+    monkeypatch.setattr(cron_collect.time, "monotonic", lambda: next(ticks))
+    actions, skips = run([bead()], deadline=15.0)
+    assert actions and not skips
+    assert data["timeouts"] == [5.0, 3.0]
+
+
+def test_expired_deadline_names_the_atm_command(setup, monkeypatch):
+    data, run = setup
+    ticks = iter([10.0, 16.0])
+    monkeypatch.setattr(cron_collect.time, "monotonic", lambda: next(ticks))
+    with pytest.raises(CronFailure) as caught:
+        run([bead()], deadline=15.0)
+    assert data["timeouts"] == [5.0]
+    assert "atm members --team team --json" in caught.value.message()
