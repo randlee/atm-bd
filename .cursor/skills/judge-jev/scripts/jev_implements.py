@@ -542,14 +542,21 @@ def typed_choice(answers: Mapping[str, Any], question: str, rid: str) -> Result[
         return fail("DECIDR.RESPONSE_INVALID", f"{rid}: expected exactly one answer, to {question}",
                     "Rerun; a malformed answer is not a verdict.", request_id=rid)
     raw = answers[question]
-    if not isinstance(raw, Mapping) or not set(raw) <= _CHOICE_KEYS:
-        extra = sorted(str(k) for k in set(raw) - _CHOICE_KEYS) if isinstance(raw, Mapping) else []
+    if isinstance(raw, ChoiceAnswer):
+        answer = raw
+    elif isinstance(raw, Mapping):
+        extra = sorted(str(k) for k in set(raw) - _CHOICE_KEYS)
+        if extra:
+            return fail("DECIDR.RESPONSE_INVALID",
+                        f"{rid}: {question} carries keys outside {sorted(_CHOICE_KEYS)}: {extra}",
+                        "Rerun; a malformed answer is not a verdict (free-text explanations are not accepted).",
+                        request_id=rid)
+        answer = typed_answer(raw)
+    else:
         return fail("DECIDR.RESPONSE_INVALID",
-                    f"{rid}: {question} carries keys outside {sorted(_CHOICE_KEYS)}: {extra}" if extra
-                    else f"{rid}: {question} is not a choice answer",
+                    f"{rid}: {question} is not a choice answer",
                     "Rerun; a malformed answer is not a verdict (free-text explanations are not accepted).",
                     request_id=rid)
-    answer = typed_answer(raw)
     if not isinstance(answer, ChoiceAnswer):
         return fail("DECIDR.RESPONSE_INVALID", f"{rid}: {question} is not a choice answer",
                     "Rerun; a malformed answer is not a verdict.", request_id=rid)
