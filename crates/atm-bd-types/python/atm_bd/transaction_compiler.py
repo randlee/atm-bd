@@ -14,6 +14,10 @@ import sc_compose
 _RENDER_ERRORS = (IndexError, OSError, TypeError, ValueError, subprocess.TimeoutExpired, sc_compose.ScConfigError)
 
 
+COLORS = {"agent": "#fde2e1,#b42318", "bead": "#dbeafe,#1d4ed8", "message": "#fef3c7,#b45309",
+          "formula": "#dcfce7,#15803d", "hook": "#ede9fe,#6d28d9"}  # node fill,stroke by type  # fmt: skip
+
+
 def _template_examples(text: str, *, required: bool) -> dict | None:
     """Return named metadata.examples contexts from sc-compose's parsed front matter."""
     frontmatter = sc_compose.parse_template_document(text).frontmatter
@@ -263,12 +267,21 @@ def compile_transactions(root: Path) -> dict:
     ):
         graphs[b] = [x for x in E if b in (x["from"], x["to"])]
 
-    def mermaid(es):
-        ids = {}
-        nid = lambda n: ids.setdefault(n, f"n{len(ids)}")
+    def mermaid(es):  # nodes colored by type; label = type, line feed, file name
+        ids, kinds = {}, {}
+        nid = lambda n: kinds.setdefault(ids.setdefault(n, f"n{len(ids)}"), n.split(":")[0]) and ids[n]
+        label = lambda n: n.split(":")[0] + "<br/>" + n.split(":", 1)[-1].rsplit("/", 1)[-1]
         lines = ["flowchart TD"]
         for x in es:
-            lines.append(f'  {nid(x["from"])}["{x["from"]}"] -->|{x["rel"].lower()}| {nid(x["to"])}["{x["to"]}"]')
+            lines.append(
+                f'  {nid(x["from"])}["{label(x["from"])}"] -->|{x["rel"].lower()}| {nid(x["to"])}["{label(x["to"])}"]'
+            )
+        lines += [
+            f"  classDef {k} fill:{v.split(',')[0]},stroke:{v.split(',')[1]},color:#111" for k, v in COLORS.items()
+        ]
+        lines += [
+            f"  class {','.join(n for n, k in kinds.items() if k == c)} {c}" for c in COLORS if c in kinds.values()
+        ]
         return "\n".join(dict.fromkeys(lines))
 
     template_graphs = []

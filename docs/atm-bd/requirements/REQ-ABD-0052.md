@@ -27,7 +27,7 @@ The compiler report stays with the profile source and uses reviewed stage templa
 
 **Acceptance Criteria:**
 
-- [ ] Compile a profile and verify the compiler report contains `compiler.html`, its XHTML panels, and `compiler.json` in `site/reports/<profile>/` in the repository holding the profile source.
+- [ ] Compile a profile and verify the compiler report is `compiler.html`, one HTML page holding all three stages, and `compiler.json` in `site/reports/<profile>/` in the repository holding the profile source.
 - [ ] Verify that the compiler renders the report from reviewed stage templates.
 
 ### Dependencies
@@ -38,7 +38,7 @@ The compiler report stays with the profile source and uses reviewed stage templa
 
 ### Implementation Notes
 
-Source: Rand's bead `abd-l7i`, input (6), and owner clarification: the report is one composite artifact comprising `compiler.html`, its XHTML panels, and `compiler.json`; the compiler writes it to `site/reports/<profile>/` in the repository holding the profile source, using reviewed stage templates.
+Source: Rand's bead `abd-l7i`, input (6), and owner clarification: the report is `compiler.html`, one HTML page holding all three stages, and `compiler.json` (Rand, 10 Dec 22:49: one page, no XHTML panels); the compiler writes it to `site/reports/<profile>/` in the repository holding the profile source, using reviewed stage templates.
 
 ### Related Documents
 
