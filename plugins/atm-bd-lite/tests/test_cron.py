@@ -259,7 +259,7 @@ def test_real_bd_ready_scope_and_failure(tmp_path, monkeypatch):
         pytest.skip("ATM_TEST_BD is required for the real-bd integration test")
     setup_template(tmp_path, monkeypatch)
     home = tmp_path / "home"
-    home.mkdir()
+    home.mkdir(exist_ok=True)
     env = {
         k: v
         for k, v in os.environ.items()
