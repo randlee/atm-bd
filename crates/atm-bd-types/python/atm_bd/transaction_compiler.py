@@ -96,6 +96,8 @@ def compile_transactions(root: Path) -> dict:
             examples = _template_examples(text, required=formula)
             if examples is None:
                 continue
+            if formula and "default" not in examples:
+                raise TypeError("formula metadata.examples needs a default set for graph discovery")
 
             def collect(value, example_roles):
                 if isinstance(value, dict):
@@ -115,7 +117,7 @@ def compile_transactions(root: Path) -> dict:
                     result = _render(root, f, values, scratch, text)
                     if result.returncode:
                         raise ValueError(result.stderr.strip() or f"sc-compose exited {result.returncode}")
-                    if formula:
+                    if formula and name == "default":
                         document = tomllib.loads(result.stdout)
                         steps = document.get("steps", [])
                         if not isinstance(steps, list):

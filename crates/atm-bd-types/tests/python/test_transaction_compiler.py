@@ -254,7 +254,7 @@ def test_formula_without_examples_is_reported_without_invented_values(tmp_path, 
     assert not any(e["from"].startswith("formula:") for e in model["edges"])
 
 
-def test_template_examples_are_parsed_and_rendered_for_each_named_set(tmp_path, monkeypatch):
+def test_all_named_sets_render_but_only_default_drives_graphs(tmp_path, monkeypatch):
     import subprocess
 
     source = tmp_path / "source"
@@ -263,6 +263,13 @@ def test_template_examples_are_parsed_and_rendered_for_each_named_set(tmp_path, 
         if not file.name.startswith("phase-end."):
             file.unlink()
     formula = next((source / "formulas").glob("*.j2"))
+    formula.write_text(
+        formula.read_text().replace(
+            'default: {lead: "l1", qa: "q1", architect: "a1"}',
+            'default: {lead: "l1", qa: "q1", architect: "a1"}\n'
+            '    with_fixes: {lead: "other", qa: "q1", architect: "a1"}',
+        )
+    )
     template = source / "templates/done-close.md.j2"
     template.write_text(
         "---\n"
@@ -281,6 +288,8 @@ def test_template_examples_are_parsed_and_rendered_for_each_named_set(tmp_path, 
         variables = json.loads(Path(argv[argv.index("--var-file") + 1]).read_text())
         calls.append((path, variables))
         output = '[[steps]]\nid = "ok"\nassignee = "l1"\nlabels = ["stage:land"]\n[steps.metadata]\ntemplate = "templates/land.xml.j2"\n'
+        if path == str(formula.relative_to(source)) and variables["lead"] == "other":
+            output = output.replace('"stage:land"', '"stage:other"')
         return subprocess.CompletedProcess(
             argv, 0, stdout=output if path == str(formula.relative_to(source)) else "", stderr=""
         )
@@ -289,6 +298,9 @@ def test_template_examples_are_parsed_and_rendered_for_each_named_set(tmp_path, 
     model = transaction_compiler.compile_transactions(source)
     template_calls = [(path, values) for path, values in calls if path == "templates/done-close.md.j2"]
     assert template_calls == [("templates/done-close.md.j2", {}), ("templates/done-close.md.j2", {"fixes": True})]
+    formula_edges = [edge for edge in model["edges"] if edge["from"].startswith("formula:")]
+    assert any(edge["to"] == "bead:land" for edge in formula_edges)
+    assert not any(edge["to"] == "bead:other" for edge in formula_edges)
     assert not any(issue["status"] == "TEMPLATE RENDER ERROR" for issue in model["issues"])
 
 
