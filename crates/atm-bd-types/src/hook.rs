@@ -632,7 +632,7 @@ impl BeadPatch {
     }
 }
 
-/// Reads and the one guarded write a hook makes. The beads-cache adapter implements it.
+/// Reads and the one guarded write a hook makes.
 /// Intentionally open: a plug-in may replace this hook port.
 pub trait BeadStore {
     fn refresh(&self, bead_ids: &[Option<BeadId>]) -> Result<(), Refusal>;

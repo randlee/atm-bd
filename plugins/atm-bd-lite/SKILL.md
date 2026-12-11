@@ -10,7 +10,7 @@ The lite profile provides the minimal ATM Beads workflow: task assignment, task 
 hooks, followed by QA. It does not add a sanity stage. The profile manifest is `profile.toml`; hook
 implementations and their behavior tests are kept under this skill.
 
-Install the `atm-bd` wheel and the local `bd-cache-rs` 0.2.0 wheel built from beads-cache into the same Python environment. Install the lite profile into the phase repository, replacing `<primary>` with its path:
+Install the `atm-bd` wheel, then install the lite profile into the phase repository, replacing `<primary>` with its path:
 
 ```sh
 atm-bd install atm-bd-lite --repo <primary>

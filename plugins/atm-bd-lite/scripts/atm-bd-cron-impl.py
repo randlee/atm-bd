@@ -5,11 +5,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-from atm_bd.beads import Cache
 from atm_bd.cron_errors import CronFailure
 from atm_bd.doctor import doctor_reply
 from atm_bd.phase import provider
-from atm_bd_types import Refusal, Status
 
 CRON_TIMEOUT_MS = 30000
 ROOT = Path(__file__).resolve().parent.parent
@@ -24,14 +22,94 @@ def command(*args):
     return json.loads(result.stdout) if result.stdout.strip() else None
 
 
-def run(envelope, cache_factory=Cache.for_phase, read=command):
+def run(envelope, read=command):
     if envelope.get("hook") == "cron.stop":
         return {"stop": False}
-    cache = None
     try:
-        cache = cache_factory(envelope["phase"])
-        if isinstance(cache, Refusal) or isinstance(beads := cache.list(), Refusal):
-            return {"result": "pass-through"}
+        phase = f"phase-{envelope['phase']}"
+        beads = read(
+            "bd", "ready", "-l", phase, "--exclude-label", "anchor", "-n", "0", "--json"
+        )
+        ready_ids = {row["id"] for row in beads}
+        rows = read(
+            "bd",
+            "list",
+            "-l",
+            phase,
+            "--exclude-label",
+            "anchor",
+            "--all",
+            "-n",
+            "0",
+            "--json",
+        )
+        skips, closed, attempted = (
+            [],
+            {row["id"] for row in rows if row.get("status") == "closed"},
+            set(),
+        )
+        parents = {row.get("parent") for row in rows if row.get("parent")}
+        while ready_parents := [
+            row
+            for row in rows
+            if row["id"] in parents
+            and row["id"] in ready_ids
+            and row.get("status") == "open"
+            and not row.get("assignee")
+            and row["id"] not in closed | attempted
+            and all(
+                child["id"] in closed
+                for child in rows
+                if child.get("parent") == row["id"]
+            )
+        ]:
+            for parent in sorted(ready_parents, key=lambda row: row["id"]):
+                ident = parent["id"]
+                attempted.add(ident)
+                did_close = False
+                try:
+                    children = read(
+                        "bd",
+                        "list",
+                        "-l",
+                        phase,
+                        "--exclude-label",
+                        "anchor",
+                        "--parent",
+                        ident,
+                        "--all",
+                        "-n",
+                        "0",
+                        "--json",
+                    )
+                    if children and all(
+                        child.get("status") == "closed" for child in children
+                    ):
+                        read(
+                            "bd",
+                            "close",
+                            ident,
+                            "--reason",
+                            "children closed",
+                            "--json",
+                        )
+                        closed.add(ident)
+                        did_close = True
+                except Exception as error:  # noqa: BLE001 - one bead must not stop the tick
+                    skips.append({"kind": "error", "body": f"skipped {ident}: {error}"})
+                if did_close:
+                    beads = read(
+                        "bd",
+                        "ready",
+                        "-l",
+                        phase,
+                        "--exclude-label",
+                        "anchor",
+                        "-n",
+                        "0",
+                        "--json",
+                    )
+                    ready_ids = {row["id"] for row in beads}
         team = envelope["team"]
         tasks = read("atm", "task", "list", "--all", "--team", team, "--json")
         members = read("atm", "members", "--team", team, "--json")["members"]
@@ -52,75 +130,33 @@ def run(envelope, cache_factory=Cache.for_phase, read=command):
                 if alias:
                     aliases[alias] = name
                     caps[name] = 2 * limit
-        skips = []
-        by_id = {bead.id: bead for bead in beads}
-        parents = {bead.parent_id for bead in beads if bead.parent_id in by_id}
-        closed = {bead.id for bead in beads if bead.status == Status.CLOSED}
-        attempted = set()
-        while ready := [
-            bead
-            for bead in beads
-            if bead.id in parents
-            and bead.id not in closed | attempted
-            and not bead.assignee
-            and all(child.id in closed for child in beads if child.parent_id == bead.id)
-            and all(blocker in closed for blocker in bead.open_blockers)
-        ]:
-            for bead in sorted(ready, key=lambda item: item.id):
-                attempted.add(bead.id)
-                try:
-                    current = read("bd", "show", bead.id, "--json")
-                    children = read(
-                        "bd", "list", "--parent", bead.id, "--all", "-n", "0", "--json"
-                    )
-                    if (
-                        current
-                        and current[0].get("status") != "closed"
-                        and not current[0].get("assignee")
-                        and children
-                        and all(c.get("status") == "closed" for c in children)
-                    ):
-                        read(
-                            "bd",
-                            "close",
-                            bead.id,
-                            "--reason",
-                            "children closed",
-                            "--json",
-                        )
-                        closed.add(bead.id)
-                except Exception as error:  # noqa: BLE001 - one bead must not stop the tick
-                    skips.append(
-                        {"kind": "error", "body": f"skipped {bead.id}: {error}"}
-                    )
         actions = []
-        for bead in sorted(beads, key=lambda item: (item.priority, item.id)):
+        for bead in sorted(
+            beads, key=lambda item: (item.get("priority", 0), item["id"])
+        ):
             try:
-                agent = bead.assignee
-                if (
-                    not agent
-                    or bead.status != Status.OPEN
-                    or bead.id in closed
-                    or any(b not in closed for b in bead.open_blockers)
-                ):
+                agent = bead.get("assignee")
+                if not agent:
                     continue
-                if any(t.get("task_id") == bead.id for t in opened) or sum(
+                metadata = bead.get("metadata") or {}
+                template = metadata.get("template")
+                if any(t.get("task_id") == bead["id"] for t in opened) or sum(
                     aliases.get(t.get("assignee"), t.get("assignee"))
                     == aliases.get(agent, agent)
                     for t in opened
                 ) >= caps.get(aliases.get(agent, agent), 2):
                     continue
-                if not bead.template:
+                if not template:
                     continue
-                path = (ROOT / bead.template).resolve()
+                path = (ROOT / template).resolve()
                 if not path.is_relative_to(ROOT) or not path.is_file():
                     continue
                 values = {
-                    **(bead.metadata or {}),
-                    "task_id": bead.id,
+                    **(metadata or {}),
+                    "task_id": bead["id"],
                     "assigned_by": "atm-bd-lite.cron",
                 }
-                if bead.template == "templates/dev.xml.j2":
+                if template == "templates/dev.xml.j2":
                     values["provider"] = {
                         "create": provider(Path.cwd(), envelope["phase"])["create"]
                     }
@@ -133,20 +169,22 @@ def run(envelope, cache_factory=Cache.for_phase, read=command):
                 caller = envelope["caller"]["identity"]
                 request = {"home_dir": str(Path.home()), "current_dir": str(Path.cwd())}
                 request.update(caller_identity=caller, caller_team=team)
-                request.update(to={"agent": agent, "team": team}, task_id=bead.id)
+                request.update(to={"agent": agent, "team": team}, task_id=bead["id"])
                 request.update(requires_ack=False, dry_run=False, nudge_mode="deferred")
                 request["message_source"] = {"Template": source}
                 actions.append(
                     {"command": "task.assign", "as": caller, "request": request}
                 )
                 opened.append(
-                    {"task_id": bead.id, "assignee": agent, "state": "assigned"}
+                    {"task_id": bead["id"], "assignee": agent, "state": "assigned"}
                 )
             except Exception as error:  # noqa: BLE001 - one bead must not stop the tick
-                skips.append({"kind": "error", "body": f"skipped {bead.id}: {error}"})
+                skips.append(
+                    {"kind": "error", "body": f"skipped {bead['id']}: {error}"}
+                )
         reply = (
             {"result": "handled", "atm-action": actions}
-            if actions
+            if actions or skips
             else {"result": "pass-through"}
         )
         if skips:
@@ -154,11 +192,8 @@ def run(envelope, cache_factory=Cache.for_phase, read=command):
         return reply
     except CronFailure as error:
         return {"result": "refused", "message": error.message()}
-    except Exception:  # noqa: BLE001 - a failed tick does not emit partial assignments
-        return {"result": "pass-through"}
-    finally:
-        if cache is not None and not isinstance(cache, Refusal):
-            cache.close_handle()
+    except Exception as error:  # noqa: BLE001 - a failed bd call must be reported
+        return {"result": "refused", "message": f"cron failed: {error}"}
 
 
 if __name__ == "__main__":

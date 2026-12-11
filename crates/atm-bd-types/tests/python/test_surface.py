@@ -355,9 +355,3 @@ def test_close_error_ids_are_available() -> None:
         HookReply.refused(Refusal(ErrorId.BEAD_NOT_CLOSED, bead="bo-3")).to_json(Hook.TASK_CLOSE).find("not closed") > 0
     )
     assert HookReply.refused(Refusal(ErrorId.INBOX_NOT_CLEAR)).to_json(Hook.TASK_CLOSE).find("acknowledge") > 0
-
-
-def test_review_stage_decodes_from_bead_label():
-    from atm_bd.beads import _stage
-
-    assert _stage(["phase-lite", "stage:review"]) == Stage.REVIEW
