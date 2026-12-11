@@ -461,7 +461,7 @@ def compile_profile(name: str, cwd: Path) -> int:
         pages.append(result.stdout)
     report = report_dir / "compiler.html"
     between = lambda text, tag: text.split(f"<{tag}>", 1)[1].split(f"</{tag}>", 1)[0]
-    head = between(pages[2], "head")  # stage 3 head: mermaid script and styles
+    head = between(pages[2], "head")  # stage 3 head: Graphviz script and styles
     legend = "".join(
         f'<span style="background:{c.split(",")[0]};border:1px solid {c.split(",")[1]};padding:2px 6px;margin-right:6px">{k}</span>'
         for k, c in transaction_compiler.COLORS.items()

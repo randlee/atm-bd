@@ -1,0 +1,7 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d: <urn:judge-jev:definition:> .
+@prefix a: <urn:judge-jev:attachment:> .
+d:abd-0059-compile-path a jj:Definition ; jj:term "compile path" ;
+  jj:text "The compile path is running the `atm-bd compile` command and its tests once atm-bd is installed." ;
+  jj:source "docs/atm-bd/requirements/REQ-ABD-0059.md" ; jj:attachedTo a:abd-0059-compile-path .
+a:abd-0059-compile-path a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0059> .
