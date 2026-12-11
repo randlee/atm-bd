@@ -17,6 +17,7 @@
 **MUST statements:**
 
 - Each task.assign action of the lite cron MUST give every bead metadata key of its bead as an explicit template value.
+- Each task.assign action of the lite cron MUST include task_id, set to the bead's id, in its explicit template values.
 
 ### Rationale
 
@@ -28,6 +29,7 @@ The pour records what each template needs in the bead's metadata, so passing it 
 
 - [ ] For a dispatchable bead with metadata {"k": "v", "worktree": "/w"}, the task.assign action's explicit template values include k = v and worktree = /w.
 - [ ] For a dispatchable bead with no metadata, the task.assign action's explicit template values hold only task_id and assigned_by (and provider for templates/dev.xml.j2).
+- [ ] For a dispatchable bead with id abd-x1, the task.assign action's explicit template values include task_id = abd-x1.
 
 ### Dependencies
 
@@ -35,11 +37,12 @@ The pour records what each template needs in the bead's metadata, so passing it 
 
 - REQ-ABL-0039
 - REQ-ABL-0029
+- REQ-ABL-0043
 - REQ-ABD-0030
 
 ### Implementation Notes
 
-Source: Rand Lee's ruling of 10 Dec 2026 (10:57), relayed by arch-ai: the lite dispatcher assigns each ready bead to its named assignee with the bead's template and metadata as vars, caps by roster max_tasks (missing or malformed is 1, cap 2 x max_tasks), and closes parents whose children are all closed after a re-read; it takes no base_commit from a stack and reads no stack. Rehomed from REQ-ABD-0030. Implemented at plugins/atm-bd-lite/scripts/atm-bd-cron-impl.py:118-126 (metadata, then task_id, assigned_by and, for templates/dev.xml.j2, provider) and :132 (explicit_values).
+Source: Rand Lee's ruling of 10 Dec 2026 (10:57), relayed by arch-ai: the lite dispatcher assigns each ready bead to its named assignee with the bead's template and metadata as vars, caps by roster max_tasks (missing or malformed is 1, cap 2 x max_tasks), and closes parents whose children are all closed after a re-read; it takes no base_commit from a stack and reads no stack. Rehomed from REQ-ABD-0030. Implemented at plugins/atm-bd-lite/scripts/atm-bd-cron-impl.py:118-126 (metadata, then task_id, assigned_by and, for templates/dev.xml.j2, provider) and :132 (explicit_values). The task_id statement is implemented at plugins/atm-bd-lite/scripts/atm-bd-cron-impl.py:118-141 (task_id at :120) and, with REQ-ABL-0043, supersedes REQ-ABL-0029 statements 3-11.
 
 ### Related Documents
 

@@ -102,3 +102,7 @@ d:lite-finished-parent a jj:Definition ; jj:term "lite finished parent" ;
 <urn:judge-jev:attachment:abl-rehome/bead-metadata-key-42> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0042> .
 <urn:judge-jev:attachment:abl-rehome/use-lite-cron-42> a jj:Attachment ; jj:definition d:lite-cron ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0042> .
 <urn:judge-jev:attachment:abl-rehome/use-bead-42> a jj:Attachment ; jj:definition d:bead ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0042> .
+<urn:judge-jev:attachment:abl-rehome/use-task-assign-action-43> a jj:Attachment ; jj:definition d:task-assign-action ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0043> .
+<urn:judge-jev:attachment:abl-rehome/use-lite-cron-43> a jj:Attachment ; jj:definition d:lite-cron ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0043> .
+<urn:judge-jev:attachment:abl-rehome/use-dispatchable-bead-43> a jj:Attachment ; jj:definition d:dispatchable-bead ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0043> .
+<urn:judge-jev:attachment:abl-rehome/use-phase-lead-43> a jj:Attachment ; jj:definition <urn:judge-jev:definition:phase-lead> ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0043> .
