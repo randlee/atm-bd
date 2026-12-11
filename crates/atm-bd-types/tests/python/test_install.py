@@ -69,14 +69,14 @@ def test_install_bundled_lite(tmp_path: Path, monkeypatch) -> None:
     assert role_names == {"lead.md", "dev.md", "quality-mgr.atm-bd.md"}
     record = tomllib.loads((tmp_path / ".atm-bd/installed.toml").read_text())
     plugin = record["atm-bd"]["plugins"]["atm-bd-lite"]
-    role_paths = {f"roles/{name}" for name in ("lead.md", "dev.md", "qa.md")}
+    role_paths = {f"roles/{path.name}" for path in plugins.role_files("atm-bd-lite").values()}
     assert role_paths <= set(plugin["files"])
     assert set(plugin["sha256"]) == {
         f"{harness}/{path}" for harness in plugins.HARNESS_DIRS for path in plugin["files"]
     }
-    for role, source in plugins.role_files("atm-bd-lite").items():
+    for source in plugins.role_files("atm-bd-lite").values():
         for harness in plugins.HARNESS_DIRS:
-            installed = tmp_path / harness / "roles" / f"{role}.md"
+            installed = tmp_path / harness / "roles" / source.name
             assert installed.read_bytes() == source.read_bytes()
             assert plugin["sha256"][installed.relative_to(tmp_path).as_posix()] == plugins._sha256(installed)
     written = [path for path in tmp_path.rglob("*") if path.is_file()]
@@ -391,6 +391,64 @@ def test_install_role_manifest_copies_roles_with_hashes_and_replaces_drift(tmp_p
         assert (repo / harness / "roles/architect.md").is_file()
 
 
+def test_profiles_with_overlapping_role_keys_install_distinct_basenames_once(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("ATM_HOME", str(tmp_path / "atm-home"))
+    lite = plugins.registry()["atm-bd-lite"]
+    fixture = tmp_path / "neutral-fixture"
+    (fixture / "roles").mkdir(parents=True)
+    (fixture / "roles/reviewer.atm-bd.md").write_text("reviewer", encoding="utf-8")
+    (fixture / "roles/neutral-quality.md").write_text("neutral quality", encoding="utf-8")
+    shared = fixture / "roles/reviewer.atm-bd.md"
+    (fixture / "roles.toml").write_text(
+        '[roles]\nlead = "roles/reviewer.atm-bd.md"\n'
+        'qa = "roles/neutral-quality.md"\n'
+        'reviewer = "roles/reviewer.atm-bd.md"\n',
+        encoding="utf-8",
+    )
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    monkeypatch.setattr(plugins, "registry", lambda: {"atm-bd-lite": lite, "neutral-fixture": fixture})
+    duplicate_destinations = []
+    copy_file = plugins.shutil.copy2
+
+    def track_shared_copy(source, destination):
+        if Path(source).resolve() == shared.resolve():
+            duplicate_destinations.append(Path(destination))
+        return copy_file(source, destination)
+
+    monkeypatch.setattr(plugins.shutil, "copy2", track_shared_copy)
+    plugins.install("atm-bd-lite", repo)
+    plugins.install("neutral-fixture", repo)
+    expected = {
+        ".claude/roles/lead.md": "lead",
+        ".claude/roles/dev.md": "dev",
+        ".claude/roles/quality-mgr.atm-bd.md": "quality",
+        ".claude/roles/reviewer.atm-bd.md": "reviewer",
+        ".claude/roles/neutral-quality.md": "neutral quality",
+    }
+    for harness in plugins.HARNESS_DIRS:
+        for relative, content in expected.items():
+            path = repo / relative.replace(".claude", harness, 1)
+            if relative.endswith("/lead.md"):
+                source = plugins.role_files("atm-bd-lite")["lead"]
+                assert path.read_bytes() == source.read_bytes()
+            elif relative.endswith("/dev.md"):
+                source = plugins.role_files("atm-bd-lite")["dev"]
+                assert path.read_bytes() == source.read_bytes()
+            elif relative.endswith("/quality-mgr.atm-bd.md"):
+                source = plugins.role_files("atm-bd-lite")["qa"]
+                assert path.read_bytes() == source.read_bytes()
+            else:
+                assert path.read_text(encoding="utf-8") == content
+    assert duplicate_destinations == [repo / harness / "roles/reviewer.atm-bd.md" for harness in plugins.HARNESS_DIRS]
+
+    capsys.readouterr()
+    plugins.install("atm-bd-lite", repo)
+    plugins.install("neutral-fixture", repo)
+    assert "edited locally" not in capsys.readouterr().out
+
+
 @pytest.mark.parametrize("value", ["roles/missing.md", "../outside.md", "/absolute.md"])
 def test_install_refuses_invalid_role_file_before_writes(tmp_path: Path, monkeypatch, value: str) -> None:
     source = tmp_path / "plugin"
@@ -484,7 +542,8 @@ def test_install_merges_agent_registries_and_preserves_registered_agents(tmp_pat
         assert (agents / "new.md").read_text() == "new"
         assert (agents / "shared.md").read_text() == "profile shared"
         assert all((repo / harness / entry["path"]).is_file() for entry in registry["agents"].values())
-        assert not (repo / harness / "roles/extension.md").exists()
+        assert (repo / harness / "roles/new.md").read_text() == "new"
+        assert (repo / harness / "roles/extension.md").read_text() == "extension"
     (source / "agents/registry.yaml").unlink()
     (source / "agents/new.md").unlink()
     (source / "roles.toml").write_text('[roles]\nqa = "roles/extension.md"\n')

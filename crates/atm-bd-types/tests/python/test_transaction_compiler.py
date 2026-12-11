@@ -7,7 +7,6 @@ import os
 import re
 import shutil
 import tomllib
-import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
@@ -69,10 +68,9 @@ def _run_profile(root: Path, tmp_path: Path, monkeypatch, target_name: str = "so
     profile = tomllib.loads((target / "profile.toml").read_text())
     assert cli.compile_profile(profile["name"], target) == 0
     report = target / "site/reports" / profile["name"]
-    assert (report / "compiler.html").is_file()
-    panels = [(report / f"stage{stage}.xhtml").read_text() for stage in (1, 2, 3)]
-    assert "Files to scan" in panels[0] and "Fact counts" in panels[1]
-    assert "flowchart TD" in panels[2] and "Issues" in panels[2]
+    page = (report / "compiler.html").read_text()
+    assert page.index("Files to scan") < page.index("Fact counts") < page.index("digraph G")
+    assert "<iframe" not in page and not list(report.glob("stage*"))
     return json.loads((report / "compiler.json").read_text())
 
 
@@ -103,19 +101,18 @@ def test_external_profile(tmp_path, monkeypatch):
     assert model["issues"] == []
 
 
-def test_generated_stage_reports_are_well_formed_xhtml(tmp_path, monkeypatch):
+def test_compiler_report_is_one_html_page(tmp_path, monkeypatch):
+    """Rand 10 Dec 22:49 / 11 Dec 08:26: one HTML page; Graphviz graphs, one row per node type, colored by type, file names only."""
     target = tmp_path / "source&project"
     shutil.copytree(FIXTURE, target, symlinks=True)
     (tmp_path / ".git").mkdir()
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("ATM_HOME", str(tmp_path))
     assert cli.compile_profile("mini", target) == 0
-    report = tmp_path / "site/reports/mini"
-    panels = sorted(report.glob("stage*.xhtml"))
-    assert [panel.name for panel in panels] == ["stage1.xhtml", "stage2.xhtml", "stage3.xhtml"]
-    for panel in panels:
-        ET.parse(panel)
-    assert "source&amp;project" in panels[0].read_text()
+    page = (tmp_path / "site/reports/mini/compiler.html").read_text()
+    assert page.count('<pre class="dot"') >= 5 and "viz-standalone" in page
+    assert "agent\\nplanner" in page and "{ rank=same;" in page and "{ rank=sink;" in page
+    assert ".claude/references/" not in page and "source&amp;project" in page
 
 
 def _terms(root: Path) -> tuple[set[str], set[str]]:
@@ -398,6 +395,28 @@ def test_non_formula_value_sets_discover_only_the_selected_transactions(tmp_path
     assert {e["to"] for e in branches["clean"]["edges"]} == {"bead:review"}
     assert {e["to"] for e in branches["with_fixes"]["edges"]} == {"bead:fix"}
     assert cli.compile_profile("sample", tmp_path) == 0
-    report = ET.parse(tmp_path / "site/reports/sample/stage3.xhtml")
-    summaries = [node.text for node in report.findall(".//{http://www.w3.org/1999/xhtml}summary")]
+    summaries = re.findall(r"<summary>(.*?)</summary>", (tmp_path / "site/reports/sample/compiler.html").read_text())
     assert "fixes=false (clean)" in summaries and "fixes=true (with_fixes)" in summaries
+
+
+@pytest.mark.parametrize(
+    ("request_path", "name"),
+    [("<some-wave>.request.json", "some-wave"), ("<some-wave.request.json>", "some-wave"), ("x.request.json", "x")],
+)
+def test_request_names_resolve_formula_from_pour(tmp_path, request_path, name):
+    (tmp_path / "profile.toml").write_text('name = "sample"\n')
+    (tmp_path / "roles.toml").write_text('[roles]\ndev = "roles/dev.md"\n')
+    (tmp_path / "roles").mkdir()
+    (tmp_path / "roles/dev.md").write_text(f"```sh\nsc-compose bead pour --request {request_path}\n```\n")
+    model = transaction_compiler.compile_transactions(tmp_path)
+    assert [edge["to"] for edge in model["edges"] if edge["rel"] == "POURS"] == [f"formula:{name}.formula.toml.j2"]
+    assert not [issue for issue in model["issues"] if issue["status"] == "UNNAMED POUR"]
+
+
+def test_unnamed_pour_reports_one_issue(tmp_path):
+    (tmp_path / "profile.toml").write_text('name = "sample"\n')
+    (tmp_path / "roles.toml").write_text('[roles]\ndev = "roles/dev.md"\n')
+    (tmp_path / "roles").mkdir()
+    (tmp_path / "roles/dev.md").write_text("```sh\nsc-compose bead pour --request payload.json\n```\n")
+    model = transaction_compiler.compile_transactions(tmp_path)
+    assert sum(issue["status"] == "UNNAMED POUR" for issue in model["issues"]) == 1
