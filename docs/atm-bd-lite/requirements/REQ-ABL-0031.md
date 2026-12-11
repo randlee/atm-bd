@@ -1,18 +1,20 @@
 # Requirement: The lite cron assigns a land bead only when the top stack layer's CI passes
 
-**Status:** Draft  
-**Version:** 0.2.0  
+**Status:** Deprecated  
+**Version:** 0.3.0  
 **Created:** 2026-12-03  
-**Last Updated:** 2026-12-04  
+**Last Updated:** 2026-12-10  
 **Owner:** Rand Lee  
 
 ---
 
 ## REQ-ABL-0031: The lite cron assigns a land bead only when the top stack layer's CI passes
 
-**Status:** Draft  
+**Status:** Deprecated  
 
 ### Requirement Statement
+
+Deprecated 2026-12-10 by Rand Lee's ruling (relayed by the coordinator): records describe the one implementation that compiles, and no code is written to match old records. The lite dispatcher reads no stack and checks no CI before assigning a land bead (Rand Lee 10:57 and 11:10); the phase lead lands. Not implemented by any profile. The statements below are kept for history.
 
 **MUST NOT statements:**
 

@@ -1,18 +1,20 @@
 # Requirement: A refused or cancelled close returns the bead first
 
-**Status:** Draft  
-**Version:** 0.1.0  
+**Status:** Deprecated  
+**Version:** 0.2.0  
 **Created:** 2026-12-02  
-**Last Updated:** 2026-12-02  
+**Last Updated:** 2026-12-10  
 **Owner:** Rand Lee  
 
 ---
 
 ## REQ-ABD-0016: A refused or cancelled close returns the bead first
 
-**Status:** Draft  
+**Status:** Deprecated  
 
 ### Requirement Statement
+
+Deprecated 2026-12-10 by Rand Lee's ruling (relayed by arch-ai): records describe the one implementation that compiles; each profile owns its close hook. Lite's own close hook implements these rules: REQ-ABL-0037. The statements below are kept for history.
 
 **MUST statements:**
 

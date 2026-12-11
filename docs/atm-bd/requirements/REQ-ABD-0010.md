@@ -1,18 +1,20 @@
 # Requirement: Dev/fix completed-close checks run in order
 
-**Status:** Draft  
-**Version:** 0.3.0  
+**Status:** Deprecated  
+**Version:** 0.4.0  
 **Created:** 2026-12-02  
-**Last Updated:** 2026-12-03  
+**Last Updated:** 2026-12-10  
 **Owner:** Rand Lee  
 
 ---
 
 ## REQ-ABD-0010: Dev/fix completed-close checks run in order
 
-**Status:** Draft  
+**Status:** Deprecated  
 
 ### Requirement Statement
+
+Deprecated 2026-12-10 by Rand Lee's ruling (relayed by arch-ai): records describe the one implementation that compiles; each profile owns its close hook. Lite's own close hook implements the check order as REQ-ABL-0036 and a format-only sha check as REQ-ABL-0035; the local-commit check and GIT_UNAVAILABLE are not implemented by any profile. The statements below are kept for history.
 
 **MUST statements:**
 

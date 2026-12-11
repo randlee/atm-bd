@@ -1,9 +1,9 @@
 # Decision: atm-bd wheel holding the atm_bd package, the native types, the lite skill and cron, reached through an interim two-wheel layout
 
 **Status:** Approved  
-**Version:** 0.3.6  
+**Version:** 0.3.7  
 **Created:** 2026-12-02  
-**Last Updated:** 2026-12-05  
+**Last Updated:** 2026-12-10  
 **Owner:** Rand Lee  
 **Decision Date:** 2026-12-02  
 
@@ -23,7 +23,6 @@
 - REQ-ABD-0004
 - REQ-ABD-0005
 - REQ-ABD-0006
-- REQ-ABD-0007
 - REQ-ABD-0008
 - REQ-ABT-0023
 - REQ-ABL-0018
@@ -63,7 +62,7 @@ atm-bd is the installer and the CLI. Extensions are built on the atm-bd wheel.
 - Each profile owns its task hooks and cron; profiles may use shared plumbing in `atm_bd`.
 - The lite skill (today's `plugins/atm-bd-lite/`) ships as package data at `atm_bd/skills/atm-bd-lite/` in the target layout, moved with one git mv. In the current interim wheel it is at `atm_bd/assets/skills/atm-bd-lite/`. `atm-bd install atm-bd-lite --repo <repo>` installs it from the wheel without an atm-bd source checkout.
 - The stub generator ships as `atm_bd.stubgen` in the target wheel. In the current interim implementation it is `scripts/stubgen.py`, as build tooling outside the package. Stubs (`py.typed` and `*.pyi`) are generated at build time and ship in the wheel.
-- `atm_bd.hook.run(policy)` reads the request, runs the applicability check (REQ-ABL-0020), calls the policy and writes the reply; any exception becomes a refusal carrying the standard error (REQ-ABD-0007).
+- `atm_bd` ships no shared close hook: each profile owns its task.close hook code, which reads the request, runs the applicability check (REQ-ABL-0020) and writes the reply (Rand Lee, 10 Dec 2026).
 - `atm_bd.phase` loads the phase config through the Rust parser (REQ-ABT-0023) and gives the task's phase and the main repo; `atm_bd.applies` holds the one applicability rule (REQ-ABL-0020).
 - `atm_bd.beads` defines the read port `BeadReader` with two adapters: hooks read through the live `BdCli` under the 2.5 s timeout, and cron reads through `Cache` (REQ-ABD-0008), which moves from orchestration into `atm_bd.beads` now because the lite cron needs it. A bd read failure is refused with one error id and a retry remedy, never not-applicable (REQ-ABD-0005). A hook's inbox read goes through `atm_bd.inbox_clear` (REQ-ABD-0037), not through `BeadReader`.
 - `atm_bd.git` runs `sha_exists` locally in the main repo; no hook fetches (REQ-ABD-0006).
