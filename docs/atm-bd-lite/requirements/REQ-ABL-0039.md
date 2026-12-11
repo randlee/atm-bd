@@ -36,14 +36,14 @@ The bead names who does it and how, so the cron needs no role table to dispatch.
 
 - REQ-ABL-0040
 - REQ-ABL-0042
-- REQ-ABL-0028
+- REQ-ABL-0044
 - REQ-ABL-0029
 - REQ-ABL-0032
 - REQ-ABD-0030
 
 ### Implementation Notes
 
-Source: Rand Lee's ruling of 10 Dec 2026 (10:57), relayed by arch-ai: the lite dispatcher assigns each ready bead to its named assignee with the bead's template and metadata as vars, caps by roster max_tasks (missing or malformed is 1, cap 2 x max_tasks), and closes parents whose children are all closed after a re-read; it takes no base_commit from a stack and reads no stack. Rehomed from REQ-ABD-0030. Implemented at plugins/atm-bd-lite/scripts/atm-bd-cron-impl.py:97-146: dispatchable test 98-106 and 113-117, open-task test 107, Template source 127-132, addressee 136, action 139-141. The template values are REQ-ABL-0042.
+Source: Rand Lee's ruling of 10 Dec 2026 (10:57), relayed by arch-ai: the lite dispatcher assigns each ready bead to its named assignee with the bead's template and metadata as vars, caps by roster max_tasks (missing or malformed is 1, cap 2 x max_tasks), and closes parents whose children are all closed after a re-read; it takes no base_commit from a stack and reads no stack. Rehomed from REQ-ABD-0030. Implemented in PR #206 by atm_bd.cron_collect.assign_actions, which the lite cron calls at plugins/atm-bd-lite/scripts/atm-bd-cron-impl.py:45-47 with the plugin directory as template root: bd ready rows plugins/atm-bd-lite/scripts/atm-bd-cron-impl.py:32-34, dispatchable test crates/atm-bd-types/python/atm_bd/cron_collect.py:101-116 (assignee and template 101-107, roster check 108-110, open-task test 112, cap 113-114), Template source crates/atm-bd-types/python/atm_bd/cron_collect.py:120-128 and 140, addressee crates/atm-bd-types/python/atm_bd/cron_collect.py:135, action crates/atm-bd-types/python/atm_bd/cron_collect.py:142. The template values are REQ-ABL-0042.
 
 ### Related Documents
 

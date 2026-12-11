@@ -1,0 +1,7 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d:  <urn:judge-jev:definition:> .
+@prefix a:  <urn:judge-jev:attachment:> .
+
+# Shared terms REQ-ABL-0045 uses (arch-ai's ruling of 11 Dec 2026, option b).
+a:use-lite-cron-abl-0045 a jj:Attachment ; jj:definition d:lite-cron ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0045> .
+a:use-tick-abl-0045 a jj:Attachment ; jj:definition <urn:judge-jev:definition:tick> ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0045> .

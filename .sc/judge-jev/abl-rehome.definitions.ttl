@@ -32,8 +32,8 @@ d:task-assign-action a jj:Definition ; jj:term "task.assign action" ;
 <urn:judge-jev:attachment:abl-rehome/task-assign-action-40> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0040> .
 
 d:dispatchable-bead a jj:Definition ; jj:term "dispatchable bead" ;
-    jj:text "A dispatchable bead is a bead in the tick's Cache adapter list whose status is open, that has an assignee, that the tick has not closed, whose blockers are all closed, that is not the bead of an ATM task in state ASSIGNED or ACTIVE, and whose `template` names a file inside the atm-bd-lite plugin directory." ;
-    jj:source "plugins/atm-bd-lite/scripts/atm-bd-cron-impl.py" ; jj:attachedTo <urn:judge-jev:attachment:abl-rehome/dispatchable-bead-39> .
+    jj:text "A dispatchable bead is a row of the tick's latest `bd ready -l phase-<phase> --exclude-label anchor -n 0 --json` output that has an assignee who is an agent in the team's `atm members --team <team> --json` roster, that is not the bead of an ATM task in state ASSIGNED or ACTIVE (a task.assign action the tick already returned counts as ASSIGNED), and whose metadata `template` names a file inside the atm-bd-lite plugin directory." ;
+    jj:source "crates/atm-bd-types/python/atm_bd/cron_collect.py" ; jj:attachedTo <urn:judge-jev:attachment:abl-rehome/dispatchable-bead-39> .
 <urn:judge-jev:attachment:abl-rehome/dispatchable-bead-39> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0039> .
 
 d:roster-max-tasks a jj:Definition ; jj:term "roster max_tasks" ;
@@ -58,7 +58,7 @@ d:bead-metadata-key a jj:Definition ; jj:term "bead metadata key" ;
 <urn:judge-jev:attachment:abl-rehome/bead-metadata-key-39> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0039> .
 
 d:lite-finished-parent a jj:Definition ; jj:term "lite finished parent" ;
-    jj:text "A lite finished parent is a parent bead in the tick's Cache adapter list that is not closed, has no assignee, and whose children and blockers in that list are all closed." ;
+    jj:text "A lite finished parent is a row of the tick's `bd list -l phase-<phase> --exclude-label anchor --all -n 0 --json` output that is the parent of another row of that output, that the tick's latest `bd ready -l phase-<phase> --exclude-label anchor -n 0 --json` output reports, whose status is open, that has no assignee, whose bead type is listed in `close_types` of the atm-bd-lite plugin's profile.toml, and whose children in that bd list output are all closed or closed earlier in the tick." ;
     jj:source "plugins/atm-bd-lite/scripts/atm-bd-cron-impl.py" ; jj:attachedTo <urn:judge-jev:attachment:abl-rehome/lite-finished-parent-41> .
 <urn:judge-jev:attachment:abl-rehome/lite-finished-parent-41> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0041> .
 
