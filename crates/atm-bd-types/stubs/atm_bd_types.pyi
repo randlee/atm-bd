@@ -1,7 +1,8 @@
 # atm-bd-types 0.4.0 plug-in surface: what a profile plug-in imports. The names the lite hooks use, read-only facts,
-# Params, the Actions the cron decide returns (Cron), and the Profile manifest. Framework names: atm_bd_core.pyi.
+# Params, the Actions the cron decide returns (Cron), the PhaseProfile contract, and the Profile manifest.
 import builtins
 import enum
+import pathlib
 import typing
 
 Sha: typing.TypeAlias = str
@@ -94,12 +95,15 @@ class ErrorId(enum.Enum):
     QA_NOT_ON_STACK = ...
     QA_NOTHING_TO_REVIEW = ...
     FINDINGS_NOT_POURED = ...
+    FINDINGS_IDS_INVALID = ...
     POLICY_BAD_PARAMS = ...
     LAND_EVIDENCE = ...
     BEAD_NOT_CLOSED = ...
     INBOX_NOT_CLEAR = ...
     PHASE_CONFIG_INVALID = ...
     PHASE_BEADS_INVALID = ...
+    PROFILE_DOWNGRADE = ...
+    PROFILE_VERSION_INVALID = ...
     PHASE_LEAD_NOT_ON_TEAM = ...
     PLUGIN_UNAVAILABLE = ...
     PLUGIN_FINDINGS = ...
@@ -167,6 +171,8 @@ class Bead:
     open_blockers: list[str] = ...
     blocks_ids: list[str] = ...
     branch: str | None = None
+    worktree: str | None = None
+    base_commit: str | None = None
     stack_bead: str | None = None
     sprint: str | None = None
     phase: str | None = None
@@ -188,26 +194,8 @@ class PhaseFile:
         r"""Another top-level string key: root, integration_branch, keys a policy param names."""
 
 @_record
-class PhaseHook:
-    name: Hook
-    module: str
-    timeout_ms: int
-
-@_record
-class PhaseCron:
-    name: str
-    expression: str
-    module: str
-    stop: str
-
-@_record
-class PluginEntryPoint:
-    package: str
-    class_name: str
-
-@_record
 class Plugin:
-    profile: PluginEntryPoint
+    profile: str
     settings: dict[str, object]
 
 @_record
@@ -215,11 +203,10 @@ class PhaseConfig:
     phase: str
     team: str
     phase_lead: str
-    hooks: list[PhaseHook]
-    cron: list[PhaseCron]
     external_repo: str | None
     integration_branch: str | None
     plugin: Plugin
+    provider: dict[str, object] | None = None
 
 def load_phase_config(path: str, *, allow_missing_phase_lead: bool = False) -> PhaseConfig | Refusal: ...
 
@@ -303,24 +290,6 @@ class BeadStore(typing.Protocol):
 class PhaseFiles(typing.Protocol):
     def load(self, path: str, profile: str) -> PhaseFile | Refusal: ...
 
-@typing.final
-class PhaseFilesCli(PhaseFiles):
-    def __new__(cls) -> PhaseFilesCli: ...
-    def load(self, path: str, profile: str) -> PhaseFile | Refusal: ...
-
-@typing.final
-class CacheStore(BeadStore):
-    r"""The beads-cache adapter the hooks' entry points construct; the framework's BeadsCache port."""
-    def __init__(self, store: typing.Any) -> None: ...
-    @staticmethod
-    def for_phase(phase: str) -> CacheStore | Refusal: ...
-    def refresh(self, bead_ids: builtins.list[str | None]) -> Refusal | None: ...
-    def show(self, bead_id: str | None) -> Bead | Refusal: ...
-    def target_layer(self, checked_bead: Bead) -> Layer | Refusal: ...
-    def update(self, patch: BeadPatch, actor: str) -> Refusal | None: ...
-    def list(self, phase: str) -> builtins.list[Bead] | Refusal: ...
-    def ready(self, phase: str) -> builtins.list[Bead] | Refusal: ...
-
 # ---- Cron: PhaseFacts -> decide -> Action. Times: unix seconds.
 
 _T = typing.TypeVar("_T")
@@ -346,7 +315,6 @@ class FactKind(enum.Enum):
     BEADS = ...
     READY = ...
     STACK = ...
-    TOP_CHECKS = ...
     PR_BASES = ...
 
 class TaskState(enum.Enum):
@@ -386,11 +354,6 @@ class StackFact:
     since: int | None
 
 @_record
-class TopChecks:
-    head: Sha
-    state: CheckState
-
-@_record
 class PrBase:
     pr: int
     base: str
@@ -416,7 +379,6 @@ class PhaseFacts:
     beads: list[Bead] | None = None
     ready: list[Bead] | None = None
     stack: StackFact | None = None
-    top_checks: TopChecks | None = None
     pr_bases: list[PrBase] | None = None
     errors: list[CollectError] = ...
 
@@ -437,6 +399,8 @@ class AssignVars:
     phase: str
     profile: str
     review: ReviewTarget | None = None
+    worktree_path: str = ""
+    base_commit: str = ""
 
 @_record
 class Assign:
@@ -472,6 +436,52 @@ class Cron(typing.Protocol):
     r"""The profile's cron script (a module): pure, no I/O, imports only atm_bd_types. Called once per tick with every fact."""
     def decide(self, facts: PhaseFacts, params: Params) -> list[Action]: ...
 
+AtmCommand: typing.TypeAlias = list[str]
+r"""One atm command as its argument list, e.g. ["atm", "task", "assign", ...]. The core runs it."""
+
+@_record
+class Queues:
+    r"""The phase's open beads, each in exactly one group, and the commands the next cron tick would send."""
+    ready: list[str]
+    assigned: list[str]
+    in_flight: list[str]
+    blocked: list[str]
+    next_actions: list[AtmCommand]
+
+@_record
+class PhaseContext:
+    r"""What the core hands every profile method."""
+    profile: str
+    config: PhaseConfig | None
+    plugin: dict[str, object]
+    team: str
+    identity: str
+    beads_repo: pathlib.Path
+    main_repo: pathlib.Path
+    argv: list[str]
+
+class PhaseProfile(typing.Protocol):
+    r"""The one contract a profile implements: one method per atm-bd command. Subclass
+    atm_bd.profile.CoreProfile for the core default of each and override only what differs."""
+    def install(self, ctx: PhaseContext) -> list[str]:
+        r"""Install the profile and return agent instruction blocks."""
+    def upgrade(self, ctx: PhaseContext, *, from_version: str, to_version: str) -> list[str]:
+        r"""Upgrade between major profile versions and return agent instruction blocks."""
+    def start(self, ctx: PhaseContext) -> list[AtmCommand]:
+        r"""`atm-bd start --phase <x>`: register the profile's hook scripts and the cron with atm."""
+    def stop(self, ctx: PhaseContext) -> list[AtmCommand]:
+        r"""`atm-bd stop --phase <x>`: unregister them; the last step of the phase-ending process."""
+    def validate(self, ctx: PhaseContext) -> list[Finding]:
+        r"""`atm-bd verify --phase <x>`: findings; a blocking one refuses `atm-bd start`."""
+    def cron(self, ctx: PhaseContext) -> list[AtmCommand]:
+        r"""`atm-bd cron --phase <x>`: one tick; the commands it sends."""
+    def queues(self, ctx: PhaseContext) -> Queues:
+        r"""`atm-bd queues --phase <x>`."""
+    def console(self, ctx: PhaseContext) -> int:
+        r"""`atm-bd console --phase <x>`: the exit status."""
+    def session_context(self, ctx: PhaseContext, role: str) -> list[str]:
+        r"""`atm-bd instructions`: the lines an agent with `role` gets for this phase; the core default reads the profile's installed roles.toml and returns `<profile> active on phase <phase>; read <path>`."""
+
 @_record
 class Profile:
     r"""A plug-in's profile.toml: the team pipeline (stages in order), ATM hook -> script, templates, policy, optional cron script. Paths relative to the manifest."""
@@ -481,4 +491,4 @@ class Profile:
     templates: dict[Template, str]
     policy: str
     cron: str | None = None
-    startup: dict[str, str] = {}
+    close_types: list[str] = ...

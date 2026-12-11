@@ -1,0 +1,7 @@
+[roles]
+lead = "roles/lead.md"
+planner = "roles/planner.md"
+dev = "roles/dev.md"
+qa = "roles/qa.md"
+reviewer = "roles/reviewer.md"
+architect = "roles/architect.md"

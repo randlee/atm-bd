@@ -1,0 +1,36 @@
+name: task.close
+entry: HookRequest.parse
+states:
+  - id: parse
+    success: load-bead
+    invalid: refused:REQUEST_INVALID
+  - id: load-bead
+    action: bd show <task-id> --json
+    error: refused:CACHE_UNAVAILABLE
+    success: route
+  - id: route
+    checks:
+      - bead.metadata.phase equals request.phase
+      - .atm-bd/phase-<phase>.toml exists
+      - bead has one of the stage labels below
+    no-match: not-applicable
+    stages: ["stage:dev", "stage:fix", "stage:qa", "stage:review", "stage:triage", "stage:audit", "stage:land"]
+    selection: first matching label in listed order
+  - id: refused-or-cancelled
+    when: outcome is refused or cancelled
+    claimed: status is in_progress or hooked, and assignee equals caller
+    claimed-result: refused:BEAD_STILL_CLAIMED
+    otherwise: [close-original, cron-trigger]
+  - id: evidence
+    when: outcome is completed
+    dev-fix-land: head or sha is a 40-character lowercase hexadecimal commit
+    triage-audit-review: no evidence check
+    qa:
+      - vars.ids is absent or a list of nonempty bead IDs
+      - every vars.ids entry resolves to a bead
+      - blocking findings must be blocks dependencies of metadata.sprint_bead
+    invalid: refused:FIX_EVIDENCE or refused:FINDINGS_IDS_INVALID or refused:FINDINGS_NOT_POURED
+  - id: closed
+    check: bead.status equals closed
+    no: released fixes bead with hold_for_children and children may close task; otherwise refused:BEAD_NOT_CLOSED
+    yes: [close-original, cron-trigger]

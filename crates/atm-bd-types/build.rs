@@ -5,7 +5,7 @@ fn copy_tree(source: &Path, target: &Path) -> std::io::Result<()> {
     for entry in fs::read_dir(source)? {
         let entry = entry?;
         let name = entry.file_name();
-        if name == "tests" || name == "__pycache__" {
+        if name == "tests" || name == "diagrams" || name == "__pycache__" {
             continue;
         }
         let path = entry.path();
@@ -34,5 +34,20 @@ fn main() {
             fs::remove_dir_all(&target).expect("remove stale wheel assets");
         }
         copy_tree(&source, &target).expect("copy lite plugin for wheel");
+        // Lite ships in this wheel, so its profile version is the wheel's.
+        let manifest = Path::new(&env::var_os("OUT_DIR").unwrap()).join("assets");
+        if manifest.exists() {
+            fs::remove_dir_all(&manifest).expect("remove stale lite profile dir");
+        }
+        fs::create_dir_all(&manifest).expect("create lite profile dir");
+        // REQ-ABD-0046: roles register at the package's assets/roles.toml, never inside the installed skill.
+        for name in ["roles.toml", "roles"] {
+            fs::rename(target.join(name), manifest.join(name)).expect("move lite roles to assets/");
+        }
+        let text = format!(
+            "name = \"atm-bd-lite\"\nversion = \"{}\"\nlanguages = []\n",
+            env!("CARGO_PKG_VERSION")
+        );
+        fs::write(manifest.join("profile.toml"), text).expect("write lite profile.toml");
     }
 }

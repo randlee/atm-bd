@@ -13,15 +13,14 @@ from .session_start_shared import (
     SESSION_SOURCES_CREATE_RECORD,
     build_repo_startup_context,
     build_tmux_pane_warning,
-    collect_atm_session_record_fields,
     find_atm_toml,
-    iso_from_launch_id,
     iso_now,
     read_repo_atm_toml,
     run_project_startup_context,
     safe_str,
-    timestamp_prefix,
+    write_session_record,
 )
+from .session_start_shared import resolve_session_record_override as shared_record_override
 
 
 def resolve_atm_context(atm_config: dict[str, Any] | None) -> tuple[str, str, str]:
@@ -46,32 +45,7 @@ def resolve_atm_context(atm_config: dict[str, Any] | None) -> tuple[str, str, st
 
 
 def resolve_session_record_override(project_dir: Path, tool: str = "codex") -> tuple[str | None, Path | None]:
-    launch_id = safe_str(os.environ.get("SC_LAUNCH_ID"))
-    record_raw = safe_str(os.environ.get("SC_SESSION_RECORD"))
-    if not launch_id or not record_raw:
-        return None, None
-
-    try:
-        record_path = Path(record_raw).expanduser()
-        if not record_path.is_absolute():
-            raise ValueError("SC_SESSION_RECORD must be absolute")
-        record_path = record_path.resolve()
-        allowed_root = (project_dir / ".sc" / "sessions" / tool).resolve()
-        record_path.relative_to(allowed_root)
-        if record_path.suffix != ".json":
-            raise ValueError("SC_SESSION_RECORD must end in .json")
-        return launch_id, record_path
-    except Exception as exc:
-        sys.stderr.write(f"[codex-hook] Ignoring invalid session record override: {exc}\n")
-        return None, None
-
-
-def find_existing_session_record(sessions_dir: Path, session_id: str) -> Path | None:
-    try:
-        matches = sorted(sessions_dir.glob(f"*-{session_id}.json"))
-    except Exception:
-        return None
-    return matches[0] if matches else None
+    return shared_record_override(project_dir, tool, "codex-hook")
 
 
 def write_idle_marker(
@@ -113,84 +87,21 @@ def write_idle_marker(
 def write_project_session_record(data: dict[str, Any], session_id: str, source: str, tool: str = "codex") -> None:
     if source not in SESSION_SOURCES_CREATE_RECORD or not session_id:
         return
-
     cwd = safe_str(data.get("cwd"))
     if not cwd:
         return
-
     try:
         project_dir, _toml_path = find_atm_toml(cwd)
         if project_dir is None:
             return
-        sessions_dir = project_dir / ".sc" / "sessions" / tool
-        sessions_dir.mkdir(parents=True, exist_ok=True)
-        launch_id_override, record_path_override = resolve_session_record_override(project_dir, tool)
-
-        now = iso_now()
-        transcript_path = safe_str(data.get("transcript_path"))
-        model = safe_str(data.get("model"))
-        description = safe_str(data.get("description"))
-
-        existing_path = record_path_override or find_existing_session_record(sessions_dir, session_id)
-        existing_data: dict[str, Any] = {}
-        if existing_path and existing_path.exists():
-            try:
-                loaded = json.loads(existing_path.read_text())
-                if isinstance(loaded, dict):
-                    existing_data = loaded
-            except Exception:
-                existing_data = {}
-
-        started_at = safe_str(existing_data.get("started_at")) or iso_from_launch_id(launch_id_override) or now
-        launch_id = launch_id_override or safe_str(existing_data.get("launch_id")) or f"{tool}-{session_id}"
-        record_path = existing_path or (sessions_dir / f"{timestamp_prefix(started_at)}-{session_id}.json")
-
-        record = {
-            "launch_id": launch_id,
-            "tool": tool,
-            "native_session_id": session_id,
-            "project_dir": str(project_dir),
-            "cwd": cwd,
-            "transcript_path": transcript_path,
-            "source": source,
-            "launcher": f"global-{tool}-session-start-hook",
-            "mode": existing_data.get("mode") or "unknown",
-            "status": existing_data.get("status") or "started",
-            "started_at": started_at,
-            "updated_at": now,
-        }
-        if model is not None:
-            record["model"] = model
-        elif existing_data.get("model"):
-            record["model"] = existing_data["model"]
-        if description is not None:
-            record["description"] = description
-        elif existing_data.get("description"):
-            record["description"] = existing_data["description"]
-        record.update(collect_atm_session_record_fields(existing_data))
-        if existing_data.get("end_time"):
-            record["end_time"] = existing_data["end_time"]
-        if existing_data.get("report_path"):
-            record["report_path"] = existing_data["report_path"]
-        if existing_data.get("exit_code") is not None:
-            record["exit_code"] = existing_data["exit_code"]
-        if existing_data.get("error"):
-            record["error"] = existing_data["error"]
-
-        tmp_path = record_path.with_suffix(".json.tmp")
-        tmp_path.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
-        tmp_path.replace(record_path)
+        launch_id, record_path = resolve_session_record_override(project_dir, tool)
+        write_session_record(data, session_id, source, project_dir, tool, launch_id, record_path)
     except Exception as exc:
         sys.stderr.write(f"[codex-hook] Failed to write project session record: {exc}\n")
 
 
 def build_hook_output(
-    session_id: str,
-    source: str,
-    startup_context: str | None,
-    default_team: str,
-    identity: str,
-    welcome_message: str,
+    session_id: str, source: str, startup_context: str | None, default_team: str, identity: str, welcome_message: str
 ) -> dict[str, Any]:
     lines: list[str] = []
     if session_id:
@@ -214,10 +125,7 @@ def build_hook_output(
 
     return {
         "continue": True,
-        "hookSpecificOutput": {
-            "hookEventName": "SessionStart",
-            "additionalContext": "\n".join(lines),
-        },
+        "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "\n".join(lines)},
     }
 
 
@@ -249,11 +157,7 @@ def main(tool: str = "codex") -> int:
     )
     startup_context = build_repo_startup_context(project_dir, atm_config, identity, source, data)
     if startup_context is None:
-        startup_context = run_project_startup_context(
-            project_dir,
-            source,
-            stderr_prefix="[codex-hook]",
-        )
+        startup_context = run_project_startup_context(project_dir, source, stderr_prefix="[codex-hook]")
     tmux_pane_warning = build_tmux_pane_warning(
         atm_team=safe_str(os.environ.get("ATM_TEAM")),
         atm_identity=safe_str(os.environ.get("ATM_IDENTITY")),
@@ -264,15 +168,7 @@ def main(tool: str = "codex") -> int:
 
     try:
         json.dump(
-            build_hook_output(
-                session_id,
-                source,
-                startup_context,
-                default_team,
-                identity,
-                welcome_message,
-            ),
-            sys.stdout,
+            build_hook_output(session_id, source, startup_context, default_team, identity, welcome_message), sys.stdout
         )
         sys.stdout.write("\n")
     except Exception as exc:

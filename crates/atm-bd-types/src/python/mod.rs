@@ -1,7 +1,6 @@
 //! pyo3 bindings: the `atm_bd_types._native` extension behind the `atm_bd_types` wheel.
 //!
-//! One native module carries both Python surfaces. The wheel's `atm_bd_types` package re-exports the plug-in
-//! surface; `atm_bd_core` re-exports the framework surface.
+//! The wheel exports the plug-in surface through `atm_bd_types`.
 //! `_stub(module)` returns each surface's `.pyi` text, assembled from the stub text each binding carries.
 mod conv;
 mod enums;
@@ -60,13 +59,12 @@ fn record_stub(
     out
 }
 
-/// The `.pyi` text of `module` (`atm_bd_types` or `atm_bd_core`).
+/// The `.pyi` text of the installed `atm_bd_types` module.
 #[pyfunction]
 #[pyo3(name = "_stub")]
 fn stub_text(module: &str) -> PyResult<String> {
     match module {
         "atm_bd_types" => Ok(stub::plugin()),
-        "atm_bd_core" => Ok(stub::framework()),
         other => Err(pyo3::exceptions::PyValueError::new_err(format!(
             "no stub for module {other:?}"
         ))),
@@ -98,10 +96,7 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyBead>()?;
     m.add_class::<PyPhaseFile>()?;
     m.add_class::<PyPhaseConfig>()?;
-    m.add_class::<PyPhaseHook>()?;
-    m.add_class::<PyPhaseCron>()?;
     m.add_class::<PyPlugin>()?;
-    m.add_class::<PyPluginEntryPoint>()?;
     m.add_class::<PyBeadPatch>()?;
     m.add_class::<PyHookRequest>()?;
     m.add_class::<PyHookAction>()?;
@@ -114,7 +109,6 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyTaskEvents>()?;
     m.add_class::<PyRemoteBranch>()?;
     m.add_class::<PyStackFact>()?;
-    m.add_class::<PyTopChecks>()?;
     m.add_class::<PyPrBase>()?;
     m.add_class::<PyCollectError>()?;
     m.add_class::<PyPhaseFacts>()?;

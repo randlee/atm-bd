@@ -134,7 +134,10 @@ def install(home: Path, *, dry_run: bool = False) -> None:
     for harness, relative, event in SPECS:
         path = home / relative
         old = path.read_text(encoding="utf-8") if path.exists() else ""
-        document = json.loads(old) if old.strip() else {}
+        try:
+            document = json.loads(old) if old.strip() else {}
+        except json.JSONDecodeError as error:
+            raise ValueError(f"Invalid JSON in {path}. Fix the JSON in {path}, then rerun atm-bd install.") from error
         if not isinstance(document, dict):
             raise TypeError(f"{path} must contain a JSON object")
         new = json.dumps(_rewrite(document, harness, event), indent=2, ensure_ascii=False) + "\n"

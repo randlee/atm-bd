@@ -3,24 +3,17 @@
 from __future__ import annotations
 
 import json
+import shlex
 import subprocess
-import time
 import tomllib
 from pathlib import Path
 
 from atm_bd_types import (
-    CheckState,
     ErrorId,
-    Params,
-    PhaseFacts,
     Refusal,
-    StackFact,
-    Stage,
     TaskFact,
     TaskState,
-    TopChecks,
 )
-from atm_bd_types._native import stack_of
 
 from atm_bd.cron_errors import CronFailure, start_failure
 
@@ -32,19 +25,125 @@ def _command(args: list[str], repo: Path) -> str:
     return result.stdout
 
 
-def load_params(skill: Path) -> Params:
-    path = skill / "policy.toml"
-    try:
-        with path.open("rb") as source:
-            values = tomllib.load(source)["params"]
-        if not isinstance(values, dict) or any(type(value) not in (str, int) for value in values.values()):
-            raise ValueError("params must be strings or integers")
-        return Params(list(values.items()))
-    except (OSError, ValueError, KeyError, TypeError) as error:
-        raise CronFailure(
-            Refusal(ErrorId.POLICY_BAD_PARAMS, path=str(path), reason=str(error)),
-            f"Fix {path} so params contains only strings or integers, then retry.",
-        ) from error
+def close_parents(phase: str, profile_root: Path) -> list[str]:
+    with (profile_root / "profile.toml").open("rb") as source:
+        close_types = tomllib.load(source).get("close_types", [])
+
+    def bd(args: list[str]) -> str:
+        cmd = ["bd", *args]
+        try:
+            return _command(cmd, Path.cwd())
+        except (OSError, subprocess.SubprocessError, ValueError) as error:
+            line = shlex.join(cmd)
+            raise CronFailure(
+                Refusal(ErrorId.PHASE_BEADS_INVALID, phase=phase),
+                formatted=f"bd command failed: {line}: {error}. Run `{line}` in the repo; "
+                "check bd is on PATH and the phase beads db opens.",
+            ) from error
+
+    rows = json.loads(bd(["list", "-l", f"phase-{phase}", "--exclude-label", "anchor", "--all", "-n", "0", "--json"]))
+    children: dict[str, list[dict]] = {}
+    for row in rows:
+        if parent := row.get("parent"):
+            children.setdefault(parent, []).append(row)
+    closed = []
+    while True:
+        ready = [
+            row
+            for row in rows
+            if row["id"] in children
+            and row.get("issue_type") in close_types
+            and not row.get("assignee")
+            and row.get("status") != "closed"
+            and all(child.get("status") == "closed" for child in children[row["id"]])
+        ]
+        if not ready:
+            return closed
+        for row in sorted(ready, key=lambda item: item["id"]):
+            bd(["close", row["id"], "--reason", "children closed", "--json"])
+            row["status"] = "closed"
+            closed.append(row["id"])
+
+
+def assign_actions(envelope, beads, template_root, assigned_by, extra_values=None):
+    team = envelope["team"]
+
+    def atm(args):
+        cmd = ["atm", *args]
+        try:
+            return json.loads(_command(cmd, Path.cwd()))
+        except (OSError, subprocess.SubprocessError, ValueError) as error:
+            line = shlex.join(cmd)
+            raise CronFailure(
+                Refusal(ErrorId.ATM_UNAVAILABLE, reason=str(error)),
+                formatted=f"atm command failed: {line}: {error}. Run `{line}` in the repo; "
+                "check atm is on PATH and the team is available.",
+            ) from error
+
+    tasks = atm(["task", "list", "--all", "--team", team, "--json"])
+    members = atm(["members", "--team", team, "--json"])["members"]
+    opened = [task for task in tasks if task.get("state", "").lower() in ("assigned", "active")]
+    caps, aliases = {}, {}
+    for member in members:
+        extra = member.get("extra")
+        limit = extra.get("max_tasks", 1) if isinstance(extra, dict) else 1
+        if not isinstance(limit, int) or isinstance(limit, bool) or limit < 1:
+            limit = 1
+        name = member.get("name") or member.get("alias")
+        for alias in (member.get("name"), member.get("alias")):
+            if alias:
+                aliases[alias] = name
+                caps[name] = 2 * limit
+    actions, skips = [], []
+    root = Path(template_root).resolve()
+    for bead in sorted(beads, key=lambda item: (item.get("priority", 0), item["id"])):
+        try:
+            agent = bead.get("assignee")
+            template = (bead.get("metadata") or {}).get("template")
+            if not agent or not template:
+                continue
+            path = (root / template).resolve()
+            if not path.is_relative_to(root) or not path.is_file():
+                continue
+            if agent not in aliases:
+                skips.append({"kind": "error", "body": f"skipped {bead['id']}: {agent} is not on the ATM roster"})
+                continue
+            if (
+                any(task.get("task_id") == bead["id"] for task in opened)
+                or sum(aliases.get(task.get("assignee"), task.get("assignee")) == aliases[agent] for task in opened)
+                >= caps[aliases[agent]]
+            ):
+                continue
+            values = {**bead.get("metadata", {}), "task_id": bead["id"], "assigned_by": assigned_by}
+            if extra_values:
+                values.update(extra_values(bead))
+            source = {
+                "canonical_template_path": str(path),
+                "input_defaults": {},
+                "canonical_template_root": str(root),
+                "var_file_values": {},
+                "raw_file_bytes": list(path.read_bytes()),
+                "environment_values": {},
+                "explicit_values": values,
+            }
+            caller = envelope["caller"]["identity"]
+            request = {
+                "home_dir": str(Path.home()),
+                "current_dir": str(Path.cwd()),
+                "caller_identity": caller,
+                "caller_team": team,
+                "to": {"agent": agent, "team": team},
+                "task_id": bead["id"],
+                "requires_ack": False,
+                "dry_run": False,
+                "nudge_mode": "deferred",
+                "message_source": {"Template": source},
+            }
+            actions.append({"command": "task.assign", "as": caller, "request": request})
+            opened.append({"task_id": bead["id"], "assignee": agent, "state": "assigned"})
+        except Exception as error:  # noqa: BLE001 - one bad bead must not stop the tick
+            skips.append({"kind": "error", "body": f"skipped {bead['id']}: {error}"})
+    return actions, skips
 
 
 def collect_tasks(repo: Path, beads: list, team: str) -> list[TaskFact]:
@@ -54,94 +153,15 @@ def collect_tasks(repo: Path, beads: list, team: str) -> list[TaskFact]:
             raise TypeError("atm task list must return an array")
         ids = {bead.id for bead in beads}
         states = {"assigned": TaskState.ASSIGNED, "active": TaskState.ACTIVE, "complete": TaskState.COMPLETE}
-        return [
-            TaskFact(row["task_id"], row["assignee"], states[row["state"]], row["task_id"])
+        return [  # every task of the team counts toward the cap, with or without a bead
+            TaskFact(
+                row["task_id"],
+                row["assignee"],
+                states.get(row["state"], TaskState.COMPLETE),
+                row["task_id"] if row["task_id"] in ids else None,
+            )
             for row in rows
-            if row.get("team") == team and row["task_id"] in ids
+            if row.get("team") == team
         ]
     except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError) as error:
         raise start_failure(Refusal(ErrorId.ATM_UNAVAILABLE, reason=str(error))) from error
-
-
-def collect_stack(beads: list, phase_file):
-    candidates = [bead for bead in beads if bead.stage == Stage.STACK]
-    if not candidates:
-        return None
-    if len(candidates) != 1:
-        raise ValueError("phase must have at most one stack bead")
-    stack = stack_of(candidates[0])
-    trunk = phase_file.key("integration_branch")
-    if stack is None:
-        raise ValueError("stack ledger is required")
-    if not trunk:
-        raise ValueError("top-level integration_branch is required")
-    return StackFact(candidates[0], stack, trunk, None)
-
-
-def collect_checks(repo: Path, phase_file, stack):
-    if stack is None or not stack.stack.layers:
-        return None
-    layer = stack.stack.layers[-1]
-    name = phase_file.key("repo")
-    suffix = ["--repo", name] if name else []
-    base = ["gh", "pr", "view", str(layer.pr)]
-    head_cmd = [*base, "--json", "headRefOid", "--jq", ".headRefOid", *suffix]
-    head = _command(head_cmd, repo).strip()
-    if head.lower() != layer.head.lower():
-        raise ValueError("pull request head differs from the recorded stack head")
-    checks_cmd = [
-        *base,
-        "--json",
-        "statusCheckRollup",
-        "--jq",
-        "[.statusCheckRollup[] | .conclusion // .state // .status]",
-        *suffix,
-    ]
-    checks = json.loads(_command(checks_cmd, repo))
-    if _command(head_cmd, repo).strip().lower() != head.lower():
-        raise ValueError("pull request head changed during check collection")
-    if not isinstance(checks, list) or any(not isinstance(value, str) for value in checks):
-        raise ValueError("provider checks must be an array of strings")
-    values = {value.lower() for value in checks}
-    failing = {"failure", "error", "cancelled", "timed_out", "action_required"}
-    pending = {"pending", "queued", "in_progress", "expected", "waiting", "requested", ""}
-    passing = {"success", "neutral", "skipped"}
-    if values - failing - pending - passing:
-        raise ValueError("provider returned an unknown check state")
-    state = (
-        CheckState.FAILING
-        if values & failing
-        else CheckState.PENDING
-        if values & pending
-        else CheckState.PASSING
-        if values
-        else CheckState.NONE
-    )
-    return TopChecks(layer.head, state)
-
-
-def collect(phase: str, phase_file, store, repo: Path) -> tuple[PhaseFacts, Refusal | None]:
-    beads = store.list(phase)
-    if isinstance(beads, Refusal):
-        raise CronFailure(beads, "Check the beads cache and phase configuration, then retry.")
-    team = phase_file.key("team")
-    if not team:
-        raise CronFailure(
-            Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="phase file has no team"),
-            "Set team in the phase file, then retry.",
-        )
-    tasks = collect_tasks(repo, beads, team)
-    try:
-        stack = collect_stack(beads, phase_file)
-    except (ValueError, TypeError) as error:
-        raise CronFailure(
-            Refusal(ErrorId.PHASE_CONFIG_INVALID, cause=str(error)),
-            "Fix the stack ledger and set top-level integration_branch in the phase file, then retry.",
-        ) from error
-    ci_error = None
-    try:
-        checks = collect_checks(repo, phase_file, stack)
-    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError) as error:
-        checks = None
-        ci_error = Refusal(ErrorId.GIT_UNAVAILABLE, reason=str(error))
-    return PhaseFacts(phase, int(time.time()), phase_file, tasks=tasks, stack=stack, top_checks=checks), ci_error

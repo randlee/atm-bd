@@ -1,9 +1,9 @@
 # Requirement: atm-bd start and stop are safe to run twice
 
 **Status:** Draft  
-**Version:** 0.1.0  
+**Version:** 0.1.2  
 **Created:** 2026-12-02  
-**Last Updated:** 2026-12-02  
+**Last Updated:** 2026-12-05  
 **Owner:** Rand Lee  
 
 ---

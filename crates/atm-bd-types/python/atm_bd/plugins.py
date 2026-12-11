@@ -1,24 +1,53 @@
-"""Registry of locally installed plugin asset directories."""
+"""Installed profiles, and the copy of one profile's files into a repository."""
 
 from __future__ import annotations
 
 import hashlib
+import importlib
 import re
 import shutil
 import sys
-from importlib.metadata import entry_points
+from importlib.metadata import distribution, entry_points
 from pathlib import Path, PurePosixPath
 
 import tomlkit
-from atm_bd_types import ErrorId, Refusal
+import yaml
+from atm_bd_types import ErrorId, PhaseProfile, Refusal
 
 from . import __version__, marketplace
-from .cache_preflight import require_cache
 
 HARNESS_DIRS = (".claude", ".codex", ".cursor")
 ASSET_KINDS = ("skills", "agents", "references")
-RECORD_KINDS = (*ASSET_KINDS, "assets")
-CORE_ROLES_DIR = Path(__file__).with_name("roles")
+RECORD_KINDS = (*ASSET_KINDS, "assets", "roles")
+
+
+def _copy_file(source, destination, repo, records, origin, source_root, profile, how):
+    if (
+        destination.name == "registry.yaml"
+        and destination.parent.name == "agents"
+        and destination.parent.parent.name in HARNESS_DIRS
+        and destination.is_file()
+    ):
+        original = _read_agent_registry(destination, profile)
+        incoming = _read_agent_registry(source, profile)
+        before = yaml.safe_dump(original, sort_keys=False, allow_unicode=True)
+        merged = _merge_agent_registry(original, incoming, source)
+        after = yaml.safe_dump(merged, sort_keys=False, allow_unicode=True)
+        if before != after:
+            destination.write_text(after, encoding="utf-8")
+    else:
+        shutil.copy2(source, destination)
+    records.append(
+        {
+            "destination": destination.relative_to(repo).as_posix(),
+            "origin": origin,
+            "source": Path(source).relative_to(source_root).as_posix(),
+            "profile": profile,
+            "how": how,
+            "sha256": hashlib.sha256(destination.read_bytes()).hexdigest(),
+        }
+    )
+    return destination
 
 
 class RoleManifestError(ValueError):
@@ -32,15 +61,21 @@ class RoleManifestError(ValueError):
         )
 
 
-def _role_manifest(root: Path, name: str) -> tuple[Path, dict[str, str]]:
-    """Read an optional role map from the asset root or its packaged skill root."""
-    direct = root / "roles.toml"
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", name) or name in {".", ".."}:
-        raise RoleManifestError(name, direct, "invalid plugin name for role directory")
-    base = root if direct.exists() or direct.is_symlink() else root / "skills" / name
+class AgentRegistryError(ValueError):
+    """A typed, actionable agent registry refusal."""
+
+    def __init__(self, plugin: str, reason: str, remedy: str) -> None:
+        self.refusal = Refusal(ErrorId.PLUGIN_UNAVAILABLE, plugin=plugin, reason=reason)
+        super().__init__(f"{self.refusal.message()}; {remedy}")
+
+
+def _role_manifest(base: Path, name: str) -> dict[str, Path]:
+    """Read the optional role map at the package's assets/roles.toml, its only location: role -> absolute file path."""
     manifest = base / "roles.toml"
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", name) or name in {".", ".."}:
+        raise RoleManifestError(name, manifest, "invalid plugin name for role directory")
     if not manifest.exists() and not manifest.is_symlink():
-        return base, {}
+        return {}
     try:
         document = tomlkit.parse(manifest.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, ValueError) as error:
@@ -64,22 +99,72 @@ def _role_manifest(root: Path, name: str) -> tuple[Path, dict[str, str]]:
             valid = False
         if not valid:
             raise RoleManifestError(name, manifest, f"role {role!r} file {value!r} is missing or outside the plugin")
-        parsed[role] = value
-    return base, parsed
+        parsed[role] = source.absolute()
+    return parsed
+
+
+def role_files(name: str) -> dict[str, Path]:
+    """Role -> the absolute path of its file in profile `name`'s installed package, from its roles.toml [roles]."""
+    root = registry().get(name)
+    return {} if root is None else _role_manifest(root, name)
+
+
+BUILTIN_PROFILES = {"atm-bd-lite": "atm_bd_lite:PhaseProfile"}
+PROFILE_METHODS = ("install", "start", "stop", "validate", "cron", "queues", "console", "session_context")
+
+
+class ProfileUnavailable(ValueError):
+    """The named profile is not installed in this interpreter, or its class is unusable."""
+
+    def __init__(self, name: str, reason: str) -> None:
+        self.refusal = Refusal(ErrorId.PLUGIN_UNAVAILABLE, plugin=name, reason=reason)
+        super().__init__(
+            f"{self.refusal.message()} Install the package that provides the {name} profile into this "
+            f"interpreter ({sys.executable}), then run `atm-bd install {name}`."
+        )
+
+
+def specs() -> dict[str, str]:
+    """Profile name -> `package:Class`: every `atm_bd.plugins` entry point, and the built-in profile."""
+    return {**{entry.name: entry.value for entry in entry_points(group="atm_bd.plugins")}, **BUILTIN_PROFILES}
+
+
+def resolve(name: str) -> PhaseProfile:
+    """Construct the installed profile `name`, the value of a phase file's `profile = "<name>"`."""
+    spec = specs().get(name)
+    if spec is None:
+        raise ProfileUnavailable(name, "no installed profile has this name")
+    package, _, class_name = spec.partition(":")
+    try:
+        profile = getattr(importlib.import_module(package), class_name)()
+    except Exception as error:
+        raise ProfileUnavailable(name, f"{spec}: {type(error).__name__}: {error}") from error
+    missing = [method for method in PROFILE_METHODS if not callable(getattr(profile, method, None))]
+    if missing:
+        raise ProfileUnavailable(name, f"{spec} lacks {', '.join(missing)}; subclass atm_bd.profile.CoreProfile")
+    return profile
 
 
 def registry() -> dict[str, Path]:
-    """Resolve plugin names to asset roots; extensions register an entry point.
+    """Profile name -> its files: the `assets` directory of the package that provides the profile."""
+    roots = {}
+    for name, spec in specs().items():
+        try:
+            module = importlib.import_module(spec.partition(":")[0])
+        except ImportError:
+            continue
+        roots[name] = Path(str(module.__file__)).parent / "assets"
+    return roots
 
-    An ``atm_bd.plugins`` entry point names a module attribute containing the
-    local directory with optional ``skills``, ``agents``, ``references`` and ``formulas`` subdirectories.
-    """
-    plugins = {"atm-bd-lite": Path(__file__).parent / "assets"}
-    for entry in entry_points(group="atm_bd.plugins"):
-        if entry.name in plugins:
-            raise ValueError(f"duplicate plugin: {entry.name}")
-        plugins[entry.name] = Path(entry.load())
-    return plugins
+
+def _record_interpreter(directory: Path) -> None:
+    ignore = directory / ".gitignore"
+    content = ignore.read_text(encoding="utf-8") if ignore.exists() else ""
+    if "python" not in content.splitlines():
+        ignore.write_text(
+            content + ("\n" if content and not content.endswith("\n") else "") + "python\n", encoding="utf-8"
+        )
+    (directory / "python").write_text(f"{Path(sys.executable).absolute()}\n", encoding="utf-8")
 
 
 def record_python(repo: Path) -> None:
@@ -94,13 +179,25 @@ def record_python(repo: Path) -> None:
     section = document.get("atm-bd")
     if not isinstance(section, dict):
         raise TypeError(f"{record} must contain [atm-bd]")
-    section["python"] = str(Path(sys.executable).absolute())
+    section.pop("python", None)
     record.write_text(tomlkit.dumps(document), encoding="utf-8")
-    (record.parent / "python").write_text(f"{Path(sys.executable).absolute()}\n", encoding="utf-8")
+    _record_interpreter(record.parent)
 
 
-def _recorded_paths(value: object, plugin: str) -> set[str]:
-    """Accept only relative asset and owned role paths."""
+def record_install(repo: Path, name: str, version: str) -> None:
+    """Record this atm-bd and its interpreter in the repository; every `atm-bd install` ends with it."""
+    record = repo / ".atm-bd" / "installed.toml"
+    document = tomlkit.parse(record.read_text(encoding="utf-8")) if record.exists() else tomlkit.document()
+    section = document.setdefault("atm-bd", tomlkit.table())
+    section["version"] = __version__
+    section.setdefault("plugins", tomlkit.table()).setdefault(name, tomlkit.table())["version"] = version
+    record.parent.mkdir(parents=True, exist_ok=True)
+    record.write_text(tomlkit.dumps(document), encoding="utf-8")
+    record_python(repo)
+
+
+def _recorded_paths(value: object) -> set[str]:
+    """Accept only relative asset paths."""
     if not isinstance(value, list):
         return set()
     paths = set()
@@ -111,15 +208,7 @@ def _recorded_paths(value: object, plugin: str) -> set[str]:
         parts = path.parts
         if path.is_absolute() or ".." in parts or "\\" in item or len(parts) < 2:
             continue
-        asset = parts[0] in (*RECORD_KINDS, "formulas")
-        base_role = len(parts) == 3 and parts[:2] == (".atm-bd", "base") and parts[2].endswith("-role.md")
-        plugin_role = (
-            len(parts) == 3
-            and parts[0] == f".{plugin}"
-            and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", parts[1]) is not None
-            and parts[2] == f"{parts[1]}-role.md"
-        )
-        if asset or base_role or plugin_role:
+        if parts[0] in (*RECORD_KINDS, "formulas"):
             paths.add(path.as_posix())
     return paths
 
@@ -151,13 +240,99 @@ def _remove_bytecode(source: Path, root: Path, protected: set[str]) -> None:
     _prune_empty(cache, source.parent)
 
 
+def _read_agent_registry(registry: Path, plugin: str) -> dict:
+    if not registry.is_file():
+        return {}
+    try:
+        document = yaml.safe_load(registry.read_text(encoding="utf-8"))
+        document = {} if document is None else document
+        if not isinstance(document, dict) or not isinstance(document.get("agents", {}), dict):
+            raise TypeError("expected an agents mapping")
+        return document
+    except (OSError, UnicodeError, TypeError, yaml.YAMLError) as error:
+        raise AgentRegistryError(
+            plugin,
+            f"invalid agent registry {registry}: {error}",
+            f"fix the YAML at {registry}, then rerun atm-bd install {plugin}",
+        ) from error
+
+
+def _agent_paths(document: dict, root: Path, plugin: str) -> dict[str, Path]:
+    registry = root / "agents/registry.yaml"
+    paths = {}
+    for name, entry in document.get("agents", {}).items():
+        value = entry.get("path") if isinstance(entry, dict) else None
+        relative = PurePosixPath(value) if isinstance(value, str) else PurePosixPath()
+        if (
+            not isinstance(value, str)
+            or not relative.parts
+            or relative.is_absolute()
+            or ".." in relative.parts
+            or "\\" in value
+        ):
+            raise AgentRegistryError(
+                plugin,
+                f"invalid path for agent {name!r} in {registry}: {value!r}",
+                f"remove the entry or restore the file, then rerun atm-bd install {plugin}",
+            )
+        base = root.parent if relative.parts[0] in HARNESS_DIRS else root
+        paths[name] = (base / relative).resolve()
+    return paths
+
+
+def _registered_agents(root: Path) -> set[Path]:
+    return set(_agent_paths(_read_agent_registry(root / "agents/registry.yaml", "profile"), root, "profile").values())
+
+
+def _merge_agent_registry(original: dict, incoming: dict, source: Path) -> dict:
+    def merge(existing: dict, additions: dict) -> None:
+        for key, value in additions.items():
+            if isinstance(value, dict) and isinstance(existing.get(key), dict):
+                merge(existing[key], value)
+            else:
+                existing[key] = value
+
+    existing_agents = original.setdefault("agents", {})
+    incoming_agents = incoming.pop("agents", {})
+    for name, entry in incoming_agents.items():
+        value = entry.get("path") if isinstance(entry, dict) else None
+        relative = PurePosixPath(value) if isinstance(value, str) else PurePosixPath()
+        parts = relative.parts[1:] if relative.parts and relative.parts[0] in HARNESS_DIRS else relative.parts
+        installed = bool(parts) and (source.parent.parent.joinpath(*parts)).is_file()
+        if name not in existing_agents or installed:
+            existing_agents[name] = entry
+    merge(original, incoming)
+    return original
+
+
+def _preflight_agent_registries(repo: Path, root: Path, packages: list[marketplace.Package], plugin: str) -> None:
+    sources = [root / "agents/registry.yaml"] + [
+        package.root / "agents/registry.yaml" for package in packages if "agents/registry.yaml" in package.files
+    ]
+    planned = {(repo / path).resolve() for path in _planned_paths(repo, root, packages)}
+    for harness in HARNESS_DIRS:
+        target = repo / harness
+        registry = target / "agents/registry.yaml"
+        document = _read_agent_registry(registry, plugin)
+        for source in sources:
+            if source.is_file():
+                document = _merge_agent_registry(document, _read_agent_registry(source, plugin), source)
+        for name, path in _agent_paths(document, target, plugin).items():
+            if not path.is_file() and path not in planned:
+                raise AgentRegistryError(
+                    plugin,
+                    f"agent {name!r} in {registry} references missing file {path}",
+                    f"remove the entry or restore the file, then rerun atm-bd install {plugin}",
+                )
+
+
 def _remove_stale(repo: Path, stale: set[str], protected: set[str]) -> None:
     for relative in sorted(stale):
+        if relative == "agents/registry.yaml":
+            continue  # shared registry may contain user or other-profile entries
         parts = PurePosixPath(relative).parts
         if parts[0] == "formulas":
             roots = ((repo / ".beads", repo / ".beads/formulas"),)
-        elif parts[0] == ".atm-bd" and parts[1] == "base":
-            roots = ((repo, repo / ".atm-bd/base"),)
         elif parts[0].startswith("."):
             roots = ((repo, repo / parts[0]),)
         else:
@@ -168,82 +343,121 @@ def _remove_stale(repo: Path, stale: set[str], protected: set[str]) -> None:
                 continue
             if path.is_dir() and not path.is_symlink():
                 continue
+            if parts[0] == "agents" and path.resolve() in _registered_agents(root):
+                registry = root / "agents/registry.yaml"
+                document = _read_agent_registry(registry, "profile")
+                names = [
+                    name for name, value in _agent_paths(document, root, "profile").items() if value == path.resolve()
+                ]
+                if any(document["agents"][name].get("generated_by") != "atm-bd" for name in names):
+                    continue
+                for name in names:
+                    del document["agents"][name]
+                registry.write_text(yaml.safe_dump(document, sort_keys=False, allow_unicode=True), encoding="utf-8")
             if path.is_file() or path.is_symlink():
                 path.unlink()
             _remove_bytecode(path, root, protected)
             _prune_empty(path.parent, boundary)
 
 
-def _copy_tree(source: Path, target: Path, root: Path, copied: set[str]) -> None:
+def _copy_tree(
+    source: Path, target: Path, root: Path, copied: set[str], copier, skip: frozenset[Path] = frozenset()
+) -> None:
     if not source.is_dir():
         return
 
     def copy_file(source_file: str, destination: str) -> str:
-        result = shutil.copy2(source_file, destination)
-        copied.add(Path(destination).relative_to(root).as_posix())
-        return result
+        destination_path = Path(destination)
+        result = copier(Path(source_file), destination_path)
+        copied.add(destination_path.relative_to(root).as_posix())
+        return str(result)
 
-    shutil.copytree(source, target, dirs_exist_ok=True, copy_function=copy_file)
+    def skipped(directory: str, names: list[str]) -> list[str]:
+        return [name for name in names if name in {"diagrams", "tests"} or (Path(directory) / name).resolve() in skip]
 
-
-def _base_role_files() -> dict[str, Path]:
-    if not CORE_ROLES_DIR.is_dir():
-        return {}
-    result = {}
-    for source in sorted(CORE_ROLES_DIR.glob("*.md")):
-        role = "qa" if source.name == "quality-mgr.md" else source.stem
-        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", role) or not source.is_file():
-            continue
-        if role in result:
-            raise RoleManifestError("atm-bd", CORE_ROLES_DIR, f"multiple base files declare role {role!r}")
-        result[role] = source
-    return result
+    shutil.copytree(source, target, dirs_exist_ok=True, copy_function=copy_file, ignore=skipped)
 
 
-def _validate_role_destinations(repo: Path, name: str, role_root: Path, roles: dict[str, str]) -> dict[str, Path]:
-    base_roles = _base_role_files()
-    destinations = [repo / f".{name}" / role / f"{role}-role.md" for role in roles]
-    destinations.extend(repo / ".atm-bd" / "base" / f"{role}-role.md" for role in base_roles)
-    for destination in destinations:
-        try:
-            valid = destination.resolve().is_relative_to(repo.resolve())
-        except (OSError, RuntimeError):
-            valid = False
-        if not valid:
-            raise RoleManifestError(
-                name, role_root / "roles.toml", f"role destination {destination} is outside the repo"
-            )
-    return base_roles
+def _check_agent_registries(repo: Path) -> None:
+    for harness in HARNESS_DIRS:
+        root = repo / harness
+        path = root / "agents/registry.yaml"
+        document = _read_agent_registry(path, "profile")
+        registered = _agent_paths(document, root, "profile")
+        for agent in registered.values():
+            if not agent.is_file():
+                raise ValueError(f"registered agent does not exist: {agent}")
+        changed = False
+        for agent in sorted((root / "agents").rglob("*.md")):
+            if agent.resolve() in registered.values():
+                continue
+            name = agent.stem
+            if name in registered:
+                name = agent.relative_to(root / "agents").with_suffix("").as_posix()
+                if name in registered:
+                    raise ValueError(f"duplicate agent name: {agent}")
+            entry = {"path": agent.relative_to(root).as_posix(), "generated_by": "atm-bd"}
+            text = agent.read_text(encoding="utf-8")
+            header = re.match(r"\A---[ \t]*\r?\n(.*?)\r?\n---(?:\r?\n|$)", text, re.DOTALL)
+            version = re.search(r"(?m)^version[ \t]*:[ \t]*['\"]?([^\s'\"#]+)", header.group(1)) if header else None
+            if version:
+                entry["version"] = version.group(1)
+            document.setdefault("agents", {})[name] = entry
+            registered[name] = agent.resolve()
+            changed = True
+        if changed:
+            path.write_text(yaml.safe_dump(document, sort_keys=False, allow_unicode=True), encoding="utf-8")
 
 
-def _copy_base_roles(repo: Path, copied: set[str], roles: dict[str, Path]) -> None:
-    for role, source in roles.items():
-        destination = repo / ".atm-bd" / "base" / f"{role}-role.md"
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(source, destination)
-        copied.add(destination.relative_to(repo).as_posix())
-
-
-def _copy_assets(
-    root: Path, repo: Path, name: str, role_root: Path, roles: dict[str, str], base_roles: dict[str, Path]
-) -> set[str]:
+def _copy_assets(root: Path, repo: Path, roles: dict[str, Path], records: list[dict], profile: str) -> set[str]:
+    """Copy the profile's assets and declared role files into each harness."""
     copied: set[str] = set()
+    dist = next((e.dist for e in entry_points(group="atm_bd.plugins") if e.name == profile), None) or distribution(
+        "atm-bd"
+    )
+    origin = f"{dist.metadata['Name']}@{dist.version}"
+
+    def copy_file(source, destination):
+        return _copy_file(source, destination, repo, records, origin, root, profile, "copytree")
+
     for harness in HARNESS_DIRS:
         target = repo / harness
         for kind in ASSET_KINDS:
-            _copy_tree(root / kind, target / kind, target, copied)
-    _copy_tree(root / "formulas", repo / ".beads/formulas", repo / ".beads", copied)
-    _copy_base_roles(repo, copied, base_roles)
-    for role, value in roles.items():
-        destination = repo / f".{name}" / role / f"{role}-role.md"
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(role_root.joinpath(*PurePosixPath(value).parts), destination)
-        copied.add(destination.relative_to(repo).as_posix())
+            _copy_tree(
+                root / kind,
+                target / kind,
+                target,
+                copied,
+                copy_file,
+                frozenset(source.resolve() for source in roles.values()) if kind != "agents" else frozenset(),
+            )
+        role_sources = set()
+        for source in roles.values():
+            if source in role_sources:
+                continue
+            role_sources.add(source)
+            relative = Path("roles") / source.name
+            destination = target / relative
+            if not destination.resolve().is_relative_to(repo.resolve()):
+                raise RoleManifestError(
+                    profile, root / "roles.toml", f"role {source.name!r} destination is outside the repo"
+                )
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            copy_file(source, destination)
+            copied.add(relative.as_posix())
+    _copy_tree(
+        root / "formulas",
+        repo / ".beads/formulas",
+        repo / ".beads",
+        copied,
+        copy_file,
+        frozenset(source.resolve() for source in roles.values()),
+    )
     return copied
 
 
-def _declared_languages(role_root: Path, name: str) -> set[str]:
-    path = role_root / "roles.toml"
+def _declared_languages(root: Path, name: str) -> set[str]:
+    path = root / "roles.toml"
     if not path.exists():
         return set()
     document = tomlkit.parse(path.read_text(encoding="utf-8"))
@@ -253,11 +467,13 @@ def _declared_languages(role_root: Path, name: str) -> set[str]:
     return set(languages)
 
 
-def _copy_language(package: marketplace.Package, repo: Path) -> set[str]:
+def _copy_language(package: marketplace.Package, repo: Path, records: list[dict], profile: str) -> set[str]:
     copied = set()
     for harness in HARNESS_DIRS:
         root = repo / harness
         for relative in package.files:
+            if {"diagrams", "tests"}.intersection(PurePosixPath(relative).parts):
+                continue
             source = package.root.joinpath(*PurePosixPath(relative).parts)
             destination = root.joinpath(*PurePosixPath(relative).parts)
             if not destination.resolve().is_relative_to(root.resolve()) or not root.resolve().is_relative_to(
@@ -269,7 +485,16 @@ def _copy_language(package: marketplace.Package, repo: Path) -> set[str]:
                     "Fix the destination and retry.",
                 )
             destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(source, destination)
+            _copy_file(
+                source,
+                destination,
+                repo,
+                records,
+                f"{package.name}@{package.version}",
+                package.root,
+                profile,
+                "marketplace",
+            )
             copied.add(relative)
     return copied
 
@@ -278,7 +503,7 @@ def _language_paths(languages: dict, exclude: str | None = None) -> set[str]:
     paths = set()
     for name, manifest in languages.items():
         if name != exclude and isinstance(manifest, dict):
-            paths.update(_recorded_paths(manifest.get("files"), ""))
+            paths.update(_recorded_paths(manifest.get("files")))
     return paths
 
 
@@ -292,26 +517,24 @@ def _destinations(repo: Path, relative: str) -> list[Path]:
 
 
 def _planned_paths(
-    repo: Path,
-    root: Path,
-    name: str,
-    roles: dict[str, str],
-    base_roles: dict[str, Path],
-    packages: list[marketplace.Package],
+    repo: Path, root: Path, packages: list[marketplace.Package], roles: dict[str, Path] | None = None
 ) -> set[str]:
     planned = set()
     for kind in (*ASSET_KINDS, "formulas"):
         source = root / kind
         if source.is_dir():
             for item in source.rglob("*"):
-                if item.is_file():
+                if item.is_file() and not {"diagrams", "tests"}.intersection(item.relative_to(root).parts):
                     relative = item.relative_to(root).as_posix()
                     planned.update(path.relative_to(repo).as_posix() for path in _destinations(repo, relative))
-    planned.update(f".{name}/{role}/{role}-role.md" for role in roles)
-    planned.update(f".atm-bd/base/{role}-role.md" for role in base_roles)
     for package in packages:
         for relative in package.files:
+            if {"diagrams", "tests"}.intersection(PurePosixPath(relative).parts):
+                continue
             planned.update(path.relative_to(repo).as_posix() for path in _destinations(repo, relative))
+    for source in (roles or {}).values():
+        relative = f"roles/{source.name}"
+        planned.update(path.relative_to(repo).as_posix() for path in _destinations(repo, relative))
     return planned
 
 
@@ -327,13 +550,17 @@ def _warn_local_edits(repo: Path, planned: set[str], manifests: list[object]) ->
             hashes.update(manifest["sha256"])
     for relative in sorted(planned & hashes.keys()):
         path = repo / relative
-        if path.is_file() and _sha256(path) != hashes[relative]:
+        if (
+            relative not in {f"{h}/agents/registry.yaml" for h in HARNESS_DIRS}
+            and path.is_file()
+            and _sha256(path) != hashes[relative]
+        ):
             print(f"{relative} was edited locally; replaced. Put repo-specific rules in quality-policy.md.")
 
 
-def _record_hashes(repo: Path, manifest, plugin: str) -> None:
+def _record_hashes(repo: Path, manifest) -> None:
     hashes = {}
-    for relative in sorted(_recorded_paths(manifest.get("files"), plugin)):
+    for relative in sorted(_recorded_paths(manifest.get("files"))):
         for path in _destinations(repo, relative):
             if path.is_file():
                 hashes[path.relative_to(repo).as_posix()] = _sha256(path)
@@ -344,11 +571,10 @@ def _apply_install(
     repo: Path,
     root: Path,
     name: str,
-    role_root: Path,
-    roles: dict[str, str],
-    base_roles: dict[str, Path],
+    roles: dict[str, Path],
     document,
     packages: list[marketplace.Package],
+    records: list[dict],
 ) -> None:
     section = document["atm-bd"]
     manifests = section["plugins"]
@@ -356,19 +582,19 @@ def _apply_install(
     previous = manifests.get(name, {})
     if not isinstance(previous, dict):
         raise TypeError(f"invalid plugin manifest for {name}")
-    old_paths = _recorded_paths(previous.get("files"), name)
-    planned = _planned_paths(repo, root, name, roles, base_roles, packages)
+    old_paths = _recorded_paths(previous.get("files"))
+    planned = _planned_paths(repo, root, packages, roles)
     _warn_local_edits(repo, planned, [previous, *(languages.get(package.language, {}) for package in packages)])
     plugin_paths = set()
     for plugin_name, manifest in manifests.items():
         if plugin_name != name and isinstance(manifest, dict):
-            plugin_paths.update(_recorded_paths(manifest.get("files"), plugin_name))
+            plugin_paths.update(_recorded_paths(manifest.get("files")))
     other_paths = _language_paths(languages) | plugin_paths
-    current = _copy_assets(root, repo, name, role_root, roles, {})
+    current = _copy_assets(root, repo, roles, records, name)
     for package in packages:
         prior = languages.get(package.language, {})
-        old = _recorded_paths(prior.get("files"), "") if isinstance(prior, dict) else set()
-        files = _copy_language(package, repo)
+        old = _recorded_paths(prior.get("files")) if isinstance(prior, dict) else set()
+        files = _copy_language(package, repo, records, name)
         _remove_stale(
             repo,
             old - files - current - plugin_paths - _language_paths(languages, package.language),
@@ -387,40 +613,36 @@ def _apply_install(
         languages[package.language] = entry
         if isinstance(prior, dict) and prior.get("sha") != package.sha:
             print(
-                f"{package.name}: {prior.get('version', 'none')} ({prior.get('sha', 'none')}) -> {package.version} ({package.sha})"
+                f"{package.name}: {prior.get('version', 'none')} ({prior.get('sha', 'none')}) -> "
+                f"{package.version} ({package.sha})"
             )
         other_paths.update(files)
-    _copy_base_roles(repo, current, base_roles)
     _remove_stale(repo, old_paths - current - other_paths, current | other_paths)
+    _check_agent_registries(repo)
     manifest = tomlkit.table()
     manifest["files"] = sorted(current)
-    if roles:
-        manifest["roles"] = roles
     manifests[name] = manifest
-    _record_hashes(repo, manifest, name)
+    _record_hashes(repo, manifest)
     for package in packages:
-        _record_hashes(repo, languages[package.language], "")
+        _record_hashes(repo, languages[package.language])
 
 
 def install(name: str, repo: Path, *, rust: bool = False, ref: str | None = None) -> None:
+    """Copy the profile's files into `repo` and record them in `.atm-bd/installed.toml`."""
     plugins = registry()
     if name not in plugins:
         raise ValueError(f"unknown plugin {name!r}; available: {', '.join(sorted(plugins))}")
     if not repo.is_dir():
         raise ValueError(f"target repository does not exist: {repo}")
-    require_cache()
     root = plugins[name]
-    role_root, roles = _role_manifest(root, name)
-    base_roles = _validate_role_destinations(repo, name, role_root, roles)
-    selected = _declared_languages(role_root, name) | ({"rust"} if rust else set())
+    roles = _role_manifest(root, name)
+    selected = _declared_languages(root, name) | ({"rust"} if rust else set())
     if ref is not None and not selected:
         raise marketplace.MarketplaceError(
             ErrorId.LANGUAGE_UNAVAILABLE,
             "--ref requires --rust or a profile with a declared language",
             "Pass --rust or remove --ref and retry.",
         )
-    if not any((root / kind).is_dir() for kind in (*ASSET_KINDS, "formulas")) and not roles:
-        raise ValueError(f"plugin {name!r} has no installable assets: {root}")
     if __version__ is None:
         raise ValueError("cannot record installation: atm-bd version is unknown")
     record = repo / ".atm-bd" / "installed.toml"
@@ -430,7 +652,7 @@ def install(name: str, repo: Path, *, rust: bool = False, ref: str | None = None
         document["atm-bd"] = tomlkit.table()
     section = document["atm-bd"]
     section["version"] = __version__
-    section["python"] = str(Path(sys.executable).absolute())
+    section.pop("python", None)
     if "plugins" not in section:
         section["plugins"] = tomlkit.table()
     if "languages" not in document:
@@ -439,11 +661,13 @@ def install(name: str, repo: Path, *, rust: bool = False, ref: str | None = None
         raise TypeError(f"{record} must contain plugin and language manifest tables")
     languages = document["languages"]
     packages = [marketplace.fetch(language, ref, languages.get(language, {})) for language in sorted(selected)]
+    _preflight_agent_registries(repo, root, packages, name)
+    copies: list[dict] = []
     try:
-        _apply_install(repo, root, name, role_root, roles, base_roles, document, packages)
+        _apply_install(repo, root, name, roles, document, packages, copies)
         record.parent.mkdir(parents=True, exist_ok=True)
         record.write_text(tomlkit.dumps(document), encoding="utf-8")
-        (record.parent / "python").write_text(f"{Path(sys.executable).absolute()}\n", encoding="utf-8")
+        _record_interpreter(record.parent)
     except Exception:
         if original is None:
             record.unlink(missing_ok=True)

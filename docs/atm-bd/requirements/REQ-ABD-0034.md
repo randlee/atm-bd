@@ -1,18 +1,20 @@
 # Requirement: The assignment pass does not cap agents in the profile's uncapped set
 
-**Status:** Draft  
-**Version:** 0.3.0  
+**Status:** Deprecated  
+**Version:** 0.4.0  
 **Created:** 2026-12-04  
-**Last Updated:** 2026-12-04  
+**Last Updated:** 2026-12-05  
 **Owner:** Rand Lee  
 
 ---
 
 ## REQ-ABD-0034: The assignment pass does not cap agents in the profile's uncapped set
 
-**Status:** Draft  
+**Status:** Deprecated  
 
 ### Requirement Statement
+
+Retired 2026-12-05: this record no longer binds. Rand Lee, 5 Dec 2026, relayed by hex-lead and ab-lead (abd-1ua.76): the cap of REQ-ABD-0030 is 2 times each agent's roster task limit, so no profile names an uncapped set and no role is exempt. The statements below are kept for history only.
 
 **MUST statements:**
 

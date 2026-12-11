@@ -1,0 +1,43 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d: <urn:judge-jev:definition:> .
+@prefix a: <urn:judge-jev:attachment:> .
+
+d:dcmp-examples-header a jj:Definition ; jj:term "`examples` header" ;
+  jj:text "The `metadata.examples` key in the front-matter header of a `*.j2` template. Its value is a mapping from value-set name to a mapping of template variable names to values." ;
+  jj:source "docs/atm-bd/requirements/REQ-ABD-0048.md" ; jj:attachedTo a:dcmp-eh-48, a:dcmp-eh-56 .
+a:dcmp-eh-48 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0048> .
+a:dcmp-eh-56 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0056> .
+
+d:dcmp-value-set a jj:Definition ; jj:term "value set" ;
+  jj:text "One named entry of a template's `examples` header: a mapping of template variable names to values used for one rendering." ;
+  jj:source "docs/atm-bd/requirements/REQ-ABD-0056.md" ; jj:attachedTo a:dcmp-vs-56, a:dcmp-vs-57 .
+a:dcmp-vs-56 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0056> .
+a:dcmp-vs-57 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0057> .
+
+d:dcmp-sub-graph a jj:Definition ; jj:term "sub-graph" ;
+  jj:text "The part of the profile graph that the compiler builds from one rendering of a template with one value set." ;
+  jj:source "docs/atm-bd/requirements/REQ-ABD-0056.md" ; jj:attachedTo a:dcmp-sg-56 .
+a:dcmp-sg-56 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0056> .
+
+d:dcmp-vs-sub-graph a jj:Definition ; jj:term "value-set sub-graph" ;
+  jj:text "The part of the profile graph that the compiler builds from one rendering of a template with one value set of its `examples` header." ;
+  jj:source "docs/atm-bd/requirements/REQ-ABD-0057.md" ; jj:attachedTo a:dcmp-vssg-57 .
+a:dcmp-vssg-57 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0057> .
+
+d:dcmp-fork a jj:Definition ; jj:term "fork" ;
+  jj:text "A point in a template where a template variable's value selects which steps the rendered template contains." ;
+  jj:source "docs/atm-bd/requirements/REQ-ABD-0056.md" ; jj:attachedTo a:dcmp-fork-56 .
+a:dcmp-fork-56 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0056> .
+
+d:dcmp-report a jj:Definition ; jj:term "compiler report" ;
+  jj:text "A compiler report is the composite artifact comprising compiler.html, its XHTML panels, and compiler.json." ;
+  jj:source "docs/atm-bd/requirements/REQ-ABD-0052.md" ; jj:attachedTo a:dcmp-rep-57 .
+a:dcmp-rep-57 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0057> .
+
+a:dcmp-fork-57 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0057> .
+d:dcmp-fork jj:attachedTo a:dcmp-fork-57 .
+
+d:dcmp-branch-condition a jj:Definition ; jj:term "branch condition" ;
+  jj:text "For one value-set sub-graph at a fork, the template variables whose values differ between the template's value sets, each with the value that this sub-graph's value set gives it." ;
+  jj:source "docs/atm-bd/requirements/REQ-ABD-0057.md" ; jj:attachedTo a:dcmp-bc-57 .
+a:dcmp-bc-57 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0057> .

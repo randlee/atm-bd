@@ -80,13 +80,13 @@ a:plugin-method-abd-0001 a jj:Attachment ; jj:record r:REQ-ABD-0001 .
 a:plugin-method-abd-0002 a jj:Attachment ; jj:record r:REQ-ABD-0002 .
 
 d:phase-registration a jj:Definition ; jj:term "phase registration" ;
-    jj:text "Phase registration is registering the phase's hooks and starting its cron for each team, as REQ-ABL-0018 requires of phase start." ;
+    jj:text "Phase registration is registering the profile's hook scripts and starting its cron for the phase's team, as REQ-ABL-0018 requires of phase start." ;
     jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0018.md" ; jj:attachedTo a:phase-registration-abd-0002, a:phase-registration-abd-0003 .
 a:phase-registration-abd-0002 a jj:Attachment ; jj:record r:REQ-ABD-0002 .
 a:phase-registration-abd-0003 a jj:Attachment ; jj:record r:REQ-ABD-0003 .
 
 d:phase-deregistration a jj:Definition ; jj:term "phase deregistration" ;
-    jj:text "Phase deregistration is disabling the phase's hooks and then ending its cron for each team, as REQ-ABL-0019 requires of phase end." ;
+    jj:text "Phase deregistration is disabling the hook scripts that phase registration registered and then ending the cron for the phase's team, as REQ-ABL-0019 requires of phase end." ;
     jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0019.md" ; jj:attachedTo a:phase-deregistration-abd-0002, a:phase-deregistration-abd-0003 .
 a:phase-deregistration-abd-0002 a jj:Attachment ; jj:record r:REQ-ABD-0002 .
 a:phase-deregistration-abd-0003 a jj:Attachment ; jj:record r:REQ-ABD-0003 .

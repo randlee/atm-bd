@@ -3,8 +3,9 @@ name: lite-dev-close
 version: 1.0.0
 description: Dev close report for the atm-bd-lite profile.
 format: markdown
-required_variables: [branch, head, pr, base, warning]
+required_variables: [branch, head, pr, base]
 metadata:
+  examples: {default: {branch: example, head: example, pr: example, base: example}}
   type: dev-close
   tags: [stage:dev, profile:lite]
 ---
@@ -16,6 +17,3 @@ metadata:
 - Base: `{{ base }}`
 
 The dev layer is ready for QA.
-{% if warning %}
-> Warning: {{ warning }}
-{% endif %}

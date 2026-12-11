@@ -1,0 +1,553 @@
+{
+  "data": {
+    "failed": 0,
+    "passed": 2,
+    "records": [
+      {
+        "answers": [
+          {
+            "asked": 3,
+            "choice": "named with reasons rejected",
+            "confidences": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "criterion": "Names alternatives and why each was rejected.",
+            "gating": true,
+            "median": 1.0,
+            "question": "alternatives",
+            "runner_up": null,
+            "runs": [
+              {
+                "choice": "named with reasons rejected",
+                "confidence": 1.0,
+                "criterion": "Names alternatives and why each was rejected.",
+                "runner_up": null
+              },
+              {
+                "choice": "named with reasons rejected",
+                "confidence": 1.0,
+                "criterion": "Names alternatives and why each was rejected.",
+                "runner_up": null
+              },
+              {
+                "choice": "named with reasons rejected",
+                "confidence": 1.0,
+                "criterion": "Names alternatives and why each was rejected.",
+                "runner_up": null
+              }
+            ],
+            "statement": null
+          },
+          {
+            "asked": 3,
+            "choice": "positive and negative",
+            "confidences": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "criterion": "Names benefits and costs.",
+            "gating": true,
+            "median": 1.0,
+            "question": "consequences",
+            "runner_up": null,
+            "runs": [
+              {
+                "choice": "positive and negative",
+                "confidence": 1.0,
+                "criterion": "Names benefits and costs.",
+                "runner_up": null
+              },
+              {
+                "choice": "positive and negative",
+                "confidence": 1.0,
+                "criterion": "Names benefits and costs.",
+                "runner_up": null
+              },
+              {
+                "choice": "positive and negative",
+                "confidence": 1.0,
+                "criterion": "Names benefits and costs.",
+                "runner_up": null
+              }
+            ],
+            "statement": null
+          },
+          {
+            "asked": 3,
+            "choice": "problem and forces",
+            "confidences": [
+              0.98,
+              0.98,
+              0.98
+            ],
+            "criterion": "Names the problem and the forces or constraints that shaped the decision.",
+            "gating": true,
+            "median": 0.98,
+            "question": "context",
+            "runner_up": {
+              "choice": "background only",
+              "criterion": "Gives background but no problem. Fix: state the problem.",
+              "probability": 0.01
+            },
+            "runs": [
+              {
+                "choice": "problem and forces",
+                "confidence": 0.98,
+                "criterion": "Names the problem and the forces or constraints that shaped the decision.",
+                "runner_up": {
+                  "choice": "background only",
+                  "criterion": "Gives background but no problem. Fix: state the problem.",
+                  "probability": 0.01
+                }
+              },
+              {
+                "choice": "problem and forces",
+                "confidence": 0.98,
+                "criterion": "Names the problem and the forces or constraints that shaped the decision.",
+                "runner_up": {
+                  "choice": "background only",
+                  "criterion": "Gives background but no problem. Fix: state the problem.",
+                  "probability": 0.01
+                }
+              },
+              {
+                "choice": "problem and forces",
+                "confidence": 0.98,
+                "criterion": "Names the problem and the forces or constraints that shaped the decision.",
+                "runner_up": {
+                  "choice": "background only",
+                  "criterion": "Gives background but no problem. Fix: state the problem.",
+                  "probability": 0.01
+                }
+              }
+            ],
+            "statement": null
+          }
+        ],
+        "comparable": true,
+        "id": "ADR-ABD-0004",
+        "kind": "adr",
+        "low": [],
+        "lowest": {
+          "asked": 3,
+          "choice": "problem and forces",
+          "confidences": [
+            0.98,
+            0.98,
+            0.98
+          ],
+          "criterion": "Names the problem and the forces or constraints that shaped the decision.",
+          "gating": true,
+          "median": 0.98,
+          "question": "context",
+          "runner_up": {
+            "choice": "background only",
+            "criterion": "Gives background but no problem. Fix: state the problem.",
+            "probability": 0.01
+          },
+          "runs": [
+            {
+              "choice": "problem and forces",
+              "confidence": 0.98,
+              "criterion": "Names the problem and the forces or constraints that shaped the decision.",
+              "runner_up": {
+                "choice": "background only",
+                "criterion": "Gives background but no problem. Fix: state the problem.",
+                "probability": 0.01
+              }
+            },
+            {
+              "choice": "problem and forces",
+              "confidence": 0.98,
+              "criterion": "Names the problem and the forces or constraints that shaped the decision.",
+              "runner_up": {
+                "choice": "background only",
+                "criterion": "Gives background but no problem. Fix: state the problem.",
+                "probability": 0.01
+              }
+            },
+            {
+              "choice": "problem and forces",
+              "confidence": 0.98,
+              "criterion": "Names the problem and the forces or constraints that shaped the decision.",
+              "runner_up": {
+                "choice": "background only",
+                "criterion": "Gives background but no problem. Fix: state the problem.",
+                "probability": 0.01
+              }
+            }
+          ],
+          "statement": null
+        },
+        "pass": true,
+        "verdicts": [
+          "yes",
+          "yes",
+          "yes"
+        ]
+      },
+      {
+        "answers": [
+          {
+            "asked": 3,
+            "choice": "yes",
+            "confidences": [
+              0.91,
+              0.91,
+              0.94
+            ],
+            "criterion": "Yes, by a test, a command run, or reading files.",
+            "gating": true,
+            "median": 0.91,
+            "question": "checkable",
+            "runner_up": {
+              "choice": "needs a measure",
+              "criterion": "A check exists only once a measure is stated.",
+              "probability": 0.05
+            },
+            "runs": [
+              {
+                "choice": "yes",
+                "confidence": 0.91,
+                "criterion": "Yes, by a test, a command run, or reading files.",
+                "runner_up": {
+                  "choice": "needs a measure",
+                  "criterion": "A check exists only once a measure is stated.",
+                  "probability": 0.06
+                }
+              },
+              {
+                "choice": "yes",
+                "confidence": 0.91,
+                "criterion": "Yes, by a test, a command run, or reading files.",
+                "runner_up": {
+                  "choice": "needs a measure",
+                  "criterion": "A check exists only once a measure is stated.",
+                  "probability": 0.05
+                }
+              },
+              {
+                "choice": "yes",
+                "confidence": 0.94,
+                "criterion": "Yes, by a test, a command run, or reading files.",
+                "runner_up": {
+                  "choice": "needs a measure",
+                  "criterion": "A check exists only once a measure is stated.",
+                  "probability": 0.04
+                }
+              }
+            ],
+            "statement": 1
+          },
+          {
+            "asked": 3,
+            "choice": "1",
+            "confidences": [
+              0.77,
+              0.81,
+              0.81
+            ],
+            "criterion": "One obligation.",
+            "gating": true,
+            "median": 0.81,
+            "question": "obligations",
+            "runner_up": {
+              "choice": "2",
+              "criterion": "Two independent obligations.",
+              "probability": 0.07
+            },
+            "runs": [
+              {
+                "choice": "1",
+                "confidence": 0.77,
+                "criterion": "One obligation.",
+                "runner_up": {
+                  "choice": "2",
+                  "criterion": "Two independent obligations.",
+                  "probability": 0.08
+                }
+              },
+              {
+                "choice": "1",
+                "confidence": 0.81,
+                "criterion": "One obligation.",
+                "runner_up": {
+                  "choice": "2",
+                  "criterion": "Two independent obligations.",
+                  "probability": 0.07
+                }
+              },
+              {
+                "choice": "1",
+                "confidence": 0.81,
+                "criterion": "One obligation.",
+                "runner_up": {
+                  "choice": "2",
+                  "criterion": "Two independent obligations.",
+                  "probability": 0.07
+                }
+              }
+            ],
+            "statement": 1
+          },
+          {
+            "asked": 3,
+            "choice": "yes",
+            "confidences": [
+              0.94,
+              0.94,
+              0.96
+            ],
+            "criterion": "Yes, by a test, a command run, or reading files.",
+            "gating": true,
+            "median": 0.94,
+            "question": "checkable",
+            "runner_up": {
+              "choice": "needs a measure",
+              "criterion": "A check exists only once a measure is stated.",
+              "probability": 0.04
+            },
+            "runs": [
+              {
+                "choice": "yes",
+                "confidence": 0.94,
+                "criterion": "Yes, by a test, a command run, or reading files.",
+                "runner_up": {
+                  "choice": "needs a measure",
+                  "criterion": "A check exists only once a measure is stated.",
+                  "probability": 0.04
+                }
+              },
+              {
+                "choice": "yes",
+                "confidence": 0.94,
+                "criterion": "Yes, by a test, a command run, or reading files.",
+                "runner_up": {
+                  "choice": "needs a measure",
+                  "criterion": "A check exists only once a measure is stated.",
+                  "probability": 0.04
+                }
+              },
+              {
+                "choice": "yes",
+                "confidence": 0.96,
+                "criterion": "Yes, by a test, a command run, or reading files.",
+                "runner_up": {
+                  "choice": "needs a measure",
+                  "criterion": "A check exists only once a measure is stated.",
+                  "probability": 0.03
+                }
+              }
+            ],
+            "statement": 2
+          },
+          {
+            "asked": 3,
+            "choice": "1",
+            "confidences": [
+              0.76,
+              0.85,
+              0.83
+            ],
+            "criterion": "One obligation.",
+            "gating": true,
+            "median": 0.83,
+            "question": "obligations",
+            "runner_up": {
+              "choice": "2",
+              "criterion": "Two independent obligations.",
+              "probability": 0.08
+            },
+            "runs": [
+              {
+                "choice": "1",
+                "confidence": 0.76,
+                "criterion": "One obligation.",
+                "runner_up": {
+                  "choice": "2",
+                  "criterion": "Two independent obligations.",
+                  "probability": 0.12
+                }
+              },
+              {
+                "choice": "1",
+                "confidence": 0.85,
+                "criterion": "One obligation.",
+                "runner_up": {
+                  "choice": "2",
+                  "criterion": "Two independent obligations.",
+                  "probability": 0.07
+                }
+              },
+              {
+                "choice": "1",
+                "confidence": 0.83,
+                "criterion": "One obligation.",
+                "runner_up": {
+                  "choice": "2",
+                  "criterion": "Two independent obligations.",
+                  "probability": 0.08
+                }
+              }
+            ],
+            "statement": 2
+          },
+          {
+            "asked": 3,
+            "choice": "yes",
+            "confidences": [
+              0.98,
+              0.98,
+              0.98
+            ],
+            "criterion": "Yes, by a test, a command run, or reading files.",
+            "gating": true,
+            "median": 0.98,
+            "question": "checkable",
+            "runner_up": {
+              "choice": "needs a measure",
+              "criterion": "A check exists only once a measure is stated.",
+              "probability": 0.01
+            },
+            "runs": [
+              {
+                "choice": "yes",
+                "confidence": 0.98,
+                "criterion": "Yes, by a test, a command run, or reading files.",
+                "runner_up": {
+                  "choice": "needs a measure",
+                  "criterion": "A check exists only once a measure is stated.",
+                  "probability": 0.01
+                }
+              },
+              {
+                "choice": "yes",
+                "confidence": 0.98,
+                "criterion": "Yes, by a test, a command run, or reading files.",
+                "runner_up": {
+                  "choice": "needs a measure",
+                  "criterion": "A check exists only once a measure is stated.",
+                  "probability": 0.01
+                }
+              },
+              {
+                "choice": "yes",
+                "confidence": 0.98,
+                "criterion": "Yes, by a test, a command run, or reading files.",
+                "runner_up": {
+                  "choice": "needs a measure",
+                  "criterion": "A check exists only once a measure is stated.",
+                  "probability": 0.01
+                }
+              }
+            ],
+            "statement": 3
+          },
+          {
+            "asked": 3,
+            "choice": "1",
+            "confidences": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "criterion": "One obligation.",
+            "gating": true,
+            "median": 1.0,
+            "question": "obligations",
+            "runner_up": null,
+            "runs": [
+              {
+                "choice": "1",
+                "confidence": 1.0,
+                "criterion": "One obligation.",
+                "runner_up": null
+              },
+              {
+                "choice": "1",
+                "confidence": 1.0,
+                "criterion": "One obligation.",
+                "runner_up": null
+              },
+              {
+                "choice": "1",
+                "confidence": 1.0,
+                "criterion": "One obligation.",
+                "runner_up": null
+              }
+            ],
+            "statement": 3
+          }
+        ],
+        "comparable": true,
+        "id": "REQ-ABD-0030",
+        "kind": "req",
+        "low": [],
+        "lowest": {
+          "asked": 3,
+          "choice": "1",
+          "confidences": [
+            0.77,
+            0.81,
+            0.81
+          ],
+          "criterion": "One obligation.",
+          "gating": true,
+          "median": 0.81,
+          "question": "obligations",
+          "runner_up": {
+            "choice": "2",
+            "criterion": "Two independent obligations.",
+            "probability": 0.07
+          },
+          "runs": [
+            {
+              "choice": "1",
+              "confidence": 0.77,
+              "criterion": "One obligation.",
+              "runner_up": {
+                "choice": "2",
+                "criterion": "Two independent obligations.",
+                "probability": 0.08
+              }
+            },
+            {
+              "choice": "1",
+              "confidence": 0.81,
+              "criterion": "One obligation.",
+              "runner_up": {
+                "choice": "2",
+                "criterion": "Two independent obligations.",
+                "probability": 0.07
+              }
+            },
+            {
+              "choice": "1",
+              "confidence": 0.81,
+              "criterion": "One obligation.",
+              "runner_up": {
+                "choice": "2",
+                "criterion": "Two independent obligations.",
+                "probability": 0.07
+              }
+            }
+          ],
+          "statement": 1
+        },
+        "pass": true,
+        "verdicts": [
+          "yes",
+          "yes",
+          "yes"
+        ]
+      }
+    ],
+    "runs": 3,
+    "threshold": 0.6
+  },
+  "error": null,
+  "success": true
+}

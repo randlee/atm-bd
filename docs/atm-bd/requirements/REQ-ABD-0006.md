@@ -1,16 +1,18 @@
 # Requirement: No hook makes a network call
 
-**Status:** Draft  
+**Status:** Deprecated  
 **Version:** 0.1.0  
 **Created:** 2026-12-02  
-**Last Updated:** 2026-12-02  
+**Last Updated:** 2026-12-10  
 **Owner:** Rand Lee  
 
 ---
 
 ## REQ-ABD-0006: No hook makes a network call
 
-**Status:** Draft  
+**Status:** Deprecated  
+
+Deprecated 2026-12-10 by Rand Lee's ruling (relayed by arch-ai): records describe the one implementation that compiles; each profile owns its close hook and atm-bd ships no shared close hook, so the shared sha_exists check is deleted. The statements below are kept for history.
 
 ### Requirement Statement
 

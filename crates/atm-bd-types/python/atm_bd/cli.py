@@ -1,24 +1,30 @@
-"""`atm-bd start` and `atm-bd stop` commands."""
+"""The atm-bd command line: each phase command loads the phase's profile and calls its method."""
 
 from __future__ import annotations
 
 import argparse
-import importlib
 import json
 import os
+import re
 import shlex
+import shutil
+import subprocess
 import sys
+import tempfile
 import tomllib
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import cast
 
-from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, Refusal
+from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, Refusal, TaskState
 from packaging.version import InvalidVersion, Version
 
-from . import START_STOP_COMMAND_TIMEOUT_SECONDS, atm, instructions, phase, plugins
+from . import START_STOP_COMMAND_TIMEOUT_SECONDS, atm, instructions, phase, plugins, transaction_compiler
 from .command import run as run_command
-from .profile import PhaseContext, PhaseProfile
+from .cron_collect import collect_tasks
+from .cron_errors import CronFailure
+from .profile import PhaseContext, PhaseProfile, context
 
 
 @dataclass(frozen=True)
@@ -34,19 +40,6 @@ class CommandFailure(RuntimeError):
 
 def _refusal(id: ErrorId, hook: Hook, **context: str) -> CommandFailure:
     return CommandFailure(Refusal(id, **context).message(hook))
-
-
-def _plugin_install_name(config: PhaseConfig) -> str:
-    """Return a registered install name for the phase profile when it is known."""
-    try:
-        available = plugins.registry()
-    except Exception:  # noqa: BLE001 - retain the placeholder if plugin discovery fails.
-        return "<plugin>"
-    package = config.plugin.profile.package
-    for candidate in (package, package.replace("_", "-")):
-        if candidate in available:
-            return candidate
-    return "<plugin>"
 
 
 def _check_installed_version(beads_repo: Path, *, override: bool, plugin_name: str = "<plugin>") -> None:
@@ -69,36 +62,14 @@ def _check_installed_version(beads_repo: Path, *, override: bool, plugin_name: s
         raise _refusal(ErrorId.PHASE_CONFIG_INVALID, Hook.START, cause=f"{path} must contain [atm-bd] version")
     from . import __version__
 
-    install_context = {
-        "plugin": plugin_name,
-        "repo": shlex.quote(str(beads_repo.resolve())),
-    }
-
-    if installed is None:
-        raise _refusal(
-            ErrorId.ATM_BD_VERSION_MISMATCH,
-            Hook.START,
-            installed="missing",
-            current=__version__ or "unknown",
-            **install_context,
-        )
-    if __version__ is None:
-        raise _refusal(
-            ErrorId.ATM_BD_VERSION_MISMATCH,
-            Hook.START,
-            installed=installed,
-            current="unknown",
-            **install_context,
-        )
+    versions = {"installed": installed or "missing", "current": __version__ or "unknown"}
+    where = {"plugin": plugin_name, "repo": shlex.quote(str(beads_repo.resolve()))}
+    mismatch = _refusal(ErrorId.ATM_BD_VERSION_MISMATCH, Hook.START, **versions, **where)
+    if installed is None or __version__ is None:
+        raise mismatch
     try:
         if Version(installed) < Version(__version__):
-            raise _refusal(
-                ErrorId.ATM_BD_VERSION_MISMATCH,
-                Hook.START,
-                installed=installed,
-                current=__version__,
-                **install_context,
-            )
+            raise mismatch
     except InvalidVersion as error:
         raise _refusal(ErrorId.PHASE_CONFIG_INVALID, Hook.START, cause=f"invalid version in {path}: {error}") from error
 
@@ -152,77 +123,103 @@ def _validate_beads(beads_repo: Path, phase_name: str) -> Refusal | None:
     return None
 
 
-def _load_profile(config: PhaseConfig, beads_repo: Path) -> _Loaded:
-    entry = config.plugin.profile
+def _load_profile(config: PhaseConfig, beads_repo: Path, argv: Sequence[str] = ()) -> _Loaded:
+    """The profile the phase file names, and the context its methods get."""
+    name = config.plugin.profile
     try:
-        module = importlib.import_module(entry.package)
-        profile_class = getattr(module, entry.class_name)
-        profile = profile_class()
-        if any(not callable(getattr(profile, method, None)) for method in ("validate", "start", "stop")):
-            raise TypeError("configured profile must implement validate, start and stop")
-    except Exception as error:
-        raise _refusal(ErrorId.PLUGIN_UNAVAILABLE, Hook.START) from error
-    context = PhaseContext(
-        config=config,
-        plugin=config.plugin.settings,
-        team=config.team,
-        beads_repo=beads_repo,
-        main_repo=phase.main_repo(config, beads_repo),
-    )
-    return _Loaded(config, profile, context)
+        profile = plugins.resolve(name)
+    except plugins.ProfileUnavailable as error:
+        raise CommandFailure(str(error)) from error
+    return _Loaded(config, profile, context(name, beads_repo, config, list(argv)))
 
 
-def start(phase_name: str, *, cwd: Path | None = None, override: bool = False) -> None:
+def _config(phase_name: str, cwd: Path | None) -> tuple[PhaseConfig, Path]:
     beads_repo = (Path.cwd() if cwd is None else cwd).resolve()
     config = phase.load(beads_repo, phase_name)
     if isinstance(config, Refusal):
         raise CommandFailure(config.message(Hook.START))
+    return config, beads_repo
+
+
+def _load(phase_name: str, cwd: Path | None, argv: Sequence[str] = ()) -> _Loaded:
+    return _load_profile(*_config(phase_name, cwd), argv)
+
+
+def _run(commands: list[list[str]], loaded: _Loaded, hook: Hook) -> None:
+    refusal = atm.run_commands(commands, loaded.config.team, loaded.config.phase, loaded.context.beads_repo)
+    if refusal is not None:
+        raise CommandFailure(refusal.message(hook))
+
+
+def _addressed(text: str, config: PhaseConfig | None, command: str) -> str:
+    """A remedy that names the command actually run, addressed to the phase file's phase-lead."""
+    text = text.replace("atm-bd start", f"atm-bd {command}").replace("retry start", f"retry atm-bd {command}")
+    if config is None:
+        return text
+    if os.environ.get("ATM_IDENTITY") == config.phase_lead:  # the phase file's phase-lead runs it
+        return f"{text} You are the phase-lead: fix the errors immediately."
+    ask = f'"Run atm-bd verify --phase {config.phase} and fix issues immediately"'  # Rand's words
+    return f"{text} The phase-lead must be notified: atm send {config.phase_lead}@{config.team} {ask}"
+
+
+def _preflight(loaded: _Loaded, *, override: bool, command: str, report: list | None = None) -> None:
+    """What `atm-bd verify` reports and `atm-bd start` requires, ending with the profile's validate().
+
+    Each finding, as its typed error and remedy, goes to stderr, and to `report` as (text, blocking)."""
+    lines: list[tuple[str, bool]] = [] if report is None else report
+    config, beads_repo = loaded.config, loaded.context.beads_repo
+    try:
+        phase_lead_finding = atm.validate_phase_lead(config, beads_repo)
+        if phase_lead_finding is not None and phase_lead_finding.id != ErrorId.PHASE_LEAD_NOT_ON_TEAM:
+            raise CommandFailure(phase_lead_finding.message(Hook.START))
+        _check_installed_version(beads_repo, override=override, plugin_name=config.plugin.profile)
+        beads_refusal = _validate_beads(beads_repo, config.phase)
+        if beads_refusal is not None:
+            raise CommandFailure(beads_refusal.message(Hook.START))
+        try:
+            findings = loaded.profile.validate(loaded.context)
+        except Exception as error:
+            raise _refusal(ErrorId.PLUGIN_FINDINGS, Hook.START) from error
+        if not isinstance(findings, list) or any(not isinstance(item, Finding) for item in findings):
+            raise _refusal(ErrorId.PLUGIN_FINDINGS, Hook.START)
+        remedy = Refusal(ErrorId.PLUGIN_FINDINGS).message(Hook.START).partition(": ")[2]
+        for finding in findings:
+            found = Refusal(ErrorId.PLUGIN_FINDINGS, finding=finding.id, blocking=str(finding.blocking).lower())
+            lines.append((_addressed(f"{found.message()}. {remedy}", config, command), finding.blocking))
+        if phase_lead_finding is not None:
+            lines.append((_addressed(phase_lead_finding.message(Hook.START), config, command), False))
+        for line, _ in lines:
+            print(line, file=sys.stderr)
+        if any(finding.blocking for finding in findings):
+            raise _refusal(ErrorId.PLUGIN_FINDINGS, Hook.START)
+    except CommandFailure as error:
+        raise CommandFailure(_addressed(str(error), config, command)) from error
+
+
+def verify(phase_name: str, *, cwd: Path | None = None, override: bool = False, argv: Sequence[str] = ()) -> None:
+    _preflight(_load(phase_name, cwd, argv), override=override, command="verify")
+    print(f"phase {phase_name}: valid")
+
+
+def start(phase_name: str, *, cwd: Path | None = None, override: bool = False, argv: Sequence[str] = ()) -> None:
+    config, beads_repo = _config(phase_name, cwd)
     caller = os.environ.get("ATM_IDENTITY", "")
     if caller not in (config.phase_lead, f"{config.phase_lead}@{config.team}"):
         message = Refusal(ErrorId.REQUEST_INVALID, field="caller").message(Hook.START)
         raise CommandFailure(f"{message} Run atm-bd start as {config.phase_lead}.")
-    phase_lead_finding = atm.validate_phase_lead(config, beads_repo)
-    if phase_lead_finding is not None and phase_lead_finding.id != ErrorId.PHASE_LEAD_NOT_ON_TEAM:
-        raise CommandFailure(phase_lead_finding.message(Hook.START))
-    _check_installed_version(
-        beads_repo,
-        override=override,
-        plugin_name=_plugin_install_name(config),
-    )
-    refusal = atm.validate_phase(config, beads_repo)
-    if refusal is not None:
-        raise CommandFailure(refusal.message(Hook.START))
-    beads_refusal = _validate_beads(beads_repo, phase_name)
-    if beads_refusal is not None:
-        raise CommandFailure(beads_refusal.message(Hook.START))
-    loaded = _load_profile(config, beads_repo)
-    try:
-        findings = loaded.profile.validate(loaded.context)
-    except Exception as error:
-        raise _refusal(ErrorId.PLUGIN_FINDINGS, Hook.START) from error
-    if not isinstance(findings, list) or any(not isinstance(item, Finding) for item in findings):
-        raise _refusal(ErrorId.PLUGIN_FINDINGS, Hook.START)
-    for finding in findings:
-        print(f"Finding {finding.id} (blocking={str(finding.blocking).lower()})", file=sys.stderr)
-    if phase_lead_finding is not None:
-        print(f"Finding {phase_lead_finding.message(Hook.START)} (blocking=false)", file=sys.stderr)
-    if any(finding.blocking for finding in findings):
-        raise _refusal(ErrorId.PLUGIN_FINDINGS, Hook.START)
-    registration_started = False
+    loaded = _load_profile(config, beads_repo, argv)
+    _preflight(loaded, override=override, command="start")
     previous_installed_record = None
     try:
-        loaded.profile.start(loaded.context)
+        commands = loaded.profile.start(loaded.context)
         previous_installed_record = _record_installed_python(beads_repo)
-        registration_started = True
-        refusal = atm.register_phase(config, beads_repo)
-        if refusal is not None:
-            raise CommandFailure(refusal.message(Hook.START))
+        _run(commands, loaded, Hook.START)
     except Exception as error:
         try:
-            if registration_started:
-                rollback_refusal = atm.disable_phase(config.team, config.phase, beads_repo)
-                if rollback_refusal is not None:
-                    raise CommandFailure(f"{error}\nRollback failed: {rollback_refusal.message(Hook.START)}") from error
+            undo = [*atm.stop_commands(config.phase), *loaded.profile.stop(loaded.context)]
+            rollback = atm.run_commands(undo, config.team, config.phase, beads_repo)
+            if rollback is not None:
+                raise CommandFailure(f"{error}\nRollback failed: {rollback.message(Hook.START)}") from error
         finally:
             if previous_installed_record is not None:
                 record = beads_repo / ".atm-bd" / "installed.toml"
@@ -232,69 +229,322 @@ def start(phase_name: str, *, cwd: Path | None = None, override: bool = False) -
                     interpreter_file.unlink(missing_ok=True)
                 else:
                     interpreter_file.write_bytes(previous_installed_record[1])
-            loaded.profile.stop(loaded.context)
         raise
 
 
-def stop(phase_name: str, *, cwd: Path | None = None) -> None:
+def stop(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()) -> None:
     beads_repo = (Path.cwd() if cwd is None else cwd).resolve()
     identity = phase.load_identity_for_stop(beads_repo, phase_name)
     if not isinstance(identity, tuple):
         raise CommandFailure(identity.message(Hook.STOP))
     phase_name, team = identity
-    refusal = atm.disable_phase(team, phase_name, beads_repo)
+    refusal = atm.disable_phase(team, phase_name, beads_repo)  # first, so a broken phase file or profile still stops
     if refusal is not None:
         raise CommandFailure(refusal.message(Hook.STOP))
     config = phase.load(beads_repo, phase_name, allow_missing_phase_lead=True)
     if isinstance(config, Refusal):
         print(config.message(Hook.START), file=sys.stderr)
         return
-    loaded = _load_profile(config, beads_repo)
-    loaded.profile.stop(loaded.context)
+    loaded = _load_profile(config, beads_repo, argv)
+    _run(loaded.profile.stop(loaded.context), loaded, Hook.STOP)
+
+
+def console(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()) -> int:
+    loaded = _load(phase_name, cwd, argv)
+    return int(loaded.profile.console(loaded.context))
+
+
+def cron(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()) -> None:
+    """One headless tick: the core runs the atm commands the profile's cron method returns."""
+    loaded = _load(phase_name, cwd, argv)
+    _run(loaded.profile.cron(loaded.context), loaded, Hook.START)
+
+
+INCOMPLETE = (
+    "INCOMPLETE: beads may be missing from these queues and from cron until the errors in must_fix are fixed. "
+    "Phase-lead: fix them now; this is your responsibility."
+)
+
+
+KINDS = ("hook", "cron")
+NOT_RUNNING = "PHASE NOT RUNNING: phase {phase} has no active atm {missing}; run atm-bd start to run it."
+
+
+def _idle_agents(loaded: _Loaded) -> list[str]:
+    """Team members with no assigned or active atm task."""
+    config, repo = loaded.config, loaded.context.beads_repo
+    members = atm._members(config.team, config.phase, repo, None, None)
+    if isinstance(members, Refusal):
+        raise CommandFailure(members.message(Hook.START))
+    busy = {task.assignee for task in collect_tasks(repo, [], config.team) if task.state != TaskState.COMPLETE}
+    return [member["name"] for member in members if member.get("name") not in busy]
+
+
+def queues(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()) -> str:
+    """The phase's status report: `must_fix` (the verify check's errors) first, then the queues and idle agents."""
+    checked: list[tuple[str, bool]] = []  # the check prints these to stderr itself
+    failures: list[str] = []
+    missing: list[str] | None = None  # None: the registrations could not be read
+    names = ("ready", "assigned", "in_flight", "blocked", "next_actions")
+    report: dict[str, list | None] = {key: [] for key in names} | {"idle_agents": None}
+    try:
+        loaded = _load(phase_name, cwd, argv)
+    except CommandFailure as error:
+        failures.append(_addressed(str(error), None, "queues"))
+    else:
+        try:
+            _preflight(loaded, override=False, command="queues", report=checked)
+        except CommandFailure as error:
+            failures.append(str(error))
+        rows = [atm._rows(kind, loaded.config.phase, loaded.config.team, loaded.context.beads_repo) for kind in KINDS]
+        if bad := next((row for row in rows if isinstance(row, Refusal)), None):
+            failures.append(_addressed(bad.message(Hook.START), loaded.config, "queues"))
+        else:  # the hook and cron registrations that atm-bd start makes and atm-bd stop ends
+            live = {"active": True, "team": loaded.config.team, "phase": loaded.config.phase}
+            missing = [k for k, r in zip(KINDS, rows) if not any(live.items() <= x.items() for x in r)]  # type: ignore[union-attr]
+        value = loaded.profile.queues(loaded.context)
+        report |= {name: getattr(value, name) for name in names}
+        try:
+            report["idle_agents"] = _idle_agents(loaded)
+        except (CommandFailure, CronFailure) as error:
+            failures.append(_addressed(str(error), loaded.config, "queues"))
+    must_fix = [text for text, blocking in checked if blocking] + failures
+    stopped = [NOT_RUNNING.format(phase=phase_name, missing=" and ".join(missing))] if missing else []
+    for line in [*stopped, *failures, *([INCOMPLETE] if must_fix else [])]:
+        print(line, file=sys.stderr)
+    warnings = [text for text, blocking in checked if not blocking]
+    running = None if missing is None else not missing
+    status = INCOMPLETE if must_fix else "complete"
+    return json.dumps({"must_fix": must_fix, "report": status, "running": running, "warnings": warnings, **report})
+
+
+def install(name: str, repo: Path, argv: Sequence[str] = ()) -> None:
+    try:
+        profile = plugins.resolve(name)
+    except plugins.ProfileUnavailable as error:
+        raise CommandFailure(str(error)) from error
+    record = repo / ".atm-bd" / "installed.toml"
+    try:
+        previous = record.read_bytes() if record.exists() else None
+        document = tomllib.loads(previous.decode("utf-8")) if previous is not None else {}
+        entry = document.get("atm-bd", {}).get("plugins", {}).get(name)
+        old = entry.get("version") if entry is not None else None
+        source = plugins.registry()[name] / "profile.toml"
+        incoming = tomllib.loads(source.read_text(encoding="utf-8"))["version"]
+        if not isinstance(incoming, str) or (old is not None and not isinstance(old, str)):
+            raise ValueError("versions must be strings")
+        new_version = Version(incoming)
+        old_version = Version(old) if old is not None else None
+        if old_version is not None and new_version.major < old_version.major:
+            raise _refusal(
+                ErrorId.PROFILE_DOWNGRADE,
+                Hook.START,
+                profile=name,
+                old=old or "",
+                incoming=incoming,
+                major=str(old_version.major),
+            )
+    except (OSError, UnicodeError, ValueError, KeyError, TypeError, AttributeError) as error:
+        raise _refusal(
+            ErrorId.PROFILE_VERSION_INVALID, Hook.START, profile=name, cause=str(error), record=str(record)
+        ) from error
+    ctx = context(name, repo, None, list(argv))
+    try:
+        upgrade = getattr(profile, "upgrade", None)
+        instructions = (
+            upgrade(ctx, from_version=old, to_version=incoming)
+            if old_version is not None and new_version.major > old_version.major and callable(upgrade)
+            else profile.install(ctx)
+        )
+        plugins.record_install(repo, name, incoming)
+    except Exception:
+        if previous is None:
+            record.unlink(missing_ok=True)
+        else:
+            record.parent.mkdir(parents=True, exist_ok=True)
+            record.write_bytes(previous)
+        raise
+    if entry is not None and old is None:
+        print(f"Prior version of {name} was unknown; recorded {incoming} as the baseline.")
+    if instructions:
+        print("Agent instructions:\n" + "\n\n".join(cast(list[str], instructions)))
+
+
+def profiles() -> list[str]:
+    """One line per installed profile: its name and the version in its profile.toml."""
+    lines = []
+    for name, root in sorted(plugins.registry().items()):
+        try:
+            with (root / "profile.toml").open("rb") as source:
+                version = tomllib.load(source).get("version", "unknown")
+        except (OSError, ValueError) as error:
+            version = f"unknown ({error})"
+        lines.append(f"{name} {version}")
+    return lines
+
+
+def compile_profile(name: str, cwd: Path) -> int:
+    """Run the alignment compiler on a profile: the cwd if its profile.toml names it, else the installed package."""
+    here = cwd / "profile.toml"
+    named = here.is_file() and tomllib.loads(here.read_text()).get("name") == name
+    candidates = [cwd] if named else sorted((cwd / "plugins").glob("*/"))
+    roots = {}
+    for candidate in candidates:
+        source = candidate / "profile.toml"
+        if source.is_file() and (tomllib.loads(source.read_text()).get("name") == name or candidate.name == name):
+            roots[name] = candidate
+    installed = name not in roots
+    root = plugins.registry().get(name) if installed else roots[name]
+    if root is None or not root.is_dir():
+        raise plugins.ProfileUnavailable(name, "profile source is not available in the repository or installed package")
+    location = cwd if installed else root
+    repo = next((p for p in (location, *location.parents) if (p / ".git").exists()), cwd)
+    nested = root / "skills" / name
+    if installed and nested.is_dir() and not (root / "formulas").is_dir():
+        with tempfile.TemporaryDirectory(prefix="atm-bd-profile-") as scratch:
+            staged = Path(scratch) / "source"
+            shutil.copytree(nested, staged, ignore=shutil.ignore_patterns("tests", "diagrams", "__pycache__"))
+            for item in ("profile.toml", "roles.toml"):
+                if (root / item).is_file():
+                    shutil.copy2(root / item, staged / item)
+            if (root / "roles").is_dir():
+                shutil.copytree(
+                    root / "roles",
+                    staged / "roles",
+                    dirs_exist_ok=True,
+                    ignore=shutil.ignore_patterns("tests", "diagrams", "__pycache__"),
+                )
+            scripts = staged / "scripts"
+            if scripts.is_dir() and not (staged / "skills" / name / "scripts").exists():
+                (staged / "skills" / name).mkdir(parents=True, exist_ok=True)
+                (staged / "skills" / name / "scripts").symlink_to(scripts, target_is_directory=True)
+            model = transaction_compiler.compile_transactions(staged)
+    else:
+        model = transaction_compiler.compile_transactions(root)
+    model["root"] = f"installed/{name}" if installed else root.resolve().relative_to(repo.resolve()).as_posix()
+    report_dir = repo / "site" / "reports" / name
+    report_dir.mkdir(parents=True, exist_ok=True)
+    model_file = report_dir / "compiler.json"
+    model_file.write_text(json.dumps(model, indent=2) + "\n", encoding="utf-8")
+    if any(issue["status"] == "SC-COMPOSE MISSING" for issue in model["issues"]):
+        for issue in model["issues"]:
+            print(f"{issue['status']} {issue['where']} {issue['message']}", file=sys.stderr)
+        return 1
+    templates = Path(transaction_compiler.__file__).parent / "compiler_templates"
+    pages = []
+    for stage in (1, 2, 3):
+        try:
+            result = subprocess.run(
+                [
+                    "sc-compose",
+                    "render",
+                    "--root",
+                    str(templates),
+                    "--file",
+                    f"stage{stage}.html.j2",
+                    "--var-file",
+                    str(model_file.resolve()),
+                ],
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        except FileNotFoundError:
+            print(
+                f"SC-COMPOSE MISSING sc-compose was not found on PATH; install sc-compose 1.9.0, then rerun atm-bd compile {name}",
+                file=sys.stderr,
+            )
+            return 1
+        if result.returncode:
+            raise CommandFailure(f"Cannot render compiler report: {result.stderr.strip()}")
+        pages.append(result.stdout)
+    report = report_dir / "compiler.html"
+    between = lambda text, tag: text.split(f"<{tag}>", 1)[1].split(f"</{tag}>", 1)[0]
+    head = between(pages[2], "head")  # stage 3 head: Graphviz script and styles
+    legend = "".join(
+        f'<span style="background:{c.split(",")[0]};border:1px solid {c.split(",")[1]};padding:2px 6px;margin-right:6px">{k}</span>'
+        for k, c in transaction_compiler.COLORS.items()
+    )
+    bodies = "<hr/>".join(between(page, "body") for page in pages)
+    page = f'<!DOCTYPE html><html lang="en"><head>{head}</head><body><p>{legend}</p>{bodies}</body></html>'
+    report.write_text(re.sub(r"\.claude/(?:references|skills/[^/\s<\"&]+(?:/templates)?)/", "", page), encoding="utf-8")
+    print(f"Compiler report: {report}")
+    for issue in model["issues"]:
+        print(f"{issue['status']} {issue['where']} {issue['message']}", file=sys.stderr)
+    return int(bool(model["issues"]))
+
+
+def _hook_input() -> dict:
+    """The hook JSON object on stdin; empty when stdin is a terminal or holds no object."""
+    try:
+        data = {} if sys.stdin.isatty() else json.load(sys.stdin)
+    except (ValueError, OSError):
+        data = {}
+    return data if isinstance(data, dict) else {}
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="atm-bd")
+    parser.add_argument("--version", action="version", version=f"atm-bd {plugins.__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
-    start_parser = commands.add_parser("start")
-    start_parser.add_argument("--phase", required=True)
-    start_parser.add_argument("--override", action="store_true")
-    stop_parser = commands.add_parser("stop")
-    stop_parser.add_argument("--phase", required=True)
+    for name in ("start", "verify", "stop", "console", "cron", "queues"):
+        commands.add_parser(name).add_argument("--phase", required=True)
+    for name in ("start", "verify"):
+        commands.choices[name].add_argument("--override", action="store_true")
+    commands.choices["queues"].description = (
+        "Status report for the phase-lead, the user or an oversight agent, as one JSON object. `must_fix` comes "
+        "first: each error of the `verify` check with its remedy; fix them now. `running` is false when the phase "
+        "is not running. `warnings` holds non-blocking findings. Then the bd-ready beads not yet dispatched "
+        "(`ready`), the other queues, and `idle_agents`: team members with no task assigned. Exits 0."
+    )
     install_parser = commands.add_parser("install")
     install_parser.add_argument("plugin")
     install_parser.add_argument("--repo", type=Path, default=Path.cwd())
-    install_parser.add_argument("--rust", action="store_true")
-    install_parser.add_argument("--ref")
+    commands.add_parser("profiles")
+    commands.add_parser("compile").add_argument("plugin")
     instructions_parser = commands.add_parser("instructions")
     instructions_parser.add_argument("--identity")
     session_parser = commands.add_parser("session-start")
-    session_parser.add_argument("--harness", choices=("claude", "codex", "cursor"), required=True)
+    for harness_parser in (instructions_parser, session_parser):
+        harness_parser.add_argument("--harness", choices=("claude", "codex", "cursor"), required=True)
     hooks_parser = commands.add_parser("install-hooks")
     hooks_parser.add_argument("--dry-run", action="store_true")
-    args = parser.parse_args(argv)
+    args, rest = parser.parse_known_args(argv)  # words the core does not parse go to the profile as ctx.argv
+    if rest and args.command not in ("start", "verify", "stop", "console", "cron", "queues", "install"):
+        parser.error(f"unrecognized arguments: {' '.join(rest)}")
     try:
         if args.command == "start":
-            start(args.phase, override=args.override)
+            start(args.phase, override=args.override, argv=rest)
+        elif args.command == "verify":
+            verify(args.phase, override=args.override, argv=rest)
         elif args.command == "stop":
-            stop(args.phase)
+            stop(args.phase, argv=rest)
+        elif args.command == "console":
+            return console(args.phase, argv=rest)
+        elif args.command == "cron":
+            cron(args.phase, argv=rest)
+        elif args.command == "queues":
+            print(queues(args.phase, argv=rest))
+        elif args.command == "compile":
+            return compile_profile(args.plugin, Path.cwd())
+        elif args.command == "profiles":
+            print("\n".join(profiles()))
         elif args.command == "install-hooks":
-            from .session_start.install import install
+            from .session_start.install import install as install_hooks
 
-            install(Path.home(), dry_run=args.dry_run)
+            install_hooks(Path.home(), dry_run=args.dry_run)
         elif args.command == "session-start":
             from .session_start.runner import run
 
-            try:
-                data = json.load(sys.stdin)
-            except (ValueError, OSError):
-                data = {}
-            print(json.dumps(run(args.harness, data if isinstance(data, dict) else {})))
+            print(json.dumps(run(args.harness, _hook_input())))
         elif args.command == "instructions":
-            for line in instructions.resolve(Path.cwd(), args.identity):
+            session = _hook_input().get("session_id")
+            session = session if isinstance(session, str) and session else "unavailable"
+            for line in instructions.resolve(Path.cwd(), args.harness, args.identity, session):
                 print(line)
         else:
-            plugins.install(args.plugin, args.repo, rust=args.rust, ref=args.ref)
+            install(args.plugin, args.repo, rest)  # never the global session hooks: atm-bd install-hooks does that
     except Exception as error:  # noqa: BLE001 - CLI failures are standard text errors with nonzero status.
         print(str(error), file=sys.stderr)
         return 1

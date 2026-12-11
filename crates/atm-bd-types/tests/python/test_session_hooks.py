@@ -18,6 +18,7 @@ def hook_home(tmp_path, monkeypatch):
     monkeypatch.delenv("ATM_TEAM", raising=False)
     monkeypatch.delenv("TMUX_PANE", raising=False)
     monkeypatch.setattr(install, "_validate", lambda harness, command: None)
+    monkeypatch.setattr(runner.instructions.atm, "read_team_roles", lambda *_args, **_kwargs: {})
     return tmp_path
 
 
@@ -106,7 +107,7 @@ def test_invalid_later_config_does_not_change_any_file(hook_home):
     invalid = hook_home / ".codex/hooks.json"
     invalid.parent.mkdir()
     invalid.write_text("{invalid")
-    with pytest.raises(json.JSONDecodeError):
+    with pytest.raises(ValueError, match=r"Invalid JSON in .*\.codex/hooks\.json.*rerun atm-bd install"):
         install.install(hook_home)
     assert path.read_bytes() == before
     assert not path.with_name(path.name + ".bak").exists()
@@ -116,11 +117,10 @@ def test_invalid_later_config_does_not_change_any_file(hook_home):
 def test_session_start_emits_session_atm_then_pointer_and_extras(hook_home, monkeypatch, harness):
     repo = hook_home / "project"
     repo.mkdir()
-    (repo / ".atm-bd").mkdir()
     (repo / ".atm.toml").write_text('[atm]\ndefault_team = "demo"\n')
     monkeypatch.setenv("ATM_IDENTITY", "alice")
     monkeypatch.setattr(runner, "resolve_project_dir", lambda cwd: Path(cwd))
-    monkeypatch.setattr(runner.instructions, "resolve", lambda repo, identity: ["Read .atm-bd/base/qa-role.md"])
+    monkeypatch.setattr(runner.instructions.atm, "read_team_roles", lambda *_args, **_kwargs: {"alice": "qa"})
     monkeypatch.setattr(runner.claude, "build_repo_startup_context", lambda *args: "EXTRA")
     monkeypatch.setattr(runner.codex, "build_repo_startup_context", lambda *args: "EXTRA")
     data = {"session_id": "abc", "source": "startup", "cwd": str(repo)}
@@ -130,7 +130,7 @@ def test_session_start_emits_session_atm_then_pointer_and_extras(hook_home, monk
         "SESSION_ID=abc (starting fresh)",
         "ATM team: demo",
         "ATM identity: alice",
-        "Read .atm-bd/base/qa-role.md",
+        f"Read .{harness}/agents/quality-mgr.md for your directive",
     ]
     assert "EXTRA" in context
     if harness == "cursor":
@@ -141,14 +141,17 @@ def test_session_start_emits_session_atm_then_pointer_and_extras(hook_home, monk
         assert (hook_home / ".claude/mru/project").is_file()
 
 
-def test_missing_directive_is_silent(hook_home, monkeypatch):
+def test_identity_missing_from_roster_is_reported_on_stderr_not_swallowed(hook_home, monkeypatch, capsys):
     repo = hook_home / "project"
     repo.mkdir()
-    (repo / ".atm-bd").mkdir()
+    monkeypatch.setenv("ATM_IDENTITY", "outsider")
     monkeypatch.setattr(runner, "resolve_project_dir", lambda cwd: Path(cwd))
-    monkeypatch.setattr(runner.instructions, "resolve", lambda repo, identity: [])
     output = runner.run("codex", {"session_id": "abc", "source": "compact", "cwd": str(repo)})
-    assert output["hookSpecificOutput"]["additionalContext"] == "SESSION_ID=abc (starting fresh)"
+    assert "Read ." not in output["hookSpecificOutput"]["additionalContext"]
+    assert capsys.readouterr().err == (
+        "REQUEST_INVALID: field=identity outsider is not in the ATM roster. "
+        "Choose a member from `atm members --json` and retry with `--identity` set to that member.\n"
+    )
 
 
 @pytest.mark.parametrize("harness", ["claude", "codex", "cursor"])
@@ -212,13 +215,14 @@ def test_cursor_workspace_roots_resolves_context_and_record(hook_home, monkeypat
     repo = hook_home / "workspace"
     repo.mkdir()
     (repo / ".atm.toml").write_text('[atm]\ndefault_team = "demo"\n[startup.alice]\nall = "workspace extra"\n')
-    (repo / ".atm-bd").mkdir()
     monkeypatch.setenv("ATM_IDENTITY", "alice")
     monkeypatch.setattr(runner, "resolve_project_dir", lambda cwd: Path(cwd))
-    monkeypatch.setattr(runner.instructions, "resolve", lambda repo, identity: [f"pointer for {repo.name}"])
+    monkeypatch.setattr(
+        runner.instructions, "resolve", lambda repo, harness, identity: [f"{harness} pointer for {repo.name}"]
+    )
     result = runner.run("cursor", {"session_id": "abc", "source": "startup", "workspace_roots": [str(repo)]})
     context = result["additional_context"]
-    assert "ATM team: demo" in context and "workspace extra" in context and "pointer for workspace" in context
+    assert "ATM team: demo" in context and "workspace extra" in context and "cursor pointer for workspace" in context
     assert (repo / ".sc/sessions/cursor/idle-alice.json").is_file()
     assert list((repo / ".sc/sessions/cursor").glob("*-abc.json"))
 

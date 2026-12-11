@@ -13,14 +13,12 @@ use crate::framework::{
     ActionOutcome, CommandResult, Decision, PhaseView, Policy, TickResult, ViewAction, ViewRow,
     ViewSprint, ViewStep, ViewTask,
 };
-use crate::phase_config::{
-    PhaseConfig, PhaseCron, PhaseHook, Plugin, PluginEntryPoint, PluginSettings,
-};
+use crate::phase_config::{PhaseConfig, Plugin, PluginSettings};
 use crate::plugin::{
     Action, Assign as ActionAssign, AssignVars, Bead, BeadId, BranchName, CollectError, Finding,
     Layer, Merged, Notify as ActionNotify, ParamValue, Params, PhaseFacts, PrBase, Profile, QaFail,
     QaPass, RemoteBranch, Report as ActionReport, ReviewTarget, Sha, Stack, StackFact, TaskEvents,
-    TaskFact, TopChecks,
+    TaskFact,
 };
 
 /// A record constructor's arguments, matched to its fields by position, then by name.
@@ -112,6 +110,7 @@ macro_rules! record {
             }
 
             /// This record's stub text.
+            #[allow(dead_code)]
             pub(crate) fn stub() -> String {
                 record_stub($name, $doc, &[$((stringify!($field), record_field_py_type!($ty $(, $stub_type)?), None $(.or(Some($stub_default)))?)),+], record_extra!($($extra)?))
             }
@@ -227,6 +226,8 @@ record! {
         open_blockers: Vec<BeadId> = Vec::new() => "...",
         blocks_ids: Vec<BeadId> = Vec::new() => "...",
         branch: Option<BranchName> = None => "None",
+        worktree: Option<String> = None => "None",
+        base_commit: Option<String> = None => "None",
         stack_bead: Option<BeadId> = None => "None",
         sprint: Option<String> = None => "None",
         phase: Option<String> = None => "None",
@@ -281,23 +282,8 @@ impl Conv for PluginSettings {
 }
 
 record! {
-    PyPhaseHook = PhaseHook as "PhaseHook" in "atm_bd_types", doc None;
-    { name: crate::plugin::Hook, module: String, timeout_ms: u64 }
-}
-
-record! {
-    PyPhaseCron = PhaseCron as "PhaseCron" in "atm_bd_types", doc None;
-    { name: String, expression: String, module: String, stop: String }
-}
-
-record! {
-    PyPluginEntryPoint = PluginEntryPoint as "PluginEntryPoint" in "atm_bd_types", doc None;
-    { package: String, class_name: String }
-}
-
-record! {
     PyPlugin = Plugin as "Plugin" in "atm_bd_types", doc None;
-    { profile: PluginEntryPoint, settings: PluginSettings => "dict[str, object]" }
+    { profile: String, settings: PluginSettings => "dict[str, object]" }
 }
 
 record! {
@@ -306,22 +292,16 @@ record! {
         phase: String,
         team: String,
         phase_lead: String,
-        hooks: Vec<PhaseHook>,
-        cron: Vec<PhaseCron>,
         external_repo: Option<String>,
         integration_branch: Option<String>,
         plugin: Plugin,
+        provider: Option<PluginSettings> = None => "None",
     }
 }
 
 record! {
     PyStackFact = StackFact as "StackFact" in "atm_bd_types", doc None;
     { bead: crate::plugin::Bead, stack: crate::plugin::Stack, trunk: String, since: Option<i64> }
-}
-
-record! {
-    PyTopChecks = TopChecks as "TopChecks" in "atm_bd_types", doc None;
-    { head: crate::plugin::Sha, state: crate::plugin::CheckState }
 }
 
 record! {
@@ -348,7 +328,6 @@ record! {
         beads: Option<Vec<crate::plugin::Bead>> = None => "None",
         ready: Option<Vec<crate::plugin::Bead>> = None => "None",
         stack: Option<StackFact> = None => "None",
-        top_checks: Option<TopChecks> = None => "None",
         pr_bases: Option<Vec<PrBase>> = None => "None",
         errors: Vec<CollectError> = Vec::new() => "...",
     }
@@ -366,7 +345,7 @@ record! {
 
 record! {
     PyAssignVars = AssignVars as "AssignVars" in "atm_bd_types", doc None;
-    { task_id: String, phase: String, profile: String, review: Option<ReviewTarget> = None => "None" }
+    { task_id: String, phase: String, profile: String, review: Option<ReviewTarget> = None => "None", worktree_path: String = String::new() => "\"\"", base_commit: String = String::new() => "\"\"" }
 }
 
 record! {
@@ -475,29 +454,29 @@ record! {
         templates: std::collections::BTreeMap<crate::plugin::Template, String>,
         policy: String,
         cron: Option<String> = None => "None",
-        startup: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new() => "{}",
+        close_types: Vec<String> = Vec::new() => "...",
     }
 }
 
 record! {
-    PyPolicy = Policy as "Policy" in "atm_bd_core",
+    PyPolicy = Policy as "Policy" in "atm_bd_types",
     doc Some("policy.toml, loaded before any read: POLICY_BAD_PARAMS (a param neither int nor text), PROFILE_MISMATCH.");
     { profile: String, params: Params, notify_template: String }
 }
 
 record! {
-    PyViewRow = ViewRow as "ViewRow" in "atm_bd_core", doc None;
+    PyViewRow = ViewRow as "ViewRow" in "atm_bd_types", doc None;
     { queue: String, key: String, bead_id: Option<String>, text: String, since: Option<i64> }
 }
 
 record! {
-    PyDecision = Decision as "Decision" in "atm_bd_core",
+    PyDecision = Decision as "Decision" in "atm_bd_types",
     doc Some("One tick's decide result after dedupe: actions to execute; Reports already sent stay rows only.");
     { actions: Vec<Action>, rows: Vec<ViewRow> }
 }
 
 record! {
-    PyViewStep = ViewStep as "ViewStep" in "atm_bd_core", doc None;
+    PyViewStep = ViewStep as "ViewStep" in "atm_bd_types", doc None;
     {
         bead_id: String,
         stage: crate::plugin::Stage,
@@ -508,17 +487,17 @@ record! {
 }
 
 record! {
-    PyViewSprint = ViewSprint as "ViewSprint" in "atm_bd_core", doc None;
+    PyViewSprint = ViewSprint as "ViewSprint" in "atm_bd_types", doc None;
     { id: String, title: String, status: crate::plugin::Status, depends_on: Vec<String>, steps: Vec<ViewStep> }
 }
 
 record! {
-    PyViewTask = ViewTask as "ViewTask" in "atm_bd_core", doc None;
+    PyViewTask = ViewTask as "ViewTask" in "atm_bd_types", doc None;
     { task_id: String, assignee: String, state: crate::plugin::TaskState, reminders: u32, since: Option<i64> }
 }
 
 record! {
-    PyViewAction = ViewAction as "ViewAction" in "atm_bd_core", doc Some("outcome None: planned, not executed.");
+    PyViewAction = ViewAction as "ViewAction" in "atm_bd_types", doc Some("outcome None: planned, not executed.");
     {
         kind: crate::framework::ActionKind,
         to: String,
@@ -529,7 +508,7 @@ record! {
 }
 
 record! {
-    PyPhaseView = PhaseView as "PhaseView" in "atm_bd_core", doc None;
+    PyPhaseView = PhaseView as "PhaseView" in "atm_bd_types", doc None;
     {
         phase: String,
         root_id: String,
@@ -546,22 +525,22 @@ record! {
 }
 
 record! {
-    PyActionOutcome = ActionOutcome as "ActionOutcome" in "atm_bd_core", doc None;
+    PyActionOutcome = ActionOutcome as "ActionOutcome" in "atm_bd_types", doc None;
     { action: Action, kind: crate::framework::OutcomeKind, failure: Option<crate::plugin::Refusal> }
 }
 
 record! {
-    PyTickResult = TickResult as "TickResult" in "atm_bd_core", doc None;
+    PyTickResult = TickResult as "TickResult" in "atm_bd_types", doc None;
     { facts: PhaseFacts, decision: Decision, view: PhaseView, outcomes: Vec<ActionOutcome> }
 }
 
 record! {
-    PyCommandResult = CommandResult as "CommandResult" in "atm_bd_core", doc None;
+    PyCommandResult = CommandResult as "CommandResult" in "atm_bd_types", doc None;
     { code: i32, stdout: String, stderr: String }
 }
 
 /// The framework's ports: a `CommandRunner` and a `BeadsCache`, both Python objects.
-#[pyclass(frozen, name = "Ports", module = "atm_bd_core")]
+#[pyclass(frozen, name = "Ports", module = "atm_bd_types")]
 #[derive(Debug)]
 pub(crate) struct PyPorts {
     #[pyo3(get)]
@@ -575,20 +554,5 @@ impl PyPorts {
     #[new]
     fn new(runner: Py<PyAny>, cache: Py<PyAny>) -> Self {
         PyPorts { runner, cache }
-    }
-}
-
-impl PyPorts {
-    /// The `Ports` record stub: its fields are the two protocol ports.
-    pub(crate) fn stub() -> String {
-        record_stub(
-            "Ports",
-            None,
-            &[
-                ("runner", "CommandRunner".to_owned(), None),
-                ("cache", "BeadsCache".to_owned(), None),
-            ],
-            "",
-        )
     }
 }

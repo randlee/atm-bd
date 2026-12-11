@@ -1,0 +1,37 @@
+# Rand's locked design. Changes to these paths need rand-lee's approval (branch protection
+# requires code-owner review). Agents act as randlee and cannot approve.
+# To change the approving account, edit this file (itself rand-lee-owned).
+/.github/CODEOWNERS                                        @rand-lee
+/.github/workflows/                                        @rand-lee
+/plugins/atm-bd-lite/diagrams/                             @rand-lee
+/site/architecture/                                        @rand-lee
+/scripts/gen_diagram_pages.py                              @rand-lee
+/scripts/tests/test_gen_diagram_pages.py                   @rand-lee
+/scripts/build-site.py                                     @rand-lee
+/plugins/atm-bd-lite/scripts/                              @rand-lee
+/crates/atm-bd-types/python/atm_bd/hook.py                 @rand-lee
+/crates/atm-bd-types/python/atm_bd/cron*.py                @rand-lee
+/crates/atm-bd-types/python/atm_bd/atm.py                  @rand-lee
+/crates/atm-bd-types/python/atm_bd/session_start/          @rand-lee
+/crates/atm-bd-types/src/hook.rs                           @rand-lee
+/crates/atm-bd-types/src/python/hook.rs                    @rand-lee
+/plugins/atm-bd-lite/tests/test_cron.py                    @rand-lee
+/plugins/atm-bd-lite/tests/test_lite_hook_smoke.py         @rand-lee
+/plugins/atm-bd-lite/tests/test_ownership.py               @rand-lee
+/plugins/atm-bd-lite/tests/test_e2e_*.py                   @rand-lee
+/plugins/atm-bd-lite/tests/e2e_fixtures.py                 @rand-lee
+/crates/atm-bd-types/tests/python/test_cron_*.py           @rand-lee
+/crates/atm-bd-types/tests/python/test_shared_hook.py      @rand-lee
+/crates/atm-bd-types/tests/python/test_session_hooks.py    @rand-lee
+/crates/atm-bd-types/tests/fixtures/scripts/               @rand-lee
+/docs/atm-bd/adr/ADR-ABD-0003.md                           @rand-lee
+/docs/atm-bd/adr/ADR-ABD-0004.md                           @rand-lee
+/plugins/atm-bd-lite/profile.toml                          @rand-lee
+/plugins/atm-bd-lite/policy.toml                           @rand-lee
+/plugins/atm-bd-lite/templates/*-close.md.j2               @rand-lee
+/plugins/atm-bd-lite/templates/qa-*.md.j2                  @rand-lee
+/plugins/atm-bd-lite/templates/refuse.md.j2                @rand-lee
+/plugins/atm-bd-lite/tests/test_close_hook.py              @rand-lee
+/crates/atm-bd-types/python/atm_bd/git.py                  @rand-lee
+/docs/atm-bd/adr/ADR-ABD-0001.md                           @rand-lee
+/docs/atm-bd/adr/ADR-ABD-0002.md                           @rand-lee

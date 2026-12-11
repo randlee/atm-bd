@@ -1,0 +1,7 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d: <urn:judge-jev:definition:> .
+@prefix a: <urn:judge-jev:attachment:> .
+d:abd-0052-report a jj:Definition ; jj:term "compiler report" ;
+  jj:text "A compiler report is the composite artifact comprising compiler.html, its XHTML panels, and compiler.json." ;
+  jj:source "docs/atm-bd/requirements/REQ-ABD-0052.md" ; jj:attachedTo a:abd-0052-report .
+a:abd-0052-report a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0052> .

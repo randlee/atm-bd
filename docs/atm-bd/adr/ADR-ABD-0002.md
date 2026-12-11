@@ -1,9 +1,9 @@
 # Decision: atm-bd wheel holding the atm_bd package, the native types, the lite skill and cron, reached through an interim two-wheel layout
 
 **Status:** Approved  
-**Version:** 0.3.4  
+**Version:** 0.3.7  
 **Created:** 2026-12-02  
-**Last Updated:** 2026-12-05  
+**Last Updated:** 2026-12-10  
 **Owner:** Rand Lee  
 **Decision Date:** 2026-12-02  
 
@@ -23,7 +23,6 @@
 - REQ-ABD-0004
 - REQ-ABD-0005
 - REQ-ABD-0006
-- REQ-ABD-0007
 - REQ-ABD-0008
 - REQ-ABT-0023
 - REQ-ABL-0018
@@ -42,7 +41,7 @@ Multiple implementations of ATM hook and cron plumbing are drifting apart: each 
 
 **Background:**
 
-Forces: Rand set the target packaging on 2 Dec 2026: atm-bd-types is not a wheel; atm-bd is one wheel holding the console, skill, atm-bd-types crate, cron, scripts and tools. atm-bd-types supplies the typed HookRequest and HookReply and pure validation, and its pyo3 bindings sit behind its `python` feature. The current interim implementation is already one wheel, but its Python package and native module still use `atm_bd_types` and `atm_bd_types._native`; the final package merge remains. The current wheel bundles the lite skill at `atm_bd/assets/skills/atm-bd-lite/`. Extensions need a stub generator for their tests, currently `atm_bd_types.stubgen`. Existing consumers of `atm_bd_types` move to `atm_bd` at the final merge. The lite cron needs the bd cache now. A hook acts on one bead under a 2.5 s timeout; cron reads many beads and must complete within the CRON_TIMEOUT_MS it declares (30000 ms for the lite cron, REQ-ABL-0028), which ATM enforces. The bd cache can lag the journal by up to 60 s. Beads and code can live in different repos (abd-fht), and worktrees share the main repo's object database. abd-dwb and hxd-b39 found no identical functions across the repos, only shared responsibilities.
+Forces: Rand set the target packaging on 2 Dec 2026: atm-bd-types is not a wheel; atm-bd is one wheel holding the console, skill, atm-bd-types crate, cron, scripts and tools. atm-bd-types supplies the typed HookRequest and HookReply and pure validation, and its pyo3 bindings sit behind its `python` feature. The current interim implementation is already one wheel, but its Python package and native module still use `atm_bd_types` and `atm_bd_types._native`; the final package merge remains. The current wheel bundles the lite skill at `atm_bd/assets/skills/atm-bd-lite/`. Extensions need a stub generator for their tests, currently `scripts/stubgen.py`. Existing consumers of `atm_bd_types` move to `atm_bd` at the final merge. The lite cron needs the bd cache now. A hook acts on one bead under a 2.5 s timeout; cron reads many beads and must complete within the CRON_TIMEOUT_MS it declares (30000 ms for the lite cron, REQ-ABL-0028), which ATM enforces. The bd cache can lag the journal by up to 60 s. Beads and code can live in different repos (abd-fht), and worktrees share the main repo's object database. abd-dwb and hxd-b39 found no identical functions across the repos, only shared responsibilities.
 
 **Problem Statement:**
 
@@ -62,11 +61,9 @@ atm-bd is the installer and the CLI. Extensions are built on the atm-bd wheel.
 
 - Each profile owns its task hooks and cron; profiles may use shared plumbing in `atm_bd`.
 - The lite skill (today's `plugins/atm-bd-lite/`) ships as package data at `atm_bd/skills/atm-bd-lite/` in the target layout, moved with one git mv. In the current interim wheel it is at `atm_bd/assets/skills/atm-bd-lite/`. `atm-bd install atm-bd-lite --repo <repo>` installs it from the wheel without an atm-bd source checkout.
-- The stub generator ships as `atm_bd.stubgen` in the target wheel. In the current interim implementation it is `atm_bd_types.stubgen`. Stubs (`py.typed` and `*.pyi`) are generated at build time and ship in the wheel.
-- `atm_bd.hook.run(policy)` reads the request, runs the applicability check (REQ-ABL-0020), calls the policy and writes the reply; any exception becomes a refusal carrying the standard error (REQ-ABD-0007).
+- The stub generator ships as `atm_bd.stubgen` in the target wheel. In the current interim implementation it is `scripts/stubgen.py`, as build tooling outside the package. Stubs (`py.typed` and `*.pyi`) are generated at build time and ship in the wheel.
+- `atm_bd` ships no shared close hook: each profile owns its task.close hook code, which reads the request, runs the applicability check (REQ-ABL-0020) and writes the reply (Rand Lee, 10 Dec 2026).
 - `atm_bd.phase` loads the phase config through the Rust parser (REQ-ABT-0023) and gives the task's phase and the main repo; `atm_bd.applies` holds the one applicability rule (REQ-ABL-0020).
-- `atm_bd.beads` defines the read port `BeadReader` with two adapters: hooks read through the live `BdCli` under the 2.5 s timeout, and cron reads through `Cache` (REQ-ABD-0008), which moves from orchestration into `atm_bd.beads` now because the lite cron needs it. A bd read failure is refused with one error id and a retry remedy, never not-applicable (REQ-ABD-0005).
-- `atm_bd.git` runs `sha_exists` locally in the main repo; no hook fetches (REQ-ABD-0006).
 - `atm_bd.cron` holds the lite cron: close bottom-up, then assign (ADR-ABD-0004).
 - `atm_bd.owner` holds the parent-chain walk, called only by task.assign; `atm_bd.atm` registers and disables hooks and cron per (team, phase, hook) (REQ-ABL-0018, REQ-ABL-0019); `atm_bd.profile` holds the PhaseProfile protocol (REQ-ABD-0004); `atm_bd.cli` provides `atm-bd start` and `atm-bd stop` (REQ-ABD-0001..0003).
 - Out of the package: the roster role check, dev-level and difficulty checks, and per-plugin policy.
@@ -84,13 +81,13 @@ One package removes three drifting copies, so a fix lands once. One wheel means 
 - The lite skill installs from the wheel without a repo checkout.
 - Hooks see current bead state rather than a cache up to 60 s behind.
 - No hook depends on the network.
-- Extensions test against stubs from the shipped stub generator rather than a copy.
+- Keeping stub generation in `scripts/` avoids packaging build-only tooling in the runtime wheel, while extensions can still refresh stubs from the repository.
 
 **Negative:**
 
 - Plugins gain a dependency on the `atm-bd` wheel, and a breaking change in `atm_bd` reaches every plugin.
 - Every release of the wheel compiles the Rust extension, so a Python-only fix still needs a maturin build.
-- The historical two-wheel layout required coordinated releases. In the current interim single wheel, `atm_bd_types.stubgen` and `atm_bd_types._native` remain; the final package merge moves them to `atm_bd.stubgen` and `atm_bd._native`.
+- The historical two-wheel layout required coordinated releases. In the current interim single wheel, `atm_bd_types._native` remains; the final package merge moves it to `atm_bd._native`.
 - At the final package merge, extension code that runs `import atm_bd_types` breaks until it moves to `atm_bd`.
 - A busy bd database (dolt's workspace gate) blocks a hook until the agent retries.
 - A local sha check sees only commits present in the local repository's objects, so an unpushed or unfetched commit is refused with FIX_EVIDENCE.

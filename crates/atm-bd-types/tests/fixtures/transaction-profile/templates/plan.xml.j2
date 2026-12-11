@@ -1,0 +1,15 @@
+---
+required_variables: [task_id, qa_bead]
+metadata:
+  examples:
+    default: {task_id: t1, qa_bead: q1}
+---
+<task id="{{ task_id }}">Analyze the proposed solution against the current architecture and repo goals.
+First deploy a reviewer sub-agent to look for overlap in design with current or past work.
+Read the issue and any dev work in progress, write the plan into this bead, then close:
+```
+bd list -l stage:dev --json
+bd update {{ task_id }} --notes <plan>
+atm task close {{ task_id }} completed --template templates/done-close.md.j2
+```
+</task>

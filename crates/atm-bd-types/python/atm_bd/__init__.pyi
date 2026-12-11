@@ -1,53 +1,8 @@
-from collections.abc import Callable
-from pathlib import Path
-from typing import Any
-
-from atm_bd_types import Bead, Layer, Merged, QaFail, QaPass, Stack, Stage, Status
-
 COMMAND_TIMEOUT_SECONDS: float
-START_STOP_COMMAND_TIMEOUT_SECONDS: int
+START_STOP_COMMAND_TIMEOUT_SECONDS: float
 __version__: str | None
 __all__ = [
     "COMMAND_TIMEOUT_SECONDS",
     "START_STOP_COMMAND_TIMEOUT_SECONDS",
-    "ComposeRefusal",
     "__version__",
-    "bead",
-    "compose",
-    "encode_evidence",
-    "layer",
-    "relations",
-    "stack",
 ]
-
-def bead(
-    id: str,
-    status: Status,
-    stage: Stage,
-    assignee: str | None = ...,
-    open_blockers: list[str] = ...,
-    blocks_ids: list[str] = ...,
-    branch: str | None = ...,
-    stack_bead: str | None = ...,
-    sprint: str | None = ...,
-    phase: str | None = ...,
-    checked_bead: str | None = ...,
-    stack: Stack | None = ...,
-) -> Bead: ...
-def layer(branch: str, head: str, pr: int, base: str | None) -> Layer: ...
-def stack(layers: list[Layer]) -> Stack: ...
-def encode_evidence(evidence: Layer | QaPass | QaFail | Merged) -> str: ...
-
-class ComposeRefusal(RuntimeError):
-    code: str
-    def __init__(self, code: str, detail: str) -> None: ...
-
-def compose(
-    op: str,
-    request: dict[str, Any],
-    repo: Path,
-    *,
-    preview: bool = ...,
-    runner: Callable[[list[str], Path, int], tuple[int, str, str]] | None = ...,
-) -> dict[str, Any]: ...
-def relations(sidecar: Path, variables: dict[str, Any]) -> list[dict[str, str]]: ...

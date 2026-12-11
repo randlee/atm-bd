@@ -1,0 +1,353 @@
+from __future__ import annotations
+
+import json
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from .hook_support import FakeBd, bead, load, refused, reply_json, request, setup_phase
+
+SHA = "0123456789abcdef0123456789abcdef01234567"
+
+
+def invoke(
+    tmp_path,
+    stage,
+    rows,
+    *,
+    values=None,
+    outcome="completed",
+    status="closed",
+    caller="dev",
+    configured=True,
+):
+    if configured:
+        setup_phase(tmp_path)
+    else:
+        (tmp_path / ".atm-bd").mkdir(exist_ok=True)
+    rows.setdefault("t1", [bead(stage, status=status, assignee=caller)])
+    runner = FakeBd(rows)
+    reply = reply_json(
+        load("atm-bd-task-hook-impl.py"),
+        request("task.close", caller=caller, outcome=outcome, values=values),
+        tmp_path,
+        runner,
+    )
+    return reply, runner
+
+
+@pytest.mark.parametrize(
+    "stage,key", [("stage:dev", "head"), ("stage:fix", "sha"), ("stage:land", "head")]
+)
+def test_commit_stages_require_valid_evidence_and_close(stage, key, tmp_path):
+    reply, _ = invoke(tmp_path, stage, {}, values={key: SHA})
+    actions = reply["atm-action"]
+    assert [action["command"] for action in actions] == ["task.close", "cron.trigger"]
+
+
+def test_commit_stage_refuses_missing_or_invalid_evidence(tmp_path):
+    reply, _ = invoke(tmp_path, "stage:dev", {}, values={"head": "not-a-commit"})
+    refused(reply, "FIX_EVIDENCE")
+
+
+@pytest.mark.parametrize("stage", ["stage:triage", "stage:audit"])
+def test_report_stages_close_without_evidence(stage, tmp_path):
+    reply, _ = invoke(tmp_path, stage, {})
+    assert reply["result"] == "handled"
+
+
+def test_qa_template_json_vars_are_accepted_by_close_hook(tmp_path):
+    template = Path(__file__).resolve().parents[1] / "templates" / "qa.xml.j2"
+    assignment = next(
+        line.strip()
+        for line in template.read_text(encoding="utf-8").splitlines()
+        if line.strip().startswith("FINDINGS_VARS=$(jq -cn")
+    )
+    script = "\n".join(
+        [
+            f"SHA='{SHA}'",
+            'IDS=\'["f1","f2"]\'',
+            "WARNING=''",
+            "ATM_IDENTITY='qa'",
+            "ATM_TEAM='team'",
+            assignment,
+            'printf "%s" "$FINDINGS_VARS"',
+        ]
+    )
+    rendered = subprocess.run(
+        ["bash", "-euc", script], check=True, capture_output=True, text=True
+    )
+    values = json.loads(rendered.stdout)
+
+    qa = bead("stage:qa", sprint_bead="sprint")
+    rows = {
+        "t1": [qa],
+        "sprint": [{"dependencies": []}],
+        "f1": [{"metadata": {"blocking": False}}],
+        "f2": [{"metadata": {"blocking": False}}],
+    }
+    reply, runner = invoke(tmp_path, "stage:qa", rows, values=values)
+
+    assert values["ids"] == ["f1", "f2"]
+    assert reply["result"] == "handled"
+    assert [call[2] for call in runner.calls] == ["t1", "sprint", "f1", "f2"]
+
+
+@pytest.mark.parametrize("ids", ["f1", 1, {"id": "f1"}, [""]])
+def test_qa_refuses_ids_that_are_not_a_list_of_bead_ids(ids, tmp_path):
+    reply, runner = invoke(tmp_path, "stage:qa", {}, values={"ids": ids})
+
+    refused(reply, "FINDINGS_IDS_INVALID")
+    assert "JSON array of bead IDs" in reply["message"]
+    assert "--argjson ids" in reply["message"]
+    assert [call[2] for call in runner.calls] == ["t1"]
+
+
+def test_qa_pass_can_close_without_findings_ids(tmp_path):
+    reply, runner = invoke(
+        tmp_path,
+        "stage:qa",
+        {
+            "t1": [bead("stage:qa", sprint_bead="sprint")],
+            "sprint": [{"dependencies": []}],
+        },
+    )
+
+    assert reply["result"] == "handled", reply
+    assert [call[2] for call in runner.calls] == ["t1", "sprint"]
+
+
+def test_qa_accepts_existing_findings_and_a_linked_blocker(tmp_path):
+    qa = bead("stage:qa", sprint_bead="sprint")
+    rows = {
+        "t1": [qa],
+        "sprint": [{"dependencies": [{"depends_on_id": "f1", "type": "blocks"}]}],
+        "f1": [{"metadata": {"blocking": True}}],
+        "f2": [{"metadata": {"blocking": False}}],
+    }
+    reply, runner = invoke(tmp_path, "stage:qa", rows, values={"ids": ["f1", "f2"]})
+    assert reply["result"] == "handled"
+    assert [call[2] for call in runner.calls] == ["t1", "sprint", "f1", "f2"]
+
+
+@pytest.mark.parametrize(
+    "rows,ident",
+    [
+        ({"sprint": [{"dependencies": []}]}, "missing"),
+        (
+            {
+                "sprint": [{"dependencies": []}],
+                "f1": [{"metadata": {"blocking": True}}],
+            },
+            "f1",
+        ),
+    ],
+)
+def test_qa_refuses_missing_findings_or_unlinked_blockers(rows, ident, tmp_path):
+    rows["t1"] = [bead("stage:qa", sprint_bead="sprint")]
+    reply, _ = invoke(tmp_path, "stage:qa", rows, values={"ids": [ident]})
+    refused(reply, "FINDINGS_NOT_POURED")
+
+
+def test_close_refuses_open_bead(tmp_path):
+    reply, _ = invoke(tmp_path, "stage:triage", {}, status="in_progress")
+    refused(reply, "BEAD_NOT_CLOSED")
+
+
+@pytest.mark.parametrize("outcome", ["refused", "cancelled"])
+def test_unclaimed_refused_or_cancelled_close_is_reissued(outcome, tmp_path):
+    reply, _ = invoke(tmp_path, "stage:triage", {}, outcome=outcome, status="closed")
+    assert reply["result"] == "handled"
+
+
+@pytest.mark.parametrize("outcome", ["refused", "cancelled"])
+def test_claimed_refused_or_cancelled_close_is_rejected(outcome, tmp_path):
+    reply, _ = invoke(
+        tmp_path, "stage:triage", {}, outcome=outcome, status="in_progress"
+    )
+    refused(reply, "BEAD_STILL_CLAIMED")
+
+
+@pytest.mark.parametrize("labels,phase_file", [([], True), (["stage:dev"], False)])
+def test_unrouted_or_unconfigured_close_is_not_applicable(labels, phase_file, tmp_path):
+    rows = {"t1": [{**bead("stage:dev"), "labels": labels}]}
+    reply, _ = invoke(tmp_path, "stage:dev", rows, configured=phase_file)
+    assert reply["result"] == "not-applicable"
+
+
+def test_bd_failure_and_invalid_request_are_refused(tmp_path):
+    setup_phase(tmp_path)
+    hook = load("atm-bd-task-hook-impl.py")
+    runner = FakeBd({"t1": []}, failures={"t1"})
+    refused(
+        reply_json(hook, request("task.close"), tmp_path, runner), "CACHE_UNAVAILABLE"
+    )
+    refused(reply_json(hook, "{", tmp_path, FakeBd({})), "REQUEST_INVALID")
+
+
+def test_fixes_task_can_close_while_children_keep_bead_open(tmp_path):
+    setup_phase(tmp_path)
+    hook = load("atm-bd-task-hook-impl.py")
+    row = bead("stage:triage", status="open", assignee=None, hold_for_children=True)
+
+    def runner(args, **kwargs):
+        if args[:2] == ("bd", "show"):
+            return subprocess.CompletedProcess(args, 0, json.dumps([row]), "")
+        if args[:2] == ("bd", "list"):
+            return subprocess.CompletedProcess(
+                args, 0, json.dumps([{"id": "child", "status": "open"}]), ""
+            )
+        raise AssertionError(args)
+
+    result = json.loads(
+        hook.run(stdin=request("task.close"), cwd=tmp_path, runner=runner)
+    )
+    assert result["result"] == "handled"
+
+
+def test_open_triage_without_fix_parent_flag_cannot_close_task(tmp_path):
+    row = bead("stage:triage", status="open", assignee=None)
+    setup_phase(tmp_path)
+    hook = load("atm-bd-task-hook-impl.py")
+    calls = []
+
+    def runner(args, **kwargs):
+        calls.append(args)
+        if args[:2] == ("bd", "show"):
+            return subprocess.CompletedProcess(args, 0, json.dumps([row]), "")
+        if args[:2] == ("bd", "list"):
+            return subprocess.CompletedProcess(
+                args, 0, json.dumps([{"id": "child", "status": "open"}]), ""
+            )
+        raise AssertionError(args)
+
+    result = json.loads(
+        hook.run(stdin=request("task.close"), cwd=tmp_path, runner=runner)
+    )
+    refused(result, "BEAD_NOT_CLOSED")
+    assert not any(args[:2] == ("bd", "list") for args in calls)
+
+
+@pytest.mark.parametrize("fail_update", [False, True])
+def test_dev_close_updates_qa_metadata_before_closing(tmp_path, fail_update):
+    import os
+
+    template = Path(__file__).resolve().parents[1] / "templates/dev.xml.j2"
+    text = template.read_text()
+    anchor = text.index("QA=$(bd show")
+    start = text.rfind("```bash\n", 0, anchor) + len("```bash\n")
+    end = text.index("```", start)
+    block = text[start:end].replace("{{ task_id | string | cdata_escape }}", "dev")
+    state = tmp_path / "qa.json"
+    state.write_text(json.dumps({"metadata": {"keep": "value"}}))
+    binary = tmp_path / "bin"
+    binary.mkdir()
+    fake_bd = binary / "bd"
+    fake_bd.write_text("""#!/bin/sh
+case "$1 $2" in
+  "show dev") printf '%s\\n' '[{"metadata":{"qa_bead":"qa"}}]' ;;
+  "show qa") printf '[%s]\\n' "$(cat "$STATE_FILE")" ;;
+  "update qa") if [ "$FAIL_UPDATE" = 1 ]; then exit 1; fi; printf '{"metadata":%s}\\n' "$4" > "$STATE_FILE" ;;
+  "close dev") : > "$CLOSE_FILE" ;;
+  *) exit 2 ;;
+esac
+""")
+    fake_bd.chmod(0o755)
+    fake_atm = binary / "atm"
+    fake_atm.write_text('#!/bin/sh\n: > "$ATM_FILE"\n')
+    fake_atm.chmod(0o755)
+    env = {
+        **os.environ,
+        "PATH": f"{binary}:{os.environ['PATH']}",
+        "STATE_FILE": str(state),
+        "CLOSE_FILE": str(tmp_path / "closed"),
+        "ATM_FILE": str(tmp_path / "atm-closed"),
+        "TOP": "develop",
+        "FAIL_UPDATE": str(int(fail_update)),
+        "REPO": "org/repo",
+        "PR": "42",
+        "BRANCH": "feature/x",
+        "HEAD": SHA,
+    }
+    result = subprocess.run(
+        ["bash", "-c", block], env=env, capture_output=True, text=True, check=False
+    )
+    assert (result.returncode == 0) is not fail_update
+    assert (tmp_path / "closed").exists() is not fail_update
+    assert (tmp_path / "atm-closed").exists() is not fail_update
+    metadata = json.loads(state.read_text())["metadata"]
+    if fail_update:
+        assert metadata == {"keep": "value"}
+    else:
+        assert metadata == {
+            "keep": "value",
+            "repo": "org/repo",
+            "pr_number": 42,
+            "branch": "feature/x",
+            "commit": SHA,
+        }
+        subprocess.run(
+            ["bash", "-c", block], env=env, capture_output=True, text=True, check=True
+        )
+        assert json.loads(state.read_text())["metadata"] == metadata
+
+
+@pytest.mark.parametrize("fail_target", [None, "audit"])
+def test_phase_pr_metadata_is_merged_into_all_downstream_beads(tmp_path, fail_target):
+    import os
+
+    template = Path(__file__).resolve().parents[1] / "templates/land-assignment.xml.j2"
+    text = template.read_text()
+    section = text.split("For Open phase PR, after creating", 1)[1]
+    block = section.split("```", 2)[1]
+    block = block.replace("{{ task_id | string | cdata_escape }}", "create")
+    block = block.replace("{{ worktree_path | string | cdata_escape }}", str(tmp_path))
+    for name in ("review", "audit", "complete"):
+        (tmp_path / f"{name}.json").write_text(json.dumps({"metadata": {"keep": name}}))
+    binary = tmp_path / "bin"
+    binary.mkdir()
+    scripts = {
+        "bd": """#!/bin/sh
+case "$1 $2" in
+  "show create") printf '%s\\n' '[{"metadata":{"phase_review_bead":"review","findings_audit_bead":"audit","complete_pr_bead":"complete"}}]' ;;
+  "show "*) printf '[%s]\\n' "$(cat "$STATE_DIR/$2.json")" ;;
+  "update "*) if [ "${FAIL_TARGET:-}" = "$2" ]; then exit 1; fi; printf '{"metadata":%s}\\n' "$4" > "$STATE_DIR/$2.json" ;;
+  *) exit 2 ;;
+esac
+""",
+        "gh": """#!/bin/sh
+case "$1 $2" in "repo view") echo org/repo;; "pr view") echo 42;; *) exit 2;; esac
+""",
+        "git": f"""#!/bin/sh
+case "$3" in branch) echo integrate/phase;; rev-parse) echo {SHA};; *) exit 2;; esac
+""",
+    }
+    for name, script in scripts.items():
+        path = binary / name
+        path.write_text(script)
+        path.chmod(0o755)
+    env = {
+        **os.environ,
+        "PATH": f"{binary}:{os.environ['PATH']}",
+        "STATE_DIR": str(tmp_path),
+        "FAIL_TARGET": fail_target or "",
+    }
+    for _ in range(2):
+        result = subprocess.run(
+            ["bash", "-c", block], env=env, capture_output=True, text=True, check=False
+        )
+        assert (result.returncode == 0) is (fail_target is None)
+    if fail_target:
+        assert json.loads((tmp_path / "complete.json").read_text())["metadata"] == {
+            "keep": "complete"
+        }
+        return
+    for name in ("review", "audit", "complete"):
+        assert json.loads((tmp_path / f"{name}.json").read_text())["metadata"] == {
+            "keep": name,
+            "repo": "org/repo",
+            "pr_number": 42,
+            "branch": "integrate/phase",
+            "commit": SHA,
+        }

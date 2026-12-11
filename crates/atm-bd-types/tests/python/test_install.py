@@ -1,4 +1,5 @@
-import shlex
+import json
+import re
 import subprocess
 import sys
 import tomllib
@@ -7,13 +8,17 @@ from types import SimpleNamespace
 
 import pytest
 from atm_bd import cli, plugins
-from atm_bd.cache_preflight import BEADS_CACHE_COMMIT, CachePreflightError
+from atm_bd.profile import CoreProfile
 
 
 def test_install_copies_local_plugin_assets(tmp_path: Path, monkeypatch) -> None:
     source = tmp_path / "plugin"
     (source / "skills" / "example").mkdir(parents=True)
     (source / "skills" / "example" / "SKILL.md").write_text("skill", encoding="utf-8")
+    (source / "profile.toml").write_text('version = "1.0"\n')
+    for folder in ("diagrams", "tests"):
+        (source / "skills" / "example" / folder).mkdir()
+        (source / "skills" / "example" / folder / "excluded.txt").write_text("excluded")
     (source / "agents").mkdir()
     (source / "agents" / "example.md").write_text("agent", encoding="utf-8")
     (source / "references").mkdir()
@@ -21,38 +26,85 @@ def test_install_copies_local_plugin_assets(tmp_path: Path, monkeypatch) -> None
     repo = tmp_path / "repo"
     repo.mkdir()
     (repo / ".atm-bd").mkdir()
-    (repo / ".atm-bd/installed.toml").write_text('[extension]\nversion = "1.0"\n', encoding="utf-8")
+    (repo / ".atm-bd/installed.toml").write_text(
+        '[extension]\nversion = "1.0"\n[atm-bd]\npython = "/old/machine/python"\n', encoding="utf-8"
+    )
     monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
-    monkeypatch.setattr(plugins, "require_cache", lambda: None)
+    dist = SimpleNamespace(metadata={"Name": "example-dist"}, version="1.2.3")
+    monkeypatch.setattr(plugins, "entry_points", lambda **_kwargs: [SimpleNamespace(name="example", dist=dist)])
+    monkeypatch.setattr(plugins, "resolve", lambda _name: CoreProfile())
     monkeypatch.setattr(plugins, "__version__", "0.22.0")
     monkeypatch.setattr("atm_bd.__version__", "0.22.0")
 
+    monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
     assert cli.main(["install", "example", "--repo", str(repo)]) == 0
     assert (repo / ".claude/skills/example/SKILL.md").read_text() == "skill"
+    for harness in plugins.HARNESS_DIRS:
+        assert not (repo / harness / "skills/example/diagrams").exists()
+        assert not (repo / harness / "skills/example/tests").exists()
     assert (repo / ".claude/agents/example.md").read_text() == "agent"
     assert (repo / ".claude/references/guide.md").read_text() == "guide"
+    assert not (repo / ".atm-bd/install-records.json").exists()
+    assert not (repo / "site/reports").exists()
     assert '[extension]\nversion = "1.0"' in (repo / ".atm-bd/installed.toml").read_text()
-    assert f'python = "{Path(sys.executable).absolute()}"' in (repo / ".atm-bd/installed.toml").read_text()
+    assert "python =" not in (repo / ".atm-bd/installed.toml").read_text()
     assert (repo / ".atm-bd/python").read_text().strip() == str(Path(sys.executable).absolute())
     cli._check_installed_version(repo, override=False)
 
 
 def test_unknown_plugin_fails(tmp_path: Path, capsys) -> None:
     assert cli.main(["install", "missing", "--repo", str(tmp_path)]) == 1
-    assert "unknown plugin" in capsys.readouterr().err
+    assert "`atm-bd install missing`" in capsys.readouterr().err
 
 
 def test_install_bundled_lite(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setattr(plugins, "require_cache", lambda: None)
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("ATM_HOME", str(tmp_path / "atm-home"))
+    monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
     assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
     assert (tmp_path / ".claude/skills/atm-bd-lite/SKILL.md").is_file()
     assert (tmp_path / ".claude/skills/atm-bd-lite/profile.toml").is_file()
     assert (tmp_path / ".claude/skills/atm-bd-lite/scripts/atm_bd_bootstrap.py").is_file()
-    assert (tmp_path / ".atm-bd-lite/qa/qa-role.md").is_file()
+    role_names = {path.name for path in plugins.role_files("atm-bd-lite").values()}
+    assert role_names == {"lead.md", "dev.md", "quality-mgr.atm-bd.md"}
     record = tomllib.loads((tmp_path / ".atm-bd/installed.toml").read_text())
-    assert record["atm-bd"]["python"] == str(Path(sys.executable).absolute())
-    assert record["atm-bd"]["plugins"]["atm-bd-lite"]["roles"] == {"qa": "roles/quality-mgr.atm-bd.md"}
+    plugin = record["atm-bd"]["plugins"]["atm-bd-lite"]
+    role_paths = {f"roles/{path.name}" for path in plugins.role_files("atm-bd-lite").values()}
+    assert role_paths <= set(plugin["files"])
+    assert set(plugin["sha256"]) == {
+        f"{harness}/{path}" for harness in plugins.HARNESS_DIRS for path in plugin["files"]
+    }
+    for source in plugins.role_files("atm-bd-lite").values():
+        for harness in plugins.HARNESS_DIRS:
+            installed = tmp_path / harness / "roles" / source.name
+            assert installed.read_bytes() == source.read_bytes()
+            assert plugin["sha256"][installed.relative_to(tmp_path).as_posix()] == plugins._sha256(installed)
+    written = [path for path in tmp_path.rglob("*") if path.is_file()]
+    assert all(
+        not path.name in role_names or (path.parent.name == "roles" and path.parent.parent.name in plugins.HARNESS_DIRS)
+        for path in written
+    )
+    assert not [path for path in written if path.name.endswith("-role.md")]
+    assert not (tmp_path / ".atm-bd-lite").exists() and not (tmp_path / ".atm-bd/base").exists()
+    assert not [path for path in tmp_path.rglob("roles") if path.is_dir() and not any(path.iterdir())]
+    roles_toml = Path(plugins.registry()["atm-bd-lite"]) / "roles.toml"  # REQ-ABD-0046: assets/roles.toml exactly
+    assert roles_toml.is_file() and roles_toml.parent.name == "assets"
+    templates = tmp_path / ".claude/skills/atm-bd-lite/templates"
+    template_paths = {
+        value
+        for source in templates.rglob("*")
+        if source.is_file()
+        for value in re.findall(
+            r"--template\s+['\"]?([^'\"\s]+)",
+            source.read_text(encoding="utf-8"),
+        )
+    }
+    assert template_paths
+    assert all((tmp_path / path).is_file() for path in template_paths)
+    assert "python" not in record["atm-bd"]
     assert (tmp_path / ".atm-bd/python").read_text().strip() == str(Path(sys.executable).absolute())
+    assert not (tmp_path / "site/reports").exists()
+    assert not (tmp_path / ".atm-bd/install-records.json").exists()
 
 
 def _run_registered_entry(
@@ -97,7 +149,6 @@ def _run_registered_entry(
 
 
 def test_registered_lite_entries_reexec_from_atm_python3_environment(tmp_path: Path) -> None:
-    import json
 
     cases = {
         "atm-bd-task-assign-hook.py": json.dumps({"hook": "task.assign", "phase": "lite"}),
@@ -177,63 +228,6 @@ def test_missing_interpreter_hook_is_not_applicable_and_cron_refuses(tmp_path: P
             assert result.stdout.strip() == '{"result":"not-applicable"}'
 
 
-@pytest.mark.parametrize("version", [None, "0.1.9"])
-def test_install_refuses_missing_or_wrong_cache_before_any_write(tmp_path: Path, monkeypatch, capsys, version) -> None:
-    from atm_bd import cache_preflight
-
-    source = tmp_path / "source"
-    (source / "skills").mkdir(parents=True)
-    repo = tmp_path / "repo"
-    repo.mkdir()
-    sentinel = repo / "untouched.txt"
-    sentinel.write_text("original")
-    monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
-
-    def load(name):
-        assert name == "bd_cache_rs"
-        if version is None:
-            raise ModuleNotFoundError("No module named 'bd_cache_rs'")
-        return SimpleNamespace(__version__=version)
-
-    monkeypatch.setattr(cache_preflight.importlib, "import_module", load)
-    reason = (
-        "bd_cache_rs cannot be imported: No module named 'bd_cache_rs'"
-        if version is None
-        else "bd_cache_rs version is '0.1.9'; required 0.2.0"
-    )
-    expected = (
-        f"CACHE_UNAVAILABLE: reason={reason}\n"
-        "Build and install bd-cache-rs 0.2.0 into this Python environment, then retry:\n"
-        "bd_cache_build_dir=$(mktemp -d)\n"
-        'git clone https://github.com/randlee/beads-cache.git "$bd_cache_build_dir/beads-cache"\n'
-        f'git -C "$bd_cache_build_dir/beads-cache" checkout {BEADS_CACHE_COMMIT}\n'
-        '(cd "$bd_cache_build_dir/beads-cache" && uvx maturin==1.16.0 build --locked --release '
-        '--manifest-path crates/bd-cache-py/Cargo.toml --out "$bd_cache_build_dir/wheels")\n'
-        f'uv pip install --python {shlex.quote(sys.executable)} "$bd_cache_build_dir"/wheels/bd_cache_rs-0.2.0-*.whl'
-    )
-    with pytest.raises(CachePreflightError) as caught:
-        plugins.install("example", repo)
-    assert caught.value.refusal.id.name == "CACHE_UNAVAILABLE"
-    assert str(caught.value) == expected
-    assert cli.main(["install", "example", "--repo", str(repo)]) == 1
-    assert capsys.readouterr().err == expected + "\n"
-    assert list(repo.iterdir()) == [sentinel]
-    assert sentinel.read_text() == "original"
-
-
-def test_preflight_accepts_importable_exact_cache(monkeypatch) -> None:
-    from atm_bd import cache_preflight
-
-    calls = []
-    monkeypatch.setattr(
-        cache_preflight.importlib,
-        "import_module",
-        lambda name: calls.append(name) or SimpleNamespace(__version__="0.2.0"),
-    )
-    cache_preflight.require_cache()
-    assert calls == ["bd_cache_rs"]
-
-
 def test_reinstall_removes_only_recorded_stale_files_in_all_harnesses(tmp_path: Path, monkeypatch) -> None:
     source = tmp_path / "plugin"
     repo = tmp_path / "repo"
@@ -241,7 +235,7 @@ def test_reinstall_removes_only_recorded_stale_files_in_all_harnesses(tmp_path: 
     (repo / ".atm-bd").mkdir()
     (repo / ".atm-bd/installed.toml").write_text('[atm-bd]\nversion = "0.1"\n', encoding="utf-8")
     monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
-    monkeypatch.setattr(plugins, "require_cache", lambda: None)
+    monkeypatch.setattr(plugins, "resolve", lambda _name: CoreProfile())
     monkeypatch.setattr(plugins, "__version__", "0.24.0")
     for kind in ("skills", "agents", "references"):
         (source / kind / "example").mkdir(parents=True)
@@ -311,7 +305,7 @@ def test_reinstall_formulas_only_preserves_user_files(tmp_path: Path, monkeypatc
     target.mkdir(parents=True)
     (target / "user.formula.json").write_text("mine", encoding="utf-8")
     monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
-    monkeypatch.setattr(plugins, "require_cache", lambda: None)
+    monkeypatch.setattr(plugins, "resolve", lambda _name: CoreProfile())
     monkeypatch.setattr(plugins, "__version__", "0.24.0")
     copies = []
     copy_file = plugins.shutil.copy2
@@ -341,67 +335,118 @@ def test_reinstall_formulas_only_preserves_user_files(tmp_path: Path, monkeypatc
     assert record["atm-bd"]["plugins"]["example"]["files"] == ["formulas/f2.formula.json"]
 
 
-def test_install_role_manifest_copies_and_replaces_owned_roles(tmp_path: Path, monkeypatch) -> None:
+def test_install_role_manifest_copies_roles_with_hashes_and_replaces_drift(tmp_path: Path, monkeypatch, capsys) -> None:
     source = tmp_path / "plugin"
-    (source / "roles/nested").mkdir(parents=True)
-    (source / "roles/nested/old.md").write_text("plugin v1", encoding="utf-8")
-    (source / "roles/architect.md").write_text("architect", encoding="utf-8")
-    (source / "developer.md").write_text("developer", encoding="utf-8")
+    skill = source / "skills/example"
+    (skill / "roles/nested").mkdir(parents=True)
+    (skill / "roles/nested/qa.md").write_text("qa", encoding="utf-8")
+    (skill / "roles/architect.md").write_text("architect", encoding="utf-8")
+    (skill / "SKILL.md").write_text("skill", encoding="utf-8")
     (source / "roles.toml").write_text(
-        '[roles]\nqa = "roles/nested/old.md"\narchitect = "roles/architect.md"\ndev = "developer.md"\n',
+        '[roles]\nqa = "skills/example/roles/nested/qa.md"\narchitect = "skills/example/roles/architect.md"\n',
         encoding="utf-8",
     )
-    core = tmp_path / "core-roles"
-    core.mkdir()
-    (core / "quality-mgr.md").write_text("base v1", encoding="utf-8")
-    (core / "publisher.md").write_text("publisher", encoding="utf-8")
     repo = tmp_path / "repo"
     repo.mkdir()
     user = repo / ".example/qa/user.md"
     user.parent.mkdir(parents=True)
     user.write_text("user", encoding="utf-8")
     monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
-    monkeypatch.setattr(plugins, "require_cache", lambda: None)
-    monkeypatch.setattr(plugins, "CORE_ROLES_DIR", core)
+    monkeypatch.setattr(plugins, "resolve", lambda _name: CoreProfile())
     monkeypatch.setattr(plugins, "__version__", "0.24.0")
 
     plugins.install("example", repo)
-    base = repo / ".atm-bd/base"
-    assert (base / "qa-role.md").read_text() == "base v1"
-    assert (base / "publisher-role.md").read_text() == "publisher"
-    assert (repo / ".example/qa/qa-role.md").read_text() == "plugin v1"
-    assert (repo / ".example/architect/architect-role.md").read_text() == "architect"
-    assert (repo / ".example/dev/dev-role.md").read_text() == "developer"
-    record = tomllib.loads((repo / ".atm-bd/installed.toml").read_text())
-    manifest = record["atm-bd"]["plugins"]["example"]
-    assert manifest["roles"] == {"qa": "roles/nested/old.md", "architect": "roles/architect.md", "dev": "developer.md"}
-    assert manifest["files"] == [
-        ".atm-bd/base/publisher-role.md",
-        ".atm-bd/base/qa-role.md",
-        ".example/architect/architect-role.md",
-        ".example/dev/dev-role.md",
-        ".example/qa/qa-role.md",
-    ]
+    assert plugins.role_files("example") == {
+        "qa": (skill / "roles/nested/qa.md").resolve(),
+        "architect": (skill / "roles/architect.md").resolve(),
+    }
+    written = sorted(path.relative_to(repo).as_posix() for path in repo.rglob("*.md"))
+    assert written == sorted(
+        [f"{harness}/skills/example/SKILL.md" for harness in (".claude", ".codex", ".cursor")]
+        + [f"{harness}/roles/{role}.md" for harness in (".claude", ".codex", ".cursor") for role in ("qa", "architect")]
+        + [".example/qa/user.md"]
+    )
+    manifest = tomllib.loads((repo / ".atm-bd/installed.toml").read_text())["atm-bd"]["plugins"]["example"]
+    assert manifest["files"] == ["roles/architect.md", "roles/qa.md", "skills/example/SKILL.md"]
+    for harness in plugins.HARNESS_DIRS:
+        assert (repo / harness / "roles/qa.md").read_text() == "qa"
+        assert (repo / harness / "roles/architect.md").read_text() == "architect"
+    assert manifest["sha256"] == {
+        f"{harness}/{relative}": plugins._sha256(repo / harness / relative)
+        for harness in plugins.HARNESS_DIRS
+        for relative in manifest["files"]
+    }
 
-    (source / "roles/nested/old.md").unlink()
-    (source / "roles/nested").rmdir()
-    (source / "roles/architect.md").unlink()
-    (source / "developer.md").unlink()
-    (source / "roles/new.md").write_text("plugin v2", encoding="utf-8")
-    (source / "roles.toml").write_text('[roles]\nqa = "roles/new.md"\n', encoding="utf-8")
-    (core / "quality-mgr.md").write_text("base v2", encoding="utf-8")
-    (core / "publisher.md").unlink()
+    drifted = repo / ".claude/roles/qa.md"
+    drifted.write_text("local edit", encoding="utf-8")
+    capsys.readouterr()
     plugins.install("example", repo)
-    assert (base / "qa-role.md").read_text() == "base v2"
-    assert not (base / "publisher-role.md").exists()
-    assert (repo / ".example/qa/qa-role.md").read_text() == "plugin v2"
-    assert not (repo / ".example/architect").exists()
-    assert not (repo / ".example/dev").exists()
-    assert user.read_text() == "user"
-    record = tomllib.loads((repo / ".atm-bd/installed.toml").read_text())
-    manifest = record["atm-bd"]["plugins"]["example"]
-    assert manifest["roles"] == {"qa": "roles/new.md"}
-    assert manifest["files"] == [".atm-bd/base/qa-role.md", ".example/qa/qa-role.md"]
+    assert ".claude/roles/qa.md was edited locally; replaced." in capsys.readouterr().out
+    assert drifted.read_text() == "qa"
+
+    (source / "roles.toml").write_text('[roles]\narchitect = "skills/example/roles/architect.md"\n', encoding="utf-8")
+    plugins.install("example", repo)
+    for harness in plugins.HARNESS_DIRS:
+        assert not (repo / harness / "roles/qa.md").exists()
+        assert (repo / harness / "roles/architect.md").is_file()
+
+
+def test_profiles_with_overlapping_role_keys_install_distinct_basenames_once(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("ATM_HOME", str(tmp_path / "atm-home"))
+    lite = plugins.registry()["atm-bd-lite"]
+    fixture = tmp_path / "neutral-fixture"
+    (fixture / "roles").mkdir(parents=True)
+    (fixture / "roles/reviewer.atm-bd.md").write_text("reviewer", encoding="utf-8")
+    (fixture / "roles/neutral-quality.md").write_text("neutral quality", encoding="utf-8")
+    shared = fixture / "roles/reviewer.atm-bd.md"
+    (fixture / "roles.toml").write_text(
+        '[roles]\nlead = "roles/reviewer.atm-bd.md"\n'
+        'qa = "roles/neutral-quality.md"\n'
+        'reviewer = "roles/reviewer.atm-bd.md"\n',
+        encoding="utf-8",
+    )
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    monkeypatch.setattr(plugins, "registry", lambda: {"atm-bd-lite": lite, "neutral-fixture": fixture})
+    duplicate_destinations = []
+    copy_file = plugins.shutil.copy2
+
+    def track_shared_copy(source, destination):
+        if Path(source).resolve() == shared.resolve():
+            duplicate_destinations.append(Path(destination))
+        return copy_file(source, destination)
+
+    monkeypatch.setattr(plugins.shutil, "copy2", track_shared_copy)
+    plugins.install("atm-bd-lite", repo)
+    plugins.install("neutral-fixture", repo)
+    expected = {
+        ".claude/roles/lead.md": "lead",
+        ".claude/roles/dev.md": "dev",
+        ".claude/roles/quality-mgr.atm-bd.md": "quality",
+        ".claude/roles/reviewer.atm-bd.md": "reviewer",
+        ".claude/roles/neutral-quality.md": "neutral quality",
+    }
+    for harness in plugins.HARNESS_DIRS:
+        for relative, content in expected.items():
+            path = repo / relative.replace(".claude", harness, 1)
+            if relative.endswith("/lead.md"):
+                source = plugins.role_files("atm-bd-lite")["lead"]
+                assert path.read_bytes() == source.read_bytes()
+            elif relative.endswith("/dev.md"):
+                source = plugins.role_files("atm-bd-lite")["dev"]
+                assert path.read_bytes() == source.read_bytes()
+            elif relative.endswith("/quality-mgr.atm-bd.md"):
+                source = plugins.role_files("atm-bd-lite")["qa"]
+                assert path.read_bytes() == source.read_bytes()
+            else:
+                assert path.read_text(encoding="utf-8") == content
+    assert duplicate_destinations == [repo / harness / "roles/reviewer.atm-bd.md" for harness in plugins.HARNESS_DIRS]
+
+    capsys.readouterr()
+    plugins.install("atm-bd-lite", repo)
+    plugins.install("neutral-fixture", repo)
+    assert "edited locally" not in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("value", ["roles/missing.md", "../outside.md", "/absolute.md"])
@@ -415,7 +460,7 @@ def test_install_refuses_invalid_role_file_before_writes(tmp_path: Path, monkeyp
     sentinel = repo / "user.txt"
     sentinel.write_text("unchanged", encoding="utf-8")
     monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
-    monkeypatch.setattr(plugins, "require_cache", lambda: None)
+    monkeypatch.setattr(plugins, "resolve", lambda _name: CoreProfile())
     reason = (
         f"role 'qa' file {value!r} is missing or outside the plugin"
         if value == "roles/missing.md"
@@ -431,7 +476,7 @@ def test_install_refuses_invalid_role_file_before_writes(tmp_path: Path, monkeyp
     assert list(repo.iterdir()) == [sentinel] and sentinel.read_text() == "unchanged"
 
 
-def test_install_refuses_role_destination_outside_repo_before_writes(tmp_path: Path, monkeypatch) -> None:
+def test_install_writes_nothing_through_a_symlinked_plugin_role_directory(tmp_path: Path, monkeypatch) -> None:
     source = tmp_path / "plugin"
     (source / "roles").mkdir(parents=True)
     (source / "roles/qa.md").write_text("role", encoding="utf-8")
@@ -442,9 +487,136 @@ def test_install_refuses_role_destination_outside_repo_before_writes(tmp_path: P
     outside.mkdir()
     (repo / ".example").symlink_to(outside, target_is_directory=True)
     monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
-    monkeypatch.setattr(plugins, "require_cache", lambda: None)
-    with pytest.raises(plugins.RoleManifestError, match="outside the repo") as caught:
-        plugins.install("example", repo)
-    assert caught.value.refusal.id.name == "PLUGIN_UNAVAILABLE"
-    assert not (repo / ".atm-bd").exists()
+    monkeypatch.setattr(plugins, "resolve", lambda _name: CoreProfile())
+    monkeypatch.setattr(plugins, "__version__", "0.24.0")
+    plugins.install("example", repo)
     assert list(outside.iterdir()) == []
+
+
+def test_install_merges_agent_registries_and_preserves_registered_agents(tmp_path, monkeypatch, capsys):
+    import yaml
+
+    source = tmp_path / "plugin"
+    (source / "agents").mkdir(parents=True)
+    (source / "roles").mkdir()
+    (source / "agents/new.md").write_text("new")
+    (source / "agents/shared.md").write_text("profile shared")
+    (source / "roles/extension.md").write_text("extension")
+    (source / "roles.toml").write_text('[roles]\ndev = "agents/new.md"\nqa = "roles/extension.md"\n')
+    (source / "agents/registry.yaml").write_text(
+        'agents:\n  new:\n    path: agents/new.md\n    version: "2"\n'
+        '  shared:\n    path: agents/shared.md\n    version: "2"\n'
+        '  old:\n    path: agents/not-shipped.md\n    version: "2"\n'
+        'skills:\n  added:\n    version: "2"\n'
+    )
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    for harness in plugins.HARNESS_DIRS:
+        agents = repo / harness / "agents"
+        agents.mkdir(parents=True)
+        for name in ("old", "shared", "unlisted"):
+            (agents / f"{name}.md").write_text(name)
+        (agents / "unlisted.md").write_text("---\nversion: 3.2.1\ndescription: [invalid\n---\nbody\n")
+        (agents / "registry.yaml").write_text(
+            'agents:\n  old:\n    path: agents/old.md\n    version: "1"\n'
+            '  shared:\n    path: agents/shared.md\n    version: "1"\n'
+            'skills:\n  existing:\n    version: "1"\n'
+        )
+    monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
+    monkeypatch.setattr(plugins, "__version__", "1.0")
+    plugins.install("example", repo)
+    assert capsys.readouterr().err == ""
+    for harness in plugins.HARNESS_DIRS:
+        agents = repo / harness / "agents"
+        registry = yaml.safe_load((agents / "registry.yaml").read_text())
+        assert set(registry["agents"]) == {"old", "shared", "new", "unlisted"}
+        assert registry["agents"]["unlisted"] == {
+            "path": "agents/unlisted.md",
+            "version": "3.2.1",
+            "generated_by": "atm-bd",
+        }
+        assert registry["agents"]["old"]["path"] == "agents/old.md"
+        assert registry["agents"]["old"]["version"] == "1"
+        assert registry["agents"]["shared"]["version"] == "2"
+        assert set(registry["skills"]) == {"existing", "added"}
+        assert (agents / "new.md").read_text() == "new"
+        assert (agents / "shared.md").read_text() == "profile shared"
+        assert all((repo / harness / entry["path"]).is_file() for entry in registry["agents"].values())
+        assert (repo / harness / "roles/new.md").read_text() == "new"
+        assert (repo / harness / "roles/extension.md").read_text() == "extension"
+    (source / "agents/registry.yaml").unlink()
+    (source / "agents/new.md").unlink()
+    (source / "roles.toml").write_text('[roles]\nqa = "roles/extension.md"\n')
+    plugins.install("example", repo)
+    for harness in plugins.HARNESS_DIRS:
+        agents = repo / harness / "agents"
+        assert (agents / "registry.yaml").is_file() and (agents / "new.md").is_file()
+        assert "new" in yaml.safe_load((agents / "registry.yaml").read_text())["agents"]
+
+
+@pytest.mark.parametrize("problem", ["missing", "malformed", "incoming_malformed"])
+def test_invalid_agent_registry_refuses_before_any_writes(tmp_path: Path, monkeypatch, problem: str) -> None:
+    source = tmp_path / "profile"
+    (source / "agents").mkdir(parents=True)
+    (source / "agents/new.md").write_text("new agent")
+    repo = tmp_path / "repo"
+    registry = repo / ".cursor/agents/registry.yaml"
+    registry.parent.mkdir(parents=True)
+    registry.write_text("agents:\n  absent:\n    path: agents/absent.md\n" if problem == "missing" else "agents: {}\n")
+    if problem == "malformed":
+        registry.write_text("agents: [invalid\n")
+    if problem == "incoming_malformed":
+        registry = source / "agents/registry.yaml"
+        registry.write_text("agents: [invalid\n")
+    (repo / "sentinel").write_text("keep")
+    before = {p.relative_to(repo): p.read_bytes() if p.is_file() else None for p in repo.rglob("*")}
+    monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
+    monkeypatch.setattr(plugins, "__version__", "1.0")
+
+    with pytest.raises(plugins.AgentRegistryError) as failure:
+        plugins.install("example", repo)
+
+    assert failure.value.refusal.id is not None
+    assert str(registry) in str(failure.value)
+    if problem == "missing":
+        assert "absent" in str(failure.value)
+        assert "; remove the entry or restore the file, then rerun atm-bd install example" in str(failure.value)
+    else:
+        assert f"fix the YAML at {registry}, then rerun atm-bd install example" in str(failure.value)
+    assert {p.relative_to(repo): p.read_bytes() if p.is_file() else None for p in repo.rglob("*")} == before
+
+
+def test_shared_agent_registry_is_not_a_collision_or_local_edit(tmp_path, monkeypatch, capsys):
+    import yaml
+
+    sources = {}
+    for name in ("first", "second"):
+        source = tmp_path / name
+        (source / "agents").mkdir(parents=True)
+        (source / f"agents/{name}.md").write_text(name)
+        (source / "agents/registry.yaml").write_text(f"agents:\n  {name}:\n    path: agents/{name}.md\n")
+        sources[name] = source
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    monkeypatch.setattr(plugins, "registry", lambda: sources)
+    monkeypatch.setattr(plugins, "__version__", "1.0")
+    plugins.install("first", repo)
+    plugins.install("second", repo)
+    for harness in plugins.HARNESS_DIRS:
+        registry = yaml.safe_load((repo / harness / "agents/registry.yaml").read_text())
+        assert set(registry["agents"]) == {"first", "second"}
+    assert not (repo / "site/reports").exists()
+    plugins.install("first", repo)
+    assert "registry.yaml was edited locally; replaced" not in capsys.readouterr().out
+
+
+def test_interpreter_ignore_is_appended_once(tmp_path):
+    directory = tmp_path / ".atm-bd"
+    directory.mkdir()
+    ignore = directory / ".gitignore"
+    ignore.write_text("local-cache/")
+    plugins._record_interpreter(directory)
+    assert ignore.read_text() == "local-cache/\npython\n"
+    plugins._record_interpreter(directory)
+    assert ignore.read_text() == "local-cache/\npython\n"
+    assert (directory / "python").read_text().strip() == str(Path(sys.executable).absolute())

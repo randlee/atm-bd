@@ -1,16 +1,18 @@
 # Requirement: A hook's bd read failure is refused for retry
 
-**Status:** Draft  
+**Status:** Deprecated  
 **Version:** 0.1.0  
 **Created:** 2026-12-02  
-**Last Updated:** 2026-12-02  
+**Last Updated:** 2026-12-10  
 **Owner:** Rand Lee  
 
 ---
 
 ## REQ-ABD-0005: A hook's bd read failure is refused for retry
 
-**Status:** Draft  
+**Status:** Deprecated  
+
+Deprecated 2026-12-10 by Rand Lee's ruling (relayed by arch-ai): records describe the one implementation that compiles; each profile owns its close hook and atm-bd ships no shared close hook, so the shared BdCli hook read is deleted. The statements below are kept for history.
 
 ### Requirement Statement
 

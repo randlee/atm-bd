@@ -1,0 +1,19 @@
+---
+name: lite-phase-review
+version: 1.0.0
+description: Phase-ending code review of the integrated branch.
+format: xml
+required_variables: [task_id, phase, worktree_path, base_commit, repo, pr_number, branch, commit]
+metadata:
+  examples: {default: {task_id: example, phase: example, worktree_path: example, base_commit: example,
+    repo: example, pr_number: 1, branch: example, commit: example}}
+---
+<atm-review id="{{ task_id }}" phase="{{ phase }}">
+  <worktree><![CDATA[{{ worktree_path | string | cdata_escape }}]]></worktree>
+  <instructions><![CDATA[Start with `atm task start {{ task_id | string | cdata_escape }}`. Use repository `{{ repo | string | cdata_escape }}`, PR `{{ pr_number | string | cdata_escape }}`, branch `{{ branch | string | cdata_escape }}` and commit `{{ commit | string | cdata_escape }}` from this bead; verify the integration head matches that commit and review the phase changes since `{{ base_commit | string | cdata_escape }}` against the phase plan and requirements. Read the phase plan and its work beads. Inspect changed source and run focused checks at the pinned commit; verify each cited file and line at that commit. Report each concrete finding with severity, location, evidence and recommendation; do not change source or file findings on behalf of the lead. If no findings remain, close the bead, then the task with the active profile's QA PASS template and the pinned SHA:
+```
+bd close {{ task_id | string | cdata_escape }}
+atm task close {{ task_id | string | cdata_escape }} completed --template .claude/skills/atm-bd-lite/templates/qa-pass.md.j2 --vars '{"sha":"<pinned-sha>","warning":"","identity":"<identity>","team":"<team>"}'
+```
+If findings remain, file them and close with the QA findings template instead; include their actual bead IDs and the pinned SHA.]]></instructions>
+</atm-review>

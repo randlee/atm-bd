@@ -11,7 +11,7 @@ use super::either;
 use super::enums::{PyErrorId, PyHook, PyPatchKind, PyStatus, PyTemplate};
 use super::records::{PyBead, PyLayer, PyMerged, PyQaFail, PyQaPass, PyStack};
 use crate::plugin::{
-    BeadPatch, CloseVars, Ctx, Evidence, FixEvidence, HookAction, HookReply, HookRequest,
+    BeadPatch, CloseVars, Ctx, ErrorId, Evidence, FixEvidence, HookAction, HookReply, HookRequest,
     PhaseFile, Refusal, Template, TemplateFile,
 };
 use crate::wire::invalid;
@@ -398,6 +398,9 @@ impl PyHookAction {
                 PyTypeError::new_err("HookAction.close vars must be Layer, QaPass, QaFail or str")
             })?,
         };
+        if template.is_empty() {
+            return Ok(PyHookAction(Err(unlisted_template(&phase.0.profile))));
+        }
         let action = phase
             .0
             .templates
@@ -475,26 +478,6 @@ impl PyHookReply {
     }
 }
 
-pub(crate) const PHASE_FILES_CLI_STUB: &str = "@typing.final
-class PhaseFilesCli(PhaseFiles):
-    def __new__(cls) -> PhaseFilesCli: ...
-    def load(self, path: str, profile: str) -> PhaseFile | Refusal: ...
-";
-
-pub(crate) const CACHE_STORE_STUB: &str = r#"@typing.final
-class CacheStore(BeadStore):
-    r"""The beads-cache adapter the hooks' entry points construct; the framework's BeadsCache port."""
-    def __init__(self, store: typing.Any) -> None: ...
-    @staticmethod
-    def for_phase(phase: str) -> CacheStore | Refusal: ...
-    def refresh(self, bead_ids: builtins.list[str | None]) -> Refusal | None: ...
-    def show(self, bead_id: str | None) -> Bead | Refusal: ...
-    def target_layer(self, checked_bead: Bead) -> Layer | Refusal: ...
-    def update(self, patch: BeadPatch, actor: str) -> Refusal | None: ...
-    def list(self, phase: str) -> builtins.list[Bead] | Refusal: ...
-    def ready(self, phase: str) -> builtins.list[Bead] | Refusal: ...
-"#;
-
 /// The framework's read-only view of a stack bead's ledger.
 #[pyfunction]
 pub(crate) fn stack_of(bead: PyRef<'_, PyBead>) -> Option<PyStack> {
@@ -523,6 +506,14 @@ pub(crate) fn _layer(
         pr,
         base,
     )
+}
+
+/// The refusal for a close that asks for a template the profile's `profile.toml` does not list (an empty slot).
+fn unlisted_template(profile: &str) -> Refusal {
+    let reason = "profile.toml lists no template for this close; add it under [templates], run atm-bd install, then retry";
+    Refusal::new(ErrorId::PhaseUnreadable)
+        .with("profile", Ctx::One(profile.to_owned()))
+        .with("reason", Ctx::One(reason.to_owned()))
 }
 
 /// Framework-side constructor for a `PhaseFile` (not on the plug-in surface): templates in `Template` order.

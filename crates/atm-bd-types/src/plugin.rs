@@ -1,6 +1,7 @@
-//! The plug-in surface: task-hook types, read-only facts, `Params`, `Action`, `Cron`, `Profile`.
+//! The plug-in surface: task-hook types, read-only facts, `Params`, `Action`, `PhaseProfile`, `Profile`.
 //! A plug-in decides; it does no I/O. Times are unix seconds.
 use std::collections::BTreeMap;
+use std::path::PathBuf;
 
 use serde::Deserialize;
 
@@ -10,9 +11,7 @@ pub use crate::hook::{
     PhaseFiles, QaFail, QaPass, Refusal, Sha, Stack, Stage, StartTransition, Status, Template,
     TemplateFile,
 };
-pub use crate::phase_config::{
-    load_phase_config, PhaseConfig, PhaseCron, PhaseHook, Plugin, PluginEntryPoint, PluginSettings,
-};
+pub use crate::phase_config::{load_phase_config, PhaseConfig, Plugin, PluginSettings};
 pub use crate::wire::{CloseVars, HookAction, HookReply, HookRequest, Outcome};
 
 /// A profile plug-in's manifest (`profile.toml`). Paths are relative to the manifest's directory.
@@ -30,9 +29,8 @@ pub struct Profile {
     /// The script whose `decide` the framework calls each tick (`Cron`); none: the cron decides nothing.
     #[serde(default)]
     pub cron: Option<String>,
-    /// Policy agent parameter -> startup-message parameter.
     #[serde(default)]
-    pub startup: BTreeMap<String, String>,
+    pub close_types: Vec<String>,
 }
 
 /// One member per collector.
@@ -45,7 +43,6 @@ pub enum FactKind {
     Beads,
     Ready,
     Stack,
-    TopChecks,
     PrBases,
 }
 
@@ -91,11 +88,6 @@ pub enum CheckState {
     None,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct TopChecks {
-    pub head: Sha,
-    pub state: CheckState,
-}
-#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PrBase {
     pub pr: u64,
     pub base: String,
@@ -123,7 +115,6 @@ pub struct PhaseFacts {
     pub beads: Option<Vec<Bead>>,
     pub ready: Option<Vec<Bead>>,
     pub stack: Option<StackFact>,
-    pub top_checks: Option<TopChecks>,
     pub pr_bases: Option<Vec<PrBase>>,
     pub errors: Vec<CollectError>,
 }
@@ -142,6 +133,8 @@ pub struct AssignVars {
     pub phase: String,
     pub profile: String,
     pub review: Option<ReviewTarget>,
+    pub worktree_path: String,
+    pub base_commit: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -202,11 +195,73 @@ impl Params {
     }
 }
 
-/// The profile's cron script, the plug-in's one cron entry point: pure, no I/O. The framework collects
-/// every fact, calls `decide` once per tick, then dedupes and executes the returned actions.
-/// Intentionally open: each plug-in supplies its own decision logic.
-pub trait Cron {
-    fn decide(&self, facts: &PhaseFacts, params: &Params) -> Vec<Action>;
+/// One `atm` command as its argument list, e.g. `["atm", "task", "assign", ...]`. The core runs it.
+pub type AtmCommand = Vec<String>;
+
+/// The phase's open beads, each in exactly one group, and the commands the next cron tick would send.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Queues {
+    pub ready: Vec<String>,
+    pub assigned: Vec<String>,
+    pub in_flight: Vec<String>,
+    pub blocked: Vec<String>,
+    pub next_actions: Vec<AtmCommand>,
+}
+
+/// What the core hands every profile method.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PhaseContext {
+    /// The installed profile's name, as the phase file's `profile = "<name>"` carries it.
+    pub profile: String,
+    /// The phase file; `None` only in `install`, which runs before any phase exists.
+    pub config: Option<PhaseConfig>,
+    pub plugin: PluginSettings,
+    pub team: String,
+    /// The ATM identity of the agent the command runs for.
+    pub identity: String,
+    pub beads_repo: PathBuf,
+    pub main_repo: PathBuf,
+    /// The command-line words the core did not parse.
+    pub argv: Vec<String>,
+}
+
+/// The one contract a profile implements: one method per `atm-bd` command. Every method has a
+/// default, so a profile overrides only what differs; the working defaults are the core's
+/// (`atm_bd.profile.CoreProfile` in the wheel). Hooks are not methods: a profile ships them as files.
+pub trait PhaseProfile {
+    /// `atm-bd install <profile>`: copy the profile's skill and templates into the repo; its role files stay in the installed package.
+    fn install(&self, _ctx: &PhaseContext) -> Vec<AtmCommand> {
+        Vec::new()
+    }
+    /// `atm-bd start --phase <x>`: register the profile's hook scripts and the cron with atm.
+    fn start(&self, _ctx: &PhaseContext) -> Vec<AtmCommand> {
+        Vec::new()
+    }
+    /// `atm-bd stop --phase <x>`: unregister them; the last step of the phase-ending process.
+    fn stop(&self, _ctx: &PhaseContext) -> Vec<AtmCommand> {
+        Vec::new()
+    }
+    /// `atm-bd verify --phase <x>`: findings on the phase file and bead graph; a blocking one refuses `start`.
+    fn validate(&self, _ctx: &PhaseContext) -> Vec<Finding> {
+        Vec::new()
+    }
+    /// `atm-bd cron --phase <x>`: one tick; the commands it sends.
+    fn cron(&self, _ctx: &PhaseContext) -> Vec<AtmCommand> {
+        Vec::new()
+    }
+    /// `atm-bd queues --phase <x>`.
+    fn queues(&self, _ctx: &PhaseContext) -> Queues {
+        Queues::default()
+    }
+    /// `atm-bd console --phase <x>`: the exit status. The default is "not implemented".
+    fn console(&self, _ctx: &PhaseContext) -> i32 {
+        1
+    }
+    /// `atm-bd instructions`: the lines one agent with `role` gets for this phase. The Python core default
+    /// reads the profile's installed `roles.toml` and returns `<profile> active on phase <phase>; read <path>`.
+    fn session_context(&self, _ctx: &PhaseContext, _role: &str) -> Vec<String> {
+        Vec::new()
+    }
 }
 
 #[cfg(test)]
@@ -216,13 +271,38 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_profile_overriding_nothing_has_all_eight_methods() {
+        struct Plain;
+        impl PhaseProfile for Plain {}
+        let ctx = PhaseContext {
+            profile: "plain".to_owned(),
+            config: None,
+            plugin: PluginSettings(BTreeMap::new()),
+            team: "t".to_owned(),
+            identity: "a".to_owned(),
+            beads_repo: PathBuf::new(),
+            main_repo: PathBuf::new(),
+            argv: Vec::new(),
+        };
+        let none: Vec<AtmCommand> = Vec::new();
+        assert_eq!(Plain.install(&ctx), none);
+        assert_eq!(Plain.start(&ctx), none);
+        assert_eq!(Plain.stop(&ctx), none);
+        assert!(Plain.validate(&ctx).is_empty());
+        assert_eq!(Plain.cron(&ctx), none);
+        assert_eq!(Plain.queues(&ctx), Queues::default());
+        assert_eq!(Plain.console(&ctx), 1);
+        assert!(Plain.session_context(&ctx, "dev").is_empty());
+    }
+
+    #[test]
     fn lite_profile_parses_and_its_scripts_exist() {
-        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/profile.toml");
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../plugins/atm-bd-lite");
+        let path = dir.join("profile.toml");
         let profile: Profile = sc_config::Layers::new()
             .push(sc_config::FileSource::new(&path))
             .load()
             .expect("profile.toml parses");
-        let dir = path.parent().expect("profile dir");
         assert_eq!(profile.hooks.len(), 3, "one script per ATM task hook");
         let cron = profile.cron.as_ref().expect("profile names a cron script");
         for script in profile.hooks.values().chain([cron]) {

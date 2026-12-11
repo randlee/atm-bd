@@ -6,6 +6,8 @@ checks that this runtime surface matches the generated stub.
 """
 
 import builtins
+import dataclasses
+import pathlib
 import typing
 
 from atm_bd_types._native import (
@@ -31,12 +33,9 @@ from atm_bd_types._native import (
     Params,
     PatchKind,
     PhaseConfig,
-    PhaseCron,
     PhaseFacts,
     PhaseFile,
-    PhaseHook,
     Plugin,
-    PluginEntryPoint,
     PrBase,
     Profile,
     QaFail,
@@ -54,10 +53,8 @@ from atm_bd_types._native import (
     TaskFact,
     TaskState,
     Template,
-    TopChecks,
     load_phase_config,
 )
-from atm_bd_types._stores import CacheStore, PhaseFilesCli
 
 Sha: typing.TypeAlias = str
 Action: typing.TypeAlias = Assign | Report | Notify
@@ -78,15 +75,57 @@ class Cron(typing.Protocol):
     def decide(self, facts: PhaseFacts, params: Params) -> builtins.list[Action]: ...
 
 
+AtmCommand: typing.TypeAlias = builtins.list[str]
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class Queues:
+    """The phase's open beads, each in exactly one group, and the commands the next cron tick would send."""
+
+    ready: builtins.list[str]
+    assigned: builtins.list[str]
+    in_flight: builtins.list[str]
+    blocked: builtins.list[str]
+    next_actions: builtins.list[AtmCommand]
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class PhaseContext:
+    """What the core hands every profile method."""
+
+    profile: str
+    config: PhaseConfig | None
+    plugin: dict[str, object]
+    team: str
+    identity: str
+    beads_repo: pathlib.Path
+    main_repo: pathlib.Path
+    argv: builtins.list[str]
+
+
+class PhaseProfile(typing.Protocol):
+    """The one contract a profile implements: one method per atm-bd command."""
+
+    def install(self, ctx: PhaseContext) -> builtins.list[str]: ...
+    def upgrade(self, ctx: PhaseContext, *, from_version: str, to_version: str) -> builtins.list[str]: ...
+    def start(self, ctx: PhaseContext) -> builtins.list[AtmCommand]: ...
+    def stop(self, ctx: PhaseContext) -> builtins.list[AtmCommand]: ...
+    def validate(self, ctx: PhaseContext) -> builtins.list[Finding]: ...
+    def cron(self, ctx: PhaseContext) -> builtins.list[AtmCommand]: ...
+    def queues(self, ctx: PhaseContext) -> Queues: ...
+    def console(self, ctx: PhaseContext) -> int: ...
+    def session_context(self, ctx: PhaseContext, role: str) -> builtins.list[str]: ...
+
+
 __all__ = [
     "Action",
     "Assign",
     "AssignTransition",
     "AssignVars",
+    "AtmCommand",
     "Bead",
     "BeadPatch",
     "BeadStore",
-    "CacheStore",
     "CheckState",
     "CloseTransition",
     "CollectError",
@@ -105,18 +144,17 @@ __all__ = [
     "Params",
     "PatchKind",
     "PhaseConfig",
-    "PhaseCron",
+    "PhaseContext",
     "PhaseFacts",
     "PhaseFile",
     "PhaseFiles",
-    "PhaseFilesCli",
-    "PhaseHook",
+    "PhaseProfile",
     "Plugin",
-    "PluginEntryPoint",
     "PrBase",
     "Profile",
     "QaFail",
     "QaPass",
+    "Queues",
     "Refusal",
     "RemoteBranch",
     "Report",
@@ -131,6 +169,5 @@ __all__ = [
     "TaskFact",
     "TaskState",
     "Template",
-    "TopChecks",
     "load_phase_config",
 ]

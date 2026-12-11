@@ -15,6 +15,55 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  clean-install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Read pinned Rust toolchain
+        id: rust
+        run: echo "version=$(sed -n 's/^channel = "\([^"]*\)"/\1/p' rust-toolchain.toml)" >> "$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ steps.rust.outputs.version }}
+      - uses: astral-sh/setup-uv@v6
+      - name: Build wheel
+        run: uvx maturin==1.16.0 build --locked --manifest-path crates/atm-bd-types/Cargo.toml --features python --out "$RUNNER_TEMP/wheels"
+      - name: Install wheel and profile without cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/clean-venv"
+          "$RUNNER_TEMP/clean-venv/bin/pip" install "$RUNNER_TEMP"/wheels/*.whl
+          export HOME="$RUNNER_TEMP/clean-home"
+          mkdir -p "$HOME" "$RUNNER_TEMP/scratch"
+          git init -q "$RUNNER_TEMP/scratch"
+          "$RUNNER_TEMP/clean-venv/bin/atm-bd" install atm-bd-lite --repo "$RUNNER_TEMP/scratch"
+          test ! -e "$RUNNER_TEMP/scratch/.atm-bd-lite" -a ! -e "$RUNNER_TEMP/scratch/.atm-bd/base"
+          for harness in .claude .codex .cursor; do
+            test -f "$RUNNER_TEMP/scratch/$harness/roles/quality-mgr.atm-bd.md"
+          done
+          test -z "$(find "$RUNNER_TEMP/scratch" -name '*-role.md')"
+          test -f "$RUNNER_TEMP/scratch/.claude/skills/atm-bd-lite/SKILL.md"
+          test -f "$RUNNER_TEMP/scratch/.claude/skills/atm-bd-lite/scripts/atm-bd-task-hook.py"
+          test ! -e "$HOME/.claude/settings.json"
+          test ! -e "$HOME/.codex/hooks.json"
+          test ! -e "$HOME/.cursor/hooks.json"
+          marketplace="$RUNNER_TEMP/marketplace"
+          mkdir -p "$marketplace/.claude-plugin" "$marketplace/packages/sc-rust/agents" "$marketplace/packages/sc-rust/assets/sc-rust/quality-mgr"
+          printf '%s\n' '{"plugins":[{"name":"sc-rust","source":"./packages/sc-rust"}]}' > "$marketplace/.claude-plugin/marketplace.json"
+          printf 'name: sc-rust\nversion: 1.0.0\nartifacts:\n  agents:\n    - agents/qa.md\n  assets:\n    - assets/sc-rust/quality-mgr/quality-mgr.rust.md\n' > "$marketplace/packages/sc-rust/manifest.yaml"
+          printf 'qa\n' > "$marketplace/packages/sc-rust/agents/qa.md"
+          printf 'role\n' > "$marketplace/packages/sc-rust/assets/sc-rust/quality-mgr/quality-mgr.rust.md"
+          git -C "$marketplace" init -q -b main
+          git -C "$marketplace" -c user.name=CI -c user.email=ci@example.test add .
+          git -C "$marketplace" -c user.name=CI -c user.email=ci@example.test commit -qm fixture
+          git config --global url."file://$marketplace".insteadOf https://github.com/randlee/synaptic-canvas.git
+          "$RUNNER_TEMP/clean-venv/bin/atm-bd" install atm-bd-lite --rust --repo "$RUNNER_TEMP/scratch"
+          test -f "$RUNNER_TEMP/scratch/.claude/agents/qa.md"
+
   rust:
     runs-on: ubuntu-latest
     steps:
@@ -77,32 +126,63 @@ jobs:
           echo "0f98747d9c1cba60a60f6e37d3eca2ccd2aa2f733348883b57705fe6a8d1b108  $RUNNER_TEMP/$asset" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/$asset" -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/sc-compose_1.9.0_x86_64-unknown-linux-gnu/bin" >> "$GITHUB_PATH"
-      - name: Verify real sc-compose previews
-        run: |
-          test "$(sc-compose --version)" = "sc-compose 1.9.0"
-          uv run --frozen --no-sync pytest -v tests/python/test_compose.py -k real_sc_compose_preview
       - name: Run Python tests
         # TODO: restore the network-dependent pyright test after deterministic redesign: https://github.com/randlee/atm-bd/issues/5
         run: |
           test -x "$ATM_TEST_BD"
           uv run --frozen --no-sync pytest -q --ignore=tests/python/test_pyright.py tests/python ../../plugins/atm-bd-lite/tests
+      - name: Compile atm-bd-lite (fails on any compiler issue)
+        run: uv run --frozen --no-sync --directory "$GITHUB_WORKSPACE" --project crates/atm-bd-types atm-bd compile atm-bd-lite </dev/null
       - name: Ruff
         run: uv run --frozen --no-sync ruff check .
       - name: Pyright atm_bd package
         run: uv run --frozen --no-sync pyright python/atm_bd
       - name: Ruff format
         working-directory: .
-        # Excluded generated/copied stubs: crates/atm-bd-types/stubs/{atm_bd_core,atm_bd_types}.pyi and
-        # crates/atm-bd-types/tests/fixtures/contract/{atm_bd_core,atm_bd_types}.pyi.
+        # Excluded generated/copied stubs: crates/atm-bd-types/stubs/atm_bd_types.pyi and
+        # crates/atm-bd-types/tests/fixtures/contract/atm_bd_types.pyi.
         # Excluded installer-managed copies are hash-locked in these manifests:
         # .sc/judge-jev/install-lock.json and .sc/plan-anchor/install-lock.json.
-        # Root install.py is maintained source for sc-publish, so it stays included.
+        # Excluded sc-publish kit files stay byte-identical to the revision in
+        # release/sc-publish-pin.toml: install.py, .github/scripts (except line_budget.py and its test), prerelease skill.
         run: |
-          git ls-files -z -- '*.py' \
-            ':!.claude/skills/judge-jev/**' ':!.claude/skills/plan-anchoring/**' \
-            ':!.codex/skills/judge-jev/**' ':!.codex/skills/plan-anchoring/**' \
-            ':!.cursor/skills/judge-jev/**' ':!.cursor/skills/plan-anchoring/**' \
-            | xargs -0 uv run --project crates/atm-bd-types --frozen --no-sync ruff format --check
+          {
+            git ls-files -z -- '*.py' \
+              ':!.claude/skills/judge-jev/**' ':!.claude/skills/plan-anchoring/**' \
+              ':!.codex/skills/judge-jev/**' ':!.codex/skills/plan-anchoring/**' \
+              ':!.cursor/skills/judge-jev/**' ':!.cursor/skills/plan-anchoring/**' \
+              ':!install.py' ':!.github/scripts/**' ':!.claude/skills/prerelease/**'
+            # .github/scripts is the kit's, except these two atm-bd files, which stay checked.
+            git ls-files -z -- .github/scripts/line_budget.py .github/scripts/tests/test_line_budget.py
+          } | xargs -0 uv run --project crates/atm-bd-types --frozen --no-sync ruff format --check
+
+  release-tooling:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Provision the pinned sc-compose wheel
+        shell: bash
+        run: |
+          python="$(python3 .github/scripts/bootstrap_sc_compose.py --venv "${RUNNER_TEMP}/sc-compose-renderer")"
+          echo "SC_COMPOSE_PYTHON=${python}" >> "$GITHUB_ENV"
+      - name: Install release tooling test dependencies
+        run: '"$SC_COMPOSE_PYTHON" -m pip install pytest==8.3.5 PyYAML==6.0.3'
+      - name: Run release tooling tests
+        run: '"$SC_COMPOSE_PYTHON" -m pytest .github/scripts/tests -v'
+
+  line-budget:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Non-test Python stays within the ratchet (target under 1,000 lines; abd-1ua.19)
+        # Ratchet (arch-ab 13:58 PT): fail above today's count; each reduction PR lowers --budget.
+        run: python3 .github/scripts/line_budget.py --budget 4952 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
+      - name: Line budget test
+        run: pipx run pytest -q .github/scripts/tests/test_line_budget.py
 
   diagram-pages:
     runs-on: ubuntu-latest

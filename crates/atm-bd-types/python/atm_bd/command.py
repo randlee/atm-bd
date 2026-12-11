@@ -24,13 +24,7 @@ def run(
     """Run one CLI command with the framework's common timeout."""
     try:
         return (runner or subprocess.run)(
-            args,
-            cwd=cwd,
-            env=env,
-            capture_output=True,
-            text=True,
-            timeout=timeout,
-            check=False,
+            args, cwd=cwd, env=env, capture_output=True, text=True, timeout=timeout, check=False
         )
     except (OSError, subprocess.SubprocessError) as error:
         return Refusal(error_id, phase=phase, reason=str(error) or "command failed")

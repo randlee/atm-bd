@@ -132,9 +132,10 @@ macro_rules! error_ids {
             TaskNotAssignee = "TASK_NOT_ASSIGNEE", BeadStillClaimed = "BEAD_STILL_CLAIMED", CloseReasonEmpty = "CLOSE_REASON_EMPTY",
             CloseReportNotInline = "CLOSE_REPORT_NOT_INLINE", StackNotRecorded = "STACK_NOT_RECORDED",
             QaVerdict = "QA_VERDICT", FixEvidence = "FIX_EVIDENCE", QaNotOnStack = "QA_NOT_ON_STACK", QaNothingToReview = "QA_NOTHING_TO_REVIEW",
-            FindingsNotPoured = "FINDINGS_NOT_POURED", PolicyBadParams = "POLICY_BAD_PARAMS", LandEvidence = "LAND_EVIDENCE",
+            FindingsNotPoured = "FINDINGS_NOT_POURED", FindingsIdsInvalid = "FINDINGS_IDS_INVALID", PolicyBadParams = "POLICY_BAD_PARAMS", LandEvidence = "LAND_EVIDENCE",
             BeadNotClosed = "BEAD_NOT_CLOSED", InboxNotClear = "INBOX_NOT_CLEAR",
             PhaseConfigInvalid = "PHASE_CONFIG_INVALID", PhaseBeadsInvalid = "PHASE_BEADS_INVALID",
+            ProfileDowngrade = "PROFILE_DOWNGRADE", ProfileVersionInvalid = "PROFILE_VERSION_INVALID",
             PhaseLeadNotOnTeam = "PHASE_LEAD_NOT_ON_TEAM",
             PluginUnavailable = "PLUGIN_UNAVAILABLE", PluginFindings = "PLUGIN_FINDINGS",
             AtmBdVersionMismatch = "ATM_BD_VERSION_MISMATCH", AtmUnavailable = "ATM_UNAVAILABLE",
@@ -230,7 +231,10 @@ pub fn fix(hook: Hook, id: ErrorId) -> Fix {
         (TaskClose, LandEvidence) => row(Lead, &["Include one fenced JSON block with merged and a 40-hex merge SHA."]),
         (TaskClose, QaNotOnStack) => row(Qa, &["Your verdict is for <sha>; <branch> is at <head>. Review <head>, then close again."]),
         (TaskClose, FindingsNotPoured) => row(Qa, &["Findings <ids> are not poured or do not block <sprint>. Run the pour block, then close again."]),
+        (TaskClose, FindingsIdsInvalid) => row(Qa, &[r#"QA finding ids must be a JSON array of bead IDs. Build FINDINGS_VARS with `jq --argjson ids "$IDS"` and retry the close."#]),
         (TaskStart | TaskClose, _) => row(Lead, &["Not yours to fix: <what failed>. The lead has it."]),
+        (Start, ProfileDowngrade) => row(Dev, &["Profile <profile> cannot downgrade from <old> to <incoming>. Install a profile with major version <major> or higher, then retry."]),
+        (Start, ProfileVersionInvalid) => row(Dev, &["Profile <profile> version is invalid (<cause>). Correct the version in <record> or the installed profile.toml, then retry."]),
         (Start, PhaseConfigInvalid) => row(Dev, &["Invalid phase config (<cause>). Fix it, then run atm-bd start again."]),
         (Start, PhaseLeadNotOnTeam) => row(Dev, &["phase-lead <agent> is not on team <team>. Add the agent to that team or set phase-lead to a team member in .atm-bd/phase-<phase>.toml, then run atm-bd start --phase <phase> again."]),
         (Start, PhaseBeadsInvalid) => row(Dev, &["Fix the phase's beads and retry atm-bd start --phase <phase>." ]),
@@ -367,6 +371,8 @@ mod refusal_error_tests {
         for id in [
             ErrorId::PhaseConfigInvalid,
             ErrorId::PhaseBeadsInvalid,
+            ErrorId::ProfileDowngrade,
+            ErrorId::ProfileVersionInvalid,
             ErrorId::PluginUnavailable,
             ErrorId::PluginFindings,
             ErrorId::AtmBdVersionMismatch,
@@ -375,6 +381,14 @@ mod refusal_error_tests {
             let fix = fix(Hook::Start, id);
             assert!(!fix.text.is_empty());
         }
+    }
+
+    #[test]
+    fn invalid_qa_finding_ids_have_a_typed_fix_row() {
+        let row = fix(Hook::TaskClose, ErrorId::FindingsIdsInvalid);
+        assert_eq!(row.owner, Owner::Qa);
+        assert!(row.text[0].contains("JSON array"));
+        assert!(row.text[0].contains("--argjson ids"));
     }
 
     #[test]
@@ -409,6 +423,8 @@ pub struct Bead {
     /// Ids of the beads this bead blocks.
     pub blocks_ids: Vec<BeadId>,
     pub branch: Option<BranchName>,
+    pub worktree: Option<String>,
+    pub base_commit: Option<String>,
     pub stack_bead: Option<BeadId>,
     pub sprint: Option<String>,
     pub phase: Option<String>,
@@ -616,7 +632,7 @@ impl BeadPatch {
     }
 }
 
-/// Reads and the one guarded write a hook makes. The beads-cache adapter implements it.
+/// Reads and the one guarded write a hook makes.
 /// Intentionally open: a plug-in may replace this hook port.
 pub trait BeadStore {
     fn refresh(&self, bead_ids: &[Option<BeadId>]) -> Result<(), Refusal>;

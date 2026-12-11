@@ -54,6 +54,7 @@ macro_rules! py_enum {
 
         impl $py {
             /// This enum's stub text.
+            #[allow(dead_code)]
             pub(crate) fn stub() -> String { enum_stub($name, $doc, &[$($pyname),+], $extra) }
         }
 
@@ -166,7 +167,7 @@ py_enum! {
     PyFactKind = FactKind as "FactKind" in "atm_bd_types", doc None, stub "";
     {
         Tasks = "TASKS", TaskEvents = "TASK_EVENTS", ReportedKeys = "REPORTED_KEYS", RemoteBranches = "REMOTE_BRANCHES",
-        Beads = "BEADS", Ready = "READY", Stack = "STACK", TopChecks = "TOP_CHECKS",
+        Beads = "BEADS", Ready = "READY", Stack = "STACK",
         PrBases = "PR_BASES",
     }
 }
@@ -182,11 +183,11 @@ py_enum! {
 }
 
 py_enum! {
-    PyActionKind = ActionKind as "ActionKind" in "atm_bd_core", doc None, stub "";
+    PyActionKind = ActionKind as "ActionKind" in "atm_bd_types", doc None, stub "";
     { Assign = "ASSIGN", Report = "REPORT", Notify = "NOTIFY" }
 }
 
 py_enum! {
-    PyOutcomeKind = OutcomeKind as "OutcomeKind" in "atm_bd_core", doc None, stub "";
+    PyOutcomeKind = OutcomeKind as "OutcomeKind" in "atm_bd_types", doc None, stub "";
     { Sent = "SENT", Failed = "FAILED", DryRun = "DRY_RUN" }
 }

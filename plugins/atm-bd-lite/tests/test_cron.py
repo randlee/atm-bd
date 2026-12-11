@@ -1,1032 +1,309 @@
-"""Deterministic tests for cache-driven lite cron planning and writes."""
-
 from __future__ import annotations
 
-import importlib.util
-import shlex
-import sys
+import json
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
-from atm_bd import cron as cron_impl
-from atm_bd.beads import Cache, CachedBead
-from atm_bd.git import DispatchGateFacts
-from atm_bd_types import (
-    Assign,
-    AssignVars,
-    CheckState,
-    ErrorId,
-    Params,
-    Refusal,
-    Report,
-    Stage,
-    Status,
-    TaskFact,
-    TaskState,
-)
+from atm_bd import cron_collect
 
-SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "atm-bd-cron-impl.py"
-SPEC = importlib.util.spec_from_file_location("lite_cron", SCRIPT)
-assert SPEC is not None and SPEC.loader is not None
-cron = importlib.util.module_from_spec(SPEC)
-sys.modules[SPEC.name] = cron
-sys.path.insert(0, str(SCRIPT.parent))
-try:
-    SPEC.loader.exec_module(cron)
-finally:
-    sys.path.remove(str(SCRIPT.parent))
-assert cron.plan is cron_impl.plan
-assert cron.assign_pass is cron_impl.assign_pass
-assert cron.close_pass is cron_impl.close_pass
-ACTUAL_DISPATCH_GATE_FACTS = cron.shared_git.dispatch_gate_facts
+from .hook_support import load
+
+cron = load("atm-bd-cron-impl.py")
 
 
-@pytest.fixture(autouse=True)
-def mock_tick_external_reads(monkeypatch):
-    monkeypatch.setattr(cron, "_assignment_store", lambda cache, phase: cache)
-    monkeypatch.setattr(cron, "prepare_assignment", lambda *_args: True)
-    monkeypatch.setattr(
-        cron.shared_atm,
-        "read_team_roles",
-        lambda *_args: {"ab-quality": "qa", "qa-something": "dev"},
-    )
-    monkeypatch.setattr(
-        cron.shared_git, "dispatch_gate_fetch", lambda *_args, **_kwargs: None
-    )
-    monkeypatch.setattr(
-        cron.shared_git, "dispatch_gate_worktrees", lambda *_args, **_kwargs: ()
-    )
-    monkeypatch.setattr(
-        cron.shared_git,
-        "dispatch_gate_facts",
-        lambda *_args, **_kwargs: DispatchGateFacts(True, True, (), True),
-    )
+def envelope():
+    return {"phase": "p1", "team": "team", "caller": {"identity": "lead"}}
 
 
 def bead(
-    bead_id: str,
-    *,
-    title: str = "",
-    status: Status = Status.OPEN,
-    priority: int = 2,
-    stage: Stage = Stage.OTHER,
-    assignee: str | None = None,
-    branch: str | None = None,
-    parent: str | None = None,
-    checked_bead: str | None = None,
-    blockers: tuple[str, ...] = (),
-    base: str | None = None,
-) -> CachedBead:
-    return CachedBead(
-        bead_id,
-        title,
-        status,
-        priority,
-        stage,
-        assignee,
-        branch,
-        parent,
-        checked_bead,
-        blockers,
-        base,
-    )
-
-
-def test_plan_closes_parent_chain_bottom_up_and_never_closes_leaf() -> None:
-    rows = [
-        bead("root"),
-        bead("parent", parent="root"),
-        bead("child", status=Status.CLOSED, parent="parent"),
-        bead("leaf", status=Status.OPEN),
-    ]
-
-    planned = cron.plan(rows)
-
-    assert planned.close_ids == ("parent", "root")
-    assert "leaf" not in planned.close_ids
-
-
-def test_open_child_keeps_its_parent_and_ancestors_open() -> None:
-    rows = [bead("root"), bead("parent", parent="root"), bead("leaf", parent="parent")]
-
-    assert cron.plan(rows).close_ids == ()
-
-
-class FakeCache:
-    def __init__(self, rows: list[CachedBead], fail: set[str] | None = None) -> None:
-        self.rows = rows
-        self.fail = fail or set()
-        self.closed: list[str] = []
-        self.did_close = False
-        self.list_calls = 0
-
-    def list(self) -> list[CachedBead]:
-        self.list_calls += 1
-        return self.rows
-
-    def close(self, item: CachedBead) -> Refusal | None:
-        self.closed.append(item.id)
-        if item.id in self.fail:
-            return Refusal(ErrorId.BEAD_RACED, bead=item.id, reason="changed")
-        return None
-
-    def close_handle(self) -> None:
-        self.did_close = True
-
-
-def test_failed_parent_close_skips_ancestors_and_dependent_assignments() -> None:
-    rows = [
-        bead("root"),
-        bead("parent", parent="root"),
-        bead("child", status=Status.CLOSED, parent="parent"),
-        bead("released", stage=Stage.DEV, assignee="dev", blockers=("parent",)),
-    ]
-    cache = FakeCache(rows, {"parent"})
-    facts = SimpleNamespace(
-        phase="bo",
-        tasks=[],
-        phase_file=SimpleNamespace(profile="lite", phase_lead="lead"),
-    )
-    params = Params([("dev_template", "dev.xml")])
-
-    actions = cron.decide(facts, params, lambda _phase: cache)
-
-    assert cache.closed == ["parent"]
-    assert cache.did_close
-    assert not any(isinstance(action, Assign) for action in actions)
-    assert any(
-        action.bead_id == "parent" for action in actions if hasattr(action, "bead_id")
-    )
-
-
-def test_successful_close_assigns_released_and_already_ready_beads() -> None:
-    rows = [
-        bead("parent"),
-        bead("child", status=Status.CLOSED, parent="parent"),
-        bead("released", stage=Stage.FIX, assignee="dev", blockers=("parent",)),
-        bead("already-ready", stage=Stage.DEV, assignee="dev"),
-        bead("unrelated", stage=Stage.DEV),
-    ]
-    cache = FakeCache(rows)
-    facts = SimpleNamespace(
-        phase="bo",
-        tasks=[],
-        phase_file=SimpleNamespace(profile="lite", phase_lead="lead"),
-    )
-    params = Params([("dev_template", "dev.xml")])
-
-    actions = cron.decide(facts, params, lambda _phase: cache)
-
-    assert cache.closed == ["parent"]
-    assigned = [action for action in actions if isinstance(action, Assign)]
-    assert [action.bead_id for action in assigned] == ["already-ready", "released"]
-    assert all(action.to == "dev" for action in assigned)
-
-
-def test_unknown_task_facts_allow_closes_but_suppress_assignments() -> None:
-    rows = [
-        bead("parent"),
-        bead("child", status=Status.CLOSED, parent="parent"),
-        bead("released", stage=Stage.DEV, assignee="dev", blockers=("parent",)),
-    ]
-    cache = FakeCache(rows)
-    facts = SimpleNamespace(
-        phase="bo",
-        tasks=None,
-        phase_file=SimpleNamespace(profile="lite", phase_lead="lead"),
-    )
-
-    actions = cron.decide(
-        facts,
-        Params([("dev_template", "dev.xml")]),
-        lambda _: cache,
-    )
-
-    assert cache.closed == ["parent"]
-    assert not any(isinstance(action, Assign) for action in actions)
-
-
-def test_reopened_ready_bead_with_only_complete_task_is_assigned() -> None:
-    cache = FakeCache([bead("reopened", stage=Stage.DEV, assignee="dev")])
-    facts = SimpleNamespace(
-        phase="bo",
-        tasks=[TaskFact("old-task", "dev", TaskState.COMPLETE, "reopened")],
-        phase_file=SimpleNamespace(profile="lite", phase_lead="lead"),
-    )
-
-    actions = cron.decide(
-        facts,
-        Params([("dev_template", "dev.xml")]),
-        lambda _: cache,
-    )
-
-    assert [
-        (action.to, action.bead_id) for action in actions if isinstance(action, Assign)
-    ] == [("dev", "reopened")]
-
-
-def test_ready_staged_bead_without_assignee_reports_params_error() -> None:
-    cache = FakeCache([bead("unassigned", stage=Stage.DEV)])
-    facts = SimpleNamespace(
-        phase="bo",
-        tasks=[],
-        phase_file=SimpleNamespace(profile="lite", phase_lead="lead"),
-    )
-
-    actions = cron.decide(
-        facts,
-        Params([("dev_template", "dev.xml")]),
-        lambda _: cache,
-    )
-
-    assert actions == [
-        Report(
-            "cron:params:unassigned",
-            "config",
-            "unassigned",
-            "bead has no assignee",
-        )
-    ]
-
-
-def test_assignment_cap_counts_active_and_assigned_tasks() -> None:
-    rows = [
-        bead("dev-low", stage=Stage.DEV, assignee="dev", priority=3),
-        bead("dev-high", stage=Stage.DEV, assignee="dev", priority=1),
-        bead("dev-middle", stage=Stage.DEV, assignee="dev", priority=2),
-        bead("one-low", stage=Stage.FIX, assignee="one", priority=3),
-        bead("one-high", stage=Stage.FIX, assignee="one", priority=1),
-        bead("full", stage=Stage.DEV, assignee="full", priority=0),
-        bead("qa-low", stage=Stage.DEV, assignee="ab-quality", priority=0),
-        bead("qa-mid", stage=Stage.DEV, assignee="ab-quality", priority=1),
-        bead("qa-high", stage=Stage.DEV, assignee="ab-quality", priority=2),
-        bead("qa-name-low", stage=Stage.DEV, assignee="qa-something", priority=0),
-        bead("qa-name-mid", stage=Stage.DEV, assignee="qa-something", priority=1),
-        bead("qa-name-high", stage=Stage.DEV, assignee="qa-something", priority=2),
-        bead("already", stage=Stage.DEV, assignee="dev", priority=0),
-        bead(
-            "blocked",
-            stage=Stage.DEV,
-            assignee="dev",
-            priority=0,
-            blockers=("still-open",),
-        ),
-        bead("still-open", stage=Stage.OTHER),
-    ]
-    cache = FakeCache(rows)
-    facts = SimpleNamespace(
-        phase="bo",
-        tasks=[
-            TaskFact("one-task", "one", TaskState.ASSIGNED, None),
-            TaskFact("one-active", "one", TaskState.ACTIVE, None),
-            TaskFact("dev-active", "dev", TaskState.ACTIVE, None),
-            TaskFact("full-a", "full", TaskState.ASSIGNED, None),
-            TaskFact("full-b", "full", TaskState.ASSIGNED, None),
-            TaskFact("qa-a", "ab-quality", TaskState.ASSIGNED, None),
-            TaskFact("qa-b", "ab-quality", TaskState.ACTIVE, None),
-            TaskFact("qa-name-a", "qa-something", TaskState.ASSIGNED, None),
-            TaskFact("qa-name-b", "qa-something", TaskState.ACTIVE, None),
-        ],
-        phase_file=SimpleNamespace(profile="lite", phase_lead="lead"),
-    )
-
-    actions = cron.decide(facts, Params([("dev_template", "dev.xml")]), lambda _: cache)
-    assigned = [action for action in actions if isinstance(action, Assign)]
-
-    assert [(action.to, action.bead_id) for action in assigned] == [
-        ("ab-quality", "qa-low"),
-        ("ab-quality", "qa-mid"),
-        ("ab-quality", "qa-high"),
-        ("dev", "already"),
-    ]
-
-
-def test_shared_assign_pass_uses_builder_reports_skips_and_reads_once(
-    monkeypatch,
-) -> None:
-    rows = [
-        bead("report", assignee="agent", priority=0),
-        bead("skip", assignee="agent", priority=1),
-        bead("first", assignee="agent", priority=2),
-        bead("second", assignee="agent", priority=3),
-        bead("third", assignee="agent", priority=4),
-        bead("recognized-unassigned"),
-        bead("declined-unassigned"),
-    ]
-    cache = FakeCache(rows)
-    monkeypatch.setenv("PATH", "")
-
-    def build_assign(item, _context):
-        if item.id == "report":
-            return Report(
-                "profile:report", "config", item.id, "profile declined with report"
-            )
-        if item.id in {"skip", "declined-unassigned"}:
-            return None
-        if item.id == "recognized-unassigned":
-            return Report("profile:marker", "config", item.id, "recognized")
-        return Assign(
-            f"assign:{item.id}",
-            item.assignee,
-            item.id,
-            "t-test",
-            AssignVars(item.id, "bo", "test"),
-        )
-
-    actions = cron.assign_pass(cache, [], build_assign)
-
-    assert [action.key for action in actions if isinstance(action, Report)] == [
-        "cron:params:recognized-unassigned",
-        "profile:report",
-    ]
-    assert [action.bead_id for action in actions if isinstance(action, Assign)] == [
-        "first",
-        "second",
-    ]
-    assert cache.list_calls == 1
-
-
-def test_assign_builder_receives_open_tasks_and_assignments_so_far() -> None:
-    cache = FakeCache(
-        [bead("first", assignee="dev"), bead("second", assignee="dev", priority=3)]
-    )
-    seen = []
-
-    def build(item, context):
-        seen.append((item.id, context))
-        target = "dev" if item.id == "first" else "other-agent"
-        return Assign(
-            f"assign:{item.id}",
-            target,
-            item.id,
-            "t-test",
-            AssignVars(item.id, "bo", "test"),
-        )
-
-    actions = cron.assign_pass(
-        cache,
-        [
-            TaskFact("existing", "qa", TaskState.ACTIVE, "already-open"),
-            TaskFact("finished", "qa", TaskState.COMPLETE, "finished-bead"),
-        ],
-        build,
-        agent_roles={"dev": "dev"},
-    )
-
-    assert [item for item, _ in seen] == ["first", "second"]
-    assert seen[0][1].open_tasks == (
-        TaskFact("existing", "qa", TaskState.ACTIVE, "already-open"),
-    )
-    assert seen[0][1].assigned_beads == ()
-    assert seen[1][1].assigned_beads == (cache.rows[0],)
-    assert [action.key for action in actions] == [
-        "assign:first",
-        "cron:assign-mismatch:second",
-    ]
-    assert isinstance(actions[1], Report)
-
-
-def test_gated_test_profile_holds_unpublished_dev_bead_and_reports_per_bead(
-    monkeypatch,
-) -> None:
-    # Exercise the shared gate as a test profile; Lite's production gated set is pending abd-hat.
-    monkeypatch.setattr(cron, "GATED_KINDS", frozenset({"dev"}))
-    rows = [
-        bead("sprint-3", title="Sprint 3"),
-        bead(
-            "dev-a",
-            stage=Stage.DEV,
-            assignee="dev",
-            branch="feature/a",
-            base="develop",
-            parent="sprint-3",
-        ),
-        bead(
-            "dev-b",
-            stage=Stage.DEV,
-            assignee="dev",
-            branch="feature/b",
-            base="develop",
-            parent="sprint-3",
-        ),
-    ]
-    cache = FakeCache(rows)
-    fetched = []
-    checked = []
-
-    def phase_key(name):
-        return {"repo": "/repo", "integration_branch": "main"}.get(name)
-
-    monkeypatch.setattr(
-        cron.shared_git,
-        "dispatch_gate_fetch",
-        lambda *_args, **_kwargs: fetched.append(True),
-    )
-    monkeypatch.setattr(
-        cron.shared_git, "dispatch_gate_worktrees", lambda *_args, **_kwargs: ()
-    )
-
-    def gate_facts(repo, branch, target, base, worktrees, **_kwargs):
-        checked.append((repo, branch, target, base, worktrees))
-        return DispatchGateFacts(False, True, (), True)
-
-    monkeypatch.setattr(cron.shared_git, "dispatch_gate_facts", gate_facts)
-    facts = SimpleNamespace(
-        phase="g",
-        now=123,
-        tasks=[],
-        stack=None,
-        phase_file=SimpleNamespace(profile="lite", key=phase_key, phase_lead="lead"),
-    )
-
-    actions = cron.decide(facts, Params([("dev_template", "dev.xml")]), lambda _: cache)
-    reports = [action for action in actions if isinstance(action, Report)]
-
-    assert fetched == [True]
-    assert checked == [
-        (Path("/repo").resolve(), "feature/a", "main", "develop", ()),
-        (Path("/repo").resolve(), "feature/b", "main", "develop", ()),
-    ]
-    assert [report.key for report in reports] == [
-        "dispatch-gate:dev-a:123",
-        "dispatch-gate:dev-b:123",
-    ]
-    assert [report.bead_id for report in reports] == ["dev-a", "dev-b"]
-    assert all(
-        report.text.startswith("g: Problem: wave-3 blocked due to branch not on origin")
-        for report in reports
-    )
-    assert "Agents and tasks: dev / dev-a." in reports[0].text
-    assert "Agents and tasks: dev / dev-b." in reports[1].text
-    assert all("Fix: Push branch feature/" in report.text for report in reports)
-
-
-def test_lite_has_no_gated_kinds_pending_abd_hat() -> None:
-    assert cron.GATED_KINDS == frozenset()
-
-
-@pytest.mark.parametrize(
-    ("assignee", "tasks"),
-    [
-        (
-            "dev",
-            [
-                TaskFact("one", "dev", TaskState.ACTIVE, None),
-                TaskFact("two", "dev", TaskState.ASSIGNED, None),
-            ],
-        ),
-        (None, []),
-    ],
-)
-def test_missing_branch_gate_reports_even_at_cap_or_without_assignee(
-    assignee: str | None, tasks: list[TaskFact], monkeypatch
-) -> None:
-    # This test profile opts into dev gating; Lite itself is ungated pending abd-hat.
-    monkeypatch.setattr(cron, "GATED_KINDS", frozenset({"dev"}))
-
-    def fail_if_gate_io(*_args, **_kwargs):
-        pytest.fail("a missing branch must be held without external Git reads")
-
-    monkeypatch.setattr(cron.shared_git, "dispatch_gate_fetch", fail_if_gate_io)
-    monkeypatch.setattr(cron.shared_git, "dispatch_gate_worktrees", fail_if_gate_io)
-    monkeypatch.setattr(
-        cron.shared_git, "dispatch_gate_facts", ACTUAL_DISPATCH_GATE_FACTS
-    )
-    cache = FakeCache(
-        [
-            bead("sprint-4", title="Sprint 4"),
-            bead("dev-held", stage=Stage.DEV, assignee=assignee, parent="sprint-4"),
-        ]
-    )
-    facts = SimpleNamespace(
-        phase="g",
-        now=456,
-        tasks=tasks,
-        phase_file=SimpleNamespace(
-            profile="lite",
-            key=lambda name: {"integration_branch": "main"}.get(name),
-            phase_lead="lead",
-        ),
-    )
-
-    actions = cron.decide(facts, Params([("dev_template", "dev.xml")]), lambda _: cache)
-
-    [report] = [action for action in actions if isinstance(action, Report)]
-    assert report.key == "dispatch-gate:dev-held:456"
-    assert report.bead_id == "dev-held"
-    assert "wave-4 blocked due to branch not on origin" in report.text
-    assert "Fix: Push branch <branch> to origin." in report.text
-    assert f"Agents and tasks: {assignee or '<unassigned>'} / dev-held." in report.text
-
-
-def test_lite_roster_team_comes_from_phase_file_not_environment(monkeypatch) -> None:
-    seen = []
-    monkeypatch.setenv("ATM_TEAM", "wrong-team")
-    monkeypatch.setattr(
-        cron.shared_atm,
-        "read_team_roles",
-        lambda team, *_args: seen.append(team) or {"dev": "dev"},
-    )
-    cache = FakeCache([])
-    facts = SimpleNamespace(
-        phase="g",
-        tasks=[],
-        phase_file=SimpleNamespace(
-            profile="lite", key=lambda name: {"team": "phase-team"}.get(name)
-        ),
-    )
-
-    cron.decide(facts, Params([]), lambda _: cache)
-
-    assert seen == ["phase-team"]
-
-
-def test_unreadable_roster_reports_atm_unavailable_and_assigns_nothing(
-    monkeypatch,
-) -> None:
-    cache = FakeCache([bead("ready", stage=Stage.DEV, assignee="ab-quality")])
-    monkeypatch.setattr(
-        cron.shared_atm,
-        "read_team_roles",
-        lambda *_args: Refusal(ErrorId.ATM_UNAVAILABLE, reason="roster timed out"),
-    )
-    facts = SimpleNamespace(
-        phase="g",
-        tasks=[],
-        phase_file=SimpleNamespace(profile="lite", phase_lead="lead"),
-    )
-
-    actions = cron.decide(facts, Params([("dev_template", "dev.xml")]), lambda _: cache)
-
-    assert len(actions) == 1
-    assert isinstance(actions[0], Report)
-    assert actions[0].key == "cron:roster"
-    assert actions[0].text == "g: ATM_UNAVAILABLE: reason=roster timed out"
-
-
-def test_dispatch_gate_fetch_failure_reports_git_unavailable(monkeypatch) -> None:
-    monkeypatch.setattr(cron, "GATED_KINDS", frozenset({"dev"}))
-    cache = FakeCache(
-        [
-            bead(
-                "ready",
-                stage=Stage.DEV,
-                assignee="dev",
-                branch="feature",
-                base="develop",
-            )
-        ]
-    )
-    monkeypatch.setattr(
-        cron.shared_git,
-        "dispatch_gate_fetch",
-        lambda *_args, **_kwargs: Refusal(
-            ErrorId.GIT_UNAVAILABLE, phase="g", reason="timed out"
-        ),
-    )
-    facts = SimpleNamespace(
-        phase="g",
-        now=123,
-        tasks=[],
-        stack=None,
-        phase_file=SimpleNamespace(
-            profile="lite",
-            key=lambda key: {"repo": "/repo", "integration_branch": "main"}.get(key),
-            phase_lead="lead",
-        ),
-    )
-
-    actions = cron.decide(facts, Params([("dev_template", "dev.xml")]), lambda _: cache)
-
-    [report] = [action for action in actions if isinstance(action, Report)]
-    assert report.key == "dispatch-gate:ready:123"
-    assert report.text == "g: GIT_UNAVAILABLE: phase=g, reason=timed out"
-
-
-def test_shared_close_and_assign_pass_use_one_snapshot_and_only_successful_closes() -> (
-    None
+    ident, *, assignee=None, parent=None, status="open", priority=1, metadata=None
 ):
-    rows = [
-        bead("root"),
-        bead("blocker", parent="root"),
-        bead("closed-child", status=Status.CLOSED, parent="blocker"),
-        bead("released", assignee="dev", blockers=("blocker",)),
-    ]
-    cache = FakeCache(rows, {"blocker"})
-    snapshot = cache.list()
-    close_actions, closed = cron.close_pass(cache, snapshot)
-    actions = cron.assign_pass(
-        cache,
-        [],
-        lambda item, _context: (
-            None
-            if item.assignee is None
-            else Assign(
-                f"assign:{item.id}",
-                item.assignee,
-                item.id,
-                "t-test",
-                AssignVars(item.id, "bo", "test"),
-            )
-        ),
-        beads=snapshot,
-        closed_ids=closed,
-    )
-
-    assert [action.key for action in close_actions if isinstance(action, Report)] == [
-        "cron:close:blocker"
-    ]
-    assert closed == set()
-    assert not any(isinstance(action, Assign) for action in actions)
-    assert cache.list_calls == 1
-
-
-@pytest.mark.parametrize(
-    ("state", "head", "expected"),
-    [
-        (CheckState.PASSING, "a" * 40, "assign"),
-        (CheckState.FAILING, "a" * 40, "report"),
-        (CheckState.PENDING, "a" * 40, "none"),
-        (CheckState.NONE, "a" * 40, "none"),
-        (CheckState.PASSING, "b" * 40, "none"),
-    ],
-)
-def test_land_assignment_requires_passing_checks_for_exact_top_head(
-    state: CheckState, head: str, expected: str
-) -> None:
-    rows = [bead("land", stage=Stage.LAND, assignee="lead")]
-    cache = FakeCache(rows)
-    facts = SimpleNamespace(
-        phase="bo",
-        tasks=[],
-        phase_file=SimpleNamespace(
-            profile="lite",
-            phase_lead="lead",
-            key=lambda name: "owner/repo" if name == "repo" else None,
-        ),
-        stack=SimpleNamespace(
-            stack=SimpleNamespace(
-                layers=[SimpleNamespace(branch="top", pr=53, head="a" * 40)]
-            )
-        ),
-        top_checks=SimpleNamespace(head=head, state=state),
-    )
-
-    actions = cron.decide(
-        facts, Params([("land_template", "land.xml")]), lambda _: cache
-    )
-
-    if expected == "assign":
-        [assignment] = [action for action in actions if isinstance(action, Assign)]
-        assert assignment.to == "lead" and assignment.vars.review.commit == "a" * 40
-    elif expected == "report":
-        [report] = [action for action in actions if isinstance(action, Report)]
-        assert report.key == "lite-cron:ci:land"
-    else:
-        assert actions == []
-
-
-def test_500_bead_cache_pass_reads_once_and_journals_only_parents() -> None:
-    rows = [
-        bead(
-            f"b{i:03}",
-            status=Status.OPEN if i < 499 else Status.CLOSED,
-            parent=f"b{i - 1:03}" if i else None,
-        )
-        for i in range(500)
-    ]
-    cache = FakeCache(rows)
-    facts = SimpleNamespace(
-        phase="bo",
-        tasks=[],
-        phase_file=SimpleNamespace(profile="lite", phase_lead="lead"),
-    )
-    actions = cron.decide(facts, Params([]), lambda _phase: cache)
-
-    assert cache.list_calls == 1
-    assert len(cache.closed) == 499
-    assert not any(isinstance(action, Assign) for action in actions)
-
-
-def test_full_native_cache_pass_closes_and_does_not_call_bd_on_path(
-    tmp_path: Path, monkeypatch
-) -> None:
-    native = pytest.importorskip("bd_cache_rs")
-    beads_dir = tmp_path / ".beads"
-    beads_dir.mkdir()
-    (beads_dir / "metadata.json").write_text(
-        '{"dolt_database":"lite-pass","project_id":"lite-pass"}', encoding="utf-8"
-    )
-    timestamp = "2026-10-23T09:00:00Z"
-    common = {
-        "priority": 2,
-        "issue_type": "task",
-        "created_at": timestamp,
-        "updated_at": timestamp,
-        "labels": ["phase-bo"],
+    return {
+        "id": ident,
+        "assignee": assignee,
+        "parent": parent,
+        "status": status,
+        "issue_type": "molecule",
+        "priority": priority,
+        "metadata": {"template": "templates/work.xml.j2", **(metadata or {})},
     }
-    parent_child = {
-        "issue_id": "child",
-        "depends_on_id": "parent",
-        "type": "parent-child",
-        "created_at": timestamp,
-        "created_by": "test",
-        "metadata": "{}",
-    }
-    blocks_parent = {
-        "issue_id": "released",
-        "depends_on_id": "parent",
-        "type": "blocks",
-        "created_at": timestamp,
-        "created_by": "test",
-        "metadata": "{}",
-    }
-    seed = native.Cache(str(tmp_path), scopes=["bo"])
-    try:
-        seed.ingest_scope(
-            "bo",
-            [
-                {"id": "parent", "title": "parent", "status": "open", **common},
-                {
-                    "id": "child",
-                    "title": "child",
-                    "status": "closed",
-                    "dependencies": [parent_child],
-                    **common,
-                },
-                {
-                    "id": "released",
-                    "title": "released",
-                    "status": "open",
-                    "assignee": "dev",
-                    "dependencies": [blocks_parent],
-                    **common,
-                    "labels": ["phase-bo", "stage:dev"],
-                },
-            ],
-            [
-                {
-                    "id": "released",
-                    "title": "released",
-                    "status": "open",
-                    "priority": 2,
-                    "issue_type": "task",
-                    "created_at": timestamp,
-                    "updated_at": timestamp,
-                    "labels": ["phase-bo", "stage:dev"],
-                    "blocked_by": ["parent"],
-                }
-            ],
-            revision="r1",
-        )
-    finally:
-        seed.close()
-
-    bin_dir = tmp_path / "bin"
-    bin_dir.mkdir()
-    log = tmp_path / "bd-calls.log"
-    bd = bin_dir / "bd"
-    bd.write_text(
-        f"#!/bin/sh\nprintf 'called\\n' >> {shlex.quote(str(log))}\n",
-        encoding="utf-8",
-    )
-    bd.chmod(0o755)
-    monkeypatch.setenv("PATH", str(bin_dir))
-    monkeypatch.chdir(tmp_path)
-    facts = SimpleNamespace(
-        phase="bo",
-        tasks=[],
-        phase_file=SimpleNamespace(profile="lite", phase_lead="lead"),
-    )
-
-    actions = cron.decide(facts, Params([("dev_template", "dev.xml")]))
-
-    assert [action.bead_id for action in actions if isinstance(action, Assign)] == [
-        "released"
-    ]
-    assert not log.exists() or log.read_text(encoding="utf-8") == ""
-    verify = native.Cache(str(tmp_path), scopes=["bo"])
-    try:
-        assert verify.get("parent")["pending"] == 1
-    finally:
-        verify.close()
 
 
-def test_shared_assign_pass_uses_native_cache_without_bd_cli(
-    tmp_path: Path, monkeypatch
-) -> None:
-    native = pytest.importorskip("bd_cache_rs")
-    beads_dir = tmp_path / ".beads"
-    beads_dir.mkdir()
-    (beads_dir / "metadata.json").write_text(
-        '{"dolt_database":"shared-assign","project_id":"shared-assign"}',
-        encoding="utf-8",
-    )
-    raw = native.Cache(str(tmp_path), scopes=["bo"])
-    raw.ingest_scope(
-        "bo",
-        [
-            {
-                "id": "native-ready",
-                "title": "native ready",
-                "status": "open",
-                "assignee": "dev",
-                "priority": 1,
-                "issue_type": "task",
-                "created_at": "2026-10-23T09:00:00Z",
-                "updated_at": "2026-10-23T09:00:00Z",
-                "labels": ["phase-bo"],
-            }
-        ],
-        [],
-        revision="r1",
-    )
-    monkeypatch.setenv("PATH", "")
-    cache = Cache("bo", raw)
-    try:
-        actions = cron.assign_pass(
-            cache,
-            [],
-            lambda item, _context: Assign(
-                f"assign:{item.id}",
-                item.assignee,
-                item.id,
-                "t-test",
-                AssignVars(item.id, "bo", "test"),
-            ),
-        )
-        [assignment] = [action for action in actions if isinstance(action, Assign)]
-        assert assignment.bead_id == "native-ready"
-        assert assignment.template == "t-test"
-    finally:
-        cache.close_handle()
-
-
-def test_script_declares_the_cron_timeout() -> None:
-    assert cron.CRON_TIMEOUT_MS == 30000
-
-
-def test_qa_assign_includes_the_checked_dev_beads_review_layer() -> None:
-    rows = [
-        bead("dev", status=Status.CLOSED, stage=Stage.DEV, branch="feature/change"),
-        bead("parent"),
-        bead("child", status=Status.CLOSED, parent="parent"),
-        bead(
-            "qa",
-            stage=Stage.QA,
-            assignee="qa",
-            checked_bead="dev",
-            blockers=("parent",),
-        ),
-    ]
-    cache = FakeCache(rows)
-    facts = SimpleNamespace(
-        phase="bo",
-        tasks=[],
-        phase_file=SimpleNamespace(
-            profile="lite",
-            phase_lead="lead",
-            key=lambda name: "owner/repo" if name == "repo" else None,
-        ),
-        stack=SimpleNamespace(
-            stack=SimpleNamespace(
-                layers=[SimpleNamespace(branch="feature/change", pr=53, head="a" * 40)]
-            )
-        ),
-    )
-    params = Params([("qa_template", "qa.xml")])
-
-    actions = cron.decide(facts, params, lambda _phase: cache)
-    [assignment] = [action for action in actions if isinstance(action, Assign)]
-
-    assert assignment.bead_id == "qa"
-    assert assignment.vars.review.repo == "owner/repo"
-    assert assignment.vars.review.pr_number == 53
-    assert assignment.vars.review.branch == "feature/change"
-    assert assignment.vars.review.commit == "a" * 40
-
-
-def test_cache_adapter_preserves_parent_edges_and_uses_guarded_close_write() -> None:
-    class RawCache:
-        def __init__(self) -> None:
-            self.writes = []
-
-        def list(self, phase: str) -> dict:
-            assert phase == "bo"
-            return {
-                "rows": [
-                    {
-                        "bead": {
-                            "id": "parent",
-                            "status": "open",
-                            "priority": 1,
-                            "labels": [],
-                            "branch": None,
-                            "dependencies": [],
-                        },
-                        "blocked": [],
-                    },
-                    {
-                        "bead": {
-                            "id": "child",
-                            "status": "closed",
-                            "priority": 1,
-                            "labels": ["stage:qa"],
-                            "branch": None,
-                            "dependencies": [
-                                {"depends_on_id": "parent", "type": "parent-child"}
-                            ],
-                        },
-                        "blocked": [],
-                    },
-                ]
-            }
-
-        def write(self, *args) -> dict:
-            self.writes.append(args)
-            return {"seq": 1}
-
-        def close(self) -> None:
-            pass
-
-    raw = RawCache()
-    cache = Cache("bo", raw)
-    beads = cache.list()
-    assert not isinstance(beads, Refusal)
-    child = next(item for item in beads if item.id == "child")
-    assert child.parent_id == "parent"
-    parent = next(item for item in beads if item.id == "parent")
-
-    assert cache.close(parent) is None
-    assert raw.writes[0][1:5] == (
-        "close",
-        {"reason": "all child beads are closed"},
-        {"status": "open", "assignee": ""},
-        "atm-bd-lite-cron:bo:parent",
-    )
-
-
-def test_cache_open_does_not_require_bd_on_path(tmp_path: Path, monkeypatch) -> None:
-    (tmp_path / ".beads").mkdir()
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("PATH", "")
-    calls = []
-
-    class NativeCache:
-        def __init__(self, root: str, **kwargs) -> None:
-            calls.append((root, kwargs))
-
+def setup_template(tmp_path, monkeypatch):
+    directory = tmp_path / "templates"
+    directory.mkdir()
+    (directory / "work.xml.j2").write_text("{{ task_id }}")
+    (tmp_path / "profile.toml").write_text('close_types = ["molecule", "task"]\n')
+    monkeypatch.setattr(cron, "ROOT", tmp_path)
+    monkeypatch.setattr(cron, "close_parents", lambda *_: [])
     monkeypatch.setattr(
-        "atm_bd.beads.import_module", lambda name: SimpleNamespace(Cache=NativeCache)
+        cron_collect,
+        "_command",
+        lambda args, repo: json.dumps(
+            [] if args[1] == "task" else {"members": [{"name": "dev"}, {"name": "qa"}]}
+        ),
     )
 
-    cache = Cache.for_phase("bo")
 
-    assert isinstance(cache, Cache)
-    assert calls == [(str(tmp_path), {"scopes": ["bo"]})]
+def reader(*, rows=(), ready=(), tasks=(), members=()):
+    def read(*args):
+        if args[:2] == ("bd", "list"):
+            if "--parent" in args:
+                parent = args[args.index("--parent") + 1]
+                return [row for row in rows if row.get("parent") == parent]
+            return list(rows)
+        if args[:2] == ("bd", "ready"):
+            return list(ready)
+        if args[:3] == ("atm", "task", "list"):
+            return list(tasks)
+        if args[:2] == ("atm", "members"):
+            return {"members": list(members)}
+        raise AssertionError(args)
+
+    return read
 
 
-def test_native_cache_list_includes_parent_child_dependencies(tmp_path: Path) -> None:
-    native = pytest.importorskip("bd_cache_rs")
-    beads_dir = tmp_path / ".beads"
-    beads_dir.mkdir()
-    (beads_dir / "metadata.json").write_text(
-        '{"dolt_database":"lite-test","project_id":"lite-test"}', encoding="utf-8"
-    )
-    raw = native.Cache(str(tmp_path), scopes=["bo"])
-    timestamp = "2026-10-23T09:00:00Z"
-    common = {
-        "title": "test bead",
-        "priority": 2,
-        "issue_type": "task",
-        "created_at": timestamp,
-        "updated_at": timestamp,
-        "labels": ["phase-bo"],
-    }
+def test_ready_and_parent_queries_are_exactly_phase_scoped(tmp_path, monkeypatch):
+    setup_template(tmp_path, monkeypatch)
     rows = [
-        {"id": "parent", "status": "open", **common},
-        {
-            "id": "child",
-            "status": "closed",
-            "dependencies": [
-                {
-                    "issue_id": "child",
-                    "depends_on_id": "parent",
-                    "type": "parent-child",
-                    "created_at": timestamp,
-                    "created_by": "test",
-                    "metadata": "{}",
-                }
-            ],
-            **common,
-        },
+        bead("in", assignee="dev"),
+        bead("other", assignee="dev"),
+        bead("unlabelled", assignee="dev"),
+        bead("anchor", assignee="dev"),
+        bead("unassigned"),
     ]
-    try:
-        raw.ingest_scope("bo", rows, [], revision="r1")
-        beads = Cache("bo", raw).list()
-        assert not isinstance(beads, Refusal)
-        child = next(item for item in beads if item.id == "child")
-        assert child.parent_id == "parent"
-    finally:
-        raw.close()
+    labels = {
+        "in": ["phase-p1"],
+        "other": ["phase-p2"],
+        "unlabelled": [],
+        "anchor": ["phase-p1", "anchor"],
+        "unassigned": ["phase-p1"],
+    }
+    seen = []
+
+    def read(*args):
+        seen.append(args)
+        if args[0] == "bd":
+            assert args[:2] in (("bd", "list"), ("bd", "ready"))
+            assert args[2:6] == ("-l", "phase-p1", "--exclude-label", "anchor")
+            return [
+                row
+                for row in rows
+                if "phase-p1" in labels[row["id"]] and "anchor" not in labels[row["id"]]
+            ]
+        return reader()(*args)
+
+    result = cron.run(envelope(), read)
+    assert [a["request"]["task_id"] for a in result["atm-action"]] == ["in"]
+    assert (
+        "bd",
+        "ready",
+        "-l",
+        "phase-p1",
+        "--exclude-label",
+        "anchor",
+        "-n",
+        "0",
+        "--json",
+    ) in seen
+
+
+def test_dev_assignment_receives_phase_provider_create(tmp_path, monkeypatch):
+    setup_template(tmp_path, monkeypatch)
+    (tmp_path / "templates/dev.xml.j2").write_text("{{ provider.create }}")
+    (tmp_path / ".atm-bd").mkdir()
+    (tmp_path / ".atm-bd/phase-p1.toml").write_text(
+        '[provider]\nhead = ["provider", "head"]\nchecks = ["provider", "checks"]\nfailing = ["failed"]\npending = ["pending"]\npassing = ["passed"]\ncreate = "provider pr create"\n'
+    )
+    monkeypatch.chdir(tmp_path)
+    row = bead("dev", assignee="dev", metadata={"template": "templates/dev.xml.j2"})
+    result = cron.run(envelope(), reader(rows=[row], ready=[row]))
+    values = result["atm-action"][0]["request"]["message_source"]["Template"][
+        "explicit_values"
+    ]
+    assert values["provider"] == {"create": "provider pr create"}
+
+
+def test_invalid_phase_provider_reports_error(tmp_path, monkeypatch):
+    setup_template(tmp_path, monkeypatch)
+    (tmp_path / "templates/dev.xml.j2").write_text("{{ provider.create }}")
+    (tmp_path / ".atm-bd").mkdir()
+    (tmp_path / ".atm-bd/phase-p1.toml").write_text(
+        '[provider]\ncreate = "only-create"\n'
+    )
+    monkeypatch.chdir(tmp_path)
+    row = bead("dev", assignee="dev", metadata={"template": "templates/dev.xml.j2"})
+    result = cron.run(envelope(), reader(rows=[row], ready=[row]))
+    assert result["result"] == "handled"
+    assert "PHASE_CONFIG_INVALID" in result["cron-output"][0]["body"]
+
+
+@pytest.mark.parametrize("failed", ["ready"])
+def test_bd_read_failure_is_refused(tmp_path, monkeypatch, failed):
+    setup_template(tmp_path, monkeypatch)
+
+    def run_command(args, **kwargs):
+        if args[:2] == ("bd", failed):
+            return cron.subprocess.CompletedProcess(
+                args, 1, "", "controlled bd failure"
+            )
+        return cron.subprocess.CompletedProcess(args, 0, "[]", "")
+
+    monkeypatch.setattr(cron.subprocess, "run", run_command)
+    result = cron.run(envelope(), cron.command)
+    command = f"bd {failed} -l phase-p1 --exclude-label anchor "
+    command += "--all -n 0 --json" if failed == "list" else "-n 0 --json"
+    assert result["result"] == "refused"
+    assert f"bd command failed: {command}: controlled bd failure" in result["message"]
+    assert f"Run `{command}` in the repo" in result["message"]
+    assert "check bd is on PATH and the phase beads db opens" in result["message"]
+
+
+def test_failed_assignment_does_not_block_next_bead(tmp_path, monkeypatch):
+    setup_template(tmp_path, monkeypatch)
+    (tmp_path / "templates/dev.xml.j2").write_text("{{ provider.create }}")
+    broken = bead(
+        "broken", assignee="dev", metadata={"template": "templates/dev.xml.j2"}
+    )
+    good = bead("good", assignee="qa")
+
+    def fail_provider(*args):
+        raise RuntimeError("controlled provider failure")
+
+    monkeypatch.setattr(cron, "provider", fail_provider)
+    result = cron.run(envelope(), reader(rows=[broken, good], ready=[broken, good]))
+    assert [a["request"]["task_id"] for a in result["atm-action"]] == ["good"]
+    assert (
+        "skipped broken: controlled provider failure"
+        in result["cron-output"][0]["body"]
+    )
+
+
+def test_phase_end_graph_has_parallel_reviews_and_gated_completion():
+    import subprocess
+    import tomllib
+
+    path = Path(__file__).resolve().parents[1] / "formulas/phase-end.formula.toml.j2"
+    result = subprocess.run(
+        [
+            "sc-compose",
+            "render",
+            "--root",
+            str(path.parents[1]),
+            "--file",
+            "formulas/phase-end.formula.toml.j2",
+            "--var-file",
+            str(path.parents[1] / "tests/phase-end-examples.json"),
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    steps = {s["id"]: s for s in tomllib.loads(result.stdout)["steps"]}
+    assert set(steps) == {
+        "land_stack",
+        "create_pr",
+        "phase_review",
+        "findings_audit",
+        "fixes",
+        "complete_pr",
+    }
+    assert (
+        steps["phase_review"]["needs"]
+        == steps["findings_audit"]["needs"]
+        == ["create_pr"]
+    )
+    assert steps["fixes"]["needs"] == ["phase_review", "findings_audit"]
+    assert steps["complete_pr"]["needs"] == ["fixes"]
+
+
+def test_real_bd_ready_scope_and_failure(tmp_path, monkeypatch):
+    import json
+    import os
+    import subprocess
+
+    executable = os.environ.get("ATM_TEST_BD")
+    if not executable:
+        pytest.skip("ATM_TEST_BD is required for the real-bd integration test")
+    setup_template(tmp_path, monkeypatch)
+    home = tmp_path / "home"
+    home.mkdir()
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if not k.startswith(("BEADS_", "DOLT_", "BD_"))
+    }
+    env.update(HOME=str(home), ATM_HOME=str(home), BEADS_ACTOR="test")
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, env=env, check=True)
+    subprocess.run(
+        ["git", "config", "user.name", "Test"], cwd=tmp_path, env=env, check=True
+    )
+    subprocess.run(
+        ["git", "config", "user.email", "test@example.test"],
+        cwd=tmp_path,
+        env=env,
+        check=True,
+    )
+
+    def bd(*args):
+        result = subprocess.run(
+            [executable, *args],
+            cwd=tmp_path,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=30,
+        )
+        return (
+            json.loads(result.stdout)
+            if args[0] != "init" and result.stdout.strip()
+            else None
+        )
+
+    bd("init", "--non-interactive", "--prefix", "test", "--json")
+    for name, labels in (
+        ("in", "phase-p1"),
+        ("other", "phase-p2"),
+        ("anchor", "phase-p1,anchor"),
+        ("unlabelled", ""),
+    ):
+        args = [
+            "create",
+            "--id",
+            f"test-{name}",
+            "--title",
+            name,
+            "--assignee",
+            "dev",
+            "--metadata",
+            '{"template":"templates/work.xml.j2"}',
+            "--json",
+        ]
+        if labels:
+            args += ["-l", labels]
+        bd(*args)
+    all_ready = {row["id"] for row in bd("ready", "-n", "0", "--json")}
+    assert all_ready == {"test-in", "test-other", "test-anchor", "test-unlabelled"}
+
+    def read(*args):
+        if args[:3] == ("atm", "task", "list"):
+            return []
+        if args[:2] == ("atm", "members"):
+            return {"members": [{"name": "dev", "extra": {"max_tasks": 1}}]}
+        return bd(*args[1:])
+
+    result = cron.run(envelope(), read)
+    assert [a["request"]["task_id"] for a in result["atm-action"]] == ["test-in"]
+    assert result["atm-action"][0]["command"] == "task.assign"
+    assert result["atm-action"][0]["request"]["message_source"]["Template"][
+        "canonical_template_path"
+    ].endswith("/templates/work.xml.j2")
+
+    def fail_ready(*args):
+        if args[:2] == ("bd", "ready"):
+            return bd("ready", "--definitely-invalid")
+        return read(*args)
+
+    result = cron.run(envelope(), fail_ready)
+    assert result["result"] == "refused" and "bd" in result["message"]

@@ -54,14 +54,19 @@ def timestamp_prefix(iso_timestamp: str) -> str:
         return iso_timestamp.replace("-", "").replace(":", "").replace("T", "").replace("Z", "")
 
 
+def find_existing_session_record(sessions_dir: Path, session_id: str) -> Path | None:
+    try:
+        matches = sorted(sessions_dir.glob(f"*-{session_id}.json"))
+    except Exception:
+        return None
+    return matches[0] if matches else None
+
+
 def resolve_project_dir(cwd: str) -> Path:
     base = Path(cwd).expanduser().resolve()
     try:
         result = subprocess.run(
-            ["git", "-C", str(base), "rev-parse", "--show-toplevel"],
-            check=True,
-            capture_output=True,
-            text=True,
+            ["git", "-C", str(base), "rev-parse", "--show-toplevel"], check=True, capture_output=True, text=True
         )
         root = result.stdout.strip()
         if root:
@@ -160,11 +165,7 @@ def collect_mode_startup_fragments(identity_prompts: dict[str, Any], mode: str, 
 
 
 def build_repo_startup_context(
-    project_dir: Path | None,
-    atm_config: dict[str, Any] | None,
-    identity: str,
-    source: str,
-    payload: dict[str, Any],
+    project_dir: Path | None, atm_config: dict[str, Any] | None, identity: str, source: str, payload: dict[str, Any]
 ) -> str | None:
     if project_dir is None or not isinstance(atm_config, dict) or not identity:
         return None
@@ -184,12 +185,7 @@ def build_repo_startup_context(
     return "\n".join(fragments)
 
 
-def run_project_startup_context(
-    project_dir: Path | None,
-    source: str,
-    *,
-    stderr_prefix: str,
-) -> str | None:
+def run_project_startup_context(project_dir: Path | None, source: str, *, stderr_prefix: str) -> str | None:
     if project_dir is None:
         return None
     startup_script = project_dir / ".startup" / "team-lead"
@@ -236,21 +232,12 @@ def collect_atm_session_record_fields(existing_data: dict[str, Any]) -> dict[str
 
 
 def build_tmux_pane_warning(
-    *,
-    atm_team: str | None,
-    atm_identity: str | None,
-    tmux_pane: str | None,
-    run: Callable[..., Any] = subprocess.run,
+    *, atm_team: str | None, atm_identity: str | None, tmux_pane: str | None, run: Callable[..., Any] = subprocess.run
 ) -> str | None:
     if not atm_team or not atm_identity or not tmux_pane:
         return None
     try:
-        result = run(
-            ["atm", "members", "--team", atm_team, "--json"],
-            check=False,
-            capture_output=True,
-            text=True,
-        )
+        result = run(["atm", "members", "--team", atm_team, "--json"], check=False, capture_output=True, text=True)
     except Exception:
         return None
     if getattr(result, "returncode", 1) != 0:
@@ -279,3 +266,74 @@ def build_tmux_pane_warning(
             "restore cross-team messaging."
         )
     return None
+
+
+def resolve_session_record_override(project_dir: Path, tool: str, stderr_prefix: str) -> tuple[str | None, Path | None]:
+    launch_id = safe_str(os.environ.get("SC_LAUNCH_ID"))
+    record_raw = safe_str(os.environ.get("SC_SESSION_RECORD"))
+    if not launch_id or not record_raw:
+        return None, None
+    try:
+        record_path = Path(record_raw).expanduser()
+        if not record_path.is_absolute():
+            raise ValueError("SC_SESSION_RECORD must be absolute")
+        record_path = record_path.resolve()
+        record_path.relative_to((project_dir / ".sc" / "sessions" / tool).resolve())
+        if record_path.suffix != ".json":
+            raise ValueError("SC_SESSION_RECORD must end in .json")
+        return launch_id, record_path
+    except Exception as exc:
+        sys.stderr.write(f"[{stderr_prefix}] Ignoring invalid session record override: {exc}\n")
+        return None, None
+
+
+def write_session_record(
+    data: dict[str, Any],
+    session_id: str,
+    source: str,
+    project_dir: Path,
+    tool: str,
+    launch_id_override: str | None,
+    record_path_override: Path | None,
+) -> None:
+    sessions_dir = project_dir / ".sc" / "sessions" / tool
+    sessions_dir.mkdir(parents=True, exist_ok=True)
+    now = iso_now()
+    existing_path = record_path_override or find_existing_session_record(sessions_dir, session_id)
+    existing_data: dict[str, Any] = {}
+    if existing_path and existing_path.exists():
+        try:
+            loaded = json.loads(existing_path.read_text())
+            if isinstance(loaded, dict):
+                existing_data = loaded
+        except Exception:
+            existing_data = {}
+    started_at = safe_str(existing_data.get("started_at")) or iso_from_launch_id(launch_id_override) or now
+    launch_id = launch_id_override or safe_str(existing_data.get("launch_id")) or f"{tool}-{session_id}"
+    record_path = existing_path or (sessions_dir / f"{timestamp_prefix(started_at)}-{session_id}.json")
+    record = {
+        "launch_id": launch_id,
+        "tool": tool,
+        "native_session_id": session_id,
+        "project_dir": str(project_dir),
+        "cwd": safe_str(data.get("cwd")),
+        "transcript_path": safe_str(data.get("transcript_path")),
+        "source": source,
+        "launcher": f"global-{tool}-session-start-hook",
+        "mode": "interactive" if tool == "claude" else existing_data.get("mode") or "unknown",
+        "status": existing_data.get("status") or "started",
+        "started_at": started_at,
+        "updated_at": now,
+    }
+    for key in ("agent_id", "agent_type", "description") if tool == "claude" else ("model", "description"):
+        value = safe_str(data.get(key)) or existing_data.get(key)
+        if value:
+            record[key] = value
+    record.update(collect_atm_session_record_fields(existing_data))
+    for key in ("end_time", "report_path", "exit_code", "error"):
+        value = existing_data.get(key)
+        if value or (key == "exit_code" and value is not None):
+            record[key] = value
+    tmp_path = record_path.with_suffix(".json.tmp")
+    tmp_path.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
+    tmp_path.replace(record_path)
