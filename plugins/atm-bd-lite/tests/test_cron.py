@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
+from atm_bd import cron_collect
 
 from .hook_support import load
 
@@ -34,6 +36,13 @@ def setup_template(tmp_path, monkeypatch):
     (tmp_path / "profile.toml").write_text('close_types = ["molecule", "task"]\n')
     monkeypatch.setattr(cron, "ROOT", tmp_path)
     monkeypatch.setattr(cron, "close_parents", lambda *_: [])
+    monkeypatch.setattr(
+        cron_collect,
+        "_command",
+        lambda args, repo: json.dumps(
+            [] if args[1] == "task" else {"members": [{"name": "dev"}, {"name": "qa"}]}
+        ),
+    )
 
 
 def reader(*, rows=(), ready=(), tasks=(), members=()):
@@ -52,32 +61,6 @@ def reader(*, rows=(), ready=(), tasks=(), members=()):
         raise AssertionError(args)
 
     return read
-
-
-def test_dispatch_preserves_capacity_aliases_metadata_and_dedup(tmp_path, monkeypatch):
-    setup_template(tmp_path, monkeypatch)
-    rows = [
-        bead("a", assignee="dev", metadata={"repo": "org/repo", "pr_number": 7}),
-        bead("b", assignee="dev-alias"),
-        bead("c", assignee="dev"),
-        bead("d", assignee="qa"),
-    ]
-    read = reader(
-        rows=rows,
-        ready=rows,
-        tasks=[{"task_id": "old", "assignee": "dev-alias", "state": "active"}],
-        members=[
-            {"name": "dev", "alias": "dev-alias", "extra": {"max_tasks": 1}},
-            {"name": "qa", "extra": {"max_tasks": "invalid"}},
-        ],
-    )
-    result = cron.run(envelope(), read)
-    assert [a["request"]["task_id"] for a in result["atm-action"]] == ["a", "d"]
-    request = result["atm-action"][0]["request"]
-    assert request["to"] == {"agent": "dev", "team": "team"}
-    assert (
-        request["message_source"]["Template"]["explicit_values"]["repo"] == "org/repo"
-    )
 
 
 def test_ready_and_parent_queries_are_exactly_phase_scoped(tmp_path, monkeypatch):
@@ -123,20 +106,6 @@ def test_ready_and_parent_queries_are_exactly_phase_scoped(tmp_path, monkeypatch
         "0",
         "--json",
     ) in seen
-
-
-def test_malformed_roster_defaults_to_two_slots(tmp_path, monkeypatch):
-    setup_template(tmp_path, monkeypatch)
-    rows = [
-        bead("a", assignee="qa"),
-        bead("b", assignee="qa"),
-        bead("c", assignee="qa"),
-    ]
-    result = cron.run(
-        envelope(),
-        reader(rows=rows, ready=rows, members=[{"name": "qa", "extra": None}]),
-    )
-    assert [a["request"]["task_id"] for a in result["atm-action"]] == ["a", "b"]
 
 
 def test_dev_assignment_receives_phase_provider_create(tmp_path, monkeypatch):

@@ -5,7 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from atm_bd.cron_collect import close_parents
+from atm_bd.cron_collect import assign_actions, close_parents
 from atm_bd.cron_errors import CronFailure
 from atm_bd.doctor import doctor_reply
 from atm_bd.phase import provider
@@ -32,79 +32,19 @@ def run(envelope, read=command):
         beads = read(
             "bd", "ready", "-l", phase, "--exclude-label", "anchor", "-n", "0", "--json"
         )
-        skips = []
-        team = envelope["team"]
-        tasks = read("atm", "task", "list", "--all", "--team", team, "--json")
-        members = read("atm", "members", "--team", team, "--json")["members"]
-        opened = [
-            task
-            for task in tasks
-            if task.get("state", "").lower() in ("assigned", "active")
-        ]
-        caps = {}
-        aliases = {}
-        for member in members:
-            extra = member.get("extra")
-            limit = extra.get("max_tasks", 1) if isinstance(extra, dict) else 1
-            if not isinstance(limit, int) or isinstance(limit, bool) or limit < 1:
-                limit = 1
-            name = member.get("name") or member.get("alias")
-            for alias in (member.get("name"), member.get("alias")):
-                if alias:
-                    aliases[alias] = name
-                    caps[name] = 2 * limit
-        actions = []
-        for bead in sorted(
-            beads, key=lambda item: (item.get("priority", 0), item["id"])
-        ):
-            try:
-                agent = bead.get("assignee")
-                if not agent:
-                    continue
-                metadata = bead.get("metadata") or {}
-                template = metadata.get("template")
-                if any(t.get("task_id") == bead["id"] for t in opened) or sum(
-                    aliases.get(t.get("assignee"), t.get("assignee"))
-                    == aliases.get(agent, agent)
-                    for t in opened
-                ) >= caps.get(aliases.get(agent, agent), 2):
-                    continue
-                if not template:
-                    continue
-                path = (ROOT / template).resolve()
-                if not path.is_relative_to(ROOT) or not path.is_file():
-                    continue
-                values = {
-                    **(metadata or {}),
-                    "task_id": bead["id"],
-                    "assigned_by": "atm-bd-lite.cron",
-                }
-                if template == "templates/dev.xml.j2":
-                    values["provider"] = {
+
+        def extra_values(bead):
+            if (bead.get("metadata") or {}).get("template") == "templates/dev.xml.j2":
+                return {
+                    "provider": {
                         "create": provider(Path.cwd(), envelope["phase"])["create"]
                     }
-                source = {"canonical_template_path": str(path), "input_defaults": {}}
-                source.update(canonical_template_root=str(ROOT), var_file_values={})
-                source.update(
-                    raw_file_bytes=list(path.read_bytes()), environment_values={}
-                )
-                source["explicit_values"] = values
-                caller = envelope["caller"]["identity"]
-                request = {"home_dir": str(Path.home()), "current_dir": str(Path.cwd())}
-                request.update(caller_identity=caller, caller_team=team)
-                request.update(to={"agent": agent, "team": team}, task_id=bead["id"])
-                request.update(requires_ack=False, dry_run=False, nudge_mode="deferred")
-                request["message_source"] = {"Template": source}
-                actions.append(
-                    {"command": "task.assign", "as": caller, "request": request}
-                )
-                opened.append(
-                    {"task_id": bead["id"], "assignee": agent, "state": "assigned"}
-                )
-            except Exception as error:  # noqa: BLE001 - one bead must not stop the tick
-                skips.append(
-                    {"kind": "error", "body": f"skipped {bead['id']}: {error}"}
-                )
+                }
+            return {}
+
+        actions, skips = assign_actions(
+            envelope, beads, ROOT, "atm-bd-lite.cron", extra_values
+        )
         reply = (
             {"result": "handled", "atm-action": actions}
             if actions or skips
