@@ -1,9 +1,9 @@
 # Decision: Dev/fix task.close flow in the atm-bd-lite hook
 
 **Status:** Approved  
-**Version:** 0.5.0  
+**Version:** 0.6.0  
 **Created:** 2026-12-02  
-**Last Updated:** 2026-12-04  
+**Last Updated:** 2026-12-10  
 **Owner:** Rand Lee  
 **Decision Date:** 2026-12-02  
 
@@ -18,18 +18,14 @@
 **Requirements:**
 
 - REQ-ABD-0009
-- REQ-ABD-0010
-- REQ-ABD-0011
-- REQ-ABD-0012
-- REQ-ABD-0013
-- REQ-ABD-0014
-- REQ-ABD-0015
-- REQ-ABD-0016
-- REQ-ABD-0017
+- REQ-ABL-0034
+- REQ-ABL-0035
+- REQ-ABL-0036
+- REQ-ABL-0037
+- REQ-ABL-0038
 - REQ-ABD-0004
 - REQ-ABD-0005
 - REQ-ABD-0006
-- REQ-ABD-0007
 - REQ-ABT-0019
 - REQ-ABT-0020
 - REQ-ABT-0021
@@ -153,17 +149,17 @@ flowchart TD
   classDef na fill:#eaecf0,stroke:#475467
 ```
 
-Edges are named by their label, prefixed with their decision (for example route "stage:qa"); each REQ-ABD-0009..0017 names the edges it covers. The sha node is an atm-bd-lite step, run after the evidence decodes and before the plugin's verify_dev_evidence; a not_reproducible close has no sha and skips it. The hot-path step (pins, files, touch, label, bench) is an atm-bd-lite step, run after the fix-sha check and before verify_dev_evidence (REQ-ABD-0027..0029); a not_reproducible close skips the sha check and so skips the hot-path step. Each accept node answers the close, then cron.trigger with delay 0 for the bead's phase (from `phase_bead`, else the request) (REQ-ABD-0015, REQ-ABD-0017). Adapted from an extension profile's dev-fix-close.md (120efc3); differences kept for atm-bd's merged records: the verify node and the plugin refusal name lite's layer block and STACK_NOT_RECORDED (REQ-ABL-0021), and BEAD_STILL_CLAIMED is marked a new ErrorId instead of proposed.
+Edges are named by their label, prefixed with their decision (for example route "stage:qa"); the edges lite's own close hook implements are stated in REQ-ABL-0034..0038; an edge no lite record names is not implemented by any profile. The sha node is an atm-bd-lite step, run after the evidence decodes and before the plugin's verify_dev_evidence; a not_reproducible close has no sha and skips it. The hot-path step (pins, files, touch, label, bench) is an atm-bd-lite step, run after the fix-sha check and before verify_dev_evidence (REQ-ABD-0027..0029); a not_reproducible close skips the sha check and so skips the hot-path step. Each accept node answers the close, then cron.trigger with delay 0 for the bead's phase (from `phase_bead`, else the request) (REQ-ABL-0036, REQ-ABL-0037). Adapted from an extension profile's dev-fix-close.md (120efc3); differences kept for atm-bd's merged records: the verify node and the plugin refusal name lite's layer block and STACK_NOT_RECORDED (REQ-ABL-0021), and BEAD_STILL_CLAIMED is marked a new ErrorId instead of proposed.
 
 **Key Principles:**
 
-- The atm-bd-lite dev/fix close handler checks that a fixed sha is a commit in the local repository, with `git rev-parse --verify --quiet <sha>^{commit}` (REQ-ABD-0010). Its verify_dev_evidence checks only the format of its layer block, not its content (REQ-ABL-0021). Each extension profile owns its own hooks and cron.
-- A completed close runs six checks in order (REQ-ABD-0010): evidence decodes as FixEvidence, a fixed sha or not_reproducible (REQ-ABD-0011), a fixed sha is a commit in the local repository (REQ-ABD-0010), the hot-path step passes (REQ-ABD-0027..0029), atm-bd-lite verifies it (REQ-ABD-0012), the bead is closed (REQ-ABD-0013), the inbox is clear (REQ-ABD-0014); then it is accepted (REQ-ABD-0015).
+- The atm-bd-lite dev/fix close handler checks that a fixed sha is a commit in the local repository, with `git rev-parse --verify --quiet <sha>^{commit}` (not implemented by any profile; lite checks only that the close sha is 40 lowercase hex characters, REQ-ABL-0035). Its verify_dev_evidence checks only the format of its layer block, not its content (REQ-ABL-0021). Each extension profile owns its own hooks and cron.
+- A completed close runs six checks in order (lite runs its stage check and then the closed check, REQ-ABL-0036): evidence decodes as FixEvidence, a fixed sha or not_reproducible (not implemented by any profile), a fixed sha is a commit in the local repository (not implemented by any profile), the hot-path step passes (REQ-ABD-0027..0029), atm-bd-lite verifies it (not implemented by any profile), the bead is closed (REQ-ABL-0036), the inbox is clear (not implemented by any profile); then it is accepted (REQ-ABL-0036).
 - The atm-bd-lite hot-path step follows its fix-sha check (approved design, Rand Lee 16:22, 3 Dec 2026). It reads the hot-path pins from Raptor's local index, with no network; no Raptor or no pins passes. It lists `git diff --name-only <base>..<fixed sha>`, where `<base>` is the merge-base of the fixed sha with the base the profile supplies (the bead's `base` field), or, when the profile supplies none, with the phase's integration branch from the phase file (arch-ai, 16:45, 17:05 and 17:25 on 3 Dec 2026); with neither, the close is refused with PHASE_CONFIG_INVALID (arch-ai 17:25); no changed file matching a pinned glob passes, and a git failure of that diff is refused with GIT_UNAVAILABLE, as in the fix-sha check (REQ-ABD-0027; approved by arch-ai, 16:45 on 3 Dec 2026). A `git merge-base` failure, whether exit 1 (no common ancestor) or 128 (ref missing), is refused with GIT_UNAVAILABLE in the same way (ab-lead decision). Otherwise it calls Raptor's read-only touch check, which returns the touched pins as data. A touched pin not covered by a `hot-path:<NFR-id>` bead label is refused with HOT_PATH_TOUCHED, whose cause lists each touched pin that no label covers, and whose remedy is to revert the hot-path change or ask the architect to plan it as a performance bead (REQ-ABD-0028). A labelled close without one benchmark line `benchmark: <NFR-id> <metric>=<value> baseline=<value>` per touched NFR, checked for format only, is refused with HOT_PATH_BENCHMARK_MISSING (REQ-ABD-0029); otherwise the step passes. The touch-check contract is owned by jj-lead (raptor REQ-RAP-0019, raptor #110/#111). A touch check that fails or reports SNAPSHOT_STALE is refused with HOT_PATH_CHECK_UNAVAILABLE; the remedy is to rebuild the Raptor index (Rand Lee, 17:50). The whole dev/fix close hook, including the hot-path step, stays within the 2.5 s hook cap (NFR-ABD-0001).
-- Evidence is a git sha or not_reproducible (REQ-ABT-0021). NotReproducible is accepted completion evidence in the dev/fix close flow: it closes the bead, the QA bead opens, and quality-mgr decides (REQ-ABD-0011; Rand's correction of 2 Dec 15:01).
-- A refused or cancelled close is refused only while the caller still holds the claim (REQ-ABD-0016); every other state is accepted with the assignee kept (REQ-ABD-0017).
-- The hook does not assign the next bead; each accept path triggers the phase's cron instead (REQ-ABD-0015, REQ-ABD-0017).
-- Cited, not restated: applicability (REQ-ABL-0020), bd read failures (REQ-ABD-0005), no network calls (REQ-ABD-0006), refusal on any exception including REQUEST_INVALID (REQ-ABD-0007), the BEAD_NOT_CLOSED and INBOX_NOT_CLEAR fixes (REQ-ABT-0019, REQ-ABT-0020).
+- Evidence is a git sha or not_reproducible (REQ-ABT-0021). NotReproducible is accepted completion evidence in the dev/fix close flow: it closes the bead, the QA bead opens, and quality-mgr decides (not implemented by any profile; Rand's correction of 2 Dec 15:01).
+- A refused or cancelled close is refused only while the caller still holds the claim (REQ-ABL-0037); every other state is accepted with the assignee kept (REQ-ABL-0037, REQ-ABL-0038).
+- The hook does not assign the next bead; each accept path triggers the phase's cron instead (REQ-ABL-0038).
+- Cited, not restated: applicability (REQ-ABL-0020), bd read failures (REQ-ABD-0005), no network calls (REQ-ABD-0006), refusal on any exception and on a request that does not parse (REQ-ABL-0034), the BEAD_NOT_CLOSED and INBOX_NOT_CLEAR fixes (REQ-ABT-0019, REQ-ABT-0020).
 - QA close is a separate, later design; this record does not cover it.
 
 ### Rationale
@@ -307,3 +303,5 @@ The approved design filters by pinned glob first so the normal close stays at te
 Source: Rand Lee locked the dev/fix task.close design at 14:52 PT on 2 Dec 2026 (share/atm-bd/task-close-hook-dev.html, flow diagram in ADR-ABD-0003). The current decision scopes that dev/fix flow to atm-bd-lite; each profile owns its own task hooks and cron. Correction (Rand Lee, 2 Dec 2026 15:01 PT, relayed by arch-ai): "not_reproducible IS valid dev/fix evidence. It closes the bead, the QA bead opens, and quality-mgr decides." Contradictions with atm-bd-lite records are listed in the PR, not edited here. Ruling (Rand Lee, 3 Dec 2026 15:42, Q29): "the fix-sha git check moves into the shared close flow". Rand's MVP directive of 4 Dec, relayed by arch-ab 21:46 (item 6), scopes this flow to atm-bd-lite. In that flow the check runs as its own step after the evidence decodes and before verify_dev_evidence.
 
 Hot-path step: design approved by Rand Lee at 16:22 on 3 Dec 2026 (share/sc-ai/hot-path-close-hook-design.md). The label `hot-path:<NFR-id>` and the benchmark line format `benchmark: <NFR-id> <metric>=<value> baseline=<value>` come from that design; HOT_PATH_TOUCHED and HOT_PATH_BENCHMARK_MISSING are approved by ab-lead. The step depends on Raptor's touch-check contract, owned by jj-lead (raptor REQ-RAP-0019, amended under raptor #110/#111): read-only, returns the touched pins as data, never exits non-zero for a touch, and refuses a stale index with SNAPSHOT_STALE. The diff base and its refusals are stated in Key Principles (arch-ai, 16:45, 17:05 and 17:25 on 3 Dec 2026; ab-lead for a `git merge-base` failure). Rand Lee approved these records at 17:50; ab-lead approved HOT_PATH_CHECK_UNAVAILABLE. Dependency: the fallback reads the phase's integration branch from the phase file. `integration_branch` is an optional shared PhaseConfig field (Rand Lee, 17:50 on 3 Dec 2026; REQ-ABT-0023), with the same name and meaning as the key atm-bd-lite already documents (plugins/atm-bd-lite/SKILL.md). A not_reproducible close has no fixed sha, so it skips the fix-sha check and with it the hot-path step.
+
+Version 0.6.0 (Rand Lee's ruling of 10 Dec 2026, relayed by arch-ai: records describe the one implementation that compiles): the shared close-hook records REQ-ABD-0007 and REQ-ABD-0010..0017 are deprecated; the rules lite's own task.close hook implements are REQ-ABL-0034..0038, and the citations above name those records or say that no profile implements a step.

@@ -1,18 +1,20 @@
 # Requirement: The lite cron assigns beads through the shared assignment pass
 
-**Status:** Draft  
-**Version:** 0.9.0
+**Status:** Deprecated  
+**Version:** 0.9.1
 **Created:** 2026-12-02  
-**Last Updated:** 2026-12-06  
+**Last Updated:** 2026-12-10  
 **Owner:** Rand Lee  
 
 ---
 
 ## REQ-ABL-0029: The lite cron assigns beads through the shared assignment pass
 
-**Status:** Draft  
+**Status:** Deprecated  
 
 ### Requirement Statement
+
+Deprecated 2026-12-10 by Rand Lee's ruling (relayed by the coordinator): records describe the one implementation that compiles, and no code is written to match old records. The lite cron uses no shared assignment pass or assignment builder; its assignment rules are REQ-ABL-0039, REQ-ABL-0040 and REQ-ABL-0042. Statements 3-11 (pour and dev template variables) are not rehomed. The statements below are kept for history.
 
 **MUST statements:**
 

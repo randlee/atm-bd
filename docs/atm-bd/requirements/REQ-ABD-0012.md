@@ -1,18 +1,20 @@
 # Requirement: The plugin verifies dev/fix evidence
 
-**Status:** Draft  
-**Version:** 0.2.0  
+**Status:** Deprecated  
+**Version:** 0.3.0  
 **Created:** 2026-12-02  
-**Last Updated:** 2026-12-03  
+**Last Updated:** 2026-12-10  
 **Owner:** Rand Lee  
 
 ---
 
 ## REQ-ABD-0012: The plugin verifies dev/fix evidence
 
-**Status:** Draft  
+**Status:** Deprecated  
 
 ### Requirement Statement
+
+Deprecated 2026-12-10 by Rand Lee's ruling (relayed by arch-ai): records describe the one implementation that compiles; each profile owns its close hook. verify_dev_evidence is not implemented by any profile. The statements below are kept for history.
 
 **MUST statements:**
 
