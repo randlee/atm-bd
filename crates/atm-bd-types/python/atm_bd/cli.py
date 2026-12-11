@@ -418,9 +418,9 @@ def compile_profile(name: str, cwd: Path) -> int:
             if scripts.is_dir() and not (staged / "skills" / name / "scripts").exists():
                 (staged / "skills" / name).mkdir(parents=True, exist_ok=True)
                 (staged / "skills" / name / "scripts").symlink_to(scripts, target_is_directory=True)
-            model = transaction_compiler.compile_transactions(staged)
+            model = transaction_compiler.compile_transactions(staged, route_root=root.parent)
     else:
-        model = transaction_compiler.compile_transactions(root)
+        model = transaction_compiler.compile_transactions(root, route_root=root.parent if installed else None)
     model["root"] = f"installed/{name}" if installed else root.resolve().relative_to(repo.resolve()).as_posix()
     report_dir = repo / "site" / "reports" / name
     report_dir.mkdir(parents=True, exist_ok=True)

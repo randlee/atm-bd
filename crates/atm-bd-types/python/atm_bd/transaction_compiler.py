@@ -62,7 +62,7 @@ def _render(root: Path, path: Path, values: dict, scratch: Path, text: str) -> s
     )
 
 
-def compile_transactions(root: Path) -> dict:
+def compile_transactions(root: Path, *, route_root: Path | None = None) -> dict:
     profile = tomllib.loads((root / "profile.toml").read_text())
     roles = tomllib.loads((root / "roles.toml").read_text())["roles"]
     role_of_file = {f: r for r, f in roles.items()}
@@ -212,8 +212,9 @@ def compile_transactions(root: Path) -> dict:
 
     # task.close routes: string literals in match cases of the close implementation
     routes = set()
-    for p in root.rglob("*.py"):
-        if p.name.startswith("test_") or {"tests", "diagrams"}.intersection(p.relative_to(root).parts):
+    route_source = route_root or root
+    for p in route_source.rglob("*.py"):
+        if p.name.startswith("test_") or {"tests", "diagrams"}.intersection(p.relative_to(route_source).parts):
             continue
         for m in (n for n in ast.walk(ast.parse(p.read_text())) if isinstance(n, ast.Match)):
             for c in m.cases:
