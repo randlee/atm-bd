@@ -397,3 +397,26 @@ def test_non_formula_value_sets_discover_only_the_selected_transactions(tmp_path
     assert cli.compile_profile("sample", tmp_path) == 0
     summaries = re.findall(r"<summary>(.*?)</summary>", (tmp_path / "site/reports/sample/compiler.html").read_text())
     assert "fixes=false (clean)" in summaries and "fixes=true (with_fixes)" in summaries
+
+
+@pytest.mark.parametrize(
+    ("request_path", "name"),
+    [("<some-wave>.request.json", "some-wave"), ("<some-wave.request.json>", "some-wave"), ("x.request.json", "x")],
+)
+def test_request_names_resolve_formula_from_pour(tmp_path, request_path, name):
+    (tmp_path / "profile.toml").write_text('name = "sample"\n')
+    (tmp_path / "roles.toml").write_text('[roles]\ndev = "roles/dev.md"\n')
+    (tmp_path / "roles").mkdir()
+    (tmp_path / "roles/dev.md").write_text(f"```sh\nsc-compose bead pour --request {request_path}\n```\n")
+    model = transaction_compiler.compile_transactions(tmp_path)
+    assert [edge["to"] for edge in model["edges"] if edge["rel"] == "POURS"] == [f"formula:{name}.formula.toml.j2"]
+    assert not [issue for issue in model["issues"] if issue["status"] == "UNNAMED POUR"]
+
+
+def test_unnamed_pour_reports_one_issue(tmp_path):
+    (tmp_path / "profile.toml").write_text('name = "sample"\n')
+    (tmp_path / "roles.toml").write_text('[roles]\ndev = "roles/dev.md"\n')
+    (tmp_path / "roles").mkdir()
+    (tmp_path / "roles/dev.md").write_text("```sh\nsc-compose bead pour --request payload.json\n```\n")
+    model = transaction_compiler.compile_transactions(tmp_path)
+    assert sum(issue["status"] == "UNNAMED POUR" for issue in model["issues"]) == 1

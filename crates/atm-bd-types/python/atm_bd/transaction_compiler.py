@@ -194,7 +194,7 @@ def compile_transactions(root: Path) -> dict:
                     for a in who or ["?"]:
                         ev = f"{r}:{set_name}:{i}" if set_name else f"{r}:{i}"
                         if m := re.search(
-                            r"sc-compose bead (?:pour|attach)(?: ([^-\s]\S*))?(?:.*--request <?([^\s>]+?)\.request\.json)?",
+                            r"sc-compose bead (?:pour|attach)(?: ([^-\s]\S*))?(?:.*--request <?([^\s<>]+?)>?\.request\.json)?",
                             c,
                         ):
                             named = m.group(1) or (m.group(2) and f"{m.group(2)}.formula.toml.j2")
