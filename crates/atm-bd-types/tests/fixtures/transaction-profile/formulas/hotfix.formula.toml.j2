@@ -1,6 +1,8 @@
 ---
 required_variables: [issues, architect, qa]
-examples: {issues: [{"id": "i1", "dev": "d1", "path": "clear"}], architect: "a1", qa: "q1"}
+metadata:
+  examples:
+    default: {issues: [{"id": "i1", "dev": "d1", "path": "clear"}], architect: "a1", qa: "q1"}
 ---
 formula = "hotfix"
 {% for item in issues if item.path == "clear" %}

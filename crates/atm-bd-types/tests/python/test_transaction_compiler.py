@@ -239,7 +239,8 @@ def test_formula_without_examples_is_reported_without_invented_values(tmp_path, 
         if not file.name.startswith("phase-end."):
             file.unlink()
     formula = next((source / "formulas").glob("*.j2"))
-    formula.write_text("\n".join(line for line in formula.read_text().splitlines() if not line.startswith("examples:")))
+    text = formula.read_text()
+    formula.write_text(re.sub(r"(?m)^metadata:\n  examples:\n(?:    .*\n|      .*\n)+", "", text))
     calls = []
 
     def render(argv, **kwargs):
@@ -248,11 +249,47 @@ def test_formula_without_examples_is_reported_without_invented_values(tmp_path, 
 
     monkeypatch.setattr(transaction_compiler.subprocess, "run", render)
     model = transaction_compiler.compile_transactions(source)
-    assert calls == [{}]
-    assert any(
-        i["status"] == "FORMULA RENDER ERROR" and "examples front matter" in i["message"] for i in model["issues"]
-    )
+    assert calls == []
+    assert any(i["status"] == "FORMULA RENDER ERROR" and "metadata.examples" in i["message"] for i in model["issues"])
     assert not any(e["from"].startswith("formula:") for e in model["edges"])
+
+
+def test_template_examples_are_parsed_and_rendered_for_each_named_set(tmp_path, monkeypatch):
+    import subprocess
+
+    source = tmp_path / "source"
+    shutil.copytree(FIXTURE, source)
+    for file in (source / "formulas").glob("*.j2"):
+        if not file.name.startswith("phase-end."):
+            file.unlink()
+    formula = next((source / "formulas").glob("*.j2"))
+    template = source / "templates/done-close.md.j2"
+    template.write_text(
+        "---\n"
+        "required_variables: []\n"
+        "metadata:\n"
+        "  examples:\n"
+        "    default: {}\n"
+        "    with_fixes: {fixes: true}\n"
+        "---\n"
+        "done\n"
+    )
+    calls = []
+
+    def render(argv, **kwargs):
+        path = argv[argv.index("--file") + 1]
+        variables = json.loads(Path(argv[argv.index("--var-file") + 1]).read_text())
+        calls.append((path, variables))
+        output = '[[steps]]\nid = "ok"\nassignee = "l1"\nlabels = ["stage:land"]\n[steps.metadata]\ntemplate = "templates/land.xml.j2"\n'
+        return subprocess.CompletedProcess(
+            argv, 0, stdout=output if path == str(formula.relative_to(source)) else "", stderr=""
+        )
+
+    monkeypatch.setattr(transaction_compiler.subprocess, "run", render)
+    model = transaction_compiler.compile_transactions(source)
+    template_calls = [(path, values) for path, values in calls if path == "templates/done-close.md.j2"]
+    assert template_calls == [("templates/done-close.md.j2", {}), ("templates/done-close.md.j2", {"fixes": True})]
+    assert not any(issue["status"] == "TEMPLATE RENDER ERROR" for issue in model["issues"])
 
 
 def test_missing_sc_compose_is_an_actionable_issue(tmp_path, monkeypatch, capsys):
