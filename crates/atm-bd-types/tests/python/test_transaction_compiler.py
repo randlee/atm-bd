@@ -187,6 +187,8 @@ def test_formula_steps_come_from_one_render_with_examples(tmp_path, monkeypatch)
     calls = []
 
     def render(argv, **kwargs):
+        if argv[argv.index("--file") + 1] != str(formula.relative_to(source)):
+            return subprocess.CompletedProcess(argv, 0, stdout="", stderr="")
         calls.append(argv)
         examples = json.loads(Path(argv[argv.index("--var-file") + 1]).read_text())
         assert examples == {"work": [{"id": "w1", "dev": "d1", "stage": "dev"}]}
@@ -230,9 +232,10 @@ def test_formula_render_failure_reports_issue_without_source_steps(tmp_path, mon
 
     monkeypatch.setattr(transaction_compiler.subprocess, "run", render)
     model = transaction_compiler.compile_transactions(source)
-    assert len(calls) == len(list((source / "formulas").glob("*.formula.toml.j2")))
     errors = [i for i in model["issues"] if i["status"] == "FORMULA RENDER ERROR"]
-    assert len(errors) == len(calls) and all("render refused" in i["message"] for i in errors)
+    assert len(calls) == len(list(source.rglob("*.j2")))
+    assert len(errors) == len(list((source / "formulas").glob("*.formula.toml.j2")))
+    assert all("render refused" in i["message"] for i in errors)
     assert not any(e["from"].startswith("formula:") for e in model["edges"])
 
 
@@ -250,17 +253,17 @@ def test_formula_without_examples_is_reported_without_invented_values(tmp_path, 
     calls = []
 
     def render(argv, **kwargs):
-        calls.append(json.loads(Path(argv[argv.index("--var-file") + 1]).read_text()))
+        calls.append(argv[argv.index("--file") + 1])
         return subprocess.CompletedProcess(argv, 0, stdout="", stderr="")
 
     monkeypatch.setattr(transaction_compiler.subprocess, "run", render)
     model = transaction_compiler.compile_transactions(source)
-    assert calls == []
+    assert str(formula.relative_to(source)) not in calls
     assert any(i["status"] == "FORMULA RENDER ERROR" and "metadata.examples" in i["message"] for i in model["issues"])
     assert not any(e["from"].startswith("formula:") for e in model["edges"])
 
 
-def test_all_named_sets_render_but_only_default_drives_graphs(tmp_path, monkeypatch):
+def test_all_named_sets_render_and_drive_separate_graphs(tmp_path, monkeypatch):
     import subprocess
 
     source = tmp_path / "source"
@@ -306,7 +309,22 @@ def test_all_named_sets_render_but_only_default_drives_graphs(tmp_path, monkeypa
     assert template_calls == [("templates/done-close.md.j2", {}), ("templates/done-close.md.j2", {"fixes": True})]
     formula_edges = [edge for edge in model["edges"] if edge["from"].startswith("formula:")]
     assert any(edge["to"] == "bead:land" for edge in formula_edges)
-    assert not any(edge["to"] == "bead:other" for edge in formula_edges)
+    assert any(edge["to"] == "bead:other" for edge in formula_edges)
+    graph = next(item for item in model["link"]["templates"] if item["path"] == str(formula.relative_to(source)))
+    branches = {item["name"]: item for item in graph["branches"]}
+    assert set(branches) == {"default", "with_fixes"}
+    assert branches["default"]["condition"] == 'lead="l1"'
+    assert branches["with_fixes"]["condition"] == 'lead="other"'
+    assert {
+        edge["to"]
+        for edge in branches["default"]["edges"]
+        if edge["rel"] == "PRODUCES" and edge["from"].startswith("formula:")
+    } == {"bead:land"}
+    assert {
+        edge["to"]
+        for edge in branches["with_fixes"]["edges"]
+        if edge["rel"] == "PRODUCES" and edge["from"].startswith("formula:")
+    } == {"bead:other"}
     assert not any(issue["status"] == "TEMPLATE RENDER ERROR" for issue in model["issues"])
 
 
@@ -320,7 +338,7 @@ def test_missing_sc_compose_is_an_actionable_issue(tmp_path, monkeypatch, capsys
     monkeypatch.setattr(transaction_compiler.subprocess, "run", missing)
     model = transaction_compiler.compile_transactions(source)
     missing_issues = [issue for issue in model["issues"] if issue["status"] == "SC-COMPOSE MISSING"]
-    assert len(missing_issues) == len(list((source / "formulas").glob("*.formula.toml.j2")))
+    assert len(missing_issues) == len(list(source.rglob("*.j2")))
     remedy = "sc-compose was not found on PATH; install sc-compose 1.9.0, then rerun atm-bd compile mini"
     assert all(issue["message"] == remedy for issue in missing_issues)
     assert cli.compile_profile("mini", source) == 1
@@ -358,3 +376,28 @@ def test_compile_prefers_local_profile_over_installed(tmp_path, monkeypatch):
     monkeypatch.setattr(cli.plugins, "registry", lambda: {"mini": tmp_path / "missing"})
     assert cli.compile_profile("mini", source) == 0
     assert (source / "site/reports/mini/compiler.html").is_file()
+
+
+def test_non_formula_value_sets_discover_only_the_selected_transactions(tmp_path):
+    (tmp_path / "profile.toml").write_text('name = "sample"\n')
+    (tmp_path / "roles.toml").write_text('[roles]\ndev = "roles/dev.md"\n')
+    (tmp_path / "roles").mkdir()
+    (tmp_path / "roles/dev.md").write_text("developer")
+    (tmp_path / "templates").mkdir()
+    (tmp_path / "templates/branch.md.j2").write_text(
+        "---\nrequired_variables: [fixes]\nmetadata:\n  examples:\n"
+        "    clean: {fixes: false}\n    with_fixes: {fixes: true}\n---\n"
+        "{% if fixes %}`bd create fix -l stage:fix`{% else %}`bd create review -l stage:review`{% endif %}\n"
+    )
+    model = transaction_compiler.compile_transactions(tmp_path)
+    assert model["issues"] == []
+    graph = next(g for g in model["link"]["templates"] if g["path"] == "templates/branch.md.j2")
+    branches = {b["name"]: b for b in graph["branches"]}
+    assert branches["clean"]["condition"] == "fixes=false"
+    assert branches["with_fixes"]["condition"] == "fixes=true"
+    assert {e["to"] for e in branches["clean"]["edges"]} == {"bead:review"}
+    assert {e["to"] for e in branches["with_fixes"]["edges"]} == {"bead:fix"}
+    assert cli.compile_profile("sample", tmp_path) == 0
+    report = ET.parse(tmp_path / "site/reports/sample/stage3.xhtml")
+    summaries = [node.text for node in report.findall(".//{http://www.w3.org/1999/xhtml}summary")]
+    assert "fixes=false (clean)" in summaries and "fixes=true (with_fixes)" in summaries

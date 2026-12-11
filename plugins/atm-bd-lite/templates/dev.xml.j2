@@ -5,6 +5,7 @@ description: Lite development and stack task.
 format: xml
 required_variables: [provider, provider.create, task_id, phase, profile]
 metadata:
+  examples: {default: {provider: {create: gh pr create}, task_id: example, phase: example, profile: example}}
   type: dev-assignment
 ---
 <dev-task id="{{ task_id }}">

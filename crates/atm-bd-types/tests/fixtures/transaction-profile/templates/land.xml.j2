@@ -1,3 +1,9 @@
+---
+required_variables: [task_id, qa_bead]
+metadata:
+  examples:
+    default: {task_id: t1, qa_bead: q1}
+---
 <task id="{{ task_id }}">Land the stack / open or complete the phase PR as the bead says. When done:
 ```
 atm task close {{ task_id }} completed --template templates/done-close.md.j2
