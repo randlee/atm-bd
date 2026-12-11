@@ -67,10 +67,26 @@ def test_install_bundled_lite(tmp_path: Path, monkeypatch) -> None:
     assert (tmp_path / ".claude/skills/atm-bd-lite/scripts/atm_bd_bootstrap.py").is_file()
     role_names = {path.name for path in plugins.role_files("atm-bd-lite").values()}
     assert role_names == {"lead.md", "dev.md", "quality-mgr.atm-bd.md"}
+    record = tomllib.loads((tmp_path / ".atm-bd/installed.toml").read_text())
+    plugin = record["atm-bd"]["plugins"]["atm-bd-lite"]
+    role_paths = {f"roles/{name}" for name in ("lead.md", "dev.md", "qa.md")}
+    assert role_paths <= set(plugin["files"])
+    assert set(plugin["sha256"]) == {
+        f"{harness}/{path}" for harness in plugins.HARNESS_DIRS for path in plugin["files"]
+    }
+    for role, source in plugins.role_files("atm-bd-lite").items():
+        for harness in plugins.HARNESS_DIRS:
+            installed = tmp_path / harness / "roles" / f"{role}.md"
+            assert installed.read_bytes() == source.read_bytes()
+            assert plugin["sha256"][installed.relative_to(tmp_path).as_posix()] == plugins._sha256(installed)
     written = [path for path in tmp_path.rglob("*") if path.is_file()]
-    assert not [path for path in written if path.name in role_names or path.name.endswith("-role.md")]
+    assert all(
+        not path.name in role_names or (path.parent.name == "roles" and path.parent.parent.name in plugins.HARNESS_DIRS)
+        for path in written
+    )
+    assert not [path for path in written if path.name.endswith("-role.md")]
     assert not (tmp_path / ".atm-bd-lite").exists() and not (tmp_path / ".atm-bd/base").exists()
-    assert not [path for path in tmp_path.rglob("roles") if path.is_dir()]  # no empty roles/ left behind
+    assert not [path for path in tmp_path.rglob("roles") if path.is_dir() and not any(path.iterdir())]
     roles_toml = Path(plugins.registry()["atm-bd-lite"]) / "roles.toml"  # REQ-ABD-0046: assets/roles.toml exactly
     assert roles_toml.is_file() and roles_toml.parent.name == "assets"
     templates = tmp_path / ".claude/skills/atm-bd-lite/templates"
@@ -85,9 +101,7 @@ def test_install_bundled_lite(tmp_path: Path, monkeypatch) -> None:
     }
     assert template_paths
     assert all((tmp_path / path).is_file() for path in template_paths)
-    record = tomllib.loads((tmp_path / ".atm-bd/installed.toml").read_text())
     assert "python" not in record["atm-bd"]
-    assert "roles" not in record["atm-bd"]["plugins"]["atm-bd-lite"]
     assert (tmp_path / ".atm-bd/python").read_text().strip() == str(Path(sys.executable).absolute())
     assert not (tmp_path / "site/reports").exists()
     assert not (tmp_path / ".atm-bd/install-records.json").exists()
@@ -321,7 +335,7 @@ def test_reinstall_formulas_only_preserves_user_files(tmp_path: Path, monkeypatc
     assert record["atm-bd"]["plugins"]["example"]["files"] == ["formulas/f2.formula.json"]
 
 
-def test_install_role_manifest_reads_roles_from_the_package_and_copies_none(tmp_path: Path, monkeypatch) -> None:
+def test_install_role_manifest_copies_roles_with_hashes_and_replaces_drift(tmp_path: Path, monkeypatch, capsys) -> None:
     source = tmp_path / "plugin"
     skill = source / "skills/example"
     (skill / "roles/nested").mkdir(parents=True)
@@ -347,12 +361,34 @@ def test_install_role_manifest_reads_roles_from_the_package_and_copies_none(tmp_
         "architect": (skill / "roles/architect.md").resolve(),
     }
     written = sorted(path.relative_to(repo).as_posix() for path in repo.rglob("*.md"))
-    assert written == [f"{harness}/skills/example/SKILL.md" for harness in (".claude", ".codex", ".cursor")] + [
-        ".example/qa/user.md"
-    ]
+    assert written == sorted(
+        [f"{harness}/skills/example/SKILL.md" for harness in (".claude", ".codex", ".cursor")]
+        + [f"{harness}/roles/{role}.md" for harness in (".claude", ".codex", ".cursor") for role in ("qa", "architect")]
+        + [".example/qa/user.md"]
+    )
     manifest = tomllib.loads((repo / ".atm-bd/installed.toml").read_text())["atm-bd"]["plugins"]["example"]
-    assert "roles" not in manifest
-    assert manifest["files"] == ["skills/example/SKILL.md"]
+    assert manifest["files"] == ["roles/architect.md", "roles/qa.md", "skills/example/SKILL.md"]
+    for harness in plugins.HARNESS_DIRS:
+        assert (repo / harness / "roles/qa.md").read_text() == "qa"
+        assert (repo / harness / "roles/architect.md").read_text() == "architect"
+    assert manifest["sha256"] == {
+        f"{harness}/{relative}": plugins._sha256(repo / harness / relative)
+        for harness in plugins.HARNESS_DIRS
+        for relative in manifest["files"]
+    }
+
+    drifted = repo / ".claude/roles/qa.md"
+    drifted.write_text("local edit", encoding="utf-8")
+    capsys.readouterr()
+    plugins.install("example", repo)
+    assert ".claude/roles/qa.md was edited locally; replaced." in capsys.readouterr().out
+    assert drifted.read_text() == "qa"
+
+    (source / "roles.toml").write_text('[roles]\narchitect = "skills/example/roles/architect.md"\n', encoding="utf-8")
+    plugins.install("example", repo)
+    for harness in plugins.HARNESS_DIRS:
+        assert not (repo / harness / "roles/qa.md").exists()
+        assert (repo / harness / "roles/architect.md").is_file()
 
 
 @pytest.mark.parametrize("value", ["roles/missing.md", "../outside.md", "/absolute.md"])

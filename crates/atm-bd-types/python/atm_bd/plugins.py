@@ -18,7 +18,7 @@ from . import __version__, marketplace
 
 HARNESS_DIRS = (".claude", ".codex", ".cursor")
 ASSET_KINDS = ("skills", "agents", "references")
-RECORD_KINDS = (*ASSET_KINDS, "assets")
+RECORD_KINDS = (*ASSET_KINDS, "assets", "roles")
 
 
 def _copy_file(source, destination, repo, records, origin, source_root, profile, how):
@@ -409,8 +409,8 @@ def _check_agent_registries(repo: Path) -> None:
             path.write_text(yaml.safe_dump(document, sort_keys=False, allow_unicode=True), encoding="utf-8")
 
 
-def _copy_assets(root: Path, repo: Path, roles: frozenset[Path], records: list[dict], profile: str) -> set[str]:
-    """Copy the profile's assets into each harness; its role files stay in the installed package."""
+def _copy_assets(root: Path, repo: Path, roles: dict[str, Path], records: list[dict], profile: str) -> set[str]:
+    """Copy the profile's assets and declared role files into each harness."""
     copied: set[str] = set()
     dist = next((e.dist for e in entry_points(group="atm_bd.plugins") if e.name == profile), None) or distribution(
         "atm-bd"
@@ -424,9 +424,24 @@ def _copy_assets(root: Path, repo: Path, roles: frozenset[Path], records: list[d
         target = repo / harness
         for kind in ASSET_KINDS:
             _copy_tree(
-                root / kind, target / kind, target, copied, copy_file, roles if kind != "agents" else frozenset()
+                root / kind,
+                target / kind,
+                target,
+                copied,
+                copy_file,
+                frozenset(roles.values()) if kind != "agents" else frozenset(),
             )
-    _copy_tree(root / "formulas", repo / ".beads/formulas", repo / ".beads", copied, copy_file, roles)
+        for role, source in roles.items():
+            relative = Path("roles") / f"{role}.md"
+            destination = target / relative
+            if not destination.resolve().is_relative_to(repo.resolve()):
+                raise RoleManifestError(profile, root / "roles.toml", f"role {role!r} destination is outside the repo")
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            copy_file(source, destination)
+            copied.add(relative.as_posix())
+    _copy_tree(
+        root / "formulas", repo / ".beads/formulas", repo / ".beads", copied, copy_file, frozenset(roles.values())
+    )
     return copied
 
 
@@ -490,7 +505,9 @@ def _destinations(repo: Path, relative: str) -> list[Path]:
     return [repo / harness / relative for harness in HARNESS_DIRS]
 
 
-def _planned_paths(repo: Path, root: Path, packages: list[marketplace.Package]) -> set[str]:
+def _planned_paths(
+    repo: Path, root: Path, packages: list[marketplace.Package], roles: dict[str, Path] | None = None
+) -> set[str]:
     planned = set()
     for kind in (*ASSET_KINDS, "formulas"):
         source = root / kind
@@ -504,6 +521,9 @@ def _planned_paths(repo: Path, root: Path, packages: list[marketplace.Package]) 
             if {"diagrams", "tests"}.intersection(PurePosixPath(relative).parts):
                 continue
             planned.update(path.relative_to(repo).as_posix() for path in _destinations(repo, relative))
+    for role in roles or {}:
+        relative = f"roles/{role}.md"
+        planned.update(path.relative_to(repo).as_posix() for path in _destinations(repo, relative))
     return planned
 
 
@@ -540,7 +560,7 @@ def _apply_install(
     repo: Path,
     root: Path,
     name: str,
-    roles: frozenset[Path],
+    roles: dict[str, Path],
     document,
     packages: list[marketplace.Package],
     records: list[dict],
@@ -552,7 +572,7 @@ def _apply_install(
     if not isinstance(previous, dict):
         raise TypeError(f"invalid plugin manifest for {name}")
     old_paths = _recorded_paths(previous.get("files"))
-    planned = _planned_paths(repo, root, packages)
+    planned = _planned_paths(repo, root, packages, roles)
     _warn_local_edits(repo, planned, [previous, *(languages.get(package.language, {}) for package in packages)])
     plugin_paths = set()
     for plugin_name, manifest in manifests.items():
@@ -633,7 +653,7 @@ def install(name: str, repo: Path, *, rust: bool = False, ref: str | None = None
     _preflight_agent_registries(repo, root, packages, name)
     copies: list[dict] = []
     try:
-        _apply_install(repo, root, name, frozenset(roles.values()), document, packages, copies)
+        _apply_install(repo, root, name, roles, document, packages, copies)
         record.parent.mkdir(parents=True, exist_ok=True)
         record.write_text(tomlkit.dumps(document), encoding="utf-8")
         _record_interpreter(record.parent)
