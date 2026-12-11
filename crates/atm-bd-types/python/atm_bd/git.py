@@ -39,7 +39,14 @@ def _run_dispatch_gate_git(
     ok_codes: tuple[int, ...] = (0,),
 ) -> subprocess.CompletedProcess[str] | Refusal:
     try:
-        result = run(["git", *args], cwd=repo, capture_output=True, text=True, timeout=timeout, check=False)
+        result = run(
+            ["git", *args],
+            cwd=repo,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            check=False,
+        )
     except (OSError, subprocess.SubprocessError) as error:
         return Refusal(ErrorId.GIT_UNAVAILABLE, phase=phase, reason=str(error))
     if result.returncode in ok_codes:
@@ -54,7 +61,13 @@ def _run_dispatch_gate_git(
 def dispatch_gate_fetch(repo: Path, *, phase: str, run: GitRunner = subprocess.run) -> Refusal | None:
     """Copy of the orchestration source fetch check, adapted to Refusal."""
     result = _run_dispatch_gate_git(
-        repo, "fetch", "origin", "--prune", phase=phase, run=run, timeout=FETCH_TIMEOUT_SECONDS
+        repo,
+        "fetch",
+        "origin",
+        "--prune",
+        phase=phase,
+        run=run,
+        timeout=FETCH_TIMEOUT_SECONDS,
     )
     return result if isinstance(result, Refusal) else None
 
@@ -109,19 +122,35 @@ def dispatch_gate_merge_tree(
         )
     if not base:
         return DispatchGateMerge(True, False, ())
-    refs = [f"origin/{base}"]
-    if re.fullmatch(r"[0-9a-fA-F]{40}", base):
-        refs.append(base)
-    for ref in refs:
+    found = _run_dispatch_gate_git(
+        repo,
+        "rev-parse",
+        "--verify",
+        "--quiet",
+        f"origin/{base}^{{commit}}",
+        phase=phase,
+        run=run,
+        ok_codes=(0, 1),
+    )
+    if isinstance(found, Refusal):
+        return found
+    if found.returncode != 0:
+        if re.fullmatch(r"[0-9a-fA-F]{40}", base) is None:
+            return DispatchGateMerge(True, False, ())
         found = _run_dispatch_gate_git(
-            repo, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}", phase=phase, run=run, ok_codes=(0, 1)
+            repo,
+            "rev-parse",
+            "--verify",
+            "--quiet",
+            f"{base}^{{commit}}",
+            phase=phase,
+            run=run,
+            ok_codes=(0, 1),
         )
         if isinstance(found, Refusal):
             return found
-        if found.returncode == 0:
-            break
-    else:
-        return DispatchGateMerge(True, False, ())
+        if found.returncode != 0:
+            return DispatchGateMerge(True, False, ())
     result = _run_dispatch_gate_git(
         repo,
         "merge-tree",

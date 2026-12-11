@@ -65,8 +65,13 @@ def test_invalid_versions(tmp_path, monkeypatch, old, incoming, code):
     profile = Profile()
     monkeypatch.setattr(cli.plugins, "resolve", lambda _: profile)
     monkeypatch.setattr(cli.plugins, "registry", lambda: {"demo": root})
-    with pytest.raises(cli.CommandFailure, match=code):
+    with pytest.raises(cli.CommandFailure) as failure:
         cli.install("demo", tmp_path)
+    assert str(failure.value).startswith(code + ":")
+    assert (
+        "Install a profile with major version 2 or higher" if code == "PROFILE_DOWNGRADE" else "Correct the version in"
+    ) in str(failure.value)
+    assert "retry" in str(failure.value)
     assert not profile.calls and record.read_text() == original
 
 

@@ -336,12 +336,17 @@ def install(name: str, repo: Path, argv: Sequence[str] = ()) -> None:
         new_version = Version(incoming)
         old_version = Version(old) if old is not None else None
         if old_version is not None and new_version.major < old_version.major:
-            raise CommandFailure(
-                f"PROFILE_DOWNGRADE: {name} {old} to {incoming}; install a profile with major version {old_version.major} or higher."
+            raise _refusal(
+                ErrorId.PROFILE_DOWNGRADE,
+                Hook.START,
+                profile=name,
+                old=old or "",
+                incoming=incoming,
+                major=str(old_version.major),
             )
     except (OSError, UnicodeError, ValueError, KeyError, TypeError, AttributeError) as error:
-        raise CommandFailure(
-            f"PROFILE_VERSION_INVALID: {name}: {error}; correct the profile version in {record} or the installed profile.toml and retry."
+        raise _refusal(
+            ErrorId.PROFILE_VERSION_INVALID, Hook.START, profile=name, cause=str(error), record=str(record)
         ) from error
     ctx = context(name, repo, None, list(argv))
     try:
