@@ -1,6 +1,6 @@
 ---
 name: implements
-version: 0.12.9
+version: 0.12.12
 description: Check that the code a record points to meets each statement and implements each Mermaid edge.
 ---
 

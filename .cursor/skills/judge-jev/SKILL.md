@@ -2,7 +2,7 @@
 name: judge-jev
 description: Judge, score or fix REQ, NFR and ADR records with TypeSafe's Jev through Raptor. Use for testability, vague wording, record quality or term definitions, and to write, author, draft, revise, reword or repair a record (route writing and fixes to req-author). Also use for requests to check whether a prompt, skill, agent, task template or code meets its records; that compliance mode is unavailable in this release and the skill reports that limit. Not for parsing records or general code review.
 metadata:
-  version: "0.12.9"
+  version: "0.12.12"
 ---
 
 # judge-jev

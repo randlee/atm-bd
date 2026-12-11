@@ -1,6 +1,6 @@
 ---
 name: definitions
-version: 0.12.9
+version: 0.12.12
 description: The one place that says how definitions work in judge-jev - where a term is defined, how to look one up, add one and test one, and what a request carries.
 ---
 
