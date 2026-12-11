@@ -81,6 +81,7 @@ def test_mini_profile(tmp_path, monkeypatch, capsys):
     assert len(model["edges"]) == 56
     assert len(model["graphs"]) == 5
     assert model["issues"] == []
+    assert model["root"] == "."
     source = tmp_path / "source"
     (source / "test_poison.py").write_text('match stage:\n    case "stage:other": pass\n')
     (source / "tests").mkdir()
@@ -103,8 +104,13 @@ def test_external_profile(tmp_path, monkeypatch):
 
 
 def test_generated_stage_reports_are_well_formed_xhtml(tmp_path, monkeypatch):
-    _run_profile(FIXTURE, tmp_path, monkeypatch, target_name="source&project")
-    report = tmp_path / "source&project/site/reports/mini"
+    target = tmp_path / "source&project"
+    shutil.copytree(FIXTURE, target, symlinks=True)
+    (tmp_path / ".git").mkdir()
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("ATM_HOME", str(tmp_path))
+    assert cli.compile_profile("mini", target) == 0
+    report = tmp_path / "site/reports/mini"
     panels = sorted(report.glob("stage*.xhtml"))
     assert [panel.name for panel in panels] == ["stage1.xhtml", "stage2.xhtml", "stage3.xhtml"]
     for panel in panels:
@@ -340,7 +346,7 @@ def test_compile_falls_back_to_split_installed_profile(tmp_path, monkeypatch):
     assert cli.compile_profile("mini", repo) == 0
     report = repo / "site/reports/mini"
     model = json.loads((report / "compiler.json").read_text())
-    assert model["root"] == str(source)
+    assert model["root"] == "installed/mini"
     assert len(model["graphs"]) == 5 and model["issues"] == []
     assert (report / "compiler.html").is_file()
     assert not (source / "site").exists()

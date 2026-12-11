@@ -353,6 +353,8 @@ def compile_profile(name: str, cwd: Path) -> int:
     root = plugins.registry().get(name) if installed else roots[name]
     if root is None or not root.is_dir():
         raise plugins.ProfileUnavailable(name, "profile source is not available in the repository or installed package")
+    location = cwd if installed else root
+    repo = next((p for p in (location, *location.parents) if (p / ".git").exists()), cwd)
     nested = root / "skills" / name
     if installed and nested.is_dir() and not (root / "formulas").is_dir():
         with tempfile.TemporaryDirectory(prefix="atm-bd-profile-") as scratch:
@@ -373,11 +375,9 @@ def compile_profile(name: str, cwd: Path) -> int:
                 (staged / "skills" / name).mkdir(parents=True, exist_ok=True)
                 (staged / "skills" / name / "scripts").symlink_to(scripts, target_is_directory=True)
             model = transaction_compiler.compile_transactions(staged)
-            model["root"] = str(root)
     else:
         model = transaction_compiler.compile_transactions(root)
-    location = cwd if installed else root
-    repo = next((p for p in (location, *location.parents) if (p / ".git").exists()), cwd)
+    model["root"] = f"installed/{name}" if installed else root.resolve().relative_to(repo.resolve()).as_posix()
     report_dir = repo / "site" / "reports" / name
     report_dir.mkdir(parents=True, exist_ok=True)
     model_file = report_dir / "compiler.json"
