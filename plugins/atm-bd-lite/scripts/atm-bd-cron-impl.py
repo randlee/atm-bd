@@ -3,6 +3,7 @@
 import json
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 from atm_bd.cron_errors import CronFailure
@@ -26,6 +27,8 @@ def run(envelope, read=command):
     if envelope.get("hook") == "cron.stop":
         return {"stop": False}
     try:
+        with (ROOT / "profile.toml").open("rb") as source:
+            close_types = tomllib.load(source).get("close_types", [])
         phase = f"phase-{envelope['phase']}"
         beads = read(
             "bd", "ready", "-l", phase, "--exclude-label", "anchor", "-n", "0", "--json"
@@ -56,6 +59,7 @@ def run(envelope, read=command):
             and row["id"] in ready_ids
             and row.get("status") == "open"
             and not row.get("assignee")
+            and row.get("issue_type") in close_types
             and row["id"] not in closed | attempted
             and all(
                 child["id"] in closed

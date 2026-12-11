@@ -21,6 +21,7 @@ def bead(
         "assignee": assignee,
         "parent": parent,
         "status": status,
+        "issue_type": "molecule",
         "priority": priority,
         "metadata": {"template": "templates/work.xml.j2", **(metadata or {})},
     }
@@ -30,6 +31,7 @@ def setup_template(tmp_path, monkeypatch):
     directory = tmp_path / "templates"
     directory.mkdir()
     (directory / "work.xml.j2").write_text("{{ task_id }}")
+    (tmp_path / "profile.toml").write_text('close_types = ["molecule", "task"]\n')
     monkeypatch.setattr(cron, "ROOT", tmp_path)
 
 
@@ -169,6 +171,20 @@ def test_parent_not_reported_ready_is_not_closed(tmp_path, monkeypatch):
     def read(*args):
         calls.append(args)
         return reader(rows=rows, ready=[])(*args)
+
+    assert cron.run(envelope(), read) == {"result": "pass-through"}
+    assert not any(args[:2] == ("bd", "close") for args in calls)
+
+
+def test_parent_of_unlisted_type_is_not_closed(tmp_path, monkeypatch):
+    setup_template(tmp_path, monkeypatch)
+    parent = {**bead("parent"), "issue_type": "epic"}
+    rows = [parent, bead("child", parent="parent", status="closed")]
+    calls = []
+
+    def read(*args):
+        calls.append(args)
+        return reader(rows=rows, ready=[parent])(*args)
 
     assert cron.run(envelope(), read) == {"result": "pass-through"}
     assert not any(args[:2] == ("bd", "close") for args in calls)
