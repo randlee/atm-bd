@@ -15,6 +15,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from html import escape
 from pathlib import Path
+from typing import cast
 
 from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, Refusal, TaskState
 from packaging.version import InvalidVersion, Version
@@ -322,8 +323,51 @@ def install(name: str, repo: Path, argv: Sequence[str] = ()) -> None:
         profile = plugins.resolve(name)
     except plugins.ProfileUnavailable as error:
         raise CommandFailure(str(error)) from error
-    profile.install(context(name, repo, None, list(argv)))
-    plugins.record_install(repo)
+    record = repo / ".atm-bd" / "installed.toml"
+    try:
+        previous = record.read_bytes() if record.exists() else None
+        document = tomllib.loads(previous.decode("utf-8")) if previous is not None else {}
+        entry = document.get("atm-bd", {}).get("plugins", {}).get(name)
+        old = entry.get("version") if entry is not None else None
+        source = plugins.registry()[name] / "profile.toml"
+        incoming = tomllib.loads(source.read_text(encoding="utf-8"))["version"]
+        if not isinstance(incoming, str) or (old is not None and not isinstance(old, str)):
+            raise ValueError("versions must be strings")
+        new_version = Version(incoming)
+        old_version = Version(old) if old is not None else None
+        if old_version is not None and new_version.major < old_version.major:
+            raise _refusal(
+                ErrorId.PROFILE_DOWNGRADE,
+                Hook.START,
+                profile=name,
+                old=old or "",
+                incoming=incoming,
+                major=str(old_version.major),
+            )
+    except (OSError, UnicodeError, ValueError, KeyError, TypeError, AttributeError) as error:
+        raise _refusal(
+            ErrorId.PROFILE_VERSION_INVALID, Hook.START, profile=name, cause=str(error), record=str(record)
+        ) from error
+    ctx = context(name, repo, None, list(argv))
+    try:
+        upgrade = getattr(profile, "upgrade", None)
+        instructions = (
+            upgrade(ctx, from_version=old, to_version=incoming)
+            if old_version is not None and new_version.major > old_version.major and callable(upgrade)
+            else profile.install(ctx)
+        )
+        plugins.record_install(repo, name, incoming)
+    except Exception:
+        if previous is None:
+            record.unlink(missing_ok=True)
+        else:
+            record.parent.mkdir(parents=True, exist_ok=True)
+            record.write_bytes(previous)
+        raise
+    if entry is not None and old is None:
+        print(f"Prior version of {name} was unknown; recorded {incoming} as the baseline.")
+    if instructions:
+        print("Agent instructions:\n" + "\n\n".join(cast(list[str], instructions)))
 
 
 def profiles() -> list[str]:

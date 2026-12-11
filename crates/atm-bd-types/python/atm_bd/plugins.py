@@ -217,11 +217,13 @@ def record_python(repo: Path) -> None:
     (record.parent / "python").write_text(f"{Path(sys.executable).absolute()}\n", encoding="utf-8")
 
 
-def record_install(repo: Path) -> None:
+def record_install(repo: Path, name: str, version: str) -> None:
     """Record this atm-bd and its interpreter in the repository; every `atm-bd install` ends with it."""
     record = repo / ".atm-bd" / "installed.toml"
     document = tomlkit.parse(record.read_text(encoding="utf-8")) if record.exists() else tomlkit.document()
-    document.setdefault("atm-bd", tomlkit.table())["version"] = __version__
+    section = document.setdefault("atm-bd", tomlkit.table())
+    section["version"] = __version__
+    section.setdefault("plugins", tomlkit.table()).setdefault(name, tomlkit.table())["version"] = version
     record.parent.mkdir(parents=True, exist_ok=True)
     record.write_text(tomlkit.dumps(document), encoding="utf-8")
     record_python(repo)
