@@ -343,6 +343,8 @@ def test_missing_sc_compose_is_an_actionable_issue(tmp_path, monkeypatch, capsys
 
 
 def test_compile_falls_back_to_split_installed_profile(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("ATM_HOME", str(tmp_path / "atm-home"))
     source = tmp_path / "installed" / "assets"
     skill = source / "skills/mini"
     skill.parent.mkdir(parents=True)
@@ -350,6 +352,8 @@ def test_compile_falls_back_to_split_installed_profile(tmp_path, monkeypatch):
     shutil.move(str(skill / "roles.toml"), source / "roles.toml")
     shutil.move(str(skill / "roles"), source / "roles")
     shutil.copy2(skill / "profile.toml", source / "profile.toml")
+    (source.parent / "task_close_impl.py").write_text((FIXTURE / "task_close_impl.py").read_text())
+    (skill / "task_close_impl.py").unlink()
     (skill / "tests").mkdir()
     (skill / "tests/test_poison.py").write_text("invalid python (")
     (skill / "diagrams").mkdir()
