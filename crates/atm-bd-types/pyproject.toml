@@ -1,6 +1,6 @@
 [project]
 name = "atm-bd"
-version = "0.25.1"
+version = "0.25.2"
 description = "atm-bd framework contract: hook and monitor types, ATM hook wire (pyo3 bindings)"
 license = "MIT"
 authors = [{ name = "Rand Lee" }]
@@ -8,7 +8,7 @@ requires-python = ">=3.11"
 dependencies = [
     "packaging>=24",
     "pyyaml>=6.0,<7",
-    "sc-compose==1.5.0",
+    "sc-compose>=1.5.0",
     "tomlkit>=0.13",
 ]
 

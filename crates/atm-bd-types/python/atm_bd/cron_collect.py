@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import shlex
 import subprocess
+import time
 import tomllib
 from pathlib import Path
 
@@ -18,21 +19,30 @@ from atm_bd_types import (
 from atm_bd.cron_errors import CronFailure, start_failure
 
 
-def _command(args: list[str], repo: Path) -> str:
-    result = subprocess.run(args, cwd=repo, capture_output=True, text=True, check=False, timeout=8)
+def _command(args: list[str], repo: Path, *, timeout: float | None = 8) -> str:
+    result = subprocess.run(args, cwd=repo, capture_output=True, text=True, check=False, timeout=timeout)
     if result.returncode:
         raise ValueError(f"{' '.join(args[:3])}: {result.stderr.strip() or result.stdout.strip()}")
     return result.stdout
 
 
-def close_parents(phase: str, profile_root: Path) -> list[str]:
+def _timeout_for(args: list[str], deadline: float | None) -> float | None:
+    if deadline is None:
+        return None
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        raise subprocess.TimeoutExpired(args, 0)
+    return remaining
+
+
+def close_parents(phase: str, profile_root: Path, deadline: float | None = None) -> list[str]:
     with (profile_root / "profile.toml").open("rb") as source:
         close_types = tomllib.load(source).get("close_types", [])
 
     def bd(args: list[str]) -> str:
         cmd = ["bd", *args]
         try:
-            return _command(cmd, Path.cwd())
+            return _command(cmd, Path.cwd(), timeout=_timeout_for(cmd, deadline))
         except (OSError, subprocess.SubprocessError, ValueError) as error:
             line = shlex.join(cmd)
             raise CronFailure(
@@ -43,6 +53,44 @@ def close_parents(phase: str, profile_root: Path) -> list[str]:
 
     rows = json.loads(bd(["list", "-l", f"phase-{phase}", "--exclude-label", "anchor", "--all", "-n", "0", "--json"]))
     children: dict[str, list[dict]] = {}
+    by_id = {row["id"]: row for row in rows}
+    blocker_status: dict[str, str | None] = {}
+
+    def has_open_blocker(row: dict) -> bool:
+        dependencies = row.get("dependencies", [])
+        if not isinstance(dependencies, list):
+            return False
+        for dependency in dependencies:
+            if not isinstance(dependency, dict) or dependency.get("type") != "blocks":
+                continue
+            blocker_id = dependency.get("depends_on_id")
+            if not isinstance(blocker_id, str) or not blocker_id:
+                return True
+            blocker = by_id.get(blocker_id)
+            if blocker is not None:
+                status = blocker.get("status")
+            elif blocker_id not in blocker_status:
+                shown = json.loads(bd(["show", blocker_id, "--json"]))
+                if isinstance(shown, list):
+                    blocker_status[blocker_id] = next(
+                        (
+                            item.get("status")
+                            for item in shown
+                            if isinstance(item, dict) and item.get("id") == blocker_id
+                        ),
+                        None,
+                    )
+                elif isinstance(shown, dict):
+                    blocker_status[blocker_id] = shown.get("status")
+                else:
+                    blocker_status[blocker_id] = None
+                status = blocker_status[blocker_id]
+            else:
+                status = blocker_status[blocker_id]
+            if status != "closed":
+                return True
+        return False
+
     for row in rows:
         if parent := row.get("parent"):
             children.setdefault(parent, []).append(row)
@@ -56,6 +104,7 @@ def close_parents(phase: str, profile_root: Path) -> list[str]:
             and not row.get("assignee")
             and row.get("status") != "closed"
             and all(child.get("status") == "closed" for child in children[row["id"]])
+            and not has_open_blocker(row)
         ]
         if not ready:
             return closed
@@ -65,13 +114,13 @@ def close_parents(phase: str, profile_root: Path) -> list[str]:
             closed.append(row["id"])
 
 
-def assign_actions(envelope, beads, template_root, assigned_by, extra_values=None):
+def assign_actions(envelope, beads, template_root, assigned_by, extra_values=None, deadline: float | None = None):
     team = envelope["team"]
 
     def atm(args):
         cmd = ["atm", *args]
         try:
-            return json.loads(_command(cmd, Path.cwd()))
+            return json.loads(_command(cmd, Path.cwd(), timeout=_timeout_for(cmd, deadline)))
         except (OSError, subprocess.SubprocessError, ValueError) as error:
             line = shlex.join(cmd)
             raise CronFailure(
@@ -100,10 +149,17 @@ def assign_actions(envelope, beads, template_root, assigned_by, extra_values=Non
         try:
             agent = bead.get("assignee")
             template = (bead.get("metadata") or {}).get("template")
-            if not agent or not template:
+            if not agent:
+                continue
+            if not template:
+                skips.append({"kind": "error", "body": f"skipped {bead['id']}: no template"})
                 continue
             path = (root / template).resolve()
-            if not path.is_relative_to(root) or not path.is_file():
+            if not path.is_relative_to(root):
+                skips.append({"kind": "error", "body": f"skipped {bead['id']}: template is outside template_root"})
+                continue
+            if not path.is_file():
+                skips.append({"kind": "error", "body": f"skipped {bead['id']}: template not found: {template}"})
                 continue
             if agent not in aliases:
                 skips.append({"kind": "error", "body": f"skipped {bead['id']}: {agent} is not on the ATM roster"})

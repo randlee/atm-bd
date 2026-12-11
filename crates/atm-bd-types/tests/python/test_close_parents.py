@@ -10,13 +10,18 @@ def parent(ident, **values):
 
 
 def run_close(monkeypatch, tmp_path, rows):
+    home = tmp_path / "home"
+    home.mkdir(exist_ok=True)
+    monkeypatch.setenv("HOME", str(home))
     (tmp_path / "profile.toml").write_text('close_types = ["molecule", "task"]\n')
     calls = []
 
-    def command(args, repo):
+    def command(args, repo, *, timeout=None):
         calls.append(args)
         if args[1] == "list":
             return json.dumps(rows)
+        if args[1] == "show":
+            return json.dumps([{"id": args[2], "status": "open"}])
         return "{}"
 
     monkeypatch.setattr(cron_collect, "_command", command)
@@ -48,11 +53,80 @@ def test_nested_parents_close_bottom_up(monkeypatch, tmp_path):
     assert calls[1:] == [["bd", "close", name, "--reason", "children closed", "--json"] for name in result]
 
 
+def test_parent_with_open_blocks_dependency_stays_open(monkeypatch, tmp_path):
+    (tmp_path / "home").mkdir()
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    (tmp_path / "profile.toml").write_text('close_types = ["molecule"]\n')
+    rows = [
+        parent(
+            "parent",
+            dependencies=[{"issue_id": "parent", "depends_on_id": "blocker", "type": "blocks"}],
+        ),
+        parent("child", parent="parent", status="closed"),
+    ]
+    ticks = iter([10.0, 12.0])
+    timeouts = []
+
+    def command(args, repo, *, timeout=None):
+        timeouts.append(timeout)
+        if args[1] == "list":
+            return json.dumps(rows)
+        return json.dumps([{"id": "blocker", "status": "open"}])
+
+    monkeypatch.setattr(cron_collect.time, "monotonic", lambda: next(ticks))
+    monkeypatch.setattr(cron_collect, "_command", command)
+    result = cron_collect.close_parents("p1", tmp_path, deadline=15.0)
+    assert result == []
+    assert timeouts == [5.0, 3.0]
+
+
+def test_closable_parent_command_gets_remaining_timeout(monkeypatch, tmp_path):
+    (tmp_path / "home").mkdir()
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    (tmp_path / "profile.toml").write_text('close_types = ["molecule"]\n')
+    rows = [parent("p"), parent("c", parent="p", status="closed")]
+    ticks = iter([10.0, 12.0])
+    timeouts = []
+
+    def command(args, repo, *, timeout=None):
+        timeouts.append(timeout)
+        return json.dumps(rows) if args[1] == "list" else "{}"
+
+    monkeypatch.setattr(cron_collect.time, "monotonic", lambda: next(ticks))
+    monkeypatch.setattr(cron_collect, "_command", command)
+    assert cron_collect.close_parents("p1", tmp_path, deadline=15.0) == ["p"]
+    assert timeouts == [5.0, 3.0]
+
+
+def test_expired_deadline_names_close_command(monkeypatch, tmp_path):
+    (tmp_path / "home").mkdir()
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    (tmp_path / "profile.toml").write_text('close_types = ["molecule"]\n')
+    rows = [parent("p"), parent("c", parent="p", status="closed")]
+    ticks = iter([10.0, 14.0])
+    timeouts = []
+
+    def command(args, repo, *, timeout=None):
+        timeouts.append(timeout)
+        return json.dumps(rows) if args[1] == "list" else "{}"
+
+    monkeypatch.setattr(cron_collect.time, "monotonic", lambda: next(ticks))
+    monkeypatch.setattr(cron_collect, "_command", command)
+    with pytest.raises(CronFailure) as caught:
+        cron_collect.close_parents("p1", tmp_path, deadline=13.0)
+    assert timeouts == [3.0]
+    assert "bd close p --reason 'children closed' --json" in caught.value.message()
+
+
 @pytest.mark.parametrize("failure", ["list", "close"])
 def test_bd_failure_raises_with_command_and_fix(monkeypatch, tmp_path, failure):
     (tmp_path / "profile.toml").write_text('close_types = ["molecule"]\n')
 
-    def command(args, repo):
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+
+    def command(args, repo, *, timeout=None):
         if args[1] == failure:
             raise ValueError("controlled failure")
         return json.dumps([parent("p"), parent("c", parent="p", status="closed")])

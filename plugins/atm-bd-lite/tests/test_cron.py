@@ -30,23 +30,26 @@ def bead(
 
 
 def setup_template(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    home.mkdir(exist_ok=True)
+    monkeypatch.setenv("HOME", str(home))
     directory = tmp_path / "templates"
     directory.mkdir()
     (directory / "work.xml.j2").write_text("{{ task_id }}")
     (tmp_path / "profile.toml").write_text('close_types = ["molecule", "task"]\n')
     monkeypatch.setattr(cron, "ROOT", tmp_path)
-    monkeypatch.setattr(cron, "close_parents", lambda *_: [])
+    monkeypatch.setattr(cron, "close_parents", lambda *_args, **_kwargs: [])
     monkeypatch.setattr(
         cron_collect,
         "_command",
-        lambda args, repo: json.dumps(
+        lambda args, repo, *, timeout=None: json.dumps(
             [] if args[1] == "task" else {"members": [{"name": "dev"}, {"name": "qa"}]}
         ),
     )
 
 
 def reader(*, rows=(), ready=(), tasks=(), members=()):
-    def read(*args):
+    def read(*args, timeout=None):
         if args[:2] == ("bd", "list"):
             if "--parent" in args:
                 parent = args[args.index("--parent") + 1]
@@ -81,7 +84,7 @@ def test_ready_and_parent_queries_are_exactly_phase_scoped(tmp_path, monkeypatch
     }
     seen = []
 
-    def read(*args):
+    def read(*args, timeout=None):
         seen.append(args)
         if args[0] == "bd":
             assert args[:2] in (("bd", "list"), ("bd", "ready"))
@@ -122,6 +125,35 @@ def test_dev_assignment_receives_phase_provider_create(tmp_path, monkeypatch):
         "explicit_values"
     ]
     assert values["provider"] == {"create": "provider pr create"}
+
+
+def test_tick_shares_twenty_eight_second_deadline_with_every_pass(
+    tmp_path, monkeypatch
+):
+    setup_template(tmp_path, monkeypatch)
+    ticks = iter([100.0, 104.0])
+    monkeypatch.setattr(cron.time, "monotonic", lambda: next(ticks))
+    deadlines = []
+    ready_timeouts = []
+
+    def close(phase, root, *, deadline=None):
+        deadlines.append(("close", deadline))
+        return []
+
+    def assign(envelope, beads, root, assigned_by, extra_values=None, *, deadline=None):
+        deadlines.append(("assign", deadline))
+        return [], []
+
+    def read(*args, timeout=None):
+        ready_timeouts.append(timeout)
+        return []
+
+    monkeypatch.setattr(cron, "close_parents", close)
+    monkeypatch.setattr(cron, "assign_actions", assign)
+    result = cron.run(envelope(), read)
+    assert result == {"result": "pass-through"}
+    assert deadlines == [("close", 128.0), ("assign", 128.0)]
+    assert ready_timeouts == [24.0]
 
 
 def test_invalid_phase_provider_reports_error(tmp_path, monkeypatch):
@@ -227,7 +259,7 @@ def test_real_bd_ready_scope_and_failure(tmp_path, monkeypatch):
         pytest.skip("ATM_TEST_BD is required for the real-bd integration test")
     setup_template(tmp_path, monkeypatch)
     home = tmp_path / "home"
-    home.mkdir()
+    home.mkdir(exist_ok=True)
     env = {
         k: v
         for k, v in os.environ.items()
@@ -286,7 +318,7 @@ def test_real_bd_ready_scope_and_failure(tmp_path, monkeypatch):
     all_ready = {row["id"] for row in bd("ready", "-n", "0", "--json")}
     assert all_ready == {"test-in", "test-other", "test-anchor", "test-unlabelled"}
 
-    def read(*args):
+    def read(*args, timeout=None):
         if args[:3] == ("atm", "task", "list"):
             return []
         if args[:2] == ("atm", "members"):
