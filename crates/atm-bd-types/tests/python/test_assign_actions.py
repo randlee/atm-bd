@@ -65,6 +65,15 @@ def test_capacity_and_tick_dedup(setup):
     assert [action["request"]["task_id"] for action in actions] == ["a", "b"] and not skips
 
 
+@pytest.mark.parametrize("extra", [{"max_tasks": 0}, {"max_tasks": True}, {"max_tasks": "2"}, {}])
+def test_malformed_max_tasks_defaults_to_one(setup, extra):
+    data, run = setup
+    data["members"][0]["extra"] = extra
+    actions, skips = run([bead("a"), bead("b"), bead("c")])
+    assert [action["request"]["task_id"] for action in actions] == ["a", "b"]
+    assert not skips
+
+
 def test_alias_counted(setup):
     data, run = setup
     data["tasks"] = [{"task_id": "old", "assignee": "alias", "state": "assigned"}]
