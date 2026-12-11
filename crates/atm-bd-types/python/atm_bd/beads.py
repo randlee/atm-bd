@@ -159,23 +159,15 @@ class Cache:
 
     def list(self) -> list[CachedBead] | Refusal:
         """Read all cached beads, refusing a view with no ready-base blocked set."""
-        result = self._list(allow_missing_base=False)
-        if result is None:
-            return self._refusal(self.phase, RuntimeError("missing ready base"))
-        return result
+        return self._list()
 
-    def list_for_sync(self) -> list[CachedBead] | Refusal | None:
-        """Read rows for freshness checks; ``None`` marks a cut ready-base view."""
-        return self._list(allow_missing_base=True)
-
-    def _list(self, *, allow_missing_base: bool) -> list[CachedBead] | Refusal | None:
+    def _list(self) -> list[CachedBead] | Refusal:
         try:
             reply = self.cache.list(self.phase)
             rows = reply["rows"]
             if not isinstance(rows, list):
                 raise TypeError("cache list rows must be a list")
             beads: dict[str, CachedBead] = {}
-            missing_ready_base = False
             for view in rows:
                 if not isinstance(view, dict):
                     raise TypeError("cache list contains a non-object bead view")
@@ -210,9 +202,6 @@ class Cache:
                 worktree = _optional_text(metadata.get("worktree"))
                 base_commit = _optional_text(row.get("base_commit") or metadata.get("base_commit"))
                 if blocked is None:
-                    if allow_missing_base:
-                        missing_ready_base = True
-                        continue
                     raise TypeError("cache list contains blocked=None because the ready base is unavailable")
                 if not isinstance(blocked, list):
                     raise TypeError("cache list contains an invalid bead view")
@@ -239,8 +228,6 @@ class Cache:
                 if bead_id in beads:
                     raise ValueError(f"duplicate cached bead {bead_id}")
                 beads[bead_id] = bead
-            if missing_ready_base:
-                return None
             return list(beads.values())
         except Exception as error:  # noqa: BLE001 - malformed cache replies are refused.
             return self._refusal(self.phase, error)

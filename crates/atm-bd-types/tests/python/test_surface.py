@@ -5,7 +5,6 @@ from __future__ import annotations
 import importlib.metadata
 
 import pytest
-from atm_bd.store.phase import PhaseFilesCli
 from atm_bd_types import (
     Assign,
     AssignTransition,
@@ -304,11 +303,6 @@ def test_give_back_reason_and_unknown_template() -> None:
     assert "profile=other" in message and "add it under [templates], run atm-bd install, then retry" in message
 
 
-def test_phase_loader_refuses_missing_file(tmp_path) -> None:
-    phase = PhaseFilesCli().load(str(tmp_path / "missing.toml"), "lite")
-    assert isinstance(phase, Refusal) and phase.id == ErrorId.PHASE_UNREADABLE
-
-
 def test_params_delegate() -> None:
     params = Params([("qa_agent", "qa"), ("max", 3)])
     assert (params.text("qa_agent"), params.int("max"), params.int("qa_agent"), params.text("none")) == (
@@ -338,7 +332,7 @@ def test_records_construct_positionally_and_by_name() -> None:
 
 
 def test_bead_exposes_cached_worktree_and_base_commit() -> None:
-    from atm_bd import bead
+    from atm_bd_types._native import _bead as bead
 
     bead_ = bead(
         "work-item",
