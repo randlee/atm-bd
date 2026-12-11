@@ -99,7 +99,7 @@ def _role_manifest(base: Path, name: str) -> dict[str, Path]:
             valid = False
         if not valid:
             raise RoleManifestError(name, manifest, f"role {role!r} file {value!r} is missing or outside the plugin")
-        parsed[role] = source.resolve()
+        parsed[role] = source.absolute()
     return parsed
 
 
@@ -429,18 +429,29 @@ def _copy_assets(root: Path, repo: Path, roles: dict[str, Path], records: list[d
                 target,
                 copied,
                 copy_file,
-                frozenset(roles.values()) if kind != "agents" else frozenset(),
+                frozenset(source.resolve() for source in roles.values()) if kind != "agents" else frozenset(),
             )
-        for role, source in roles.items():
-            relative = Path("roles") / f"{role}.md"
+        role_sources = set()
+        for source in roles.values():
+            if source in role_sources:
+                continue
+            role_sources.add(source)
+            relative = Path("roles") / source.name
             destination = target / relative
             if not destination.resolve().is_relative_to(repo.resolve()):
-                raise RoleManifestError(profile, root / "roles.toml", f"role {role!r} destination is outside the repo")
+                raise RoleManifestError(
+                    profile, root / "roles.toml", f"role {source.name!r} destination is outside the repo"
+                )
             destination.parent.mkdir(parents=True, exist_ok=True)
             copy_file(source, destination)
             copied.add(relative.as_posix())
     _copy_tree(
-        root / "formulas", repo / ".beads/formulas", repo / ".beads", copied, copy_file, frozenset(roles.values())
+        root / "formulas",
+        repo / ".beads/formulas",
+        repo / ".beads",
+        copied,
+        copy_file,
+        frozenset(source.resolve() for source in roles.values()),
     )
     return copied
 
@@ -521,8 +532,8 @@ def _planned_paths(
             if {"diagrams", "tests"}.intersection(PurePosixPath(relative).parts):
                 continue
             planned.update(path.relative_to(repo).as_posix() for path in _destinations(repo, relative))
-    for role in roles or {}:
-        relative = f"roles/{role}.md"
+    for source in (roles or {}).values():
+        relative = f"roles/{source.name}"
         planned.update(path.relative_to(repo).as_posix() for path in _destinations(repo, relative))
     return planned
 
