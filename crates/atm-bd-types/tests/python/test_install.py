@@ -16,6 +16,7 @@ def test_install_copies_local_plugin_assets(tmp_path: Path, monkeypatch) -> None
     source = tmp_path / "plugin"
     (source / "skills" / "example").mkdir(parents=True)
     (source / "skills" / "example" / "SKILL.md").write_text("skill", encoding="utf-8")
+    (source / "profile.toml").write_text('version = "1.0"\n')
     for folder in ("diagrams", "tests"):
         (source / "skills" / "example" / folder).mkdir()
         (source / "skills" / "example" / folder / "excluded.txt").write_text("excluded")

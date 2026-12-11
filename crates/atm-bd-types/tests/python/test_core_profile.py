@@ -33,6 +33,7 @@ def scratch(tmp_path, monkeypatch):
     files = tmp_path / "plain-package" / "assets"
     (files / "skills" / "plain").mkdir(parents=True)
     (files / "skills" / "plain" / "SKILL.md").write_text("skill", encoding="utf-8")
+    (files / "profile.toml").write_text('version = "1.0"\n')
     repo = tmp_path / "repo"
     repo.mkdir()
     cfg, sent = config(tmp_path), []

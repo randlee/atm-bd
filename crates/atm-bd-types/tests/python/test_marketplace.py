@@ -54,6 +54,7 @@ def environment(tmp_path, monkeypatch):
     plugin = tmp_path / "plugin"
     (plugin / "skills/example").mkdir(parents=True)
     (plugin / "skills/example/SKILL.md").write_text("profile")
+    (plugin / "profile.toml").write_text('version = "1.0"\n')
     repo = tmp_path / "repo"
     repo.mkdir()
     monkeypatch.setattr(plugins, "registry", lambda: {"example": plugin})
