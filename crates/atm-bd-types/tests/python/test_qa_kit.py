@@ -3,9 +3,12 @@
 import json
 import shutil
 import subprocess
+from pathlib import Path
 
+import atm_bd
 import pytest
-from atm_bd import QA_KIT
+
+QA_KIT = Path(atm_bd.__file__).resolve().parent / "qa"
 
 TEMPLATES = {
     "finding-bead.json.j2": "finding-bead-vars.json",

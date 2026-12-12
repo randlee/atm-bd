@@ -5,8 +5,10 @@ import shutil
 import subprocess
 from pathlib import Path
 
+import atm_bd
 import pytest
-from atm_bd import QA_KIT
+
+QA_KIT = Path(atm_bd.__file__).resolve().parent / "qa"
 
 TEMPLATE = Path(__file__).resolve().parents[1] / "templates" / "qa.xml.j2"
 

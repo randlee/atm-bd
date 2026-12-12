@@ -36,7 +36,7 @@ SHA='{{ commit | string | cdata_escape }}'
 FINDINGS_FILE="${TMPDIR:-/tmp}/$TASK_ID-findings.json"
 SCRATCH="${TMPDIR:-/tmp}/$TASK_ID-finding-beads"
 mkdir -p "$SCRATCH"
-KIT=$("$(cat .atm-bd/python)" -c 'import atm_bd; print(atm_bd.QA_KIT)')
+KIT=$("$(cat .atm-bd/python)" -c 'import atm_bd, pathlib; print(pathlib.Path(atm_bd.__file__).parent / "qa")')
 jq -e '.findings | type == "array" and length > 0' "$FINDINGS_FILE" >/dev/null
 QA=$(bd show "$TASK_ID" --json | jq -ce '.[0]')
 SPRINT_ROW=$(bd show "$(printf '%s' "$QA" | jq -er '.metadata.sprint_bead')" --json | jq -ce '.[0]')
