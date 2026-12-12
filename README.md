@@ -64,7 +64,7 @@ the
 
 `atm-bd compile <profile>` statically checks the profile's formulas, routes,
 handlers and referenced paths, then writes `compiler.html` and `compiler.json`
-under `site/reports/<profile>/`. Issues make the command exit nonzero. Use it
+under `site/reports/v<version>/<profile>/`. Issues make the command exit nonzero. Use it
 as a [CI check](https://github.com/randlee/atm-bd/blob/develop/docs/atm-bd/compile-ci.md) and inspect its report for details;
 a passing static check does not execute the team's workflow.
 
