@@ -1,5 +1,5 @@
 {
-  "profile": "lite",
+  "profile": "atm-bd-lite",
   "version": "0.25.5",
   "preprocess": {
     "roles": [
@@ -19,11 +19,69 @@
         "exists": true
       }
     ],
-    "hooks": [],
-    "close_types": [
-      "molecule",
-      "task"
+    "hooks": [
+      {
+        "hook": "atm_bd_bootstrap",
+        "entry": "skills/atm-bd-lite/scripts/atm_bd_bootstrap.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "atm-bd-task-hook",
+        "entry": "skills/atm-bd-lite/scripts/atm-bd-task-hook.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "atm-bd-task-start-hook",
+        "entry": "skills/atm-bd-lite/scripts/atm-bd-task-start-hook.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "atm-bd-task-start-hook-impl",
+        "entry": "skills/atm-bd-lite/scripts/atm-bd-task-start-hook-impl.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "atm-bd-task-assign-hook",
+        "entry": "skills/atm-bd-lite/scripts/atm-bd-task-assign-hook.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "atm-bd-task-hook-impl",
+        "entry": "skills/atm-bd-lite/scripts/atm-bd-task-hook-impl.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "lite-phase-collect",
+        "entry": "skills/atm-bd-lite/scripts/lite-phase-collect.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "atm-bd-task-assign-hook-impl",
+        "entry": "skills/atm-bd-lite/scripts/atm-bd-task-assign-hook-impl.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "atm-bd-cron",
+        "entry": "skills/atm-bd-lite/scripts/atm-bd-cron.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "atm-bd-cron-impl",
+        "entry": "skills/atm-bd-lite/scripts/atm-bd-cron-impl.py",
+        "impl": [],
+        "diagrams": []
+      }
     ],
+    "close_types": [],
     "files": [
       "formulas/finding-group.formula.toml.j2",
       "formulas/phase-end.formula.toml.j2",
@@ -475,7 +533,7 @@
       }
     ]
   },
-  "root": "plugins/atm-bd-lite",
+  "root": "installed/atm-bd-lite",
   "edges": [
     {
       "from": "formula:formulas/finding-group.formula.toml.j2",
