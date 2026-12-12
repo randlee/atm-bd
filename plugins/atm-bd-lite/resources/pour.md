@@ -26,9 +26,12 @@ Populate `compose_variables` from the reviewed plan and installed configuration:
   member identities in the team's roster. Use a named developer from the
   sprint source when present, otherwise choose a dev member; the profile's
   policy `dev_agent` and `qa_agent` provide defaults when configured.
-- `lint_command` and `policy_path` come from the repository's recorded
-  validation and quality policy. `reviewers_round1` is the JSON list of QA
-  reviewers for the sprint, from the reviewed plan or the configured QA member.
+- Set `policy_path` to the installed `.claude/skills/atm-bd-lite/policy.toml`.
+  Take `lint_command` from the repository's documented lint or validation
+  command in its README, CONTRIBUTING guide, or CI workflow; use the command
+  that repository actually runs. If none is unambiguous, report it as missing
+  rather than inventing one. `reviewers_round1` is the JSON list of QA reviewers
+  for the sprint, from the reviewed plan or the configured QA member.
 
 Use `atm members --team <team> --json` to verify recipients. If a necessary
 value cannot be found or derived, report the missing field; do not invent a
