@@ -1,0 +1,172 @@
+"""Exercise the dev gate with real local worktrees and controlled Beads/ATM replies."""
+
+import json
+import os
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+TEMPLATE = Path(__file__).resolve().parents[1] / "templates/dev.xml.j2"
+
+
+def test_reassigned_dev_gate_reuses_the_planned_worktree(tmp_path):
+    atm = os.environ.get("ATM_TEST_ATM") or shutil.which("atm")
+    if not atm:
+        pytest.skip("ATM_TEST_ATM or atm on PATH is required")
+    home = tmp_path / "home"
+    home.mkdir()
+    primary = tmp_path / "primary"
+    remote = tmp_path / "remote.git"
+    subprocess.run(
+        ["git", "init", "--bare", "-q", "-b", "main", str(remote)], check=True
+    )
+    subprocess.run(["git", "init", "-q", "-b", "main", str(primary)], check=True)
+    (primary / "tracked.txt").write_text("base\n")
+    subprocess.run(["git", "-C", str(primary), "add", "tracked.txt"], check=True)
+    subprocess.run(
+        [
+            "git",
+            "-C",
+            str(primary),
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.com",
+            "commit",
+            "-qm",
+            "base",
+        ],
+        check=True,
+    )
+    subprocess.run(
+        ["git", "-C", str(primary), "remote", "add", "origin", str(remote)], check=True
+    )
+    subprocess.run(
+        ["git", "-C", str(primary), "push", "-q", "origin", "main"], check=True
+    )
+    (primary / ".beads").mkdir()
+    binary = tmp_path / "bin"
+    binary.mkdir()
+    state = tmp_path / "bead.json"
+    state.write_text(json.dumps({"status": "open", "assignee": "dev-x"}))
+    bd = binary / "bd"
+    bd.write_text("""#!/usr/bin/env python3
+import json, os, pathlib, sys
+args = sys.argv[1:]
+if args[0] == "show":
+    if args[1] == "task":
+        bead = json.loads(pathlib.Path(os.environ["BEAD_STATE"]).read_text())
+        print(json.dumps([{"id": "task", **bead, "metadata": {"branch": "sprint/a", "worktree": "~/work/sprint-a", "stack_bead": "stack"}, "dependencies": []}]))
+    elif args[1] == "stack":
+        print(json.dumps([{"metadata": {"layers": [], "trunk": "main"}}]))
+    else:
+        sys.exit(2)
+elif args[0] == "ready":
+    assert os.environ["BEADS_DIR"] == os.environ["PRIMARY"] + "/.beads"
+    assert pathlib.Path.cwd() == pathlib.Path(os.environ["EXPECTED_WORKTREE"])
+    if os.environ.get("EXPECT_FILE"):
+        assert pathlib.Path("unfinished.txt").read_text() == "work from X"
+    print(json.dumps([{"id": "task"}]))
+elif args[0] == "update" and args[1] == "task":
+    path = pathlib.Path(os.environ["BEAD_STATE"])
+    bead = json.loads(path.read_text())
+    if "--claim" in args:
+        bead.update(status="in_progress", assignee=os.environ["ATM_IDENTITY"])
+    if "--status" in args:
+        bead["status"] = args[args.index("--status") + 1]
+    if "--assignee" in args:
+        bead["assignee"] = args[args.index("--assignee") + 1]
+    path.write_text(json.dumps(bead))
+elif args[0] != "update":
+    sys.exit(2)
+""")
+    bd.chmod(0o755)
+    fake_atm = binary / "atm"
+    fake_atm.write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$ATM_LOG"\n')
+    fake_atm.chmod(0o755)
+    variables = tmp_path / "vars.json"
+    variables.write_text(
+        json.dumps({"task_id": "task", "phase": "p", "profile": "atm-bd-lite"})
+    )
+    rendered = subprocess.run(
+        [atm, "compose", "--template", str(TEMPLATE), "--vars", str(variables)],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    gate = re.search(r"```bash\n(.*?)```", rendered, re.DOTALL)
+    assert gate is not None
+    worktree = home / "work/sprint-a"
+    env = {
+        **os.environ,
+        "HOME": str(home),
+        "PATH": f"{binary}:{os.environ['PATH']}",
+        "PRIMARY": str(primary),
+        "EXPECTED_WORKTREE": str(worktree),
+        "ATM_LOG": str(tmp_path / "atm.log"),
+        "BEAD_STATE": str(state),
+        "ATM_IDENTITY": "dev-x",
+        "ATM_TASK_SCRATCH": str(tmp_path / "scratch"),
+    }
+    subprocess.run(
+        ["bash", "-c", gate.group(1)],
+        cwd=primary,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    (worktree / "unfinished.txt").write_text("work from X")
+    subprocess.run(
+        [str(bd), "update", "task", "--status", "open", "--assignee", ""],
+        cwd=primary,
+        env=env,
+        check=True,
+    )
+    subprocess.run(
+        [str(fake_atm), "task", "close", "task", "cancelled"],
+        cwd=primary,
+        env=env,
+        check=True,
+    )
+    assert json.loads(state.read_text()) == {"status": "open", "assignee": ""}
+    env.update(ATM_IDENTITY="dev-y", EXPECT_FILE="1")
+    subprocess.run(
+        [str(bd), "update", "task", "--assignee", "dev-y"],
+        cwd=primary,
+        env=env,
+        check=True,
+    )
+    subprocess.run(
+        ["bash", "-c", gate.group(1)],
+        cwd=primary,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert (worktree / "unfinished.txt").read_text() == "work from X"
+    assert json.loads(state.read_text()) == {
+        "status": "in_progress",
+        "assignee": "dev-y",
+    }
+    assert (tmp_path / "atm.log").read_text().count("task start task") == 2
+
+    subprocess.run(
+        ["git", "-C", str(worktree), "checkout", "-qb", "wrong-branch"], check=True
+    )
+    env.update(ATM_IDENTITY="dev-z")
+    subprocess.run(
+        ["bash", "-c", gate.group(1)],
+        cwd=primary,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    log = (tmp_path / "atm.log").read_text()
+    assert "task close task refused" in log
+    assert log.count("task start task") == 2
