@@ -14,6 +14,8 @@ metadata:
   <phase>{{ phase | string }}</phase>
   <profile>{{ profile | string }}</profile>
   <instructions><![CDATA[
+    Start the QA task before reviewing; if the command fails, stop and report the error:
+    `atm task start {{ task_id | string | cdata_escape }} "Review the assigned lite QA work."`
     Review repository {{ repo | string | cdata_escape }}, PR {{ pr_number | string | cdata_escape }}, branch {{ branch | string | cdata_escape }}, commit {{ commit | string | cdata_escape }}.
     Read the task's acceptance criteria and
     verify each against the exact layer contents. Run the validation required by the task and inspect the
