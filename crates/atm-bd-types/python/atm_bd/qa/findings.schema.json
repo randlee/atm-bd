@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "QA findings",
+  "description": "The findings one QA round files: the variables of qa-findings.md.j2 and the file every profile's QA writes before filing finding beads.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["findings"],
+  "properties": {
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": ["id", "severity", "category", "refs", "issue", "required_correction", "reviewer", "reviewer_display"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "severity": {"enum": ["blocking", "important", "minor"]},
+          "category": {"type": "string", "minLength": 1},
+          "refs": {"type": "array", "items": {"type": "string", "minLength": 1}},
+          "issue": {"type": "string", "minLength": 1},
+          "required_correction": {"type": "string", "minLength": 1},
+          "reviewer": {"type": "string", "minLength": 1},
+          "reviewer_display": {"type": "string", "minLength": 1}
+        }
+      }
+    }
+  }
+}
