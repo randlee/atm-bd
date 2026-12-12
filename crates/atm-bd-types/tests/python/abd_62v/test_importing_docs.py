@@ -3,15 +3,6 @@ from pathlib import Path
 
 
 class ImportingDocsTests(unittest.TestCase):
-    def test_planning_documents_sprint_id_rule_and_export_remedy(self):
-        skill_dir = Path(__file__).resolve().parents[3] / "python/atm_bd/skills/atm-beads"
-        planning = (skill_dir / "resources/planning.md").read_text()
-        self.assertIn("`<prefix>-<sprint>`", planning)
-        self.assertIn("metadata (for example, root `acme-phase-d`", planning)
-        self.assertIn("container IDs must match the console's <prefix>-<sprint> convention", planning)
-        self.assertIn("`bd rename <old-id> <prefix>-<sprint>`", planning)
-        self.assertIn("updates references and", planning)
-
     def test_phase_index_instruction_is_an_import_procedure_step(self):
         skill_dir = Path(__file__).resolve().parents[3] / "python/atm_bd/skills/atm-beads"
         procedure = (skill_dir / "resources/importing-md-plan.md").read_text()

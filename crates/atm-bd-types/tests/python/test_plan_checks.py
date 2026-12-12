@@ -149,6 +149,30 @@ def test_graph_export_is_reproducible_and_detects_drift(tmp_path):
     assert read_index(tmp_path, plan)[0] != graph["index"]
 
 
+def test_graph_export_refusal_explains_sprint_id_repair(tmp_path):
+    import pytest
+    from atm_bd.plan_graph import build_graph, export_graph
+
+    graph = build_graph(
+        "x-phase-p",
+        "sprint",
+        [
+            {"id": "x-phase-p", "title": "Phase"},
+            {
+                "id": "wrong-p-1",
+                "parent": "x-phase-p",
+                "labels": ["stage:sprint"],
+                "metadata": {"sprint": "p-1"},
+            },
+        ],
+    )
+
+    with pytest.raises(ValueError) as error:
+        export_graph(tmp_path, "p", "plans/phase-p/phase-p.jsonl", graph)
+
+    assert str(error.value) == ("container IDs must match <prefix>-<sprint>; run `bd rename <old-id> <new-id>`.")
+
+
 def test_comparison_reads_committed_index_not_worktree(tmp_path):
     import subprocess
 

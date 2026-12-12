@@ -23,7 +23,7 @@ edit them as planning proceeds. The selected profile owns the execution graph.
 | --- | --- | --- |
 | phase root | [`plan-root.json.j2`](../templates/plan-root.json.j2) | `<prefix>-phase-<x>` |
 | stack ledger | [`stack-bead.json.j2`](../templates/stack-bead.json.j2) | `<prefix>-phase-<x>.stack` |
-| sprint container | [`sprint-bead.json.j2`](../templates/sprint-bead.json.j2) | `<prefix>-<sprint>` |
+| sprint container | [`sprint-bead.json.j2`](../templates/sprint-bead.json.j2) | `<prefix>-<x>-<n>` |
 
 1. Run `bd doctor --json`, then identify the phase root, lead, integration branch,
    sprint boundaries and dependencies from the user's source and repository.
@@ -75,16 +75,6 @@ edit them as planning proceeds. The selected profile owns the execution graph.
 
 Its labels (`phase-<x>`, `stage:sprint`, `stack:<stack>`, `train:<t>` when
 set) and metadata come from these required vars:
-
-The sprint container ID must be `<prefix>-<sprint>`. `<prefix>` is the prefix
-from the phase root ID `<prefix>-phase-<x>`, and `<sprint>` is the sprint value
-in the container metadata (for example, root `acme-phase-d` with sprint
-`d-4` uses container ID `acme-d-4`). `atm-bd plan-export --phase <x>` refuses
-to export with `container IDs must match the console's <prefix>-<sprint> convention`
-when a sprint container ID does not match. Fix an existing bead
-with `bd rename <old-id> <prefix>-<sprint>`; this updates references and
-dependency edges to the renamed bead. Then rerun plan export and verify the
-committed index.
 
 | Var | Value |
 | --- | --- |
