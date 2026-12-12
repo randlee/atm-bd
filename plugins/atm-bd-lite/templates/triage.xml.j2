@@ -21,7 +21,7 @@ Group the findings (metadata.qa_bead = this round's QA bead) into as few fixes a
 Pour each fix with the finding-group formula (type fix, same shape as a sprint: fix + QA + triage). For a fix that covers a blocking finding, make the fix block the sprint; a fix covering only non-blocking findings blocks nothing. Then close each covered finding, naming its fix:
 
 ```bash
-sc-compose bead pour .beads/formulas/finding-group.formula.toml.j2 --request <fix-request.json> --json
+sc-compose bead pour .claude/skills/atm-bd-lite/formulas/finding-group.formula.toml.j2 --request <fix-request.json> --json
 bd dep add <sprint_bead> --blocked-by <fix>
 bd close <finding> --reason "fix <fix>"
 ```
