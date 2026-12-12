@@ -449,6 +449,14 @@ def _copy_assets(root: Path, repo: Path, roles: dict[str, Path], records: list[d
             destination.parent.mkdir(parents=True, exist_ok=True)
             copy_file(source, destination)
             copied.add(relative.as_posix())
+    shared = Path(__file__).parent
+    for harness in HARNESS_DIRS:
+
+        def copy_shared(source, destination):
+            return _copy_file(source, destination, repo, records, f"atm-bd@{__version__}", shared, profile, "copytree")
+
+        for kind in ("skills", "agents"):
+            _copy_tree(shared / kind, repo / harness / kind, repo / harness, copied, copy_shared)
     _copy_tree(
         root / "formulas",
         repo / ".beads/formulas",
@@ -587,7 +595,7 @@ def _apply_install(
     if not isinstance(previous, dict):
         raise TypeError(f"invalid plugin manifest for {name}")
     old_paths = _recorded_paths(previous.get("files"))
-    planned = _planned_paths(repo, root, packages, roles)
+    planned = _planned_paths(repo, root, packages, roles) | _planned_paths(repo, Path(__file__).parent, [])
     _warn_local_edits(repo, planned, [previous, *(languages.get(package.language, {}) for package in packages)])
     plugin_paths = set()
     for plugin_name, manifest in manifests.items():
@@ -629,6 +637,15 @@ def _apply_install(
     _record_hashes(repo, manifest)
     for package in packages:
         _record_hashes(repo, languages[package.language])
+
+
+def install_shared(repo: Path) -> None:
+    """Install shared planning assets even for profiles overriding installation."""
+    root = Path(__file__).parent
+    for harness in HARNESS_DIRS:
+        for kind in ("skills", "agents"):
+            _copy_tree(root / kind, repo / harness / kind, repo / harness, set(), shutil.copy2)
+    _check_agent_registries(repo)
 
 
 def install(name: str, repo: Path, *, rust: bool = False, ref: str | None = None) -> None:

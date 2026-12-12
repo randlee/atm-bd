@@ -24,6 +24,7 @@ from . import START_STOP_COMMAND_TIMEOUT_SECONDS, atm, instructions, phase, plug
 from .command import run as run_command
 from .cron_collect import collect_tasks
 from .cron_errors import CronFailure
+from .plan_checks import check_graph, graph_warnings
 from .profile import PhaseContext, PhaseProfile, context
 from .repo_config import write_install_config
 
@@ -177,6 +178,66 @@ def _preflight(loaded: _Loaded, *, override: bool, command: str, report: list | 
         beads_refusal = _validate_beads(beads_repo, config.phase)
         if beads_refusal is not None:
             raise CommandFailure(beads_refusal.message(Hook.START))
+        settings = phase._raw(beads_repo / ".atm-bd" / f"phase-{config.phase}.toml").get("plugin", {})
+        if isinstance(settings, dict) and settings.get("root"):
+            result = run_command(
+                ["bd", "list", "--all", "--limit", "0", "--json"],
+                cwd=beads_repo,
+                phase=config.phase,
+                error_id=ErrorId.PHASE_BEADS_INVALID,
+                timeout=START_STOP_COMMAND_TIMEOUT_SECONDS,
+            )
+            if isinstance(result, Refusal) or result.returncode:
+                raise CommandFailure("PHASE_BEADS_INVALID: cannot read phase beads for plan verification")
+            try:
+                rows = json.loads(result.stdout)
+                if not isinstance(rows, list):
+                    raise TypeError("bd list did not return an array")
+                ids = [row["id"] for row in rows if isinstance(row, dict) and isinstance(row.get("id"), str)]
+                if ids:
+                    detail = run_command(
+                        ["bd", "show", "--json", "--", *ids],
+                        cwd=beads_repo,
+                        phase=config.phase,
+                        error_id=ErrorId.PHASE_BEADS_INVALID,
+                        timeout=START_STOP_COMMAND_TIMEOUT_SECONDS,
+                    )
+                    if isinstance(detail, Refusal) or detail.returncode:
+                        raise ValueError("bd show could not read plan bead details")
+                    rows = json.loads(detail.stdout)
+                    if not isinstance(rows, list):
+                        raise TypeError("bd show did not return an array")
+                members = atm._members(config.team, config.phase, beads_repo, None, None)
+                if isinstance(members, Refusal):
+                    raise TypeError("cannot read team roster for QA reviewers")
+                names = [value for member in members for value in (member.get("name"), member.get("alias")) if value]
+                issues = check_graph(config.phase, settings, rows, config.integration_branch or "", names)
+                for warning in graph_warnings(config.phase, settings, rows):
+                    lines.append((_addressed(f"PLAN WARNING: {warning}", config, command), False))
+                doctor = run_command(
+                    ["bd", "doctor", "--json"],
+                    cwd=beads_repo,
+                    phase=config.phase,
+                    error_id=ErrorId.PHASE_BEADS_INVALID,
+                    timeout=START_STOP_COMMAND_TIMEOUT_SECONDS,
+                )
+                if isinstance(doctor, Refusal) or doctor.returncode:
+                    lines.append((_addressed("PLAN WARNING: bd doctor could not complete", config, command), False))
+                else:
+                    try:
+                        checks = json.loads(doctor.stdout).get("checks", [])
+                        if any(isinstance(check, dict) and check.get("status") == "error" for check in checks):
+                            lines.append(
+                                (_addressed("PLAN WARNING: bd doctor reported errors", config, command), False)
+                            )
+                    except (TypeError, ValueError, AttributeError):
+                        lines.append(
+                            (_addressed("PLAN WARNING: bd doctor returned invalid JSON", config, command), False)
+                        )
+            except (TypeError, ValueError, RuntimeError) as error:
+                raise CommandFailure(f"PHASE_BEADS_INVALID: plan verification failed: {error}") from error
+            if issues:
+                raise CommandFailure("PHASE_BEADS_INVALID: " + "; ".join(issues))
         try:
             findings = loaded.profile.validate(loaded.context)
         except Exception as error:
@@ -358,6 +419,7 @@ def install(name: str, repo: Path, argv: Sequence[str] = ()) -> None:
             if old_version is not None and new_version.major > old_version.major and callable(upgrade)
             else profile.install(ctx)
         )
+        plugins.install_shared(repo)
         plugins.record_install(repo, name, incoming)
     except Exception:
         if previous is None:

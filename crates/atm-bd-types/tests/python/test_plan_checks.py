@@ -1,0 +1,97 @@
+"""Live-graph checks driven by deterministic bead and roster inputs."""
+
+from atm_bd.plan_checks import check_graph
+
+
+def test_phase_graph_and_reviewers():
+    root = {"id": "x-phase-a", "metadata": {"phase": "a", "integration_branch": "integration"}}
+    stack = {
+        "id": "x-phase-a.stack",
+        "parent": "x-phase-a",
+        "metadata": {"trunk": "integration", "stack_number": None, "layers": []},
+    }
+    first = {"id": "x-a-1", "parent": "x-phase-a", "labels": ["phase-a", "stage:sprint"]}
+    second = {
+        "id": "x-a-2",
+        "parent": "x-phase-a",
+        "labels": ["phase-a", "stage:sprint"],
+        "dependencies": [{"type": "blocks", "depends_on_id": "x-a-1"}],
+    }
+    qa = {"id": "qa", "status": "open", "labels": ["phase-a", "stage:qa"], "metadata": {"reviewers_round1": ["qa"]}}
+    for bead in (first, second):
+        bead.update(
+            description="Work",
+            acceptance_criteria="Done",
+            metadata={
+                "branch": "feature/x",
+                "worktree": "/tmp/work",
+                "pr_target": "integration",
+                "difficulty": "normal",
+                "requirements": ["NONE"],
+                "adrs": ["NONE"],
+            },
+        )
+    beads = [root, stack, first, second, qa]
+    settings = {"root": "x-phase-a"}
+    assert check_graph("a", settings, beads, "integration", ["qa"]) == []
+    first["dependencies"] = [{"type": "blocks", "depends_on_id": "x-a-2"}]
+    qa["metadata"]["reviewers_round1"] = ["missing", "missing"]
+    issues = check_graph("a", settings, beads, "integration", ["qa"])
+    assert any("cycle" in issue for issue in issues)
+    assert any("reviewers_round1" in issue for issue in issues)
+
+
+def test_profile_container_stage_and_non_qa_review():
+    root = {"id": "r", "metadata": {"phase": "p", "integration_branch": "main"}}
+    stack = {"id": "r.stack", "parent": "r", "metadata": {"trunk": "main", "stack_number": None, "layers": []}}
+    wave = {"id": "w", "parent": "wrong", "status": "closed", "labels": ["phase-p", "stage:wave"]}
+    review = {"id": "review", "status": "open", "labels": ["phase-p", "stage:review"]}
+    settings = {"root": "r", "container_stage": "wave"}
+    errors = check_graph("p", settings, [root, stack, wave, review], "main")
+    assert errors == ["w: container is not a child of r"]
+
+
+def test_graph_refuses_unknown_blocker_and_missing_stack():
+    root = {"id": "r", "metadata": {"phase": "p", "integration_branch": "main"}}
+    task = {"id": "task", "labels": ["phase-p"], "dependencies": [{"dependency_type": "blocks", "id": "lost"}]}
+    errors = check_graph("p", {"root": "r"}, [root, task], "main")
+    assert any("stack ledger" in error for error in errors)
+    assert any("unknown blocker lost" in error for error in errors)
+
+
+def test_preflight_reads_live_beads_and_reports_invalid_reviewer(tmp_path, monkeypatch):
+    import json
+    import subprocess
+    from types import SimpleNamespace
+
+    import pytest
+    from atm_bd import cli
+
+    root = {"id": "r", "metadata": {"phase": "p", "integration_branch": "main"}}
+    stack = {"id": "r.stack", "parent": "r", "metadata": {"trunk": "main", "stack_number": None, "layers": []}}
+    qa = {
+        "id": "qa",
+        "status": "open",
+        "labels": ["phase-p", "stage:qa"],
+        "metadata": {"reviewers_round1": ["unknown"]},
+    }
+    rows = [root, stack, qa]
+    config = SimpleNamespace(
+        phase="p", team="team", phase_lead="lead", integration_branch="main", plugin=SimpleNamespace(profile="test")
+    )
+    loaded = cli._Loaded(config, SimpleNamespace(validate=lambda _: []), SimpleNamespace(beads_repo=tmp_path))
+    monkeypatch.setattr(cli.phase, "_raw", lambda _: {"plugin": {"root": "r"}})
+    monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
+    monkeypatch.setattr(cli.atm, "_members", lambda *_: [{"name": "qa"}])
+    monkeypatch.setattr(cli, "_check_installed_version", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
+
+    def command(args, **_kwargs):
+        output = {"checks": []} if args[1] == "doctor" else rows
+        return subprocess.CompletedProcess(args, 0, json.dumps(output), "")
+
+    monkeypatch.setattr(cli, "run_command", command)
+    with pytest.raises(cli.CommandFailure, match="reviewers_round1"):
+        cli._preflight(loaded, override=False, command="verify")
+    qa["metadata"]["reviewers_round1"] = ["qa"]
+    cli._preflight(loaded, override=False, command="verify")

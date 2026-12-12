@@ -10,6 +10,8 @@ The lite profile provides the minimal ATM Beads workflow: task assignment, task 
 hooks, followed by QA. It does not add a sanity stage. The profile manifest is `profile.toml`; hook
 implementations and their behavior tests are kept under this skill.
 
+For planning, use the shared `/atm-beads` skill installed with every profile; its profile pour hook is [resources/pour.md](resources/pour.md).
+
 Install the `atm-bd` wheel, then install the lite profile into the phase repository, replacing `<primary>` with its path:
 
 ```sh
@@ -27,15 +29,6 @@ atm-bd stop --phase <phase>
 
 `start` registers the phase hooks and cron; `stop` disables them.
 
-The phase repository owns the template for the Lite pour. Declare `worktree_path` and `base_commit` as required inputs and write them into every non-root bead the formula emits:
-
-```toml
----
-required_variables:
-  - worktree_path
-  - base_commit
----
-[[steps]]
-id = "task"
-metadata = { worktree = "{{{ worktree_path }}}", base_commit = "{{{ base_commit }}}" }
-```
+Use `/atm-beads` to write the phase root, stack ledger, sprint containers and
+prerequisite edges directly in Beads. Attach the profile graph using the linked
+pour reference, then run `atm-bd verify --phase <phase>` before starting.

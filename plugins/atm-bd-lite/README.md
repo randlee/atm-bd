@@ -27,9 +27,10 @@ Create `.atm-bd/phase-<phase>.toml` for your team and phase, using the
 `team`, `phase-lead`, `integration_branch`, and `[plugin] profile` to
 `"atm-bd-lite"`; provide the profile settings needed by your workflow. Configure
 the lite policy and team identities as described in the
-[profile skill](https://github.com/randlee/atm-bd/blob/develop/plugins/atm-bd-lite/SKILL.md). Then start the phase:
+[profile skill](https://github.com/randlee/atm-bd/blob/develop/plugins/atm-bd-lite/SKILL.md). Use `/atm-beads` to write the plan directly in Beads. Attach the profile graph as described in the skill, then verify and start the phase:
 
 ```sh
+atm-bd verify --phase <phase>
 atm-bd start --phase <phase>
 ```
 

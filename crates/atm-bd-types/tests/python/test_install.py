@@ -11,6 +11,14 @@ from atm_bd import cli, plugins
 from atm_bd.profile import CoreProfile
 
 
+def _shared_path(path: str) -> bool:
+    return path.startswith(("skills/atm-beads/", "skills/plan-hardening/")) or path in {
+        "agents/plan-scope-reviewer.md",
+        "agents/critical-plan-reviewer.md",
+        "agents/ceremony-qa.md",
+    }
+
+
 def test_install_copies_local_plugin_assets(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr("atm_bd.repo_config._prefix", lambda _repo: "test")
     source = tmp_path / "plugin"
@@ -40,6 +48,9 @@ def test_install_copies_local_plugin_assets(tmp_path: Path, monkeypatch) -> None
     monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
     assert cli.main(["install", "example", "--repo", str(repo)]) == 0
     assert (repo / ".claude/skills/example/SKILL.md").read_text() == "skill"
+    for harness in plugins.HARNESS_DIRS:
+        assert (repo / harness / "skills/atm-beads/SKILL.md").is_file()
+        assert (repo / harness / "skills/atm-beads/resources/planning.md").is_file()
     for harness in plugins.HARNESS_DIRS:
         assert not (repo / harness / "skills/example/diagrams").exists()
         assert not (repo / harness / "skills/example/tests").exists()
@@ -287,7 +298,7 @@ def test_reinstall_removes_only_recorded_stale_files_in_all_harnesses(tmp_path: 
             assert (directory / "user.md").read_text() == "mine"
             assert (directory / "legacy.md").read_text() == "pre-existing"
     record = tomllib.loads((repo / ".atm-bd/installed.toml").read_text())
-    assert record["atm-bd"]["plugins"]["example"]["files"] == [
+    assert [p for p in record["atm-bd"]["plugins"]["example"]["files"] if not _shared_path(p)] == [
         "agents/example/b.md",
         "references/example/b.md",
         "skills/example/b.md",
@@ -334,7 +345,9 @@ def test_reinstall_formulas_only_preserves_user_files(tmp_path: Path, monkeypatc
     for harness in (".claude", ".codex", ".cursor"):
         assert not (repo / harness / "formulas").exists()
     record = tomllib.loads((repo / ".atm-bd/installed.toml").read_text())
-    assert record["atm-bd"]["plugins"]["example"]["files"] == ["formulas/f2.formula.json"]
+    assert [p for p in record["atm-bd"]["plugins"]["example"]["files"] if not _shared_path(p)] == [
+        "formulas/f2.formula.json"
+    ]
 
 
 def test_install_role_manifest_copies_roles_with_hashes_and_replaces_drift(tmp_path: Path, monkeypatch, capsys) -> None:
@@ -362,14 +375,22 @@ def test_install_role_manifest_copies_roles_with_hashes_and_replaces_drift(tmp_p
         "qa": (skill / "roles/nested/qa.md").resolve(),
         "architect": (skill / "roles/architect.md").resolve(),
     }
-    written = sorted(path.relative_to(repo).as_posix() for path in repo.rglob("*.md"))
+    written = sorted(
+        path.relative_to(repo).as_posix()
+        for path in repo.rglob("*.md")
+        if not _shared_path("/".join(path.relative_to(repo).parts[1:]))
+    )
     assert written == sorted(
         [f"{harness}/skills/example/SKILL.md" for harness in (".claude", ".codex", ".cursor")]
         + [f"{harness}/roles/{role}.md" for harness in (".claude", ".codex", ".cursor") for role in ("qa", "architect")]
         + [".example/qa/user.md"]
     )
     manifest = tomllib.loads((repo / ".atm-bd/installed.toml").read_text())["atm-bd"]["plugins"]["example"]
-    assert manifest["files"] == ["roles/architect.md", "roles/qa.md", "skills/example/SKILL.md"]
+    assert [p for p in manifest["files"] if not _shared_path(p)] == [
+        "roles/architect.md",
+        "roles/qa.md",
+        "skills/example/SKILL.md",
+    ]
     for harness in plugins.HARNESS_DIRS:
         assert (repo / harness / "roles/qa.md").read_text() == "qa"
         assert (repo / harness / "roles/architect.md").read_text() == "architect"
@@ -531,7 +552,15 @@ def test_install_merges_agent_registries_and_preserves_registered_agents(tmp_pat
     for harness in plugins.HARNESS_DIRS:
         agents = repo / harness / "agents"
         registry = yaml.safe_load((agents / "registry.yaml").read_text())
-        assert set(registry["agents"]) == {"old", "shared", "new", "unlisted"}
+        assert set(registry["agents"]) == {
+            "old",
+            "shared",
+            "new",
+            "unlisted",
+            "plan-scope-reviewer",
+            "critical-plan-reviewer",
+            "ceremony-qa",
+        }
         assert registry["agents"]["unlisted"] == {
             "path": "agents/unlisted.md",
             "version": "3.2.1",
@@ -606,7 +635,13 @@ def test_shared_agent_registry_is_not_a_collision_or_local_edit(tmp_path, monkey
     plugins.install("second", repo)
     for harness in plugins.HARNESS_DIRS:
         registry = yaml.safe_load((repo / harness / "agents/registry.yaml").read_text())
-        assert set(registry["agents"]) == {"first", "second"}
+        assert set(registry["agents"]) == {
+            "first",
+            "second",
+            "plan-scope-reviewer",
+            "critical-plan-reviewer",
+            "ceremony-qa",
+        }
     assert not (repo / "site/reports").exists()
     plugins.install("first", repo)
     assert "registry.yaml was edited locally; replaced" not in capsys.readouterr().out
