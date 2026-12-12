@@ -93,3 +93,67 @@ def test_phase_report_can_publish_while_phase_pr_is_held():
     assert 'git add "$PHASE_DIR"' in text
     assert 'gh pr create --base develop --head "$REPORT_BRANCH"' in text
     assert "This runs after the phase PR is merged" not in text
+
+
+@pytest.mark.parametrize(
+    ("branches", "base", "head"),
+    [
+        ({}, "develop", "integrate/phase-p1"),
+        (
+            {"base_branch": "main", "integration_branch": "feat/sandbox-harness"},
+            "main",
+            "feat/sandbox-harness",
+        ),
+    ],
+)
+def test_phase_pr_uses_formula_branch_defaults_and_overrides(
+    tmp_path, branches, base, head
+):
+    import json
+    import tomllib
+
+    profile = TEMPLATES.parent
+    variables = json.loads((profile / "tests/phase-end-examples.json").read_text())
+    variables.update(branches)
+    vars_path = tmp_path / "vars.json"
+    vars_path.write_text(json.dumps(variables))
+    formula = subprocess.run(
+        [
+            "sc-compose",
+            "render",
+            "--strict",
+            "--root",
+            str(profile),
+            "--file",
+            str(profile / "formulas/phase-end.formula.toml.j2"),
+            "--var-file",
+            str(vars_path),
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    steps = {step["id"]: step for step in tomllib.loads(formula.stdout)["steps"]}
+    for name in ("land_stack", "create_pr", "complete_pr"):
+        assert steps[name]["metadata"]["base_branch"] == base
+        assert steps[name]["metadata"]["integration_branch"] == head
+    vars_path.write_text(
+        json.dumps({**steps["create_pr"]["metadata"], "task_id": "task"})
+    )
+    assignment = subprocess.run(
+        [
+            "sc-compose",
+            "render",
+            "--strict",
+            "--root",
+            str(profile),
+            "--file",
+            str(TEMPLATES / "land-assignment.xml.j2"),
+            "--var-file",
+            str(vars_path),
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert f"gh pr create --base '{base}' --head '{head}'" in assignment.stdout
