@@ -151,10 +151,6 @@ jobs:
           echo "0d94302c7733fd491843cd34e68ac72db52a75a1907f0f2344d2dcaeedae7678  $RUNNER_TEMP/$asset" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/$asset" -C "$RUNNER_TEMP"
           echo "ATM_TEST_ATM=$RUNNER_TEMP/atm_1.7.2_x86_64-unknown-linux-gnu/bin/atm" >> "$GITHUB_ENV"
-          echo "$RUNNER_TEMP/atm_1.7.2_x86_64-unknown-linux-gnu/bin" >> "$GITHUB_PATH"
-          test -x "$RUNNER_TEMP/atm_1.7.2_x86_64-unknown-linux-gnu/bin/atm-daemon"
-          host_home=$(getent passwd "$(id -u)" | cut -d: -f6)
-          install -d -m 700 "$host_home/.atm/daemon"
       - name: Run Python tests
         # TODO: restore the network-dependent pyright test after deterministic redesign: https://github.com/randlee/atm-bd/issues/5
         run: |
