@@ -17,6 +17,7 @@ metadata:
     Start the QA task before reviewing; if the command fails, stop and report the error:
     `atm task start {{ task_id | string | cdata_escape }} "Review the assigned lite QA work."`
     Review repository {{ repo | string | cdata_escape }}, PR {{ pr_number | string | cdata_escape }}, branch {{ branch | string | cdata_escape }}, commit {{ commit | string | cdata_escape }}.
+    Read the repository’s own quality policy at the location named by the repository configuration; apply its lint rules and report a missing policy.
     Read the task's acceptance criteria and
     verify each against the exact layer contents. Run the validation required by the task and inspect the
     stack using the installed sc-gh-stack-view skill. Always pass `--repo {{ repo | string | cdata_escape }}` to GitHub PR commands;

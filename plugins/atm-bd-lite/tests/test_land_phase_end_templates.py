@@ -32,7 +32,7 @@ def test_phase_report_uses_installed_python_not_find_or_bare_python3():
 def test_land_stack_merges_the_worktree_stack_without_a_number():
     text = (TEMPLATES / "land-assignment.xml.j2").read_text(encoding="utf-8")
     assert "gh stack merge --yes --merge" in text
-    assert "required_variables: [task_id, phase, worktree_path]" in text
+    assert "required_variables: [task_id, phase]" in text
 
 
 def test_phase_report_can_publish_while_phase_pr_is_held():

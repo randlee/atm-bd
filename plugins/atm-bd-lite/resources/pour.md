@@ -18,7 +18,7 @@ For each sprint, make a `sc-compose/beads/v1` JSON request with `operation`
 
 Populate `compose_variables` from the reviewed plan and installed configuration:
 
-- `phase`, `sprint`, `stack`, `layer`, `difficulty`, `branch`, `worktree`,
+- `phase`, `sprint`, `stack`, `layer`, `difficulty`, `branch`,
   `pr_target` and `priority` come from the sprint container and its plan.
 - `stack_bead` is the phase root's stack ledger ID; `checked_title` is the
   sprint title and `phase_feature` the phase root title.
@@ -26,19 +26,12 @@ Populate `compose_variables` from the reviewed plan and installed configuration:
   member identities in the team's roster. Use a named developer from the
   sprint source when present, otherwise choose a dev member; the profile's
   policy `dev_agent` and `qa_agent` provide defaults when configured.
-- Set `policy_path` to the installed `.claude/skills/atm-bd-lite/policy.toml`.
-  Take `lint_command` from the repository's documented lint or validation
-  command in its README, CONTRIBUTING guide, or CI workflow; use the command
-  that repository actually runs. If the repository has no lint command, set
-  `lint_command` to the empty string (`""`), note that no lint command is
-  configured, and continue without asking the lead to supply one. Do not invent
-  a command. `reviewers_round1` is the JSON list of QA reviewers for the sprint,
-  from the reviewed plan or the configured QA member.
 
+
+For a finding-group, set `qa` to the assignee of the QA bead that filed the finding.
 Use `atm members --team <team> --json` to verify recipients. If a necessary
 value cannot be found or derived, report the missing field; do not invent a
-repository or identity. The planned worktree and branch are names, not existing
-worktrees or branches; execution creates them under the profile's task flow.
+repository or identity. The planned branch is a name; execution finds or creates its worktree by branch.
 
 Before **each** preview and attachment, set `REQUEST` to the request file and
 run this check from the phase repository. It stops if the request names an
@@ -66,7 +59,7 @@ profile hook; there is no extra execution stage.
 Attach the phase-end formula once under the phase root using the same request
 shape, the template `.claude/skills/atm-bd-lite/formulas/phase-end.formula.toml.j2`,
 `formula_name` `lite-phase-end`, and a stable `ref` such as `end`. Its compose
-variables are `phase`, `lead`, `qa`, `worktree`, `base_commit`, `parent`, and
+variables are `phase`, `lead`, `qa`, `base_commit`, `parent`, and
 `ref`; take the base commit from the reviewed integration branch. Set optional
 `base_branch` and `integration_branch` when they differ from `develop` and
 `integrate/phase-<phase>`, respectively. Preview and

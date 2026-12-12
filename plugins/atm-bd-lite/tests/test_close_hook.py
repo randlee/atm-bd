@@ -358,7 +358,10 @@ def test_phase_pr_metadata_is_merged_into_all_downstream_beads(tmp_path, fail_ta
     section = text.split("For Open phase PR, after creating", 1)[1]
     block = section.split("```", 2)[1]
     block = block.replace("{{ task_id | string | cdata_escape }}", "create")
-    block = block.replace("{{ worktree_path | string | cdata_escape }}", str(tmp_path))
+    block = block.replace(
+        "{{ (integration_branch or ('integrate/phase-' ~ phase)) | string | cdata_escape }}",
+        "integrate/phase",
+    )
     for name in ("review", "audit", "complete"):
         (tmp_path / f"{name}.json").write_text(json.dumps({"metadata": {"keep": name}}))
     binary = tmp_path / "bin"
@@ -376,6 +379,7 @@ esac
 case "$1 $2" in "repo view") echo org/repo;; "pr view") echo 42;; *) exit 2;; esac
 """,
         "git": f"""#!/bin/sh
+if [ "$1" = worktree ]; then printf 'worktree %s\\nbranch refs/heads/integrate/phase\\n' "$STATE_DIR"; exit; fi
 case "$3" in branch) echo integrate/phase;; rev-parse) echo {SHA};; *) exit 2;; esac
 """,
     }

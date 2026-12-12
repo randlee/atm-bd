@@ -291,3 +291,38 @@ def test_missing_or_unknown_profile_refusal_lists_installed_profiles(tmp_path, m
         cli._config("p", tmp_path)
     with pytest.raises(plugins.ProfileUnavailable, match="Installed profiles: alpha, beta"):
         plugins.resolve("unknown")
+
+
+def test_lite_skips_reviewers_check_but_core_keeps_it():
+    from atm_bd_lite import PhaseProfile as LiteProfile
+
+    checks = PlanChecks(
+        "p", {"require_qa_reviewers": True}, [], "main", [], {}, "sprint", Path("."), "", [], [], "missing roster"
+    )
+    assert LiteProfile.plan_checks["reviewers"](checks) == []
+    assert CoreProfile.plan_checks["reviewers"](checks) == ["missing roster"]
+
+
+def test_lite_model_accepts_branch_without_worktree_but_core_requires_it():
+    from atm_bd_lite import PhaseProfile as LiteProfile
+
+    root = {"id": "root", "metadata": {"phase": "p"}}
+    sprint = {
+        "id": "sprint",
+        "parent": "root",
+        "labels": ["phase-p", "stage:sprint"],
+        "description": "Work",
+        "acceptance_criteria": "Done",
+        "metadata": {
+            "branch": "feature/x",
+            "pr_target": "main",
+            "difficulty": "normal",
+            "requirements": ["NONE"],
+            "adrs": ["NONE"],
+        },
+    }
+    checks = PlanChecks(
+        "p", {"root": "root"}, [root, sprint], "main", [], {"nodes": [], "edges": []}, "sprint", Path("."), "", [], []
+    )
+    assert not any("worktree" in issue for issue in LiteProfile.plan_checks["model"](checks))
+    assert any("worktree" in issue for issue in CoreProfile.plan_checks["model"](checks))

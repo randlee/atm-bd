@@ -20,7 +20,7 @@ class PlanChecks:
     reviewer_error: str = ""
 
 
-def check_model(c: PlanChecks) -> list[str]:
+def check_model(c: PlanChecks, *, require_worktree: bool = True) -> list[str]:
     phase, settings, beads, graph = c.phase, c.settings, c.beads, c.graph
     root = settings.get("root")
     by_id = {b.get("id"): b for b in beads if isinstance(b, dict) and isinstance(b.get("id"), str)}
@@ -50,7 +50,7 @@ def check_model(c: PlanChecks) -> list[str]:
             issues.append(f"{bead.get('id')}: container is not a child of {root}")
         if bead.get("status") != "closed":
             data = bead.get("metadata") or {}
-            for key in ("branch", "worktree", "pr_target", "difficulty"):
+            for key in ("branch", "pr_target", "difficulty") + (("worktree",) if require_worktree else ()):
                 if not isinstance(data.get(key), str) or not data[key]:
                     issues.append(f"{bead.get('id')}: metadata.{key} is required")
             for key in ("requirements", "adrs"):

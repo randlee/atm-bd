@@ -63,16 +63,10 @@ def test_triage_uses_a_validated_vars_file_before_closing(tmp_path):
     assert "fix-1" in rendered.stdout and "fix-2" in rendered.stdout
 
 
-def test_pour_names_existing_policy_and_project_validation_sources():
+def test_pour_omits_obsolete_orchestration_fields():
     guidance = (PROFILE / "resources/pour.md").read_text()
-    assert (
-        "`policy_path` to the installed `.claude/skills/atm-bd-lite/policy.toml`"
-        in guidance
-    )
-    assert "repository's documented lint or validation" in guidance
-    assert "README, CONTRIBUTING guide, or CI workflow" in guidance
-    assert '`lint_command` to the empty string (`""`)' in guidance
-    assert "continue without asking the lead to supply one" in guidance
+    for name in ("policy_path", "lint_command", "reviewers_round1"):
+        assert name not in guidance
 
 
 @pytest.mark.parametrize("case", ["valid", "missing", "mismatch"])
