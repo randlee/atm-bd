@@ -36,6 +36,7 @@ SHA='{{ commit | string | cdata_escape }}'
 FINDINGS_FILE="${TMPDIR:-/tmp}/$TASK_ID-findings.json"
 SCRATCH="${TMPDIR:-/tmp}/$TASK_ID-finding-beads"
 mkdir -p "$SCRATCH"
+# abd-od7 tracks replacing this interpreter-based kit lookup.
 KIT=$("$(cat .atm-bd/python)" -c 'import atm_bd, pathlib; print(pathlib.Path(atm_bd.__file__).parent / "qa")')
 jq -e '.findings | type == "array" and length > 0' "$FINDINGS_FILE" >/dev/null
 QA=$(bd show "$TASK_ID" --json | jq -ce '.[0]')
