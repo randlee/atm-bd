@@ -11,7 +11,11 @@
       "status": "closed",
       "created_at": "2026-06-01T09:00:00Z",
       "closed_at": "2026-06-02T12:00:00Z",
-      "children": ["p7.sprint-1-dev", "p7.sprint-1-fix", "p7.sprint-1-qa"]
+      "children": [
+        "p7.sprint-1-dev",
+        "p7.sprint-1-fix",
+        "p7.sprint-1-qa"
+      ]
     }
   ],
   "tasks": [
@@ -48,7 +52,9 @@
       "description": "Phase root",
       "status": "open",
       "type": "epic",
-      "labels": ["phase-p7"],
+      "labels": [
+        "phase-p7"
+      ],
       "claimed_by": null,
       "history": []
     },
@@ -57,45 +63,121 @@
       "description": "Sprint details",
       "status": "closed",
       "type": "epic",
-      "labels": ["phase-p7"],
+      "labels": [
+        "phase-p7"
+      ],
       "claimed_by": null,
-      "history": [{"at": "2026-06-02T12:00:00Z", "status": "closed", "assignee": null}]
+      "history": [
+        {
+          "at": "2026-06-02T12:00:00Z",
+          "status": "closed",
+          "assignee": null
+        }
+      ]
     },
     "p7.sprint-1-dev": {
       "title": "Implement report",
       "description": "Build the report",
       "status": "closed",
       "type": "task",
-      "labels": ["phase-p7", "stage:dev"],
+      "labels": [
+        "phase-p7",
+        "stage:dev"
+      ],
       "claimed_by": "dev-agent",
-      "history": [{"at": "2026-06-02T10:00:00Z", "status": "closed", "assignee": "dev-agent"}]
+      "history": [
+        {
+          "at": "2026-06-01T09:00:00Z",
+          "status": "open",
+          "assignee": "dev-agent"
+        },
+        {
+          "at": "2026-06-02T10:00:00Z",
+          "status": "closed",
+          "assignee": "dev-agent"
+        }
+      ]
     },
     "p7.sprint-1-fix": {
       "title": "Fix report",
       "description": "A closed bead without task history",
       "status": "closed",
       "type": "task",
-      "labels": ["phase-p7", "stage:fix"],
+      "labels": [
+        "phase-p7",
+        "stage:fix"
+      ],
       "claimed_by": null,
-      "history": [{"at": "2026-06-02T11:00:00Z", "status": "closed", "assignee": null}]
+      "history": [
+        {
+          "at": "2026-06-02T11:00:00Z",
+          "status": "closed",
+          "assignee": null
+        }
+      ]
     },
     "p7.sprint-1-qa": {
       "title": "Review report",
       "description": "Check the output",
       "status": "open",
       "type": "task",
-      "labels": ["phase-p7", "stage:qa"],
+      "labels": [
+        "phase-p7",
+        "stage:qa"
+      ],
       "claimed_by": "bead-qa",
-      "history": [{"at": "2026-06-01T10:10:00Z", "status": "open", "assignee": "bead-qa"}]
+      "history": [
+        {
+          "at": "2026-06-01T10:10:00Z",
+          "status": "open",
+          "assignee": "bead-qa"
+        }
+      ]
     }
   },
   "discrepancies": [
-    {"kind": "task-closed-bead-open", "bead_id": "p7.sprint-1-qa", "task_id": "p7.sprint-1-qa", "detail": "open"},
-    {"kind": "task-never-started", "bead_id": "p7.sprint-1-qa", "task_id": "p7.sprint-1-qa", "detail": "task has no start event"},
-    {"kind": "claim-agent-mismatch", "bead_id": "p7.sprint-1-qa", "task_id": "p7.sprint-1-qa", "detail": "claimed by bead-qa; task agent qa-agent"},
-    {"kind": "bead-closed-no-task-close", "bead_id": "p7.sprint-1-fix", "task_id": "p7.sprint-1-fix", "detail": "bead is closed without a task close"},
-    {"kind": "sprint-closed-child-open", "bead_id": "p7.sprint-1", "task_id": "", "detail": "p7.sprint-1-qa"},
-    {"kind": "dispatch-while-open", "bead_id": "p7.sprint-1-qa", "task_id": "p7.sprint-1-qa", "detail": "2026-06-02T10:20:00Z"}
+    {
+      "kind": "task-closed-bead-open",
+      "bead_id": "p7.sprint-1-qa",
+      "task_id": "p7.sprint-1-qa",
+      "detail": "open"
+    },
+    {
+      "kind": "task-never-started",
+      "bead_id": "p7.sprint-1-qa",
+      "task_id": "p7.sprint-1-qa",
+      "detail": "task has no start event"
+    },
+    {
+      "kind": "claim-agent-mismatch",
+      "bead_id": "p7.sprint-1-qa",
+      "task_id": "p7.sprint-1-qa",
+      "detail": "claimed by bead-qa; task agent qa-agent"
+    },
+    {
+      "kind": "bead-closed-no-task-close",
+      "bead_id": "p7.sprint-1-fix",
+      "task_id": "p7.sprint-1-fix",
+      "detail": "bead is closed without a task close"
+    },
+    {
+      "kind": "sprint-closed-child-open",
+      "bead_id": "p7.sprint-1",
+      "task_id": "",
+      "detail": "p7.sprint-1-qa"
+    },
+    {
+      "kind": "dispatch-while-open",
+      "bead_id": "p7.sprint-1-qa",
+      "task_id": "p7.sprint-1-qa",
+      "detail": "2026-06-02T10:20:00Z"
+    }
   ],
-  "warnings": [{"at": "2026-06-02T10:25:00Z", "code": "CRON_FAILED", "text": "CRON_FAILED step=assign: timeout"}]
+  "warnings": [
+    {
+      "at": "2026-06-02T10:25:00Z",
+      "code": "CRON_FAILED",
+      "text": "CRON_FAILED step=assign: timeout"
+    }
+  ]
 }

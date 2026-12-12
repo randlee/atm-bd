@@ -35,12 +35,14 @@ def history(bead_id):
     events = read_json("bd", "history", bead_id, "--events", "--json")
     state, assignee, result = "open", None, []
     for event in sorted(rows(events, "events"), key=lambda x: x.get("created_at", "")):
+        event_type = event.get("event_type")
         try:
             update = json.loads(event.get("new_value") or "{}")
         except json.JSONDecodeError:
             update = {}
         before = state, assignee
-        state, assignee = update.get("status", state), update.get("assignee", assignee)
+        state = "closed" if event_type == "closed" else update.get("status", state)
+        assignee = update.get("assignee", assignee)
         if (state, assignee) != before:
             result.append({"at": event.get("created_at"), "status": state, "assignee": assignee})
     return result
@@ -123,7 +125,7 @@ def main():
             "claimed_by": b.get("assignee"), "history": histories[i]}
         for i, b in sorted((i, by_id[i]) for i in scoped)
     }
-    task_data = read_json("atm", "task", "history", "--team", args.team, "--events", "--json", "--limit", "0")
+    task_data = read_json("atm", "task", "history", "--team", args.team, "--events", "--json", "--limit", "10000")
     task_rows, events = rows(task_data, "tasks"), rows(task_data, "events")
     members = rows(read_json("atm", "members", "--team", args.team, "--json"), "members")
     roster = {str(k).casefold(): m for m in members for k in (m.get("agent_id"), m.get("alias"), m.get("name")) if k}

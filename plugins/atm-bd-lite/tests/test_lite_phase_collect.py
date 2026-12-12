@@ -27,7 +27,10 @@ def test_collects_phase_tasks_history_discrepancies_and_warnings(tmp_path):
         "#!/usr/bin/env python3\n"
         "import os, pathlib, sys\n"
         "root = pathlib.Path(os.environ['PHASE_FIXTURE'])\n"
-        "if sys.argv[1:3] == ['task', 'history']: print((root / 'tasks.json').read_text())\n"
+        "if sys.argv[1:3] == ['task', 'history']:\n"
+        "    limit = int(sys.argv[sys.argv.index('--limit') + 1])\n"
+        "    if not 1 <= limit <= 10000: raise SystemExit('task limit must be between 1 and 10000')\n"
+        "    print((root / 'tasks.json').read_text())\n"
         "elif sys.argv[1] == 'members': print((root / 'roster.json').read_text())\n"
     )
     bd.chmod(0o755)
