@@ -51,7 +51,8 @@ def scratch(tmp_path, monkeypatch):
     return SimpleNamespace(repo=repo, files=files, config=cfg, sent=sent)
 
 
-def test_a_profile_overriding_nothing_installs_verifies_starts_and_stops(scratch, capsys):
+def test_a_profile_overriding_nothing_installs_verifies_starts_and_stops(scratch, capsys, monkeypatch):
+    monkeypatch.setattr("atm_bd.repo_config._prefix", lambda _repo: "test")
     scripts = scratch.files / "skills" / "plain" / "scripts"
     scripts.mkdir()
     for name in ("task.close.py", "task.assign.py", "task.start.py", "cron.py"):
@@ -75,6 +76,7 @@ def test_a_profile_overriding_nothing_installs_verifies_starts_and_stops(scratch
 
 
 def test_core_records_the_install_when_the_profile_installs_its_own_way(scratch, monkeypatch, capsys):
+    monkeypatch.setattr("atm_bd.repo_config._prefix", lambda _repo: "test")
     monkeypatch.setattr(Plain, "install", lambda _self, _ctx: [], raising=False)
     assert cli.main(["install", "plain"]) == 0, capsys.readouterr().err
     assert not (scratch.repo / ".claude").exists()

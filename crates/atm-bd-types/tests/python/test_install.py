@@ -12,6 +12,7 @@ from atm_bd.profile import CoreProfile
 
 
 def test_install_copies_local_plugin_assets(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr("atm_bd.repo_config._prefix", lambda _repo: "test")
     source = tmp_path / "plugin"
     (source / "skills" / "example").mkdir(parents=True)
     (source / "skills" / "example" / "SKILL.md").write_text("skill", encoding="utf-8")
@@ -58,6 +59,7 @@ def test_unknown_plugin_fails(tmp_path: Path, capsys) -> None:
 
 
 def test_install_bundled_lite(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr("atm_bd.repo_config._prefix", lambda _repo: "test")
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("ATM_HOME", str(tmp_path / "atm-home"))
     monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)

@@ -25,6 +25,7 @@ from .command import run as run_command
 from .cron_collect import collect_tasks
 from .cron_errors import CronFailure
 from .profile import PhaseContext, PhaseProfile, context
+from .repo_config import write_install_config
 
 
 @dataclass(frozen=True)
@@ -350,6 +351,7 @@ def install(name: str, repo: Path, argv: Sequence[str] = ()) -> None:
         ) from error
     ctx = context(name, repo, None, list(argv))
     try:
+        write_install_config(repo)
         upgrade = getattr(profile, "upgrade", None)
         instructions = (
             upgrade(ctx, from_version=old, to_version=incoming)

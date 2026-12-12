@@ -408,6 +408,7 @@ def test_stop_reports_invalid_shared_config_after_deregistering(tmp_path, monkey
 
 
 def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeypatch):
+    monkeypatch.setattr("atm_bd.repo_config._prefix", lambda _repo: "test")
     """Use the shipped lite profile, phase file and hook scripts with controlled command inputs."""
     root = Path(__file__).resolve().parents[4]
     phase_fixture = root / "plugins" / "atm-bd-lite" / "tests" / "fixtures" / "phase-lite.toml"
@@ -517,6 +518,7 @@ def test_phase_profile_context_resolves_main_repo_from_beads_repo(tmp_path, monk
 
 
 def test_each_command_calls_its_method_on_the_phases_profile(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr("atm_bd.repo_config._prefix", lambda _repo: "test")
     profile = StubProfile()
     sent = wire(monkeypatch, tmp_path, profile)
     monkeypatch.chdir(tmp_path)
