@@ -87,7 +87,7 @@ policy_path = "{{{ policy_path }}}"
 [[steps]]
 id = "qa"
 title = "{{{ sprint }}}: QA round 1"
-description = "QA round 1 of {{{ parent }}}.{{{ ref }}}-dev (sprint {{{ sprint }}}), after its checked task closes."
+description = "QA round 1 of {{{ parent }}}.{{{ ref }}}-dev (sprint {{{ sprint }}}), after its checked task closes. Evaluate only the acceptance criteria on sprint container {{{ parent }}}. Do not add checks against layer contents, file timestamps, or ATM records."
 type = "task"
 priority = {{{ priority }}}
 labels = ["phase-{{{ phase }}}", "stack:{{{ stack }}}", "stage:qa"]

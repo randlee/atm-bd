@@ -204,5 +204,5 @@ def test_qa_assignment_starts_task_before_review(tmp_path):
     assert instructions is not None
     assert instructions.index(
         'atm task start qa-1 "Review the assigned lite QA work."'
-    ) < instructions.index("Review repository")
+    ) < instructions.index("Read this QA bead's `metadata.sprint_bead`")
     assert "if the command fails, stop and report the error" in instructions
