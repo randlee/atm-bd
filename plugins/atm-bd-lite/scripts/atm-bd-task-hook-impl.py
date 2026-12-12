@@ -71,7 +71,9 @@ def handle(req, envelope, cwd, run=subprocess.run):
             "stage:triage" | "stage:audit" | "stage:review"
         ):  # report closes: no evidence to check
             pass
-        case "stage:qa":  # every finding exists; a blocking one blocks the sprint
+        case (
+            "stage:qa"
+        ):  # every finding exists; a severity:blocking one blocks the sprint
             ids = values.get("ids", [])
             if not isinstance(ids, list) or any(
                 not isinstance(ident, str) or not ident for ident in ids
@@ -91,7 +93,9 @@ def handle(req, envelope, cwd, run=subprocess.run):
             for ident in ids:
                 found = read("bd", "show", ident, "--json", cwd=cwd, run=run)
                 meta = (found[0].get("metadata") or {}) if found else {}
-                if not found or (meta.get("blocking") and ident not in blockers):
+                if not found or (
+                    meta.get("severity") == "blocking" and ident not in blockers
+                ):
                     missing.append(ident)
             if missing:
                 return Refusal(E.FINDINGS_NOT_POURED, ids=missing, sprint=sprint)

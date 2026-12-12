@@ -46,3 +46,6 @@ site/reports/index.html
 site/diagrams/index.html
 site/announcements/index.html
 site/announcements/*.html
+
+# sc-compose run logs
+.sc-compose/

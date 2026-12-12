@@ -52,6 +52,7 @@ def test_kit_template_renders_its_example(tmp_path, template):
             "--output",
             str(out),
         ],
+        cwd=tmp_path,
         capture_output=True,
         text=True,
         check=False,

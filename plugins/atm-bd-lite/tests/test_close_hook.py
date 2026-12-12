@@ -103,8 +103,8 @@ def test_qa_template_json_vars_are_accepted_by_close_hook(tmp_path):
     rows = {
         "t1": [qa],
         "sprint": [{"dependencies": []}],
-        "f1": [{"metadata": {"blocking": False}}],
-        "f2": [{"metadata": {"blocking": False}}],
+        "f1": [{"metadata": {"severity": "minor"}}],
+        "f2": [{"metadata": {"severity": "minor"}}],
     }
     reply, runner = invoke(tmp_path, "stage:qa", rows, values=values)
 
@@ -142,8 +142,8 @@ def test_qa_accepts_existing_findings_and_a_linked_blocker(tmp_path):
     rows = {
         "t1": [qa],
         "sprint": [{"dependencies": [{"depends_on_id": "f1", "type": "blocks"}]}],
-        "f1": [{"metadata": {"blocking": True}}],
-        "f2": [{"metadata": {"blocking": False}}],
+        "f1": [{"metadata": {"severity": "blocking"}}],
+        "f2": [{"metadata": {"severity": "minor"}}],
     }
     reply, runner = invoke(tmp_path, "stage:qa", rows, values={"ids": ["f1", "f2"]})
     assert reply["result"] == "handled"
@@ -157,7 +157,7 @@ def test_qa_accepts_existing_findings_and_a_linked_blocker(tmp_path):
         (
             {
                 "sprint": [{"dependencies": []}],
-                "f1": [{"metadata": {"blocking": True}}],
+                "f1": [{"metadata": {"severity": "blocking"}}],
             },
             "f1",
         ),

@@ -1,6 +1,6 @@
 ---
 name: lite-qa-assignment
-version: 1.1.0
+version: 1.2.0
 description: QA assignment for the atm-bd-lite profile.
 format: xml
 required_variables: [task_id, phase, profile, repo, pr_number, branch, commit]
@@ -25,26 +25,29 @@ metadata:
     otherwise file findings and close with FAIL.     Your only write to the QA bead is the final `bd close` below.
     For FINDINGS, write the shared QA findings JSON (atm_bd QA kit `findings.schema.json`): an object whose `findings`
     array has one object per finding with `id`, `severity` (blocking, important or minor), `category`, `refs`, `issue`,
-    `required_correction`, `reviewer`, and `reviewer_display`. Then file each finding; a blocking one also blocks the
-    sprint with this block (creating findings is allowed). The phase bead is the sprint bead's parent:
+    `required_correction`, `reviewer`, and `reviewer_display`. Then file each finding as a finding bead rendered from the
+    atm_bd QA kit's `finding-bead.json.j2` (its parent is the phase bead, the sprint bead's parent); a blocking one also
+    blocks the sprint. Run this block (creating findings is allowed):
 
 ```bash
 set -euo pipefail
 TASK_ID='{{ task_id | string | cdata_escape }}'
-PHASE='{{ phase | string | cdata_escape }}'
 SHA='{{ commit | string | cdata_escape }}'
 FINDINGS_FILE="${TMPDIR:-/tmp}/$TASK_ID-findings.json"
-jq -e '.findings | type == "array" and length > 0 and all(.[]; (.id|type=="string") and (.severity|IN("blocking","important","minor")) and (.issue|type=="string") and (.required_correction|type=="string") and (.reviewer|type=="string"))' "$FINDINGS_FILE" >/dev/null
-SPRINT=$(bd show "$TASK_ID" --json | jq -er '.[0].metadata.sprint_bead')
-ROOT=$(bd show "$SPRINT" --json | jq -er '.[0].parent')
+SCRATCH="${TMPDIR:-/tmp}/$TASK_ID-finding-beads"
+mkdir -p "$SCRATCH"
+KIT=$("$(cat .atm-bd/python)" -c 'import atm_bd; print(atm_bd.QA_KIT)')
+jq -e '.findings | type == "array" and length > 0' "$FINDINGS_FILE" >/dev/null
+QA=$(bd show "$TASK_ID" --json | jq -ce '.[0]')
+SPRINT_ROW=$(bd show "$(printf '%s' "$QA" | jq -er '.metadata.sprint_bead')" --json | jq -ce '.[0]')
+LAYER=$(bd show "$(printf '%s' "$QA" | jq -er '.metadata.checked_bead')" --json | jq -ce '.[0].metadata.layer // 0')
 jq -ce '.findings[]' "$FINDINGS_FILE" | while IFS= read -r finding; do
   ID=$(printf '%s' "$finding" | jq -er '.id')
-  SEVERITY=$(printf '%s' "$finding" | jq -er '.severity')
-  TITLE=$(printf '%s' "$finding" | jq -er '.issue | split("\n")[0]')
-  DESCRIPTION=$(printf '%s' "$finding" | jq -er '.issue + "\n\n## Deliverables\n1. " + .required_correction + "\n\n## Evidence\n" + (.refs | join("\n"))')
-  bd create "$TITLE" --id "$ID" --force --type bug --description "$DESCRIPTION" --labels "phase-$PHASE,stage:finding,severity:$SEVERITY" \
-    --metadata "$(printf '%s' "$finding" | jq -c --arg sprint "$SPRINT" --arg phase "$ROOT" --arg qa "$TASK_ID" --arg sha "$SHA" '{sprint_bead:$sprint,phase_bead:$phase,qa_bead:$qa,severity:.severity,blocking:(.severity=="blocking"),reviewer:.reviewer,finding_ref:.id,found_at_commit:$sha}')"
-  if [ "$SEVERITY" = blocking ]; then bd dep add "$SPRINT" --blocked-by "$ID"; fi
+  FINDING_VARS=$(printf '%s' "$finding" | jq -c --argjson qa "$QA" --argjson sprint "$SPRINT_ROW" --arg sha "$SHA" --argjson layer "$LAYER" '{id, qa_bead: $qa.id, phase: $qa.metadata.phase, sprint: $qa.metadata.sprint, stack: $qa.metadata.stack, found_on_layer: $layer, found_at_commit: $sha, severity, screen: "keep", reviewer, finding_ref: .id, parent: $sprint.parent, sprint_bead: $sprint.id, requirements: ($sprint.metadata.requirements // ["NONE"]), adrs: ($sprint.metadata.adrs // ["NONE"]), title: (.issue | split("\n")[0]), description: .issue, remedy: .required_correction, evidence: (.refs | join("\n")), difficulty: $qa.metadata.difficulty}')
+  printf '%s' "$FINDING_VARS" > "$SCRATCH/$ID.vars.json"
+  sc-compose render --root "$KIT" --file finding-bead.json.j2 --var-file "$SCRATCH/$ID.vars.json" --strict --output "$SCRATCH/$ID.json"
+  jq -c . "$SCRATCH/$ID.json" | bd import -
+  if [ "$(printf '%s' "$finding" | jq -r '.severity')" = blocking ]; then bd dep add "$(printf '%s' "$SPRINT_ROW" | jq -r '.id')" --blocked-by "$ID"; fi
 done
 ```
     Close with the active profile's report template; never write the report body by hand. Require `ATM_IDENTITY` and `ATM_TEAM`,
