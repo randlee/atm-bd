@@ -1,8 +1,6 @@
 """The repository configuration shared by profile implementations."""
 
 import subprocess
-import tomllib
-from dataclasses import dataclass
 from pathlib import Path
 
 import tomlkit
@@ -14,11 +12,6 @@ from .cron_errors import CronFailure
 
 class RepoConfigFailure(CronFailure):
     """A typed, actionable repository configuration refusal."""
-
-
-@dataclass(frozen=True)
-class RepoConfig:
-    bead_prefix: str
 
 
 def _prefix(repo: Path) -> str:
@@ -50,19 +43,3 @@ def write_install_config(repo: Path) -> None:
     section["bead_prefix"] = prefix
     record.parent.mkdir(parents=True, exist_ok=True)
     record.write_text(tomlkit.dumps(doc), encoding="utf-8")
-
-
-def repo_config(repo: Path) -> RepoConfig:
-    """Read the shared, typed values written by `atm-bd install`."""
-    path = repo / ".atm-bd" / "installed.toml"
-    try:
-        section = tomllib.loads(path.read_text(encoding="utf-8"))["atm-bd"]
-        prefix = section["bead_prefix"]
-        if not isinstance(prefix, str) or not prefix:
-            raise ValueError("bead_prefix must be a nonempty string")
-        return RepoConfig(prefix)
-    except (OSError, ValueError, KeyError, TypeError) as error:
-        raise RepoConfigFailure(
-            Refusal(ErrorId.PHASE_CONFIG_INVALID),
-            formatted=(f"PHASE_CONFIG_INVALID: {path}: {error}. Run `atm-bd install <profile> --repo {repo}`."),
-        ) from error
