@@ -24,13 +24,21 @@ refuse() {
   jq -cn --arg task_id "$TASK_ID" --arg stage dev --arg bead_state open --arg generated_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg reason_md "$2" '{task_id:$task_id,stage:$stage,bead_state:$bead_state,generated_at:$generated_at,reason_md:$reason_md}' > "$SCRATCH/$TASK_ID-refuse.json"
   atm task close "$TASK_ID" "$1" --template .claude/skills/atm-bd-lite/templates/refuse.md.j2 --vars "$SCRATCH/$TASK_ID-refuse.json"
 }
-if ! READY=$(bd ready -l "phase-$PHASE" -n 0 --json); then refuse refused 'GATE_CANNOT_RUN: bd ready failed'; exit 0; fi
-if ! ROW=$(bd show "$TASK_ID" --json | jq -e '.[0]'); then refuse refused 'GATE_CANNOT_RUN: bd show failed'; exit 0; fi
+if ! READY=$(bd ready -l "phase-$PHASE" -n 0 --json 2>"$SCRATCH/ready.err"); then
+  EVIDENCE=$(cat "$SCRATCH/ready.err")
+  refuse refused "GATE_CANNOT_RUN: bd ready -l phase-$PHASE -n 0 --json failed: $EVIDENCE"
+  exit 0
+fi
+if ! ROW=$(bd show "$TASK_ID" --json 2>"$SCRATCH/show.err" | jq -e '.[0]'); then
+  EVIDENCE=$(cat "$SCRATCH/show.err")
+  refuse refused "GATE_CANNOT_RUN: bd show $TASK_ID --json failed: $EVIDENCE"
+  exit 0
+fi
 STATUS=$(printf '%s' "$ROW" | jq -r '.status')
 ASSIGNEE=$(printf '%s' "$ROW" | jq -r '.assignee // ""')
 if [ "$STATUS" = open ]; then
   if ! printf '%s' "$READY" | jq -e --arg id "$TASK_ID" 'any(.[]; .id == $id)' >/dev/null; then
-    BLOCKERS=$(printf '%s' "$ROW" | jq -r '[.dependencies[]? | select(.dependency_type == "blocks" and .status != "closed") | .id] | join(", ")')
+    BLOCKERS=$(printf '%s' "$ROW" | jq -r '[.dependencies[]? | select(.dependency_type == "blocks" and .status != "closed") | (.depends_on_id // .id)] | join(", ")')
     refuse refused "NOT_READY: $TASK_ID is absent from bd ready; open blockers: ${BLOCKERS:-none reported}"
     exit 0
   fi
@@ -51,7 +59,7 @@ elif [ "$STATUS" != in_progress ] || [ "$ASSIGNEE" != "$ATM_IDENTITY" ]; then
   refuse refused "UNCLAIMABLE: expected an open ready bead or this agent's existing claim; found $STATUS assigned to ${ASSIGNEE:-nobody}"
   exit 0
 fi
-BLOCKERS=$(printf '%s' "$ROW" | jq -r '[.dependencies[]? | select(.dependency_type == "blocks" and .status != "closed") | .id] | join(", ")')
+BLOCKERS=$(printf '%s' "$ROW" | jq -r '[.dependencies[]? | select(.dependency_type == "blocks" and .status != "closed") | (.depends_on_id // .id)] | join(", ")')
 if [ -n "$BLOCKERS" ]; then
   bd update "$TASK_ID" --status open --assignee "" --actor "$ATM_IDENTITY"
   refuse refused "NOT_READY: $TASK_ID has open blockers: $BLOCKERS; bead returned open and unassigned"
