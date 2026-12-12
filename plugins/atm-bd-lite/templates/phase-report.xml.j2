@@ -39,33 +39,7 @@ REPORT_ROOT="site/reports/${REPORT_VERSION}/${PROFILE}"
 PHASE_DIR="${REPORT_WT}/${REPORT_ROOT}/phase-${PHASE}"
 "$PYTHON" "$SCRIPT" --phase "$PHASE" --team "$ATM_TEAM" --root "$ROOT" --out "$PHASE_DIR/phase.json"
 sh "$SCRIPT_DIR/lite-report-render.sh" "$PHASE_DIR/phase.json" "$PHASE_DIR"
-# ATM-BD-REPORT-IGNORE-START
-IGNORE_FILE=.gitignore
-IGNORE_BEGIN='# atm-bd reports: begin'
-IGNORE_END='# atm-bd reports: end'
-if git check-ignore --quiet --no-index "$PHASE_DIR/phase.json"; then
-  touch "$IGNORE_FILE"
-  if grep -Fqx "$IGNORE_BEGIN" "$IGNORE_FILE"; then
-    awk -v begin="$IGNORE_BEGIN" -v end="$IGNORE_END" '
-      $0 == begin {skip=1; next}
-      $0 == end {skip=0; next}
-      !skip {print}
-    ' "$IGNORE_FILE" > "$IGNORE_FILE.tmp"
-    mv "$IGNORE_FILE.tmp" "$IGNORE_FILE"
-  fi
-  cat >> "$IGNORE_FILE" <<'EOF'
-# atm-bd reports: begin
-!site/
-site/*
-!site/reports/
-site/reports/*
-!site/reports/**
-# atm-bd reports: end
-EOF
-  git add "$IGNORE_FILE"
-fi
-# ATM-BD-REPORT-IGNORE-END
-git add "$PHASE_DIR"
+git add -f "$PHASE_DIR"
 git commit -m "docs: publish phase ${PHASE} report"
 git push -u origin "$REPORT_BRANCH"
 BODY=$(mktemp)
