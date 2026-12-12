@@ -21,8 +21,6 @@ def build_graph(root: str, stage: str, beads: list[dict]) -> dict:
     containers = {
         key: row for key, row in by_id.items() if key in inside and f"stage:{stage}" in (row.get("labels") or [])
     }
-    if not containers:
-        raise ValueError(f"phase root {root} has no {stage} containers")
     names = {}
     for key, row in containers.items():
         metadata = row.get("metadata") or {}
@@ -122,11 +120,11 @@ def export_graph(repo: Path, phase: str, plan: str, graph: dict) -> tuple[Path, 
     return index, dag
 
 
-def compare_index(repo: Path, plan: str, graph: dict, branch: str | None = None) -> list[str]:
+def read_index(repo: Path, plan: str, branch: str | None = None) -> tuple[list[dict], list[str]]:
     """Compare a console index semantically with the live graph."""
     path = (repo / plan).resolve()
     if not path.is_relative_to(repo.resolve()):
-        return ["plan index must stay inside the repository"]
+        return [], ["plan index must stay inside the repository"]
     try:
         if branch:
             result = subprocess.run(
@@ -145,8 +143,16 @@ def compare_index(repo: Path, plan: str, graph: dict, branch: str | None = None)
             for row in rows
         ):
             raise ValueError("expected sprint and optional depends_on list")
-        actual = sorted((row["sprint"], sorted(row.get("depends_on", []))) for row in rows)
-        expected = sorted((row["sprint"], row["depends_on"]) for row in graph["index"])
-        return [] if actual == expected else [f"{plan}: index differs from live beads; run atm-bd plan-export"]
+        names = [row["sprint"] for row in rows]
+        if len(set(names)) != len(names) or any(dep not in names for row in rows for dep in row.get("depends_on", [])):
+            raise ValueError("duplicate sprint or unknown dependency")
+        return rows, []
     except (OSError, ValueError, TypeError, subprocess.SubprocessError) as error:
-        return [f"cannot read plan index {plan}: {error}"]
+        return [], [f"cannot read plan index {plan}: {error}"]
+
+
+def compare_index(repo: Path, plan: str, graph: dict, branch: str | None = None) -> list[str]:
+    rows, errors = read_index(repo, plan, branch)
+    actual = sorted((row["sprint"], sorted(row.get("depends_on", []))) for row in rows)
+    expected = sorted((row["sprint"], row["depends_on"]) for row in graph["index"])
+    return errors or ([] if actual == expected else [f"{plan}: index differs from live beads; run atm-bd plan-export"])

@@ -1,8 +1,27 @@
 """Profile-neutral validation of the live phase dependency graph."""
 
+from dataclasses import dataclass
+from pathlib import Path
 
-def check_graph(phase: str, settings: dict, beads: list[dict], branch: str, reviewers=(), *, graph=None) -> list[str]:
-    """Check the root, stack, container graph, and profile-declared QA reviewers."""
+
+@dataclass
+class PlanChecks:
+    phase: str
+    settings: dict
+    beads: list[dict]
+    branch: str
+    reviewers: list[str]
+    graph: dict
+    stage: str
+    repo: Path
+    plan: str
+    index: list[dict]
+    index_errors: list[str]
+    reviewer_error: str = ""
+
+
+def check_model(c: PlanChecks) -> list[str]:
+    phase, settings, beads, graph = c.phase, c.settings, c.beads, c.graph
     root = settings.get("root")
     by_id = {b.get("id"): b for b in beads if isinstance(b, dict) and isinstance(b.get("id"), str)}
     if not isinstance(root, str) or root not in by_id:
@@ -17,26 +36,14 @@ def check_graph(phase: str, settings: dict, beads: list[dict], branch: str, revi
             return [f"{bead['id']}: labels and dependencies must be lists"]
         if any(not isinstance(dep, dict) for dep in bead.get("dependencies") or []):
             return [f"{bead['id']}: dependency must be an object"]
-    phase_bead = by_id[root]
-    meta = phase_bead.get("metadata") or {}
+    meta = by_id[root].get("metadata") or {}
     if meta.get("phase") != phase:
         issues.append(f"{root}: bead phase does not match phase file")
-    if not branch or meta.get("integration_branch") != branch:
-        issues.append(f"{root}: integration branch does not match phase file")
-    stack = by_id.get(f"{root}.stack")
-    if phase_bead.get("status") != "closed" and (
-        not stack or stack.get("parent") != root or (stack.get("metadata") or {}).get("trunk") != branch
-    ):
-        issues.append(f"{root}: missing stack ledger with matching parent and trunk")
-    elif stack and stack.get("status") != "closed":
-        ledger = stack.get("metadata") or {}
-        if "stack_number" not in ledger or not isinstance(ledger.get("layers"), list):
-            issues.append(f"{stack['id']}: stack_number and layers are required")
     phase_label = f"phase-{phase}"
     relevant = [b for b in beads if isinstance(b, dict) and phase_label in (b.get("labels") or [])]
-    stage = settings.get("container_stage", "sprint")
+    stage = c.stage
     if not isinstance(stage, str) or not stage:
-        return [*issues, "plugin.container_stage must be a nonempty string"]
+        return [*issues, "profile container_stage must be a nonempty string"]
     containers = [b for b in relevant if f"stage:{stage}" in (b.get("labels") or [])]
     for bead in containers:
         if bead.get("parent") != root:
@@ -87,6 +94,38 @@ def check_graph(phase: str, settings: dict, beads: list[dict], branch: str, revi
 
     if any(visit(node) for node in edges):
         issues.append("phase dependency graph contains a cycle")
+    return issues
+
+
+def check_branch(c: PlanChecks) -> list[str]:
+    root = c.settings.get("root")
+    bead = next((b for b in c.beads if b.get("id") == root), {})
+    if not c.branch or (bead.get("metadata") or {}).get("integration_branch") != c.branch:
+        return [f"{root}: integration branch does not match phase file"]
+    return []
+
+
+def check_stack(c: PlanChecks) -> list[str]:
+    root, branch = c.settings.get("root"), c.branch
+    by_id = {b.get("id"): b for b in c.beads if isinstance(b, dict)}
+    phase_bead, issues = by_id.get(root, {}), []
+    stack = by_id.get(f"{root}.stack")
+    if phase_bead.get("status") != "closed" and (
+        not stack or stack.get("parent") != root or (stack.get("metadata") or {}).get("trunk") != branch
+    ):
+        issues.append(f"{root}: missing stack ledger with matching parent and trunk")
+    elif stack and stack.get("status") != "closed":
+        ledger = stack.get("metadata") or {}
+        if "stack_number" not in ledger or not isinstance(ledger.get("layers"), list):
+            issues.append(f"{stack['id']}: stack_number and layers are required")
+    return issues
+
+
+def check_reviewers(c: PlanChecks) -> list[str]:
+    if c.reviewer_error:
+        return [c.reviewer_error]
+    settings, reviewers, issues = c.settings, c.reviewers, []
+    relevant = [b for b in c.beads if isinstance(b, dict) and f"phase-{c.phase}" in (b.get("labels") or [])]
     for bead in relevant:
         meta = bead.get("metadata") or {}
         if "stage:qa" not in (bead.get("labels") or []) or bead.get("status") == "closed":
@@ -101,10 +140,9 @@ def check_graph(phase: str, settings: dict, beads: list[dict], branch: str, revi
     return issues
 
 
-def graph_warnings(phase: str, settings: dict, beads: list[dict]) -> list[str]:
+def graph_warnings(phase: str, settings: dict, beads: list[dict], stage: str = "sprint") -> list[str]:
     """Report suspicious but non-blocking plan state."""
     label = f"phase-{phase}"
-    stage = settings.get("container_stage", "sprint")
     warnings = []
     for bead in beads:
         if not isinstance(bead, dict) or label not in (bead.get("labels") or []):
@@ -114,3 +152,23 @@ def graph_warnings(phase: str, settings: dict, beads: list[dict]) -> list[str]:
         if f"stage:{stage}" in (bead.get("labels") or []) and bead.get("assignee"):
             warnings.append(f"{bead.get('id')}: planned container has an assignee")
     return warnings
+
+
+def check_index(c: PlanChecks, kind: int) -> list[str]:
+    """Check planned containers and dependencies against the live projection."""
+    if kind == 1:
+        return c.index_errors
+    if c.index_errors:
+        return []
+    planned = {row["sprint"]: set(row.get("depends_on", [])) for row in c.index}
+    live = {row["sprint"]: set(row.get("depends_on", [])) for row in c.graph["index"]}
+    if kind == 2:
+        differences = planned.keys() - live.keys()
+    elif kind == 3:
+        differences = live.keys() - planned.keys()
+    else:
+        differences = {name for name in planned.keys() & live.keys() if planned[name] != live[name]}
+    return [
+        f"{c.plan}: index differs from live beads ({kind}: {name}); run atm-bd plan-export"
+        for name in sorted(differences)
+    ]

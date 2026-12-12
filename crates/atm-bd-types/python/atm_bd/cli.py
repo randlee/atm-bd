@@ -24,9 +24,9 @@ from . import START_STOP_COMMAND_TIMEOUT_SECONDS, atm, instructions, phase, plug
 from .command import run as run_command
 from .cron_collect import collect_tasks
 from .cron_errors import CronFailure
-from .plan_checks import check_graph, graph_warnings
-from .plan_graph import build_graph, compare_index, export_graph
-from .profile import PhaseContext, PhaseProfile, context
+from .plan_checks import PlanChecks, graph_warnings
+from .plan_graph import build_graph, export_graph, read_index
+from .profile import CoreProfile, PhaseContext, PhaseProfile, context
 from .repo_config import write_install_config
 
 
@@ -151,14 +151,17 @@ def _plan_beads(repo: Path, phase_name: str) -> list[dict]:
 
 def plan_export(phase_name: str, *, cwd: Path | None = None) -> None:
     """Export the console index and DAG from a single live bead snapshot."""
-    _, repo = _config(phase_name, cwd)
+    config, repo = _config(phase_name, cwd)
+    profile = _load_profile(config, repo).profile
     raw = phase._raw(repo / ".atm-bd" / f"phase-{phase_name}.toml")
     settings = raw.get("plugin") or {}
     plan = raw.get("plan")
     if not isinstance(settings, dict) or not isinstance(settings.get("root"), str) or not isinstance(plan, str):
         raise CommandFailure("PHASE_CONFIG_INVALID: phase file needs plugin.root and plan")
     try:
-        graph = build_graph(settings["root"], settings.get("container_stage", "sprint"), _plan_beads(repo, phase_name))
+        graph = build_graph(
+            settings["root"], getattr(profile, "container_stage", "sprint"), _plan_beads(repo, phase_name)
+        )
         index, dag = export_graph(repo, phase_name, plan, graph)
     except (OSError, TypeError, ValueError) as error:
         raise CommandFailure(f"PHASE_BEADS_INVALID: cannot export plan: {error}") from error
@@ -223,18 +226,41 @@ def _preflight(loaded: _Loaded, *, override: bool, command: str, report: list | 
             try:
                 rows = _plan_beads(beads_repo, config.phase)
                 members = atm._members(config.team, config.phase, beads_repo, None, None)
-                if isinstance(members, Refusal):
-                    raise TypeError("cannot read team roster for QA reviewers")
-                names = [value for member in members for value in (member.get("name"), member.get("alias")) if value]
-                graph = build_graph(settings["root"], settings.get("container_stage", "sprint"), rows)
-                issues = check_graph(config.phase, settings, rows, config.integration_branch or "", names, graph=graph)
+                reviewer_error = "cannot read team roster for QA reviewers" if isinstance(members, Refusal) else ""
+                names = (
+                    []
+                    if isinstance(members, Refusal)
+                    else [value for member in members for value in (member.get("name"), member.get("alias")) if value]
+                )
+                stage = getattr(loaded.profile, "container_stage", "sprint")
+                graph = build_graph(settings["root"], stage, rows)
                 phase_data = phase._raw(beads_repo / ".atm-bd" / f"phase-{config.phase}.toml")
                 plan = phase_data.get("plan")
-                if isinstance(plan, str) and plan:
-                    issues.extend(compare_index(beads_repo, plan, graph, config.integration_branch))
-                else:
-                    issues.append("phase file needs a plan index path")
-                for warning in graph_warnings(config.phase, settings, rows):
+                index, errors = (
+                    read_index(beads_repo, plan, config.integration_branch)
+                    if isinstance(plan, str) and plan
+                    else ([], ["phase file needs a plan index path"])
+                )
+                checks = PlanChecks(
+                    config.phase,
+                    settings,
+                    rows,
+                    config.integration_branch or "",
+                    names,
+                    graph,
+                    stage,
+                    beads_repo,
+                    plan or "",
+                    index,
+                    errors,
+                    reviewer_error,
+                )
+                default = CoreProfile()
+                issues = []
+                for number in range(1, 8):
+                    name = f"plan_check_{number}"
+                    issues.extend(getattr(loaded.profile, name, getattr(default, name))(checks))
+                for warning in graph_warnings(config.phase, settings, rows, stage):
                     lines.append((_addressed(f"PLAN WARNING: {warning}", config, command), False))
                 doctor = run_command(
                     ["bd", "doctor", "--json"],

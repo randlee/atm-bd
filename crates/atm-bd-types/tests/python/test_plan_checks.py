@@ -1,6 +1,32 @@
 """Live-graph checks driven by deterministic bead and roster inputs."""
 
-from atm_bd.plan_checks import check_graph
+from pathlib import Path
+
+from atm_bd.plan_checks import PlanChecks
+from atm_bd.profile import CoreProfile
+
+
+def check_graph(phase, settings, beads, branch, reviewers=()):
+    checks = PlanChecks(
+        phase,
+        settings,
+        beads,
+        branch,
+        list(reviewers),
+        None,
+        settings.get("container_stage", "sprint"),
+        Path("."),
+        "",
+        [],
+        [],
+    )
+    profile = CoreProfile()
+    return (
+        profile.plan_check_1(checks)
+        + profile.plan_check_4(checks)
+        + profile.plan_check_6(checks)
+        + profile.plan_check_7(checks)
+    )
 
 
 def test_phase_graph_and_reviewers():
@@ -147,3 +173,46 @@ def test_comparison_reads_committed_index_not_worktree(tmp_path):
     index.write_text('{"sprint":"uncommitted"}\n')
     assert not compare_index(tmp_path, plan, graph, "integration")
     assert compare_index(tmp_path, plan, graph)
+
+
+def test_profile_overrides_each_plan_check_and_container_stage(tmp_path, monkeypatch):
+    import subprocess
+    from types import SimpleNamespace
+
+    from atm_bd import cli
+
+    called = []
+
+    class CustomProfile(CoreProfile):
+        container_stage = "wave"
+
+    for number in range(1, 8):
+
+        def override(self, checks, number=number):
+            called.append((number, checks.stage))
+            return []
+
+        setattr(CustomProfile, f"plan_check_{number}", override)
+
+    config = SimpleNamespace(
+        phase="p", team="team", phase_lead="lead", integration_branch="main", plugin=SimpleNamespace(profile="test")
+    )
+    loaded = cli._Loaded(config, CustomProfile(), SimpleNamespace(beads_repo=tmp_path))
+    monkeypatch.setattr(cli.phase, "_raw", lambda _: {"plugin": {"root": "r"}, "plan": "plan.jsonl"})
+    monkeypatch.setattr(cli, "_plan_beads", lambda *_: [])
+    monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
+    monkeypatch.setattr(cli.atm, "_members", lambda *_: [])
+    monkeypatch.setattr(cli, "_check_installed_version", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
+    monkeypatch.setattr(cli, "read_index", lambda *_: ([], []))
+
+    def graph(_root, stage, _rows):
+        assert stage == "wave"
+        return {"index": [], "nodes": [], "edges": []}
+
+    monkeypatch.setattr(cli, "build_graph", graph)
+    monkeypatch.setattr(
+        cli, "run_command", lambda *args, **kwargs: subprocess.CompletedProcess(args, 0, '{"checks": []}', "")
+    )
+    cli._preflight(loaded, override=False, command="verify")
+    assert called == [(number, "wave") for number in range(1, 8)]
