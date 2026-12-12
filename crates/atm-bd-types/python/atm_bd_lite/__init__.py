@@ -6,6 +6,7 @@ from pathlib import Path
 
 from atm_bd import atm
 from atm_bd.cli import CommandFailure
+from atm_bd.plan_checks import check_index, check_model
 from atm_bd.profile import CoreProfile, PhaseContext
 from atm_bd_types import AtmCommand, ErrorId, Finding, Refusal
 
@@ -34,6 +35,12 @@ def require_skills(repo: Path) -> None:
 
 class PhaseProfile(CoreProfile):
     """Lite differs from the core in its hook and cron script names and its required external skills."""
+
+    plan_checks = {  # noqa: RUF012
+        **CoreProfile.plan_checks,
+        "reviewers": lambda c: [],
+        "model": lambda c: check_model(c, require_worktree=False) + check_index(c, 1),
+    }
 
     def install(self, ctx: PhaseContext) -> list[str]:
         require_skills(ctx.beads_repo)

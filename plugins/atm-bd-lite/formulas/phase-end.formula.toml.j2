@@ -3,13 +3,13 @@ name: lite-phase-end
 version: 2.0.0
 description: Land the phase stack, review, fix findings, and complete the phase PR.
 format: toml
-required_variables: [phase, lead, qa, worktree, base_commit, parent, ref]
+required_variables: [phase, lead, qa, base_commit, parent, ref]
 defaults:
   base_branch: develop
   integration_branch: ""
 metadata:
   examples:
-    default: {phase: "p1", lead: "lead", qa: "qa", worktree: "/w", base_commit: "abc", parent: "p1", ref: "end"}
+    default: {phase: "p1", lead: "lead", qa: "qa", base_commit: "abc", parent: "p1", ref: "end"}
 ---
 formula = "lite-phase-end"
 description = "Phase {{ phase }} end."
@@ -26,7 +26,7 @@ template = "templates/land-assignment.xml.j2"
 base_branch = "{{ base_branch }}"
 integration_branch = "{{ integration_branch or ('integrate/phase-' ~ phase) }}"
 phase = "{{ phase }}"
-worktree_path = "{{ worktree }}"
+stack_bead = "{{ parent }}.stack"
 action = "land_stack"
 
 [[steps]]
@@ -40,7 +40,6 @@ template = "templates/land-assignment.xml.j2"
 base_branch = "{{ base_branch }}"
 integration_branch = "{{ integration_branch or ('integrate/phase-' ~ phase) }}"
 phase = "{{ phase }}"
-worktree_path = "{{ worktree }}"
 action = "create_pr"
 phase_review_bead = "{{ parent }}.{{ ref }}-phase_review"
 findings_audit_bead = "{{ parent }}.{{ ref }}-findings_audit"
@@ -55,7 +54,6 @@ needs = ["create_pr"]
 [steps.metadata]
 template = "templates/phase-review.xml.j2"
 phase = "{{ phase }}"
-worktree_path = "{{ worktree }}"
 base_commit = "{{ base_commit }}"
 
 [[steps]]
@@ -67,7 +65,6 @@ needs = ["create_pr"]
 [steps.metadata]
 template = "templates/findings-audit.xml.j2"
 phase = "{{ phase }}"
-worktree_path = "{{ worktree }}"
 base_commit = "{{ base_commit }}"
 
 [[steps]]
@@ -82,7 +79,6 @@ hold_for_children = true
 phase_review_bead = "{{ parent }}.{{ ref }}-phase_review"
 findings_audit_bead = "{{ parent }}.{{ ref }}-findings_audit"
 phase = "{{ phase }}"
-worktree_path = "{{ worktree }}"
 base_commit = "{{ base_commit }}"
 
 [[steps]]
@@ -96,7 +92,6 @@ template = "templates/land-assignment.xml.j2"
 base_branch = "{{ base_branch }}"
 integration_branch = "{{ integration_branch or ('integrate/phase-' ~ phase) }}"
 phase = "{{ phase }}"
-worktree_path = "{{ worktree }}"
 action = "complete_pr"
 
 [[steps]]
@@ -109,5 +104,4 @@ needs = ["fixes"]
 template = "templates/phase-report.xml.j2"
 phase = "{{ phase }}"
 root = "{{ parent }}"
-worktree_path = "{{ worktree }}"
 action = "phase_report"
