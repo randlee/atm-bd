@@ -61,7 +61,12 @@ def test_qa_template_json_vars_are_accepted_by_close_hook(tmp_path):
     template = Path(__file__).resolve().parents[1] / "templates" / "qa.xml.j2"
     lines = [line.strip() for line in template.read_text(encoding="utf-8").splitlines()]
     ids_line = next(line for line in lines if line.startswith("IDS=$(jq"))
-    assignment = next(line for line in lines if line.startswith("FINDINGS_VARS=$(jq"))
+    assignment = next(line for line in lines if line.startswith("FINDINGS_VARS="))
+    write_vars = next(
+        line
+        for line in lines
+        if line.startswith("jq -c --arg sha") and "findings:.findings" in line
+    )
     findings = tmp_path / "findings.json"
     findings.write_text(
         json.dumps(
@@ -85,13 +90,16 @@ def test_qa_template_json_vars_are_accepted_by_close_hook(tmp_path):
     script = "\n".join(
         [
             f"SHA='{SHA}'",
+            "TASK_ID='task'",
+            f"TMPDIR='{tmp_path}'",
             f"FINDINGS_FILE='{findings}'",
             "WARNING=''",
             "ATM_IDENTITY='qa'",
             "ATM_TEAM='team'",
             ids_line,
             assignment,
-            'printf "%s" "$FINDINGS_VARS"',
+            write_vars,
+            'cat "$FINDINGS_VARS"',
         ]
     )
     rendered = subprocess.run(
@@ -148,6 +156,25 @@ def test_qa_accepts_existing_findings_and_a_linked_blocker(tmp_path):
     reply, runner = invoke(tmp_path, "stage:qa", rows, values={"ids": ["f1", "f2"]})
     assert reply["result"] == "handled"
     assert [call[2] for call in runner.calls] == ["t1", "sprint", "f1", "f2"]
+
+
+def test_qa_accepts_blocker_from_real_bd_1_3_4_show_output(tmp_path):
+    fixture = Path(__file__).parent / "fixtures/bd-1.3.4-sprint.json"
+    sprint = json.loads(fixture.read_text())
+    qa = bead("stage:qa", sprint_bead="egg-sprint")
+    rows = {
+        "t1": [qa],
+        "egg-sprint": sprint,
+        "egg-f1": [{"metadata": {"severity": "blocking"}}],
+    }
+    reply, _ = invoke(tmp_path, "stage:qa", rows, values={"ids": ["egg-f1"]})
+    assert reply["result"] == "handled", reply
+    sprint[0]["dependencies"][0]["depends_on_id"] = None
+    reply, _ = invoke(tmp_path, "stage:qa", rows, values={"ids": ["egg-f1"]})
+    assert reply["result"] == "handled", reply
+    sprint[0]["dependencies"][0]["dependency_type"] = "related"
+    reply, _ = invoke(tmp_path, "stage:qa", rows, values={"ids": ["egg-f1"]})
+    refused(reply, "FINDINGS_NOT_POURED")
 
 
 @pytest.mark.parametrize(

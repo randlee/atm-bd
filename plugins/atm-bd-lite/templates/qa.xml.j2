@@ -69,7 +69,8 @@ done
     SHA='{{ commit | string | cdata_escape }}'
     WARNING=''
     bd close "$TASK_ID"
-    PASS_VARS=$(jq -cn --arg sha "$SHA" --arg warning "$WARNING" --arg identity "$ATM_IDENTITY" --arg team "$ATM_TEAM" '{sha:$sha,warning:$warning,identity:$identity,team:$team}')
+    PASS_VARS="${TMPDIR:-/tmp}/$TASK_ID-pass.json"
+    jq -cn --arg sha "$SHA" --arg warning "$WARNING" --arg identity "$ATM_IDENTITY" --arg team "$ATM_TEAM" '{sha:$sha,warning:$warning,identity:$identity,team:$team}' > "$PASS_VARS"
     atm task close "$TASK_ID" completed --template .claude/skills/atm-bd-lite/templates/qa-pass.md.j2 --vars "$PASS_VARS"
     ```
 
@@ -85,7 +86,8 @@ done
     FINDINGS_FILE="${TMPDIR:-/tmp}/$TASK_ID-findings.json"
     IDS=$(jq -ce '[.findings[].id] | select(length > 0)' "$FINDINGS_FILE")
     bd close "$TASK_ID"
-    FINDINGS_VARS=$(jq -c --arg sha "$SHA" --argjson ids "$IDS" --arg warning "$WARNING" --arg identity "$ATM_IDENTITY" --arg team "$ATM_TEAM" '{sha:$sha,ids:$ids,findings:.findings,warning:$warning,identity:$identity,team:$team}' "$FINDINGS_FILE")
+    FINDINGS_VARS="${TMPDIR:-/tmp}/$TASK_ID-findings-vars.json"
+    jq -c --arg sha "$SHA" --argjson ids "$IDS" --arg warning "$WARNING" --arg identity "$ATM_IDENTITY" --arg team "$ATM_TEAM" '{sha:$sha,ids:$ids,findings:.findings,warning:$warning,identity:$identity,team:$team}' "$FINDINGS_FILE" > "$FINDINGS_VARS"
     atm task close "$TASK_ID" completed --template .claude/skills/atm-bd-lite/templates/qa-findings.md.j2 --vars "$FINDINGS_VARS"
     ```
 

@@ -12,11 +12,19 @@ metadata:
   <worktree><![CDATA[{{ worktree_path | string | cdata_escape }}]]></worktree>
   <instructions><![CDATA[Start with `atm task start {{ task_id | string | cdata_escape }}`. Use repository `{{ repo | string | cdata_escape }}`, PR `{{ pr_number | string | cdata_escape }}`, branch `{{ branch | string | cdata_escape }}` and commit `{{ commit | string | cdata_escape }}` from this bead; verify the integration head matches that commit and review the phase changes since `{{ base_commit | string | cdata_escape }}` against the phase plan and requirements. Read the phase plan and its work beads. Inspect changed source and run focused checks at the pinned commit; verify each cited file and line at that commit. Report each concrete finding with severity, location, evidence and recommendation; do not change source or file findings on behalf of the lead. If no findings remain, close the bead, then the task with the active profile's QA PASS template and the pinned SHA:
 ```
+set -euo pipefail
 bd close {{ task_id | string | cdata_escape }}
-atm task close {{ task_id | string | cdata_escape }} completed --template .claude/skills/atm-bd-lite/templates/qa-pass.md.j2 --vars "{\"sha\":\"{{ commit | string | cdata_escape }}\",\"warning\":\"\",\"identity\":\"$ATM_IDENTITY\",\"team\":\"$ATM_TEAM\"}"
+VARS="${TMPDIR:-/tmp}/{{ task_id | string | cdata_escape }}-qa-pass.json"
+jq -cn --arg sha '{{ commit | string | cdata_escape }}' --arg warning '' --arg identity "$ATM_IDENTITY" --arg team "$ATM_TEAM" '{sha:$sha,warning:$warning,identity:$identity,team:$team}' > "$VARS"
+atm task close {{ task_id | string | cdata_escape }} completed --template .claude/skills/atm-bd-lite/templates/qa-pass.md.j2 --vars "$VARS"
 ```
-If findings remain, file them, set `IDS` to a JSON array of their bead IDs (for example `IDS='["abc.1","abc.2"]'`), and close with the QA findings template instead:
+If findings remain, write their objects to `${TMPDIR:-/tmp}/$TASK_ID-findings.json` in the QA findings JSON shape, set `IDS` to a JSON array of their bead IDs (for example `IDS='["abc.1","abc.2"]'`), and close with the QA findings template instead:
 ```
-atm task close {{ task_id | string | cdata_escape }} completed --template .claude/skills/atm-bd-lite/templates/qa-findings.md.j2 --vars "{\"sha\":\"{{ commit | string | cdata_escape }}\",\"ids\":$IDS,\"warning\":\"\",\"identity\":\"$ATM_IDENTITY\",\"team\":\"$ATM_TEAM\"}"
+set -euo pipefail
+TASK_ID='{{ task_id | string | cdata_escape }}'
+FINDINGS_FILE="${TMPDIR:-/tmp}/$TASK_ID-findings.json"
+VARS="${TMPDIR:-/tmp}/{{ task_id | string | cdata_escape }}-qa-findings.json"
+jq -c --arg sha '{{ commit | string | cdata_escape }}' --argjson ids "$IDS" --arg warning '' --arg identity "$ATM_IDENTITY" --arg team "$ATM_TEAM" '{sha:$sha,ids:$ids,findings:.findings,warning:$warning,identity:$identity,team:$team}' "$FINDINGS_FILE" > "$VARS"
+atm task close "$TASK_ID" completed --template .claude/skills/atm-bd-lite/templates/qa-findings.md.j2 --vars "$VARS"
 ```]]></instructions>
 </atm-review>

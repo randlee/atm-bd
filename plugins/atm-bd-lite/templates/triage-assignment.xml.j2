@@ -28,7 +28,9 @@ else
   bd close "$TASK_ID"
 fi
 FIXES=$(printf '%s' "$CHILDREN" | jq -c '[.[].id]')
-atm task close {{ task_id | string | cdata_escape }} completed --template .claude/skills/atm-bd-lite/templates/triage-close.md.j2 --vars "$(jq -cn --argjson fixes "$FIXES" '{fixes:$fixes}')"
+FIXES_VARS="${TMPDIR:-/tmp}/{{ task_id | string | cdata_escape }}-fixes.json"
+jq -cn --argjson fixes "$FIXES" '{fixes:$fixes}' > "$FIXES_VARS"
+atm task close {{ task_id | string | cdata_escape }} completed --template .claude/skills/atm-bd-lite/templates/triage-close.md.j2 --vars "$FIXES_VARS"
 ```
 ]]></step>
   </steps>
