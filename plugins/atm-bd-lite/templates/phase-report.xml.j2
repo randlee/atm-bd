@@ -36,7 +36,7 @@ ATM_VERSION=$(atm-bd --version | awk '{print $2}')
 REPORT_VERSION="v${ATM_VERSION#v}"
 PROFILE="atm-bd-lite"
 REPORT_ROOT="site/reports/${REPORT_VERSION}/${PROFILE}"
-PHASE_DIR="${REPORT_ROOT}/phase-${PHASE}"
+PHASE_DIR="${REPORT_WT}/${REPORT_ROOT}/phase-${PHASE}"
 "$PYTHON" "$SCRIPT" --phase "$PHASE" --team "$ATM_TEAM" --root "$ROOT" --out "$PHASE_DIR/phase.json"
 sh "$SCRIPT_DIR/lite-report-render.sh" "$PHASE_DIR/phase.json" "$PHASE_DIR"
 git add "$PHASE_DIR"
