@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Sandbox report: atm-bd-lite v0.25.5</title>
+<style>body{font:15px/1.5 system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:.4rem;text-align:left;vertical-align:top}.fail{color:#b00;font-weight:600}.pass{color:#070;font-weight:600}</style></head>
+<body>
+<h1>Sandbox report: atm-bd-lite, prerelease/v0.25.5 — <span class="fail">FAIL</span></h1>
+<p>Run 4, randlee/atm-bd-sandbox at <code>ccb5557</code> (<code>runs/v0.25.5-run4/</code>). Stopped by hand after 24 minutes (1,460 s). The limit is 5 minutes, so the run is broken.</p>
+<h2>Result per step</h2>
+<table><tr><th>Step</th><th>Result</th><th>Evidence</th></tr>
+<tr><td>Install 0.25.5 fresh</td><td class="pass">pass</td><td>sandbox-run4.log</td></tr>
+<tr><td>Upgrade to 0.25.5</td><td class="pass">pass</td><td>sandbox-run4.log</td></tr>
+<tr><td>atm-bd-lite compile</td><td class="pass">pass</td><td>sandbox-run4.log</td></tr>
+<tr><td>beads-init</td><td class="pass">pass</td><td>sandbox-run4.log</td></tr>
+<tr><td>Agents start</td><td class="fail">FAIL</td><td>Every agent pane stopped at Claude Code's "trust this folder" prompt (pane-p1.txt, pane-p2.txt). No agent ever ran.</td></tr>
+<tr><td>Plan poured</td><td class="fail">FAIL</td><td><code>bd list --all --json</code> = <code>[]</code></td></tr>
+<tr><td>ATM traffic</td><td class="fail">FAIL</td><td>0 records for team atm-bd-sandbox</td></tr>
+<tr><td>Cron ticks</td><td class="fail">FAIL</td><td>none</td></tr>
+<tr><td>Phase report (phase.json)</td><td class="fail">FAIL</td><td>not produced</td></tr>
+<tr><td>Phase checks (order, a-1, a-2, a-3, qa, exclusive, root closed, warnings, discrepancies)</td><td class="fail">not run</td><td>The phase never started.</td></tr>
+</table>
+<h2>Causes (all in the sandbox harness)</h2>
+<ul>
+<li>F1: agents launched without folder trust, so each one waited at the trust prompt.</li>
+<li>F2: the team's pane <code>dir</code> points to <code>~/github/atm-bd-sandbox</code>, not the run repo.</li>
+<li>F3: the run had no wall-clock stop under 60 minutes. Now 5 minutes.</li>
+</ul>
+<p>atm-bd's phase code was never reached, so this run says nothing about atm-bd beyond install, upgrade and compile. No earlier run (0.25.x) got past setup either.</p>
+</body></html>
