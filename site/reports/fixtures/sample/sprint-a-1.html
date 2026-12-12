@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase a report — atm-bd-sandbox</title>
+<style>
+:root{
+  --bg:#f6f7f9;--panel:#fff;--line:#e3e6eb;--line2:#eef0f3;--ink:#161b26;--mute:#667085;--faint:#98a2b3;
+  --accent:#5b5bd6;--accent-bg:#eef0ff;--red:#d92d20;--red-bg:#fef3f2;--red-line:#fecdca;--amber:#b54708;--amber-bg:#fffaeb;--amber-line:#fedf89;
+  --lab:196px;--stat:270px;--lane:26px;
+  --t-dev:#3b82f6;--t-fix:#f97316;--t-review:#8b5cf6;--t-qa:#10b981;--t-sanity:#06b6d4;--t-land:#db2777;--t-other:#94a3b8;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.mono,code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+button{font:inherit;color:inherit}
+.wrap{max-width:1360px;margin:0 auto;padding:18px 24px 48px}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 24px;padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.crumb{color:var(--mute);font-size:11.5px;text-transform:uppercase;letter-spacing:.07em}
+h1{font-size:20px;margin:0;letter-spacing:-.01em}
+.meta{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--mute);font-size:12.5px}.meta b{color:var(--ink);font-weight:600}
+nav.tabs{display:flex;gap:4px;margin-left:auto}
+nav.tabs a{padding:5px 12px;border-radius:7px;color:var(--mute);font-weight:550;border:1px solid transparent}
+nav.tabs a:hover{text-decoration:none;color:var(--ink)}
+.v-summary nav a[data-v=summary],.v-all nav a[data-v=all],.v-s nav a[data-v=all]{background:var(--panel);border-color:var(--line);color:var(--ink);box-shadow:0 1px 2px rgba(16,24,40,.06)}
+.view{display:none}.v-summary #summary,.v-all #gantts,.v-s #gantts{display:block}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin:0 0 14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:9px 12px}
+.kpi .n{font-size:19px;font-weight:650;letter-spacing:-.02em}.kpi .l{color:var(--mute);font-size:12px}
+.kpi.bad .n{color:var(--red)}.kpi.warn .n{color:var(--amber)}
+.pill{display:inline-flex;align-items:center;gap:3px;padding:0 7px;border-radius:999px;font-size:11px;font-weight:600;border:1px solid var(--line);background:#f2f4f7;color:#344054;white-space:nowrap;line-height:18px}
+.pill.closed{background:#ecfdf3;border-color:#abefc6;color:#067647}.pill.open{background:#eff4ff;border-color:#b2ccff;color:#004eeb}
+.pill.bad{background:var(--red-bg);border-color:var(--red-line);color:var(--red)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+h2{font-size:15.5px;margin:0}h3{font-size:13.5px;margin:0}
+.sect{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:18px 0 8px}.sect .sub{color:var(--mute);font-size:12.5px}
+/* toolbar */
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 0;font-size:12.5px;color:var(--mute)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;background:var(--panel);overflow:hidden}
+.seg button{border:0;background:none;padding:4px 10px;cursor:pointer;color:var(--mute);font-weight:550;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}.seg button[aria-pressed=true]{background:var(--accent-bg);color:var(--accent)}
+.chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:2px 9px 2px 7px;cursor:pointer;font-weight:550;color:#344054;font-size:12px}
+.chip i{width:10px;height:10px;border-radius:3px;background:var(--c)}.chip .c{color:var(--faint);font-weight:500}
+.chip[aria-pressed=false]{opacity:.45;text-decoration:line-through}
+.chip.fl[aria-pressed=true]{background:var(--red-bg);border-color:var(--red-line);color:var(--red)}
+.tools label{display:inline-flex;align-items:center;gap:5px;cursor:pointer;color:#344054;font-weight:550}
+.tools .grp{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11.5px;color:var(--mute);margin:2px 0 8px}
+.legend .sw{display:inline-block;width:18px;height:10px;border-radius:3px;vertical-align:-1px;margin-right:4px;background:#64748b}
+.sw.wait{background:linear-gradient(90deg,#c7d2e3 0 45%,#101828 45% 52%,#64748b 52%)}
+.sw.can{background:repeating-linear-gradient(135deg,#64748b 0 3px,#d6dbe2 3px 6px)}
+.sw.ref{opacity:.45;outline:1px dashed #101828;outline-offset:-1px}
+.sw.opn{background:linear-gradient(90deg,#64748b 50%,#e2e6ec)}
+.sw.flg{background:#fff;outline:2px solid var(--red);outline-offset:-2px}
+.sw.gap{background:repeating-linear-gradient(90deg,#e4e7ec 0 2px,#fff 2px 4px)}
+/* summary */
+.sumhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:16px 0 8px}
+.sumhead select{font:inherit;font-size:12.5px;padding:3px 6px;border:1px solid var(--line);border-radius:7px;background:var(--panel)}
+.sumbox{position:relative;display:flex;flex-direction:column}
+.sr{display:grid;grid-template-columns:var(--lab) 1fr var(--stat);border-bottom:1px solid var(--line2);min-height:50px}
+.sr>div{min-width:0}
+.sr .lc{padding:6px 12px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;position:static;gap:1px;border-right:1px solid var(--line);color:inherit}
+.sr .lc:hover{text-decoration:none}
+.sr .lc .k{display:flex;align-items:center;gap:6px;font-weight:650}
+.sr .lc .t{color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sr .tc{position:relative;z-index:1}
+.sr .st{display:grid;grid-template-columns:.8fr .8fr 1.2fr .8fr;gap:0 6px;align-items:center;border-left:1px solid var(--line);font-size:12.5px;text-align:right;padding-right:10px;font-variant-numeric:tabular-nums}
+.sr .st b{font-weight:600}.sr .st .z{color:var(--faint)}.sr .st .bad{color:var(--red);font-weight:650}
+.sr.ax{min-height:34px;border-bottom:1px solid var(--line);order:-1;font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.sr.ax .lc,.sr.ax .st{justify-content:center}.sr.ax .st{text-align:right}
+.sr.row{cursor:pointer;order:var(--o-order)}body.sort-rounds .sr.row{order:var(--o-rounds)}body.sort-elapsed .sr.row{order:var(--o-elapsed)}body.sort-disc .sr.row{order:var(--o-disc)}body.sort-tasks .sr.row{order:var(--o-tasks)}.sr.row:hover{background:#fafaff}.sr.row:hover .lc{background:#f5f5ff}
+.sbar{position:absolute;top:8px;bottom:8px;border-radius:6px;background:var(--accent-bg);border:1px solid #c9cbf6;min-width:6px;overflow:hidden}
+.sbar.open{border-style:dashed;border-right:0;border-radius:6px 0 0 6px}
+.sbar.flag{box-shadow:0 0 0 2px var(--red)}
+.sbar .cap{position:absolute;left:6px;top:1px;font-size:11px;font-weight:650;color:#3e3ea8;white-space:nowrap}
+.sbar .segs{position:absolute;left:0;right:0;bottom:3px;height:8px}
+.seg-i{position:absolute;top:0;bottom:0;min-width:1px;background:var(--c)}
+.sov{position:absolute;top:0;bottom:0;left:var(--lab);right:var(--stat);pointer-events:none;overflow:hidden}@media (max-width:720px){.sov{left:128px}}
+.sov .tk{border-left-color:var(--line2);z-index:auto}
+.wmark{position:absolute;bottom:-1px;transform:translateX(-50%);color:var(--amber);font-size:12px;cursor:help;z-index:3;pointer-events:auto}
+/* sticky sprint jump bar (all view) */
+.jump{position:sticky;top:0;z-index:20;background:var(--bg);margin:0 -24px;padding:6px 24px 4px;border-bottom:1px solid var(--line)}
+.jump .row1{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.jump nav{display:flex;gap:4px;overflow-x:auto;padding:4px 0 2px;scrollbar-width:thin}
+.jump nav a{flex:none;display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:#344054;font-size:12px;font-weight:600}
+.jump nav a .r{color:var(--faint);font-weight:500}.jump nav a.flag{border-color:var(--red-line);color:var(--red)}
+.jump nav a.on{background:var(--accent);border-color:var(--accent);color:#fff}.jump nav a.on .r{color:#dcdcff}
+.jump nav a:hover{text-decoration:none}
+.v-s .jump nav,.v-s .onlyall{display:none}.v-all .onlys{display:none}
+/* gantt blocks */
+.blk{margin:12px 0 18px;scroll-margin-top:118px}
+.v-s .blk{display:none}.v-s .blk.cur{display:block}
+.bh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:9px 12px;border-bottom:1px solid var(--line)}
+.bh .id{font-weight:700}.bh .ttl{font-weight:600}.bh .facts{color:var(--mute);font-size:12.5px;display:flex;flex-wrap:wrap;gap:2px 10px}
+.bh .facts b{color:var(--ink);font-weight:600}.bh .go{margin-left:auto;font-weight:600;font-size:12.5px;white-space:nowrap}
+.desc{color:var(--mute);margin:0;padding:8px 12px 0;font-size:13px}
+.nav2{display:flex;justify-content:space-between;gap:8px;margin:4px 0 8px;font-weight:600;font-size:13px}
+.mm{position:relative;height:14px;margin:6px 12px 2px calc(var(--lab) + 0px);background:#f2f4f7;border-radius:4px;cursor:pointer;overflow:hidden}
+body.z-fit .mm{display:none}
+.mm .seg-i{top:3px;bottom:3px;left:var(--xl);width:var(--wl)}body.cmp .mm .seg-i{left:var(--xc);width:var(--wc)}
+.mm .vp{position:absolute;top:0;bottom:0;border:1.5px solid var(--accent);border-radius:4px;background:rgba(91,91,214,.1)}
+.sc{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;border-radius:0 0 10px 10px;overscroll-behavior-x:contain}
+.grid{position:relative;display:grid;grid-template-columns:var(--lab) 1fr;--k:1;width:calc(var(--lab) + (100% - var(--lab)) * var(--k))}body.lin.z-1d .grid{--k:var(--kl-1d)}body.cmp.z-1d .grid{--k:var(--kc-1d)}body.lin.z-6h .grid{--k:var(--kl-6h)}body.cmp.z-6h .grid{--k:var(--kc-6h)}body.lin.z-1h .grid{--k:var(--kl-1h)}body.cmp.z-1h .grid{--k:var(--kc-1h)}.bar,.rc,.rb{left:var(--xl);width:var(--wl)}body.cmp .bar,body.cmp .rc,body.cmp .rb{left:var(--xc);width:var(--wc)}
+body.cmp .ov .m-l,body.lin .ov .m-c{display:none}
+.lc{position:sticky;left:0;z-index:4;background:var(--panel);border-right:1px solid var(--line);border-bottom:1px solid var(--line2);padding:0 10px;display:flex;align-items:center;gap:6px;min-width:0}
+.tc{position:relative;border-bottom:1px solid var(--line2);z-index:1}
+.ax.lc{height:30px;font-size:10.5px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;border-bottom-color:var(--line)}
+.ax.tc{height:30px;border-bottom-color:var(--line)}
+.rr.lc,.rr.tc{height:20px}.rr.lc{font-size:10.5px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.rc{position:absolute;top:2px;bottom:2px;border-radius:4px;background:#f2f4f7;color:var(--mute);font-size:10px;font-weight:650;display:flex;align-items:center;justify-content:center;overflow:hidden;container-type:inline-size;min-width:2px}
+.rc.alt{background:#e9ebf0}.rc.hl{background:var(--accent);color:#fff}
+@container (max-width:22px){.rc span{display:none}}
+.gh.lc{height:24px;font-size:10.5px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.07em;background:#fafbfc;cursor:pointer;user-select:none;white-space:nowrap;overflow:hidden}
+.gh.lc::before{content:"▾";font-size:10px;width:10px;display:inline-block}
+.gh.lc .cnt{font-weight:500;letter-spacing:0;color:var(--faint);text-transform:none}
+.gh.tc{height:24px;background:rgba(250,251,252,.8)}
+.gh.tc .hid{display:none;position:sticky;left:calc(var(--lab) + 8px);font-size:11px;color:var(--faint);line-height:24px;padding-left:8px}.blk.c-phase-lead .ag.g-phase-lead{display:none}.blk.c-phase-lead .gh.g-phase-lead.lc::before{content:"▸"}.blk.c-phase-lead .gh.g-phase-lead .hid{display:inline}.blk.c-architect .ag.g-architect{display:none}.blk.c-architect .gh.g-architect.lc::before{content:"▸"}.blk.c-architect .gh.g-architect .hid{display:inline}.blk.c-dev .ag.g-dev{display:none}.blk.c-dev .gh.g-dev.lc::before{content:"▸"}.blk.c-dev .gh.g-dev .hid{display:inline}.blk.c-qa .ag.g-qa{display:none}.blk.c-qa .gh.g-qa.lc::before{content:"▸"}.blk.c-qa .gh.g-qa .hid{display:inline}.blk.c-sanity .ag.g-sanity{display:none}.blk.c-sanity .gh.g-sanity.lc::before{content:"▸"}.blk.c-sanity .gh.g-sanity .hid{display:inline}.blk.c-other .ag.g-other{display:none}.blk.c-other .gh.g-other.lc::before{content:"▸"}.blk.c-other .gh.g-other .hid{display:inline}.ag.lc .nm{font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ag.lc .n{margin-left:auto;color:var(--faint);font-size:11.5px}
+.rolechip{font-size:10px;color:var(--mute);background:#f2f4f7;border-radius:4px;padding:0 4px}
+.ov{position:absolute;top:0;bottom:0;left:var(--lab);right:0;pointer-events:none;z-index:0}
+.tk{position:absolute;top:0;bottom:0;border-left:1px solid var(--line2);display:none}
+.tk{z-index:3}.tk span{position:absolute;top:3px;left:1px;padding:0 3px;font-size:10.5px;color:var(--mute);white-space:nowrap;background:rgba(255,255,255,.9);border-radius:3px}
+.tk.day{border-left-color:#c9ced8}.tk.day span{color:var(--ink);font-weight:650}body.lin.z-fit .l-fit-d{display:block}body.lin.z-fit .l-fit-p{display:block}body.lin.z-1d .l-1d-d{display:block}body.lin.z-1d .l-1d-p{display:block}body.lin.z-6h .l-6h-d{display:block}body.lin.z-6h .l-6h-p{display:block}body.lin.z-1h .l-1h-d{display:block}body.lin.z-1h .l-1h-p{display:block}body.cmp.z-fit .c-fit-d{display:block}body.cmp.z-fit .c-fit-p{display:block}body.cmp.z-1d .c-1d-d{display:block}body.cmp.z-1d .c-1d-p{display:block}body.cmp.z-6h .c-6h-d{display:block}body.cmp.z-6h .c-6h-p{display:block}body.cmp.z-1h .c-1h-d{display:block}body.cmp.z-1h .c-1h-p{display:block}@media (max-width:720px){body.lin.z-fit .l-fit-d{display:none}body.lin.z-1d .l-1d-d{display:none}body.lin.z-6h .l-6h-d{display:none}body.lin.z-1h .l-1h-d{display:none}body.cmp.z-fit .c-fit-d{display:none}body.cmp.z-1d .c-1d-d{display:none}body.cmp.z-6h .c-6h-d{display:none}body.cmp.z-1h .c-1h-d{display:none}body.lin.z-fit .l-fit-p{display:block}body.lin.z-1d .l-1d-p{display:block}body.lin.z-6h .l-6h-p{display:block}body.lin.z-1h .l-1h-p{display:block}body.cmp.z-fit .c-fit-p{display:block}body.cmp.z-1d .c-1d-p{display:block}body.cmp.z-6h .c-6h-p{display:block}body.cmp.z-1h .c-1h-p{display:block}.sov .s-fit-d{display:none}.sov .s-fit-p{display:block}
+}
+.dt{display:none;position:absolute;top:15px;font-size:10px;color:var(--faint);white-space:nowrap;padding-left:4px;border-left:1px solid #c9ced8;height:15px;line-height:15px}
+.rb{position:absolute;top:30px;bottom:0;background:rgba(91,91,214,.028)}.rb.alt{background:transparent}
+.rb.hl{background:rgba(91,91,214,.10)}
+.brk{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(90deg,#eceef2 0 2px,rgba(255,255,255,.6) 2px 5px);border-left:1px solid #c9ced8;border-right:1px solid #c9ced8;z-index:2}
+.brk span{position:absolute;top:32px;left:50%;transform:translateX(-50%);writing-mode:vertical-rl;font-size:10px;color:var(--mute);background:#fff;padding:3px 0;border-radius:3px;white-space:nowrap}
+.now{position:absolute;top:0;bottom:0;border-left:2px solid var(--accent);opacity:.6}
+.now span{position:absolute;bottom:2px;right:2px;font-size:10px;font-weight:650;color:#fff;background:var(--accent);border-radius:3px;padding:0 4px;white-space:nowrap}
+/* bars */
+.bar{position:absolute;height:20px;border-radius:4px;background:var(--c);color:#fff;font-size:10.5px;font-weight:650;min-width:3px;cursor:pointer;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.1);container-type:inline-size;display:block}.t-dev{--c:var(--t-dev)}body.h-dev .bar.t-dev,body.h-dev .seg-i.t-dev{visibility:hidden}.t-fix{--c:var(--t-fix)}body.h-fix .bar.t-fix,body.h-fix .seg-i.t-fix{visibility:hidden}.t-review{--c:var(--t-review)}body.h-review .bar.t-review,body.h-review .seg-i.t-review{visibility:hidden}.t-qa{--c:var(--t-qa)}body.h-qa .bar.t-qa,body.h-qa .seg-i.t-qa{visibility:hidden}.t-sanity{--c:var(--t-sanity)}body.h-sanity .bar.t-sanity,body.h-sanity .seg-i.t-sanity{visibility:hidden}.t-land{--c:var(--t-land)}body.h-land .bar.t-land,body.h-land .seg-i.t-land{visibility:hidden}.t-other{--c:var(--t-other)}body.h-other .bar.t-other,body.h-other .seg-i.t-other{visibility:hidden}.bar .w{position:absolute;left:0;top:0;bottom:0;border-radius:4px 0 0 4px;background:rgba(255,255,255,.55)}
+.bar .s{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:#101828;border-radius:1px}
+.bar .l{position:absolute;inset:0;padding:0 4px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:clip;text-shadow:0 1px 1px rgba(0,0,0,.25)}
+@container (max-width:33px){.bar .l{display:none}}
+.bar.o-cancelled{background:repeating-linear-gradient(135deg,var(--c) 0 4px,color-mix(in srgb,var(--c) 30%,#fff) 4px 8px)}
+.bar.o-refused{opacity:.45;outline:1.5px dashed #101828;outline-offset:-1.5px;box-shadow:none}
+.bar.o-open{border-radius:4px 0 0 4px;background:linear-gradient(90deg,var(--c) calc(100% - 18px),color-mix(in srgb,var(--c) 20%,#fff))}
+.bar.flag{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--red)}
+.bar.flag::after{content:"!";position:absolute;top:-7px;right:-6px;width:14px;height:14px;border-radius:50%;background:var(--red);color:#fff;font-size:9.5px;font-weight:800;text-align:center;line-height:14px;box-shadow:0 0 0 1.5px #fff}
+.bar:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.blk.hov .bar{opacity:.22}.blk.hov .bar.hl{opacity:1}.blk.hov .bar.hb{opacity:1;box-shadow:0 0 0 2px #fff,0 0 0 4px #101828;z-index:3}
+.blk.hov .bar.o-refused.hl{opacity:.6}
+.bar.pulse{animation:pulse 1.6s ease-out 2;z-index:5}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(91,91,214,.9)}100%{box-shadow:0 0 0 14px rgba(91,91,214,0)}}
+body.fo .bar:not(.flag),body.fo .seg-i{visibility:hidden}body.fo .v-hide-nf,body.fo .sr.row:not(.flag){display:none}
+body.fo.v-all .blk:not(.flag){display:none}body.fo .jump nav a:not(.flag){opacity:.35}
+.idle{padding:6px 12px 8px;font-size:12px;color:var(--faint);border-top:1px solid var(--line2)}
+.idle b{color:var(--mute);font-weight:600}
+/* tables */
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.tbl th,.tbl td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line2);vertical-align:top}
+.tbl th{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);font-weight:650}
+.tbl tr:last-child td{border-bottom:0}
+.tbl tr.lk{cursor:pointer}.tbl tr.lk:hover td{background:rgba(255,255,255,.6)}
+.disc{border-color:var(--red-line);background:var(--red-bg);margin-top:14px;overflow-x:auto}
+.disc h3,.nc h3,.warnbox h3{padding:9px 12px;border-bottom:1px solid var(--line)}
+.disc h3{color:var(--red);border-color:var(--red-line)}.disc .tbl td{color:#912018;border-color:var(--red-line)}.disc .tbl th{color:#b42318}
+.disc .none{padding:9px 12px;color:#067647}.disc.ok{background:#f6fef9;border-color:#d1fadf}.disc.ok h3{color:#067647;border-color:#d1fadf}
+.disc tr.derived td:first-child{font-style:italic}
+.nc{margin-top:14px;overflow-x:auto}
+.warnbox{border-color:var(--amber-line);background:var(--amber-bg);margin:0 0 14px;overflow-x:auto}
+.warnbox h3{color:var(--amber);border-color:var(--amber-line)}.warnbox .tbl td{color:#93370d;border-color:var(--amber-line)}
+.blk .disc{margin:0;border:0;border-top:1px solid var(--red-line);border-radius:0 0 10px 10px}
+.v-all .blk .disc{display:none}
+.foot{color:var(--faint);font-size:12px;margin-top:18px}
+/* card */
+#card{position:fixed;z-index:60;left:0;top:0;max-width:400px;width:max-content;background:#101828;color:#e4e7ec;border-radius:10px;padding:11px 13px;font-size:12.5px;
+  box-shadow:0 12px 32px rgba(16,24,40,.3);pointer-events:none;visibility:hidden}
+#card.on{visibility:visible}
+#card .h{display:flex;gap:8px;align-items:center;margin-bottom:3px}#card .id{font-family:ui-monospace,Menlo,monospace;color:#fff;font-weight:650}
+#card .ttl{color:#fff;font-weight:600;font-size:13.5px;margin-bottom:7px}
+#card dl{display:grid;grid-template-columns:auto 1fr;gap:1px 12px;margin:0 0 7px}#card dt{color:#98a2b3}#card dd{margin:0;color:#f2f4f7;overflow-wrap:anywhere}
+#card .ds{border-top:1px solid #344054;padding-top:7px;color:#d0d5dd}#card .lb{margin-top:5px;color:#98a2b3;font-size:11.5px}
+#card .fl{margin-top:7px;color:#fda29b;font-weight:600;white-space:pre-line}
+.sov .s-fit-d{display:block}.sr .lc .m{display:none;font-size:11px;color:var(--mute)}
+@media (max-width:720px){
+  :root{--lab:96px;--stat:0px}.sr .lc .pill.closed{display:none}
+  .wrap{padding:12px 12px 40px}h1{font-size:17px}
+  nav.tabs{margin-left:0;width:100%}nav.tabs a{flex:1;text-align:center}
+  .kpis{grid-template-columns:repeat(4,1fr);gap:5px}.kpi{padding:6px 7px}.kpi .n{font-size:15px}.kpi .l{font-size:10.5px;line-height:1.2}
+  .sr .st{display:none}.sr .lc{padding:5px 8px}.sr .lc .t{font-size:11px}.sr .lc .m{display:block}
+  .sbar .cap{display:none}
+  .lc{padding:0 6px}.ag.lc .n,.rolechip{display:none}.ag.lc .nm{font-size:12.5px}
+  .jump{margin:0 -12px;padding:6px 12px 4px}
+  .bh{padding:8px 10px}.bh .facts{font-size:12px}
+  .tools{gap:6px 10px}.legend{display:none}
+  #card{max-width:calc(100vw - 16px);font-size:12px}
+  .tbl{font-size:12px}.tbl th,.tbl td{padding:5px 7px}.tbl .ph{display:none}
+  .sr{--lab:128px}.sr .lc .k{gap:4px;font-size:13px}.sr .lc .k .pill{font-size:10px;padding:0 5px}
+  .jump .tools{width:100%;gap:6px 10px}.jump .tools .grp.types{flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:2px}
+  .jump .tools .grp.types>*{flex:none}.jump .row1{flex-direction:column;align-items:stretch;gap:4px}
+  #card.on{left:8px;right:8px;top:auto;bottom:8px;transform:none!important;width:auto;max-width:none;max-height:38vh;overflow:auto;padding:9px 11px;font-size:11.5px}
+  #card dl{grid-template-columns:auto 1fr auto 1fr;gap:1px 8px}#card .ttl{font-size:12.5px;margin-bottom:4px}#card .lb{display:none}
+  #card .ds{white-space:pre-wrap;overflow-wrap:anywhere}
+  .mm{margin-left:calc(var(--lab) + 6px);margin-right:6px}.blk{scroll-margin-top:96px}
+}
+
+</style>
+</head>
+<body class="v-s z-fit cmp">
+<div class="wrap">
+<header class="top">
+  <div>
+    <div class="crumb">Phase report · atm-bd-sandbox</div>
+    <h1>Phase a</h1>
+    <div class="meta"><span>Root <b class="mono">phase-a</b></span><span>Generated <b>Fri Dec 11 15:00</b></span><span>Times in <b>America/Los_Angeles</b> (PST, UTC−08:00)</span></div>
+  </div>
+  <nav class="tabs"><a href="index.html" data-v="summary">Summary</a><a href="all-sprints.html" data-v="all">Sprint Gantts</a></nav>
+</header>
+
+<section id="summary" class="view">
+  <div class="kpis"><div class="kpi "><div class="n">3</div><div class="l">sprints</div></div><div class="kpi "><div class="n">1</div><div class="l">sprints open</div></div><div class="kpi "><div class="n">16</div><div class="l">tasks</div></div><div class="kpi "><div class="n">4</div><div class="l">QA rounds</div></div><div class="kpi "><div class="n">6h 00m</div><div class="l">elapsed</div></div><div class="kpi bad"><div class="n">2</div><div class="l">task beads not closed</div></div><div class="kpi bad"><div class="n">3</div><div class="l">discrepancies</div></div><div class="kpi warn"><div class="n">1</div><div class="l">warnings</div></div></div>
+<section class="panel warnbox"><h3>⚠ Warnings (1)</h3><table class="tbl"><thead><tr><th>When</th><th>Code</th><th>Message</th></tr></thead><tbody>
+<tr><td style="white-space:nowrap">Fri Dec 11 11:30</td><td class="mono"><b>CRON_SKIP</b></td><td>close_parents skipped a-2: open blocker a-2.fix-1</td></tr></tbody></table></section>  <div class="sumhead">
+    <h2>Sprints</h2><span class="sub" style="color:var(--mute);font-size:12.5px">6h 00m · one row per sprint, first assign → close · click a row for its Gantt</span>
+    <span style="margin-left:auto;display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--mute)">
+      <label>Sort <select data-sort><option value="order">sprint order</option><option value="rounds">most rounds</option><option value="elapsed">longest</option><option value="disc">most flags</option><option value="tasks">most tasks</option></select></label>
+      <button type="button" class="chip fl" data-fo aria-pressed="false">⚠ flagged only</button>
+    </span>
+  </div>
+  <div class="legend"><span><i class="sw" style="background:var(--accent-bg);outline:1px solid #c9cbf6;outline-offset:-1px"></i>sprint span</span><span>strip inside = tasks by type</span><span><i class="sw" style="background:var(--t-dev)"></i>dev</span><span><i class="sw" style="background:var(--t-fix)"></i>fix</span><span><i class="sw" style="background:var(--t-review)"></i>review</span><span><i class="sw" style="background:var(--t-qa)"></i>qa</span><span><i class="sw" style="background:var(--t-sanity)"></i>sanity</span><span><i class="sw" style="background:var(--t-land)"></i>land</span><span><i class="sw" style="background:var(--t-other)"></i>other</span><span><i class="sw flg"></i>has discrepancies</span><span style="color:var(--amber)">▼ warning</span></div>
+  <section class="panel" style="overflow:hidden">
+    <div class="sumbox">
+      <div class="sr ax"><div class="lc">Sprint</div><div class="tc"></div><div class="st"><span>rounds</span><span>tasks</span><span>elapsed</span><span>flags</span></div></div>
+      <a class="sr row" href="sprint-a-1.html" style="color:inherit;text-decoration:none;--o-order:1;--o-rounds:2;--o-elapsed:2;--o-disc:2;--o-tasks:3">
+        <div class="lc"><span class="k">a-1 <span class="pill closed">closed</span></span><span class="t">config loader</span><span class="m">1 round · 4 tasks · 1h 35m</span></div>
+        <div class="tc"><div class="sbar" style="left:1.172%;width:25.77%" data-card data-id="a-1" data-st="closed" data-ti="Sprint a-1: config loader" data-de="Load .atm-bd config through sc-config; one typed RepoConfig; refuse unknown keys." data-m="First assign	Fri Dec 11 09:00
+Closed	Fri Dec 11 10:35
+Elapsed	1h 35m
+Active	1.4 h
+Rounds	1
+Tasks	4
+Mix	dev 1 · review 1 · qa 1 · sanity 1
+Discrepancies	0" data-fl="">
+          <span class="cap">1 round · 1h 35m</span><span class="segs"><i class="seg-i t-review" style="left:0.0%;width:18.947%"></i><i class="seg-i t-dev" style="left:21.053%;width:44.211%"></i><i class="seg-i t-sanity" style="left:66.316%;width:7.368%"></i><i class="seg-i t-qa" style="left:74.737%;width:20.0%"></i></span></div></div>
+        <div class="st"><b>1</b><span>4</span><span>1h 35m</span><span class="z">—</span></div>
+      </a>
+      <a class="sr row" href="sprint-a-2.html" style="color:inherit;text-decoration:none;--o-order:2;--o-rounds:1;--o-elapsed:1;--o-disc:3;--o-tasks:1">
+        <div class="lc"><span class="k">a-2 <span class="pill closed">closed</span></span><span class="t">cron close_parents</span><span class="m">2 rounds · 7 tasks · 2h 40m</span></div>
+        <div class="tc"><div class="sbar" style="left:28.299%;width:43.402%" data-card data-id="a-2" data-st="closed" data-ti="Sprint a-2: cron close_parents" data-de="Close finished parents of the profile&#x27;s close_types; never close a parent with blockers; report skips." data-m="First assign	Fri Dec 11 10:40
+Closed	Fri Dec 11 13:20
+Elapsed	2h 40m
+Active	2.5 h
+Rounds	2
+Tasks	7
+Mix	dev 2 · fix 1 · qa 2 · sanity 1 · land 1
+Discrepancies	0" data-fl="">
+          <span class="cap">2 rounds · 2h 40m</span><span class="segs"><i class="seg-i t-dev" style="left:12.5%;width:36.25%"></i><i class="seg-i t-sanity" style="left:49.375%;width:5.625%"></i><i class="seg-i t-qa" style="left:55.625%;width:14.375%"></i><i class="seg-i t-fix" style="left:70.625%;width:14.375%"></i><i class="seg-i t-qa" style="left:85.625%;width:8.125%"></i><i class="seg-i t-land" style="left:94.375%;width:4.375%"></i></span></div></div>
+        <div class="st"><b>2</b><span>7</span><span>2h 40m</span><span class="z">—</span></div>
+      </a>
+      <a class="sr row flag" href="sprint-a-3.html" style="color:inherit;text-decoration:none;--o-order:3;--o-rounds:3;--o-elapsed:3;--o-disc:1;--o-tasks:2">
+        <div class="lc"><span class="k">a-3 <span class="pill open">open</span><span class="pill bad">⚠ 3</span></span><span class="t">lite phase report</span><span class="m">1 round · 5 tasks · 1h 35m</span></div>
+        <div class="tc"><div class="sbar open flag" style="left:73.058%;width:25.77%" data-card data-id="a-3" data-st="open" data-ti="Sprint a-3: lite phase report" data-de="Collect phase.json and render the summary, per-sprint and combined Gantt pages with sc-compose." data-m="First assign	Fri Dec 11 13:25
+Closed	open (drawn to generated_at)
+Elapsed	1h 35m
+Active	1.5 h
+Rounds	1
+Tasks	5
+Mix	dev 2 · qa 1 · sanity 1 · other 1
+Discrepancies	3" data-fl="3 discrepancies">
+          <span class="cap">1 round · 1h 35m · open</span><span class="segs"><i class="seg-i t-dev" style="left:11.579%;width:56.842%"></i><i class="seg-i t-sanity" style="left:69.474%;width:8.421%"></i><i class="seg-i t-qa" style="left:78.947%;width:21.053%"></i><i class="seg-i t-other" style="left:84.211%;width:15.789%"></i></span></div></div>
+        <div class="st"><b>1</b><span>5</span><span>1h 35m</span><span class="bad">⚠ 3</span></div>
+      </a>
+      <div class="sov"><div class="tk s-fit-d s-fit-p" style="left:17.448%"><span>10:00</span></div><div class="tk s-fit-d" style="left:33.724%"><span>11:00</span></div><div class="tk s-fit-d s-fit-p" style="left:50.0%"><span>12:00</span></div><div class="tk s-fit-d" style="left:66.276%"><span>13:00</span></div><div class="tk s-fit-d s-fit-p" style="left:82.552%"><span>14:00</span></div><div class="tk s-fit-d" style="left:98.828%"><span>15:00</span></div>        <div class="now" style="left:98.828%"></div>
+<span class="wmark" style="left:41.862%;top:16px;bottom:auto" data-card data-id="CRON_SKIP" data-st="warning" data-ti="close_parents skipped a-2: open blocker a-2.fix-1" data-m="When	Fri Dec 11 11:30" data-de="" data-fl="">▼</span></div>
+    </div>
+  </section>
+  <section class="panel disc"><h3>⚠ Discrepancies — all sprints (3)</h3>
+<table class="tbl"><thead><tr><th>Kind</th><th>Bead</th><th class="ph">Task</th><th class="ph">Sprint</th><th>Detail</th><th class="ph"></th></tr></thead><tbody>
+<tr class="lk" data-href="sprint-a-3.html#bar-t304"><td><b>task-closed-bead-open</b></td><td class="mono">a-3.qa</td><td class="mono ph">t304</td><td class="mono ph">a-3</td><td>bead status open</td><td class="ph"><a href="sprint-a-3.html#bar-t304">show bar →</a></td></tr><tr class="lk" data-href="sprint-a-3.html#bar-t304"><td><b>task-never-started</b></td><td class="mono">a-3.qa</td><td class="mono ph">t304</td><td class="mono ph">a-3</td><td>task has no start event</td><td class="ph"><a href="sprint-a-3.html#bar-t304">show bar →</a></td></tr><tr class="lk" data-href="sprint-a-3.html#bar-t305"><td><b>dispatch-while-open</b></td><td class="mono">a-3.publish</td><td class="mono ph">t305</td><td class="mono ph">a-3</td><td>Fri Dec 11 14:46</td><td class="ph"><a href="sprint-a-3.html#bar-t305">show bar →</a></td></tr>  </tbody></table></section>
+  <section class="panel nc"><h3>Task beads not closed (2)</h3>
+<table class="tbl"><thead><tr><th>Bead</th><th>Title</th><th>Status</th><th class="ph">Claimed by</th><th class="ph">Sprint</th><th class="ph">Last task</th><th class="ph"></th></tr></thead><tbody>
+<tr class="lk" data-href="sprint-a-3.html#bar-t304"><td class="mono"><b>a-3.qa</b></td><td>QA: a-3</td><td><span class="pill bad">open</span></td><td class="ph">sand-qa</td><td class="mono ph">a-3</td><td class="mono ph">t304 · completed</td><td class="ph"><a href="sprint-a-3.html#bar-t304">show bar →</a></td></tr><tr class="lk" data-href="sprint-a-3.html#bar-t305"><td class="mono"><b>a-3.publish</b></td><td>Publish report to site</td><td><span class="pill bad">open</span></td><td class="ph">—</td><td class="mono ph">a-3</td><td class="mono ph">t305 · open</td><td class="ph"><a href="sprint-a-3.html#bar-t305">show bar →</a></td></tr>  </tbody></table></section>
+</section>
+
+<section id="gantts" class="view">
+  <div class="jump">
+    <div class="row1">
+      <a class="onlys" href="index.html" style="font-weight:600;font-size:13px">← Summary</a>
+      <div class="tools" style="padding:0">
+        <span class="grp">Zoom <span class="seg"><button type="button" data-z="fit" aria-pressed="true">Fit</button><button type="button" data-z="1d" aria-pressed="false">1 day</button><button type="button" data-z="6h" aria-pressed="false">6 h</button><button type="button" data-z="1h" aria-pressed="false">1 h</button></span></span>
+        <label title="Collapse gaps longer than 60 min where no task of the sprint was running"><input type="checkbox" data-cmp checked> collapse idle gaps</label>
+        <span class="grp types"><button type="button" class="chip fl" data-fo aria-pressed="false">⚠ flagged only</button><button type="button" class="chip t-dev" data-ft="dev" aria-pressed="true"><i></i>dev <span class="c">5</span></button><button type="button" class="chip t-fix" data-ft="fix" aria-pressed="true"><i></i>fix <span class="c">1</span></button><button type="button" class="chip t-review" data-ft="review" aria-pressed="true"><i></i>review <span class="c">1</span></button><button type="button" class="chip t-qa" data-ft="qa" aria-pressed="true"><i></i>qa <span class="c">4</span></button><button type="button" class="chip t-sanity" data-ft="sanity" aria-pressed="true"><i></i>sanity <span class="c">3</span></button><button type="button" class="chip t-land" data-ft="land" aria-pressed="true"><i></i>land <span class="c">1</span></button><button type="button" class="chip t-other" data-ft="other" aria-pressed="true"><i></i>other <span class="c">1</span></button></span>
+      </div>
+    </div>
+    <nav aria-label="Jump to sprint"><a href="all-sprints.html#b-a-1" data-key="a-1" class="">a-1 <span class="r">1r</span></a><a href="all-sprints.html#b-a-2" data-key="a-2" class="">a-2 <span class="r">2r</span></a><a href="all-sprints.html#b-a-3" data-key="a-3" class="flag">a-3 <span class="r">1r</span> ⚠</a></nav>
+  </div>
+  <div class="legend" style="margin-top:8px"><span><i class="sw wait"></i>assigned → <b>|</b> started → closed</span><span><i class="sw can"></i>cancelled</span><span><i class="sw ref"></i>refused</span><span><i class="sw opn"></i>open (to generated_at)</span><span><i class="sw flg"></i>bead not closed / discrepancy</span><span><i class="sw gap"></i>collapsed idle gap</span><span>Hover a bar: its QA round and bead light up · click a role header to collapse it</span></div>
+  <section class="panel blk cur" id="b-a-1" data-key="a-1">
+    <div class="nav2 onlys" style="padding:8px 12px 0;margin:0"><span></span><a href="all-sprints.html#b-a-1">all sprint Gantts</a><a href="sprint-a-2.html">a-2 →</a></div>
+    <div class="bh">
+      <span class="id">a-1</span><span class="ttl">config loader</span>
+      <span class="pill closed">closed</span>      <span class="facts"><span><b>1 round</b></span><span><b>4</b> tasks</span><span><b>1h 35m</b> elapsed</span><span><b>1.4 h</b> active</span><span>Fri Dec 11 09:00 → Fri Dec 11 10:35</span></span>
+      <a class="go onlyall" href="sprint-a-1.html">Open ↗</a>
+    </div>
+<p class="desc onlys">Load .atm-bd config through sc-config; one typed RepoConfig; refuse unknown keys.</p>    <div class="mm" aria-hidden="true" title="Overview: click to jump"><i class="seg-i t-review" style="--xl:2.97%;--wl:17.822%;--xc:2.97%;--wc:17.822%"></i><i class="seg-i t-dev" style="--xl:22.772%;--wl:41.584%;--xc:22.772%;--wc:41.584%"></i><i class="seg-i t-sanity" style="--xl:65.347%;--wl:6.93%;--xc:65.347%;--wc:6.93%"></i><i class="seg-i t-qa" style="--xl:73.267%;--wl:18.812%;--xc:73.267%;--wc:18.812%"></i><span class="vp"></span></div>
+    <div class="sc">
+      <div class="grid" style="--kl-1d:1.0;--kl-6h:1.0;--kl-1h:1.683;--kc-1d:1.0;--kc-6h:1.0;--kc-1h:1.683">
+        <div class="lc ax">Agent</div><div class="tc ax"></div>
+<div class="lc rr">Rounds</div><div class="tc rr"><span class="rc" data-r="1" style="--xl:65.347%;--wl:26.732%;--xc:65.347%;--wc:26.732%"><span>R1</span></span></div>        <div class="lc gh g-architect" data-role="architect" role="button" tabindex="0">Architect <span class="cnt">· 1</span></div><div class="tc gh g-architect"><span class="hid">1 agent · 1 tasks hidden</span></div>
+        <div class="lc ag g-architect" style="height:28px"><span class="nm" title="sand-arch">sand-arch</span><span class="n">1</span></div>
+        <div class="tc ag g-architect" style="height:28px"><div class="bar t-review o-completed" id="bar-t101" tabindex="0" data-r="0" data-b="a-1.plan" style="--xl:2.97%;--wl:17.822%;--xc:2.97%;--wc:17.822%;top:4px" data-card data-id="a-1.plan" data-st="closed" data-ti="Architect review of a-1 plan" data-description="Check the a-1 plan against ADR-ABD-0012 and the RepoConfig REQ set." title="Check the a-1 plan against ADR-ABD-0012 and the RepoConfig REQ set." data-de="Check the a-1 plan against ADR-ABD-0012 and the RepoConfig REQ set." data-lb="phase-a · stage:review" data-m="Task	t101
+Type	review · bead task
+Agent	sand-arch (architect)
+Outcome	completed
+Assigned	Fri Dec 11 09:00 by sand-lead
+Started	Fri Dec 11 09:03
+Closed	Fri Dec 11 09:18
+Duration	18m
+Round	before QA rounds
+Prev → next	— → a-1.dev" data-fl=""><span class="w" style="width:16.667%"></span><span class="s" style="left:16.667%"></span><span class="l">plan</span></div></div>
+        <div class="lc gh g-dev" data-role="dev" role="button" tabindex="0">Dev <span class="cnt">· 1</span></div><div class="tc gh g-dev"><span class="hid">1 agent · 1 tasks hidden</span></div>
+        <div class="lc ag g-dev" style="height:28px"><span class="nm" title="sand-dev1">sand-dev1</span><span class="n">1</span></div>
+        <div class="tc ag g-dev" style="height:28px"><div class="bar t-dev o-completed" id="bar-t102" tabindex="0" data-r="0" data-b="a-1.dev" style="--xl:22.772%;--wl:41.584%;--xc:22.772%;--wc:41.584%;top:4px" data-card data-id="a-1.dev" data-st="closed" data-ti="Implement RepoConfig loader" data-description="Write atm_bd/repo_config.py: read installed.toml, typed RepoConfig, refuse unknown keys with PHASE_CONFIG_INVALID." title="Write atm_bd/repo_config.py: read installed.toml, typed RepoConfig, refuse unknown keys with PHASE_CONFIG_INVALID." data-de="Write atm_bd/repo_config.py: read installed.toml, typed RepoConfig, refuse unknown keys with PHASE_CONFIG_INVALID." data-lb="phase-a · stage:dev" data-m="Task	t102
+Type	dev · bead task
+Agent	sand-dev1 (dev)
+Outcome	completed
+Assigned	Fri Dec 11 09:20 by sand-lead
+Started	Fri Dec 11 09:22
+Closed	Fri Dec 11 10:02
+Duration	42m
+Round	before QA rounds
+Prev → next	a-1.plan → a-1.sanity" data-fl=""><span class="w" style="width:4.762%"></span><span class="s" style="left:4.762%"></span><span class="l">dev</span></div></div>
+        <div class="lc gh g-qa" data-role="qa" role="button" tabindex="0">QA <span class="cnt">· 1</span></div><div class="tc gh g-qa"><span class="hid">1 agent · 1 tasks hidden</span></div>
+        <div class="lc ag g-qa" style="height:28px"><span class="nm" title="sand-qa">sand-qa</span><span class="n">1</span></div>
+        <div class="tc ag g-qa" style="height:28px"><div class="bar t-qa o-completed" id="bar-t104" tabindex="0" data-r="1" data-b="a-1.qa" style="--xl:73.267%;--wl:18.812%;--xc:73.267%;--wc:18.812%;top:4px" data-card data-id="a-1.qa" data-st="closed" data-ti="QA: a-1" data-description="quality-mgr review of the a-1 PR; pass with no findings." title="quality-mgr review of the a-1 PR; pass with no findings." data-de="quality-mgr review of the a-1 PR; pass with no findings." data-lb="phase-a · stage:qa" data-m="Task	t104
+Type	qa · bead task
+Agent	sand-qa (qa)
+Outcome	completed
+Assigned	Fri Dec 11 10:11 by sand-lead
+Started	Fri Dec 11 10:13
+Closed	Fri Dec 11 10:30
+Duration	19m
+Round	1 of 1
+Chain	a-1.sanity → a-1.qa
+Prev → next	a-1.sanity → —" data-fl=""><span class="w" style="width:10.526%"></span><span class="s" style="left:10.526%"></span><span class="l">qa</span></div></div>
+        <div class="lc gh g-sanity" data-role="sanity" role="button" tabindex="0">Sanity <span class="cnt">· 1</span></div><div class="tc gh g-sanity"><span class="hid">1 agent · 1 tasks hidden</span></div>
+        <div class="lc ag g-sanity" style="height:28px"><span class="nm" title="sand-sanity">sand-sanity</span><span class="n">1</span></div>
+        <div class="tc ag g-sanity" style="height:28px"><div class="bar t-sanity o-completed" id="bar-t103" tabindex="0" data-r="1" data-b="a-1.sanity" style="--xl:65.347%;--wl:6.93%;--xc:65.347%;--wc:6.93%;top:4px" data-card data-id="a-1.sanity" data-st="closed" data-ti="Sanity: a-1 deliverables complete" data-description="Jev check that every numbered deliverable of a-1 exists at the PR head." title="Jev check that every numbered deliverable of a-1 exists at the PR head." data-de="Jev check that every numbered deliverable of a-1 exists at the PR head." data-lb="phase-a · stage:sanity" data-m="Task	t103
+Type	sanity · bead task
+Agent	sand-sanity (sanity)
+Outcome	completed
+Assigned	Fri Dec 11 10:03 by sand-lead
+Started	Fri Dec 11 10:04
+Closed	Fri Dec 11 10:10
+Duration	7m
+Round	1 of 1
+Chain	a-1.sanity → a-1.qa
+Prev → next	a-1.dev → a-1.qa" data-fl=""><span class="w" style="width:14.286%"></span><span class="s" style="left:14.286%"></span><span class="l">san</span></div></div>
+        <div class="ov">
+<div class="rb" data-r="1" style="--xl:65.347%;--wl:26.732%;--xc:65.347%;--wc:26.732%"></div><div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:17.822%"><span>09:15</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:32.673%"><span>09:30</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:47.525%"><span>09:45</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:62.376%"><span>10:00</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:77.228%"><span>10:15</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:92.079%"><span>10:30</span></div><div class="dt m-l l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:2.97%">Fri Dec 11 09:00</div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:17.822%"><span>09:15</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:32.673%"><span>09:30</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:47.525%"><span>09:45</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:62.376%"><span>10:00</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:77.228%"><span>10:15</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:92.079%"><span>10:30</span></div><div class="dt m-c c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:2.97%">Fri Dec 11 09:00</div>        </div>
+      </div>
+    </div>
+<div class="idle"><b>Idle this sprint:</b> sand-lead, sand-dev2, sand-dev3, sand-pub</div>    <section class="disc ok"><h3>Discrepancies — a-1 (0)</h3>
+<div class="none">No discrepancies.</div></section>
+    <section class="disc"><h3>Task beads not closed (0)</h3><table class="tbl"></table></section>
+  </section>
+</section>
+<div class="foot">Generated from crates/atm-bd-types/tests/fixtures/phase_report/sample-phase.json using python -m atm_bd.phase_report_render crates/atm-bd-types/tests/fixtures/phase_report/sample-phase.json site/reports/fixtures/sample --tz America/Los_Angeles. Source generated_at 2026-12-11T23:00:00Z (UTC). Bars run assigned → closed; the dark tick marks started_at; open items run to generated_at. Collapsed gaps hide stretches of more than 60 min in which no task of that sprint was running.</div>
+</div>
+<div id="card" role="tooltip"></div>
+<script>
+(function () {
+  "use strict";
+  const B = document.body, card = document.getElementById("card");
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const esc = s => String(s || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const swap = (pre, val) => { B.className = B.className.split(" ").filter(c => !c.startsWith(pre)).concat(val ? [pre + val] : []).join(" "); };
+  const mode = () => (B.classList.contains("cmp") ? "c" : "l");
+  // ---- toolbar: zoom, time mode, type filters, flagged only, sort ----
+  function syncButtons() {
+    $$("[data-z]").forEach(b => b.setAttribute("aria-pressed", B.classList.contains("z-" + b.dataset.z)));
+    $$("[data-ft]").forEach(b => b.setAttribute("aria-pressed", !B.classList.contains("h-" + b.dataset.ft)));
+    $$("[data-fo]").forEach(b => b.setAttribute("aria-pressed", B.classList.contains("fo")));
+    $$("[data-cmp]").forEach(b => (b.checked = B.classList.contains("cmp")));
+  }
+  function setZoom(z) {
+    // keep the time at the centre of each visible scroller in view across zoom changes
+    const keep = $$(".blk .sc").filter(s => s.offsetParent).map(s => [s, (s.scrollLeft + s.clientWidth / 2) / s.scrollWidth]);
+    swap("z-", z); syncButtons();
+    keep.forEach(([s, f]) => (s.scrollLeft = f * s.scrollWidth - s.clientWidth / 2));
+    updateMinimaps();
+  }
+  document.addEventListener("click", e => {
+    const t = e.target.closest("[data-z],[data-ft],[data-fo],.gh.lc,tr[data-href],.mm");
+    if (!t) return;
+    if (t.dataset.z) setZoom(t.dataset.z);
+    else if (t.dataset.ft) { B.classList.toggle("h-" + t.dataset.ft); syncButtons(); }
+    else if (t.hasAttribute("data-fo")) { B.classList.toggle("fo"); syncButtons(); }
+    else if (t.classList.contains("gh")) t.closest(".blk").classList.toggle("c-" + t.dataset.role);
+    else if (t.dataset.href && !e.target.closest("a")) location.href = t.dataset.href;
+    else if (t.classList.contains("mm")) {
+      const r = t.getBoundingClientRect(), sc = t.parentNode.querySelector(".sc");
+      const lab = sc.querySelector(".lc").offsetWidth;
+      sc.scrollLeft = (e.clientX - r.left) / r.width * (sc.scrollWidth - lab) - (sc.clientWidth - lab) / 2;
+    }
+  });
+  document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches(".gh.lc")) { e.preventDefault(); e.target.click(); } });
+  document.addEventListener("change", e => {
+    if (e.target.matches("[data-cmp]")) { B.classList.toggle("cmp", e.target.checked); B.classList.toggle("lin", !e.target.checked); updateMinimaps(); }
+    if (e.target.matches("[data-sort]")) swap("sort-", e.target.value === "order" ? "" : e.target.value);
+  });
+  function updateMinimap(sc) {
+    const vp = sc.parentNode.querySelector(".mm .vp");
+    if (!vp) return;
+    const lab = sc.querySelector(".lc").offsetWidth, tw = sc.scrollWidth - lab;  // track only, label column excluded
+    vp.style.left = (sc.scrollLeft / tw * 100) + "%";
+    vp.style.width = Math.min(100, (sc.clientWidth - lab) / tw * 100) + "%";
+  }
+  function updateMinimaps() { $$(".blk .sc").forEach(s => s.offsetParent && updateMinimap(s)); }
+  document.addEventListener("scroll", e => { if (e.target.classList && e.target.classList.contains("sc")) updateMinimap(e.target); }, { capture: true, passive: true });
+  let cur = null;
+  function unhl() {
+    if (!cur) return;
+    const blk = cur.closest(".blk"); blk.classList.remove("hov");
+    $$(".hl,.hb", blk).forEach(e => e.classList.remove("hl", "hb")); cur = null;
+  }
+  function hl(bar) {
+    if (bar === cur) return;
+    unhl(); if (!bar) return; cur = bar;
+    const blk = bar.closest(".blk"), g = bar.closest(".grid"), r = bar.dataset.r;
+    blk.classList.add("hov");
+    if (r !== "0") $$('[data-r="' + r + '"]', g).forEach(e => e.classList.add("hl"));
+    $$(".bar", g).forEach(e => { if (e.dataset.b === bar.dataset.b) e.classList.add("hl", "hb"); });
+  }
+  let pinned = false;
+  function showCard(el, x, y) {
+    const d = el.dataset, meta = (d.m || "").split("\n").filter(Boolean).map(l => l.split("\t"));
+    const st = d.st || "";  // bead status drives the pill colour
+    card.innerHTML = '<div class="h"><span class="id">' + esc(d.id) + '</span><span class="pill ' + (st === "closed" ? "closed" : st === "open" ? "bad" : "") + '">' + esc(st) + "</span></div>" +
+      '<div class="ttl">' + esc(d.ti) + "</div><dl>" + meta.map(m => "<dt>" + esc(m[0]) + "</dt><dd>" + esc(m[1]) + "</dd>").join("") + "</dl>" +
+      (d.de ? '<div class="ds">' + esc(d.de) + "</div>" : "") + (d.lb ? '<div class="lb">' + esc(d.lb) + "</div>" : "") +
+      (d.fl ? '<div class="fl">⚠ ' + esc(d.fl).replace(/\n/g, "\n⚠ ") + "</div>" : "");
+    card.classList.add("on"); const w = card.offsetWidth, h = card.offsetHeight;
+    let L = x + 14, T = y + 16;
+    const rc = el.classList.contains("bar") && el.closest(".grid").querySelector(".rc.hl");
+    if (rc) {  // keep the highlighted round column visible: put the card beside it
+      const a = el.getBoundingClientRect(), r = rc.getBoundingClientRect();
+      const right = Math.max(a.right, r.right) + 12, left = Math.min(a.left, r.left) - w - 12;
+      L = right + w < innerWidth - 8 ? right : left > 8 ? left : L;
+      T = y - h / 2;
+    }
+    if (L + w > innerWidth - 8) L = Math.max(8, x - w - 14);
+    T = Math.max(8, Math.min(T, innerHeight - h - 8));
+    card.style.transform = "translate(" + L + "px," + T + "px)";
+  }
+  function hideCard() { card.classList.remove("on"); pinned = false; unhl(); }
+  const touch = matchMedia("(hover: none)").matches;
+  let lastEl = null;
+  document.addEventListener("mousemove", e => {
+    if (touch || pinned) return;
+    const el = e.target.closest("[data-card]");
+    if (!el) { if (lastEl) { card.classList.remove("on"); unhl(); lastEl = null; } return; }
+    if (el !== lastEl) { lastEl = el; hl(el.classList.contains("bar") ? el : null); }
+    showCard(el, e.clientX, e.clientY);
+  }, { passive: true });
+  document.addEventListener("focusin", e => {
+    const el = e.target.closest(".bar[data-card]");
+    if (el) { const r = el.getBoundingClientRect(); hl(el); showCard(el, r.left, r.bottom); }
+  });
+  document.addEventListener("focusout", () => { if (!pinned) { card.classList.remove("on"); unhl(); } });
+  document.addEventListener("click", e => {
+    if (!touch) return;
+    const el = e.target.closest(".bar[data-card]");
+    if (!el) { if (pinned && !e.target.closest("#card")) hideCard(); return; }
+    e.preventDefault(); hl(el); showCard(el, e.clientX, e.clientY); pinned = true;
+    const over = el.getBoundingClientRect().bottom - (innerHeight - card.offsetHeight - 16);
+    if (over > 0) scrollBy({ top: over, behavior: "smooth" });  // keep the tapped bar above the bottom sheet
+  });
+  addEventListener("scroll", () => { if (!pinned) card.classList.remove("on"); }, { passive: true });
+  // ---- jump bar: mark the sprint block in view ----
+  const chips = {}; $$(".jump nav a").forEach(a => (chips[a.dataset.key] = a));
+  const io = new IntersectionObserver(es => es.forEach(x => {
+    const a = chips[x.target.dataset.key];
+    if (a && x.isIntersecting) { $$(".jump nav a.on").forEach(c => c.classList.remove("on")); a.classList.add("on"); a.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  }), { rootMargin: "-130px 0px -60% 0px" });
+  $$(".blk").forEach(b => io.observe(b));
+  addEventListener("resize", updateMinimaps); B.classList.toggle("lin", !B.classList.contains("cmp"));
+  if (matchMedia("(max-width: 720px)").matches) swap("z-", "6h");  // phones open at 6 h per screen
+  syncButtons();
+  updateMinimaps();
+})();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase x report — big-team</title>
+<style>
+:root{
+  --bg:#f6f7f9;--panel:#fff;--line:#e3e6eb;--line2:#eef0f3;--ink:#161b26;--mute:#667085;--faint:#98a2b3;
+  --accent:#5b5bd6;--accent-bg:#eef0ff;--red:#d92d20;--red-bg:#fef3f2;--red-line:#fecdca;--amber:#b54708;--amber-bg:#fffaeb;--amber-line:#fedf89;
+  --lab:196px;--stat:270px;--lane:26px;
+  --t-dev:#3b82f6;--t-fix:#f97316;--t-review:#8b5cf6;--t-qa:#10b981;--t-sanity:#06b6d4;--t-land:#db2777;--t-other:#94a3b8;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.mono,code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+button{font:inherit;color:inherit}
+.wrap{max-width:1360px;margin:0 auto;padding:18px 24px 48px}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 24px;padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.crumb{color:var(--mute);font-size:11.5px;text-transform:uppercase;letter-spacing:.07em}
+h1{font-size:20px;margin:0;letter-spacing:-.01em}
+.meta{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--mute);font-size:12.5px}.meta b{color:var(--ink);font-weight:600}
+nav.tabs{display:flex;gap:4px;margin-left:auto}
+nav.tabs a{padding:5px 12px;border-radius:7px;color:var(--mute);font-weight:550;border:1px solid transparent}
+nav.tabs a:hover{text-decoration:none;color:var(--ink)}
+.v-summary nav a[data-v=summary],.v-all nav a[data-v=all],.v-s nav a[data-v=all]{background:var(--panel);border-color:var(--line);color:var(--ink);box-shadow:0 1px 2px rgba(16,24,40,.06)}
+.view{display:none}.v-summary #summary,.v-all #gantts,.v-s #gantts{display:block}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin:0 0 14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:9px 12px}
+.kpi .n{font-size:19px;font-weight:650;letter-spacing:-.02em}.kpi .l{color:var(--mute);font-size:12px}
+.kpi.bad .n{color:var(--red)}.kpi.warn .n{color:var(--amber)}
+.pill{display:inline-flex;align-items:center;gap:3px;padding:0 7px;border-radius:999px;font-size:11px;font-weight:600;border:1px solid var(--line);background:#f2f4f7;color:#344054;white-space:nowrap;line-height:18px}
+.pill.closed{background:#ecfdf3;border-color:#abefc6;color:#067647}.pill.open{background:#eff4ff;border-color:#b2ccff;color:#004eeb}
+.pill.bad{background:var(--red-bg);border-color:var(--red-line);color:var(--red)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+h2{font-size:15.5px;margin:0}h3{font-size:13.5px;margin:0}
+.sect{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:18px 0 8px}.sect .sub{color:var(--mute);font-size:12.5px}
+/* toolbar */
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 0;font-size:12.5px;color:var(--mute)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;background:var(--panel);overflow:hidden}
+.seg button{border:0;background:none;padding:4px 10px;cursor:pointer;color:var(--mute);font-weight:550;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}.seg button[aria-pressed=true]{background:var(--accent-bg);color:var(--accent)}
+.chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:2px 9px 2px 7px;cursor:pointer;font-weight:550;color:#344054;font-size:12px}
+.chip i{width:10px;height:10px;border-radius:3px;background:var(--c)}.chip .c{color:var(--faint);font-weight:500}
+.chip[aria-pressed=false]{opacity:.45;text-decoration:line-through}
+.chip.fl[aria-pressed=true]{background:var(--red-bg);border-color:var(--red-line);color:var(--red)}
+.tools label{display:inline-flex;align-items:center;gap:5px;cursor:pointer;color:#344054;font-weight:550}
+.tools .grp{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11.5px;color:var(--mute);margin:2px 0 8px}
+.legend .sw{display:inline-block;width:18px;height:10px;border-radius:3px;vertical-align:-1px;margin-right:4px;background:#64748b}
+.sw.wait{background:linear-gradient(90deg,#c7d2e3 0 45%,#101828 45% 52%,#64748b 52%)}
+.sw.can{background:repeating-linear-gradient(135deg,#64748b 0 3px,#d6dbe2 3px 6px)}
+.sw.ref{opacity:.45;outline:1px dashed #101828;outline-offset:-1px}
+.sw.opn{background:linear-gradient(90deg,#64748b 50%,#e2e6ec)}
+.sw.flg{background:#fff;outline:2px solid var(--red);outline-offset:-2px}
+.sw.gap{background:repeating-linear-gradient(90deg,#e4e7ec 0 2px,#fff 2px 4px)}
+/* summary */
+.sumhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:16px 0 8px}
+.sumhead select{font:inherit;font-size:12.5px;padding:3px 6px;border:1px solid var(--line);border-radius:7px;background:var(--panel)}
+.sumbox{position:relative;display:flex;flex-direction:column}
+.sr{display:grid;grid-template-columns:var(--lab) 1fr var(--stat);border-bottom:1px solid var(--line2);min-height:50px}
+.sr>div{min-width:0}
+.sr .lc{padding:6px 12px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;position:static;gap:1px;border-right:1px solid var(--line);color:inherit}
+.sr .lc:hover{text-decoration:none}
+.sr .lc .k{display:flex;align-items:center;gap:6px;font-weight:650}
+.sr .lc .t{color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sr .tc{position:relative;z-index:1}
+.sr .st{display:grid;grid-template-columns:.8fr .8fr 1.2fr .8fr;gap:0 6px;align-items:center;border-left:1px solid var(--line);font-size:12.5px;text-align:right;padding-right:10px;font-variant-numeric:tabular-nums}
+.sr .st b{font-weight:600}.sr .st .z{color:var(--faint)}.sr .st .bad{color:var(--red);font-weight:650}
+.sr.ax{min-height:34px;border-bottom:1px solid var(--line);order:-1;font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.sr.ax .lc,.sr.ax .st{justify-content:center}.sr.ax .st{text-align:right}
+.sr.row{cursor:pointer;order:var(--o-order)}body.sort-rounds .sr.row{order:var(--o-rounds)}body.sort-elapsed .sr.row{order:var(--o-elapsed)}body.sort-disc .sr.row{order:var(--o-disc)}body.sort-tasks .sr.row{order:var(--o-tasks)}.sr.row:hover{background:#fafaff}.sr.row:hover .lc{background:#f5f5ff}
+.sbar{position:absolute;top:8px;bottom:8px;border-radius:6px;background:var(--accent-bg);border:1px solid #c9cbf6;min-width:6px;overflow:hidden}
+.sbar.open{border-style:dashed;border-right:0;border-radius:6px 0 0 6px}
+.sbar.flag{box-shadow:0 0 0 2px var(--red)}
+.sbar .cap{position:absolute;left:6px;top:1px;font-size:11px;font-weight:650;color:#3e3ea8;white-space:nowrap}
+.sbar .segs{position:absolute;left:0;right:0;bottom:3px;height:8px}
+.seg-i{position:absolute;top:0;bottom:0;min-width:1px;background:var(--c)}
+.sov{position:absolute;top:0;bottom:0;left:var(--lab);right:var(--stat);pointer-events:none;overflow:hidden}@media (max-width:720px){.sov{left:128px}}
+.sov .tk{border-left-color:var(--line2);z-index:auto}
+.wmark{position:absolute;bottom:-1px;transform:translateX(-50%);color:var(--amber);font-size:12px;cursor:help;z-index:3;pointer-events:auto}
+/* sticky sprint jump bar (all view) */
+.jump{position:sticky;top:0;z-index:20;background:var(--bg);margin:0 -24px;padding:6px 24px 4px;border-bottom:1px solid var(--line)}
+.jump .row1{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.jump nav{display:flex;gap:4px;overflow-x:auto;padding:4px 0 2px;scrollbar-width:thin}
+.jump nav a{flex:none;display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:#344054;font-size:12px;font-weight:600}
+.jump nav a .r{color:var(--faint);font-weight:500}.jump nav a.flag{border-color:var(--red-line);color:var(--red)}
+.jump nav a.on{background:var(--accent);border-color:var(--accent);color:#fff}.jump nav a.on .r{color:#dcdcff}
+.jump nav a:hover{text-decoration:none}
+.v-s .jump nav,.v-s .onlyall{display:none}.v-all .onlys{display:none}
+/* gantt blocks */
+.blk{margin:12px 0 18px;scroll-margin-top:118px}
+.v-s .blk{display:none}.v-s .blk.cur{display:block}
+.bh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:9px 12px;border-bottom:1px solid var(--line)}
+.bh .id{font-weight:700}.bh .ttl{font-weight:600}.bh .facts{color:var(--mute);font-size:12.5px;display:flex;flex-wrap:wrap;gap:2px 10px}
+.bh .facts b{color:var(--ink);font-weight:600}.bh .go{margin-left:auto;font-weight:600;font-size:12.5px;white-space:nowrap}
+.desc{color:var(--mute);margin:0;padding:8px 12px 0;font-size:13px}
+.nav2{display:flex;justify-content:space-between;gap:8px;margin:4px 0 8px;font-weight:600;font-size:13px}
+.mm{position:relative;height:14px;margin:6px 12px 2px calc(var(--lab) + 0px);background:#f2f4f7;border-radius:4px;cursor:pointer;overflow:hidden}
+body.z-fit .mm{display:none}
+.mm .seg-i{top:3px;bottom:3px;left:var(--xl);width:var(--wl)}body.cmp .mm .seg-i{left:var(--xc);width:var(--wc)}
+.mm .vp{position:absolute;top:0;bottom:0;border:1.5px solid var(--accent);border-radius:4px;background:rgba(91,91,214,.1)}
+.sc{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;border-radius:0 0 10px 10px;overscroll-behavior-x:contain}
+.grid{position:relative;display:grid;grid-template-columns:var(--lab) 1fr;--k:1;width:calc(var(--lab) + (100% - var(--lab)) * var(--k))}body.lin.z-1d .grid{--k:var(--kl-1d)}body.cmp.z-1d .grid{--k:var(--kc-1d)}body.lin.z-6h .grid{--k:var(--kl-6h)}body.cmp.z-6h .grid{--k:var(--kc-6h)}body.lin.z-1h .grid{--k:var(--kl-1h)}body.cmp.z-1h .grid{--k:var(--kc-1h)}.bar,.rc,.rb{left:var(--xl);width:var(--wl)}body.cmp .bar,body.cmp .rc,body.cmp .rb{left:var(--xc);width:var(--wc)}
+body.cmp .ov .m-l,body.lin .ov .m-c{display:none}
+.lc{position:sticky;left:0;z-index:4;background:var(--panel);border-right:1px solid var(--line);border-bottom:1px solid var(--line2);padding:0 10px;display:flex;align-items:center;gap:6px;min-width:0}
+.tc{position:relative;border-bottom:1px solid var(--line2);z-index:1}
+.ax.lc{height:30px;font-size:10.5px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;border-bottom-color:var(--line)}
+.ax.tc{height:30px;border-bottom-color:var(--line)}
+.rr.lc,.rr.tc{height:20px}.rr.lc{font-size:10.5px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.rc{position:absolute;top:2px;bottom:2px;border-radius:4px;background:#f2f4f7;color:var(--mute);font-size:10px;font-weight:650;display:flex;align-items:center;justify-content:center;overflow:hidden;container-type:inline-size;min-width:2px}
+.rc.alt{background:#e9ebf0}.rc.hl{background:var(--accent);color:#fff}
+@container (max-width:22px){.rc span{display:none}}
+.gh.lc{height:24px;font-size:10.5px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.07em;background:#fafbfc;cursor:pointer;user-select:none;white-space:nowrap;overflow:hidden}
+.gh.lc::before{content:"▾";font-size:10px;width:10px;display:inline-block}
+.gh.lc .cnt{font-weight:500;letter-spacing:0;color:var(--faint);text-transform:none}
+.gh.tc{height:24px;background:rgba(250,251,252,.8)}
+.gh.tc .hid{display:none;position:sticky;left:calc(var(--lab) + 8px);font-size:11px;color:var(--faint);line-height:24px;padding-left:8px}.blk.c-phase-lead .ag.g-phase-lead{display:none}.blk.c-phase-lead .gh.g-phase-lead.lc::before{content:"▸"}.blk.c-phase-lead .gh.g-phase-lead .hid{display:inline}.blk.c-architect .ag.g-architect{display:none}.blk.c-architect .gh.g-architect.lc::before{content:"▸"}.blk.c-architect .gh.g-architect .hid{display:inline}.blk.c-dev .ag.g-dev{display:none}.blk.c-dev .gh.g-dev.lc::before{content:"▸"}.blk.c-dev .gh.g-dev .hid{display:inline}.blk.c-qa .ag.g-qa{display:none}.blk.c-qa .gh.g-qa.lc::before{content:"▸"}.blk.c-qa .gh.g-qa .hid{display:inline}.blk.c-sanity .ag.g-sanity{display:none}.blk.c-sanity .gh.g-sanity.lc::before{content:"▸"}.blk.c-sanity .gh.g-sanity .hid{display:inline}.blk.c-other .ag.g-other{display:none}.blk.c-other .gh.g-other.lc::before{content:"▸"}.blk.c-other .gh.g-other .hid{display:inline}.ag.lc .nm{font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ag.lc .n{margin-left:auto;color:var(--faint);font-size:11.5px}
+.rolechip{font-size:10px;color:var(--mute);background:#f2f4f7;border-radius:4px;padding:0 4px}
+.ov{position:absolute;top:0;bottom:0;left:var(--lab);right:0;pointer-events:none;z-index:0}
+.tk{position:absolute;top:0;bottom:0;border-left:1px solid var(--line2);display:none}
+.tk{z-index:3}.tk span{position:absolute;top:3px;left:1px;padding:0 3px;font-size:10.5px;color:var(--mute);white-space:nowrap;background:rgba(255,255,255,.9);border-radius:3px}
+.tk.day{border-left-color:#c9ced8}.tk.day span{color:var(--ink);font-weight:650}body.lin.z-fit .l-fit-d{display:block}body.lin.z-fit .l-fit-p{display:block}body.lin.z-1d .l-1d-d{display:block}body.lin.z-1d .l-1d-p{display:block}body.lin.z-6h .l-6h-d{display:block}body.lin.z-6h .l-6h-p{display:block}body.lin.z-1h .l-1h-d{display:block}body.lin.z-1h .l-1h-p{display:block}body.cmp.z-fit .c-fit-d{display:block}body.cmp.z-fit .c-fit-p{display:block}body.cmp.z-1d .c-1d-d{display:block}body.cmp.z-1d .c-1d-p{display:block}body.cmp.z-6h .c-6h-d{display:block}body.cmp.z-6h .c-6h-p{display:block}body.cmp.z-1h .c-1h-d{display:block}body.cmp.z-1h .c-1h-p{display:block}@media (max-width:720px){body.lin.z-fit .l-fit-d{display:none}body.lin.z-1d .l-1d-d{display:none}body.lin.z-6h .l-6h-d{display:none}body.lin.z-1h .l-1h-d{display:none}body.cmp.z-fit .c-fit-d{display:none}body.cmp.z-1d .c-1d-d{display:none}body.cmp.z-6h .c-6h-d{display:none}body.cmp.z-1h .c-1h-d{display:none}body.lin.z-fit .l-fit-p{display:block}body.lin.z-1d .l-1d-p{display:block}body.lin.z-6h .l-6h-p{display:block}body.lin.z-1h .l-1h-p{display:block}body.cmp.z-fit .c-fit-p{display:block}body.cmp.z-1d .c-1d-p{display:block}body.cmp.z-6h .c-6h-p{display:block}body.cmp.z-1h .c-1h-p{display:block}.sov .s-fit-d{display:none}.sov .s-fit-p{display:block}
+}
+.dt{display:none;position:absolute;top:15px;font-size:10px;color:var(--faint);white-space:nowrap;padding-left:4px;border-left:1px solid #c9ced8;height:15px;line-height:15px}
+.rb{position:absolute;top:30px;bottom:0;background:rgba(91,91,214,.028)}.rb.alt{background:transparent}
+.rb.hl{background:rgba(91,91,214,.10)}
+.brk{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(90deg,#eceef2 0 2px,rgba(255,255,255,.6) 2px 5px);border-left:1px solid #c9ced8;border-right:1px solid #c9ced8;z-index:2}
+.brk span{position:absolute;top:32px;left:50%;transform:translateX(-50%);writing-mode:vertical-rl;font-size:10px;color:var(--mute);background:#fff;padding:3px 0;border-radius:3px;white-space:nowrap}
+.now{position:absolute;top:0;bottom:0;border-left:2px solid var(--accent);opacity:.6}
+.now span{position:absolute;bottom:2px;right:2px;font-size:10px;font-weight:650;color:#fff;background:var(--accent);border-radius:3px;padding:0 4px;white-space:nowrap}
+/* bars */
+.bar{position:absolute;height:20px;border-radius:4px;background:var(--c);color:#fff;font-size:10.5px;font-weight:650;min-width:3px;cursor:pointer;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.1);container-type:inline-size;display:block}.t-dev{--c:var(--t-dev)}body.h-dev .bar.t-dev,body.h-dev .seg-i.t-dev{visibility:hidden}.t-fix{--c:var(--t-fix)}body.h-fix .bar.t-fix,body.h-fix .seg-i.t-fix{visibility:hidden}.t-review{--c:var(--t-review)}body.h-review .bar.t-review,body.h-review .seg-i.t-review{visibility:hidden}.t-qa{--c:var(--t-qa)}body.h-qa .bar.t-qa,body.h-qa .seg-i.t-qa{visibility:hidden}.t-sanity{--c:var(--t-sanity)}body.h-sanity .bar.t-sanity,body.h-sanity .seg-i.t-sanity{visibility:hidden}.t-land{--c:var(--t-land)}body.h-land .bar.t-land,body.h-land .seg-i.t-land{visibility:hidden}.bar .w{position:absolute;left:0;top:0;bottom:0;border-radius:4px 0 0 4px;background:rgba(255,255,255,.55)}
+.bar .s{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:#101828;border-radius:1px}
+.bar .l{position:absolute;inset:0;padding:0 4px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:clip;text-shadow:0 1px 1px rgba(0,0,0,.25)}
+@container (max-width:33px){.bar .l{display:none}}
+.bar.o-cancelled{background:repeating-linear-gradient(135deg,var(--c) 0 4px,color-mix(in srgb,var(--c) 30%,#fff) 4px 8px)}
+.bar.o-refused{opacity:.45;outline:1.5px dashed #101828;outline-offset:-1.5px;box-shadow:none}
+.bar.o-open{border-radius:4px 0 0 4px;background:linear-gradient(90deg,var(--c) calc(100% - 18px),color-mix(in srgb,var(--c) 20%,#fff))}
+.bar.flag{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--red)}
+.bar.flag::after{content:"!";position:absolute;top:-7px;right:-6px;width:14px;height:14px;border-radius:50%;background:var(--red);color:#fff;font-size:9.5px;font-weight:800;text-align:center;line-height:14px;box-shadow:0 0 0 1.5px #fff}
+.bar:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.blk.hov .bar{opacity:.22}.blk.hov .bar.hl{opacity:1}.blk.hov .bar.hb{opacity:1;box-shadow:0 0 0 2px #fff,0 0 0 4px #101828;z-index:3}
+.blk.hov .bar.o-refused.hl{opacity:.6}
+.bar.pulse{animation:pulse 1.6s ease-out 2;z-index:5}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(91,91,214,.9)}100%{box-shadow:0 0 0 14px rgba(91,91,214,0)}}
+body.fo .bar:not(.flag),body.fo .seg-i{visibility:hidden}body.fo .v-hide-nf,body.fo .sr.row:not(.flag){display:none}
+body.fo.v-all .blk:not(.flag){display:none}body.fo .jump nav a:not(.flag){opacity:.35}
+.idle{padding:6px 12px 8px;font-size:12px;color:var(--faint);border-top:1px solid var(--line2)}
+.idle b{color:var(--mute);font-weight:600}
+/* tables */
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.tbl th,.tbl td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line2);vertical-align:top}
+.tbl th{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);font-weight:650}
+.tbl tr:last-child td{border-bottom:0}
+.tbl tr.lk{cursor:pointer}.tbl tr.lk:hover td{background:rgba(255,255,255,.6)}
+.disc{border-color:var(--red-line);background:var(--red-bg);margin-top:14px;overflow-x:auto}
+.disc h3,.nc h3,.warnbox h3{padding:9px 12px;border-bottom:1px solid var(--line)}
+.disc h3{color:var(--red);border-color:var(--red-line)}.disc .tbl td{color:#912018;border-color:var(--red-line)}.disc .tbl th{color:#b42318}
+.disc .none{padding:9px 12px;color:#067647}.disc.ok{background:#f6fef9;border-color:#d1fadf}.disc.ok h3{color:#067647;border-color:#d1fadf}
+.disc tr.derived td:first-child{font-style:italic}
+.nc{margin-top:14px;overflow-x:auto}
+.warnbox{border-color:var(--amber-line);background:var(--amber-bg);margin:0 0 14px;overflow-x:auto}
+.warnbox h3{color:var(--amber);border-color:var(--amber-line)}.warnbox .tbl td{color:#93370d;border-color:var(--amber-line)}
+.blk .disc{margin:0;border:0;border-top:1px solid var(--red-line);border-radius:0 0 10px 10px}
+.v-all .blk .disc{display:none}
+.foot{color:var(--faint);font-size:12px;margin-top:18px}
+/* card */
+#card{position:fixed;z-index:60;left:0;top:0;max-width:400px;width:max-content;background:#101828;color:#e4e7ec;border-radius:10px;padding:11px 13px;font-size:12.5px;
+  box-shadow:0 12px 32px rgba(16,24,40,.3);pointer-events:none;visibility:hidden}
+#card.on{visibility:visible}
+#card .h{display:flex;gap:8px;align-items:center;margin-bottom:3px}#card .id{font-family:ui-monospace,Menlo,monospace;color:#fff;font-weight:650}
+#card .ttl{color:#fff;font-weight:600;font-size:13.5px;margin-bottom:7px}
+#card dl{display:grid;grid-template-columns:auto 1fr;gap:1px 12px;margin:0 0 7px}#card dt{color:#98a2b3}#card dd{margin:0;color:#f2f4f7;overflow-wrap:anywhere}
+#card .ds{border-top:1px solid #344054;padding-top:7px;color:#d0d5dd}#card .lb{margin-top:5px;color:#98a2b3;font-size:11.5px}
+#card .fl{margin-top:7px;color:#fda29b;font-weight:600;white-space:pre-line}
+.sov .s-fit-d{display:block}.sr .lc .m{display:none;font-size:11px;color:var(--mute)}
+@media (max-width:720px){
+  :root{--lab:96px;--stat:0px}.sr .lc .pill.closed{display:none}
+  .wrap{padding:12px 12px 40px}h1{font-size:17px}
+  nav.tabs{margin-left:0;width:100%}nav.tabs a{flex:1;text-align:center}
+  .kpis{grid-template-columns:repeat(4,1fr);gap:5px}.kpi{padding:6px 7px}.kpi .n{font-size:15px}.kpi .l{font-size:10.5px;line-height:1.2}
+  .sr .st{display:none}.sr .lc{padding:5px 8px}.sr .lc .t{font-size:11px}.sr .lc .m{display:block}
+  .sbar .cap{display:none}
+  .lc{padding:0 6px}.ag.lc .n,.rolechip{display:none}.ag.lc .nm{font-size:12.5px}
+  .jump{margin:0 -12px;padding:6px 12px 4px}
+  .bh{padding:8px 10px}.bh .facts{font-size:12px}
+  .tools{gap:6px 10px}.legend{display:none}
+  #card{max-width:calc(100vw - 16px);font-size:12px}
+  .tbl{font-size:12px}.tbl th,.tbl td{padding:5px 7px}.tbl .ph{display:none}
+  .sr{--lab:128px}.sr .lc .k{gap:4px;font-size:13px}.sr .lc .k .pill{font-size:10px;padding:0 5px}
+  .jump .tools{width:100%;gap:6px 10px}.jump .tools .grp.types{flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:2px}
+  .jump .tools .grp.types>*{flex:none}.jump .row1{flex-direction:column;align-items:stretch;gap:4px}
+  #card.on{left:8px;right:8px;top:auto;bottom:8px;transform:none!important;width:auto;max-width:none;max-height:38vh;overflow:auto;padding:9px 11px;font-size:11.5px}
+  #card dl{grid-template-columns:auto 1fr auto 1fr;gap:1px 8px}#card .ttl{font-size:12.5px;margin-bottom:4px}#card .lb{display:none}
+  #card .ds{white-space:pre-wrap;overflow-wrap:anywhere}
+  .mm{margin-left:calc(var(--lab) + 6px);margin-right:6px}.blk{scroll-margin-top:96px}
+}
+
+</style>
+</head>
+<body class="v-s z-fit cmp">
+<div class="wrap">
+<header class="top">
+  <div>
+    <div class="crumb">Phase report · big-team</div>
+    <h1>Phase x</h1>
+    <div class="meta"><span>Root <b class="mono">phase-x</b></span><span>Generated <b>Thu Dec 17 11:31</b></span><span>Times in <b>America/Los_Angeles</b> (PST, UTC−08:00)</span></div>
+  </div>
+  <nav class="tabs"><a href="index.html" data-v="summary">Summary</a><a href="all-sprints.html" data-v="all">Sprint Gantts</a></nav>
+</header>
+
+<section id="summary" class="view">
+  <div class="kpis"><div class="kpi "><div class="n">15</div><div class="l">sprints</div></div><div class="kpi "><div class="n">1</div><div class="l">sprints open</div></div><div class="kpi "><div class="n">608</div><div class="l">tasks</div></div><div class="kpi "><div class="n">192</div><div class="l">QA rounds</div></div><div class="kpi "><div class="n">9d 3h</div><div class="l">elapsed</div></div><div class="kpi bad"><div class="n">1</div><div class="l">task beads not closed</div></div><div class="kpi bad"><div class="n">7</div><div class="l">discrepancies</div></div><div class="kpi warn"><div class="n">1</div><div class="l">warnings</div></div></div>
+<section class="panel warnbox"><h3>⚠ Warnings (1)</h3><table class="tbl"><thead><tr><th>When</th><th>Code</th><th>Message</th></tr></thead><tbody>
+<tr><td style="white-space:nowrap">Tue Dec 8 23:00</td><td class="mono"><b>CRON_SKIP</b></td><td>close_parents skipped s-06: open blocker</td></tr></tbody></table></section>  <div class="sumhead">
+    <h2>Sprints</h2><span class="sub" style="color:var(--mute);font-size:12.5px">9d 3h · one row per sprint, first assign → close · click a row for its Gantt</span>
+    <span style="margin-left:auto;display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--mute)">
+      <label>Sort <select data-sort><option value="order">sprint order</option><option value="rounds">most rounds</option><option value="elapsed">longest</option><option value="disc">most flags</option><option value="tasks">most tasks</option></select></label>
+      <button type="button" class="chip fl" data-fo aria-pressed="false">⚠ flagged only</button>
+    </span>
+  </div>
+  <div class="legend"><span><i class="sw" style="background:var(--accent-bg);outline:1px solid #c9cbf6;outline-offset:-1px"></i>sprint span</span><span>strip inside = tasks by type</span><span><i class="sw" style="background:var(--t-dev)"></i>dev</span><span><i class="sw" style="background:var(--t-fix)"></i>fix</span><span><i class="sw" style="background:var(--t-review)"></i>review</span><span><i class="sw" style="background:var(--t-qa)"></i>qa</span><span><i class="sw" style="background:var(--t-sanity)"></i>sanity</span><span><i class="sw" style="background:var(--t-land)"></i>land</span><span><i class="sw flg"></i>has discrepancies</span><span style="color:var(--amber)">▼ warning</span></div>
+  <section class="panel" style="overflow:hidden">
+    <div class="sumbox">
+      <div class="sr ax"><div class="lc">Sprint</div><div class="tc"></div><div class="st"><span>rounds</span><span>tasks</span><span>elapsed</span><span>flags</span></div></div>
+      <a class="sr row" href="sprint-s-01.html" style="color:inherit;text-decoration:none;--o-order:1;--o-rounds:12;--o-elapsed:15;--o-disc:7;--o-tasks:12">
+        <div class="lc"><span class="k">s-01 <span class="pill closed">closed</span></span><span class="t">phase report</span><span class="m">8 rounds · 27 tasks · 11h 57m</span></div>
+        <div class="tc"><div class="sbar" style="left:1.172%;width:5.324%" data-card data-id="s-01" data-st="closed" data-ti="Sprint 01: phase report" data-de="Deliver the sprint&#x27;s numbered deliverables; QA passes with no blocking findings." data-m="First assign	Tue Dec 8 08:20
+Closed	Tue Dec 8 20:17
+Elapsed	11h 57m
+Active	11.9 h
+Rounds	8
+Tasks	27
+Mix	dev 2 · fix 7 · review 1 · qa 8 · sanity 8 · land 1
+Discrepancies	0" data-fl="">
+          <span class="cap">8 rounds · 11h 57m</span><span class="segs"><i class="seg-i t-review" style="left:0.0%;width:3.068%"></i><i class="seg-i t-dev" style="left:4.463%;width:16.179%"></i><i class="seg-i t-sanity" style="left:20.642%;width:0.837%"></i><i class="seg-i t-qa" style="left:21.478%;width:3.487%"></i><i class="seg-i t-fix" style="left:24.965%;width:5.3%"></i><i class="seg-i t-sanity" style="left:30.265%;width:1.953%"></i><i class="seg-i t-qa" style="left:32.218%;width:1.813%"></i><i class="seg-i t-fix" style="left:34.031%;width:6.695%"></i><i class="seg-i t-sanity" style="left:40.725%;width:0.837%"></i><i class="seg-i t-qa" style="left:41.562%;width:4.184%"></i><i class="seg-i t-fix" style="left:45.746%;width:5.16%"></i><i class="seg-i t-sanity" style="left:50.907%;width:0.837%"></i><i class="seg-i t-qa" style="left:51.743%;width:2.232%"></i><i class="seg-i t-fix" style="left:53.975%;width:4.184%"></i><i class="seg-i t-sanity" style="left:58.159%;width:1.395%"></i><i class="seg-i t-qa" style="left:59.554%;width:4.603%"></i><i class="seg-i t-fix" style="left:64.156%;width:3.208%"></i><i class="seg-i t-sanity" style="left:67.364%;width:1.534%"></i><i class="seg-i t-qa" style="left:68.898%;width:4.045%"></i><i class="seg-i t-fix" style="left:72.943%;width:7.95%"></i><i class="seg-i t-sanity" style="left:80.893%;width:1.255%"></i><i class="seg-i t-qa" style="left:82.148%;width:4.603%"></i><i class="seg-i t-fix" style="left:86.75%;width:6.416%"></i><i class="seg-i t-sanity" style="left:93.166%;width:1.813%"></i><i class="seg-i t-qa" style="left:94.979%;width:3.626%"></i><i class="seg-i t-land" style="left:98.605%;width:1.395%"></i></span></div></div>
+        <div class="st"><b>8</b><span>27</span><span>11h 57m</span><span class="z">—</span></div>
+      </a>
+      <a class="sr row" href="sprint-s-02.html" style="color:inherit;text-decoration:none;--o-order:2;--o-rounds:4;--o-elapsed:14;--o-disc:8;--o-tasks:4">
+        <div class="lc"><span class="k">s-02 <span class="pill closed">closed</span></span><span class="t">worktree lookup</span><span class="m">16 rounds · 50 tasks · 1d 4h</span></div>
+        <div class="tc"><div class="sbar" style="left:2.427%;width:12.913%" data-card data-id="s-02" data-st="closed" data-ti="Sprint 02: worktree lookup" data-de="Deliver the sprint&#x27;s numbered deliverables; QA passes with no blocking findings." data-m="First assign	Tue Dec 8 11:09
+Closed	Wed Dec 9 16:08
+Elapsed	1d 4h
+Active	20.9 h
+Rounds	16
+Tasks	50
+Mix	dev 1 · fix 15 · review 1 · qa 16 · sanity 16 · land 1
+Discrepancies	0" data-fl="">
+          <span class="cap">16 rounds · 1d 4h</span><span class="segs"><i class="seg-i t-review" style="left:0.0%;width:0.863%"></i><i class="seg-i t-dev" style="left:28.752%;width:2.99%"></i><i class="seg-i t-sanity" style="left:31.742%;width:0.805%"></i><i class="seg-i t-qa" style="left:32.547%;width:1.265%"></i><i class="seg-i t-fix" style="left:33.813%;width:3.335%"></i><i class="seg-i t-sanity" style="left:37.148%;width:0.403%"></i><i class="seg-i t-qa" style="left:37.55%;width:1.438%"></i><i class="seg-i t-fix" style="left:38.988%;width:1.265%"></i><i class="seg-i t-sanity" style="left:40.253%;width:0.748%"></i><i class="seg-i t-qa" style="left:41.001%;width:0.748%"></i><i class="seg-i t-fix" style="left:41.748%;width:3.105%"></i><i class="seg-i t-sanity" style="left:44.853%;width:0.633%"></i><i class="seg-i t-qa" style="left:45.486%;width:1.323%"></i><i class="seg-i t-fix" style="left:46.809%;width:2.875%"></i><i class="seg-i t-sanity" style="left:49.684%;width:0.403%"></i><i class="seg-i t-qa" style="left:50.086%;width:1.15%"></i><i class="seg-i t-fix" style="left:51.236%;width:2.415%"></i><i class="seg-i t-sanity" style="left:53.652%;width:0.345%"></i><i class="seg-i t-qa" style="left:53.997%;width:1.955%"></i><i class="seg-i t-fix" style="left:55.952%;width:1.783%"></i><i class="seg-i t-sanity" style="left:57.734%;width:0.575%"></i><i class="seg-i t-qa" style="left:58.309%;width:1.38%"></i><i class="seg-i t-fix" style="left:59.689%;width:3.105%"></i><i class="seg-i t-sanity" style="left:62.795%;width:0.633%"></i><i class="seg-i t-qa" style="left:63.427%;width:1.783%"></i><i class="seg-i t-fix" style="left:65.21%;width:1.093%"></i><i class="seg-i t-sanity" style="left:66.302%;width:0.575%"></i><i class="seg-i t-qa" style="left:66.878%;width:2.013%"></i><i class="seg-i t-fix" style="left:68.89%;width:1.553%"></i><i class="seg-i t-sanity" style="left:70.443%;width:0.403%"></i><i class="seg-i t-qa" style="left:70.845%;width:1.495%"></i><i class="seg-i t-fix" style="left:72.34%;width:2.128%"></i><i class="seg-i t-sanity" style="left:74.468%;width:0.69%"></i><i class="seg-i t-qa" style="left:75.158%;width:1.15%"></i><i class="seg-i t-fix" style="left:76.308%;width:3.278%"></i><i class="seg-i t-sanity" style="left:79.586%;width:0.69%"></i><i class="seg-i t-qa" style="left:80.276%;width:0.92%"></i><i class="seg-i t-fix" style="left:81.196%;width:0.978%"></i><i class="seg-i t-sanity" style="left:82.174%;width:0.518%"></i><i class="seg-i t-qa" style="left:82.691%;width:1.553%"></i><i class="seg-i t-fix" style="left:84.244%;width:2.818%"></i><i class="seg-i t-sanity" style="left:87.062%;width:0.345%"></i><i class="seg-i t-qa" style="left:87.407%;width:1.438%"></i><i class="seg-i t-fix" style="left:88.844%;width:2.645%"></i><i class="seg-i t-sanity" style="left:91.489%;width:0.46%"></i><i class="seg-i t-qa" style="left:91.949%;width:1.61%"></i><i class="seg-i t-fix" style="left:93.56%;width:2.933%"></i><i class="seg-i t-sanity" style="left:96.492%;width:0.748%"></i><i class="seg-i t-qa" style="left:97.24%;width:2.128%"></i><i class="seg-i t-land" style="left:99.367%;width:0.633%"></i></span></div></div>
+        <div class="st"><b>16</b><span>50</span><span>1d 4h</span><span class="z">—</span></div>
+      </a>
+      <a class="sr row" href="sprint-s-03.html" style="color:inherit;text-decoration:none;--o-order:3;--o-rounds:13;--o-elapsed:13;--o-disc:9;--o-tasks:13">
+        <div class="lc"><span class="k">s-03 <span class="pill closed">closed</span></span><span class="t">console keys</span><span class="m">8 rounds · 26 tasks · 1d 10h</span></div>
+        <div class="tc"><div class="sbar" style="left:3.734%;width:15.245%" data-card data-id="s-03" data-st="closed" data-ti="Sprint 03: console keys" data-de="Deliver the sprint&#x27;s numbered deliverables; QA passes with no blocking findings." data-m="First assign	Tue Dec 8 14:05
+Closed	Thu Dec 10 00:18
+Elapsed	1d 10h
+Active	10.9 h
+Rounds	8
+Tasks	26
+Mix	dev 1 · fix 7 · review 1 · qa 8 · sanity 8 · land 1
+Discrepancies	0" data-fl="">
+          <span class="cap">8 rounds · 1d 10h</span><span class="segs"><i class="seg-i t-review" style="left:0.0%;width:1.072%"></i><i class="seg-i t-dev" style="left:1.072%;width:4.53%"></i><i class="seg-i t-sanity" style="left:73.843%;width:0.341%"></i><i class="seg-i t-qa" style="left:74.184%;width:1.266%"></i><i class="seg-i t-fix" style="left:75.451%;width:1.072%"></i><i class="seg-i t-sanity" style="left:76.522%;width:0.341%"></i><i class="seg-i t-qa" style="left:76.863%;width:1.461%"></i><i class="seg-i t-fix" style="left:78.324%;width:1.023%"></i><i class="seg-i t-sanity" style="left:79.347%;width:0.292%"></i><i class="seg-i t-qa" style="left:79.64%;width:0.877%"></i><i class="seg-i t-fix" style="left:80.516%;width:2.484%"></i><i class="seg-i t-sanity" style="left:83.0%;width:0.536%"></i><i class="seg-i t-qa" style="left:83.536%;width:1.12%"></i><i class="seg-i t-fix" style="left:84.657%;width:2.046%"></i><i class="seg-i t-sanity" style="left:86.702%;width:0.633%"></i><i class="seg-i t-qa" style="left:87.336%;width:1.315%"></i><i class="seg-i t-fix" style="left:88.651%;width:1.51%"></i><i class="seg-i t-sanity" style="left:90.161%;width:0.536%"></i><i class="seg-i t-qa" style="left:90.697%;width:0.974%"></i><i class="seg-i t-fix" style="left:91.671%;width:2.046%"></i><i class="seg-i t-sanity" style="left:93.717%;width:0.682%"></i><i class="seg-i t-qa" style="left:94.398%;width:0.877%"></i><i class="seg-i t-fix" style="left:95.275%;width:2.192%"></i><i class="seg-i t-sanity" style="left:97.467%;width:0.682%"></i><i class="seg-i t-qa" style="left:98.149%;width:1.559%"></i><i class="seg-i t-land" style="left:99.708%;width:0.292%"></i></span></div></div>
+        <div class="st"><b>8</b><span>26</span><span>1d 10h</span><span class="z">—</span></div>
+      </a>
+      <a class="sr row" href="sprint-s-04.html" style="color:inherit;text-decoration:none;--o-order:4;--o-rounds:5;--o-elapsed:12;--o-disc:10;--o-tasks:5">
+        <div class="lc"><span class="k">s-04 <span class="pill closed">closed</span></span><span class="t">fix-round scope</span><span class="m">16 rounds · 50 tasks · 2d 0h</span></div>
+        <div class="tc"><div class="sbar" style="left:4.929%;width:21.542%" data-card data-id="s-04" data-st="closed" data-ti="Sprint 04: fix-round scope" data-de="Deliver the sprint&#x27;s numbered deliverables; QA passes with no blocking findings." data-m="First assign	Tue Dec 8 16:46
+Closed	Thu Dec 10 17:07
+Elapsed	2d 0h
+Active	20.4 h
+Rounds	16
+Tasks	50
+Mix	dev 1 · fix 15 · review 1 · qa 16 · sanity 16 · land 1
+Discrepancies	0" data-fl="">
+          <span class="cap">16 rounds · 2d 0h</span><span class="segs"><i class="seg-i t-review" style="left:0.0%;width:0.724%"></i><i class="seg-i t-dev" style="left:0.724%;width:2.413%"></i><i class="seg-i t-sanity" style="left:56.291%;width:0.31%"></i><i class="seg-i t-qa" style="left:59.359%;width:1.275%"></i><i class="seg-i t-fix" style="left:60.634%;width:2.137%"></i><i class="seg-i t-sanity" style="left:63.943%;width:0.31%"></i><i class="seg-i t-qa" style="left:65.047%;width:1.206%"></i><i class="seg-i t-fix" style="left:66.253%;width:0.896%"></i><i class="seg-i t-sanity" style="left:67.149%;width:0.379%"></i><i class="seg-i t-qa" style="left:67.528%;width:0.414%"></i><i class="seg-i t-fix" style="left:67.942%;width:0.448%"></i><i class="seg-i t-sanity" style="left:68.39%;width:0.345%"></i><i class="seg-i t-qa" style="left:68.735%;width:1.172%"></i><i class="seg-i t-fix" style="left:69.907%;width:1.724%"></i><i class="seg-i t-sanity" style="left:71.63%;width:0.379%"></i><i class="seg-i t-qa" style="left:72.01%;width:0.483%"></i><i class="seg-i t-fix" style="left:72.492%;width:0.896%"></i><i class="seg-i t-sanity" style="left:73.388%;width:0.31%"></i><i class="seg-i t-qa" style="left:73.699%;width:0.62%"></i><i class="seg-i t-fix" style="left:74.319%;width:1.448%"></i><i class="seg-i t-sanity" style="left:75.767%;width:0.448%"></i><i class="seg-i t-qa" style="left:76.215%;width:0.793%"></i><i class="seg-i t-fix" style="left:77.008%;width:1.827%"></i><i class="seg-i t-sanity" style="left:78.835%;width:0.414%"></i><i class="seg-i t-qa" style="left:79.249%;width:1.241%"></i><i class="seg-i t-fix" style="left:80.489%;width:0.827%"></i><i class="seg-i t-sanity" style="left:81.317%;width:0.414%"></i><i class="seg-i t-qa" style="left:81.73%;width:0.758%"></i><i class="seg-i t-fix" style="left:82.489%;width:0.586%"></i><i class="seg-i t-sanity" style="left:83.075%;width:0.448%"></i><i class="seg-i t-qa" style="left:83.523%;width:1.206%"></i><i class="seg-i t-fix" style="left:84.729%;width:0.586%"></i><i class="seg-i t-sanity" style="left:85.315%;width:0.276%"></i><i class="seg-i t-qa" style="left:85.591%;width:0.552%"></i><i class="seg-i t-fix" style="left:86.143%;width:1.689%"></i><i class="seg-i t-sanity" style="left:87.832%;width:0.448%"></i><i class="seg-i t-qa" style="left:88.28%;width:0.793%"></i><i class="seg-i t-fix" style="left:89.073%;width:0.724%"></i><i class="seg-i t-sanity" style="left:89.797%;width:0.207%"></i><i class="seg-i t-qa" style="left:90.003%;width:1.275%"></i><i class="seg-i t-fix" style="left:91.279%;width:1.999%"></i><i class="seg-i t-sanity" style="left:93.278%;width:0.414%"></i><i class="seg-i t-qa" style="left:93.692%;width:0.62%"></i><i class="seg-i t-fix" style="left:94.312%;width:0.448%"></i><i class="seg-i t-sanity" style="left:94.76%;width:0.483%"></i><i class="seg-i t-qa" style="left:95.243%;width:1.241%"></i><i class="seg-i t-fix" style="left:96.484%;width:1.689%"></i><i class="seg-i t-sanity" style="left:98.173%;width:0.276%"></i><i class="seg-i t-qa" style="left:98.449%;width:1.206%"></i><i class="seg-i t-land" style="left:99.655%;width:0.345%"></i></span></div></div>
+        <div class="st"><b>16</b><span>50</span><span>2d 0h</span><span class="z">—</span></div>
+      </a>
+      <a class="sr row flag" href="sprint-s-05.html" style="color:inherit;text-decoration:none;--o-order:5;--o-rounds:10;--o-elapsed:11;--o-disc:2;--o-tasks:11">
+        <div class="lc"><span class="k">s-05 <span class="pill closed">closed</span><span class="pill bad">⚠ 1</span></span><span class="t">pour request</span><span class="m">10 rounds · 32 tasks · 2d 7h</span></div>
+        <div class="tc"><div class="sbar flag" style="left:6.288%;width:24.795%" data-card data-id="s-05" data-st="closed" data-ti="Sprint 05: pour request" data-de="Deliver the sprint&#x27;s numbered deliverables; QA passes with no blocking findings." data-m="First assign	Tue Dec 8 19:49
+Closed	Fri Dec 11 03:28
+Elapsed	2d 7h
+Active	13.9 h
+Rounds	10
+Tasks	32
+Mix	dev 1 · fix 9 · review 1 · qa 10 · sanity 10 · land 1
+Discrepancies	1" data-fl="1 discrepancies">
+          <span class="cap">10 rounds · 2d 7h</span><span class="segs"><i class="seg-i t-review" style="left:0.0%;width:0.779%"></i><i class="seg-i t-dev" style="left:0.779%;width:3.175%"></i><i class="seg-i t-sanity" style="left:75.951%;width:0.419%"></i><i class="seg-i t-qa" style="left:76.37%;width:0.359%"></i><i class="seg-i t-fix" style="left:76.73%;width:1.198%"></i><i class="seg-i t-sanity" style="left:77.928%;width:0.24%"></i><i class="seg-i t-qa" style="left:81.132%;width:0.479%"></i><i class="seg-i t-fix" style="left:81.611%;width:1.258%"></i><i class="seg-i t-sanity" style="left:82.869%;width:0.419%"></i><i class="seg-i t-qa" style="left:83.288%;width:0.659%"></i><i class="seg-i t-fix" style="left:83.947%;width:1.647%"></i><i class="seg-i t-sanity" style="left:85.594%;width:0.21%"></i><i class="seg-i t-qa" style="left:85.804%;width:0.389%"></i><i class="seg-i t-fix" style="left:86.193%;width:0.809%"></i><i class="seg-i t-sanity" style="left:87.002%;width:0.21%"></i><i class="seg-i t-qa" style="left:87.212%;width:0.779%"></i><i class="seg-i t-fix" style="left:87.99%;width:1.408%"></i><i class="seg-i t-sanity" style="left:89.398%;width:0.389%"></i><i class="seg-i t-qa" style="left:89.787%;width:0.928%"></i><i class="seg-i t-fix" style="left:90.716%;width:1.318%"></i><i class="seg-i t-sanity" style="left:92.034%;width:0.299%"></i><i class="seg-i t-qa" style="left:92.333%;width:0.839%"></i><i class="seg-i t-fix" style="left:93.172%;width:1.378%"></i><i class="seg-i t-sanity" style="left:94.549%;width:0.419%"></i><i class="seg-i t-qa" style="left:94.969%;width:0.869%"></i><i class="seg-i t-fix" style="left:95.837%;width:0.719%"></i><i class="seg-i t-sanity" style="left:96.556%;width:0.359%"></i><i class="seg-i t-qa" style="left:96.915%;width:0.719%"></i><i class="seg-i t-fix" style="left:97.634%;width:1.198%"></i><i class="seg-i t-sanity" style="left:98.832%;width:0.359%"></i><i class="seg-i t-qa" style="left:99.191%;width:0.539%"></i><i class="seg-i t-land" style="left:99.73%;width:0.27%"></i></span></div></div>
+        <div class="st"><b>10</b><span>32</span><span>2d 7h</span><span class="bad">⚠ 1</span></div>
+      </a>
+      <a class="sr row" href="sprint-s-06.html" style="color:inherit;text-decoration:none;--o-order:6;--o-rounds:8;--o-elapsed:10;--o-disc:11;--o-tasks:8">
+        <div class="lc"><span class="k">s-06 <span class="pill closed">closed</span></span><span class="t">phase report</span><span class="m">14 rounds · 44 tasks · 2d 19h</span></div>
+        <div class="tc"><div class="sbar" style="left:7.387%;width:30.052%" data-card data-id="s-06" data-st="closed" data-ti="Sprint 06: phase report" data-de="Deliver the sprint&#x27;s numbered deliverables; QA passes with no blocking findings." data-m="First assign	Tue Dec 8 22:17
+Closed	Fri Dec 11 17:44
+Elapsed	2d 19h
+Active	16.0 h
+Rounds	14
+Tasks	44
+Mix	dev 1 · fix 13 · review 1 · qa 14 · sanity 14 · land 1
+Discrepancies	0" data-fl="">
+          <span class="cap">14 rounds · 2d 19h</span><span class="segs"><i class="seg-i t-review" style="left:0.0%;width:0.519%"></i><i class="seg-i t-dev" style="left:62.219%;width:1.458%"></i><i class="seg-i t-sanity" style="left:78.206%;width:0.173%"></i><i class="seg-i t-qa" style="left:78.379%;width:0.667%"></i><i class="seg-i t-fix" style="left:79.046%;width:0.544%"></i><i class="seg-i t-sanity" style="left:79.59%;width:0.198%"></i><i class="seg-i t-qa" style="left:79.787%;width:0.618%"></i><i class="seg-i t-fix" style="left:80.405%;width:1.087%"></i><i class="seg-i t-sanity" style="left:81.492%;width:0.222%"></i><i class="seg-i t-qa" style="left:81.715%;width:0.544%"></i><i class="seg-i t-fix" style="left:82.258%;width:0.42%"></i><i class="seg-i t-sanity" style="left:82.679%;width:0.272%"></i><i class="seg-i t-qa" style="left:82.95%;width:0.642%"></i><i class="seg-i t-fix" style="left:83.593%;width:0.988%"></i><i class="seg-i t-sanity" style="left:84.581%;width:0.272%"></i><i class="seg-i t-qa" style="left:84.853%;width:0.766%"></i><i class="seg-i t-fix" style="left:85.619%;width:0.741%"></i><i class="seg-i t-sanity" style="left:86.36%;width:0.173%"></i><i class="seg-i t-qa" style="left:86.533%;width:0.371%"></i><i class="seg-i t-fix" style="left:86.904%;width:0.42%"></i><i class="seg-i t-sanity" style="left:87.324%;width:0.198%"></i><i class="seg-i t-qa" style="left:87.522%;width:0.89%"></i><i class="seg-i t-fix" style="left:88.411%;width:0.494%"></i><i class="seg-i t-sanity" style="left:88.905%;width:0.297%"></i><i class="seg-i t-qa" style="left:89.202%;width:0.717%"></i><i class="seg-i t-fix" style="left:89.918%;width:1.087%"></i><i class="seg-i t-sanity" style="left:91.006%;width:0.173%"></i><i class="seg-i t-qa" style="left:91.179%;width:0.321%"></i><i class="seg-i t-fix" style="left:91.5%;width:1.384%"></i><i class="seg-i t-sanity" style="left:92.884%;width:0.247%"></i><i class="seg-i t-qa" style="left:93.131%;width:0.791%"></i><i class="seg-i t-fix" style="left:93.921%;width:0.42%"></i><i class="seg-i t-sanity" style="left:94.341%;width:0.222%"></i><i class="seg-i t-qa" style="left:94.564%;width:0.494%"></i><i class="seg-i t-fix" style="left:95.058%;width:0.469%"></i><i class="seg-i t-sanity" style="left:95.528%;width:0.346%"></i><i class="seg-i t-qa" style="left:95.873%;width:0.494%"></i><i class="seg-i t-fix" style="left:96.368%;width:1.26%"></i><i class="seg-i t-sanity" style="left:97.628%;width:0.173%"></i><i class="seg-i t-qa" style="left:97.801%;width:0.494%"></i><i class="seg-i t-fix" style="left:98.295%;width:0.371%"></i><i class="seg-i t-sanity" style="left:98.666%;width:0.247%"></i><i class="seg-i t-qa" style="left:98.913%;width:0.89%"></i><i class="seg-i t-land" style="left:99.802%;width:0.198%"></i></span></div></div>
+        <div class="st"><b>14</b><span>44</span><span>2d 19h</span><span class="z">—</span></div>
+      </a>
+      <a class="sr row flag" href="sprint-s-07.html" style="color:inherit;text-decoration:none;--o-order:7;--o-rounds:14;--o-elapsed:9;--o-disc:3;--o-tasks:14">
+        <div class="lc"><span class="k">s-07 <span class="pill closed">closed</span><span class="pill bad">⚠ 1</span></span><span class="t">sanity gate</span><span class="m">8 rounds · 26 tasks · 3d 0h</span></div>
+        <div class="tc"><div class="sbar flag" style="left:8.731%;width:32.221%" data-card data-id="s-07" data-st="closed" data-ti="Sprint 07: sanity gate" data-de="Deliver the sprint&#x27;s numbered deliverables; QA passes with no blocking findings." data-m="First assign	Wed Dec 9 01:18
+Closed	Sat Dec 12 01:37
+Elapsed	3d 0h
+Active	10.5 h
+Rounds	8
+Tasks	26
+Mix	dev 1 · fix 7 · review 1 · qa 8 · sanity 8 · land 1
+Discrepancies	1" data-fl="1 discrepancies">
+          <span class="cap">8 rounds · 3d 0h</span><span class="segs"><i class="seg-i t-review" style="left:0.0%;width:0.599%"></i><i class="seg-i t-dev" style="left:19.129%;width:1.982%"></i><i class="seg-i t-sanity" style="left:88.108%;width:0.138%"></i><i class="seg-i t-qa" style="left:88.246%;width:0.277%"></i><i class="seg-i t-fix" style="left:88.523%;width:1.337%"></i><i class="seg-i t-sanity" style="left:89.859%;width:0.323%"></i><i class="seg-i t-qa" style="left:90.182%;width:0.438%"></i><i class="seg-i t-fix" style="left:90.62%;width:0.922%"></i><i class="seg-i t-sanity" style="left:91.542%;width:0.3%"></i><i class="seg-i t-qa" style="left:91.841%;width:0.553%"></i><i class="seg-i t-fix" style="left:92.395%;width:1.014%"></i><i class="seg-i t-sanity" style="left:93.409%;width:0.207%"></i><i class="seg-i t-qa" style="left:93.616%;width:0.415%"></i><i class="seg-i t-fix" style="left:94.031%;width:1.314%"></i><i class="seg-i t-sanity" style="left:95.345%;width:0.277%"></i><i class="seg-i t-qa" style="left:95.621%;width:0.3%"></i><i class="seg-i t-fix" style="left:95.921%;width:0.461%"></i><i class="seg-i t-sanity" style="left:96.382%;width:0.277%"></i><i class="seg-i t-qa" style="left:96.658%;width:0.3%"></i><i class="seg-i t-fix" style="left:96.958%;width:0.392%"></i><i class="seg-i t-sanity" style="left:97.35%;width:0.323%"></i><i class="seg-i t-qa" style="left:97.672%;width:0.484%"></i><i class="seg-i t-fix" style="left:98.156%;width:1.152%"></i><i class="seg-i t-sanity" style="left:99.309%;width:0.138%"></i><i class="seg-i t-qa" style="left:99.447%;width:0.392%"></i><i class="seg-i t-land" style="left:99.839%;width:0.161%"></i></span></div></div>
+        <div class="st"><b>8</b><span>26</span><span>3d 0h</span><span class="bad">⚠ 1</span></div>
+      </a>
+      <a class="sr row" href="sprint-s-08.html" style="color:inherit;text-decoration:none;--o-order:8;--o-rounds:6;--o-elapsed:8;--o-disc:12;--o-tasks:6">
+        <div class="lc"><span class="k">s-08 <span class="pill closed">closed</span></span><span class="t">sanity gate</span><span class="m">16 rounds · 50 tasks · 3d 15h</span></div>
+        <div class="tc"><div class="sbar" style="left:9.986%;width:38.941%" data-card data-id="s-08" data-st="closed" data-ti="Sprint 08: sanity gate" data-de="Deliver the sprint&#x27;s numbered deliverables; QA passes with no blocking findings." data-m="First assign	Wed Dec 9 04:07
+Closed	Sat Dec 12 19:31
+Elapsed	3d 15h
+Active	19.9 h
+Rounds	16
+Tasks	50
+Mix	dev 1 · fix 15 · review 1 · qa 16 · sanity 16 · land 1
+Discrepancies	0" data-fl="">
+          <span class="cap">16 rounds · 3d 15h</span><span class="segs"><i class="seg-i t-review" style="left:0.0%;width:0.191%"></i><i class="seg-i t-dev" style="left:0.191%;width:1.602%"></i><i class="seg-i t-sanity" style="left:79.081%;width:0.172%"></i><i class="seg-i t-qa" style="left:79.252%;width:0.4%"></i><i class="seg-i t-fix" style="left:79.653%;width:0.477%"></i><i class="seg-i t-sanity" style="left:80.13%;width:0.21%"></i><i class="seg-i t-qa" style="left:80.339%;width:0.267%"></i><i class="seg-i t-fix" style="left:80.606%;width:0.801%"></i><i class="seg-i t-sanity" style="left:81.407%;width:0.172%"></i><i class="seg-i t-qa" style="left:81.579%;width:0.686%"></i><i class="seg-i t-fix" style="left:82.265%;width:0.229%"></i><i class="seg-i t-sanity" style="left:82.494%;width:0.153%"></i><i class="seg-i t-qa" style="left:82.647%;width:0.572%"></i><i class="seg-i t-fix" style="left:83.219%;width:0.267%"></i><i class="seg-i t-sanity" style="left:83.486%;width:0.191%"></i><i class="seg-i t-qa" style="left:83.677%;width:0.362%"></i><i class="seg-i t-fix" style="left:84.039%;width:0.324%"></i><i class="seg-i t-sanity" style="left:84.363%;width:0.229%"></i><i class="seg-i t-qa" style="left:84.592%;width:0.667%"></i><i class="seg-i t-fix" style="left:85.259%;width:0.82%"></i><i class="seg-i t-sanity" style="left:86.079%;width:0.114%"></i><i class="seg-i t-qa" style="left:86.194%;width:0.534%"></i><i class="seg-i t-fix" style="left:86.728%;width:0.992%"></i><i class="seg-i t-sanity" style="left:87.719%;width:0.267%"></i><i class="seg-i t-qa" style="left:87.986%;width:0.572%"></i><i class="seg-i t-fix" style="left:88.558%;width:0.248%"></i><i class="seg-i t-sanity" style="left:88.806%;width:0.133%"></i><i class="seg-i t-qa" style="left:88.94%;width:0.248%"></i><i class="seg-i t-fix" style="left:89.188%;width:0.381%"></i><i class="seg-i t-sanity" style="left:89.569%;width:0.229%"></i><i class="seg-i t-qa" style="left:89.798%;width:0.553%"></i><i class="seg-i t-fix" style="left:90.351%;width:0.286%"></i><i class="seg-i t-sanity" style="left:90.637%;width:0.248%"></i><i class="seg-i t-qa" style="left:90.885%;width:0.229%"></i><i class="seg-i t-fix" style="left:91.114%;width:0.782%"></i><i class="seg-i t-sanity" style="left:91.895%;width:0.267%"></i><i class="seg-i t-qa" style="left:92.162%;width:0.667%"></i><i class="seg-i t-fix" style="left:92.83%;width:1.125%"></i><i class="seg-i t-sanity" style="left:93.955%;width:0.191%"></i><i class="seg-i t-qa" style="left:94.146%;width:0.667%"></i><i class="seg-i t-fix" style="left:94.813%;width:1.144%"></i><i class="seg-i t-sanity" style="left:95.957%;width:0.248%"></i><i class="seg-i t-qa" style="left:96.205%;width:0.267%"></i><i class="seg-i t-fix" style="left:96.472%;width:0.801%"></i><i class="seg-i t-sanity" style="left:97.273%;width:0.114%"></i><i class="seg-i t-qa" style="left:97.387%;width:0.61%"></i><i class="seg-i t-fix" style="left:97.998%;width:1.011%"></i><i class="seg-i t-sanity" style="left:99.008%;width:0.21%"></i><i class="seg-i t-qa" style="left:99.218%;width:0.61%"></i><i class="seg-i t-land" style="left:99.828%;width:0.172%"></i></span></div></div>
+        <div class="st"><b>16</b><span>50</span><span>3d 15h</span><span class="z">—</span></div>
+      </a>
+      <a class="sr row" href="sprint-s-09.html" style="color:inherit;text-decoration:none;--o-order:9;--o-rounds:9;--o-elapsed:7;--o-disc:13;--o-tasks:9">
+        <div class="lc"><span class="k">s-09 <span class="pill closed">closed</span></span><span class="t">pour request</span><span class="m">12 rounds · 38 tasks · 4d 1h</span></div>
+        <div class="tc"><div class="sbar" style="left:11.412%;width:43.47%" data-card data-id="s-09" data-st="closed" data-ti="Sprint 09: pour request" data-de="Deliver the sprint&#x27;s numbered deliverables; QA passes with no blocking findings." data-m="First assign	Wed Dec 9 07:19
+Closed	Sun Dec 13 08:53
+Elapsed	4d 1h
+Active	16.0 h
+Rounds	12
+Tasks	38
+Mix	dev 1 · fix 11 · review 1 · qa 12 · sanity 12 · land 1
+Discrepancies	0" data-fl="">
+          <span class="cap">12 rounds · 4d 1h</span><span class="segs"><i class="seg-i t-review" style="left:0.0%;width:0.239%"></i><i class="seg-i t-dev" style="left:16.536%;width:1.777%"></i><i class="seg-i t-sanity" style="left:85.617%;width:0.154%"></i><i class="seg-i t-qa" style="left:85.77%;width:0.461%"></i><i class="seg-i t-fix" style="left:86.232%;width:0.512%"></i><i class="seg-i t-sanity" style="left:86.744%;width:0.222%"></i><i class="seg-i t-qa" style="left:86.966%;width:0.444%"></i><i class="seg-i t-fix" style="left:87.41%;width:1.042%"></i><i class="seg-i t-sanity" style="left:88.452%;width:0.171%"></i><i class="seg-i t-qa" style="left:88.623%;width:0.461%"></i><i class="seg-i t-fix" style="left:89.084%;width:0.222%"></i><i class="seg-i t-sanity" style="left:89.306%;width:0.239%"></i><i class="seg-i t-qa" style="left:89.546%;width:0.342%"></i><i class="seg-i t-fix" style="left:89.887%;width:0.615%"></i><i class="seg-i t-sanity" style="left:90.502%;width:0.12%"></i><i class="seg-i t-qa" style="left:90.622%;width:0.239%"></i><i class="seg-i t-fix" style="left:90.861%;width:0.359%"></i><i class="seg-i t-sanity" style="left:91.22%;width:0.188%"></i><i class="seg-i t-qa" style="left:91.408%;width:0.53%"></i><i class="seg-i t-fix" style="left:91.937%;width:0.888%"></i><i class="seg-i t-sanity" style="left:92.825%;width:0.188%"></i><i class="seg-i t-qa" style="left:93.013%;width:0.461%"></i><i class="seg-i t-fix" style="left:93.475%;width:0.735%"></i><i class="seg-i t-sanity" style="left:94.209%;width:0.102%"></i><i class="seg-i t-qa" style="left:94.312%;width:0.564%"></i><i class="seg-i t-fix" style="left:94.875%;width:0.683%"></i><i class="seg-i t-sanity" style="left:95.559%;width:0.205%"></i><i class="seg-i t-qa" style="left:95.764%;width:0.41%"></i><i class="seg-i t-fix" style="left:96.174%;width:0.547%"></i><i class="seg-i t-sanity" style="left:96.72%;width:0.102%"></i><i class="seg-i t-qa" style="left:96.823%;width:0.615%"></i><i class="seg-i t-fix" style="left:97.438%;width:0.564%"></i><i class="seg-i t-sanity" style="left:98.001%;width:0.154%"></i><i class="seg-i t-qa" style="left:98.155%;width:0.205%"></i><i class="seg-i t-fix" style="left:98.36%;width:1.008%"></i><i class="seg-i t-sanity" style="left:99.368%;width:0.12%"></i><i class="seg-i t-qa" style="left:99.488%;width:0.41%"></i><i class="seg-i t-land" style="left:99.898%;width:0.102%"></i></span></div></div>
+        <div class="st"><b>12</b><span>38</span><span>4d 1h</span><span class="z">—</span></div>
+      </a>
+      <a class="sr row flag" href="sprint-s-10.html" style="color:inherit;text-decoration:none;--o-order:10;--o-rounds:1;--o-elapsed:6;--o-disc:4;--o-tasks:2">
+        <div class="lc"><span class="k">s-10 <span class="pill closed">closed</span><span class="pill bad">⚠ 1</span></span><span class="t">console keys</span><span class="m">18 rounds · 56 tasks · 4d 19h</span></div>
+        <div class="tc"><div class="sbar flag" style="left:12.556%;width:51.512%" data-card data-id="s-10" data-st="closed" data-ti="Sprint 10: console keys" data-de="Deliver the sprint&#x27;s numbered deliverables; QA passes with no blocking findings." data-m="First assign	Wed Dec 9 09:53
+Closed	Mon Dec 14 05:30
+Elapsed	4d 19h
+Active	21.5 h
+Rounds	18
+Tasks	56
+Mix	dev 1 · fix 17 · review 1 · qa 18 · sanity 18 · land 1
+Discrepancies	1" data-fl="1 discrepancies">
+          <span class="cap">18 rounds · 4d 19h</span><span class="segs"><i class="seg-i t-review" style="left:0.0%;width:0.259%"></i><i class="seg-i t-dev" style="left:81.649%;width:0.692%"></i><i class="seg-i t-sanity" style="left:82.341%;width:0.115%"></i><i class="seg-i t-qa" style="left:82.456%;width:0.288%"></i><i class="seg-i t-fix" style="left:82.745%;width:0.562%"></i><i class="seg-i t-sanity" style="left:83.307%;width:0.159%"></i><i class="seg-i t-qa" style="left:83.465%;width:0.173%"></i><i class="seg-i t-fix" style="left:83.638%;width:0.865%"></i><i class="seg-i t-sanity" style="left:84.503%;width:0.101%"></i><i class="seg-i t-qa" style="left:84.604%;width:0.505%"></i><i class="seg-i t-fix" style="left:85.109%;width:0.548%"></i><i class="seg-i t-sanity" style="left:85.657%;width:0.144%"></i><i class="seg-i t-qa" style="left:85.801%;width:0.187%"></i><i class="seg-i t-fix" style="left:85.988%;width:0.678%"></i><i class="seg-i t-sanity" style="left:86.666%;width:0.173%"></i><i class="seg-i t-qa" style="left:86.839%;width:0.303%"></i><i class="seg-i t-fix" style="left:87.141%;width:0.447%"></i><i class="seg-i t-sanity" style="left:87.588%;width:0.173%"></i><i class="seg-i t-qa" style="left:87.761%;width:0.274%"></i><i class="seg-i t-fix" style="left:88.035%;width:0.447%"></i><i class="seg-i t-sanity" style="left:88.482%;width:0.101%"></i><i class="seg-i t-qa" style="left:88.583%;width:0.461%"></i><i class="seg-i t-fix" style="left:89.044%;width:0.317%"></i><i class="seg-i t-sanity" style="left:89.361%;width:0.202%"></i><i class="seg-i t-qa" style="left:89.563%;width:0.375%"></i><i class="seg-i t-fix" style="left:89.938%;width:0.476%"></i><i class="seg-i t-sanity" style="left:90.414%;width:0.173%"></i><i class="seg-i t-qa" style="left:90.587%;width:0.418%"></i><i class="seg-i t-fix" style="left:91.005%;width:0.346%"></i><i class="seg-i t-sanity" style="left:91.351%;width:0.159%"></i><i class="seg-i t-qa" style="left:91.509%;width:0.202%"></i><i class="seg-i t-fix" style="left:91.711%;width:0.461%"></i><i class="seg-i t-sanity" style="left:92.172%;width:0.13%"></i><i class="seg-i t-qa" style="left:92.302%;width:0.505%"></i><i class="seg-i t-fix" style="left:92.807%;width:0.548%"></i><i class="seg-i t-sanity" style="left:93.354%;width:0.173%"></i><i class="seg-i t-qa" style="left:93.527%;width:0.317%"></i><i class="seg-i t-fix" style="left:93.845%;width:0.865%"></i><i class="seg-i t-sanity" style="left:94.71%;width:0.159%"></i><i class="seg-i t-qa" style="left:94.868%;width:0.476%"></i><i class="seg-i t-fix" style="left:95.344%;width:0.634%"></i><i class="seg-i t-sanity" style="left:95.978%;width:0.101%"></i><i class="seg-i t-qa" style="left:96.079%;width:0.274%"></i><i class="seg-i t-fix" style="left:96.353%;width:0.519%"></i><i class="seg-i t-sanity" style="left:96.872%;width:0.173%"></i><i class="seg-i t-qa" style="left:97.045%;width:0.173%"></i><i class="seg-i t-fix" style="left:97.218%;width:0.288%"></i><i class="seg-i t-sanity" style="left:97.506%;width:0.187%"></i><i class="seg-i t-qa" style="left:97.694%;width:0.202%"></i><i class="seg-i t-fix" style="left:97.895%;width:0.533%"></i><i class="seg-i t-sanity" style="left:98.429%;width:0.187%"></i><i class="seg-i t-qa" style="left:98.616%;width:0.533%"></i><i class="seg-i t-fix" style="left:99.149%;width:0.259%"></i><i class="seg-i t-sanity" style="left:99.409%;width:0.202%"></i><i class="seg-i t-qa" style="left:99.611%;width:0.216%"></i><i class="seg-i t-land" style="left:99.827%;width:0.173%"></i></span></div></div>
+        <div class="st"><b>18</b><span>56</span><span>4d 19h</span><span class="bad">⚠ 1</span></div>
+      </a>
+      <a class="sr row flag" href="sprint-s-11.html" style="color:inherit;text-decoration:none;--o-order:11;--o-rounds:7;--o-elapsed:5;--o-disc:5;--o-tasks:7">
+        <div class="lc"><span class="k">s-11 <span class="pill closed">closed</span><span class="pill bad">⚠ 1</span></span><span class="t">fix-round scope</span><span class="m">16 rounds · 50 tasks · 5d 11h</span></div>
+        <div class="tc"><div class="sbar flag" style="left:13.684%;width:58.367%" data-card data-id="s-11" data-st="closed" data-ti="Sprint 11: fix-round scope" data-de="Deliver the sprint&#x27;s numbered deliverables; QA passes with no blocking findings." data-m="First assign	Wed Dec 9 12:25
+Closed	Mon Dec 14 23:25
+Elapsed	5d 11h
+Active	18.8 h
+Rounds	16
+Tasks	50
+Mix	dev 1 · fix 15 · review 1 · qa 16 · sanity 16 · land 1
+Discrepancies	1" data-fl="1 discrepancies">
+          <span class="cap">16 rounds · 5d 11h</span><span class="segs"><i class="seg-i t-review" style="left:0.0%;width:0.14%"></i><i class="seg-i t-dev" style="left:85.814%;width:0.903%"></i><i class="seg-i t-sanity" style="left:86.718%;width:0.127%"></i><i class="seg-i t-qa" style="left:86.845%;width:0.407%"></i><i class="seg-i t-fix" style="left:87.252%;width:0.356%"></i><i class="seg-i t-sanity" style="left:87.608%;width:0.089%"></i><i class="seg-i t-qa" style="left:87.697%;width:0.178%"></i><i class="seg-i t-fix" style="left:87.875%;width:0.394%"></i><i class="seg-i t-sanity" style="left:88.27%;width:0.153%"></i><i class="seg-i t-qa" style="left:88.422%;width:0.242%"></i><i class="seg-i t-fix" style="left:88.664%;width:0.789%"></i><i class="seg-i t-sanity" style="left:89.453%;width:0.178%"></i><i class="seg-i t-qa" style="left:89.631%;width:0.331%"></i><i class="seg-i t-fix" style="left:89.962%;width:0.369%"></i><i class="seg-i t-sanity" style="left:90.331%;width:0.165%"></i><i class="seg-i t-qa" style="left:90.496%;width:0.242%"></i><i class="seg-i t-fix" style="left:90.738%;width:0.598%"></i><i class="seg-i t-sanity" style="left:91.336%;width:0.127%"></i><i class="seg-i t-qa" style="left:91.463%;width:0.153%"></i><i class="seg-i t-fix" style="left:91.616%;width:0.305%"></i><i class="seg-i t-sanity" style="left:91.921%;width:0.089%"></i><i class="seg-i t-qa" style="left:92.01%;width:0.242%"></i><i class="seg-i t-fix" style="left:92.252%;width:0.687%"></i><i class="seg-i t-sanity" style="left:92.939%;width:0.115%"></i><i class="seg-i t-qa" style="left:93.053%;width:0.165%"></i><i class="seg-i t-fix" style="left:93.219%;width:0.712%"></i><i class="seg-i t-sanity" style="left:93.931%;width:0.14%"></i><i class="seg-i t-qa" style="left:94.071%;width:0.305%"></i><i class="seg-i t-fix" style="left:94.377%;width:0.305%"></i><i class="seg-i t-sanity" style="left:94.682%;width:0.178%"></i><i class="seg-i t-qa" style="left:94.86%;width:0.229%"></i><i class="seg-i t-fix" style="left:95.089%;width:0.547%"></i><i class="seg-i t-sanity" style="left:95.636%;width:0.115%"></i><i class="seg-i t-qa" style="left:95.751%;width:0.331%"></i><i class="seg-i t-fix" style="left:96.081%;width:0.331%"></i><i class="seg-i t-sanity" style="left:96.412%;width:0.089%"></i><i class="seg-i t-qa" style="left:96.501%;width:0.344%"></i><i class="seg-i t-fix" style="left:96.845%;width:0.649%"></i><i class="seg-i t-sanity" style="left:97.494%;width:0.165%"></i><i class="seg-i t-qa" style="left:97.659%;width:0.42%"></i><i class="seg-i t-fix" style="left:98.079%;width:0.191%"></i><i class="seg-i t-sanity" style="left:98.27%;width:0.153%"></i><i class="seg-i t-qa" style="left:98.422%;width:0.229%"></i><i class="seg-i t-fix" style="left:98.651%;width:0.165%"></i><i class="seg-i t-sanity" style="left:98.817%;width:0.153%"></i><i class="seg-i t-qa" style="left:98.969%;width:0.433%"></i><i class="seg-i t-fix" style="left:99.402%;width:0.191%"></i><i class="seg-i t-sanity" style="left:99.593%;width:0.14%"></i><i class="seg-i t-qa" style="left:99.733%;width:0.191%"></i><i class="seg-i t-land" style="left:99.924%;width:0.076%"></i></span></div></div>
+        <div class="st"><b>16</b><span>50</span><span>5d 11h</span><span class="bad">⚠ 1</span></div>
+      </a>
+      <a class="sr row flag" href="sprint-s-12.html" style="color:inherit;text-decoration:none;--o-order:12;--o-rounds:2;--o-elapsed:4;--o-disc:6;--o-tasks:3">
+        <div class="lc"><span class="k">s-12 <span class="pill closed">closed</span><span class="pill bad">⚠ 1</span></span><span class="t">install determinism</span><span class="m">18 rounds · 56 tasks · 6d 6h</span></div>
+        <div class="tc"><div class="sbar flag" style="left:14.984%;width:66.832%" data-card data-id="s-12" data-st="closed" data-ti="Sprint 12: install determinism" data-de="Deliver the sprint&#x27;s numbered deliverables; QA passes with no blocking findings." data-m="First assign	Wed Dec 9 15:20
+Closed	Tue Dec 15 21:20
+Elapsed	6d 6h
+Active	24.3 h
+Rounds	18
+Tasks	56
+Mix	dev 1 · fix 17 · review 1 · qa 18 · sanity 18 · land 1
+Discrepancies	1" data-fl="1 discrepancies">
+          <span class="cap">18 rounds · 6d 6h</span><span class="segs"><i class="seg-i t-review" style="left:0.0%;width:0.178%"></i><i class="seg-i t-dev" style="left:33.011%;width:1.211%"></i><i class="seg-i t-sanity" style="left:85.167%;width:0.067%"></i><i class="seg-i t-qa" style="left:85.233%;width:0.367%"></i><i class="seg-i t-fix" style="left:85.6%;width:0.644%"></i><i class="seg-i t-sanity" style="left:86.244%;width:0.122%"></i><i class="seg-i t-qa" style="left:86.367%;width:0.189%"></i><i class="seg-i t-fix" style="left:86.556%;width:0.2%"></i><i class="seg-i t-sanity" style="left:86.756%;width:0.078%"></i><i class="seg-i t-qa" style="left:86.833%;width:0.278%"></i><i class="seg-i t-fix" style="left:87.111%;width:0.211%"></i><i class="seg-i t-sanity" style="left:87.322%;width:0.133%"></i><i class="seg-i t-qa" style="left:87.456%;width:0.4%"></i><i class="seg-i t-fix" style="left:87.856%;width:0.344%"></i><i class="seg-i t-sanity" style="left:88.2%;width:0.078%"></i><i class="seg-i t-qa" style="left:88.278%;width:0.378%"></i><i class="seg-i t-fix" style="left:88.656%;width:0.467%"></i><i class="seg-i t-sanity" style="left:89.122%;width:0.1%"></i><i class="seg-i t-qa" style="left:89.222%;width:0.256%"></i><i class="seg-i t-fix" style="left:89.478%;width:0.656%"></i><i class="seg-i t-sanity" style="left:90.133%;width:0.133%"></i><i class="seg-i t-qa" style="left:90.267%;width:0.411%"></i><i class="seg-i t-fix" style="left:90.678%;width:0.578%"></i><i class="seg-i t-sanity" style="left:91.256%;width:0.133%"></i><i class="seg-i t-qa" style="left:91.389%;width:0.289%"></i><i class="seg-i t-fix" style="left:91.678%;width:0.178%"></i><i class="seg-i t-sanity" style="left:91.856%;width:0.111%"></i><i class="seg-i t-qa" style="left:91.967%;width:0.389%"></i><i class="seg-i t-fix" style="left:92.356%;width:0.178%"></i><i class="seg-i t-sanity" style="left:92.533%;width:0.122%"></i><i class="seg-i t-qa" style="left:92.656%;width:0.244%"></i><i class="seg-i t-fix" style="left:92.9%;width:0.567%"></i><i class="seg-i t-sanity" style="left:93.467%;width:0.111%"></i><i class="seg-i t-qa" style="left:93.578%;width:0.133%"></i><i class="seg-i t-fix" style="left:93.711%;width:0.644%"></i><i class="seg-i t-sanity" style="left:94.356%;width:0.067%"></i><i class="seg-i t-qa" style="left:94.422%;width:0.167%"></i><i class="seg-i t-fix" style="left:94.589%;width:0.467%"></i><i class="seg-i t-sanity" style="left:95.056%;width:0.133%"></i><i class="seg-i t-qa" style="left:95.189%;width:0.278%"></i><i class="seg-i t-fix" style="left:95.467%;width:0.478%"></i><i class="seg-i t-sanity" style="left:95.944%;width:0.089%"></i><i class="seg-i t-qa" style="left:96.033%;width:0.411%"></i><i class="seg-i t-fix" style="left:96.444%;width:0.656%"></i><i class="seg-i t-sanity" style="left:97.1%;width:0.1%"></i><i class="seg-i t-qa" style="left:97.2%;width:0.244%"></i><i class="seg-i t-fix" style="left:97.444%;width:0.456%"></i><i class="seg-i t-sanity" style="left:97.9%;width:0.156%"></i><i class="seg-i t-qa" style="left:98.056%;width:0.267%"></i><i class="seg-i t-fix" style="left:98.322%;width:0.667%"></i><i class="seg-i t-sanity" style="left:98.989%;width:0.078%"></i><i class="seg-i t-qa" style="left:99.067%;width:0.144%"></i><i class="seg-i t-fix" style="left:99.211%;width:0.467%"></i><i class="seg-i t-sanity" style="left:99.678%;width:0.089%"></i><i class="seg-i t-qa" style="left:99.767%;width:0.167%"></i><i class="seg-i t-land" style="left:99.933%;width:0.067%"></i></span></div></div>
+        <div class="st"><b>18</b><span>56</span><span>6d 6h</span><span class="bad">⚠ 1</span></div>
+      </a>
+      <a class="sr row" href="sprint-s-13.html" style="color:inherit;text-decoration:none;--o-order:13;--o-rounds:11;--o-elapsed:3;--o-disc:14;--o-tasks:10">
+        <div class="lc"><span class="k">s-13 <span class="pill closed">closed</span></span><span class="t">pour request</span><span class="m">10 rounds · 33 tasks · 6d 14h</span></div>
+        <div class="tc"><div class="sbar" style="left:16.291%;width:70.715%" data-card data-id="s-13" data-st="closed" data-ti="Sprint 13: pour request" data-de="Deliver the sprint&#x27;s numbered deliverables; QA passes with no blocking findings." data-m="First assign	Wed Dec 9 18:16
+Closed	Wed Dec 16 08:59
+Elapsed	6d 14h
+Active	12.7 h
+Rounds	10
+Tasks	33
+Mix	dev 2 · fix 9 · review 1 · qa 10 · sanity 10 · land 1
+Discrepancies	0" data-fl="">
+          <span class="cap">10 rounds · 6d 14h</span><span class="segs"><i class="seg-i t-review" style="left:0.0%;width:0.126%"></i><i class="seg-i t-dev" style="left:92.366%;width:0.746%"></i><i class="seg-i t-sanity" style="left:93.111%;width:0.137%"></i><i class="seg-i t-qa" style="left:93.248%;width:0.347%"></i><i class="seg-i t-fix" style="left:93.594%;width:0.284%"></i><i class="seg-i t-sanity" style="left:93.878%;width:0.105%"></i><i class="seg-i t-qa" style="left:93.983%;width:0.21%"></i><i class="seg-i t-fix" style="left:94.193%;width:0.504%"></i><i class="seg-i t-sanity" style="left:94.697%;width:0.105%"></i><i class="seg-i t-qa" style="left:94.802%;width:0.273%"></i><i class="seg-i t-fix" style="left:95.075%;width:0.284%"></i><i class="seg-i t-sanity" style="left:95.359%;width:0.084%"></i><i class="seg-i t-qa" style="left:95.443%;width:0.315%"></i><i class="seg-i t-fix" style="left:95.758%;width:0.252%"></i><i class="seg-i t-sanity" style="left:96.01%;width:0.105%"></i><i class="seg-i t-qa" style="left:96.115%;width:0.294%"></i><i class="seg-i t-fix" style="left:96.409%;width:0.473%"></i><i class="seg-i t-sanity" style="left:96.881%;width:0.137%"></i><i class="seg-i t-qa" style="left:97.018%;width:0.158%"></i><i class="seg-i t-fix" style="left:97.175%;width:0.126%"></i><i class="seg-i t-sanity" style="left:97.301%;width:0.137%"></i><i class="seg-i t-qa" style="left:97.438%;width:0.137%"></i><i class="seg-i t-fix" style="left:97.574%;width:0.315%"></i><i class="seg-i t-sanity" style="left:97.889%;width:0.095%"></i><i class="seg-i t-qa" style="left:97.984%;width:0.315%"></i><i class="seg-i t-fix" style="left:98.299%;width:0.252%"></i><i class="seg-i t-sanity" style="left:98.551%;width:0.147%"></i><i class="seg-i t-qa" style="left:98.698%;width:0.273%"></i><i class="seg-i t-fix" style="left:98.971%;width:0.525%"></i><i class="seg-i t-sanity" style="left:99.496%;width:0.074%"></i><i class="seg-i t-qa" style="left:99.569%;width:0.326%"></i><i class="seg-i t-land" style="left:99.895%;width:0.105%"></i></span></div></div>
+        <div class="st"><b>10</b><span>33</span><span>6d 14h</span><span class="z">—</span></div>
+      </a>
+      <a class="sr row" href="sprint-s-14.html" style="color:inherit;text-decoration:none;--o-order:14;--o-rounds:3;--o-elapsed:2;--o-disc:15;--o-tasks:1">
+        <div class="lc"><span class="k">s-14 <span class="pill closed">closed</span></span><span class="t">config loader</span><span class="m">18 rounds · 57 tasks · 7d 10h</span></div>
+        <div class="tc"><div class="sbar" style="left:17.531%;width:79.508%" data-card data-id="s-14" data-st="closed" data-ti="Sprint 14: config loader" data-de="Deliver the sprint&#x27;s numbered deliverables; QA passes with no blocking findings." data-m="First assign	Wed Dec 9 21:03
+Closed	Thu Dec 17 07:30
+Elapsed	7d 10h
+Active	23.6 h
+Rounds	18
+Tasks	57
+Mix	dev 2 · fix 17 · review 1 · qa 18 · sanity 18 · land 1
+Discrepancies	0" data-fl="">
+          <span class="cap">18 rounds · 7d 10h</span><span class="segs"><i class="seg-i t-review" style="left:0.0%;width:0.196%"></i><i class="seg-i t-dev" style="left:87.083%;width:1.102%"></i><i class="seg-i t-sanity" style="left:88.185%;width:0.056%"></i><i class="seg-i t-qa" style="left:88.241%;width:0.233%"></i><i class="seg-i t-fix" style="left:88.475%;width:0.514%"></i><i class="seg-i t-sanity" style="left:88.989%;width:0.065%"></i><i class="seg-i t-qa" style="left:89.054%;width:0.121%"></i><i class="seg-i t-fix" style="left:89.175%;width:0.579%"></i><i class="seg-i t-sanity" style="left:89.754%;width:0.065%"></i><i class="seg-i t-qa" style="left:89.82%;width:0.14%"></i><i class="seg-i t-fix" style="left:89.96%;width:0.579%"></i><i class="seg-i t-sanity" style="left:90.539%;width:0.131%"></i><i class="seg-i t-qa" style="left:90.67%;width:0.299%"></i><i class="seg-i t-fix" style="left:90.969%;width:0.205%"></i><i class="seg-i t-sanity" style="left:91.174%;width:0.112%"></i><i class="seg-i t-qa" style="left:91.286%;width:0.308%"></i><i class="seg-i t-fix" style="left:91.594%;width:0.29%"></i><i class="seg-i t-sanity" style="left:91.884%;width:0.093%"></i><i class="seg-i t-qa" style="left:91.977%;width:0.28%"></i><i class="seg-i t-fix" style="left:92.257%;width:0.318%"></i><i class="seg-i t-sanity" style="left:92.575%;width:0.103%"></i><i class="seg-i t-qa" style="left:92.678%;width:0.168%"></i><i class="seg-i t-fix" style="left:92.846%;width:0.346%"></i><i class="seg-i t-sanity" style="left:93.191%;width:0.056%"></i><i class="seg-i t-qa" style="left:93.247%;width:0.159%"></i><i class="seg-i t-fix" style="left:93.406%;width:0.364%"></i><i class="seg-i t-sanity" style="left:93.77%;width:0.112%"></i><i class="seg-i t-qa" style="left:93.883%;width:0.215%"></i><i class="seg-i t-fix" style="left:94.097%;width:0.383%"></i><i class="seg-i t-sanity" style="left:94.48%;width:0.056%"></i><i class="seg-i t-qa" style="left:94.536%;width:0.271%"></i><i class="seg-i t-fix" style="left:94.807%;width:0.196%"></i><i class="seg-i t-sanity" style="left:95.003%;width:0.065%"></i><i class="seg-i t-qa" style="left:95.069%;width:0.29%"></i><i class="seg-i t-fix" style="left:95.358%;width:0.327%"></i><i class="seg-i t-sanity" style="left:95.685%;width:0.075%"></i><i class="seg-i t-qa" style="left:95.76%;width:0.196%"></i><i class="seg-i t-fix" style="left:95.956%;width:0.205%"></i><i class="seg-i t-sanity" style="left:96.161%;width:0.065%"></i><i class="seg-i t-qa" style="left:96.227%;width:0.252%"></i><i class="seg-i t-fix" style="left:96.479%;width:0.56%"></i><i class="seg-i t-sanity" style="left:97.039%;width:0.093%"></i><i class="seg-i t-qa" style="left:97.133%;width:0.121%"></i><i class="seg-i t-fix" style="left:97.254%;width:0.392%"></i><i class="seg-i t-sanity" style="left:97.646%;width:0.065%"></i><i class="seg-i t-qa" style="left:97.712%;width:0.29%"></i><i class="seg-i t-fix" style="left:98.001%;width:0.523%"></i><i class="seg-i t-sanity" style="left:98.524%;width:0.084%"></i><i class="seg-i t-qa" style="left:98.608%;width:0.224%"></i><i class="seg-i t-fix" style="left:98.833%;width:0.476%"></i><i class="seg-i t-sanity" style="left:99.309%;width:0.075%"></i><i class="seg-i t-qa" style="left:99.384%;width:0.168%"></i><i class="seg-i t-fix" style="left:99.552%;width:0.131%"></i><i class="seg-i t-sanity" style="left:99.682%;width:0.112%"></i><i class="seg-i t-qa" style="left:99.795%;width:0.14%"></i><i class="seg-i t-land" style="left:99.935%;width:0.065%"></i></span></div></div>
+        <div class="st"><b>18</b><span>57</span><span>7d 10h</span><span class="z">—</span></div>
+      </a>
+      <a class="sr row flag" href="sprint-s-15.html" style="color:inherit;text-decoration:none;--o-order:15;--o-rounds:15;--o-elapsed:1;--o-disc:1;--o-tasks:15">
+        <div class="lc"><span class="k">s-15 <span class="pill open">open</span><span class="pill bad">⚠ 2</span></span><span class="t">worktree lookup</span><span class="m">4 rounds · 13 tasks · 7d 11h</span></div>
+        <div class="tc"><div class="sbar open flag" style="left:18.808%;width:80.02%" data-card data-id="s-15" data-st="open" data-ti="Sprint 15: worktree lookup" data-de="Deliver the sprint&#x27;s numbered deliverables; QA passes with no blocking findings." data-m="First assign	Wed Dec 9 23:55
+Closed	open (drawn to generated_at)
+Elapsed	7d 11h
+Active	6.7 h
+Rounds	4
+Tasks	13
+Mix	dev 1 · fix 3 · review 1 · qa 4 · sanity 4
+Discrepancies	2" data-fl="2 discrepancies">
+          <span class="cap">4 rounds · 7d 11h · open</span><span class="segs"><i class="seg-i t-review" style="left:0.0%;width:0.102%"></i><i class="seg-i t-dev" style="left:0.102%;width:1.188%"></i><i class="seg-i t-sanity" style="left:97.569%;width:0.102%"></i><i class="seg-i t-qa" style="left:97.671%;width:0.223%"></i><i class="seg-i t-fix" style="left:97.893%;width:0.464%"></i><i class="seg-i t-sanity" style="left:98.357%;width:0.111%"></i><i class="seg-i t-qa" style="left:98.469%;width:0.278%"></i><i class="seg-i t-fix" style="left:98.747%;width:0.251%"></i><i class="seg-i t-sanity" style="left:98.998%;width:0.121%"></i><i class="seg-i t-qa" style="left:99.118%;width:0.241%"></i><i class="seg-i t-fix" style="left:99.36%;width:0.213%"></i><i class="seg-i t-sanity" style="left:99.573%;width:0.121%"></i><i class="seg-i t-qa" style="left:99.694%;width:0.306%"></i></span></div></div>
+        <div class="st"><b>4</b><span>13</span><span>7d 11h</span><span class="bad">⚠ 2</span></div>
+      </a>
+      <div class="sov"><div class="tk s-fit-d s-fit-p day" style="left:8.152%"><span>Wed 9</span></div><div class="tk s-fit-d day" style="left:18.845%"><span>Thu 10</span></div><div class="tk s-fit-d day" style="left:29.538%"><span>Fri 11</span></div><div class="tk s-fit-d s-fit-p day" style="left:40.231%"><span>Sat 12</span></div><div class="tk s-fit-d day" style="left:50.925%"><span>Sun 13</span></div><div class="tk s-fit-d day" style="left:61.618%"><span>Mon 14</span></div><div class="tk s-fit-d s-fit-p day" style="left:72.311%"><span>Tue 15</span></div><div class="tk s-fit-d day" style="left:83.004%"><span>Wed 16</span></div><div class="tk s-fit-d day" style="left:93.697%"><span>Thu 17</span></div>        <div class="now" style="left:98.828%"></div>
+<span class="wmark" style="left:7.707%;top:16px;bottom:auto" data-card data-id="CRON_SKIP" data-st="warning" data-ti="close_parents skipped s-06: open blocker" data-m="When	Tue Dec 8 23:00" data-de="" data-fl="">▼</span></div>
+    </div>
+  </section>
+  <section class="panel disc"><h3>⚠ Discrepancies — all sprints (7)</h3>
+<table class="tbl"><thead><tr><th>Kind</th><th>Bead</th><th class="ph">Task</th><th class="ph">Sprint</th><th>Detail</th><th class="ph"></th></tr></thead><tbody>
+<tr class="lk" data-href="sprint-s-05.html#bar-t170"><td><b>claim-agent-mismatch</b></td><td class="mono">s-05.fix4</td><td class="mono ph">t170</td><td class="mono ph">s-05</td><td>claimed by lead; task agent dev4</td><td class="ph"><a href="sprint-s-05.html#bar-t170">show bar →</a></td></tr><tr class="lk" data-href="sprint-s-07.html#bar-t246"><td><b>claim-agent-mismatch</b></td><td class="mono">s-07.fix4</td><td class="mono ph">t246</td><td class="mono ph">s-07</td><td>claimed by lead; task agent dev6</td><td class="ph"><a href="sprint-s-07.html#bar-t246">show bar →</a></td></tr><tr class="lk" data-href="sprint-s-10.html#bar-t390"><td><b>claim-agent-mismatch</b></td><td class="mono">s-10.fix14</td><td class="mono ph">t390</td><td class="mono ph">s-10</td><td>claimed by lead; task agent dev1</td><td class="ph"><a href="sprint-s-10.html#bar-t390">show bar →</a></td></tr><tr class="lk" data-href="sprint-s-11.html#bar-t428"><td><b>claim-agent-mismatch</b></td><td class="mono">s-11.fix8</td><td class="mono ph">t428</td><td class="mono ph">s-11</td><td>claimed by lead; task agent dev1</td><td class="ph"><a href="sprint-s-11.html#bar-t428">show bar →</a></td></tr><tr class="lk" data-href="sprint-s-12.html#bar-t457"><td><b>claim-agent-mismatch</b></td><td class="mono">s-12.fix1</td><td class="mono ph">t457</td><td class="mono ph">s-12</td><td>claimed by lead; task agent dev2</td><td class="ph"><a href="sprint-s-12.html#bar-t457">show bar →</a></td></tr><tr class="lk" data-href="sprint-s-15.html#bar-t606"><td><b>claim-agent-mismatch</b></td><td class="mono">s-15.fix2</td><td class="mono ph">t606</td><td class="mono ph">s-15</td><td>claimed by lead; task agent dev5</td><td class="ph"><a href="sprint-s-15.html#bar-t606">show bar →</a></td></tr><tr class="lk" data-href="sprint-s-15.html#bar-t608"><td><b>task-closed-bead-open</b></td><td class="mono">s-15.qa3</td><td class="mono ph">t608</td><td class="mono ph">s-15</td><td>bead status open</td><td class="ph"><a href="sprint-s-15.html#bar-t608">show bar →</a></td></tr>  </tbody></table></section>
+  <section class="panel nc"><h3>Task beads not closed (1)</h3>
+<table class="tbl"><thead><tr><th>Bead</th><th>Title</th><th>Status</th><th class="ph">Claimed by</th><th class="ph">Sprint</th><th class="ph">Last task</th><th class="ph"></th></tr></thead><tbody>
+<tr class="lk" data-href="sprint-s-15.html#bar-t608"><td class="mono"><b>s-15.qa3</b></td><td>QA s-15 round 3</td><td><span class="pill bad">open</span></td><td class="ph">qa1</td><td class="mono ph">s-15</td><td class="mono ph">t608 · open</td><td class="ph"><a href="sprint-s-15.html#bar-t608">show bar →</a></td></tr>  </tbody></table></section>
+</section>
+
+<section id="gantts" class="view">
+  <div class="jump">
+    <div class="row1">
+      <a class="onlys" href="index.html" style="font-weight:600;font-size:13px">← Summary</a>
+      <div class="tools" style="padding:0">
+        <span class="grp">Zoom <span class="seg"><button type="button" data-z="fit" aria-pressed="true">Fit</button><button type="button" data-z="1d" aria-pressed="false">1 day</button><button type="button" data-z="6h" aria-pressed="false">6 h</button><button type="button" data-z="1h" aria-pressed="false">1 h</button></span></span>
+        <label title="Collapse gaps longer than 60 min where no task of the sprint was running"><input type="checkbox" data-cmp checked> collapse idle gaps</label>
+        <span class="grp types"><button type="button" class="chip fl" data-fo aria-pressed="false">⚠ flagged only</button><button type="button" class="chip t-dev" data-ft="dev" aria-pressed="true"><i></i>dev <span class="c">18</span></button><button type="button" class="chip t-fix" data-ft="fix" aria-pressed="true"><i></i>fix <span class="c">177</span></button><button type="button" class="chip t-review" data-ft="review" aria-pressed="true"><i></i>review <span class="c">15</span></button><button type="button" class="chip t-qa" data-ft="qa" aria-pressed="true"><i></i>qa <span class="c">192</span></button><button type="button" class="chip t-sanity" data-ft="sanity" aria-pressed="true"><i></i>sanity <span class="c">192</span></button><button type="button" class="chip t-land" data-ft="land" aria-pressed="true"><i></i>land <span class="c">14</span></button></span>
+      </div>
+    </div>
+    <nav aria-label="Jump to sprint"><a href="all-sprints.html#b-s-01" data-key="s-01" class="">s-01 <span class="r">8r</span></a><a href="all-sprints.html#b-s-02" data-key="s-02" class="">s-02 <span class="r">16r</span></a><a href="all-sprints.html#b-s-03" data-key="s-03" class="">s-03 <span class="r">8r</span></a><a href="all-sprints.html#b-s-04" data-key="s-04" class="">s-04 <span class="r">16r</span></a><a href="all-sprints.html#b-s-05" data-key="s-05" class="flag">s-05 <span class="r">10r</span> ⚠</a><a href="all-sprints.html#b-s-06" data-key="s-06" class="">s-06 <span class="r">14r</span></a><a href="all-sprints.html#b-s-07" data-key="s-07" class="flag">s-07 <span class="r">8r</span> ⚠</a><a href="all-sprints.html#b-s-08" data-key="s-08" class="">s-08 <span class="r">16r</span></a><a href="all-sprints.html#b-s-09" data-key="s-09" class="">s-09 <span class="r">12r</span></a><a href="all-sprints.html#b-s-10" data-key="s-10" class="flag">s-10 <span class="r">18r</span> ⚠</a><a href="all-sprints.html#b-s-11" data-key="s-11" class="flag">s-11 <span class="r">16r</span> ⚠</a><a href="all-sprints.html#b-s-12" data-key="s-12" class="flag">s-12 <span class="r">18r</span> ⚠</a><a href="all-sprints.html#b-s-13" data-key="s-13" class="">s-13 <span class="r">10r</span></a><a href="all-sprints.html#b-s-14" data-key="s-14" class="">s-14 <span class="r">18r</span></a><a href="all-sprints.html#b-s-15" data-key="s-15" class="flag">s-15 <span class="r">4r</span> ⚠</a></nav>
+  </div>
+  <div class="legend" style="margin-top:8px"><span><i class="sw wait"></i>assigned → <b>|</b> started → closed</span><span><i class="sw can"></i>cancelled</span><span><i class="sw ref"></i>refused</span><span><i class="sw opn"></i>open (to generated_at)</span><span><i class="sw flg"></i>bead not closed / discrepancy</span><span><i class="sw gap"></i>collapsed idle gap</span><span>Hover a bar: its QA round and bead light up · click a role header to collapse it</span></div>
+  <section class="panel blk cur" id="b-s-03" data-key="s-03">
+    <div class="nav2 onlys" style="padding:8px 12px 0;margin:0"><a href="sprint-s-02.html">← s-02</a><a href="all-sprints.html#b-s-03">all sprint Gantts</a><a href="sprint-s-04.html">s-04 →</a></div>
+    <div class="bh">
+      <span class="id">s-03</span><span class="ttl">console keys</span>
+      <span class="pill closed">closed</span>      <span class="facts"><span><b>8 rounds</b></span><span><b>26</b> tasks</span><span><b>1d 10h</b> elapsed</span><span><b>10.9 h</b> active</span><span>Tue Dec 8 14:05 → Thu Dec 10 00:18</span></span>
+      <a class="go onlyall" href="sprint-s-03.html">Open ↗</a>
+    </div>
+<p class="desc onlys">Deliver the sprint&#x27;s numbered deliverables; QA passes with no blocking findings.</p>    <div class="mm" aria-hidden="true" title="Overview: click to jump"><i class="seg-i t-review" style="--xl:1.172%;--wl:1.046%;--xc:1.172%;--wc:3.178%"></i><i class="seg-i t-dev" style="--xl:2.218%;--wl:4.424%;--xc:4.35%;--wc:13.435%"></i><i class="seg-i t-sanity" style="--xl:73.284%;--wl:0.333%;--xc:21.252%;--wc:1.011%"></i><i class="seg-i t-qa" style="--xl:73.617%;--wl:1.237%;--xc:22.263%;--wc:3.756%"></i><i class="seg-i t-fix" style="--xl:74.854%;--wl:1.047%;--xc:26.019%;--wc:3.178%"></i><i class="seg-i t-sanity" style="--xl:75.901%;--wl:0.333%;--xc:29.197%;--wc:1.012%"></i><i class="seg-i t-qa" style="--xl:76.234%;--wl:1.427%;--xc:30.209%;--wc:4.334%"></i><i class="seg-i t-fix" style="--xl:77.661%;--wl:0.998%;--xc:34.543%;--wc:3.033%"></i><i class="seg-i t-sanity" style="--xl:78.659%;--wl:0.286%;--xc:37.576%;--wc:0.867%"></i><i class="seg-i t-qa" style="--xl:78.945%;--wl:0.856%;--xc:38.443%;--wc:2.6%"></i><i class="seg-i t-fix" style="--xl:79.801%;--wl:2.426%;--xc:41.043%;--wc:7.368%"></i><i class="seg-i t-sanity" style="--xl:82.227%;--wl:0.523%;--xc:48.411%;--wc:1.589%"></i><i class="seg-i t-qa" style="--xl:82.75%;--wl:1.094%;--xc:50.0%;--wc:3.323%"></i><i class="seg-i t-fix" style="--xl:83.844%;--wl:1.998%;--xc:53.323%;--wc:6.067%"></i><i class="seg-i t-sanity" style="--xl:85.842%;--wl:0.619%;--xc:59.39%;--wc:1.878%"></i><i class="seg-i t-qa" style="--xl:86.461%;--wl:1.284%;--xc:61.268%;--wc:3.901%"></i><i class="seg-i t-fix" style="--xl:87.745%;--wl:1.474%;--xc:65.169%;--wc:4.478%"></i><i class="seg-i t-sanity" style="--xl:89.219%;--wl:0.524%;--xc:69.647%;--wc:1.589%"></i><i class="seg-i t-qa" style="--xl:89.743%;--wl:0.951%;--xc:71.236%;--wc:2.889%"></i><i class="seg-i t-fix" style="--xl:90.694%;--wl:1.998%;--xc:74.125%;--wc:6.068%"></i><i class="seg-i t-sanity" style="--xl:92.692%;--wl:0.666%;--xc:80.193%;--wc:2.022%"></i><i class="seg-i t-qa" style="--xl:93.358%;--wl:0.856%;--xc:82.215%;--wc:2.6%"></i><i class="seg-i t-fix" style="--xl:94.214%;--wl:2.141%;--xc:84.815%;--wc:6.501%"></i><i class="seg-i t-sanity" style="--xl:96.355%;--wl:0.666%;--xc:91.316%;--wc:2.023%"></i><i class="seg-i t-qa" style="--xl:97.021%;--wl:1.522%;--xc:93.339%;--wc:4.622%"></i><i class="seg-i t-land" style="--xl:98.543%;--wl:0.285%;--xc:97.961%;--wc:0.867%"></i><span class="vp"></span></div>
+    <div class="sc">
+      <div class="grid" style="--kl-1d:1.46;--kl-6h:5.84;--kl-1h:35.038;--kc-1d:1.0;--kc-6h:1.923;--kc-1h:11.537">
+        <div class="lc ax">Agent</div><div class="tc ax"></div>
+<div class="lc rr">Rounds</div><div class="tc rr"><span class="rc" data-r="1" style="--xl:73.284%;--wl:2.617%;--xc:21.252%;--wc:7.945%"><span>R1</span></span><span class="rc alt" data-r="2" style="--xl:75.901%;--wl:2.758%;--xc:29.197%;--wc:8.379%"><span>R2</span></span><span class="rc" data-r="3" style="--xl:78.659%;--wl:3.568%;--xc:37.576%;--wc:10.835%"><span>R3</span></span><span class="rc alt" data-r="4" style="--xl:82.227%;--wl:3.615%;--xc:48.411%;--wc:10.979%"><span>R4</span></span><span class="rc" data-r="5" style="--xl:85.842%;--wl:3.377%;--xc:59.39%;--wc:10.257%"><span>R5</span></span><span class="rc alt" data-r="6" style="--xl:89.219%;--wl:3.473%;--xc:69.647%;--wc:10.546%"><span>R6</span></span><span class="rc" data-r="7" style="--xl:92.692%;--wl:3.663%;--xc:80.193%;--wc:11.123%"><span>R7</span></span><span class="rc alt" data-r="8" style="--xl:96.355%;--wl:2.188%;--xc:91.316%;--wc:6.645%"><span>R8</span></span></div>        <div class="lc gh g-phase-lead" data-role="phase-lead" role="button" tabindex="0">Phase lead <span class="cnt">· 1</span></div><div class="tc gh g-phase-lead"><span class="hid">1 agent · 1 tasks hidden</span></div>
+        <div class="lc ag g-phase-lead" style="height:28px"><span class="nm" title="lead">lead</span><span class="n">1</span></div>
+        <div class="tc ag g-phase-lead" style="height:28px"><div class="bar t-land o-completed" id="bar-t103" tabindex="0" data-r="8" data-b="s-03.land" style="--xl:98.543%;--wl:0.285%;--xc:97.961%;--wc:0.867%;top:4px" data-card data-id="s-03.land" data-st="closed" data-ti="Land s-03" data-description="Merge the sprint PR onto the phase stack." title="Merge the sprint PR onto the phase stack." data-de="Merge the sprint PR onto the phase stack." data-lb="stage:land" data-m="Task	t103
+Type	land · bead task
+Agent	lead (phase-lead)
+Outcome	completed
+Assigned	Thu Dec 10 00:12 by lead
+Started	Thu Dec 10 00:14
+Closed	Thu Dec 10 00:18
+Duration	6m
+Round	8 of 8
+Chain	s-03.sanity7 → s-03.qa7
+Prev → next	s-03.qa7 → —" data-fl=""><span class="w" style="width:33.333%"></span><span class="s" style="left:33.333%"></span><span class="l">land</span></div></div>
+        <div class="lc gh g-architect" data-role="architect" role="button" tabindex="0">Architect <span class="cnt">· 1</span></div><div class="tc gh g-architect"><span class="hid">1 agent · 1 tasks hidden</span></div>
+        <div class="lc ag g-architect" style="height:28px"><span class="nm" title="arch">arch</span><span class="n">1</span></div>
+        <div class="tc ag g-architect" style="height:28px"><div class="bar t-review o-completed" id="bar-t78" tabindex="0" data-r="0" data-b="s-03.plan" style="--xl:1.172%;--wl:1.046%;--xc:1.172%;--wc:3.178%;top:4px" data-card data-id="s-03.plan" data-st="closed" data-ti="Architect review s-03" data-description="Review the sprint plan against the governing ADR/REQ set." title="Review the sprint plan against the governing ADR/REQ set." data-de="Review the sprint plan against the governing ADR/REQ set." data-lb="stage:review" data-m="Task	t78
+Type	review · bead task
+Agent	arch (architect)
+Outcome	completed
+Assigned	Tue Dec 8 14:05 by lead
+Started	Tue Dec 8 14:07
+Closed	Tue Dec 8 14:27
+Duration	22m
+Round	before QA rounds
+Prev → next	— → s-03.dev" data-fl=""><span class="w" style="width:9.091%"></span><span class="s" style="left:9.091%"></span><span class="l">plan</span></div></div>
+        <div class="lc gh g-dev" data-role="dev" role="button" tabindex="0">Dev <span class="cnt">· 1</span></div><div class="tc gh g-dev"><span class="hid">1 agent · 8 tasks hidden</span></div>
+        <div class="lc ag g-dev" style="height:28px"><span class="nm" title="dev1">dev1</span><span class="n">8</span></div>
+        <div class="tc ag g-dev" style="height:28px"><div class="bar t-dev o-completed" id="bar-t79" tabindex="0" data-r="0" data-b="s-03.dev" style="--xl:2.218%;--wl:4.424%;--xc:4.35%;--wc:13.435%;top:4px" data-card data-id="s-03.dev" data-st="closed" data-ti="Implement console keys" data-description="Implement the deliverables listed in the sprint bead; tests in the same unit of work; no scope beyond the plan." title="Implement the deliverables listed in the sprint bead; tests in the same unit of work; no scope beyond the plan." data-de="Implement the deliverables listed in the sprint bead; tests in the same unit of work; no scope beyond the plan." data-lb="stage:dev" data-m="Task	t79
+Type	dev · bead task
+Agent	dev1 (dev)
+Outcome	completed
+Assigned	Tue Dec 8 14:27 by lead
+Started	Tue Dec 8 14:29
+Closed	Tue Dec 8 16:00
+Duration	1h 33m
+Round	before QA rounds
+Prev → next	s-03.plan → s-03.sanity0" data-fl=""><span class="w" style="width:2.151%"></span><span class="s" style="left:2.151%"></span><span class="l">dev</span></div><div class="bar t-fix o-completed" id="bar-t82" tabindex="0" data-r="1" data-b="s-03.fix0" style="--xl:74.854%;--wl:1.047%;--xc:26.019%;--wc:3.178%;top:4px" data-card data-id="s-03.fix0" data-st="closed" data-ti="Fix s-03 finding F-001" data-description="QA finding F-001: blocking; smallest change that removes the defect, no work outside the finding." title="QA finding F-001: blocking; smallest change that removes the defect, no work outside the finding." data-de="QA finding F-001: blocking; smallest change that removes the defect, no work outside the finding." data-lb="stage:fix" data-m="Task	t82
+Type	fix · bead task
+Agent	dev1 (dev)
+Outcome	completed
+Assigned	Wed Dec 9 15:54 by lead
+Started	Wed Dec 9 15:56
+Closed	Wed Dec 9 16:16
+Duration	22m
+Round	1 of 8
+Chain	s-03.sanity0 → s-03.qa0 → s-03.fix0
+Prev → next	s-03.qa0 → s-03.sanity1" data-fl=""><span class="w" style="width:9.091%"></span><span class="s" style="left:9.091%"></span><span class="l">fix0</span></div><div class="bar t-fix o-completed" id="bar-t85" tabindex="0" data-r="2" data-b="s-03.fix1" style="--xl:77.661%;--wl:0.998%;--xc:34.543%;--wc:3.033%;top:4px" data-card data-id="s-03.fix1" data-st="closed" data-ti="Fix s-03 finding F-002" data-description="QA finding F-002: blocking; smallest change that removes the defect, no work outside the finding." title="QA finding F-002: blocking; smallest change that removes the defect, no work outside the finding." data-de="QA finding F-002: blocking; smallest change that removes the defect, no work outside the finding." data-lb="stage:fix" data-m="Task	t85
+Type	fix · bead task
+Agent	dev1 (dev)
+Outcome	completed
+Assigned	Wed Dec 9 16:53 by lead
+Started	Wed Dec 9 16:55
+Closed	Wed Dec 9 17:14
+Duration	21m
+Round	2 of 8
+Chain	s-03.sanity1 → s-03.qa1 → s-03.fix1
+Prev → next	s-03.qa1 → s-03.sanity2" data-fl=""><span class="w" style="width:9.524%"></span><span class="s" style="left:9.524%"></span><span class="l">fix1</span></div><div class="bar t-fix o-completed" id="bar-t88" tabindex="0" data-r="3" data-b="s-03.fix2" style="--xl:79.801%;--wl:2.426%;--xc:41.043%;--wc:7.368%;top:4px" data-card data-id="s-03.fix2" data-st="closed" data-ti="Fix s-03 finding F-003" data-description="QA finding F-003: blocking; smallest change that removes the defect, no work outside the finding." title="QA finding F-003: blocking; smallest change that removes the defect, no work outside the finding." data-de="QA finding F-003: blocking; smallest change that removes the defect, no work outside the finding." data-lb="stage:fix" data-m="Task	t88
+Type	fix · bead task
+Agent	dev1 (dev)
+Outcome	completed
+Assigned	Wed Dec 9 17:38 by lead
+Started	Wed Dec 9 17:40
+Closed	Wed Dec 9 18:29
+Duration	51m
+Round	3 of 8
+Chain	s-03.sanity2 → s-03.qa2 → s-03.fix2
+Prev → next	s-03.qa2 → s-03.sanity3" data-fl=""><span class="w" style="width:3.922%"></span><span class="s" style="left:3.922%"></span><span class="l">fix2</span></div><div class="bar t-fix o-completed" id="bar-t91" tabindex="0" data-r="4" data-b="s-03.fix3" style="--xl:83.844%;--wl:1.998%;--xc:53.323%;--wc:6.067%;top:4px" data-card data-id="s-03.fix3" data-st="closed" data-ti="Fix s-03 finding F-004" data-description="QA finding F-004: blocking; smallest change that removes the defect, no work outside the finding." title="QA finding F-004: blocking; smallest change that removes the defect, no work outside the finding." data-de="QA finding F-004: blocking; smallest change that removes the defect, no work outside the finding." data-lb="stage:fix" data-m="Task	t91
+Type	fix · bead task
+Agent	dev1 (dev)
+Outcome	completed
+Assigned	Wed Dec 9 19:03 by lead
+Started	Wed Dec 9 19:05
+Closed	Wed Dec 9 19:45
+Duration	42m
+Round	4 of 8
+Chain	s-03.sanity3 → s-03.qa3 → s-03.fix3
+Prev → next	s-03.qa3 → s-03.sanity4" data-fl=""><span class="w" style="width:4.762%"></span><span class="s" style="left:4.762%"></span><span class="l">fix3</span></div><div class="bar t-fix o-completed" id="bar-t94" tabindex="0" data-r="5" data-b="s-03.fix4" style="--xl:87.745%;--wl:1.474%;--xc:65.169%;--wc:4.478%;top:4px" data-card data-id="s-03.fix4" data-st="closed" data-ti="Fix s-03 finding F-005" data-description="QA finding F-005: blocking; smallest change that removes the defect, no work outside the finding." title="QA finding F-005: blocking; smallest change that removes the defect, no work outside the finding." data-de="QA finding F-005: blocking; smallest change that removes the defect, no work outside the finding." data-lb="stage:fix" data-m="Task	t94
+Type	fix · bead task
+Agent	dev1 (dev)
+Outcome	completed
+Assigned	Wed Dec 9 20:25 by lead
+Started	Wed Dec 9 20:27
+Closed	Wed Dec 9 20:56
+Duration	31m
+Round	5 of 8
+Chain	s-03.sanity4 → s-03.qa4 → s-03.fix4
+Prev → next	s-03.qa4 → s-03.sanity5" data-fl=""><span class="w" style="width:6.452%"></span><span class="s" style="left:6.452%"></span><span class="l">fix4</span></div><div class="bar t-fix o-completed" id="bar-t97" tabindex="0" data-r="6" data-b="s-03.fix5" style="--xl:90.694%;--wl:1.998%;--xc:74.125%;--wc:6.068%;top:4px" data-card data-id="s-03.fix5" data-st="closed" data-ti="Fix s-03 finding F-006" data-description="QA finding F-006: blocking; smallest change that removes the defect, no work outside the finding." title="QA finding F-006: blocking; smallest change that removes the defect, no work outside the finding." data-de="QA finding F-006: blocking; smallest change that removes the defect, no work outside the finding." data-lb="stage:fix" data-m="Task	t97
+Type	fix · bead task
+Agent	dev1 (dev)
+Outcome	completed
+Assigned	Wed Dec 9 21:27 by lead
+Started	Wed Dec 9 21:29
+Closed	Wed Dec 9 22:09
+Duration	42m
+Round	6 of 8
+Chain	s-03.sanity5 → s-03.qa5 → s-03.fix5
+Prev → next	s-03.qa5 → s-03.sanity6" data-fl=""><span class="w" style="width:4.762%"></span><span class="s" style="left:4.762%"></span><span class="l">fix5</span></div><div class="bar t-fix o-completed" id="bar-t100" tabindex="0" data-r="7" data-b="s-03.fix6" style="--xl:94.214%;--wl:2.141%;--xc:84.815%;--wc:6.501%;top:4px" data-card data-id="s-03.fix6" data-st="closed" data-ti="Fix s-03 finding F-007" data-description="QA finding F-007: blocking; smallest change that removes the defect, no work outside the finding." title="QA finding F-007: blocking; smallest change that removes the defect, no work outside the finding." data-de="QA finding F-007: blocking; smallest change that removes the defect, no work outside the finding." data-lb="stage:fix" data-m="Task	t100
+Type	fix · bead task
+Agent	dev1 (dev)
+Outcome	completed
+Assigned	Wed Dec 9 22:41 by lead
+Started	Wed Dec 9 22:43
+Closed	Wed Dec 9 23:26
+Duration	45m
+Round	7 of 8
+Chain	s-03.sanity6 → s-03.qa6 → s-03.fix6
+Prev → next	s-03.qa6 → s-03.sanity7" data-fl=""><span class="w" style="width:4.444%"></span><span class="s" style="left:4.444%"></span><span class="l">fix6</span></div></div>
+        <div class="lc gh g-qa" data-role="qa" role="button" tabindex="0">QA <span class="cnt">· 3</span></div><div class="tc gh g-qa"><span class="hid">3 agents · 8 tasks hidden</span></div>
+        <div class="lc ag g-qa" style="height:28px"><span class="nm" title="qa1">qa1</span><span class="n">4</span></div>
+        <div class="tc ag g-qa" style="height:28px"><div class="bar t-qa o-completed" id="bar-t81" tabindex="0" data-r="1" data-b="s-03.qa0" style="--xl:73.617%;--wl:1.237%;--xc:22.263%;--wc:3.756%;top:4px" data-card data-id="s-03.qa0" data-st="closed" data-ti="QA s-03 round 0" data-description="quality-mgr review of the sprint PR; blocking findings pour a fix bead." title="quality-mgr review of the sprint PR; blocking findings pour a fix bead." data-de="quality-mgr review of the sprint PR; blocking findings pour a fix bead." data-lb="stage:qa" data-m="Task	t81
+Type	qa · bead task
+Agent	qa1 (qa)
+Outcome	completed
+Assigned	Wed Dec 9 15:28 by lead
+Started	Wed Dec 9 15:30
+Closed	Wed Dec 9 15:54
+Duration	26m
+Round	1 of 8
+Chain	s-03.sanity0 → s-03.qa0 → s-03.fix0
+Prev → next	s-03.sanity0 → s-03.fix0" data-fl=""><span class="w" style="width:7.692%"></span><span class="s" style="left:7.692%"></span><span class="l">qa0</span></div><div class="bar t-qa o-completed" id="bar-t84" tabindex="0" data-r="2" data-b="s-03.qa1" style="--xl:76.234%;--wl:1.427%;--xc:30.209%;--wc:4.334%;top:4px" data-card data-id="s-03.qa1" data-st="closed" data-ti="QA s-03 round 1" data-description="quality-mgr review of the sprint PR; blocking findings pour a fix bead." title="quality-mgr review of the sprint PR; blocking findings pour a fix bead." data-de="quality-mgr review of the sprint PR; blocking findings pour a fix bead." data-lb="stage:qa" data-m="Task	t84
+Type	qa · bead task
+Agent	qa1 (qa)
+Outcome	completed
+Assigned	Wed Dec 9 16:23 by lead
+Started	Wed Dec 9 16:25
+Closed	Wed Dec 9 16:53
+Duration	30m
+Round	2 of 8
+Chain	s-03.sanity1 → s-03.qa1 → s-03.fix1
+Prev → next	s-03.sanity1 → s-03.fix1" data-fl=""><span class="w" style="width:6.667%"></span><span class="s" style="left:6.667%"></span><span class="l">qa1</span></div><div class="bar t-qa o-completed" id="bar-t87" tabindex="0" data-r="3" data-b="s-03.qa2" style="--xl:78.945%;--wl:0.856%;--xc:38.443%;--wc:2.6%;top:4px" data-card data-id="s-03.qa2" data-st="closed" data-ti="QA s-03 round 2" data-description="quality-mgr review of the sprint PR; blocking findings pour a fix bead." title="quality-mgr review of the sprint PR; blocking findings pour a fix bead." data-de="quality-mgr review of the sprint PR; blocking findings pour a fix bead." data-lb="stage:qa" data-m="Task	t87
+Type	qa · bead task
+Agent	qa1 (qa)
+Outcome	completed
+Assigned	Wed Dec 9 17:20 by lead
+Started	Wed Dec 9 17:22
+Closed	Wed Dec 9 17:38
+Duration	18m
+Round	3 of 8
+Chain	s-03.sanity2 → s-03.qa2 → s-03.fix2
+Prev → next	s-03.sanity2 → s-03.fix2" data-fl=""><span class="w" style="width:11.111%"></span><span class="s" style="left:11.111%"></span><span class="l">qa2</span></div><div class="bar t-qa o-completed" id="bar-t99" tabindex="0" data-r="7" data-b="s-03.qa6" style="--xl:93.358%;--wl:0.856%;--xc:82.215%;--wc:2.6%;top:4px" data-card data-id="s-03.qa6" data-st="closed" data-ti="QA s-03 round 6" data-description="quality-mgr review of the sprint PR; blocking findings pour a fix bead." title="quality-mgr review of the sprint PR; blocking findings pour a fix bead." data-de="quality-mgr review of the sprint PR; blocking findings pour a fix bead." data-lb="stage:qa" data-m="Task	t99
+Type	qa · bead task
+Agent	qa1 (qa)
+Outcome	completed
+Assigned	Wed Dec 9 22:23 by lead
+Started	Wed Dec 9 22:25
+Closed	Wed Dec 9 22:41
+Duration	18m
+Round	7 of 8
+Chain	s-03.sanity6 → s-03.qa6 → s-03.fix6
+Prev → next	s-03.sanity6 → s-03.fix6" data-fl=""><span class="w" style="width:11.111%"></span><span class="s" style="left:11.111%"></span><span class="l">qa6</span></div></div>
+        <div class="lc ag g-qa" style="height:28px"><span class="nm" title="qa2">qa2</span><span class="n">2</span></div>
+        <div class="tc ag g-qa" style="height:28px"><div class="bar t-qa o-completed" id="bar-t93" tabindex="0" data-r="5" data-b="s-03.qa4" style="--xl:86.461%;--wl:1.284%;--xc:61.268%;--wc:3.901%;top:4px" data-card data-id="s-03.qa4" data-st="closed" data-ti="QA s-03 round 4" data-description="quality-mgr review of the sprint PR; blocking findings pour a fix bead." title="quality-mgr review of the sprint PR; blocking findings pour a fix bead." data-de="quality-mgr review of the sprint PR; blocking findings pour a fix bead." data-lb="stage:qa" data-m="Task	t93
+Type	qa · bead task
+Agent	qa2 (qa)
+Outcome	completed
+Assigned	Wed Dec 9 19:58 by lead
+Started	Wed Dec 9 20:00
+Closed	Wed Dec 9 20:25
+Duration	27m
+Round	5 of 8
+Chain	s-03.sanity4 → s-03.qa4 → s-03.fix4
+Prev → next	s-03.sanity4 → s-03.fix4" data-fl=""><span class="w" style="width:7.407%"></span><span class="s" style="left:7.407%"></span><span class="l">qa4</span></div><div class="bar t-qa o-completed" id="bar-t102" tabindex="0" data-r="8" data-b="s-03.qa7" style="--xl:97.021%;--wl:1.522%;--xc:93.339%;--wc:4.622%;top:4px" data-card data-id="s-03.qa7" data-st="closed" data-ti="QA s-03 round 7" data-description="quality-mgr review of the sprint PR; blocking findings pour a fix bead." title="quality-mgr review of the sprint PR; blocking findings pour a fix bead." data-de="quality-mgr review of the sprint PR; blocking findings pour a fix bead." data-lb="stage:qa" data-m="Task	t102
+Type	qa · bead task
+Agent	qa2 (qa)
+Outcome	completed
+Assigned	Wed Dec 9 23:40 by lead
+Started	Wed Dec 9 23:42
+Closed	Thu Dec 10 00:12
+Duration	32m
+Round	8 of 8
+Chain	s-03.sanity7 → s-03.qa7
+Prev → next	s-03.sanity7 → s-03.land" data-fl=""><span class="w" style="width:6.25%"></span><span class="s" style="left:6.25%"></span><span class="l">qa7</span></div></div>
+        <div class="lc ag g-qa" style="height:28px"><span class="nm" title="qa3">qa3</span><span class="n">2</span></div>
+        <div class="tc ag g-qa" style="height:28px"><div class="bar t-qa o-completed" id="bar-t90" tabindex="0" data-r="4" data-b="s-03.qa3" style="--xl:82.75%;--wl:1.094%;--xc:50.0%;--wc:3.323%;top:4px" data-card data-id="s-03.qa3" data-st="closed" data-ti="QA s-03 round 3" data-description="quality-mgr review of the sprint PR; blocking findings pour a fix bead." title="quality-mgr review of the sprint PR; blocking findings pour a fix bead." data-de="quality-mgr review of the sprint PR; blocking findings pour a fix bead." data-lb="stage:qa" data-m="Task	t90
+Type	qa · bead task
+Agent	qa3 (qa)
+Outcome	completed
+Assigned	Wed Dec 9 18:40 by lead
+Started	Wed Dec 9 18:42
+Closed	Wed Dec 9 19:03
+Duration	23m
+Round	4 of 8
+Chain	s-03.sanity3 → s-03.qa3 → s-03.fix3
+Prev → next	s-03.sanity3 → s-03.fix3" data-fl=""><span class="w" style="width:8.696%"></span><span class="s" style="left:8.696%"></span><span class="l">qa3</span></div><div class="bar t-qa o-completed" id="bar-t96" tabindex="0" data-r="6" data-b="s-03.qa5" style="--xl:89.743%;--wl:0.951%;--xc:71.236%;--wc:2.889%;top:4px" data-card data-id="s-03.qa5" data-st="closed" data-ti="QA s-03 round 5" data-description="quality-mgr review of the sprint PR; blocking findings pour a fix bead." title="quality-mgr review of the sprint PR; blocking findings pour a fix bead." data-de="quality-mgr review of the sprint PR; blocking findings pour a fix bead." data-lb="stage:qa" data-m="Task	t96
+Type	qa · bead task
+Agent	qa3 (qa)
+Outcome	completed
+Assigned	Wed Dec 9 21:07 by lead
+Started	Wed Dec 9 21:09
+Closed	Wed Dec 9 21:27
+Duration	20m
+Round	6 of 8
+Chain	s-03.sanity5 → s-03.qa5 → s-03.fix5
+Prev → next	s-03.sanity5 → s-03.fix5" data-fl=""><span class="w" style="width:10.0%"></span><span class="s" style="left:10.0%"></span><span class="l">qa5</span></div></div>
+        <div class="lc gh g-sanity" data-role="sanity" role="button" tabindex="0">Sanity <span class="cnt">· 2</span></div><div class="tc gh g-sanity"><span class="hid">2 agents · 8 tasks hidden</span></div>
+        <div class="lc ag g-sanity" style="height:28px"><span class="nm" title="sanity1">sanity1</span><span class="n">5</span></div>
+        <div class="tc ag g-sanity" style="height:28px"><div class="bar t-sanity o-completed" id="bar-t80" tabindex="0" data-r="1" data-b="s-03.sanity0" style="--xl:73.284%;--wl:0.333%;--xc:21.252%;--wc:1.011%;top:4px" data-card data-id="s-03.sanity0" data-st="closed" data-ti="Sanity s-03 round 0" data-description="Jev check that every numbered deliverable exists at the PR head." title="Jev check that every numbered deliverable exists at the PR head." data-de="Jev check that every numbered deliverable exists at the PR head." data-lb="stage:sanity" data-m="Task	t80
+Type	sanity · bead task
+Agent	sanity1 (sanity)
+Outcome	completed
+Assigned	Wed Dec 9 15:21 by lead
+Started	Wed Dec 9 15:23
+Closed	Wed Dec 9 15:28
+Duration	7m
+Round	1 of 8
+Chain	s-03.sanity0 → s-03.qa0 → s-03.fix0
+Prev → next	s-03.dev → s-03.qa0" data-fl=""><span class="w" style="width:28.571%"></span><span class="s" style="left:28.571%"></span><span class="l">san0</span></div><div class="bar t-sanity o-completed" id="bar-t83" tabindex="0" data-r="2" data-b="s-03.sanity1" style="--xl:75.901%;--wl:0.333%;--xc:29.197%;--wc:1.012%;top:4px" data-card data-id="s-03.sanity1" data-st="closed" data-ti="Sanity s-03 round 1" data-description="Jev check that every numbered deliverable exists at the PR head." title="Jev check that every numbered deliverable exists at the PR head." data-de="Jev check that every numbered deliverable exists at the PR head." data-lb="stage:sanity" data-m="Task	t83
+Type	sanity · bead task
+Agent	sanity1 (sanity)
+Outcome	completed
+Assigned	Wed Dec 9 16:16 by lead
+Started	Wed Dec 9 16:18
+Closed	Wed Dec 9 16:23
+Duration	7m
+Round	2 of 8
+Chain	s-03.sanity1 → s-03.qa1 → s-03.fix1
+Prev → next	s-03.fix0 → s-03.qa1" data-fl=""><span class="w" style="width:28.571%"></span><span class="s" style="left:28.571%"></span><span class="l">san1</span></div><div class="bar t-sanity o-completed" id="bar-t95" tabindex="0" data-r="6" data-b="s-03.sanity5" style="--xl:89.219%;--wl:0.524%;--xc:69.647%;--wc:1.589%;top:4px" data-card data-id="s-03.sanity5" data-st="closed" data-ti="Sanity s-03 round 5" data-description="Jev check that every numbered deliverable exists at the PR head." title="Jev check that every numbered deliverable exists at the PR head." data-de="Jev check that every numbered deliverable exists at the PR head." data-lb="stage:sanity" data-m="Task	t95
+Type	sanity · bead task
+Agent	sanity1 (sanity)
+Outcome	completed
+Assigned	Wed Dec 9 20:56 by lead
+Started	Wed Dec 9 20:58
+Closed	Wed Dec 9 21:07
+Duration	11m
+Round	6 of 8
+Chain	s-03.sanity5 → s-03.qa5 → s-03.fix5
+Prev → next	s-03.fix4 → s-03.qa5" data-fl=""><span class="w" style="width:18.182%"></span><span class="s" style="left:18.182%"></span><span class="l">san5</span></div><div class="bar t-sanity o-completed" id="bar-t98" tabindex="0" data-r="7" data-b="s-03.sanity6" style="--xl:92.692%;--wl:0.666%;--xc:80.193%;--wc:2.022%;top:4px" data-card data-id="s-03.sanity6" data-st="closed" data-ti="Sanity s-03 round 6" data-description="Jev check that every numbered deliverable exists at the PR head." title="Jev check that every numbered deliverable exists at the PR head." data-de="Jev check that every numbered deliverable exists at the PR head." data-lb="stage:sanity" data-m="Task	t98
+Type	sanity · bead task
+Agent	sanity1 (sanity)
+Outcome	completed
+Assigned	Wed Dec 9 22:09 by lead
+Started	Wed Dec 9 22:11
+Closed	Wed Dec 9 22:23
+Duration	14m
+Round	7 of 8
+Chain	s-03.sanity6 → s-03.qa6 → s-03.fix6
+Prev → next	s-03.fix5 → s-03.qa6" data-fl=""><span class="w" style="width:14.286%"></span><span class="s" style="left:14.286%"></span><span class="l">san6</span></div><div class="bar t-sanity o-completed" id="bar-t101" tabindex="0" data-r="8" data-b="s-03.sanity7" style="--xl:96.355%;--wl:0.666%;--xc:91.316%;--wc:2.023%;top:4px" data-card data-id="s-03.sanity7" data-st="closed" data-ti="Sanity s-03 round 7" data-description="Jev check that every numbered deliverable exists at the PR head." title="Jev check that every numbered deliverable exists at the PR head." data-de="Jev check that every numbered deliverable exists at the PR head." data-lb="stage:sanity" data-m="Task	t101
+Type	sanity · bead task
+Agent	sanity1 (sanity)
+Outcome	completed
+Assigned	Wed Dec 9 23:26 by lead
+Started	Wed Dec 9 23:28
+Closed	Wed Dec 9 23:40
+Duration	14m
+Round	8 of 8
+Chain	s-03.sanity7 → s-03.qa7
+Prev → next	s-03.fix6 → s-03.qa7" data-fl=""><span class="w" style="width:14.286%"></span><span class="s" style="left:14.286%"></span><span class="l">san7</span></div></div>
+        <div class="lc ag g-sanity" style="height:28px"><span class="nm" title="sanity2">sanity2</span><span class="n">3</span></div>
+        <div class="tc ag g-sanity" style="height:28px"><div class="bar t-sanity o-completed" id="bar-t86" tabindex="0" data-r="3" data-b="s-03.sanity2" style="--xl:78.659%;--wl:0.286%;--xc:37.576%;--wc:0.867%;top:4px" data-card data-id="s-03.sanity2" data-st="closed" data-ti="Sanity s-03 round 2" data-description="Jev check that every numbered deliverable exists at the PR head." title="Jev check that every numbered deliverable exists at the PR head." data-de="Jev check that every numbered deliverable exists at the PR head." data-lb="stage:sanity" data-m="Task	t86
+Type	sanity · bead task
+Agent	sanity2 (sanity)
+Outcome	completed
+Assigned	Wed Dec 9 17:14 by lead
+Started	Wed Dec 9 17:16
+Closed	Wed Dec 9 17:20
+Duration	6m
+Round	3 of 8
+Chain	s-03.sanity2 → s-03.qa2 → s-03.fix2
+Prev → next	s-03.fix1 → s-03.qa2" data-fl=""><span class="w" style="width:33.333%"></span><span class="s" style="left:33.333%"></span><span class="l">san2</span></div><div class="bar t-sanity o-completed" id="bar-t89" tabindex="0" data-r="4" data-b="s-03.sanity3" style="--xl:82.227%;--wl:0.523%;--xc:48.411%;--wc:1.589%;top:4px" data-card data-id="s-03.sanity3" data-st="closed" data-ti="Sanity s-03 round 3" data-description="Jev check that every numbered deliverable exists at the PR head." title="Jev check that every numbered deliverable exists at the PR head." data-de="Jev check that every numbered deliverable exists at the PR head." data-lb="stage:sanity" data-m="Task	t89
+Type	sanity · bead task
+Agent	sanity2 (sanity)
+Outcome	completed
+Assigned	Wed Dec 9 18:29 by lead
+Started	Wed Dec 9 18:31
+Closed	Wed Dec 9 18:40
+Duration	11m
+Round	4 of 8
+Chain	s-03.sanity3 → s-03.qa3 → s-03.fix3
+Prev → next	s-03.fix2 → s-03.qa3" data-fl=""><span class="w" style="width:18.182%"></span><span class="s" style="left:18.182%"></span><span class="l">san3</span></div><div class="bar t-sanity o-completed" id="bar-t92" tabindex="0" data-r="5" data-b="s-03.sanity4" style="--xl:85.842%;--wl:0.619%;--xc:59.39%;--wc:1.878%;top:4px" data-card data-id="s-03.sanity4" data-st="closed" data-ti="Sanity s-03 round 4" data-description="Jev check that every numbered deliverable exists at the PR head." title="Jev check that every numbered deliverable exists at the PR head." data-de="Jev check that every numbered deliverable exists at the PR head." data-lb="stage:sanity" data-m="Task	t92
+Type	sanity · bead task
+Agent	sanity2 (sanity)
+Outcome	completed
+Assigned	Wed Dec 9 19:45 by lead
+Started	Wed Dec 9 19:47
+Closed	Wed Dec 9 19:58
+Duration	13m
+Round	5 of 8
+Chain	s-03.sanity4 → s-03.qa4 → s-03.fix4
+Prev → next	s-03.fix3 → s-03.qa4" data-fl=""><span class="w" style="width:15.385%"></span><span class="s" style="left:15.385%"></span><span class="l">san4</span></div></div>
+        <div class="ov">
+<div class="rb" data-r="1" style="--xl:73.284%;--wl:2.617%;--xc:21.252%;--wc:7.945%"></div><div class="rb alt" data-r="2" style="--xl:75.901%;--wl:2.758%;--xc:29.197%;--wc:8.379%"></div><div class="rb" data-r="3" style="--xl:78.659%;--wl:3.568%;--xc:37.576%;--wc:10.835%"></div><div class="rb alt" data-r="4" style="--xl:82.227%;--wl:3.615%;--xc:48.411%;--wc:10.979%"></div><div class="rb" data-r="5" style="--xl:85.842%;--wl:3.377%;--xc:59.39%;--wc:10.257%"></div><div class="rb alt" data-r="6" style="--xl:89.219%;--wl:3.473%;--xc:69.647%;--wc:10.546%"></div><div class="rb" data-r="7" style="--xl:92.692%;--wl:3.663%;--xc:80.193%;--wc:11.123%"></div><div class="rb alt" data-r="8" style="--xl:96.355%;--wl:2.188%;--xc:91.316%;--wc:6.645%"></div><div class="tk l-1h-d l-1h-p" style="left:1.648%"><span>14:15</span></div><div class="tk l-1h-d l-1h-p" style="left:2.361%"><span>14:30</span></div><div class="tk l-1h-d l-1h-p" style="left:3.075%"><span>14:45</span></div><div class="tk l-1d-d l-6h-d l-1h-d l-1h-p" style="left:3.788%"><span>15:00</span></div><div class="tk l-1h-d l-1h-p" style="left:4.502%"><span>15:15</span></div><div class="tk l-1h-d l-1h-p" style="left:5.215%"><span>15:30</span></div><div class="tk l-1h-d l-1h-p" style="left:5.929%"><span>15:45</span></div><div class="tk l-6h-d l-6h-p l-1h-d l-1h-p" style="left:6.642%"><span>16:00</span></div><div class="tk l-1h-d l-1h-p" style="left:7.356%"><span>16:15</span></div><div class="tk l-1h-d l-1h-p" style="left:8.069%"><span>16:30</span></div><div class="tk l-1h-d l-1h-p" style="left:8.783%"><span>16:45</span></div><div class="tk l-6h-d l-1h-d l-1h-p" style="left:9.496%"><span>17:00</span></div><div class="tk l-1h-d l-1h-p" style="left:10.21%"><span>17:15</span></div><div class="tk l-1h-d l-1h-p" style="left:10.923%"><span>17:30</span></div><div class="tk l-1h-d l-1h-p" style="left:11.637%"><span>17:45</span></div><div class="tk l-fit-d l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:12.35%"><span>18:00</span></div><div class="tk l-1h-d l-1h-p" style="left:13.064%"><span>18:15</span></div><div class="tk l-1h-d l-1h-p" style="left:13.777%"><span>18:30</span></div><div class="tk l-1h-d l-1h-p" style="left:14.491%"><span>18:45</span></div><div class="tk l-6h-d l-1h-d l-1h-p" style="left:15.204%"><span>19:00</span></div><div class="tk l-1h-d l-1h-p" style="left:15.918%"><span>19:15</span></div><div class="tk l-1h-d l-1h-p" style="left:16.631%"><span>19:30</span></div><div class="tk l-1h-d l-1h-p" style="left:17.345%"><span>19:45</span></div><div class="tk l-6h-d l-6h-p l-1h-d l-1h-p" style="left:18.058%"><span>20:00</span></div><div class="tk l-1h-d l-1h-p" style="left:18.772%"><span>20:15</span></div><div class="tk l-1h-d l-1h-p" style="left:19.485%"><span>20:30</span></div><div class="tk l-1h-d l-1h-p" style="left:20.199%"><span>20:45</span></div><div class="tk l-1d-d l-6h-d l-1h-d l-1h-p" style="left:20.912%"><span>21:00</span></div><div class="tk l-1h-d l-1h-p" style="left:21.626%"><span>21:15</span></div><div class="tk l-1h-d l-1h-p" style="left:22.339%"><span>21:30</span></div><div class="tk l-1h-d l-1h-p" style="left:23.053%"><span>21:45</span></div><div class="tk l-6h-d l-6h-p l-1h-d l-1h-p" style="left:23.766%"><span>22:00</span></div><div class="tk l-1h-d l-1h-p" style="left:24.48%"><span>22:15</span></div><div class="tk l-1h-d l-1h-p" style="left:25.194%"><span>22:30</span></div><div class="tk l-1h-d l-1h-p" style="left:25.907%"><span>22:45</span></div><div class="tk l-6h-d l-1h-d l-1h-p" style="left:26.621%"><span>23:00</span></div><div class="tk l-1h-d l-1h-p" style="left:27.334%"><span>23:15</span></div><div class="tk l-1h-d l-1h-p" style="left:28.048%"><span>23:30</span></div><div class="tk l-1h-d l-1h-p" style="left:28.761%"><span>23:45</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p day" style="left:29.475%"><span>Wed 9</span></div><div class="tk l-1h-d l-1h-p" style="left:30.188%"><span>00:15</span></div><div class="tk l-1h-d l-1h-p" style="left:30.902%"><span>00:30</span></div><div class="tk l-1h-d l-1h-p" style="left:31.615%"><span>00:45</span></div><div class="tk l-6h-d l-1h-d l-1h-p" style="left:32.329%"><span>01:00</span></div><div class="tk l-1h-d l-1h-p" style="left:33.042%"><span>01:15</span></div><div class="tk l-1h-d l-1h-p" style="left:33.756%"><span>01:30</span></div><div class="tk l-1h-d l-1h-p" style="left:34.469%"><span>01:45</span></div><div class="tk l-6h-d l-6h-p l-1h-d l-1h-p" style="left:35.183%"><span>02:00</span></div><div class="tk l-1h-d l-1h-p" style="left:35.896%"><span>02:15</span></div><div class="tk l-1h-d l-1h-p" style="left:36.61%"><span>02:30</span></div><div class="tk l-1h-d l-1h-p" style="left:37.323%"><span>02:45</span></div><div class="tk l-1d-d l-6h-d l-1h-d l-1h-p" style="left:38.037%"><span>03:00</span></div><div class="tk l-1h-d l-1h-p" style="left:38.75%"><span>03:15</span></div><div class="tk l-1h-d l-1h-p" style="left:39.464%"><span>03:30</span></div><div class="tk l-1h-d l-1h-p" style="left:40.177%"><span>03:45</span></div><div class="tk l-6h-d l-6h-p l-1h-d l-1h-p" style="left:40.891%"><span>04:00</span></div><div class="tk l-1h-d l-1h-p" style="left:41.604%"><span>04:15</span></div><div class="tk l-1h-d l-1h-p" style="left:42.318%"><span>04:30</span></div><div class="tk l-1h-d l-1h-p" style="left:43.031%"><span>04:45</span></div><div class="tk l-6h-d l-1h-d l-1h-p" style="left:43.745%"><span>05:00</span></div><div class="tk l-1h-d l-1h-p" style="left:44.458%"><span>05:15</span></div><div class="tk l-1h-d l-1h-p" style="left:45.172%"><span>05:30</span></div><div class="tk l-1h-d l-1h-p" style="left:45.885%"><span>05:45</span></div><div class="tk l-fit-d l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:46.599%"><span>06:00</span></div><div class="tk l-1h-d l-1h-p" style="left:47.312%"><span>06:15</span></div><div class="tk l-1h-d l-1h-p" style="left:48.026%"><span>06:30</span></div><div class="tk l-1h-d l-1h-p" style="left:48.739%"><span>06:45</span></div><div class="tk l-6h-d l-1h-d l-1h-p" style="left:49.453%"><span>07:00</span></div><div class="tk l-1h-d l-1h-p" style="left:50.166%"><span>07:15</span></div><div class="tk l-1h-d l-1h-p" style="left:50.88%"><span>07:30</span></div><div class="tk l-1h-d l-1h-p" style="left:51.594%"><span>07:45</span></div><div class="tk l-6h-d l-6h-p l-1h-d l-1h-p" style="left:52.307%"><span>08:00</span></div><div class="tk l-1h-d l-1h-p" style="left:53.021%"><span>08:15</span></div><div class="tk l-1h-d l-1h-p" style="left:53.734%"><span>08:30</span></div><div class="tk l-1h-d l-1h-p" style="left:54.448%"><span>08:45</span></div><div class="tk l-1d-d l-6h-d l-1h-d l-1h-p" style="left:55.161%"><span>09:00</span></div><div class="tk l-1h-d l-1h-p" style="left:55.875%"><span>09:15</span></div><div class="tk l-1h-d l-1h-p" style="left:56.588%"><span>09:30</span></div><div class="tk l-1h-d l-1h-p" style="left:57.302%"><span>09:45</span></div><div class="tk l-6h-d l-6h-p l-1h-d l-1h-p" style="left:58.015%"><span>10:00</span></div><div class="tk l-1h-d l-1h-p" style="left:58.729%"><span>10:15</span></div><div class="tk l-1h-d l-1h-p" style="left:59.442%"><span>10:30</span></div><div class="tk l-1h-d l-1h-p" style="left:60.156%"><span>10:45</span></div><div class="tk l-6h-d l-1h-d l-1h-p" style="left:60.869%"><span>11:00</span></div><div class="tk l-1h-d l-1h-p" style="left:61.583%"><span>11:15</span></div><div class="tk l-1h-d l-1h-p" style="left:62.296%"><span>11:30</span></div><div class="tk l-1h-d l-1h-p" style="left:63.01%"><span>11:45</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:63.723%"><span>12:00</span></div><div class="tk l-1h-d l-1h-p" style="left:64.437%"><span>12:15</span></div><div class="tk l-1h-d l-1h-p" style="left:65.15%"><span>12:30</span></div><div class="tk l-1h-d l-1h-p" style="left:65.864%"><span>12:45</span></div><div class="tk l-6h-d l-1h-d l-1h-p" style="left:66.577%"><span>13:00</span></div><div class="tk l-1h-d l-1h-p" style="left:67.291%"><span>13:15</span></div><div class="tk l-1h-d l-1h-p" style="left:68.004%"><span>13:30</span></div><div class="tk l-1h-d l-1h-p" style="left:68.718%"><span>13:45</span></div><div class="tk l-6h-d l-6h-p l-1h-d l-1h-p" style="left:69.431%"><span>14:00</span></div><div class="tk l-1h-d l-1h-p" style="left:70.145%"><span>14:15</span></div><div class="tk l-1h-d l-1h-p" style="left:70.858%"><span>14:30</span></div><div class="tk l-1h-d l-1h-p" style="left:71.572%"><span>14:45</span></div><div class="tk l-1d-d l-6h-d l-1h-d l-1h-p" style="left:72.285%"><span>15:00</span></div><div class="tk l-1h-d l-1h-p" style="left:72.999%"><span>15:15</span></div><div class="tk l-1h-d l-1h-p" style="left:73.712%"><span>15:30</span></div><div class="tk l-1h-d l-1h-p" style="left:74.426%"><span>15:45</span></div><div class="tk l-6h-d l-6h-p l-1h-d l-1h-p" style="left:75.139%"><span>16:00</span></div><div class="tk l-1h-d l-1h-p" style="left:75.853%"><span>16:15</span></div><div class="tk l-1h-d l-1h-p" style="left:76.566%"><span>16:30</span></div><div class="tk l-1h-d l-1h-p" style="left:77.28%"><span>16:45</span></div><div class="tk l-6h-d l-1h-d l-1h-p" style="left:77.994%"><span>17:00</span></div><div class="tk l-1h-d l-1h-p" style="left:78.707%"><span>17:15</span></div><div class="tk l-1h-d l-1h-p" style="left:79.421%"><span>17:30</span></div><div class="tk l-1h-d l-1h-p" style="left:80.134%"><span>17:45</span></div><div class="tk l-fit-d l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:80.848%"><span>18:00</span></div><div class="tk l-1h-d l-1h-p" style="left:81.561%"><span>18:15</span></div><div class="tk l-1h-d l-1h-p" style="left:82.275%"><span>18:30</span></div><div class="tk l-1h-d l-1h-p" style="left:82.988%"><span>18:45</span></div><div class="tk l-6h-d l-1h-d l-1h-p" style="left:83.702%"><span>19:00</span></div><div class="tk l-1h-d l-1h-p" style="left:84.415%"><span>19:15</span></div><div class="tk l-1h-d l-1h-p" style="left:85.129%"><span>19:30</span></div><div class="tk l-1h-d l-1h-p" style="left:85.842%"><span>19:45</span></div><div class="tk l-6h-d l-6h-p l-1h-d l-1h-p" style="left:86.556%"><span>20:00</span></div><div class="tk l-1h-d l-1h-p" style="left:87.269%"><span>20:15</span></div><div class="tk l-1h-d l-1h-p" style="left:87.983%"><span>20:30</span></div><div class="tk l-1h-d l-1h-p" style="left:88.696%"><span>20:45</span></div><div class="tk l-1d-d l-6h-d l-1h-d l-1h-p" style="left:89.41%"><span>21:00</span></div><div class="tk l-1h-d l-1h-p" style="left:90.123%"><span>21:15</span></div><div class="tk l-1h-d l-1h-p" style="left:90.837%"><span>21:30</span></div><div class="tk l-1h-d l-1h-p" style="left:91.55%"><span>21:45</span></div><div class="tk l-6h-d l-6h-p l-1h-d l-1h-p" style="left:92.264%"><span>22:00</span></div><div class="tk l-1h-d l-1h-p" style="left:92.977%"><span>22:15</span></div><div class="tk l-1h-d l-1h-p" style="left:93.691%"><span>22:30</span></div><div class="tk l-1h-d l-1h-p" style="left:94.404%"><span>22:45</span></div><div class="tk l-6h-d l-1h-d l-1h-p" style="left:95.118%"><span>23:00</span></div><div class="tk l-1h-d l-1h-p" style="left:95.831%"><span>23:15</span></div><div class="tk l-1h-d l-1h-p" style="left:96.545%"><span>23:30</span></div><div class="tk l-1h-d l-1h-p" style="left:97.258%"><span>23:45</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p day" style="left:97.972%"><span>Thu 10</span></div><div class="tk l-1h-d l-1h-p" style="left:98.685%"><span>00:15</span></div><div class="dt m-l l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:1.172%">Tue Dec 8 14:05</div><div class="tk c-1h-d c-1h-p" style="left:2.616%"><span>14:15</span></div><div class="tk c-1h-d c-1h-p" style="left:4.783%"><span>14:30</span></div><div class="tk c-1h-d c-1h-p" style="left:6.95%"><span>14:45</span></div><div class="tk c-fit-p c-1d-p c-6h-d c-1h-d c-1h-p" style="left:9.117%"><span>15:00</span></div><div class="tk c-1h-d c-1h-p" style="left:11.284%"><span>15:15</span></div><div class="tk c-1h-d c-1h-p" style="left:13.451%"><span>15:30</span></div><div class="tk c-1h-d c-1h-p" style="left:15.618%"><span>15:45</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-6h-p c-1h-d c-1h-p" style="left:17.785%"><span>16:00</span></div><div class="tk c-1h-d c-1h-p" style="left:22.552%"><span>15:30</span></div><div class="tk c-1h-d c-1h-p" style="left:24.719%"><span>15:45</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:26.886%"><span>16:00</span></div><div class="tk c-1h-d c-1h-p" style="left:29.053%"><span>16:15</span></div><div class="tk c-1h-d c-1h-p" style="left:31.22%"><span>16:30</span></div><div class="tk c-1h-d c-1h-p" style="left:33.387%"><span>16:45</span></div><div class="tk c-6h-d c-1h-d c-1h-p" style="left:35.554%"><span>17:00</span></div><div class="tk c-1h-d c-1h-p" style="left:37.721%"><span>17:15</span></div><div class="tk c-1h-d c-1h-p" style="left:39.888%"><span>17:30</span></div><div class="tk c-1h-d c-1h-p" style="left:42.055%"><span>17:45</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:44.222%"><span>18:00</span></div><div class="tk c-1h-d c-1h-p" style="left:46.388%"><span>18:15</span></div><div class="tk c-1h-d c-1h-p" style="left:48.555%"><span>18:30</span></div><div class="tk c-1h-d c-1h-p" style="left:50.722%"><span>18:45</span></div><div class="tk c-6h-d c-1h-d c-1h-p" style="left:52.889%"><span>19:00</span></div><div class="tk c-1h-d c-1h-p" style="left:55.056%"><span>19:15</span></div><div class="tk c-1h-d c-1h-p" style="left:57.223%"><span>19:30</span></div><div class="tk c-1h-d c-1h-p" style="left:59.39%"><span>19:45</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-6h-p c-1h-d c-1h-p" style="left:61.557%"><span>20:00</span></div><div class="tk c-1h-d c-1h-p" style="left:63.724%"><span>20:15</span></div><div class="tk c-1h-d c-1h-p" style="left:65.891%"><span>20:30</span></div><div class="tk c-1h-d c-1h-p" style="left:68.058%"><span>20:45</span></div><div class="tk c-fit-p c-1d-p c-6h-d c-1h-d c-1h-p" style="left:70.225%"><span>21:00</span></div><div class="tk c-1h-d c-1h-p" style="left:72.392%"><span>21:15</span></div><div class="tk c-1h-d c-1h-p" style="left:74.559%"><span>21:30</span></div><div class="tk c-1h-d c-1h-p" style="left:76.725%"><span>21:45</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-6h-p c-1h-d c-1h-p" style="left:78.892%"><span>22:00</span></div><div class="tk c-1h-d c-1h-p" style="left:81.059%"><span>22:15</span></div><div class="tk c-1h-d c-1h-p" style="left:83.226%"><span>22:30</span></div><div class="tk c-1h-d c-1h-p" style="left:85.393%"><span>22:45</span></div><div class="tk c-6h-d c-1h-d c-1h-p" style="left:87.56%"><span>23:00</span></div><div class="tk c-1h-d c-1h-p" style="left:89.727%"><span>23:15</span></div><div class="tk c-1h-d c-1h-p" style="left:91.894%"><span>23:30</span></div><div class="tk c-1h-d c-1h-p" style="left:94.061%"><span>23:45</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p day" style="left:96.228%"><span>Thu 10</span></div><div class="tk c-1h-d c-1h-p" style="left:98.395%"><span>00:15</span></div><div class="dt m-c c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:1.172%">Tue Dec 8 14:05</div><div class="dt m-c c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:21.252%">Wed Dec 9 15:21</div><div class="brk m-c" style="left:17.785%;width:3.467%"><span>23h 21m idle</span></div>        </div>
+      </div>
+    </div>
+<div class="idle"><b>Idle this sprint:</b> dev2, dev3, dev4, dev5, dev6, publisher</div>    <section class="disc ok"><h3>Discrepancies — s-03 (0)</h3>
+<div class="none">No discrepancies.</div></section>
+    <section class="disc"><h3>Task beads not closed (0)</h3><table class="tbl"></table></section>
+  </section>
+</section>
+<div class="foot">Generated from crates/atm-bd-types/tests/fixtures/phase_report/big-phase.json using python -m atm_bd.phase_report_render crates/atm-bd-types/tests/fixtures/phase_report/big-phase.json site/reports/0.25.5/atm-bd-lite/example --tz America/Los_Angeles. Source generated_at 2026-12-17T19:31:00Z (UTC). Bars run assigned → closed; the dark tick marks started_at; open items run to generated_at. Collapsed gaps hide stretches of more than 60 min in which no task of that sprint was running.</div>
+</div>
+<div id="card" role="tooltip"></div>
+<script>
+(function () {
+  "use strict";
+  const B = document.body, card = document.getElementById("card");
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const esc = s => String(s || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const swap = (pre, val) => { B.className = B.className.split(" ").filter(c => !c.startsWith(pre)).concat(val ? [pre + val] : []).join(" "); };
+  const mode = () => (B.classList.contains("cmp") ? "c" : "l");
+  // ---- toolbar: zoom, time mode, type filters, flagged only, sort ----
+  function syncButtons() {
+    $$("[data-z]").forEach(b => b.setAttribute("aria-pressed", B.classList.contains("z-" + b.dataset.z)));
+    $$("[data-ft]").forEach(b => b.setAttribute("aria-pressed", !B.classList.contains("h-" + b.dataset.ft)));
+    $$("[data-fo]").forEach(b => b.setAttribute("aria-pressed", B.classList.contains("fo")));
+    $$("[data-cmp]").forEach(b => (b.checked = B.classList.contains("cmp")));
+  }
+  function setZoom(z) {
+    // keep the time at the centre of each visible scroller in view across zoom changes
+    const keep = $$(".blk .sc").filter(s => s.offsetParent).map(s => [s, (s.scrollLeft + s.clientWidth / 2) / s.scrollWidth]);
+    swap("z-", z); syncButtons();
+    keep.forEach(([s, f]) => (s.scrollLeft = f * s.scrollWidth - s.clientWidth / 2));
+    updateMinimaps();
+  }
+  document.addEventListener("click", e => {
+    const t = e.target.closest("[data-z],[data-ft],[data-fo],.gh.lc,tr[data-href],.mm");
+    if (!t) return;
+    if (t.dataset.z) setZoom(t.dataset.z);
+    else if (t.dataset.ft) { B.classList.toggle("h-" + t.dataset.ft); syncButtons(); }
+    else if (t.hasAttribute("data-fo")) { B.classList.toggle("fo"); syncButtons(); }
+    else if (t.classList.contains("gh")) t.closest(".blk").classList.toggle("c-" + t.dataset.role);
+    else if (t.dataset.href && !e.target.closest("a")) location.href = t.dataset.href;
+    else if (t.classList.contains("mm")) {
+      const r = t.getBoundingClientRect(), sc = t.parentNode.querySelector(".sc");
+      const lab = sc.querySelector(".lc").offsetWidth;
+      sc.scrollLeft = (e.clientX - r.left) / r.width * (sc.scrollWidth - lab) - (sc.clientWidth - lab) / 2;
+    }
+  });
+  document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches(".gh.lc")) { e.preventDefault(); e.target.click(); } });
+  document.addEventListener("change", e => {
+    if (e.target.matches("[data-cmp]")) { B.classList.toggle("cmp", e.target.checked); B.classList.toggle("lin", !e.target.checked); updateMinimaps(); }
+    if (e.target.matches("[data-sort]")) swap("sort-", e.target.value === "order" ? "" : e.target.value);
+  });
+  function updateMinimap(sc) {
+    const vp = sc.parentNode.querySelector(".mm .vp");
+    if (!vp) return;
+    const lab = sc.querySelector(".lc").offsetWidth, tw = sc.scrollWidth - lab;  // track only, label column excluded
+    vp.style.left = (sc.scrollLeft / tw * 100) + "%";
+    vp.style.width = Math.min(100, (sc.clientWidth - lab) / tw * 100) + "%";
+  }
+  function updateMinimaps() { $$(".blk .sc").forEach(s => s.offsetParent && updateMinimap(s)); }
+  document.addEventListener("scroll", e => { if (e.target.classList && e.target.classList.contains("sc")) updateMinimap(e.target); }, { capture: true, passive: true });
+  let cur = null;
+  function unhl() {
+    if (!cur) return;
+    const blk = cur.closest(".blk"); blk.classList.remove("hov");
+    $$(".hl,.hb", blk).forEach(e => e.classList.remove("hl", "hb")); cur = null;
+  }
+  function hl(bar) {
+    if (bar === cur) return;
+    unhl(); if (!bar) return; cur = bar;
+    const blk = bar.closest(".blk"), g = bar.closest(".grid"), r = bar.dataset.r;
+    blk.classList.add("hov");
+    if (r !== "0") $$('[data-r="' + r + '"]', g).forEach(e => e.classList.add("hl"));
+    $$(".bar", g).forEach(e => { if (e.dataset.b === bar.dataset.b) e.classList.add("hl", "hb"); });
+  }
+  let pinned = false;
+  function showCard(el, x, y) {
+    const d = el.dataset, meta = (d.m || "").split("\n").filter(Boolean).map(l => l.split("\t"));
+    const st = d.st || "";  // bead status drives the pill colour
+    card.innerHTML = '<div class="h"><span class="id">' + esc(d.id) + '</span><span class="pill ' + (st === "closed" ? "closed" : st === "open" ? "bad" : "") + '">' + esc(st) + "</span></div>" +
+      '<div class="ttl">' + esc(d.ti) + "</div><dl>" + meta.map(m => "<dt>" + esc(m[0]) + "</dt><dd>" + esc(m[1]) + "</dd>").join("") + "</dl>" +
+      (d.de ? '<div class="ds">' + esc(d.de) + "</div>" : "") + (d.lb ? '<div class="lb">' + esc(d.lb) + "</div>" : "") +
+      (d.fl ? '<div class="fl">⚠ ' + esc(d.fl).replace(/\n/g, "\n⚠ ") + "</div>" : "");
+    card.classList.add("on"); const w = card.offsetWidth, h = card.offsetHeight;
+    let L = x + 14, T = y + 16;
+    const rc = el.classList.contains("bar") && el.closest(".grid").querySelector(".rc.hl");
+    if (rc) {  // keep the highlighted round column visible: put the card beside it
+      const a = el.getBoundingClientRect(), r = rc.getBoundingClientRect();
+      const right = Math.max(a.right, r.right) + 12, left = Math.min(a.left, r.left) - w - 12;
+      L = right + w < innerWidth - 8 ? right : left > 8 ? left : L;
+      T = y - h / 2;
+    }
+    if (L + w > innerWidth - 8) L = Math.max(8, x - w - 14);
+    T = Math.max(8, Math.min(T, innerHeight - h - 8));
+    card.style.transform = "translate(" + L + "px," + T + "px)";
+  }
+  function hideCard() { card.classList.remove("on"); pinned = false; unhl(); }
+  const touch = matchMedia("(hover: none)").matches;
+  let lastEl = null;
+  document.addEventListener("mousemove", e => {
+    if (touch || pinned) return;
+    const el = e.target.closest("[data-card]");
+    if (!el) { if (lastEl) { card.classList.remove("on"); unhl(); lastEl = null; } return; }
+    if (el !== lastEl) { lastEl = el; hl(el.classList.contains("bar") ? el : null); }
+    showCard(el, e.clientX, e.clientY);
+  }, { passive: true });
+  document.addEventListener("focusin", e => {
+    const el = e.target.closest(".bar[data-card]");
+    if (el) { const r = el.getBoundingClientRect(); hl(el); showCard(el, r.left, r.bottom); }
+  });
+  document.addEventListener("focusout", () => { if (!pinned) { card.classList.remove("on"); unhl(); } });
+  document.addEventListener("click", e => {
+    if (!touch) return;
+    const el = e.target.closest(".bar[data-card]");
+    if (!el) { if (pinned && !e.target.closest("#card")) hideCard(); return; }
+    e.preventDefault(); hl(el); showCard(el, e.clientX, e.clientY); pinned = true;
+    const over = el.getBoundingClientRect().bottom - (innerHeight - card.offsetHeight - 16);
+    if (over > 0) scrollBy({ top: over, behavior: "smooth" });  // keep the tapped bar above the bottom sheet
+  });
+  addEventListener("scroll", () => { if (!pinned) card.classList.remove("on"); }, { passive: true });
+  // ---- jump bar: mark the sprint block in view ----
+  const chips = {}; $$(".jump nav a").forEach(a => (chips[a.dataset.key] = a));
+  const io = new IntersectionObserver(es => es.forEach(x => {
+    const a = chips[x.target.dataset.key];
+    if (a && x.isIntersecting) { $$(".jump nav a.on").forEach(c => c.classList.remove("on")); a.classList.add("on"); a.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  }), { rootMargin: "-130px 0px -60% 0px" });
+  $$(".blk").forEach(b => io.observe(b));
+  addEventListener("resize", updateMinimaps); B.classList.toggle("lin", !B.classList.contains("cmp"));
+  if (matchMedia("(max-width: 720px)").matches) swap("z-", "6h");  // phones open at 6 h per screen
+  syncButtons();
+  updateMinimaps();
+})();
+
+</script>
+</body>
+</html>
