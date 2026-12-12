@@ -3,11 +3,13 @@
 # To change the approving account, edit this file (itself rand-lee-owned).
 /.github/CODEOWNERS                                        @rand-lee
 /.github/workflows/                                        @rand-lee
+/.github/scripts/check_release_reports.py                 @rand-lee
 /plugins/atm-bd-lite/diagrams/                             @rand-lee
 /site/architecture/                                        @rand-lee
 /scripts/gen_diagram_pages.py                              @rand-lee
 /scripts/tests/test_gen_diagram_pages.py                   @rand-lee
 /scripts/build-site.py                                     @rand-lee
+/scripts/generate-release-reports.py                       @rand-lee
 /plugins/atm-bd-lite/scripts/                              @rand-lee
 /crates/atm-bd-types/python/atm_bd/hook.py                 @rand-lee
 /crates/atm-bd-types/python/atm_bd/cron*.py                @rand-lee
