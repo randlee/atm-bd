@@ -27,19 +27,21 @@ git -C "$REPO" fetch origin develop
 mkdir -p "$(dirname "$REPORT_WT")"
 git -C "$REPO" worktree add -b "$REPORT_BRANCH" "$REPORT_WT" origin/develop
 cd "$REPORT_WT"
-SCRIPT=$(find . -type f -path '*/skills/atm-bd-lite/scripts/lite-phase-collect.py' -print -quit)
-test -n "$SCRIPT"
-SCRIPT_DIR=$(dirname "$SCRIPT")
+PYTHON=$(cat "$REPO/.atm-bd/python")
+SCRIPT_DIR="$REPO/.claude/skills/atm-bd-lite/scripts"
+SCRIPT="$SCRIPT_DIR/lite-phase-collect.py"
+test -f "$SCRIPT"
+export PYTHON
 REPORT_ROOT="site/reports/${REPO_NAME}"
 PHASE_DIR="${REPORT_ROOT}/phase-${PHASE}"
-python3 "$SCRIPT" --phase "$PHASE" --team "$ATM_TEAM" --root "$ROOT" --out "$PHASE_DIR/phase.json"
+"$PYTHON" "$SCRIPT" --phase "$PHASE" --team "$ATM_TEAM" --root "$ROOT" --out "$PHASE_DIR/phase.json"
 sh "$SCRIPT_DIR/lite-report-render.sh" "$PHASE_DIR/phase.json" "$PHASE_DIR"
 INDEX="$REPORT_ROOT/index.html"
 mkdir -p "$REPORT_ROOT"
 if [ ! -f "$INDEX" ]; then
   printf '%s\n' '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><title>Phase reports</title></head><body><h1>Phase reports</h1><ul class="list"></ul></body></html>' > "$INDEX"
 fi
-python3 - "$INDEX" "$PHASE" <<'PY'
+"$PYTHON" - "$INDEX" "$PHASE" <<'PY'
 import html, pathlib, sys
 path, phase = pathlib.Path(sys.argv[1]), sys.argv[2]
 line = f'<li><a href="phase-{html.escape(phase, quote=True)}/">phase-{html.escape(phase)}</a></li>'
@@ -64,8 +66,11 @@ gh pr create --base develop --head "$REPORT_BRANCH" --title "docs: publish phase
 The output is `site/reports/<repo>/phase-<phase>/`; the phase report index is `site/reports/<repo>/index.html`. Keep the generated pages static.]]></step>
     <step id="c"><![CDATA[Read and acknowledge inbox messages. Close the bead and task with the report commit SHA:
 ```
+set -euo pipefail
+REPO=$(git -C '{{ worktree_path | string | cdata_escape }}' rev-parse --show-toplevel)
+SHA=$(git -C "${REPO}-worktrees/phase-report-{{ phase | string | cdata_escape }}" rev-parse HEAD)
 bd close {{ task_id | string | cdata_escape }}
-atm task close {{ task_id | string | cdata_escape }} completed --template .claude/skills/atm-bd-lite/templates/land-close.md.j2 --vars '{"sha":"<report-commit-sha>"}'
+atm task close {{ task_id | string | cdata_escape }} completed --template .claude/skills/atm-bd-lite/templates/land-close.md.j2 --vars "{\"sha\":\"$SHA\"}"
 ```
 ]]></step>
   </steps>
