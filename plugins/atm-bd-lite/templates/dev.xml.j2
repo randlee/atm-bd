@@ -3,7 +3,7 @@ name: lite-dev-assignment
 version: 1.0.0
 description: Lite development and stack task.
 format: xml
-required_variables: [provider, provider.create, task_id, phase, profile]
+required_variables: [provider, task_id, phase, profile]
 metadata:
   examples: {default: {provider: {create: gh pr create}, task_id: example, phase: example, profile: example}}
   type: dev-assignment
@@ -12,7 +12,7 @@ metadata:
   <phase>{{ phase }}</phase>
   <profile>{{ profile }}</profile>
   <provider-commands>
-    <create><![CDATA[{{ provider.create | replace("'{base}'", "<top>") | replace("'{head}'", "<branch>") | replace("'{title}'", "<one-line title>") | replace("'{body_file}'", "<scratch>/" ~ task_id ~ "-pr-body.md") | replace("{body_file}", "<scratch>/" ~ task_id ~ "-pr-body.md") | cdata_escape }}]]></create>
+    <create><![CDATA[{{ provider["create"] | replace("'{base}'", "<top>") | replace("'{head}'", "<branch>") | replace("'{title}'", "<one-line title>") | replace("'{body_file}'", "<scratch>/" ~ task_id ~ "-pr-body.md") | replace("{body_file}", "<scratch>/" ~ task_id ~ "-pr-body.md") | cdata_escape }}]]></create>
   </provider-commands>
   <instructions><![CDATA[
 Read your own bead with `bd show {{ task_id | string | cdata_escape }} --json` for the work and metadata. Start with `atm task start {{ task_id | string | cdata_escape }}`.
