@@ -1,0 +1,48 @@
+---
+name: plan-review-task
+version: 3.11.0
+description: lead plan-review assignment for the profile QA agent. task_id is the plan-review bead (<root>-plan-qa), which blocks every sprint container, so nothing is dispatched until the plan passes. The plan is the beads under the root; there is no plan PR. worktree_path is the absolute path of a checkout of integration_branch.
+format: xml
+required_variables:
+  - task_id
+  - root
+  - phase
+  - round
+  - integration_branch
+  - worktree_path
+  - plans_dir
+  - requirements_globs
+  - adr_globs
+defaults:
+  carry_forward: ""
+metadata:
+  type: plan-review-task
+  tags:
+    - stage:plan-review
+  workflow:
+    scope:
+      kind: phase
+      variable: phase
+    state: plan-review-start
+    stage: plan-review
+    transition: start
+---
+<atm-task id="{{ task_id }}" phase="{{ phase }}" mode="plan-review" round="{{ round }}">
+  <description><![CDATA[Plan review, round {{ round | string | cdata_escape }}, of the beads under `{{ root | string | cdata_escape }}` (phase {{ phase | string | cdata_escape }}). Docs-only: no code, no stack. The beads are the plan.]]></description>
+
+  <root><![CDATA[{{ root | string | cdata_escape }}]]></root>
+{% if carry_forward %}  <carry-forward><![CDATA[
+{{ carry_forward | string | cdata_escape }}
+  ]]></carry-forward>
+
+  <fix-verification-precedence><![CDATA[A plan review verifying carried findings is not a full plan review. The QA agent verifies only the carried findings against their original requirements and reports fixed, open or regressed; it does not add unrelated findings. The `atm-bd verify` step still runs.]]></fix-verification-precedence>
+{% endif %}
+  <workflow>
+    <step id="a"><![CDATA[Check readiness, claim the bead, then start the review. If blocked, do not claim or start; refuse as in step f (`bead_state` `open`), its `reason_md` naming the exact blocker, the bead or agent that must move, and, for a blocker not yet a dependency, the edge `bd dep add {{ task_id | string | cdata_escape }} --blocked-by <blocker>`; never wait.]]></step>
+    <step id="b"><![CDATA[From the repository root, run `atm-bd verify --phase {{ phase | string | cdata_escape }}`. Report each blocking finding exactly as printed. If verification cannot run, go to step f. The phase file, exported index and DAG must be committed on the integration branch.]]></step>
+    <step id="c"><![CDATA[Read the phase root and each sprint container from Beads and inspect their title, description, design, acceptance criteria and metadata. Review each container against the governing requirements ({{ requirements_globs | join(", ") | string | cdata_escape }}) and ADRs ({{ adr_globs | join(", ") | string | cdata_escape }}) on integration branch `{{ integration_branch | string | cdata_escape }}`. Missing, empty, mixed NONE, unknown, irrelevant or omitted governing IDs are blocking findings, except newly defined IDs permitted by `.claude/skills/atm-beads/resources/planning.md`. Check the plan scope, dependencies, ownership and acceptance criteria. {% if carry_forward %}For this fix round, verify only the carried findings and their original requirements; report each as fixed, open or regressed and do not add unrelated findings.{% endif %}]]></step>
+    <step id="d"><![CDATA[Review each finding for necessity and scope; list any dropped finding with its reason. Verification and REQ/ADR findings are never dropped as ceremony.]]></step>
+    <step id="e"><![CDATA[Verdict: PASS when no blocking or important finding is open; otherwise FAIL. PASS with no findings: `bd close {{ task_id | string | cdata_escape }} --reason "plan review PASS round {{ round | string | cdata_escape }}"`; closing releases the root sprints. PASS with minor findings: do not close the bead (that would release the root sprints before the fixes); hand it to the task assigner with `bd update {{ task_id | string | cdata_escape }} --assignee <the task assigner> --append-notes "PASS round {{ round | string | cdata_escape }}; minor fixes before dispatch: <list>"`; the assigner applies the fixes and closes it. FAIL: the bead must stay **open** (closing would release them): `bd update {{ task_id | string | cdata_escape }} --status open --assignee "" --append-notes "FAIL round {{ round | string | cdata_escape }}: <n> findings"`. Either way, once that `bd` command succeeded, close the task with `atm task close {{ task_id | string | cdata_escape }} completed --template .claude/skills/atm-bd-lite/templates/plan-review-complete.md.j2 --vars <scratch>/plan-review-{{ task_id | string | cdata_escape }}-vars.json`. Findings live in the report, one line each: `<bead> <severity> <reviewer> <field>: <what is wrong>`, where `<reviewer>` is the agent that filed it (`atm-bd-verify` for step b); a fix round carries these lines and reads its filing reviewers from them.{% if carry_forward %} In this fix round the report lists each carried finding as fixed, regressed or open, plus any step b problem; PASS is every carried finding fixed and step b clean.{% endif %} Do not file finding beads for a plan: the author fixes the beads with `bd update`, and the task assigner assigns the next round.]]></step>
+    <step id="f"><![CDATA[If the review cannot run, include the reason, command and failure evidence in the refusal's `reason_md`. Also announce a serious infrastructure failure once per cause to the phase lead. Return the bead with `bd update {{ task_id | string | cdata_escape }} --status open --assignee "" --append-notes "PLAN_REVIEW_CANNOT_RUN; <reason>"` and close the task with `atm task close {{ task_id | string | cdata_escape }} refused --template .claude/skills/atm-bd-lite/templates/refuse.md.j2 --vars <scratch>/refused-{{ task_id | string | cdata_escape }}-vars.json`. A blocker (a prerequisite reopens, or the work needs a fix that has not landed) is not a failure: stop, return the bead with `bd update {{ task_id | string | cdata_escape }} --status open --assignee "" --append-notes "BLOCKED: <blocker>: <why>"` and close the task `refused` as above (`bead_state` `open`), its `reason_md` naming the blocker and the edge `bd dep add {{ task_id | string | cdata_escape }} --blocked-by <blocker>`; never stay active waiting.]]></step>
+  </workflow>
+</atm-task>

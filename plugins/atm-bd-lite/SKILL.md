@@ -32,3 +32,6 @@ atm-bd stop --phase <phase>
 Use `/atm-beads` to write the phase root, stack ledger, sprint containers and
 prerequisite edges directly in Beads. Attach the profile graph using the linked
 pour reference, then run `atm-bd verify --phase <phase>` before starting.
+
+After plan hardening, follow the [plan gate](resources/plan-gate.md) before
+dispatching gated work.
