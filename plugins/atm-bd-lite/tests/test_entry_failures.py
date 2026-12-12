@@ -127,3 +127,28 @@ def test_next_tick_after_failure_is_executed(tmp_path):
     assert (
         result.returncode == 0 and json.loads(result.stdout)["result"] == "pass-through"
     )
+
+
+@pytest.mark.parametrize("entry", ENTRIES)
+def test_doctor_request_returns_shared_doctor_reply(tmp_path, entry):
+    scripts = tmp_path / ".claude/skills/atm-bd-lite/scripts"
+    shutil.copytree(SOURCE, scripts)
+    (scripts.parent / "SKILL.md").write_text(
+        f"---\nversion: {version('atm-bd')}\n---\n"
+    )
+    (tmp_path / ".atm-bd").mkdir()
+    (tmp_path / ".atm-bd/python").write_text(sys.executable)
+    result = subprocess.run(
+        [sys.executable, str(scripts / entry)],
+        cwd=tmp_path,
+        input='{"hook":"doctor"}',
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    assert result.returncode == 0
+    assert json.loads(result.stdout) == {
+        "success": False,
+        "message": "doctor phase must be a single name",
+        "findings": [],
+    }
