@@ -45,8 +45,6 @@ dist/
 site/reports/index.html
 site/reports/*/index.html
 site/reports/*/*/index.html
-site/reports/prerelease/*/index.html
-site/reports/prerelease/*/*/index.html
 site/diagrams/index.html
 site/announcements/index.html
 site/announcements/*.html

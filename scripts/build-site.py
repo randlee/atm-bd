@@ -7,7 +7,6 @@ generated index.html files.
 
 Sources:
   site/reports/<version>/<profile>/**/*.html
-  site/reports/prerelease/<version>/<profile>/**/*.html
   site/diagrams/**/*.html     exported diagrams
   site/examples/*/report.html recorded example reports, published in place
   site/announcements/*.md     announcement sources: "# Title — Subtitle" and a
@@ -131,13 +130,6 @@ def build_reports() -> int:
         for path in reports.iterdir()
         if path.is_dir() and SEMVER.fullmatch(path.name)
     ]
-    prerelease = reports / "prerelease"
-    if prerelease.is_dir():
-        versions.extend(
-            path
-            for path in prerelease.iterdir()
-            if path.is_dir() and SEMVER.fullmatch(path.name)
-        )
     versions.sort(key=lambda path: semver_key(path.name), reverse=True)
     cards = []
     report_count = 0
