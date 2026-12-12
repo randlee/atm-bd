@@ -114,23 +114,38 @@ def close_parents(phase: str, profile_root: Path, deadline: float | None = None)
             closed.append(row["id"])
 
 
+def _atm(args, deadline):
+    cmd = ["atm", *args]
+    try:
+        return json.loads(_command(cmd, Path.cwd(), timeout=_timeout_for(cmd, deadline)))
+    except (OSError, subprocess.SubprocessError, ValueError) as error:
+        line = shlex.join(cmd)
+        raise CronFailure(
+            Refusal(ErrorId.ATM_UNAVAILABLE, reason=str(error)),
+            formatted=f"atm command failed: {line}: {error}. Run `{line}` in the repo; "
+            "check atm is on PATH and the team is available.",
+        ) from error
+
+
+def _roster(team: str, deadline: float | None = None):
+    return _atm(["members", "--team", team, "--json"], deadline)["members"]
+
+
+def members_with_role(team: str, role: str) -> list[str]:
+    names = [member["name"] for member in _roster(team) if member.get("agent_type") == role and member.get("name")]
+    if not names:
+        raise CronFailure(
+            Refusal(ErrorId.ATM_UNAVAILABLE),
+            formatted=(f"ATM_UNAVAILABLE: no member with role {role} on team {team}; add a member with role {role}."),
+        )
+    return names
+
+
 def assign_actions(envelope, beads, template_root, assigned_by, extra_values=None, deadline: float | None = None):
     team = envelope["team"]
 
-    def atm(args):
-        cmd = ["atm", *args]
-        try:
-            return json.loads(_command(cmd, Path.cwd(), timeout=_timeout_for(cmd, deadline)))
-        except (OSError, subprocess.SubprocessError, ValueError) as error:
-            line = shlex.join(cmd)
-            raise CronFailure(
-                Refusal(ErrorId.ATM_UNAVAILABLE, reason=str(error)),
-                formatted=f"atm command failed: {line}: {error}. Run `{line}` in the repo; "
-                "check atm is on PATH and the team is available.",
-            ) from error
-
-    tasks = atm(["task", "list", "--all", "--team", team, "--json"])
-    members = atm(["members", "--team", team, "--json"])["members"]
+    tasks = _atm(["task", "list", "--all", "--team", team, "--json"], deadline)
+    members = _roster(team, deadline)
     opened = [task for task in tasks if task.get("state", "").lower() in ("assigned", "active")]
     caps, aliases = {}, {}
     for member in members:
