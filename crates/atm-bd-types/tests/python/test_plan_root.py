@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SKILL = Path(__file__).resolve().parents[3] / "python/atm_bd/skills/atm-beads"
+SKILL = Path(__file__).resolve().parents[2] / "python/atm_bd/skills/atm-beads"
 
 
 def render(values: dict) -> subprocess.CompletedProcess:

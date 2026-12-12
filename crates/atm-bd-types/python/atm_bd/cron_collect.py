@@ -35,44 +35,51 @@ def _timeout_for(args: list[str], deadline: float | None) -> float | None:
     return remaining
 
 
+def run_bd(args: list[str], phase: str, deadline: float | None = None) -> list[dict]:
+    cmd = ["bd", *args]
+    try:
+        output = _command(cmd, Path.cwd(), timeout=_timeout_for(cmd, deadline))
+        return json.loads(output) if output.strip() else []
+    except (OSError, subprocess.SubprocessError, ValueError) as error:
+        line = shlex.join(cmd)
+        raise CronFailure(
+            Refusal(ErrorId.PHASE_BEADS_INVALID, phase=phase),
+            formatted=f"bd command failed: {line}: {error}. Run `{line}` in the repo; "
+            "check bd is on PATH and the phase beads db opens.",
+        ) from error
+
+
 def close_parents(phase: str, profile_root: Path, deadline: float | None = None) -> list[str]:
     with (profile_root / "profile.toml").open("rb") as source:
         close_types = tomllib.load(source).get("close_types", [])
 
-    def bd(args: list[str]) -> str:
-        cmd = ["bd", *args]
-        try:
-            return _command(cmd, Path.cwd(), timeout=_timeout_for(cmd, deadline))
-        except (OSError, subprocess.SubprocessError, ValueError) as error:
-            line = shlex.join(cmd)
-            raise CronFailure(
-                Refusal(ErrorId.PHASE_BEADS_INVALID, phase=phase),
-                formatted=f"bd command failed: {line}: {error}. Run `{line}` in the repo; "
-                "check bd is on PATH and the phase beads db opens.",
-            ) from error
-
-    rows = json.loads(bd(["list", "-l", f"phase-{phase}", "--exclude-label", "anchor", "--all", "-n", "0", "--json"]))
+    rows = run_bd(
+        ["list", "-l", f"phase-{phase}", "--exclude-label", "anchor", "--all", "-n", "0", "--json"], phase, deadline
+    )
     children: dict[str, list[dict]] = {}
     by_id = {row["id"]: row for row in rows}
-    blocker_status: dict[str, str | None] = {}
+    blocker_ids = {
+        dependency["depends_on_id"]
+        for row in rows
+        for dependency in row.get("dependencies", [])
+        if dependency["type"] == "blocks" and dependency["depends_on_id"] not in by_id
+    }
+    blocker_status = {}
+    if blocker_ids:
+        shown = run_bd(["show", *sorted(blocker_ids), "--json"], phase, deadline)
+        blocker_status = {row["id"]: row["status"] for row in shown}
 
     def has_open_blocker(row: dict) -> bool:
-        for dependency in row.get("dependencies", []):
-            if dependency.get("type") != "blocks":
-                continue
-            blocker_id = dependency["depends_on_id"]
-            if blocker_id in by_id:
-                status = by_id[blocker_id].get("status")
-            else:
-                if blocker_id not in blocker_status:
-                    shown = json.loads(bd(["show", blocker_id, "--json"]))
-                    blocker_status[blocker_id] = next(
-                        (i.get("status") for i in shown if i.get("id") == blocker_id), None
-                    )
-                status = blocker_status[blocker_id]
-            if status != "closed":
-                return True
-        return False
+        return any(
+            dependency["type"] == "blocks"
+            and (
+                by_id.get(dependency["depends_on_id"], {}).get("status")
+                if dependency["depends_on_id"] in by_id
+                else blocker_status.get(dependency["depends_on_id"])
+            )
+            != "closed"
+            for dependency in row.get("dependencies", [])
+        )
 
     for row in rows:
         if parent := row.get("parent"):
@@ -92,7 +99,7 @@ def close_parents(phase: str, profile_root: Path, deadline: float | None = None)
         if not ready:
             return closed
         for row in sorted(ready, key=lambda item: item["id"]):
-            bd(["close", row["id"], "--reason", "children closed", "--json"])
+            run_bd(["close", row["id"], "--reason", "children closed", "--json"], phase, deadline)
             row["status"] = "closed"
             closed.append(row["id"])
 

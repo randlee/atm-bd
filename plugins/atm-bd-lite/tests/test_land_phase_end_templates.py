@@ -58,7 +58,7 @@ def test_phase_report_can_publish_while_phase_pr_is_held():
     ],
 )
 def test_phase_pr_uses_formula_branch_defaults_and_overrides(
-    tmp_path, branches, base, head
+    tmp_path, branches, base, head, compose_render
 ):
     import json
     import tomllib
@@ -68,22 +68,7 @@ def test_phase_pr_uses_formula_branch_defaults_and_overrides(
     variables.update(branches)
     vars_path = tmp_path / "vars.json"
     vars_path.write_text(json.dumps(variables))
-    formula = subprocess.run(
-        [
-            "sc-compose",
-            "render",
-            "--strict",
-            "--root",
-            str(profile),
-            "--file",
-            str(profile / "formulas/phase-end.formula.toml.j2"),
-            "--var-file",
-            str(vars_path),
-        ],
-        capture_output=True,
-        text=True,
-        check=True,
-    )
+    formula = compose_render(profile, "formulas/phase-end.formula.toml.j2", vars_path)
     steps = {step["id"]: step for step in tomllib.loads(formula.stdout)["steps"]}
     for name in ("land_stack", "create_pr", "complete_pr"):
         assert steps[name]["metadata"]["base_branch"] == base
@@ -91,20 +76,5 @@ def test_phase_pr_uses_formula_branch_defaults_and_overrides(
     vars_path.write_text(
         json.dumps({**steps["create_pr"]["metadata"], "task_id": "task"})
     )
-    assignment = subprocess.run(
-        [
-            "sc-compose",
-            "render",
-            "--strict",
-            "--root",
-            str(profile),
-            "--file",
-            str(TEMPLATES / "land-assignment.xml.j2"),
-            "--var-file",
-            str(vars_path),
-        ],
-        capture_output=True,
-        text=True,
-        check=True,
-    )
+    assignment = compose_render(profile, "templates/land-assignment.xml.j2", vars_path)
     assert f"gh pr create --base '{base}' --head '{head}'" in assignment.stdout

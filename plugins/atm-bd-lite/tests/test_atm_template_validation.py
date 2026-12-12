@@ -37,6 +37,27 @@ def assert_preflight_passed(result):
     assert "message text exceeds the 1-byte limit" in result.stderr
 
 
+def atm_send(executable, template, variables, tmp_path):
+    return subprocess.run(
+        [
+            executable,
+            "send",
+            "sender@validation",
+            "--template",
+            str(template),
+            "--vars",
+            str(variables),
+            "--dry-run",
+            "--json",
+        ],
+        cwd=tmp_path,
+        env=isolated_env(tmp_path),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
 @pytest.mark.parametrize(
     "template", sorted(TEMPLATES.glob("*.j2")) + [SHARED], ids=lambda path: path.name
 )
@@ -58,26 +79,8 @@ def test_template_renders_and_passes_atm_admission(tmp_path, template):
     assert set(frontmatter.get("required_variables", [])) <= values.keys()
     variables = tmp_path / "vars.json"
     variables.write_text(json.dumps(values))
-    env = isolated_env(tmp_path)
     # ATM renders and validates before rejecting the deliberately small limit.
-    result = subprocess.run(
-        [
-            executable,
-            "send",
-            "sender@validation",
-            "--template",
-            str(template),
-            "--vars",
-            str(variables),
-            "--dry-run",
-            "--json",
-        ],
-        cwd=tmp_path,
-        env=env,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    result = atm_send(executable, template, variables, tmp_path)
     assert_preflight_passed(result)
 
 
@@ -91,25 +94,7 @@ def test_atm_admission_rejects_dotted_variable_before_self_address(tmp_path):
     )
     variables = tmp_path / "vars.json"
     variables.write_text(json.dumps({"provider": {"create": "example"}}))
-    env = isolated_env(tmp_path)
-    result = subprocess.run(
-        [
-            executable,
-            "send",
-            "sender@validation",
-            "--template",
-            str(template),
-            "--vars",
-            str(variables),
-            "--dry-run",
-            "--json",
-        ],
-        cwd=tmp_path,
-        env=env,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    result = atm_send(executable, template, variables, tmp_path)
     assert result.returncode != 0
     assert "workflow variable names must be bounded identifier names" in result.stderr
 

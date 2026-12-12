@@ -21,7 +21,7 @@ def run_close(monkeypatch, tmp_path, rows):
         if args[1] == "list":
             return json.dumps(rows)
         if args[1] == "show":
-            return json.dumps([{"id": args[2], "status": "open"}])
+            return json.dumps([{"id": name, "status": "open"} for name in args[2:-1]])
         return "{}"
 
     monkeypatch.setattr(cron_collect, "_command", command)
@@ -78,6 +78,26 @@ def test_parent_with_open_blocks_dependency_stays_open(monkeypatch, tmp_path):
     result = cron_collect.close_parents("p1", tmp_path, deadline=15.0)
     assert result == []
     assert timeouts == [5.0, 3.0]
+
+
+def test_external_blockers_are_read_in_one_command(monkeypatch, tmp_path):
+    (tmp_path / "home").mkdir()
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    (tmp_path / "profile.toml").write_text('close_types = ["molecule"]\n')
+    rows = [
+        parent(
+            "parent",
+            dependencies=[
+                {"issue_id": "parent", "depends_on_id": blocker, "type": "blocks"}
+                for blocker in ("blocker-a", "blocker-b")
+            ],
+        ),
+        parent("child", parent="parent", status="closed"),
+    ]
+    result, calls = run_close(monkeypatch, tmp_path, rows)
+    assert result == []
+    assert [call[1] for call in calls].count("show") == 1
+    assert calls[1] == ["bd", "show", "blocker-a", "blocker-b", "--json"]
 
 
 def test_closable_parent_command_gets_remaining_timeout(monkeypatch, tmp_path):

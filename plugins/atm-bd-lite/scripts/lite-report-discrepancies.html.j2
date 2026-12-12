@@ -1,0 +1,13 @@
+---
+required_variables: [discrepancies]
+metadata:
+  examples: {default: {discrepancies: []}}
+---
+  <h2>Discrepancies</h2>
+  <table class="red"><thead><tr><th>Kind</th><th>Bead</th><th>Task</th><th>Detail</th></tr></thead><tbody>
+{% for item in discrepancies %}
+    <tr><td>{{ item.kind | e }}</td><td>{{ item.bead_id | e }}</td><td>{{ item.task_id | e }}</td><td>{{ item.detail | e }}</td></tr>
+{% else %}
+    <tr><td colspan="4">None</td></tr>
+{% endfor %}
+  </tbody></table>

@@ -275,8 +275,10 @@ esac
 """)
     fake_bd.chmod(0o755)
     fake_atm = binary / "atm"
-    fake_atm.write_text('#!/bin/sh\n: > "$ATM_FILE"\n')
+    fake_atm.write_text('#!/bin/sh\nprintf "%s\\n" "$*" > "$ATM_FILE"\n')
     fake_atm.chmod(0o755)
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
     env = {
         **os.environ,
         "PATH": f"{binary}:{os.environ['PATH']}",
@@ -291,6 +293,7 @@ esac
         "HEAD": SHA,
         "TASK_ID": "dev",
         "ROW": json.dumps({"metadata": {"qa_bead": "qa"}}),
+        "SCRATCH": str(scratch),
     }
     result = subprocess.run(
         ["bash", "-c", block], env=env, capture_output=True, text=True, check=False
@@ -298,10 +301,14 @@ esac
     assert (result.returncode == 0) is not fail_update
     assert (tmp_path / "closed").exists() is not fail_update
     assert (tmp_path / "atm-closed").exists() is not fail_update
+    assert (scratch / "dev-close.json").is_file() is not fail_update
     metadata = json.loads(state.read_text())["metadata"]
     if fail_update:
         assert metadata == {"keep": "value"}
     else:
+        assert (
+            f"--vars {scratch}/dev-close.json" in (tmp_path / "atm-closed").read_text()
+        )
         assert metadata == {
             "keep": "value",
             "repo": "org/repo",

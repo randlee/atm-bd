@@ -9,25 +9,8 @@ import runpy
 import sys
 from pathlib import Path
 
-
-def _refuse(code, reason, version="unknown", kind=None):
-    remedy = f"Run `atm-bd install atm-bd-lite --repo {Path.cwd()}` from an environment with atm-bd {version}."
-    message = f"{code}: {reason}. {remedy}"
-    print(message, file=sys.stderr)
-    reply = {"result": "refused", "message": message}
-    if kind == "cron.stop":
-        reply = {"stop": False, "cron-output": [{"kind": "error", "body": message}]}
-    elif kind == "doctor":
-        reply = {"success": False, "message": message, "findings": []}
-    print(json.dumps(reply))
-
-
-def _kind(raw):
-    try:
-        value = json.loads(raw)
-        return value.get("hook") if isinstance(value, dict) else None
-    except (ValueError, TypeError):
-        return None
+from atm_bd_refusal import refuse as _refuse
+from atm_bd_refusal import request_kind as _kind
 
 
 def _version():
@@ -52,10 +35,10 @@ def _worker(entry):
         actual = version("atm-bd")
         if actual != expected:
             _refuse(
-                "ATM_BD_VERSION_MISMATCH",
                 f"installed scripts {expected} use atm-bd library {actual}",
                 expected,
                 kind,
+                "ATM_BD_VERSION_MISMATCH",
             )
             return
         if kind == "doctor":
@@ -85,16 +68,10 @@ def _worker(entry):
             print(reply.get("message", "hook refused"), file=sys.stderr)
         print(raw)
     except BaseException as error:  # noqa: BLE001 - entry failures must return a reply
-        _refuse(
-            "PHASE_CONFIG_INVALID",
-            f"{type(error).__name__}: {error}",
-            expected,
-            kind,
-        )
+        _refuse(f"{type(error).__name__}: {error}", expected, kind)
 
 
-def launch(entry, hook):
-    del hook
+def launch(entry):
     interpreter_file = Path.cwd() / ".atm-bd" / "python"
     try:
         interpreter = interpreter_file.read_text(encoding="utf-8").strip()
@@ -110,7 +87,7 @@ def launch(entry, hook):
             expected = _version()
         except Exception:  # noqa: BLE001 - the manifest may itself be broken
             expected = "unknown"
-        _refuse("PHASE_CONFIG_INVALID", str(error), expected, _kind(sys.stdin.read()))
+        _refuse(str(error), expected, _kind())
 
 
 if __name__ == "__main__":

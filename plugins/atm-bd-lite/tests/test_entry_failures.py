@@ -17,17 +17,23 @@ ENTRIES = {
 }
 
 
-@pytest.mark.parametrize("entry", ENTRIES)
-@pytest.mark.parametrize("failure", ["missing_import", "handler", "version"])
-def test_entry_failure_returns_typed_refusal_and_logs(tmp_path, entry, failure):
+def install_scripts(tmp_path, manifest_version=None):
     scripts = tmp_path / ".claude/skills/atm-bd-lite/scripts"
     shutil.copytree(SOURCE, scripts)
     expected = version("atm-bd")
-    (scripts.parent / "SKILL.md").write_text(
-        f"---\nversion: {expected if failure != 'version' else '99.0.0'}\n---\n"
-    )
+    version_text = expected if manifest_version is None else manifest_version
+    (scripts.parent / "SKILL.md").write_text(f"---\nversion: {version_text}\n---\n")
     (tmp_path / ".atm-bd").mkdir()
     (tmp_path / ".atm-bd/python").write_text(sys.executable)
+    return scripts, expected
+
+
+@pytest.mark.parametrize("entry", ENTRIES)
+@pytest.mark.parametrize("failure", ["missing_import", "handler", "version"])
+def test_entry_failure_returns_typed_refusal_and_logs(tmp_path, entry, failure):
+    scripts, expected = install_scripts(
+        tmp_path, "99.0.0" if failure == "version" else None
+    )
     fake = tmp_path / "fake"
     fake.mkdir()
     if failure == "missing_import":
@@ -61,11 +67,7 @@ def test_entry_failure_returns_typed_refusal_and_logs(tmp_path, entry, failure):
 
 
 def test_failed_cron_stop_preserves_schedule(tmp_path):
-    scripts = tmp_path / ".claude/skills/atm-bd-lite/scripts"
-    shutil.copytree(SOURCE, scripts)
-    (scripts.parent / "SKILL.md").write_text("---\nversion: 99.0.0\n---\n")
-    (tmp_path / ".atm-bd").mkdir()
-    (tmp_path / ".atm-bd/python").write_text(sys.executable)
+    scripts, _ = install_scripts(tmp_path, "99.0.0")
     result = subprocess.run(
         [sys.executable, str(scripts / "atm-bd-cron.py")],
         cwd=tmp_path,
@@ -83,6 +85,9 @@ def test_failed_cron_stop_preserves_schedule(tmp_path):
 def test_missing_bootstrap_returns_refusal(tmp_path, entry):
     script = tmp_path / entry
     script.write_bytes((SOURCE / entry).read_bytes())
+    (tmp_path / "atm_bd_refusal.py").write_bytes(
+        (SOURCE / "atm_bd_refusal.py").read_bytes()
+    )
     result = subprocess.run(
         [sys.executable, str(script)],
         cwd=tmp_path,
@@ -101,13 +106,7 @@ def test_missing_bootstrap_returns_refusal(tmp_path, entry):
 
 
 def test_next_tick_after_failure_is_executed(tmp_path):
-    scripts = tmp_path / ".claude/skills/atm-bd-lite/scripts"
-    shutil.copytree(SOURCE, scripts)
-    (scripts.parent / "SKILL.md").write_text(
-        f"---\nversion: {version('atm-bd')}\n---\n"
-    )
-    (tmp_path / ".atm-bd").mkdir()
-    (tmp_path / ".atm-bd/python").write_text(sys.executable)
+    scripts, _ = install_scripts(tmp_path)
     impl = scripts / ENTRIES["atm-bd-cron.py"]
     impl.write_text('raise RuntimeError("controlled failure")\n')
 
@@ -131,13 +130,7 @@ def test_next_tick_after_failure_is_executed(tmp_path):
 
 @pytest.mark.parametrize("entry", ENTRIES)
 def test_doctor_request_returns_shared_doctor_reply(tmp_path, entry):
-    scripts = tmp_path / ".claude/skills/atm-bd-lite/scripts"
-    shutil.copytree(SOURCE, scripts)
-    (scripts.parent / "SKILL.md").write_text(
-        f"---\nversion: {version('atm-bd')}\n---\n"
-    )
-    (tmp_path / ".atm-bd").mkdir()
-    (tmp_path / ".atm-bd/python").write_text(sys.executable)
+    scripts, _ = install_scripts(tmp_path)
     result = subprocess.run(
         [sys.executable, str(scripts / entry)],
         cwd=tmp_path,
