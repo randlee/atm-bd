@@ -158,10 +158,10 @@ def plan_export(phase_name: str, *, cwd: Path | None = None) -> None:
     settings["root"] = raw.get("root") or settings.get("root")
     plan = raw.get("plan")
     if not isinstance(settings, dict) or not isinstance(settings.get("root"), str) or not isinstance(plan, str):
-        raise CommandFailure("PHASE_CONFIG_INVALID: phase file needs plugin.root and plan")
+        raise CommandFailure("PHASE_CONFIG_INVALID: phase file needs root and plan")
     try:
         graph = build_graph(
-            settings["root"], getattr(profile, "container_stage", "sprint"), _plan_beads(repo, phase_name)
+            cast(str, settings["root"]), getattr(profile, "container_stage", "sprint"), _plan_beads(repo, phase_name)
         )
         index, dag = export_graph(repo, phase_name, plan, graph)
     except (OSError, TypeError, ValueError) as error:
