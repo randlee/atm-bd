@@ -78,12 +78,8 @@ def handle(req, envelope, cwd, run=subprocess.run):
             ):
                 return Refusal(E.FINDINGS_IDS_INVALID)
             sprint = (bead.get("metadata") or {}).get("sprint_bead")
-            deps = (
-                read("bd", "show", sprint, "--json", cwd=cwd, run=run)[0].get(
-                    "dependencies"
-                )
-                or []
-            )
+            deps = read("bd", "show", sprint, "--json", cwd=cwd, run=run)[0]
+            deps = deps.get("dependencies") or []
             blockers = {
                 (d.get("depends_on_id") or d.get("id"))
                 for d in deps
