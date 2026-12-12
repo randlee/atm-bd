@@ -639,3 +639,26 @@ def test_interpreter_ignore_is_appended_once(tmp_path):
     plugins._record_interpreter(directory)
     assert ignore.read_text() == "local-cache/\npython\n"
     assert (directory / "python").read_text().strip() == str(Path(sys.executable).absolute())
+
+
+def test_reinstall_keeps_configured_policy_params(tmp_path: Path, monkeypatch, capsys) -> None:
+    source = tmp_path / "plugin"
+    skill = source / "skills/example"
+    skill.mkdir(parents=True)
+    (skill / "policy.toml").write_text('[params]\ndev_agent = ""\nqa_agent = ""\n', encoding="utf-8")
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
+    monkeypatch.setattr(plugins, "resolve", lambda _name: CoreProfile())
+    plugins.install("example", repo)
+    installed = repo / ".claude/skills/example/policy.toml"
+    installed.write_text('[params]\ndev_agent = "dev-1"\nqa_agent = "qa-1"\n', encoding="utf-8")
+    (skill / "policy.toml").write_text(
+        '[params]\ndev_agent = ""\nqa_agent = ""\nland_template = "land.j2"\n', encoding="utf-8"
+    )
+    capsys.readouterr()
+    plugins.install("example", repo)
+
+    params = tomllib.loads(installed.read_text(encoding="utf-8"))["params"]
+    assert params == {"dev_agent": "dev-1", "qa_agent": "qa-1", "land_template": "land.j2"}
+    assert "edited locally" not in capsys.readouterr().out
