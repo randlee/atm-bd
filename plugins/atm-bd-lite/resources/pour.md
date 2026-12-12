@@ -29,9 +29,11 @@ Populate `compose_variables` from the reviewed plan and installed configuration:
 - Set `policy_path` to the installed `.claude/skills/atm-bd-lite/policy.toml`.
   Take `lint_command` from the repository's documented lint or validation
   command in its README, CONTRIBUTING guide, or CI workflow; use the command
-  that repository actually runs. If none is unambiguous, report it as missing
-  rather than inventing one. `reviewers_round1` is the JSON list of QA reviewers
-  for the sprint, from the reviewed plan or the configured QA member.
+  that repository actually runs. If the repository has no lint command, set
+  `lint_command` to the empty string (`""`), note that no lint command is
+  configured, and continue without asking the lead to supply one. Do not invent
+  a command. `reviewers_round1` is the JSON list of QA reviewers for the sprint,
+  from the reviewed plan or the configured QA member.
 
 Use `atm members --team <team> --json` to verify recipients. If a necessary
 value cannot be found or derived, report the missing field; do not invent a
