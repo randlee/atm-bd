@@ -18,7 +18,7 @@ SHARED = (
 def isolated_env(tmp_path):
     runtime = tmp_path / "runtime"
     runtime.mkdir(mode=0o700)
-    (tmp_path / ".atm/daemon").mkdir(parents=True, mode=0o700)
+    (tmp_path / ".atm.toml").write_text("[atm]\nmax_message_bytes = 1\n")
     return {
         **os.environ,
         "HOME": str(tmp_path),
@@ -29,13 +29,11 @@ def isolated_env(tmp_path):
     }
 
 
-def assert_preflight_passed(result, expected):
-    # ATM 1.7.2 resolves its singleton runtime from the OS account home, not
-    # HOME/XDG_RUNTIME_DIR. A clean runner can lack that host runtime directory.
-    assert (result.returncode == 3 and expected in result.stderr) or (
-        result.returncode == 4
-        and "failed to inspect local runtime directory" in result.stderr
-    ), result.stderr
+def assert_preflight_passed(result):
+    # ATM renders and validates the template before checking the message limit.
+    # The one-byte limit stops the request locally, before any daemon contact.
+    assert result.returncode == 3, result.stderr
+    assert "message text exceeds the 1-byte limit" in result.stderr
 
 
 @pytest.mark.parametrize(
@@ -60,7 +58,7 @@ def test_template_renders_and_passes_atm_admission(tmp_path, template):
     variables = tmp_path / "vars.json"
     variables.write_text(json.dumps(values))
     env = isolated_env(tmp_path)
-    # ATM renders and validates before rejecting this self-addressed dry-run locally.
+    # ATM renders and validates before rejecting the deliberately small limit.
     result = subprocess.run(
         [
             executable,
@@ -79,7 +77,7 @@ def test_template_renders_and_passes_atm_admission(tmp_path, template):
         text=True,
         check=False,
     )
-    assert_preflight_passed(result, "self-addressed messages are invalid ATM input")
+    assert_preflight_passed(result)
 
 
 def test_atm_admission_rejects_dotted_variable_before_self_address(tmp_path):
@@ -144,9 +142,8 @@ def test_lite_dev_assignment_passes_atm_task_assign_preflight(tmp_path):
         text=True,
         check=False,
     )
-    # No team is provisioned: the CLI reaches this local roster check only after
-    # rendering and validating the assignment template, without delivering it.
-    assert_preflight_passed(result, "was not found in team 'validation'")
+    # The deliberately small limit stops the request before it can be delivered.
+    assert_preflight_passed(result)
     invalid = tmp_path / "invalid-dev.j2"
     invalid.write_text(
         template.read_text()
