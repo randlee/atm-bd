@@ -33,7 +33,8 @@ fi
 prepare_worktree() {
   BRANCH=$(printf '%s' "$ROW" | jq -er '.metadata.branch') || return 1
   STACK=$(printf '%s' "$ROW" | jq -er '.metadata.stack_bead') || return 1
-  WORKTREE=$(printf '%s' "$ROW" | jq -er '.metadata.worktree' | python3 -c 'import os,sys; print(os.path.expanduser(sys.stdin.read().strip()))') || return 1
+  WORKTREE=$(printf '%s' "$ROW" | jq -er '.metadata.worktree') || return 1
+  WORKTREE="${WORKTREE/#\~\//$HOME/}"
   if [ ! -d "$WORKTREE" ]; then
     bd update "$STACK" --if-assignee '' --assignee "$ATM_IDENTITY" --status in_progress || return 1
     trap 'bd update "$STACK" --if-assignee "$ATM_IDENTITY" --assignee "" --status open' EXIT
@@ -111,7 +112,8 @@ PHASE='{{ phase | string | cdata_escape }}'
 ROW=$(bd show "$TASK_ID" --json | jq -e '.[0]')
 BRANCH=$(printf '%s' "$ROW" | jq -er '.metadata.branch')
 STACK=$(printf '%s' "$ROW" | jq -er '.metadata.stack_bead')
-WORKTREE=$(printf '%s' "$ROW" | jq -er '.metadata.worktree' | python3 -c 'import os,sys; print(os.path.expanduser(sys.stdin.read().strip()))')
+WORKTREE=$(printf '%s' "$ROW" | jq -er '.metadata.worktree')
+WORKTREE="${WORKTREE/#\~\//$HOME/}"
 bd update "$STACK" --if-assignee '' --assignee "$ATM_IDENTITY" --status in_progress
 trap 'bd update "$STACK" --if-assignee "$ATM_IDENTITY" --assignee "" --status open' EXIT
 META=$(bd show "$STACK" --json | jq -e '.[0].metadata')
@@ -121,7 +123,7 @@ git -C "$WORKTREE" rebase "origin/$TOP"
 git -C "$WORKTREE" push --force-with-lease origin "$BRANCH"
 ```
 
-For the PR description, start a fresh shell with `TASK_ID='{{ task_id | string | cdata_escape }}'`, `PHASE='{{ phase | string | cdata_escape }}'`, then load `ROW=$(bd show "$TASK_ID" --json | jq -e '.[0]')`, `BRANCH=$(printf '%s' "$ROW" | jq -er '.metadata.branch')`, `STACK=$(printf '%s' "$ROW" | jq -er '.metadata.stack_bead')`, `META=$(bd show "$STACK" --json | jq -e '.[0].metadata')`, `TOP=$(printf '%s' "$META" | jq -er '.layers[-1].branch // .trunk')`, `WORKTREE=$(printf '%s' "$ROW" | jq -er '.metadata.worktree' | python3 -c 'import os,sys; print(os.path.expanduser(sys.stdin.read().strip()))')`, and `SCRATCH="${ATM_TASK_SCRATCH:-${TMPDIR:-/tmp}/atm-bd-$TASK_ID}"`; run `mkdir -p "$SCRATCH"`. Write `$SCRATCH/$TASK_ID-pr-body.json` with `task_id`, `summary_md` (complete description), `deliverables` (one entry per numbered bead deliverable in bead order, saying what and where), and `generated_by="$ATM_IDENTITY@$ATM_TEAM"`. Render with `sc-compose render --root .claude/skills/atm-beads/templates --file pr-create.md.j2 --var-file "$SCRATCH/$TASK_ID-pr-body.json" --strict --output "$SCRATCH/$TASK_ID-pr-body.md"`. Ensure the body ends with a separate signature line: `printf '\n-- %s@%s\n' "$ATM_IDENTITY" "$ATM_TEAM" >> "$SCRATCH/$TASK_ID-pr-body.md"`. Open against `$TOP` with `gh pr create --base "$TOP" --head "$BRANCH" --title "<one-line title>" --body-file "$SCRATCH/$TASK_ID-pr-body.md"`; never use `--draft`. If the branch already has an open PR, edit it with `gh pr edit <number> --body-file "$SCRATCH/$TASK_ID-pr-body.md"`. Record the full head SHA, `$TOP` as `rebased_onto`, PR number and URL.
+For the PR description, start a fresh shell with `TASK_ID='{{ task_id | string | cdata_escape }}'`, `PHASE='{{ phase | string | cdata_escape }}'`, then load `ROW=$(bd show "$TASK_ID" --json | jq -e '.[0]')`, `BRANCH=$(printf '%s' "$ROW" | jq -er '.metadata.branch')`, `STACK=$(printf '%s' "$ROW" | jq -er '.metadata.stack_bead')`, `META=$(bd show "$STACK" --json | jq -e '.[0].metadata')`, `TOP=$(printf '%s' "$META" | jq -er '.layers[-1].branch // .trunk')`, `WORKTREE=$(printf '%s' "$ROW" | jq -er '.metadata.worktree')`, `WORKTREE="${WORKTREE/#\~\//$HOME/}"`, and `SCRATCH="${ATM_TASK_SCRATCH:-${TMPDIR:-/tmp}/atm-bd-$TASK_ID}"`; run `mkdir -p "$SCRATCH"`. Write `$SCRATCH/$TASK_ID-pr-body.json` with `task_id`, `summary_md` (complete description), `deliverables` (one entry per numbered bead deliverable in bead order, saying what and where), and `generated_by="$ATM_IDENTITY@$ATM_TEAM"`. Render with `sc-compose render --root .claude/skills/atm-beads/templates --file pr-create.md.j2 --var-file "$SCRATCH/$TASK_ID-pr-body.json" --strict --output "$SCRATCH/$TASK_ID-pr-body.md"`. Ensure the body ends with a separate signature line: `printf '\n-- %s@%s\n' "$ATM_IDENTITY" "$ATM_TEAM" >> "$SCRATCH/$TASK_ID-pr-body.md"`. Open against `$TOP` with `gh pr create --base "$TOP" --head "$BRANCH" --title "<one-line title>" --body-file "$SCRATCH/$TASK_ID-pr-body.md"`; never use `--draft`. If the branch already has an open PR, edit it with `gh pr edit <number> --body-file "$SCRATCH/$TASK_ID-pr-body.md"`. Record the full head SHA, `$TOP` as `rebased_onto`, PR number and URL.
 
 Before closing, run this self-contained block from the primary checkout; it reloads all values instead of relying on variables from earlier shell blocks:
 
@@ -133,7 +135,8 @@ ROW=$(bd show "$TASK_ID" --json | jq -e '.[0]')
 BRANCH=$(printf '%s' "$ROW" | jq -er '.metadata.branch')
 STACK=$(printf '%s' "$ROW" | jq -er '.metadata.stack_bead')
 REPO=$(sed -n 's/^repo = "\([^"]*\)"/\1/p' ".atm-bd/phase-$PHASE.toml")
-WORKTREE=$(printf '%s' "$ROW" | jq -er '.metadata.worktree' | python3 -c 'import os,sys; print(os.path.expanduser(sys.stdin.read().strip()))')
+WORKTREE=$(printf '%s' "$ROW" | jq -er '.metadata.worktree')
+WORKTREE="${WORKTREE/#\~\//$HOME/}"
 SCRATCH="${ATM_TASK_SCRATCH:-${TMPDIR:-/tmp}/atm-bd-$TASK_ID}"
 mkdir -p "$SCRATCH"
 META=$(bd show "$STACK" --json | jq -e '.[0].metadata')

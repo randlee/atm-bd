@@ -12,7 +12,8 @@ import pytest
 TEMPLATE = Path(__file__).resolve().parents[1] / "templates/dev.xml.j2"
 
 
-def test_reassigned_dev_gate_reuses_the_planned_worktree(tmp_path):
+@pytest.mark.parametrize("tilde", [True, False])
+def test_reassigned_dev_gate_reuses_the_planned_worktree(tmp_path, tilde):
     atm = os.environ.get("ATM_TEST_ATM") or shutil.which("atm")
     if not atm:
         pytest.skip("ATM_TEST_ATM or atm on PATH is required")
@@ -59,7 +60,7 @@ args = sys.argv[1:]
 if args[0] == "show":
     if args[1] == "task":
         bead = json.loads(pathlib.Path(os.environ["BEAD_STATE"]).read_text())
-        print(json.dumps([{"id": "task", **bead, "metadata": {"branch": "sprint/a", "worktree": "~/work/sprint-a", "stack_bead": "stack"}, "dependencies": []}]))
+        print(json.dumps([{"id": "task", **bead, "metadata": {"branch": "sprint/a", "worktree": os.environ["WORKTREE_VALUE"], "stack_bead": "stack"}, "dependencies": []}]))
     elif args[1] == "stack":
         print(json.dumps([{"metadata": {"layers": [], "trunk": "main"}}]))
     else:
@@ -97,6 +98,7 @@ elif args[0] != "update":
         text=True,
         check=True,
     ).stdout
+    assert "python3 -c" not in rendered
     gate = re.search(r"```bash\n(.*?)```", rendered, re.DOTALL)
     assert gate is not None
     worktree = home / "work/sprint-a"
@@ -106,6 +108,7 @@ elif args[0] != "update":
         "PATH": f"{binary}:{os.environ['PATH']}",
         "PRIMARY": str(primary),
         "EXPECTED_WORKTREE": str(worktree),
+        "WORKTREE_VALUE": "~/work/sprint-a" if tilde else str(worktree),
         "ATM_LOG": str(tmp_path / "atm.log"),
         "BEAD_STATE": str(state),
         "ATM_IDENTITY": "dev-x",
