@@ -34,6 +34,8 @@ def test_missing_edited_and_unrecorded_files(tmp_path: Path) -> None:
     (repo / ".claude/skills/p/a.md").unlink()
     (repo / ".claude/skills/p/b.md").write_text("changed")
     (repo / ".claude/skills/p/stray.md").write_text("s")
+    (repo / ".beads/formulas").mkdir(parents=True)
+    (repo / ".beads/formulas/local.formula.toml").write_text("not installed by atm-bd")
     assert lint(repo) == [
         ".claude/skills/p/a.md: recorded by p but missing. Fix: atm-bd install p",
         ".claude/skills/p/b.md: edited since the p install. Fix: change the profile source, reinstall p",
@@ -64,13 +66,11 @@ def test_same_file_under_two_profiles(tmp_path: Path) -> None:
     ]
 
 
-def test_beads_formulas_are_flagged(tmp_path: Path) -> None:
+def test_unlisted_beads_formulas_are_ignored(tmp_path: Path) -> None:
     repo = _repo(tmp_path, {"p": {".claude/skills/p/SKILL.md": "s"}})
     (repo / ".beads/formulas").mkdir(parents=True)
     (repo / ".beads/formulas/w.formula.toml.j2").write_text("f")
-    assert lint(repo) == [
-        ".beads/formulas: formulas outside the profile skills. Fix: install them under <harness>/skills/<profile>/formulas/"
-    ]
+    assert lint(repo) == []
 
 
 def test_profile_filter_and_unknown_profile(tmp_path: Path) -> None:

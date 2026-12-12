@@ -47,6 +47,4 @@ def lint(repo: Path, profile: str | None = None) -> list[str]:
         for (h, _), n in owners.items()
         if len(n) > 1 and profile in (None, *n)
     ]
-    return out + [
-        ".beads/formulas: formulas outside the profile skills. Fix: install them under <harness>/skills/<profile>/formulas/"
-    ] * any((repo / ".beads/formulas").glob("*"))
+    return out
