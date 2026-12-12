@@ -63,22 +63,18 @@ def check_model(c: PlanChecks) -> list[str]:
             for key in ("description", "acceptance_criteria"):
                 if not isinstance(bead.get(key), str) or not bead[key]:
                     issues.append(f"{bead.get('id')}: {key} is required")
-    edges = {}
     for bead in relevant:
         current = bead.get("id")
-        deps = bead.get("dependencies") or []
-        targets = [
-            d.get("depends_on_id") or d.get("id") for d in deps if d.get("type", d.get("dependency_type")) == "blocks"
-        ]
-        edges[current] = [target for target in targets if target in by_id]
-        for target in targets:
+        for dependency in bead.get("dependencies") or []:
+            if dependency.get("type", dependency.get("dependency_type")) != "blocks":
+                continue
+            target = dependency.get("depends_on_id") or dependency.get("id")
             if target not in by_id and not str(target).startswith("external:"):
                 issues.append(f"{current}: unknown blocker {target}")
-    if graph is not None:
-        edges = {node["id"]: [] for node in graph["nodes"]}
-        for edge in graph["edges"]:
-            if edge["type"] == "blocks":
-                edges[edge["from"]].append(edge["to"])
+    edges = {node["id"]: [] for node in graph["nodes"]}
+    for edge in graph["edges"]:
+        if edge["type"] == "blocks":
+            edges[edge["from"]].append(edge["to"])
     visited, active = set(), set()
 
     def visit(node):

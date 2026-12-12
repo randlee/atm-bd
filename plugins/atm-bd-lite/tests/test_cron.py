@@ -84,22 +84,20 @@ def test_ready_and_parent_queries_are_exactly_phase_scoped(tmp_path, monkeypatch
     }
     seen = []
 
-    def read(*args, timeout=None):
+    def run_bd(args, phase, deadline):
         seen.append(args)
-        if args[0] == "bd":
-            assert args[:2] in (("bd", "list"), ("bd", "ready"))
-            assert args[2:6] == ("-l", "phase-p1", "--exclude-label", "anchor")
-            return [
-                row
-                for row in rows
-                if "phase-p1" in labels[row["id"]] and "anchor" not in labels[row["id"]]
-            ]
-        return reader()(*args)
+        assert phase == "p1"
+        assert args[1:5] == ["-l", "phase-p1", "--exclude-label", "anchor"]
+        return [
+            row
+            for row in rows
+            if "phase-p1" in labels[row["id"]] and "anchor" not in labels[row["id"]]
+        ]
 
-    result = cron.run(envelope(), read)
+    monkeypatch.setattr(cron, "run_bd", run_bd)
+    result = cron.run(envelope())
     assert [a["request"]["task_id"] for a in result["atm-action"]] == ["in"]
-    assert (
-        "bd",
+    assert [
         "ready",
         "-l",
         "phase-p1",
@@ -108,7 +106,7 @@ def test_ready_and_parent_queries_are_exactly_phase_scoped(tmp_path, monkeypatch
         "-n",
         "0",
         "--json",
-    ) in seen
+    ] in seen
 
 
 def test_dev_assignment_does_not_read_phase_provider(tmp_path, monkeypatch):
@@ -120,7 +118,8 @@ def test_dev_assignment_does_not_read_phase_provider(tmp_path, monkeypatch):
     )
     monkeypatch.chdir(tmp_path)
     row = bead("dev", assignee="dev", metadata={"template": "templates/dev.xml.j2"})
-    result = cron.run(envelope(), reader(rows=[row], ready=[row]))
+    monkeypatch.setattr(cron, "run_bd", lambda *_args, **_kwargs: [row])
+    result = cron.run(envelope())
     values = result["atm-action"][0]["request"]["message_source"]["Template"][
         "explicit_values"
     ]
@@ -134,7 +133,7 @@ def test_tick_shares_twenty_eight_second_deadline_with_every_pass(
     ticks = iter([100.0, 104.0])
     monkeypatch.setattr(cron.time, "monotonic", lambda: next(ticks))
     deadlines = []
-    ready_timeouts = []
+    ready_deadlines = []
 
     def close(phase, root, *, deadline=None):
         deadlines.append(("close", deadline))
@@ -144,33 +143,31 @@ def test_tick_shares_twenty_eight_second_deadline_with_every_pass(
         deadlines.append(("assign", deadline))
         return [], []
 
-    def read(*args, timeout=None):
-        ready_timeouts.append(timeout)
+    def run_bd(args, phase, deadline):
+        ready_deadlines.append(deadline)
         return []
 
     monkeypatch.setattr(cron, "close_parents", close)
     monkeypatch.setattr(cron, "assign_actions", assign)
-    result = cron.run(envelope(), read)
+    monkeypatch.setattr(cron, "run_bd", run_bd)
+    result = cron.run(envelope())
     assert result == {"result": "pass-through"}
     assert deadlines == [("close", 128.0), ("assign", 128.0)]
-    assert ready_timeouts == [24.0]
+    assert ready_deadlines == [128.0]
 
 
-@pytest.mark.parametrize("failed", ["ready"])
-def test_bd_read_failure_is_refused(tmp_path, monkeypatch, failed):
+def test_bd_read_failure_is_refused(tmp_path, monkeypatch):
     setup_template(tmp_path, monkeypatch)
 
-    def run_command(args, **kwargs):
-        if args[:2] == ("bd", failed):
-            return cron.subprocess.CompletedProcess(
-                args, 1, "", "controlled bd failure"
-            )
-        return cron.subprocess.CompletedProcess(args, 0, "[]", "")
-
-    monkeypatch.setattr(cron.subprocess, "run", run_command)
-    result = cron.run(envelope(), cron.command)
-    command = f"bd {failed} -l phase-p1 --exclude-label anchor "
-    command += "--all -n 0 --json" if failed == "list" else "-n 0 --json"
+    monkeypatch.setattr(
+        cron_collect,
+        "_command",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(
+            ValueError("controlled bd failure")
+        ),
+    )
+    result = cron.run(envelope())
+    command = "bd ready -l phase-p1 --exclude-label anchor -n 0 --json"
     assert result["result"] == "refused"
     assert f"bd command failed: {command}: controlled bd failure" in result["message"]
     assert f"Run `{command}` in the repo" in result["message"]
@@ -193,7 +190,8 @@ def test_failed_assignment_does_not_block_next_bead(tmp_path, monkeypatch):
         return read_bytes(path)
 
     monkeypatch.setattr(Path, "read_bytes", controlled_read)
-    result = cron.run(envelope(), reader(rows=[broken, good], ready=[broken, good]))
+    monkeypatch.setattr(cron, "run_bd", lambda *_args, **_kwargs: [broken, good])
+    result = cron.run(envelope())
     assert [a["request"]["task_id"] for a in result["atm-action"]] == ["good"]
     assert (
         "skipped broken: controlled template failure"

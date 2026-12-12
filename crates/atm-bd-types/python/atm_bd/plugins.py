@@ -206,12 +206,13 @@ def record_python(repo: Path) -> None:
     _record_interpreter(record.parent)
 
 
-def record_install(repo: Path, name: str, version: str) -> None:
+def record_install(repo: Path, name: str, version: str, *, bead_prefix: str) -> None:
     """Record this atm-bd and its interpreter in the repository; every `atm-bd install` ends with it."""
     record = repo / ".atm-bd" / "installed.toml"
     document = tomlkit.parse(record.read_text(encoding="utf-8")) if record.exists() else tomlkit.document()
     section = document.setdefault("atm-bd", tomlkit.table())
     section["version"] = __version__
+    section["bead_prefix"] = bead_prefix
     section.setdefault("plugins", tomlkit.table()).setdefault(name, tomlkit.table())["version"] = version
     record.parent.mkdir(parents=True, exist_ok=True)
     record.write_text(

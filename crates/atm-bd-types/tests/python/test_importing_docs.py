@@ -4,7 +4,7 @@ from pathlib import Path
 
 class ImportingDocsTests(unittest.TestCase):
     def test_phase_index_instruction_is_an_import_procedure_step(self):
-        skill_dir = Path(__file__).resolve().parents[3] / "python/atm_bd/skills/atm-beads"
+        skill_dir = Path(__file__).resolve().parents[2] / "python/atm_bd/skills/atm-beads"
         procedure = (skill_dir / "resources/importing-md-plan.md").read_text()
         skill = (skill_dir / "SKILL.md").read_text()
         # Copy justification: importing-md-plan.md source lines 51 and 82;
