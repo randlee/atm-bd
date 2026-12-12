@@ -441,12 +441,13 @@ def test_unnamed_pour_reports_one_issue(tmp_path):
     assert sum(issue["status"] == "UNNAMED POUR" for issue in model["issues"]) == 1
 
 
-def test_kit_bead_render_produces_its_bead_type(tmp_path):
+@pytest.mark.parametrize("template", ["finding-bead.json.j2", '"$KIT/finding-bead.json.j2"'])
+def test_kit_bead_render_produces_its_bead_type(tmp_path, template):
     (tmp_path / "profile.toml").write_text('name = "sample"\n')
     (tmp_path / "roles.toml").write_text('[roles]\ndev = "roles/dev.md"\n')
     (tmp_path / "roles").mkdir()
     (tmp_path / "roles/dev.md").write_text(
-        '```bash\nsc-compose render --root "$KIT" --file finding-bead.json.j2 --var-file v.json --strict\n'
+        f'```bash\nsc-compose render --root "$KIT" --file {template} --var-file v.json --strict\n'
         "bd list -l stage:finding --json\n```\n"
     )
     model = transaction_compiler.compile_transactions(tmp_path)

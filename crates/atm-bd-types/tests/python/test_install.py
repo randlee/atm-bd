@@ -133,6 +133,7 @@ def test_install_bundled_lite(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
     install_sc_gh_stack(tmp_path)
     assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
+    assert cli.main(["lint", "--profile", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
     assert (tmp_path / ".claude/skills/atm-bd-lite/SKILL.md").is_file()
     assert (tmp_path / ".claude/skills/atm-bd-lite/profile.toml").is_file()
     assert (tmp_path / ".claude/skills/atm-bd-lite/scripts/atm_bd_bootstrap.py").is_file()
@@ -768,3 +769,13 @@ def test_second_profile_shares_one_kit_template_copy_per_harness(tmp_path: Path,
     for harness in plugins.HARNESS_DIRS:
         copies = sorted(p.relative_to(repo / harness).as_posix() for p in (repo / harness).rglob("pr-create.md.j2"))
         assert copies == ["skills/atm-beads/templates/pr-create.md.j2"]
+
+
+def test_fresh_lite_install_lints_without_dangling_kit_references(tmp_path: Path, monkeypatch, capsys) -> None:
+    monkeypatch.setattr("atm_bd.repo_config._prefix", lambda _repo: "test")
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
+    install_sc_gh_stack(tmp_path)
+    assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
+    monkeypatch.chdir(tmp_path)
+    assert cli.main(["lint", "--profile", "atm-bd-lite"]) == 0, capsys.readouterr().err
