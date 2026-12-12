@@ -206,3 +206,16 @@ def test_qa_assignment_starts_task_before_review(tmp_path):
         'atm task start qa-1 "Review the assigned lite QA work."'
     ) < instructions.index("Review repository")
     assert "if the command fails, stop and report the error" in instructions
+
+
+def test_lite_references_installed_finding_template_without_dangling_paths():
+    text = TEMPLATE.read_text()
+    assert '--file "$KIT/finding-bead.json.j2"' in text
+    assert (QA_KIT / "finding-bead.json.j2").is_file()
+    for name in ("sprint-group", "finding-group"):
+        formula = (
+            TEMPLATE.parent.parent / f"formulas/{name}.formula.toml.j2"
+        ).read_text()
+        assert ".atm/policy.toml" not in formula
+    hook = (TEMPLATE.parent.parent / "scripts/atm-bd-task-hook-impl.py").read_text()
+    assert "diagrams/task-close.yaml" not in hook

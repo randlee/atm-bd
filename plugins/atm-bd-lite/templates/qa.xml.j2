@@ -28,7 +28,7 @@ metadata:
     For FINDINGS, write the shared QA findings JSON (atm_bd QA kit `findings.schema.json`): an object whose `findings`
     array has one object per finding with `id`, `severity` (blocking, important or minor), `category`, `refs`, `issue`,
     `required_correction`, `reviewer`, and `reviewer_display`. Then file each finding as a finding bead rendered from the
-    atm_bd QA kit's `finding-bead.json.j2` (its parent is the phase bead, the sprint bead's parent); a blocking one also
+    installed atm_bd QA kit’s finding template (its parent is the phase bead, the sprint bead's parent); a blocking one also
     blocks the sprint. Run this block (creating findings is allowed):
 
 ```bash
@@ -50,7 +50,7 @@ jq -ce '.findings[]' "$FINDINGS_FILE" | while IFS= read -r finding; do
   ID=$(printf '%s' "$finding" | jq -er '.id')
   FINDING_VARS=$(printf '%s' "$finding" | jq -c --argjson qa "$QA" --argjson sprint "$SPRINT_ROW" --arg sha "$SHA" --argjson layer "$LAYER" '{id, qa_bead: $qa.id, phase: $qa.metadata.phase, sprint: $qa.metadata.sprint, stack: $qa.metadata.stack, found_on_layer: $layer, found_at_commit: $sha, severity, screen: "keep", reviewer, finding_ref: .id, parent: $sprint.parent, sprint_bead: $sprint.id, requirements: ($sprint.metadata.requirements // ["NONE"]), adrs: ($sprint.metadata.adrs // ["NONE"]), title: (.issue | split("\n")[0]), description: .issue, remedy: .required_correction, evidence: (.refs | join("\n")), difficulty: $qa.metadata.difficulty}')
   printf '%s' "$FINDING_VARS" > "$SCRATCH/$ID.vars.json"
-  sc-compose render --root "$KIT" --file finding-bead.json.j2 --var-file "$SCRATCH/$ID.vars.json" --strict --output "$SCRATCH/$ID.json"
+  sc-compose render --root "$KIT" --file "$KIT/finding-bead.json.j2" --var-file "$SCRATCH/$ID.vars.json" --strict --output "$SCRATCH/$ID.json"
   jq -c . "$SCRATCH/$ID.json" | bd import -
   if [ "$(printf '%s' "$finding" | jq -r '.severity')" = blocking ]; then bd dep add "$(printf '%s' "$SPRINT_ROW" | jq -r '.id')" --blocked-by "$ID"; fi
 done
