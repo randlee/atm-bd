@@ -3,6 +3,7 @@
 import hashlib
 from pathlib import Path
 
+import pytest
 from atm_bd import cli
 from atm_bd.lint import lint
 
@@ -59,42 +60,30 @@ def test_reference_must_exist_in_repo(tmp_path: Path) -> None:
     ]
 
 
-def test_j2_front_matter_references_are_not_linted(tmp_path: Path) -> None:
-    template = """---
+@pytest.mark.parametrize(
+    ("body", "missing"),
+    [
+        ("This body does not reference a source file.", None),
+        ("See src/example.py.", "src/example.py"),
+        ("See missing-template.j2.", "missing-template.j2"),
+    ],
+)
+def test_j2_references_are_linted_from_body(tmp_path: Path, body: str, missing: str | None) -> None:
+    template = f"""---
 name: example
 format: markdown
 required_variables: [source]
 metadata:
-  examples: {default: {source: src/example.py}}
+  examples: {{default: {{source: src/example.py}}}}
 ---
-This body does not reference a source file.
+{body}
 """
     repo = _repo(tmp_path, {"p": {".claude/skills/p/example.md.j2": template}})
-    assert lint(repo) == []
-
-
-def test_j2_body_references_are_linted(tmp_path: Path) -> None:
-    template = """---
-name: example
-format: markdown
-required_variables: [source]
-metadata:
-  examples: {default: {source: src/example.py}}
----
-See src/example.py.
-"""
-    repo = _repo(tmp_path, {"p": {".claude/skills/p/example.md.j2": template}})
-    assert lint(repo) == [
-        ".claude/skills/p/example.md.j2: names src/example.py, which is not in the repo. Fix: correct the path or install it"
-    ]
-
-
-def test_j2_body_bare_missing_template_is_linted(tmp_path: Path) -> None:
-    template = "---\nname: example\nformat: markdown\n---\nSee missing-template.j2.\n"
-    repo = _repo(tmp_path, {"p": {".claude/skills/p/example.md.j2": template}})
-    assert lint(repo) == [
-        ".claude/skills/p/example.md.j2: names missing-template.j2, which is not in the repo. Fix: correct the path or install it"
-    ]
+    finding = ".claude/skills/p/example.md.j2: names"
+    expected = []
+    if missing is not None:
+        expected.append(f"{finding} {missing}, which is not in the repo. Fix: correct the path or install it")
+    assert lint(repo) == expected
 
 
 def test_same_file_under_two_profiles(tmp_path: Path) -> None:
