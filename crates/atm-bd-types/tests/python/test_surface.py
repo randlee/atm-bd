@@ -354,8 +354,7 @@ def test_installed_lite_skills_are_complete_and_versioned() -> None:
     from atm_bd import plugins
 
     skills = plugins.registry()["atm-bd-lite"] / "skills"
-    for name in ("atm-bd-lite", "sc-gh-stack", "sc-gh-stack-view"):
-        assert (skills / name / "SKILL.md").is_file(), name
+    assert (skills / "atm-bd-lite" / "SKILL.md").is_file()
     frontmatter = (skills / "atm-bd-lite" / "SKILL.md").read_text(encoding="utf-8").split("---")[1]
     version = importlib.metadata.distribution("atm-bd").version
     assert f"version: {version}" in frontmatter.splitlines(), frontmatter

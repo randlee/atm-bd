@@ -1,0 +1,53 @@
+# Profile pour hook
+
+After the shared `/atm-beads` plan has been reviewed and its phase root, stack
+ledger and sprint containers exist, the phase lead attaches this profile's
+execution graph. Run all commands from the phase repository. The installed
+formula source is `.claude/skills/atm-bd-lite/formulas/`; do not use the Beads
+formula registry as a source. Keep request and receipt files under
+`.atm-bd/pour/` and inspect preview output before writing.
+
+For each sprint, make a `sc-compose/beads/v1` JSON request with `operation`
+`preview_attach`, absolute `working_directory` set to the repository root,
+`template` set to `.claude/skills/atm-bd-lite/formulas/sprint-group.formula.toml.j2`,
+`rendered_formula` set to a unique absolute `.atm-bd/pour/<sprint>.formula.toml`, and
+`formula_name` set to `sprint-group`. Set both `parent` and
+`compose_variables.parent` to the sprint container ID, and both `ref` and
+`compose_variables.ref` to `group`. Set `bead_variables` to `{}` and
+`relations` to `[]`.
+
+Populate `compose_variables` from the reviewed plan and installed configuration:
+
+- `phase`, `sprint`, `stack`, `layer`, `difficulty`, `branch`, `worktree`,
+  `pr_target` and `priority` come from the sprint container and its plan.
+- `stack_bead` is the phase root's stack ledger ID; `checked_title` is the
+  sprint title and `phase_feature` the phase root title.
+- `lead` and team come from `.atm-bd/phase-<phase>.toml`; `dev` and `qa` are
+  member identities in the team's roster. Use a named developer from the
+  sprint source when present, otherwise choose a dev member; the profile's
+  policy `dev_agent` and `qa_agent` provide defaults when configured.
+- `lint_command` and `policy_path` come from the repository's recorded
+  validation and quality policy. `reviewers_round1` is the JSON list of QA
+  reviewers for the sprint, from the reviewed plan or the configured QA member.
+
+Use `atm members --team <team> --json` to verify recipients. If a necessary
+value cannot be found or derived, report the missing field; do not invent a
+repository or identity. The planned worktree and branch are names, not existing
+worktrees or branches; execution creates them under the profile's task flow.
+
+Run `sc-compose bead preview-attach --request <request.json> --json`. After
+review, change the request operation to `attach`, set `pour_authorization` to
+`CreatePersistentBeads`, and run `sc-compose bead attach --request <request.json>
+--json`. Each attachment creates `<parent>.group-dev`, `<parent>.group-qa`, and
+`<parent>.group-triage`. For each hard predecessor, add a `blocks` dependency
+from the dependent dev bead to the predecessor sprint container, then inspect
+`bd show` and `bd ready`. These steps are a substitute for the shared planner's
+profile hook; there is no extra execution stage.
+
+Attach the phase-end formula once under the phase root using the same request
+shape, the template `.claude/skills/atm-bd-lite/formulas/phase-end.formula.toml.j2`,
+`formula_name` `lite-phase-end`, and a stable `ref` such as `end`. Its compose
+variables are `phase`, `lead`, `qa`, `worktree`, `base_commit`, `parent`, and
+`ref`; take the base commit from the reviewed integration branch. Preview and
+attach as above, and wire its first step after all sprint containers. Verify the
+phase graph before running `atm-bd start --phase <phase>`.

@@ -1,10 +1,10 @@
 """Shared phase-report data: beads, bead history, ATM tasks, discrepancies, warnings -> phase.json dict.
 
-Copied from the existing phase collector; only globals became parameters. No chart code here.
+Copied from the existing phase collector; only globals became parameters. No chart code here;
+layout() and render() live in phase_report_layout.
 """
 # pyright: strict
 
-# fmt: off
 from __future__ import annotations
 
 import datetime as dt
@@ -30,8 +30,9 @@ class CollectError(RuntimeError):
 def read_json(*args: str, cwd: Path | None = None) -> Any:
     result = subprocess.run(args, capture_output=True, text=True, check=False, cwd=cwd)
     if result.returncode:
-        raise CollectError(f"{' '.join(args)}: {result.stderr.strip()}",
-                           f"run `{' '.join(args)}` by hand and fix the error it reports")
+        raise CollectError(
+            f"{' '.join(args)}: {result.stderr.strip()}", f"run `{' '.join(args)}` by hand and fix the error it reports"
+        )
     return json.loads(result.stdout or "null")
 
 
@@ -48,7 +49,10 @@ def stage(bead: Row) -> str:
 
 
 def load_beads(beads_dir: Path) -> dict[str, Row]:
-    return {b["id"]: b for b in rows(read_json("bd", "list", "--all", "--flat", "--json", "--limit", "0", cwd=beads_dir), "issues")}
+    return {
+        b["id"]: b
+        for b in rows(read_json("bd", "list", "--all", "--flat", "--json", "--limit", "0", cwd=beads_dir), "issues")
+    }
 
 
 def history(bead_id: str, beads_dir: Path | None = None) -> list[Row]:
@@ -98,16 +102,23 @@ def warnings(phase: str) -> list[Row]:
         skipped = "skip" in (action + code + text).casefold()
         phase_match = phase_value in {phase, f"phase-{phase}", f"phase:{phase}"} or token.search(json.dumps(record))
         if (failed or skipped) and phase_match:
-            found.append({
-                "at": record.get("timestamp"),
-                "code": code or ("CRON_FAILED" if failed else "CRON_SKIP"),
-                "text": text or code,
-            })
+            found.append(
+                {
+                    "at": record.get("timestamp"),
+                    "code": code or ("CRON_FAILED" if failed else "CRON_SKIP"),
+                    "text": text or code,
+                }
+            )
     return found
 
 
-def tasks(task_rows: list[Row], events: list[Row], scope: dict[str, Row],
-          sprint_of: Callable[[str | None], str | None], roster: dict[str, Row]) -> list[Row]:
+def tasks(
+    task_rows: list[Row],
+    events: list[Row],
+    scope: dict[str, Row],
+    sprint_of: Callable[[str | None], str | None],
+    roster: dict[str, Row],
+) -> list[Row]:
     """scope = task beads (stage != other) by id; sprint_of walks a parent id up to its sprint."""
     event_groups: dict[Any, list[Row]] = {}
     for event in events:
@@ -127,18 +138,28 @@ def tasks(task_rows: list[Row], events: list[Row], scope: dict[str, Row],
         assigner = task.get("assigner") or next(
             (e.get("actor", {}).get("member") for e in ev if e.get("event") in {"assigned", "reassigned"}), None
         )
-        out.append({
-            "task_id": task_id, "bead_id": bead["id"], "sprint_id": parent,
-            "type": stage(bead), "agent": agent, "role": role(agent, roster),
-            "assigner": assigner, "assigned_at": assigned, "started_at": started,
-            "closed_at": closed, "outcome": task.get("outcome"),
-        })
+        out.append(
+            {
+                "task_id": task_id,
+                "bead_id": bead["id"],
+                "sprint_id": parent,
+                "type": stage(bead),
+                "agent": agent,
+                "role": role(agent, roster),
+                "assigner": assigner,
+                "assigned_at": assigned,
+                "started_at": started,
+                "closed_at": closed,
+                "outcome": task.get("outcome"),
+            }
+        )
     out.sort(key=lambda x: (x.get("assigned_at") or "", x["task_id"]))
     return out
 
 
-def discrepancies(task_list: list[Row], beads: dict[str, Row], sprints: list[Row], events: list[Row],
-                  task_beads: dict[str, Row]) -> list[Row]:
+def discrepancies(
+    task_list: list[Row], beads: dict[str, Row], sprints: list[Row], events: list[Row], task_beads: dict[str, Row]
+) -> list[Row]:
     found: list[Row] = []
     tasks_by_bead: dict[str, list[Row]] = {}
 
@@ -156,14 +177,21 @@ def discrepancies(task_list: list[Row], beads: dict[str, Row], sprints: list[Row
         claimed = str(bead.get("assignee") or "").split("@", 1)[0].casefold()
         agent = str(task.get("agent") or "").split("@", 1)[0].casefold()
         if claimed and agent and claimed != agent:
-            add("claim-agent-mismatch", bead_id, task_id,
-                f"claimed by {bead.get('assignee')}; task agent {task.get('agent')}")
+            add(
+                "claim-agent-mismatch",
+                bead_id,
+                task_id,
+                f"claimed by {bead.get('assignee')}; task agent {task.get('agent')}",
+            )
     for bead_id, bead in task_beads.items():
         if bead.get("status") == "closed" and not any(t["closed_at"] for t in tasks_by_bead.get(bead_id, [])):
             add("bead-closed-no-task-close", bead_id, bead_id, "bead is closed without a task close")
     for sprint in sprints:
-        opened = ([i for i in sprint["children"] if beads[i].get("status") != "closed"]
-                  if sprint["status"] == "closed" else [])
+        opened = (
+            [i for i in sprint["children"] if beads[i].get("status") != "closed"]
+            if sprint["status"] == "closed"
+            else []
+        )
         if opened:
             add("sprint-closed-child-open", sprint["id"], "", ", ".join(opened))
     active: set[str] = set()
@@ -184,8 +212,9 @@ def collect(beads_dir: Path, team: str, phase: str, root: str) -> Row:
     """Return the phase.json dict: phase, team, root, generated_at, sprints, tasks, beads, discrepancies, warnings."""
     by_id = load_beads(beads_dir)
     if root not in by_id:
-        raise CollectError(f"phase root bead {root!r} was not returned by bd list",
-                           "pass the id of an existing phase root bead")
+        raise CollectError(
+            f"phase root bead {root!r} was not returned by bd list", "pass the id of an existing phase root bead"
+        )
 
     def in_phase(bead_id: str | None) -> bool:
         while bead_id in by_id:
@@ -199,20 +228,31 @@ def collect(beads_dir: Path, team: str, phase: str, root: str) -> Row:
     children = {i: sorted(b["id"] for b in selected if b.get("parent") == i) for i in scoped}
     task_beads = {b["id"]: b for b in selected if stage(b) != "other"}
     sprint_ids = {
-        b.get("parent") for b in task_beads.values()
-        if stage(b) in {"dev", "qa"} and b.get("parent") in scoped
+        b.get("parent") for b in task_beads.values() if stage(b) in {"dev", "qa"} and b.get("parent") in scoped
     }
     sprints: list[Row] = [
-        {"id": b["id"], "title": b.get("title", ""), "description": b.get("description", ""),
-         "status": b.get("status", ""), "created_at": b.get("created_at"),
-         "closed_at": b.get("closed_at"), "children": children.get(b["id"], [])}
+        {
+            "id": b["id"],
+            "title": b.get("title", ""),
+            "description": b.get("description", ""),
+            "status": b.get("status", ""),
+            "created_at": b.get("created_at"),
+            "closed_at": b.get("closed_at"),
+            "children": children.get(b["id"], []),
+        }
         for b in sorted((by_id[i] for i in sprint_ids if i), key=lambda x: x["id"])
     ]
     histories = {i: history(i, beads_dir) for i in sorted(scoped)}
     out_beads = {
-        i: {"title": b.get("title", ""), "description": b.get("description", ""),
-            "status": b.get("status", ""), "type": b.get("issue_type", ""), "labels": labels(b),
-            "claimed_by": b.get("assignee"), "history": histories[i]}
+        i: {
+            "title": b.get("title", ""),
+            "description": b.get("description", ""),
+            "status": b.get("status", ""),
+            "type": b.get("issue_type", ""),
+            "labels": labels(b),
+            "claimed_by": b.get("assignee"),
+            "history": histories[i],
+        }
         for i, b in sorted((i, by_id[i]) for i in scoped)
     }
     task_data = read_json("atm", "task", "history", "--team", team, "--events", "--json", "--limit", "10000")
@@ -229,10 +269,13 @@ def collect(beads_dir: Path, team: str, phase: str, root: str) -> Row:
     epoch = os.environ.get("SOURCE_DATE_EPOCH")
     generated = dt.datetime.fromtimestamp(int(epoch), dt.UTC) if epoch else dt.datetime.now(dt.UTC)
     return {
-        "phase": phase, "team": team, "root": root,
+        "phase": phase,
+        "team": team,
+        "root": root,
         "generated_at": generated.isoformat().replace("+00:00", "Z"),
-        "sprints": sprints, "tasks": task_list, "beads": out_beads,
+        "sprints": sprints,
+        "tasks": task_list,
+        "beads": out_beads,
         "discrepancies": discrepancies(task_list, by_id, sprints, events, task_beads),
         "warnings": warnings(phase),
     }
-# fmt: on

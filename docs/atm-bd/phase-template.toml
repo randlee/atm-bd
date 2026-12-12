@@ -2,6 +2,10 @@
 phase = "example"
 team = "example-team"
 phase-lead = "example-lead"
+# For a Beads-first plan and console, set these to the root bead and the same lead.
+# root = "example-phase-example"
+# lead = "example-lead"
+# plan = "plans/phase-example/phase-example.jsonl"
 # Optional shared integration branch; required when a profile needs a target.
 # integration_branch = "main"
 # Optional. Omit when the beads repository is also the main code repository.

@@ -25,7 +25,9 @@ from . import START_STOP_COMMAND_TIMEOUT_SECONDS, atm, instructions, phase, plug
 from .command import run as run_command
 from .cron_collect import collect_tasks
 from .cron_errors import CronFailure
-from .profile import PhaseContext, PhaseProfile, context
+from .plan_checks import PlanChecks, graph_warnings
+from .plan_graph import build_graph, export_graph, read_index
+from .profile import CoreProfile, PhaseContext, PhaseProfile, context
 from .repo_config import write_install_config
 
 
@@ -125,6 +127,49 @@ def _validate_beads(beads_repo: Path, phase_name: str) -> Refusal | None:
     return None
 
 
+def _plan_beads(repo: Path, phase_name: str) -> list[dict]:
+    """Read one live snapshot with dependency and parent details."""
+
+    def read(args):
+        result = run_command(
+            args,
+            cwd=repo,
+            phase=phase_name,
+            error_id=ErrorId.PHASE_BEADS_INVALID,
+            timeout=START_STOP_COMMAND_TIMEOUT_SECONDS,
+        )
+        if isinstance(result, Refusal) or result.returncode:
+            raise ValueError(f"{' '.join(args[:2])} failed")
+        rows = json.loads(result.stdout)
+        if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+            raise ValueError(f"{' '.join(args[:2])} returned invalid beads")
+        return rows
+
+    rows = read(["bd", "list", "--all", "--limit", "0", "--json"])
+    ids = [row["id"] for row in rows if isinstance(row.get("id"), str)]
+    return read(["bd", "show", "--json", "--", *ids]) if ids else []
+
+
+def plan_export(phase_name: str, *, cwd: Path | None = None) -> None:
+    """Export the console index and DAG from a single live bead snapshot."""
+    config, repo = _config(phase_name, cwd)
+    profile = _load_profile(config, repo).profile
+    raw = phase._raw(repo / ".atm-bd" / f"phase-{phase_name}.toml")
+    settings = dict(raw.get("plugin") or {})
+    settings["root"] = raw.get("root") or settings.get("root")
+    plan = raw.get("plan")
+    if not isinstance(settings, dict) or not isinstance(settings.get("root"), str) or not isinstance(plan, str):
+        raise CommandFailure("PHASE_CONFIG_INVALID: phase file needs root and plan")
+    try:
+        graph = build_graph(
+            cast(str, settings["root"]), getattr(profile, "container_stage", "sprint"), _plan_beads(repo, phase_name)
+        )
+        index, dag = export_graph(repo, phase_name, plan, graph)
+    except (OSError, TypeError, ValueError) as error:
+        raise CommandFailure(f"PHASE_BEADS_INVALID: cannot export plan: {error}") from error
+    print(f"Wrote {index} and {dag}")
+
+
 def _load_profile(config: PhaseConfig, beads_repo: Path, argv: Sequence[str] = ()) -> _Loaded:
     """The profile the phase file names, and the context its methods get."""
     name = config.plugin.profile
@@ -139,6 +184,12 @@ def _config(phase_name: str, cwd: Path | None) -> tuple[PhaseConfig, Path]:
     beads_repo = (Path.cwd() if cwd is None else cwd).resolve()
     config = phase.load(beads_repo, phase_name)
     if isinstance(config, Refusal):
+        raw = phase._raw(beads_repo / ".atm-bd" / f"phase-{phase_name}.toml")
+        plugin = raw.get("plugin")
+        if raw and (not isinstance(plugin, dict) or not plugin.get("profile")):
+            raise CommandFailure(
+                f"{config.message(Hook.START)} Set [plugin].profile to an installed profile: {', '.join(sorted(plugins.specs())) or 'none'}."
+            )
         raise CommandFailure(config.message(Hook.START))
     return config, beads_repo
 
@@ -178,8 +229,78 @@ def _preflight(loaded: _Loaded, *, override: bool, command: str, report: list | 
         beads_refusal = _validate_beads(beads_repo, config.phase)
         if beads_refusal is not None:
             raise CommandFailure(beads_refusal.message(Hook.START))
+        phase_data = phase._raw(beads_repo / ".atm-bd" / f"phase-{config.phase}.toml")
+        settings = phase_data.get("plugin", {})
+        if isinstance(settings, dict) and phase_data.get("root"):
+            settings = {**settings, "root": phase_data["root"]}
+        if isinstance(settings, dict) and settings.get("root"):
+            try:
+                rows = _plan_beads(beads_repo, config.phase)
+                members = atm._members(config.team, config.phase, beads_repo, None, None)
+                reviewer_error = "cannot read team roster for QA reviewers" if isinstance(members, Refusal) else ""
+                names = (
+                    []
+                    if isinstance(members, Refusal)
+                    else [value for member in members for value in (member.get("name"), member.get("alias")) if value]
+                )
+                stage = getattr(loaded.profile, "container_stage", "sprint")
+                graph = build_graph(settings["root"], stage, rows)
+                phase_data = phase._raw(beads_repo / ".atm-bd" / f"phase-{config.phase}.toml")
+                plan = phase_data.get("plan")
+                index, errors = (
+                    read_index(beads_repo, plan, config.integration_branch)
+                    if isinstance(plan, str) and plan
+                    else ([], ["phase file needs a plan index path"])
+                )
+                checks = PlanChecks(
+                    config.phase,
+                    settings,
+                    rows,
+                    config.integration_branch or "",
+                    names,
+                    graph,
+                    stage,
+                    beads_repo,
+                    plan or "",
+                    index,
+                    errors,
+                    reviewer_error,
+                )
+                default = CoreProfile()
+                issues = []
+                for number in range(1, 8):
+                    name = f"plan_check_{number}"
+                    issues.extend(getattr(loaded.profile, name, getattr(default, name))(checks))
+                for warning in graph_warnings(config.phase, settings, rows, stage):
+                    lines.append((_addressed(f"PLAN WARNING: {warning}", config, command), False))
+                doctor = run_command(
+                    ["bd", "doctor", "--json"],
+                    cwd=beads_repo,
+                    phase=config.phase,
+                    error_id=ErrorId.PHASE_BEADS_INVALID,
+                    timeout=START_STOP_COMMAND_TIMEOUT_SECONDS,
+                )
+                if isinstance(doctor, Refusal) or doctor.returncode:
+                    lines.append((_addressed("PLAN WARNING: bd doctor could not complete", config, command), False))
+                else:
+                    try:
+                        checks = json.loads(doctor.stdout).get("checks", [])
+                        if any(isinstance(check, dict) and check.get("status") == "error" for check in checks):
+                            lines.append(
+                                (_addressed("PLAN WARNING: bd doctor reported errors", config, command), False)
+                            )
+                    except (TypeError, ValueError, AttributeError):
+                        lines.append(
+                            (_addressed("PLAN WARNING: bd doctor returned invalid JSON", config, command), False)
+                        )
+            except (TypeError, ValueError, RuntimeError) as error:
+                raise CommandFailure(f"PHASE_BEADS_INVALID: plan verification failed: {error}") from error
+            if issues:
+                raise CommandFailure("PHASE_BEADS_INVALID: " + "; ".join(issues))
         try:
             findings = loaded.profile.validate(loaded.context)
+        except CommandFailure:
+            raise  # a profile's own typed refusal keeps its remedy
         except Exception as error:
             raise _refusal(ErrorId.PLUGIN_FINDINGS, Hook.START) from error
         if not isinstance(findings, list) or any(not isinstance(item, Finding) for item in findings):
@@ -359,6 +480,7 @@ def install(name: str, repo: Path, argv: Sequence[str] = ()) -> None:
             if old_version is not None and new_version.major > old_version.major and callable(upgrade)
             else profile.install(ctx)
         )
+        plugins.install_shared_assets(repo, name)
         plugins.record_install(repo, name, incoming)
         _write_install_report(name, repo)
     except Exception:
@@ -529,7 +651,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="atm-bd")
     parser.add_argument("--version", action="version", version=f"atm-bd {plugins.__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("start", "verify", "stop", "console", "cron", "queues"):
+    for name in ("start", "verify", "stop", "console", "cron", "queues", "plan-export"):
         commands.add_parser(name).add_argument("--phase", required=True)
     for name in ("start", "verify"):
         commands.choices[name].add_argument("--override", action="store_true")
@@ -564,6 +686,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             start(args.phase, override=args.override, argv=rest)
         elif args.command == "verify":
             verify(args.phase, override=args.override, argv=rest)
+        elif args.command == "plan-export":
+            plan_export(args.phase)
         elif args.command == "stop":
             stop(args.phase, argv=rest)
         elif args.command == "console":

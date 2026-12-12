@@ -1,0 +1,262 @@
+"""Live-graph checks driven by deterministic bead and roster inputs."""
+
+from pathlib import Path
+
+from atm_bd.plan_checks import PlanChecks
+from atm_bd.profile import CoreProfile
+
+
+def check_graph(phase, settings, beads, branch, reviewers=()):
+    checks = PlanChecks(
+        phase,
+        settings,
+        beads,
+        branch,
+        list(reviewers),
+        None,
+        settings.get("container_stage", "sprint"),
+        Path("."),
+        "",
+        [],
+        [],
+    )
+    profile = CoreProfile()
+    return (
+        profile.plan_check_1(checks)
+        + profile.plan_check_4(checks)
+        + profile.plan_check_6(checks)
+        + profile.plan_check_7(checks)
+    )
+
+
+def test_phase_graph_and_reviewers():
+    root = {"id": "x-phase-a", "metadata": {"phase": "a", "integration_branch": "integration"}}
+    stack = {
+        "id": "x-phase-a.stack",
+        "parent": "x-phase-a",
+        "metadata": {"trunk": "integration", "stack_number": None, "layers": []},
+    }
+    first = {"id": "x-a-1", "parent": "x-phase-a", "labels": ["phase-a", "stage:sprint"]}
+    second = {
+        "id": "x-a-2",
+        "parent": "x-phase-a",
+        "labels": ["phase-a", "stage:sprint"],
+        "dependencies": [{"type": "blocks", "depends_on_id": "x-a-1"}],
+    }
+    qa = {"id": "qa", "status": "open", "labels": ["phase-a", "stage:qa"], "metadata": {"reviewers_round1": ["qa"]}}
+    for bead in (first, second):
+        bead.update(
+            description="Work",
+            acceptance_criteria="Done",
+            metadata={
+                "branch": "feature/x",
+                "worktree": "/tmp/work",
+                "pr_target": "integration",
+                "difficulty": "normal",
+                "requirements": ["NONE"],
+                "adrs": ["NONE"],
+            },
+        )
+    beads = [root, stack, first, second, qa]
+    settings = {"root": "x-phase-a"}
+    assert check_graph("a", settings, beads, "integration", ["qa"]) == []
+    first["dependencies"] = [{"type": "blocks", "depends_on_id": "x-a-2"}]
+    qa["metadata"]["reviewers_round1"] = ["missing", "missing"]
+    issues = check_graph("a", settings, beads, "integration", ["qa"])
+    assert any("cycle" in issue for issue in issues)
+    assert any("reviewers_round1" in issue for issue in issues)
+
+
+def test_profile_container_stage_and_non_qa_review():
+    root = {"id": "r", "metadata": {"phase": "p", "integration_branch": "main"}}
+    stack = {"id": "r.stack", "parent": "r", "metadata": {"trunk": "main", "stack_number": None, "layers": []}}
+    wave = {"id": "w", "parent": "wrong", "status": "closed", "labels": ["phase-p", "stage:wave"]}
+    review = {"id": "review", "status": "open", "labels": ["phase-p", "stage:review"]}
+    settings = {"root": "r", "container_stage": "wave"}
+    errors = check_graph("p", settings, [root, stack, wave, review], "main")
+    assert errors == ["w: container is not a child of r"]
+
+
+def test_graph_refuses_unknown_blocker_and_missing_stack():
+    root = {"id": "r", "metadata": {"phase": "p", "integration_branch": "main"}}
+    task = {"id": "task", "labels": ["phase-p"], "dependencies": [{"dependency_type": "blocks", "id": "lost"}]}
+    errors = check_graph("p", {"root": "r"}, [root, task], "main")
+    assert any("stack ledger" in error for error in errors)
+    assert any("unknown blocker lost" in error for error in errors)
+
+
+def test_preflight_reads_live_beads_and_reports_invalid_reviewer(tmp_path, monkeypatch):
+    import json
+    import subprocess
+    from types import SimpleNamespace
+
+    import pytest
+    from atm_bd import cli, plan_graph
+
+    monkeypatch.setattr(
+        plan_graph.subprocess, "run", lambda *args, **kwargs: subprocess.CompletedProcess(args, 0, "", "")
+    )
+    root = {"id": "r", "metadata": {"phase": "p", "integration_branch": "main"}}
+    stack = {"id": "r.stack", "parent": "r", "metadata": {"trunk": "main", "stack_number": None, "layers": []}}
+    qa = {
+        "id": "qa",
+        "status": "open",
+        "labels": ["phase-p", "stage:qa"],
+        "metadata": {"reviewers_round1": ["unknown"]},
+    }
+    rows = [root, stack, qa]
+    config = SimpleNamespace(
+        phase="p", team="team", phase_lead="lead", integration_branch="main", plugin=SimpleNamespace(profile="test")
+    )
+    loaded = cli._Loaded(config, SimpleNamespace(validate=lambda _: []), SimpleNamespace(beads_repo=tmp_path))
+    (tmp_path / "plan.jsonl").write_text("")
+    monkeypatch.setattr(cli.phase, "_raw", lambda _: {"plugin": {"root": "r"}, "plan": "plan.jsonl"})
+    monkeypatch.setattr(cli, "build_graph", lambda *_: {"index": [], "nodes": [], "edges": []})
+    monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
+    monkeypatch.setattr(cli.atm, "_members", lambda *_: [{"name": "qa"}])
+    monkeypatch.setattr(cli, "_check_installed_version", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
+
+    def command(args, **_kwargs):
+        output = {"checks": []} if args[1] == "doctor" else rows
+        return subprocess.CompletedProcess(args, 0, json.dumps(output), "")
+
+    monkeypatch.setattr(cli, "run_command", command)
+    with pytest.raises(cli.CommandFailure, match="reviewers_round1"):
+        cli._preflight(loaded, override=False, command="verify")
+    qa["metadata"]["reviewers_round1"] = ["qa"]
+    cli._preflight(loaded, override=False, command="verify")
+
+
+def test_graph_export_is_reproducible_and_detects_drift(tmp_path):
+    from atm_bd.plan_graph import build_graph, export_graph, read_index
+
+    beads = [
+        {"id": "x-phase-p", "title": "Phase"},
+        {"id": "x-p-1", "parent": "x-phase-p", "labels": ["stage:sprint"], "metadata": {"sprint": "p-1"}},
+        {"id": "x-p-2", "parent": "x-phase-p", "labels": ["stage:sprint"], "metadata": {"sprint": "p-2"}},
+        {"id": "b.work", "parent": "x-p-2", "dependencies": [{"dependency_type": "blocks", "id": "x-p-1"}]},
+    ]
+    graph = build_graph("x-phase-p", "sprint", beads)
+    assert graph["index"] == [{"sprint": "p-1", "depends_on": []}, {"sprint": "p-2", "depends_on": ["p-1"]}]
+    plan = "plans/phase-p/phase-p.jsonl"
+    index, dag = export_graph(tmp_path, "p", plan, graph)
+    expected = index.read_bytes(), dag.read_bytes()
+    export_graph(tmp_path, "p", plan, graph)
+    assert (index.read_bytes(), dag.read_bytes()) == expected
+    assert read_index(tmp_path, plan) == (graph["index"], [])
+    index.write_text('{"sprint":"p-1"}\n')
+    assert read_index(tmp_path, plan)[0] != graph["index"]
+
+
+def test_comparison_reads_committed_index_not_worktree(tmp_path):
+    import subprocess
+
+    from atm_bd.plan_graph import build_graph, export_graph, read_index
+
+    def git(*args):
+        return subprocess.run(["git", *args], cwd=tmp_path, capture_output=True, text=True, check=True)
+
+    git("init", "-q", "-b", "integration")
+    graph = build_graph(
+        "x-phase-p",
+        "sprint",
+        [
+            {"id": "x-phase-p"},
+            {"id": "x-p-1", "parent": "x-phase-p", "labels": ["stage:sprint"], "metadata": {"sprint": "p-1"}},
+        ],
+    )
+    plan = "plans/phase-p/phase-p.jsonl"
+    index, _ = export_graph(tmp_path, "p", plan, graph)
+    git("add", plan)
+    git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "plan")
+    index.write_text('{"sprint":"uncommitted"}\n')
+    assert read_index(tmp_path, plan, "integration") == (graph["index"], [])
+    assert read_index(tmp_path, plan)[0] != graph["index"]
+
+
+def test_profile_overrides_each_plan_check_and_container_stage(tmp_path, monkeypatch):
+    import subprocess
+    from types import SimpleNamespace
+
+    from atm_bd import cli
+
+    called = []
+
+    class CustomProfile(CoreProfile):
+        container_stage = "wave"
+
+    for number in range(1, 8):
+
+        def override(self, checks, number=number):
+            called.append((number, checks.stage))
+            return []
+
+        setattr(CustomProfile, f"plan_check_{number}", override)
+
+    config = SimpleNamespace(
+        phase="p", team="team", phase_lead="lead", integration_branch="main", plugin=SimpleNamespace(profile="test")
+    )
+    loaded = cli._Loaded(config, CustomProfile(), SimpleNamespace(beads_repo=tmp_path))
+    monkeypatch.setattr(cli.phase, "_raw", lambda _: {"plugin": {}, "root": "r", "plan": "plan.jsonl"})
+    monkeypatch.setattr(cli, "_plan_beads", lambda *_: [])
+    monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
+    monkeypatch.setattr(cli.atm, "_members", lambda *_: [])
+    monkeypatch.setattr(cli, "_check_installed_version", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
+    monkeypatch.setattr(cli, "read_index", lambda *_: ([], []))
+
+    def graph(_root, stage, _rows):
+        assert stage == "wave"
+        return {"index": [], "nodes": [], "edges": []}
+
+    monkeypatch.setattr(cli, "build_graph", graph)
+    monkeypatch.setattr(
+        cli, "run_command", lambda *args, **kwargs: subprocess.CompletedProcess(args, 0, '{"checks": []}', "")
+    )
+    cli._preflight(loaded, override=False, command="verify")
+    assert called == [(number, "wave") for number in range(1, 8)]
+
+
+def test_index_checks_can_be_overridden_independently(tmp_path):
+    checks = PlanChecks(
+        "p",
+        {"root": "r"},
+        [],
+        "main",
+        [],
+        {"index": [{"sprint": "p-1", "depends_on": ["p-3"]}, {"sprint": "p-3", "depends_on": []}]},
+        "sprint",
+        tmp_path,
+        "plan.jsonl",
+        [{"sprint": "p-1", "depends_on": ["p-2"]}, {"sprint": "p-2", "depends_on": []}],
+        [],
+    )
+    profile = CoreProfile()
+    assert "p-2" in profile.plan_check_2(checks)[0]
+    assert "p-3" in profile.plan_check_3(checks)[0]
+    assert "p-1" in profile.plan_check_5(checks)[0]
+
+    class NoMissingCheck(CoreProfile):
+        def plan_check_2(self, checks):
+            return []
+
+    assert NoMissingCheck().plan_check_2(checks) == []
+    assert NoMissingCheck().plan_check_3(checks) == profile.plan_check_3(checks)
+    assert NoMissingCheck().plan_check_5(checks) == profile.plan_check_5(checks)
+
+
+def test_missing_or_unknown_profile_refusal_lists_installed_profiles(tmp_path, monkeypatch):
+    import pytest
+    from atm_bd import cli, plugins
+    from atm_bd_types import ErrorId, Refusal
+
+    monkeypatch.setattr(plugins, "specs", lambda: {"alpha": "a:Profile", "beta": "b:Profile"})
+    monkeypatch.setattr(
+        cli.phase, "load", lambda *_args, **_kwargs: Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="missing profile")
+    )
+    monkeypatch.setattr(cli.phase, "_raw", lambda _: {"phase": "p", "plugin": {}})
+    with pytest.raises(cli.CommandFailure, match="installed profile: alpha, beta"):
+        cli._config("p", tmp_path)
+    with pytest.raises(plugins.ProfileUnavailable, match="Installed profiles: alpha, beta"):
+        plugins.resolve("unknown")

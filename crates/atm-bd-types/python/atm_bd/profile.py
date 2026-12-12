@@ -16,6 +16,7 @@ from atm_bd_types import (
 )
 
 from . import atm, phase, plugins
+from .plan_checks import PlanChecks, check_branch, check_index, check_model, check_reviewers, check_stack
 
 TASK_HOOKS = ("task.close", "task.assign", "task.start")
 
@@ -46,6 +47,29 @@ def _config(ctx: PhaseContext) -> PhaseConfig:
 
 class CoreProfile:
     """Every method's core default."""
+
+    container_stage = "sprint"
+
+    def plan_check_1(self, checks: PlanChecks) -> list[str]:
+        return check_model(checks) + check_index(checks, 1)
+
+    def plan_check_2(self, checks: PlanChecks) -> list[str]:
+        return check_index(checks, 2)
+
+    def plan_check_3(self, checks: PlanChecks) -> list[str]:
+        return check_index(checks, 3)
+
+    def plan_check_4(self, checks: PlanChecks) -> list[str]:
+        return check_branch(checks)
+
+    def plan_check_5(self, checks: PlanChecks) -> list[str]:
+        return check_index(checks, 5)
+
+    def plan_check_6(self, checks: PlanChecks) -> list[str]:
+        return check_stack(checks)
+
+    def plan_check_7(self, checks: PlanChecks) -> list[str]:
+        return check_reviewers(checks)
 
     def install(self, ctx: PhaseContext) -> list[str]:
         parser = argparse.ArgumentParser(prog=f"atm-bd install {ctx.profile}")

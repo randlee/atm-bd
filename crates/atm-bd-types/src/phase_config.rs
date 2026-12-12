@@ -33,6 +33,13 @@ pub struct PhaseConfig {
     pub external_repo: Option<String>,
     #[serde(default)]
     pub integration_branch: Option<String>,
+    /// Repository-relative exported plan index for consumers.
+    #[serde(default)]
+    pub plan: Option<String>,
+    #[serde(default)]
+    pub root: Option<String>,
+    #[serde(default)]
+    pub lead: Option<String>,
     pub plugin: Plugin,
     /// The shared `[provider]` table (gh/az commands); `None` keeps the built-in gh settings.
     #[serde(default)]
@@ -43,6 +50,13 @@ impl PhaseConfig {
     /// Parse and validate shared fields. No filesystem or process access occurs.
     pub fn parse(input: Value) -> Result<Self, Refusal> {
         validate_integration_branch(&input)?;
+        validate_console_fields(&input)?;
+        if input
+            .get("plan")
+            .is_some_and(|value| !value.as_str().is_some_and(|path| !path.trim().is_empty()))
+        {
+            return Err(invalid("plan must be a non-empty repository-relative path"));
+        }
         let phase_lead = input.get("phase-lead").and_then(Value::as_str);
         if input.get("phase-lead").is_none() {
             return Err(phase_lead_invalid(
@@ -62,6 +76,13 @@ impl PhaseConfig {
     /// Parse a legacy phase only for operations that must remain available during upgrades.
     pub fn parse_legacy(input: Value) -> Result<Self, Refusal> {
         validate_integration_branch(&input)?;
+        validate_console_fields(&input)?;
+        if input
+            .get("plan")
+            .is_some_and(|value| !value.as_str().is_some_and(|path| !path.trim().is_empty()))
+        {
+            return Err(invalid("plan must be a non-empty repository-relative path"));
+        }
         let mut input = input;
         if let Some(object) = input.as_object_mut() {
             object
@@ -70,6 +91,31 @@ impl PhaseConfig {
         }
         serde_json::from_value(input).map_err(|error| invalid(error.to_string()))
     }
+}
+
+fn validate_console_fields(input: &Value) -> Result<(), Refusal> {
+    for name in ["root", "lead"] {
+        if input
+            .get(name)
+            .is_some_and(|v| !v.as_str().is_some_and(|s| !s.trim().is_empty()))
+        {
+            return Err(invalid(format!("{name} must be a non-empty string")));
+        }
+    }
+    if let (Some(lead), Some(phase_lead)) = (input.get("lead"), input.get("phase-lead")) {
+        if lead != phase_lead {
+            return Err(invalid("lead must match phase-lead"));
+        }
+    }
+    if let (Some(root), Some(plugin_root)) = (
+        input.get("root"),
+        input.get("plugin").and_then(|p| p.get("root")),
+    ) {
+        if root != plugin_root {
+            return Err(invalid("root must match plugin.root"));
+        }
+    }
+    Ok(())
 }
 
 fn validate_integration_branch(input: &Value) -> Result<(), Refusal> {
@@ -161,10 +207,41 @@ mod tests {
     }
 
     #[test]
+    fn plan_index_is_optional_and_retained() {
+        let mut input = config_value();
+        assert_eq!(PhaseConfig::parse(input.clone()).unwrap().plan, None);
+        input["plan"] = Value::String("plans/phase-p/phase-p.jsonl".into());
+        assert_eq!(
+            PhaseConfig::parse(input.clone()).unwrap().plan.as_deref(),
+            Some("plans/phase-p/phase-p.jsonl")
+        );
+        input["plan"] = Value::String(String::new());
+        assert_eq!(
+            PhaseConfig::parse(input).unwrap_err().id,
+            ErrorId::PhaseConfigInvalid
+        );
+    }
+
+    #[test]
     fn external_repo_is_optional() {
         let mut without = config_value();
         without.as_object_mut().unwrap().remove("external_repo");
         assert_eq!(PhaseConfig::parse(without).unwrap().external_repo, None);
+    }
+
+    #[test]
+    fn console_fields_are_accepted_and_conflicts_refused() {
+        let mut input = config_value();
+        input["root"] = Value::String("x-phase-p".into());
+        input["lead"] = Value::String("quality-owner".into());
+        let config = PhaseConfig::parse(input.clone()).unwrap();
+        assert_eq!(config.root.as_deref(), Some("x-phase-p"));
+        assert_eq!(config.lead.as_deref(), Some("quality-owner"));
+        input["lead"] = Value::String("other".into());
+        assert!(PhaseConfig::parse(input.clone()).is_err());
+        input["lead"] = Value::String("quality-owner".into());
+        input["plugin"]["root"] = Value::String("different".into());
+        assert!(PhaseConfig::parse(input).is_err());
     }
 
     #[test]
