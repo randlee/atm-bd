@@ -238,7 +238,10 @@ def test_phase_end_graph_has_parallel_reviews_and_gated_completion():
     )
     assert steps["fixes"]["needs"] == ["phase_review", "findings_audit"]
     assert steps["complete_pr"]["needs"] == ["fixes"]
-    assert steps["phase_report"]["needs"] == ["complete_pr"]
+    assert steps["phase_report"]["needs"] == ["fixes"]
+    closed = {"land_stack", "create_pr", "phase_review", "findings_audit", "fixes"}
+    assert all(need in closed for need in steps["phase_report"]["needs"])
+    assert "complete_pr" not in closed
     assert (
         steps["phase_report"]["metadata"]["template"] == "templates/phase-report.xml.j2"
     )
