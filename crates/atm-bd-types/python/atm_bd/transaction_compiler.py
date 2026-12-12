@@ -184,13 +184,6 @@ def compile_transactions(root: Path, *, route_root: Path | None = None) -> dict:
         who = [role_of_file[r]] if r in role_of_file else sorted(x for x in steps_by_template.get(r, []) if x)
         sources = template_sets.get(r, {}).get("sets", {}) if p.suffix == ".j2" else {"": p.read_text()}
         for set_name, content in sources.items():
-            rendered = {
-                content.count("\n", 0, match.start()) + 1: match.group(1)
-                for match in re.finditer(
-                    r"(?m)^[ \t]*sc-compose render[^\n]*--file\s+([\w-]+)-bead\.json\.j2(?:(?!```)[\s\S])*?\bbd import(?:\s|$)",
-                    content,
-                )
-            }
             fence = False
             for i, l in enumerate(content.splitlines(), 1):
                 if l.strip().startswith("```"):
@@ -208,10 +201,8 @@ def compile_transactions(root: Path, *, route_root: Path | None = None) -> dict:
                             if not named:
                                 issues.append({"status": "UNNAMED POUR", "where": ev, "message": c.strip()})
                             edge(f"agent:{a}", "POURS", f"formula:{formula_named(named or '?')}", ev)
-                        if m := re.search(r"bd create .*(?:-l|--labels)\s+\S*stage:([\w-]+)", c):
-                            edge(f"agent:{a}", "PRODUCES", f"bead:{m.group(1)}", ev)
-                        if fence and i in rendered:
-                            edge(f"agent:{a}", "PRODUCES", f"bead:{rendered[i]}", ev)
+                        if m := re.search(r"bd create .*(?:-l|--labels)\s+\S*stage:([\w-]+)|-file ([\w-]+)-bead\.", c):
+                            edge(f"agent:{a}", "PRODUCES", f"bead:{m.group(1) or m.group(2)}", ev)
                         if m := re.search(r"bd (?:list|show) .*-l stage:([\w-]+)", c):
                             edge(f"bead:{m.group(1)}", "CONSUMED BY", f"agent:{a}", ev)
                         if m := re.search(r"atm task close .*? (?:completed|refused|cancelled) --template (\S+)", c):

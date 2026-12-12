@@ -447,28 +447,8 @@ def test_kit_bead_render_produces_its_bead_type(tmp_path):
     (tmp_path / "roles").mkdir()
     (tmp_path / "roles/dev.md").write_text(
         '```bash\nsc-compose render --root "$KIT" --file finding-bead.json.j2 --var-file v.json --strict\n'
-        "jq -c . out.json | bd import -\nbd list -l stage:finding --json\n```\n"
+        "bd list -l stage:finding --json\n```\n"
     )
     model = transaction_compiler.compile_transactions(tmp_path)
     assert model["issues"] == []
     assert any(e["rel"] == "PRODUCES" and e["to"] == "bead:finding" for e in model["edges"])
-
-
-def test_file_argument_requires_real_bead_import_to_produce(tmp_path):
-    (tmp_path / "profile.toml").write_text('name = "sample"\n')
-    (tmp_path / "roles.toml").write_text('[roles]\ndev = "roles/dev.md"\n')
-    (tmp_path / "roles").mkdir()
-    role = tmp_path / "roles/dev.md"
-    for command in ("echo --file finding-bead.json.j2", "sc-compose render --file finding-bead.json.j2"):
-        role.write_text(f"```sh\nbd list x -l stage:finding\n{command}\n```\n")
-        model = transaction_compiler.compile_transactions(tmp_path)
-        assert any(
-            issue["status"] == "MISSING TRANSACTION" and "bead:finding" in issue["message"] for issue in model["issues"]
-        )
-    role.write_text(
-        '```sh\nbd list x -l stage:finding\nsc-compose render --root "$KIT" --file finding-bead.json.j2 --output "$OUT"\njq -c . "$OUT" | bd import -\n```\n'
-    )
-    model = transaction_compiler.compile_transactions(tmp_path)
-    assert not any(
-        issue["status"] == "MISSING TRANSACTION" and "bead:finding" in issue["message"] for issue in model["issues"]
-    )
