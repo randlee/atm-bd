@@ -111,12 +111,12 @@ def test_ready_and_parent_queries_are_exactly_phase_scoped(tmp_path, monkeypatch
     ) in seen
 
 
-def test_dev_assignment_receives_phase_provider_create(tmp_path, monkeypatch):
+def test_dev_assignment_does_not_read_phase_provider(tmp_path, monkeypatch):
     setup_template(tmp_path, monkeypatch)
-    (tmp_path / "templates/dev.xml.j2").write_text("{{ provider.create }}")
+    (tmp_path / "templates/dev.xml.j2").write_text("{{ task_id }}")
     (tmp_path / ".atm-bd").mkdir()
     (tmp_path / ".atm-bd/phase-p1.toml").write_text(
-        '[provider]\nhead = ["provider", "head"]\nchecks = ["provider", "checks"]\nfailing = ["failed"]\npending = ["pending"]\npassing = ["passed"]\ncreate = "provider pr create"\n'
+        '[provider]\ncreate = "invalid config"\n'
     )
     monkeypatch.chdir(tmp_path)
     row = bead("dev", assignee="dev", metadata={"template": "templates/dev.xml.j2"})
@@ -124,7 +124,7 @@ def test_dev_assignment_receives_phase_provider_create(tmp_path, monkeypatch):
     values = result["atm-action"][0]["request"]["message_source"]["Template"][
         "explicit_values"
     ]
-    assert values["provider"] == {"create": "provider pr create"}
+    assert values["task_id"] == "dev" and "provider" not in values
 
 
 def test_tick_shares_twenty_eight_second_deadline_with_every_pass(
@@ -140,7 +140,7 @@ def test_tick_shares_twenty_eight_second_deadline_with_every_pass(
         deadlines.append(("close", deadline))
         return []
 
-    def assign(envelope, beads, root, assigned_by, extra_values=None, *, deadline=None):
+    def assign(envelope, beads, root, assigned_by, *, deadline=None):
         deadlines.append(("assign", deadline))
         return [], []
 
@@ -154,20 +154,6 @@ def test_tick_shares_twenty_eight_second_deadline_with_every_pass(
     assert result == {"result": "pass-through"}
     assert deadlines == [("close", 128.0), ("assign", 128.0)]
     assert ready_timeouts == [24.0]
-
-
-def test_invalid_phase_provider_reports_error(tmp_path, monkeypatch):
-    setup_template(tmp_path, monkeypatch)
-    (tmp_path / "templates/dev.xml.j2").write_text("{{ provider.create }}")
-    (tmp_path / ".atm-bd").mkdir()
-    (tmp_path / ".atm-bd/phase-p1.toml").write_text(
-        '[provider]\ncreate = "only-create"\n'
-    )
-    monkeypatch.chdir(tmp_path)
-    row = bead("dev", assignee="dev", metadata={"template": "templates/dev.xml.j2"})
-    result = cron.run(envelope(), reader(rows=[row], ready=[row]))
-    assert result["result"] == "handled"
-    assert "PHASE_CONFIG_INVALID" in result["cron-output"][0]["body"]
 
 
 @pytest.mark.parametrize("failed", ["ready"])
@@ -193,20 +179,24 @@ def test_bd_read_failure_is_refused(tmp_path, monkeypatch, failed):
 
 def test_failed_assignment_does_not_block_next_bead(tmp_path, monkeypatch):
     setup_template(tmp_path, monkeypatch)
-    (tmp_path / "templates/dev.xml.j2").write_text("{{ provider.create }}")
+    broken_path = tmp_path / "templates/broken.xml.j2"
+    broken_path.write_text("{{ task_id }}")
     broken = bead(
-        "broken", assignee="dev", metadata={"template": "templates/dev.xml.j2"}
+        "broken", assignee="dev", metadata={"template": "templates/broken.xml.j2"}
     )
     good = bead("good", assignee="qa")
+    read_bytes = Path.read_bytes
 
-    def fail_provider(*args):
-        raise RuntimeError("controlled provider failure")
+    def controlled_read(path):
+        if path == broken_path:
+            raise OSError("controlled template failure")
+        return read_bytes(path)
 
-    monkeypatch.setattr(cron, "provider", fail_provider)
+    monkeypatch.setattr(Path, "read_bytes", controlled_read)
     result = cron.run(envelope(), reader(rows=[broken, good], ready=[broken, good]))
     assert [a["request"]["task_id"] for a in result["atm-action"]] == ["good"]
     assert (
-        "skipped broken: controlled provider failure"
+        "skipped broken: controlled template failure"
         in result["cron-output"][0]["body"]
     )
 

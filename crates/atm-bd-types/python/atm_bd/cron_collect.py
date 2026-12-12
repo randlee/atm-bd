@@ -57,35 +57,18 @@ def close_parents(phase: str, profile_root: Path, deadline: float | None = None)
     blocker_status: dict[str, str | None] = {}
 
     def has_open_blocker(row: dict) -> bool:
-        dependencies = row.get("dependencies", [])
-        if not isinstance(dependencies, list):
-            return False
-        for dependency in dependencies:
-            if not isinstance(dependency, dict) or dependency.get("type") != "blocks":
+        for dependency in row.get("dependencies", []):
+            if dependency.get("type") != "blocks":
                 continue
-            blocker_id = dependency.get("depends_on_id")
-            if not isinstance(blocker_id, str) or not blocker_id:
-                return True
-            blocker = by_id.get(blocker_id)
-            if blocker is not None:
-                status = blocker.get("status")
-            elif blocker_id not in blocker_status:
-                shown = json.loads(bd(["show", blocker_id, "--json"]))
-                if isinstance(shown, list):
-                    blocker_status[blocker_id] = next(
-                        (
-                            item.get("status")
-                            for item in shown
-                            if isinstance(item, dict) and item.get("id") == blocker_id
-                        ),
-                        None,
-                    )
-                elif isinstance(shown, dict):
-                    blocker_status[blocker_id] = shown.get("status")
-                else:
-                    blocker_status[blocker_id] = None
-                status = blocker_status[blocker_id]
+            blocker_id = dependency["depends_on_id"]
+            if blocker_id in by_id:
+                status = by_id[blocker_id].get("status")
             else:
+                if blocker_id not in blocker_status:
+                    shown = json.loads(bd(["show", blocker_id, "--json"]))
+                    blocker_status[blocker_id] = next(
+                        (i.get("status") for i in shown if i.get("id") == blocker_id), None
+                    )
                 status = blocker_status[blocker_id]
             if status != "closed":
                 return True
@@ -141,7 +124,7 @@ def members_with_role(team: str, role: str) -> list[str]:
     return names
 
 
-def assign_actions(envelope, beads, template_root, assigned_by, extra_values=None, deadline: float | None = None):
+def assign_actions(envelope, beads, template_root, assigned_by, deadline: float | None = None):
     team = envelope["team"]
 
     tasks = _atm(["task", "list", "--all", "--team", team, "--json"], deadline)
@@ -186,8 +169,6 @@ def assign_actions(envelope, beads, template_root, assigned_by, extra_values=Non
             ):
                 continue
             values = {**bead.get("metadata", {}), "task_id": bead["id"], "assigned_by": assigned_by}
-            if extra_values:
-                values.update(extra_values(bead))
             source = {
                 "canonical_template_path": str(path),
                 "input_defaults": {},

@@ -3,17 +3,14 @@ name: lite-dev-assignment
 version: 1.0.0
 description: Lite development and stack task.
 format: xml
-required_variables: [provider, provider.create, task_id, phase, profile]
+required_variables: [task_id, phase, profile]
 metadata:
-  examples: {default: {provider: {create: gh pr create}, task_id: example, phase: example, profile: example}}
+  examples: {default: {task_id: example, phase: example, profile: example}}
   type: dev-assignment
 ---
 <dev-task id="{{ task_id }}">
   <phase>{{ phase }}</phase>
   <profile>{{ profile }}</profile>
-  <provider-commands>
-    <create><![CDATA[{{ provider.create | replace("'{base}'", "<top>") | replace("'{head}'", "<branch>") | replace("'{title}'", "<one-line title>") | replace("'{body_file}'", "<scratch>/" ~ task_id ~ "-pr-body.md") | replace("{body_file}", "<scratch>/" ~ task_id ~ "-pr-body.md") | cdata_escape }}]]></create>
-  </provider-commands>
   <instructions><![CDATA[
 Read your own bead with `bd show {{ task_id | string | cdata_escape }} --json` for the work and metadata. Start with `atm task start {{ task_id | string | cdata_escape }}`.
 Your only write to your own task bead is the final `bd close` below; the task hooks do the rest. Run no cache commands; hooks refresh what they read. The only `bd` writes below are to the stack bead.
@@ -58,7 +55,7 @@ git -C "$WORKTREE" rebase "origin/$TOP"
 git -C "$WORKTREE" push --force-with-lease origin "$BRANCH"
 ```
 
-Write `Lite development layer` to `<scratch>/{{ task_id | string | cdata_escape }}-pr-body.md`, create the pull request against `$TOP` with the provider command above, then record its number in `PR` before continuing. End the PR description with a separate final line in this form, replacing both placeholders with your ATM identity and team: `-- <ATM_IDENTITY>@<ATM_TEAM>`:
+Write the PR description vars to `<scratch>/{{ task_id | string | cdata_escape }}-pr-body.json`: `task_id` = `{{ task_id | string | cdata_escape }}`; `summary_md`, a complete description of the work done; `deliverables`, one entry per numbered bead deliverable in bead order, each saying what was delivered and where; `generated_by` = `$ATM_IDENTITY@$ATM_TEAM` from the environment. Resolve the shared template directory with `PR_TEMPLATE_DIR=$("$(cat .atm-bd/python)" -c 'import atm_bd; print(atm_bd.PR_CREATE_TEMPLATE.parent)')`. Render it: `sc-compose render --root "$PR_TEMPLATE_DIR" --file pr-create.md.j2 --var-file <scratch>/{{ task_id | string | cdata_escape }}-pr-body.json --strict --output <scratch>/{{ task_id | string | cdata_escape }}-pr-body.md` (a failure: fix the vars and re-render). Then open the PR against that top: `gh pr create --base <top> --head $BRANCH --title "<one-line title>" --body-file <scratch>/{{ task_id | string | cdata_escape }}-pr-body.md` (never `--draft`; an open PR on the branch gets `gh pr edit <number> --body-file <scratch>/{{ task_id | string | cdata_escape }}-pr-body.md` instead). Record the full head SHA, the top as `rebased_onto`, and the PR number and url. Record its number in `PR` before continuing.
 
 ```bash
 PR='<created pull request number>'

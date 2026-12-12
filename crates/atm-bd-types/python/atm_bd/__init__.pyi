@@ -1,11 +1,13 @@
 from pathlib import Path
 from typing import Any
 
+PR_CREATE_TEMPLATE: Path
 COMMAND_TIMEOUT_SECONDS: float
 START_STOP_COMMAND_TIMEOUT_SECONDS: float
 __version__: str | None
 __all__ = [
     "COMMAND_TIMEOUT_SECONDS",
+    "PR_CREATE_TEMPLATE",
     "START_STOP_COMMAND_TIMEOUT_SECONDS",
     "__version__",
     "relations",
