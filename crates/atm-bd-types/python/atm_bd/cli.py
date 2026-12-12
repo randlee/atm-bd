@@ -482,6 +482,7 @@ def install(name: str, repo: Path, argv: Sequence[str] = ()) -> None:
         )
         plugins.install_shared_assets(repo, name)
         plugins.record_install(repo, name, incoming, bead_prefix=bead_prefix)
+        plugins.write_sc_compose_dropins()
         _write_install_report(name, repo)
     except Exception:
         if previous is None:
