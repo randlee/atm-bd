@@ -214,7 +214,9 @@ def record_install(repo: Path, name: str, version: str) -> None:
     section["version"] = __version__
     section.setdefault("plugins", tomlkit.table()).setdefault(name, tomlkit.table())["version"] = version
     record.parent.mkdir(parents=True, exist_ok=True)
-    record.write_text(re.sub(r"\n+(?=\[(?:languages|atm-bd\.shared)\](?:\n|$))", "\n\n", tomlkit.dumps(document)), encoding="utf-8")
+    record.write_text(
+        re.sub(r"\n+(?=\[(?:languages|atm-bd\.shared)\](?:\n|$))", "\n\n", tomlkit.dumps(document)), encoding="utf-8"
+    )
     record_python(repo)
 
 
