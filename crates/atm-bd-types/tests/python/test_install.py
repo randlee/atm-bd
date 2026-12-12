@@ -70,6 +70,8 @@ def test_install_bundled_lite(tmp_path: Path, monkeypatch) -> None:
     for formula in ("sprint-group", "phase-end", "finding-group"):  # paths named in roles/lead.md and triage templates
         assert (tmp_path / f".claude/skills/atm-bd-lite/formulas/{formula}.formula.toml.j2").is_file()
     assert not (tmp_path / ".beads/formulas").exists()
+    for harness in plugins.HARNESS_DIRS:  # shared kit templates install under the profile skill (abd-1g8)
+        assert (tmp_path / harness / "skills/atm-bd-lite/templates/pr-create.md.j2").is_file()
     role_names = {path.name for path in plugins.role_files("atm-bd-lite").values()}
     assert role_names == {"lead.md", "dev.md", "quality-mgr.atm-bd.md"}
     record = tomllib.loads((tmp_path / ".atm-bd/installed.toml").read_text())
@@ -294,6 +296,7 @@ def test_reinstall_removes_only_recorded_stale_files_in_all_harnesses(tmp_path: 
         "agents/example/b.md",
         "references/example/b.md",
         "skills/example/b.md",
+        "skills/example/templates/pr-create.md.j2",
     ]
 
 
@@ -340,7 +343,10 @@ def test_reinstall_formulas_only_preserves_user_files(tmp_path: Path, monkeypatc
         assert not (repo / harness / "skills/example/formulas/f1.formula.json").exists()
     assert not (repo / ".beads").exists()
     record = tomllib.loads((repo / ".atm-bd/installed.toml").read_text())
-    assert record["atm-bd"]["plugins"]["example"]["files"] == ["skills/example/formulas/f2.formula.json"]
+    assert record["atm-bd"]["plugins"]["example"]["files"] == [
+        "skills/example/formulas/f2.formula.json",
+        "skills/example/templates/pr-create.md.j2",
+    ]
 
 
 def test_install_role_manifest_copies_roles_with_hashes_and_replaces_drift(tmp_path: Path, monkeypatch, capsys) -> None:
@@ -375,7 +381,12 @@ def test_install_role_manifest_copies_roles_with_hashes_and_replaces_drift(tmp_p
         + [".example/qa/user.md"]
     )
     manifest = tomllib.loads((repo / ".atm-bd/installed.toml").read_text())["atm-bd"]["plugins"]["example"]
-    assert manifest["files"] == ["roles/architect.md", "roles/qa.md", "skills/example/SKILL.md"]
+    assert manifest["files"] == [
+        "roles/architect.md",
+        "roles/qa.md",
+        "skills/example/SKILL.md",
+        "skills/example/templates/pr-create.md.j2",
+    ]
     for harness in plugins.HARNESS_DIRS:
         assert (repo / harness / "roles/qa.md").read_text() == "qa"
         assert (repo / harness / "roles/architect.md").read_text() == "architect"
