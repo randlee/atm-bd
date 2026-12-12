@@ -170,3 +170,41 @@ def test_closed_containers_do_not_require_task_closes(tmp_path, monkeypatch):
     }
     assert flagged == {"dev"}
     assert {s["id"] for s in report["sprints"]} == {"sprint"}
+
+
+def test_phase_report_template_renders_into_report_worktree(tmp_path):
+    template = (RENDERER.parent.parent / "templates/phase-report.xml.j2").read_text()
+    assignments = "\n".join(
+        line
+        for line in template.splitlines()
+        if line.startswith(("REPORT_ROOT=", "PHASE_DIR="))
+    )
+    worktree = tmp_path / "report-worktree"
+    worktree.mkdir()
+    phase_json = tmp_path / "phase.json"
+    phase_json.write_bytes((FIXTURE / "expected.json").read_bytes())
+    env = {
+        **os.environ,
+        "REPORT_WT": str(worktree),
+        "REPORT_VERSION": "v1",
+        "PROFILE": "lite",
+        "PHASE": "p7",
+        "PYTHON": sys.executable,
+    }
+    result = subprocess.run(
+        [
+            "bash",
+            "-c",
+            assignments + '\nsh "$1" "$2" "$PHASE_DIR"',
+            "_",
+            str(RENDERER),
+            str(phase_json),
+        ],
+        cwd=worktree,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert (worktree / "site/reports/v1/lite/phase-p7/index.html").is_file()
