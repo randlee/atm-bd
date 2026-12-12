@@ -61,7 +61,12 @@ def test_qa_template_json_vars_are_accepted_by_close_hook(tmp_path):
     template = Path(__file__).resolve().parents[1] / "templates" / "qa.xml.j2"
     lines = [line.strip() for line in template.read_text(encoding="utf-8").splitlines()]
     ids_line = next(line for line in lines if line.startswith("IDS=$(jq"))
-    assignment = next(line for line in lines if line.startswith("FINDINGS_VARS=$(jq"))
+    assignment = next(line for line in lines if line.startswith("FINDINGS_VARS="))
+    write_vars = next(
+        line
+        for line in lines
+        if line.startswith("jq -c --arg sha") and "findings:.findings" in line
+    )
     findings = tmp_path / "findings.json"
     findings.write_text(
         json.dumps(
@@ -85,13 +90,16 @@ def test_qa_template_json_vars_are_accepted_by_close_hook(tmp_path):
     script = "\n".join(
         [
             f"SHA='{SHA}'",
+            "TASK_ID='task'",
+            f"TMPDIR='{tmp_path}'",
             f"FINDINGS_FILE='{findings}'",
             "WARNING=''",
             "ATM_IDENTITY='qa'",
             "ATM_TEAM='team'",
             ids_line,
             assignment,
-            'printf "%s" "$FINDINGS_VARS"',
+            write_vars,
+            'cat "$FINDINGS_VARS"',
         ]
     )
     rendered = subprocess.run(
