@@ -115,8 +115,6 @@ def test_atm_admission_rejects_dotted_variable_before_self_address(tmp_path):
 
 
 def test_shared_pr_template_renders_with_agent_identity(tmp_path):
-    from atm_bd import PR_CREATE_TEMPLATE
-
     executable = shutil.which("sc-compose")
     if not executable:
         pytest.skip("sc-compose is required")
@@ -137,9 +135,9 @@ def test_shared_pr_template_renders_with_agent_identity(tmp_path):
             executable,
             "render",
             "--root",
-            str(PR_CREATE_TEMPLATE.parent),
+            str(SHARED.parent),
             "--file",
-            PR_CREATE_TEMPLATE.name,
+            SHARED.name,
             "--var-file",
             str(variables),
             "--strict",

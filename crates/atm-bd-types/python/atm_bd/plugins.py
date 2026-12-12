@@ -428,6 +428,11 @@ def _check_agent_registries(repo: Path) -> None:
             path.write_text(yaml.safe_dump(document, sort_keys=False, allow_unicode=True), encoding="utf-8")
 
 
+SHARED_TEMPLATES = Path(__file__).resolve().parent / "templates"
+SHARED_SKILL = "atm-beads"
+"""The kit's shared templates install once per harness at ``skills/atm-beads/templates/``, whichever profile installs."""
+
+
 def _copy_assets(root: Path, repo: Path, roles: dict[str, Path], records: list[dict], profile: str) -> set[str]:
     """Copy the profile's assets and declared role files into each harness."""
     copied: set[str] = set()
@@ -438,6 +443,19 @@ def _copy_assets(root: Path, repo: Path, roles: dict[str, Path], records: list[d
 
     def copy_file(source, destination):
         return _copy_file(source, destination, repo, records, origin, root, profile, "copytree")
+
+    def copy_shared(source, destination):
+        kit = distribution("atm-bd")
+        return _copy_file(
+            source,
+            destination,
+            repo,
+            records,
+            f"{kit.metadata['Name']}@{kit.version}",
+            SHARED_TEMPLATES,
+            profile,
+            "copytree",
+        )
 
     for harness in HARNESS_DIRS:
         target = repo / harness
@@ -472,6 +490,7 @@ def _copy_assets(root: Path, repo: Path, roles: dict[str, Path], records: list[d
             copy_file,
             frozenset(source.resolve() for source in roles.values()),
         )
+        _copy_tree(SHARED_TEMPLATES, target / "skills" / SHARED_SKILL / "templates", target, copied, copy_shared)
     return copied
 
 
@@ -546,6 +565,10 @@ def _planned_paths(
                     if kind == "formulas":  # top-level formulas install under the profile skill
                         relative = f"skills/{profile}/{relative}"
                     planned.update(path.relative_to(repo).as_posix() for path in _destinations(repo, relative))
+    for item in SHARED_TEMPLATES.rglob("*"):
+        if item.is_file() and not _excluded(PurePosixPath(item.relative_to(SHARED_TEMPLATES).as_posix())):
+            relative = f"skills/{SHARED_SKILL}/templates/{item.relative_to(SHARED_TEMPLATES).as_posix()}"
+            planned.update(path.relative_to(repo).as_posix() for path in _destinations(repo, relative))
     for package in packages:
         for relative in package.files:
             if _excluded(PurePosixPath(relative)):
