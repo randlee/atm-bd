@@ -58,6 +58,11 @@ def _worker(entry):
                 kind,
             )
             return
+        if kind == "doctor":
+            from atm_bd.doctor import doctor_reply
+
+            print(json.dumps(doctor_reply(raw_input)))
+            return
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
             runpy.run_path(str(Path(__file__).with_name(entry)), run_name="__main__")
@@ -67,8 +72,6 @@ def _worker(entry):
             raise TypeError("implementation did not return a JSON object")
         if kind == "cron.stop":
             valid = isinstance(reply.get("stop"), bool)
-        elif kind == "doctor":
-            valid = isinstance(reply.get("success"), bool)
         else:
             valid = reply.get("result") in (
                 "pass-through",

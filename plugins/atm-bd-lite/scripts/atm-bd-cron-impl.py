@@ -8,7 +8,6 @@ from pathlib import Path
 
 from atm_bd.cron_collect import assign_actions, close_parents
 from atm_bd.cron_errors import CronFailure
-from atm_bd.doctor import doctor_reply
 
 CRON_TIMEOUT_MS = 30000
 CRON_TICK_SECONDS = 28
@@ -88,6 +87,4 @@ def run(envelope, read=command):
 
 
 if __name__ == "__main__":
-    raw = sys.stdin.read()
-    reply = doctor_reply(raw)
-    print(json.dumps(reply if reply is not None else run(json.loads(raw))))
+    print(json.dumps(run(json.loads(sys.stdin.read()))))
