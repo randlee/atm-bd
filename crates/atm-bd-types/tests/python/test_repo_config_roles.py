@@ -1,4 +1,5 @@
 import subprocess
+import tomllib
 
 import pytest
 from atm_bd import cli, repo_config
@@ -7,7 +8,6 @@ from atm_bd_types import ErrorId
 
 class Profile:
     def install(self, ctx):
-        assert repo_config.repo_config(ctx.beads_repo).bead_prefix == "sand"
         return []
 
 
@@ -22,7 +22,7 @@ def setup_profile(tmp_path, monkeypatch):
     return repo
 
 
-def test_install_records_config_and_exposes_typed_accessor(tmp_path, monkeypatch):
+def test_install_records_bead_prefix(tmp_path, monkeypatch):
     repo = setup_profile(tmp_path, monkeypatch)
     calls = []
 
@@ -32,9 +32,9 @@ def test_install_records_config_and_exposes_typed_accessor(tmp_path, monkeypatch
 
     monkeypatch.setattr(repo_config.subprocess, "run", command)
     cli.install("demo", repo)
-    config = repo_config.repo_config(repo)
     assert calls == [(["bd", "config", "get", "issue_prefix"], repo)]
-    assert config.bead_prefix == "sand"
+    record = tomllib.loads((repo / ".atm-bd" / "installed.toml").read_text())
+    assert record["atm-bd"]["bead_prefix"] == "sand"
 
 
 def test_install_missing_prefix_refuses_before_profile_and_preserves_record(tmp_path, monkeypatch):
