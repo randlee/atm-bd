@@ -12,8 +12,7 @@ import pytest
 TEMPLATE = Path(__file__).resolve().parents[1] / "templates/dev.xml.j2"
 
 
-@pytest.mark.parametrize("tilde", [True, False])
-def test_reassigned_dev_gate_reuses_the_planned_worktree(tmp_path, tilde):
+def test_reassigned_dev_gate_finds_worktree_by_branch(tmp_path):
     atm = os.environ.get("ATM_TEST_ATM") or shutil.which("atm")
     if not atm:
         pytest.skip("ATM_TEST_ATM or atm on PATH is required")
@@ -60,7 +59,7 @@ args = sys.argv[1:]
 if args[0] == "show":
     if args[1] == "task":
         bead = json.loads(pathlib.Path(os.environ["BEAD_STATE"]).read_text())
-        print(json.dumps([{"id": "task", **bead, "metadata": {"branch": "sprint/a", "worktree": os.environ["WORKTREE_VALUE"], "stack_bead": "stack"}, "dependencies": []}]))
+        print(json.dumps([{"id": "task", **bead, "metadata": {"branch": "sprint/a", "stack_bead": "stack"}, "dependencies": []}]))
     elif args[1] == "stack":
         print(json.dumps([{"metadata": {"layers": [], "trunk": "main"}}]))
     else:
@@ -99,6 +98,8 @@ elif args[0] != "update":
         check=True,
     ).stdout
     assert "python3 -c" not in rendered
+    assert ".metadata.worktree" not in rendered
+    assert rendered.count("worktree list --porcelain") == 4
     gate = re.search(r"```bash\n(.*?)```", rendered, re.DOTALL)
     assert gate is not None
     worktree = home / "work/sprint-a"
@@ -108,7 +109,7 @@ elif args[0] != "update":
         "PATH": f"{binary}:{os.environ['PATH']}",
         "PRIMARY": str(primary),
         "EXPECTED_WORKTREE": str(worktree),
-        "WORKTREE_VALUE": "~/work/sprint-a" if tilde else str(worktree),
+        "ATM_WORKTREE_PATH": str(worktree),
         "ATM_LOG": str(tmp_path / "atm.log"),
         "BEAD_STATE": str(state),
         "ATM_IDENTITY": "dev-x",
@@ -136,7 +137,11 @@ elif args[0] != "update":
         check=True,
     )
     assert json.loads(state.read_text()) == {"status": "open", "assignee": ""}
-    env.update(ATM_IDENTITY="dev-y", EXPECT_FILE="1")
+    env.update(
+        ATM_IDENTITY="dev-y",
+        EXPECT_FILE="1",
+        ATM_WORKTREE_PATH=str(tmp_path / "different-choice"),
+    )
     subprocess.run(
         [str(bd), "update", "task", "--assignee", "dev-y"],
         cwd=primary,
@@ -157,19 +162,3 @@ elif args[0] != "update":
         "assignee": "dev-y",
     }
     assert (tmp_path / "atm.log").read_text().count("task start task") == 2
-
-    subprocess.run(
-        ["git", "-C", str(worktree), "checkout", "-qb", "wrong-branch"], check=True
-    )
-    env.update(ATM_IDENTITY="dev-z")
-    subprocess.run(
-        ["bash", "-c", gate.group(1)],
-        cwd=primary,
-        env=env,
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    log = (tmp_path / "atm.log").read_text()
-    assert "task close task refused" in log
-    assert log.count("task start task") == 2
