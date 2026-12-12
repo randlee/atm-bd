@@ -4,13 +4,14 @@ import re
 import tomllib
 from pathlib import Path
 
+import sc_compose
+
 from .plugins import HARNESS_DIRS, _is_policy, _sha256
 
 REF = re.compile(r"(?<![\w/:.@$-])((?:\.{1,2}/|[\w.-]+/)*\w[\w.-]*\.(?:j2|md|py|sh|toml|ya?ml))(?![\w/])")
 
 
 def lint(repo: Path, profile: str | None = None) -> list[str]:
-    """One `<path>: <problem>. Fix: <fix>` line per finding; none means the repo matches its manifest."""
     plugins = tomllib.loads((repo / ".atm-bd/installed.toml").read_text())["atm-bd"].get("plugins", {})
     if profile and profile not in plugins:
         return [f".atm-bd/installed.toml: profile {profile} is not installed. Fix: atm-bd install {profile}"]
@@ -27,10 +28,11 @@ def lint(repo: Path, profile: str | None = None) -> list[str]:
                 continue
             if not _is_policy(path) and not rel.endswith("/agents/registry.yaml") and _sha256(path) != want:
                 out.append(f"{rel}: edited since the {name} install. Fix: change the profile source, reinstall {name}")
-            for ref in sorted(set(REF.findall(path.read_text(errors="replace")))):
-                if not any(
-                    (d / ref).exists() for d in (path.parent, *path.parent.parents) if repo in (d, *d.parents)
-                ) and ("/" in ref or ref not in names):
+            text = path.read_text(errors="replace")
+            text = sc_compose.parse_template_document(text).body if path.suffix == ".j2" else text
+            for ref in sorted(set(REF.findall(text))):
+                exists = any((d / ref).exists() for d in (path.parent, *path.parent.parents) if repo in (d, *d.parents))
+                if not exists and ("/" in ref or ref not in names):
                     out.append(f"{rel}: names {ref}, which is not in the repo. Fix: correct the path or install it")
         skills = (
             [p for h in HARNESS_DIRS for p in (repo / h / "skills" / name).rglob("*")]
@@ -42,11 +44,9 @@ def lint(repo: Path, profile: str | None = None) -> list[str]:
             for p in sorted(skills)
             if p.is_file() and "__pycache__" not in p.parts and p.relative_to(repo).as_posix() not in hashes
         ]
-    out += [
+    out.extend(
         f"{h}/skills: the same file is installed by {', '.join(sorted(n))}. Fix: install it once under {h}/skills/atm-beads/"
         for (h, _), n in owners.items()
         if len(n) > 1 and profile in (None, *n)
-    ]
-    return out + [
-        ".beads/formulas: formulas outside the profile skills. Fix: install them under <harness>/skills/<profile>/formulas/"
-    ] * any((repo / ".beads/formulas").glob("*"))
+    )
+    return out
