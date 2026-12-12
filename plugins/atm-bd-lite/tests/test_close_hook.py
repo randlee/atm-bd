@@ -158,6 +158,25 @@ def test_qa_accepts_existing_findings_and_a_linked_blocker(tmp_path):
     assert [call[2] for call in runner.calls] == ["t1", "sprint", "f1", "f2"]
 
 
+def test_qa_accepts_blocker_from_real_bd_1_3_4_show_output(tmp_path):
+    fixture = Path(__file__).parent / "fixtures/bd-1.3.4-sprint.json"
+    sprint = json.loads(fixture.read_text())
+    qa = bead("stage:qa", sprint_bead="egg-sprint")
+    rows = {
+        "t1": [qa],
+        "egg-sprint": sprint,
+        "egg-f1": [{"metadata": {"severity": "blocking"}}],
+    }
+    reply, _ = invoke(tmp_path, "stage:qa", rows, values={"ids": ["egg-f1"]})
+    assert reply["result"] == "handled", reply
+    sprint[0]["dependencies"][0]["depends_on_id"] = None
+    reply, _ = invoke(tmp_path, "stage:qa", rows, values={"ids": ["egg-f1"]})
+    assert reply["result"] == "handled", reply
+    sprint[0]["dependencies"][0]["dependency_type"] = "related"
+    reply, _ = invoke(tmp_path, "stage:qa", rows, values={"ids": ["egg-f1"]})
+    refused(reply, "FINDINGS_NOT_POURED")
+
+
 @pytest.mark.parametrize(
     "rows,ident",
     [
