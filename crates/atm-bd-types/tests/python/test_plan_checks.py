@@ -129,7 +129,7 @@ def test_preflight_reads_live_beads_and_reports_invalid_reviewer(tmp_path, monke
 
 
 def test_graph_export_is_reproducible_and_detects_drift(tmp_path):
-    from atm_bd.plan_graph import build_graph, compare_index, export_graph
+    from atm_bd.plan_graph import build_graph, export_graph, read_index
 
     beads = [
         {"id": "x-phase-p", "title": "Phase"},
@@ -144,15 +144,15 @@ def test_graph_export_is_reproducible_and_detects_drift(tmp_path):
     expected = index.read_bytes(), dag.read_bytes()
     export_graph(tmp_path, "p", plan, graph)
     assert (index.read_bytes(), dag.read_bytes()) == expected
-    assert not compare_index(tmp_path, plan, graph)
+    assert read_index(tmp_path, plan) == (graph["index"], [])
     index.write_text('{"sprint":"p-1"}\n')
-    assert compare_index(tmp_path, plan, graph)
+    assert read_index(tmp_path, plan)[0] != graph["index"]
 
 
 def test_comparison_reads_committed_index_not_worktree(tmp_path):
     import subprocess
 
-    from atm_bd.plan_graph import build_graph, compare_index, export_graph
+    from atm_bd.plan_graph import build_graph, export_graph, read_index
 
     def git(*args):
         return subprocess.run(["git", *args], cwd=tmp_path, capture_output=True, text=True, check=True)
@@ -171,8 +171,8 @@ def test_comparison_reads_committed_index_not_worktree(tmp_path):
     git("add", plan)
     git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "plan")
     index.write_text('{"sprint":"uncommitted"}\n')
-    assert not compare_index(tmp_path, plan, graph, "integration")
-    assert compare_index(tmp_path, plan, graph)
+    assert read_index(tmp_path, plan, "integration") == (graph["index"], [])
+    assert read_index(tmp_path, plan)[0] != graph["index"]
 
 
 def test_profile_overrides_each_plan_check_and_container_stage(tmp_path, monkeypatch):

@@ -149,10 +149,3 @@ def read_index(repo: Path, plan: str, branch: str | None = None) -> tuple[list[d
         return rows, []
     except (OSError, ValueError, TypeError, subprocess.SubprocessError) as error:
         return [], [f"cannot read plan index {plan}: {error}"]
-
-
-def compare_index(repo: Path, plan: str, graph: dict, branch: str | None = None) -> list[str]:
-    rows, errors = read_index(repo, plan, branch)
-    actual = sorted((row["sprint"], sorted(row.get("depends_on", []))) for row in rows)
-    expected = sorted((row["sprint"], row["depends_on"]) for row in graph["index"])
-    return errors or ([] if actual == expected else [f"{plan}: index differs from live beads; run atm-bd plan-export"])

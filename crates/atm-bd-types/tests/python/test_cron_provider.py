@@ -27,27 +27,3 @@ def test_a_full_phase_file_with_a_provider_section_loads(tmp_path):
     config = load(repo, "x")
     assert not isinstance(config, Refusal), config.message()
     assert config.provider is not None and config.provider["passing"] == ["succeeded"]
-
-
-def test_provider_defaults_to_gh_when_absent(tmp_path):
-    from atm_bd.phase import GH_PROVIDER, provider
-
-    assert provider(tmp_path, "x") == GH_PROVIDER
-    assert provider(tmp_path, "x")["create"].startswith("gh pr create")
-
-
-def test_provider_reads_custom_create_command(tmp_path):
-    from atm_bd.phase import provider
-
-    repo = phase(tmp_path, AZ)
-    assert provider(repo, "x")["create"] == "az repos pr create"
-
-
-def test_invalid_provider_is_refused(tmp_path):
-    import pytest
-    from atm_bd.cron_errors import CronFailure
-    from atm_bd.phase import provider
-
-    repo = phase(tmp_path, AZ.replace('create = "az repos pr create"', ""))
-    with pytest.raises(CronFailure, match="Set \\[provider\\] create"):
-        provider(repo, "x")

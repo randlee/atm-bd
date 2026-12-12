@@ -114,15 +114,6 @@ def _roster(team: str, deadline: float | None = None):
     return _atm(["members", "--team", team, "--json"], deadline)["members"]
 
 
-def members_with_role(team: str, role: str) -> list[str]:
-    names = [member["name"] for member in _roster(team) if member.get("agent_type") == role and member.get("name")]
-    if not names:
-        raise CronFailure(
-            Refusal(ErrorId.ATM_UNAVAILABLE),
-            formatted=(f"ATM_UNAVAILABLE: no member with role {role} on team {team}; add a member with role {role}."),
-        )
-    return names
-
 
 def assign_actions(envelope, beads, template_root, assigned_by, deadline: float | None = None):
     team = envelope["team"]
