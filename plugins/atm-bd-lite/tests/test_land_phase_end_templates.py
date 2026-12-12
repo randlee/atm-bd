@@ -31,3 +31,14 @@ def test_land_stack_merges_the_worktree_stack_without_a_number():
     text = (TEMPLATES / "land-assignment.xml.j2").read_text(encoding="utf-8")
     assert "gh stack merge --yes --merge" in text
     assert "required_variables: [task_id, phase, worktree_path]" in text
+
+
+def test_phase_report_can_publish_while_phase_pr_is_held():
+    text = (TEMPLATES / "phase-report.xml.j2").read_text(encoding="utf-8")
+    assert "If the phase PR is held unmerged and this bead is blocked" in text
+    assert "without claiming or closing this bead" in text
+    assert 'REPORT_ROOT="site/reports/${REPORT_VERSION}/${PROFILE}"' in text
+    assert 'PHASE_DIR="${REPORT_ROOT}/phase-${PHASE}"' in text
+    assert 'git add "$PHASE_DIR"' in text
+    assert 'gh pr create --base develop --head "$REPORT_BRANCH"' in text
+    assert "This runs after the phase PR is merged" not in text
