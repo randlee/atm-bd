@@ -1,14 +1,43 @@
 ---
-name: lite-refuse
-version: 1.0.0
-description: Refusal report for the atm-bd-lite profile.
+name: lite-task-refused
+version: 1.1.0
+description: Refusal or cancellation report for atm-bd-lite assignments.
 format: markdown
-required_variables: [reason]
+required_variables: [generated_at, task_id, stage, bead_state, reason_md]
+defaults: {branch: "", commit: "", notes_md: ""}
 metadata:
-  examples: {default: {reason: example}}
-  type: refuse
+  examples:
+    default:
+      generated_at: "2026-12-12T00:00:00Z"
+      task_id: example
+      stage: dev
+      bead_state: open
+      reason_md: example
+  type: task-refused
   tags: [stage:task, profile:lite]
 ---
-# Task refused
+{% if bead_state != "open" %}ERROR: bead_state must be open, got {{ bead_state }}
+{% endif %}# Task Refused
 
-{{ reason }}
+Generated: {{ generated_at }}
+Task/Bead: {{ task_id }} (stage {{ stage }})
+Bead left: **{{ bead_state }}**
+{% if branch %}Branch: `{{ branch }}`{% if commit %} at `{{ commit }}`{% endif %}
+
+{% endif %}## Machine Status (JSON)
+```json
+{
+  "task": {{ task_id | tojson }},
+  "stage": {{ stage | tojson }},
+  "bead_state": {{ bead_state | tojson }},
+  "branch": {{ branch | tojson }},
+  "commit": {{ commit | tojson }}
+}
+```
+
+## Reason
+{{ reason_md }}
+{% if notes_md %}
+## Notes
+{{ notes_md }}
+{% endif %}
