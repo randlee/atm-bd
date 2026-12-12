@@ -12,7 +12,6 @@ REF = re.compile(r"(?<![\w/:.@$-])((?:\.{1,2}/|[\w.-]+/)*\w[\w.-]*\.(?:j2|md|py|
 
 
 def lint(repo: Path, profile: str | None = None) -> list[str]:
-    """One `<path>: <problem>. Fix: <fix>` line per finding; none means the repo matches its manifest."""
     plugins = tomllib.loads((repo / ".atm-bd/installed.toml").read_text())["atm-bd"].get("plugins", {})
     if profile and profile not in plugins:
         return [f".atm-bd/installed.toml: profile {profile} is not installed. Fix: atm-bd install {profile}"]
