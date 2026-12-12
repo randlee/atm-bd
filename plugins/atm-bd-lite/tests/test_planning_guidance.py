@@ -71,7 +71,8 @@ def test_pour_names_existing_policy_and_project_validation_sources():
     )
     assert "repository's documented lint or validation" in guidance
     assert "README, CONTRIBUTING guide, or CI workflow" in guidance
-    assert "If none is unambiguous, report it as missing" in guidance
+    assert '`lint_command` to the empty string (`""`)' in guidance
+    assert "continue without asking the lead to supply one" in guidance
 
 
 @pytest.mark.parametrize("case", ["valid", "missing", "mismatch"])
