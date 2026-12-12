@@ -14,10 +14,12 @@ For a Markdown input use [the import guide](importing-md-plan.md).
    Use `bd create --id <root> --type epic --metadata <root-json> <title>` for
    a new root, with `phase` and `integration_branch` in its metadata. Set the
    phase file's `[plugin].root` to that ID. Create `<root>.stack` as a task with
-   `--parent <root>` and metadata containing `trunk`, `stack_number` (null until
-   assigned), and `layers` (initially `[]`). Create each sprint container with
-   `--parent <root>`, `--labels phase-<x>,stage:<container-stage>`, a description,
-   acceptance criteria, and the sprint metadata described below. For a hard
+   metadata containing `trunk`, `stack_number` (null until assigned), and
+   `layers` (initially `[]`). Create each sprint container with an explicit ID,
+   `--labels phase-<x>,stage:<container-stage>`, a description, acceptance
+   criteria, and the sprint metadata described below. For each new stack or
+   container, add its parent edge with `bd dep add <child> <root> --type
+   parent-child`; do not combine `--id` and `--parent` on `bd create`. For a hard
    dependency, run `bd dep add <dependent-container> <predecessor-container>`.
    Check that each ID is unused before creating it; inspect an existing root
    rather than overwriting it. Preserve the phase file's existing settings.

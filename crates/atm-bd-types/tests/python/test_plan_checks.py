@@ -85,6 +85,7 @@ def test_preflight_reads_live_beads_and_reports_invalid_reviewer(tmp_path, monke
     loaded = cli._Loaded(config, SimpleNamespace(validate=lambda _: []), SimpleNamespace(beads_repo=tmp_path))
     (tmp_path / "plan.jsonl").write_text("")
     monkeypatch.setattr(cli.phase, "_raw", lambda _: {"plugin": {"root": "r"}, "plan": "plan.jsonl"})
+    monkeypatch.setattr(cli, "build_graph", lambda *_: {"index": [], "nodes": [], "edges": []})
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
     monkeypatch.setattr(cli.atm, "_members", lambda *_: [{"name": "qa"}])
     monkeypatch.setattr(cli, "_check_installed_version", lambda *_args, **_kwargs: None)
@@ -105,12 +106,12 @@ def test_graph_export_is_reproducible_and_detects_drift(tmp_path):
     from atm_bd.plan_graph import build_graph, compare_index, export_graph
 
     beads = [
-        {"id": "r", "title": "Phase"},
-        {"id": "a", "parent": "r", "labels": ["stage:sprint"], "metadata": {"sprint": "p-1"}},
-        {"id": "b", "parent": "r", "labels": ["stage:sprint"], "metadata": {"sprint": "p-2"}},
-        {"id": "b.work", "parent": "b", "dependencies": [{"dependency_type": "blocks", "id": "a"}]},
+        {"id": "x-phase-p", "title": "Phase"},
+        {"id": "x-p-1", "parent": "x-phase-p", "labels": ["stage:sprint"], "metadata": {"sprint": "p-1"}},
+        {"id": "x-p-2", "parent": "x-phase-p", "labels": ["stage:sprint"], "metadata": {"sprint": "p-2"}},
+        {"id": "b.work", "parent": "x-p-2", "dependencies": [{"dependency_type": "blocks", "id": "x-p-1"}]},
     ]
-    graph = build_graph("r", "sprint", beads)
+    graph = build_graph("x-phase-p", "sprint", beads)
     assert graph["index"] == [{"sprint": "p-1", "depends_on": []}, {"sprint": "p-2", "depends_on": ["p-1"]}]
     plan = "plans/phase-p/phase-p.jsonl"
     index, dag = export_graph(tmp_path, "p", plan, graph)
@@ -131,7 +132,14 @@ def test_comparison_reads_committed_index_not_worktree(tmp_path):
         return subprocess.run(["git", *args], cwd=tmp_path, capture_output=True, text=True, check=True)
 
     git("init", "-q", "-b", "integration")
-    graph = build_graph("r", "sprint", [{"id": "r"}])
+    graph = build_graph(
+        "x-phase-p",
+        "sprint",
+        [
+            {"id": "x-phase-p"},
+            {"id": "x-p-1", "parent": "x-phase-p", "labels": ["stage:sprint"], "metadata": {"sprint": "p-1"}},
+        ],
+    )
     plan = "plans/phase-p/phase-p.jsonl"
     index, _ = export_graph(tmp_path, "p", plan, graph)
     git("add", plan)

@@ -21,6 +21,8 @@ def build_graph(root: str, stage: str, beads: list[dict]) -> dict:
     containers = {
         key: row for key, row in by_id.items() if key in inside and f"stage:{stage}" in (row.get("labels") or [])
     }
+    if not containers:
+        raise ValueError(f"phase root {root} has no {stage} containers")
     names = {}
     for key, row in containers.items():
         metadata = row.get("metadata") or {}
@@ -59,7 +61,13 @@ def build_graph(root: str, stage: str, beads: list[dict]) -> dict:
     ]
     node_ids = inside | {edge["to"] for edge in edges}
     nodes = [{"id": key, "title": by_id.get(key, {}).get("title", key)} for key in sorted(node_ids)]
-    return {"root": root, "nodes": nodes, "edges": edges, "index": index}
+    return {
+        "root": root,
+        "nodes": nodes,
+        "edges": edges,
+        "index": index,
+        "containers": {name: key for key, name in names.items()},
+    }
 
 
 def index_text(graph: dict) -> str:
@@ -100,6 +108,13 @@ def export_graph(repo: Path, phase: str, plan: str, graph: dict) -> tuple[Path, 
     expected = (repo / "plans" / f"phase-{phase}" / f"phase-{phase}.jsonl").resolve()
     if index != expected or not index.is_relative_to(repo.resolve()):
         raise ValueError(f"plan must be plans/phase-{phase}/phase-{phase}.jsonl")
+    suffix = f"-phase-{phase}"
+    root = graph["root"]
+    if not root.endswith(suffix) or len(root) <= len(suffix):
+        raise ValueError(f"root must be <prefix>{suffix} for the console")
+    prefix = root[: -len(suffix)]
+    if any(bead != f"{prefix}-{name}" for name, bead in graph["containers"].items()):
+        raise ValueError("container IDs must match the console's <prefix>-<sprint> convention")
     index.parent.mkdir(parents=True, exist_ok=True)
     index.write_text(index_text(graph), encoding="utf-8")
     dag = index.with_name(f"phase-{phase}-dag.html")
