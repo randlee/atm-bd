@@ -429,7 +429,8 @@ def _check_agent_registries(repo: Path) -> None:
 
 
 SHARED_TEMPLATES = Path(__file__).resolve().parent / "templates"
-"""The kit's shared templates, installed under every profile's skill as ``templates/``."""
+SHARED_SKILL = "atm-beads"
+"""The kit's shared templates install once per harness at ``skills/atm-beads/templates/``, whichever profile installs."""
 
 
 def _copy_assets(root: Path, repo: Path, roles: dict[str, Path], records: list[dict], profile: str) -> set[str]:
@@ -489,7 +490,7 @@ def _copy_assets(root: Path, repo: Path, roles: dict[str, Path], records: list[d
             copy_file,
             frozenset(source.resolve() for source in roles.values()),
         )
-        _copy_tree(SHARED_TEMPLATES, target / "skills" / profile / "templates", target, copied, copy_shared)
+        _copy_tree(SHARED_TEMPLATES, target / "skills" / SHARED_SKILL / "templates", target, copied, copy_shared)
     return copied
 
 
@@ -566,7 +567,7 @@ def _planned_paths(
                     planned.update(path.relative_to(repo).as_posix() for path in _destinations(repo, relative))
     for item in SHARED_TEMPLATES.rglob("*"):
         if item.is_file() and not _excluded(PurePosixPath(item.relative_to(SHARED_TEMPLATES).as_posix())):
-            relative = f"skills/{profile}/templates/{item.relative_to(SHARED_TEMPLATES).as_posix()}"
+            relative = f"skills/{SHARED_SKILL}/templates/{item.relative_to(SHARED_TEMPLATES).as_posix()}"
             planned.update(path.relative_to(repo).as_posix() for path in _destinations(repo, relative))
     for package in packages:
         for relative in package.files:
