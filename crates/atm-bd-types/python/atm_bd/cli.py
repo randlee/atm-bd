@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import os
 import re
@@ -359,6 +360,7 @@ def install(name: str, repo: Path, argv: Sequence[str] = ()) -> None:
             else profile.install(ctx)
         )
         plugins.record_install(repo, name, incoming)
+        _write_install_report(name, repo)
     except Exception:
         if previous is None:
             record.unlink(missing_ok=True)
@@ -370,6 +372,40 @@ def install(name: str, repo: Path, argv: Sequence[str] = ()) -> None:
         print(f"Prior version of {name} was unknown; recorded {incoming} as the baseline.")
     if instructions:
         print("Agent instructions:\n" + "\n\n".join(cast(list[str], instructions)))
+
+
+def _reports_version() -> str:
+    from . import __version__
+
+    if not __version__:
+        raise CommandFailure("cannot write versioned reports: atm-bd version is unknown")
+    return f"v{Version(__version__)}"
+
+
+def _write_install_report(name: str, repo: Path) -> Path:
+    record = tomllib.loads((repo / ".atm-bd" / "installed.toml").read_text(encoding="utf-8"))
+    section = record["atm-bd"]
+    plugin = section["plugins"][name]
+    files = plugin.get("sha256", {})
+    if not isinstance(files, dict):
+        raise CommandFailure(f"installed file hashes missing for profile {name}")
+    rows = "\n".join(
+        f"<tr><td>{html.escape(path)}</td><td><code>{html.escape(str(digest))}</code></td></tr>"
+        for path, digest in sorted(files.items())
+    )
+    title = f"atm-bd install report: {name}"
+    report = (
+        '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+        f'<meta name="report-status" content="pass"><title>{html.escape(title)}</title></head><body>'
+        f"<h1>{html.escape(title)}</h1><p>atm-bd {html.escape(str(section['version']))}; "
+        f"profile {html.escape(name)} {html.escape(str(plugin.get('version', 'unknown')))}.</p>"
+        f"<table><thead><tr><th>Installed file</th><th>SHA-256</th></tr></thead><tbody>{rows}</tbody></table>"
+        "</body></html>\n"
+    )
+    path = repo / "site" / "reports" / _reports_version() / name / "install.html"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(report, encoding="utf-8")
+    return path
 
 
 def profiles() -> list[str]:
@@ -424,7 +460,10 @@ def compile_profile(name: str, cwd: Path) -> int:
     else:
         model = transaction_compiler.compile_transactions(root, route_root=root.parent if installed else None)
     model["root"] = f"installed/{name}" if installed else root.resolve().relative_to(repo.resolve()).as_posix()
-    report_dir = repo / "site" / "reports" / name
+    from . import __version__
+
+    model["version"] = __version__ or ""
+    report_dir = repo / "site" / "reports" / _reports_version() / name
     report_dir.mkdir(parents=True, exist_ok=True)
     model_file = report_dir / "compiler.json"
     model_file.write_text(json.dumps(model, indent=2) + "\n", encoding="utf-8")

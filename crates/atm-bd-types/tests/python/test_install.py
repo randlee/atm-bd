@@ -46,7 +46,8 @@ def test_install_copies_local_plugin_assets(tmp_path: Path, monkeypatch) -> None
     assert (repo / ".claude/agents/example.md").read_text() == "agent"
     assert (repo / ".claude/references/guide.md").read_text() == "guide"
     assert not (repo / ".atm-bd/install-records.json").exists()
-    assert not (repo / "site/reports").exists()
+    install_report = repo / "site/reports" / cli._reports_version() / "example/install.html"
+    assert install_report.is_file() and 'report-status" content="pass' in install_report.read_text()
     assert '[extension]\nversion = "1.0"' in (repo / ".atm-bd/installed.toml").read_text()
     assert "python =" not in (repo / ".atm-bd/installed.toml").read_text()
     assert (repo / ".atm-bd/python").read_text().strip() == str(Path(sys.executable).absolute())
@@ -70,6 +71,8 @@ def test_install_bundled_lite(tmp_path: Path, monkeypatch) -> None:
     for formula in ("sprint-group", "phase-end", "finding-group"):  # paths named in roles/lead.md and triage templates
         assert (tmp_path / f".claude/skills/atm-bd-lite/formulas/{formula}.formula.toml.j2").is_file()
     assert not (tmp_path / ".beads/formulas").exists()
+    for harness in plugins.HARNESS_DIRS:  # shared kit templates install under the profile skill (abd-1g8)
+        assert (tmp_path / harness / "skills/atm-beads/templates/pr-create.md.j2").is_file()
     role_names = {path.name for path in plugins.role_files("atm-bd-lite").values()}
     assert role_names == {"lead.md", "dev.md", "quality-mgr.atm-bd.md"}
     record = tomllib.loads((tmp_path / ".atm-bd/installed.toml").read_text())
@@ -108,7 +111,7 @@ def test_install_bundled_lite(tmp_path: Path, monkeypatch) -> None:
     assert all((tmp_path / path).is_file() for path in template_paths)
     assert "python" not in record["atm-bd"]
     assert (tmp_path / ".atm-bd/python").read_text().strip() == str(Path(sys.executable).absolute())
-    assert not (tmp_path / "site/reports").exists()
+    assert (tmp_path / "site/reports" / cli._reports_version() / "atm-bd-lite/install.html").is_file()
     assert not (tmp_path / ".atm-bd/install-records.json").exists()
 
 
@@ -293,6 +296,7 @@ def test_reinstall_removes_only_recorded_stale_files_in_all_harnesses(tmp_path: 
     assert record["atm-bd"]["plugins"]["example"]["files"] == [
         "agents/example/b.md",
         "references/example/b.md",
+        "skills/atm-beads/templates/pr-create.md.j2",
         "skills/example/b.md",
     ]
 
@@ -338,9 +342,14 @@ def test_reinstall_formulas_only_preserves_user_files(tmp_path: Path, monkeypatc
         assert not (repo / harness / "formulas").exists()
         assert (repo / harness / "skills/example/formulas/f2.formula.json").read_text() == "v2"
         assert not (repo / harness / "skills/example/formulas/f1.formula.json").exists()
+        assert not (repo / harness / "skills/example/templates").exists()  # shared kit templates: one copy
+        assert (repo / harness / "skills/atm-beads/templates/pr-create.md.j2").is_file()
     assert not (repo / ".beads").exists()
     record = tomllib.loads((repo / ".atm-bd/installed.toml").read_text())
-    assert record["atm-bd"]["plugins"]["example"]["files"] == ["skills/example/formulas/f2.formula.json"]
+    assert record["atm-bd"]["plugins"]["example"]["files"] == [
+        "skills/atm-beads/templates/pr-create.md.j2",
+        "skills/example/formulas/f2.formula.json",
+    ]
 
 
 def test_install_role_manifest_copies_roles_with_hashes_and_replaces_drift(tmp_path: Path, monkeypatch, capsys) -> None:
@@ -375,7 +384,12 @@ def test_install_role_manifest_copies_roles_with_hashes_and_replaces_drift(tmp_p
         + [".example/qa/user.md"]
     )
     manifest = tomllib.loads((repo / ".atm-bd/installed.toml").read_text())["atm-bd"]["plugins"]["example"]
-    assert manifest["files"] == ["roles/architect.md", "roles/qa.md", "skills/example/SKILL.md"]
+    assert manifest["files"] == [
+        "roles/architect.md",
+        "roles/qa.md",
+        "skills/atm-beads/templates/pr-create.md.j2",
+        "skills/example/SKILL.md",
+    ]
     for harness in plugins.HARNESS_DIRS:
         assert (repo / harness / "roles/qa.md").read_text() == "qa"
         assert (repo / harness / "roles/architect.md").read_text() == "architect"
@@ -651,3 +665,22 @@ def test_reinstall_keeps_configured_policy_params(tmp_path: Path, monkeypatch, c
     params = tomllib.loads(installed.read_text(encoding="utf-8"))["params"]
     assert params == {"dev_agent": "dev-1", "qa_agent": "qa-1", "land_template": "land.j2"}
     assert "edited locally" not in capsys.readouterr().out
+
+
+def test_second_profile_shares_one_kit_template_copy_per_harness(tmp_path: Path, monkeypatch) -> None:
+    sources = {}
+    for name in ("example", "other"):
+        sources[name] = tmp_path / name
+        (sources[name] / "skills" / name).mkdir(parents=True)
+        (sources[name] / "skills" / name / "SKILL.md").write_text(name, encoding="utf-8")
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    monkeypatch.setattr(plugins, "registry", lambda: sources)
+    monkeypatch.setattr(plugins, "resolve", lambda _name: CoreProfile())
+    monkeypatch.setattr(plugins, "__version__", "0.24.0")
+    plugins.install("example", repo)
+    plugins.install("other", repo)
+    plugins.install("example", repo)  # a reinstall must not remove the copy the other profile also records
+    for harness in plugins.HARNESS_DIRS:
+        copies = sorted(p.relative_to(repo / harness).as_posix() for p in (repo / harness).rglob("pr-create.md.j2"))
+        assert copies == ["skills/atm-beads/templates/pr-create.md.j2"]

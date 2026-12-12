@@ -32,27 +32,14 @@ SCRIPT_DIR="$REPO/.claude/skills/atm-bd-lite/scripts"
 SCRIPT="$SCRIPT_DIR/lite-phase-collect.py"
 test -f "$SCRIPT"
 export PYTHON
-REPORT_ROOT="site/reports/${REPO_NAME}"
+ATM_VERSION=$(atm-bd --version | awk '{print $2}')
+REPORT_VERSION="v${ATM_VERSION#v}"
+PROFILE="atm-bd-lite"
+REPORT_ROOT="site/reports/${REPORT_VERSION}/${PROFILE}"
 PHASE_DIR="${REPORT_ROOT}/phase-${PHASE}"
 "$PYTHON" "$SCRIPT" --phase "$PHASE" --team "$ATM_TEAM" --root "$ROOT" --out "$PHASE_DIR/phase.json"
 sh "$SCRIPT_DIR/lite-report-render.sh" "$PHASE_DIR/phase.json" "$PHASE_DIR"
-INDEX="$REPORT_ROOT/index.html"
-mkdir -p "$REPORT_ROOT"
-if [ ! -f "$INDEX" ]; then
-  printf '%s\n' '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><title>Phase reports</title></head><body><h1>Phase reports</h1><ul class="list"></ul></body></html>' > "$INDEX"
-fi
-"$PYTHON" - "$INDEX" "$PHASE" <<'PY'
-import html, pathlib, sys
-path, phase = pathlib.Path(sys.argv[1]), sys.argv[2]
-line = f'<li><a href="phase-{html.escape(phase, quote=True)}/">phase-{html.escape(phase)}</a></li>'
-text = path.read_text(encoding="utf-8")
-if line not in text:
-    marker = '<ul class="list">'
-    if marker not in text:
-        raise SystemExit(f"{path} is missing its <ul class=\"list\"> report index")
-    path.write_text(text.replace(marker, marker + "\n    " + line, 1), encoding="utf-8")
-PY
-git add "$PHASE_DIR" "$INDEX"
+git add "$PHASE_DIR"
 git commit -m "docs: publish phase ${PHASE} report"
 git push -u origin "$REPORT_BRANCH"
 BODY=$(mktemp)
@@ -63,7 +50,7 @@ Publish the generated phase report for ${REPO_NAME}, including sprint timelines,
 EOF
 gh pr create --base develop --head "$REPORT_BRANCH" --title "docs: publish phase ${PHASE} report" --body-file "$BODY"
 ```
-The output is `site/reports/<repo>/phase-<phase>/`; the phase report index is `site/reports/<repo>/index.html`. Keep the generated pages static.]]></step>
+The output is `site/reports/<version>/<profile>/phase-<phase>/`; the generated Pages indexes link to it. Keep the generated pages static.]]></step>
     <step id="c"><![CDATA[Read and acknowledge inbox messages. Close the bead and task with the report commit SHA:
 ```
 set -euo pipefail
