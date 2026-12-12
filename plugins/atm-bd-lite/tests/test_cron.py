@@ -316,6 +316,7 @@ def test_real_bd_ready_scope_and_failure(tmp_path, monkeypatch):
     assert all_ready == {"test-in", "test-other", "test-anchor", "test-unlabelled"}
 
     fail_ready = False
+    commands = []
 
     def read(*args, timeout=None):
         if args[:3] == ("atm", "task", "list"):
@@ -325,6 +326,7 @@ def test_real_bd_ready_scope_and_failure(tmp_path, monkeypatch):
         return bd(*args[1:])
 
     def command(args, repo, *, timeout=None):
+        commands.append((args, repo))
         if args[0] == "atm":
             return json.dumps(read(*args, timeout=timeout))
         if fail_ready and args[:2] == ["bd", "ready"]:
@@ -346,7 +348,20 @@ def test_real_bd_ready_scope_and_failure(tmp_path, monkeypatch):
         return result.stdout
 
     monkeypatch.setattr(cron_collect, "_command", command)
+    monkeypatch.chdir(tmp_path)
     result = cron.run(envelope())
+    ready_args = [
+        "bd",
+        "ready",
+        "-l",
+        "phase-p1",
+        "--exclude-label",
+        "anchor",
+        "-n",
+        "0",
+        "--json",
+    ]
+    assert any(args == ready_args and repo == tmp_path for args, repo in commands)
     assert [a["request"]["task_id"] for a in result["atm-action"]] == ["test-in"]
     assert result["atm-action"][0]["command"] == "task.assign"
     assert result["atm-action"][0]["request"]["message_source"]["Template"][
