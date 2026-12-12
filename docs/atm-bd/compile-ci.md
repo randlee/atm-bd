@@ -25,7 +25,7 @@ Upload the report even if compilation fails:
   if: always()
   with:
     name: compiler-report
-    path: site/reports/<your-profile>/
+    path: site/reports/v<atm-bd-version>/<your-profile>/
     if-no-files-found: warn
 ```
 
