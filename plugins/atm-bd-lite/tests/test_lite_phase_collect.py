@@ -99,3 +99,74 @@ def test_collects_phase_tasks_history_discrepancies_and_warnings(tmp_path):
     checked_in = FIXTURE / "rendered"
     for page in rendered.glob("*.html"):
         assert page.read_text() == (checked_in / page.name).read_text()
+
+
+def test_closed_containers_do_not_require_task_closes(tmp_path, monkeypatch):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("lite_phase_collect", COLLECTOR)
+    collector = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(collector)
+    beads = [
+        {"id": "phase", "parent": None, "status": "closed", "labels": ["stage:phase"]},
+        {
+            "id": "phase.stack",
+            "parent": "phase",
+            "status": "closed",
+            "labels": ["stage:stack"],
+        },
+        {
+            "id": "sprint",
+            "parent": "phase",
+            "status": "closed",
+            "labels": ["stage:sprint"],
+        },
+        {"id": "dev", "parent": "sprint", "status": "closed", "labels": ["stage:dev"]},
+        {"id": "qa", "parent": "sprint", "status": "closed", "labels": ["stage:qa"]},
+    ]
+    tasks = {
+        "tasks": [
+            {"task_id": "qa", "assignee": "qa", "closed_at": "2026-01-01T00:00:00Z"}
+        ],
+        "events": [],
+    }
+
+    def read_json(*args):
+        if args[:2] == ("bd", "list"):
+            return beads
+        if args[:2] == ("bd", "history"):
+            return []
+        if args[:3] == ("atm", "task", "history"):
+            return tasks
+        if args[:2] == ("atm", "members"):
+            return []
+        raise AssertionError(args)
+
+    output = tmp_path / "phase.json"
+    monkeypatch.setattr(collector, "read_json", read_json)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "collector",
+            "--phase",
+            "p",
+            "--team",
+            "t",
+            "--root",
+            "phase",
+            "--out",
+            str(output),
+        ],
+    )
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("SOURCE_DATE_EPOCH", "0")
+    collector.main()
+    report = json.loads(output.read_text())
+    flagged = {
+        d["bead_id"]
+        for d in report["discrepancies"]
+        if d["kind"] == "bead-closed-no-task-close"
+    }
+    assert flagged == {"dev"}
+    assert {s["id"] for s in report["sprints"]} == {"sprint"}
