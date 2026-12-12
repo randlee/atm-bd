@@ -201,7 +201,7 @@ def compile_transactions(root: Path, *, route_root: Path | None = None) -> dict:
                             if not named:
                                 issues.append({"status": "UNNAMED POUR", "where": ev, "message": c.strip()})
                             edge(f"agent:{a}", "POURS", f"formula:{formula_named(named or '?')}", ev)
-                        if m := re.search(r"bd create .*(?:-l|--labels)\s+\S*stage:([\w-]+)|-file ([\w-]+)-bead\.", c):
+                        if m := re.search(r"bd create .*(?:-l|--labels)\s+\S*stage:([\w-]+)|-file \S*?([\w-]+)-bead\.", c):  # fmt: skip
                             edge(f"agent:{a}", "PRODUCES", f"bead:{m.group(1) or m.group(2)}", ev)
                         if m := re.search(r"bd (?:list|show) .*-l stage:([\w-]+)", c):
                             edge(f"bead:{m.group(1)}", "CONSUMED BY", f"agent:{a}", ev)

@@ -2,7 +2,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["atm-bd-types==0.4.0"]
 # ///
-"""task.close (diagrams/task-close.yaml): route on the task stage."""
+"""Route task.close on the task stage."""
 
 TIMEOUT_MS = 2500
 
