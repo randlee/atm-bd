@@ -18,7 +18,7 @@ atm-bd compile atm-bd-lite
 ```
 
 Resolve any compiler issues before proceeding. A successful compile has zero
-issues and writes `site/reports/atm-bd-lite/compiler.html` and `compiler.json`.
+issues and writes `site/reports/v<atm-bd-version>/atm-bd-lite/compiler.html` and `compiler.json`.
 The [CI guide](https://github.com/randlee/atm-bd/blob/develop/docs/atm-bd/compile-ci.md) explains how to run the check in a
 profile repository.
 

@@ -46,7 +46,8 @@ def test_install_copies_local_plugin_assets(tmp_path: Path, monkeypatch) -> None
     assert (repo / ".claude/agents/example.md").read_text() == "agent"
     assert (repo / ".claude/references/guide.md").read_text() == "guide"
     assert not (repo / ".atm-bd/install-records.json").exists()
-    assert not (repo / "site/reports").exists()
+    install_report = repo / "site/reports" / cli._reports_version() / "example/install.html"
+    assert install_report.is_file() and 'report-status" content="pass' in install_report.read_text()
     assert '[extension]\nversion = "1.0"' in (repo / ".atm-bd/installed.toml").read_text()
     assert "python =" not in (repo / ".atm-bd/installed.toml").read_text()
     assert (repo / ".atm-bd/python").read_text().strip() == str(Path(sys.executable).absolute())
@@ -105,7 +106,7 @@ def test_install_bundled_lite(tmp_path: Path, monkeypatch) -> None:
     assert all((tmp_path / path).is_file() for path in template_paths)
     assert "python" not in record["atm-bd"]
     assert (tmp_path / ".atm-bd/python").read_text().strip() == str(Path(sys.executable).absolute())
-    assert not (tmp_path / "site/reports").exists()
+    assert (tmp_path / "site/reports" / cli._reports_version() / "atm-bd-lite/install.html").is_file()
     assert not (tmp_path / ".atm-bd/install-records.json").exists()
 
 
