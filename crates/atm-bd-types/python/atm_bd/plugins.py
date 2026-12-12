@@ -21,6 +21,10 @@ ASSET_KINDS = ("skills", "agents", "references")
 RECORD_KINDS = (*ASSET_KINDS, "assets", "roles")
 
 
+def _excluded(path: PurePosixPath) -> bool:
+    return bool({"diagrams", "tests", "__pycache__"}.intersection(path.parts)) or path.suffix == ".pyc"
+
+
 def _copy_file(source, destination, repo, records, origin, source_root, profile, how):
     if (
         destination.name == "registry.yaml"
@@ -192,7 +196,7 @@ def record_install(repo: Path, name: str, version: str) -> None:
     section["version"] = __version__
     section.setdefault("plugins", tomlkit.table()).setdefault(name, tomlkit.table())["version"] = version
     record.parent.mkdir(parents=True, exist_ok=True)
-    record.write_text(tomlkit.dumps(document), encoding="utf-8")
+    record.write_text(re.sub(r"\n+(?=\[languages\](?:\n|$))", "\n\n", tomlkit.dumps(document)), encoding="utf-8")
     record_python(repo)
 
 
@@ -373,7 +377,7 @@ def _copy_tree(
         return str(result)
 
     def skipped(directory: str, names: list[str]) -> list[str]:
-        return [name for name in names if name in {"diagrams", "tests"} or (Path(directory) / name).resolve() in skip]
+        return [name for name in names if _excluded(PurePosixPath(name)) or (Path(directory) / name).resolve() in skip]
 
     shutil.copytree(source, target, dirs_exist_ok=True, copy_function=copy_file, ignore=skipped)
 
@@ -472,7 +476,7 @@ def _copy_language(package: marketplace.Package, repo: Path, records: list[dict]
     for harness in HARNESS_DIRS:
         root = repo / harness
         for relative in package.files:
-            if {"diagrams", "tests"}.intersection(PurePosixPath(relative).parts):
+            if _excluded(PurePosixPath(relative)):
                 continue
             source = package.root.joinpath(*PurePosixPath(relative).parts)
             destination = root.joinpath(*PurePosixPath(relative).parts)
@@ -524,12 +528,12 @@ def _planned_paths(
         source = root / kind
         if source.is_dir():
             for item in source.rglob("*"):
-                if item.is_file() and not {"diagrams", "tests"}.intersection(item.relative_to(root).parts):
+                if item.is_file() and not _excluded(PurePosixPath(item.relative_to(root).as_posix())):
                     relative = item.relative_to(root).as_posix()
                     planned.update(path.relative_to(repo).as_posix() for path in _destinations(repo, relative))
     for package in packages:
         for relative in package.files:
-            if {"diagrams", "tests"}.intersection(PurePosixPath(relative).parts):
+            if _excluded(PurePosixPath(relative)):
                 continue
             planned.update(path.relative_to(repo).as_posix() for path in _destinations(repo, relative))
     for source in (roles or {}).values():

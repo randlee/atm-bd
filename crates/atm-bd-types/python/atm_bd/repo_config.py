@@ -8,6 +8,7 @@ from pathlib import Path
 import tomlkit
 from atm_bd_types import ErrorId, Refusal
 
+from . import __version__
 from .cron_errors import CronFailure
 
 
@@ -44,6 +45,8 @@ def write_install_config(repo: Path) -> None:
     record = repo / ".atm-bd" / "installed.toml"
     doc = tomlkit.parse(record.read_text(encoding="utf-8")) if record.exists() else tomlkit.document()
     section = doc.setdefault("atm-bd", tomlkit.table())
+    section.pop("bead_prefix", None)
+    section["version"] = __version__
     section["bead_prefix"] = prefix
     record.parent.mkdir(parents=True, exist_ok=True)
     record.write_text(tomlkit.dumps(doc), encoding="utf-8")
