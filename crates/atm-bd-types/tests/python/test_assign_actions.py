@@ -24,8 +24,8 @@ def setup(monkeypatch, tmp_path):
     monkeypatch.setattr(cron_collect, "_command", command)
     envelope = {"team": "team", "caller": {"identity": "lead"}}
 
-    def run(beads, extra=None, deadline=None):
-        return cron_collect.assign_actions(envelope, beads, tmp_path, "test.cron", extra, deadline=deadline)
+    def run(beads, deadline=None):
+        return cron_collect.assign_actions(envelope, beads, tmp_path, "test.cron", deadline=deadline)
 
     return data, run
 
@@ -108,13 +108,6 @@ def test_alias_counted(setup):
     data["tasks"] = [{"task_id": "old", "assignee": "alias", "state": "assigned"}]
     actions, _ = run([bead("a"), bead("b", assignee="alias")])
     assert [action["request"]["task_id"] for action in actions] == ["a"]
-
-
-def test_extra_values(setup):
-    _, run = setup
-    actions, _ = run([bead()], lambda row: {"provider": row["id"], "repo": "override"})
-    values = actions[0]["request"]["message_source"]["Template"]["explicit_values"]
-    assert values["provider"] == "one" and values["repo"] == "override"
 
 
 @pytest.mark.parametrize("failed", ["task", "members"])
