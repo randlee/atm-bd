@@ -51,6 +51,8 @@ Attach the phase-end formula once under the phase root using the same request
 shape, the template `.claude/skills/atm-bd-lite/formulas/phase-end.formula.toml.j2`,
 `formula_name` `lite-phase-end`, and a stable `ref` such as `end`. Its compose
 variables are `phase`, `lead`, `qa`, `worktree`, `base_commit`, `parent`, and
-`ref`; take the base commit from the reviewed integration branch. Preview and
+`ref`; take the base commit from the reviewed integration branch. Set optional
+`base_branch` and `integration_branch` when they differ from `develop` and
+`integrate/phase-<phase>`, respectively. Preview and
 attach as above, and wire its first step after all sprint containers. Verify the
 phase graph before running `atm-bd start --phase <phase>`.
