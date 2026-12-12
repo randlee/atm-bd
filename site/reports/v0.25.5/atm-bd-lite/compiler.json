@@ -267,7 +267,7 @@
       {
         "kind": "PRODUCE",
         "where": "templates/dev.xml.j2",
-        "line": "default:69",
+        "line": "default:66",
         "from": "agent:dev",
         "to": "message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2"
       },
@@ -635,7 +635,7 @@
       "from": "agent:dev",
       "rel": "PRODUCES",
       "to": "message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2",
-      "ev": "templates/dev.xml.j2:default:69"
+      "ev": "templates/dev.xml.j2:default:66"
     },
     {
       "from": "bead:finding",
@@ -845,7 +845,7 @@
           "from": "agent:dev",
           "rel": "PRODUCES",
           "to": "message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2",
-          "ev": "templates/dev.xml.j2:default:69"
+          "ev": "templates/dev.xml.j2:default:66"
         },
         {
           "from": "bead:finding",
@@ -1313,7 +1313,7 @@
           "from": "agent:dev",
           "rel": "PRODUCES",
           "to": "message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2",
-          "ev": "templates/dev.xml.j2:default:69"
+          "ev": "templates/dev.xml.j2:default:66"
         },
         {
           "from": "bead:finding",
