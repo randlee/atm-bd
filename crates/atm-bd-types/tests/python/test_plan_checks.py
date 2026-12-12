@@ -198,7 +198,7 @@ def test_profile_overrides_each_plan_check_and_container_stage(tmp_path, monkeyp
         phase="p", team="team", phase_lead="lead", integration_branch="main", plugin=SimpleNamespace(profile="test")
     )
     loaded = cli._Loaded(config, CustomProfile(), SimpleNamespace(beads_repo=tmp_path))
-    monkeypatch.setattr(cli.phase, "_raw", lambda _: {"plugin": {"root": "r"}, "plan": "plan.jsonl"})
+    monkeypatch.setattr(cli.phase, "_raw", lambda _: {"plugin": {}, "root": "r", "plan": "plan.jsonl"})
     monkeypatch.setattr(cli, "_plan_beads", lambda *_: [])
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
     monkeypatch.setattr(cli.atm, "_members", lambda *_: [])
@@ -216,3 +216,31 @@ def test_profile_overrides_each_plan_check_and_container_stage(tmp_path, monkeyp
     )
     cli._preflight(loaded, override=False, command="verify")
     assert called == [(number, "wave") for number in range(1, 8)]
+
+
+def test_index_checks_can_be_overridden_independently(tmp_path):
+    checks = PlanChecks(
+        "p",
+        {"root": "r"},
+        [],
+        "main",
+        [],
+        {"index": [{"sprint": "p-1", "depends_on": ["p-3"]}, {"sprint": "p-3", "depends_on": []}]},
+        "sprint",
+        tmp_path,
+        "plan.jsonl",
+        [{"sprint": "p-1", "depends_on": ["p-2"]}, {"sprint": "p-2", "depends_on": []}],
+        [],
+    )
+    profile = CoreProfile()
+    assert "p-2" in profile.plan_check_2(checks)[0]
+    assert "p-3" in profile.plan_check_3(checks)[0]
+    assert "p-1" in profile.plan_check_5(checks)[0]
+
+    class NoMissingCheck(CoreProfile):
+        def plan_check_2(self, checks):
+            return []
+
+    assert NoMissingCheck().plan_check_2(checks) == []
+    assert NoMissingCheck().plan_check_3(checks) == profile.plan_check_3(checks)
+    assert NoMissingCheck().plan_check_5(checks) == profile.plan_check_5(checks)

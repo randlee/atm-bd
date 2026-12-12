@@ -154,7 +154,8 @@ def plan_export(phase_name: str, *, cwd: Path | None = None) -> None:
     config, repo = _config(phase_name, cwd)
     profile = _load_profile(config, repo).profile
     raw = phase._raw(repo / ".atm-bd" / f"phase-{phase_name}.toml")
-    settings = raw.get("plugin") or {}
+    settings = dict(raw.get("plugin") or {})
+    settings["root"] = raw.get("root") or settings.get("root")
     plan = raw.get("plan")
     if not isinstance(settings, dict) or not isinstance(settings.get("root"), str) or not isinstance(plan, str):
         raise CommandFailure("PHASE_CONFIG_INVALID: phase file needs plugin.root and plan")
@@ -221,7 +222,10 @@ def _preflight(loaded: _Loaded, *, override: bool, command: str, report: list | 
         beads_refusal = _validate_beads(beads_repo, config.phase)
         if beads_refusal is not None:
             raise CommandFailure(beads_refusal.message(Hook.START))
-        settings = phase._raw(beads_repo / ".atm-bd" / f"phase-{config.phase}.toml").get("plugin", {})
+        phase_data = phase._raw(beads_repo / ".atm-bd" / f"phase-{config.phase}.toml")
+        settings = phase_data.get("plugin", {})
+        if isinstance(settings, dict) and phase_data.get("root"):
+            settings = {**settings, "root": phase_data["root"]}
         if isinstance(settings, dict) and settings.get("root"):
             try:
                 rows = _plan_beads(beads_repo, config.phase)
