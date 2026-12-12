@@ -67,6 +67,9 @@ def test_install_bundled_lite(tmp_path: Path, monkeypatch) -> None:
     assert (tmp_path / ".claude/skills/atm-bd-lite/SKILL.md").is_file()
     assert (tmp_path / ".claude/skills/atm-bd-lite/profile.toml").is_file()
     assert (tmp_path / ".claude/skills/atm-bd-lite/scripts/atm_bd_bootstrap.py").is_file()
+    for formula in ("sprint-group", "phase-end", "finding-group"):  # paths named in roles/lead.md and triage templates
+        assert (tmp_path / f".claude/skills/atm-bd-lite/formulas/{formula}.formula.toml.j2").is_file()
+    assert not (tmp_path / ".beads/formulas").exists()
     role_names = {path.name for path in plugins.role_files("atm-bd-lite").values()}
     assert role_names == {"lead.md", "dev.md", "quality-mgr.atm-bd.md"}
     record = tomllib.loads((tmp_path / ".atm-bd/installed.toml").read_text())
@@ -303,7 +306,7 @@ def test_reinstall_formulas_only_preserves_user_files(tmp_path: Path, monkeypatc
     (formulas / "old/nested/old.formula.json").write_text("old", encoding="utf-8")
     repo = tmp_path / "repo"
     repo.mkdir()
-    target = repo / ".beads/formulas"
+    target = repo / ".claude/skills/example/formulas"
     target.mkdir(parents=True)
     (target / "user.formula.json").write_text("mine", encoding="utf-8")
     monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
@@ -329,12 +332,15 @@ def test_reinstall_formulas_only_preserves_user_files(tmp_path: Path, monkeypatc
     assert sorted(path.name for path in target.iterdir()) == ["f2.formula.json", "user.formula.json"]
     assert (target / "f2.formula.json").read_text() == "v2"
     assert (target / "user.formula.json").read_text() == "mine"
-    assert sum(name == "f1.formula.json" for name, _ in copies) == 1
-    assert sum(name == "f2.formula.json" for name, _ in copies) == 1
+    assert sum(name == "f1.formula.json" for name, _ in copies) == 3
+    assert sum(name == "f2.formula.json" for name, _ in copies) == 3
     for harness in (".claude", ".codex", ".cursor"):
         assert not (repo / harness / "formulas").exists()
+        assert (repo / harness / "skills/example/formulas/f2.formula.json").read_text() == "v2"
+        assert not (repo / harness / "skills/example/formulas/f1.formula.json").exists()
+    assert not (repo / ".beads").exists()
     record = tomllib.loads((repo / ".atm-bd/installed.toml").read_text())
-    assert record["atm-bd"]["plugins"]["example"]["files"] == ["formulas/f2.formula.json"]
+    assert record["atm-bd"]["plugins"]["example"]["files"] == ["skills/example/formulas/f2.formula.json"]
 
 
 def test_install_role_manifest_copies_roles_with_hashes_and_replaces_drift(tmp_path: Path, monkeypatch, capsys) -> None:
@@ -622,3 +628,26 @@ def test_interpreter_ignore_is_appended_once(tmp_path):
     plugins._record_interpreter(directory)
     assert ignore.read_text() == "local-cache/\npython\n"
     assert (directory / "python").read_text().strip() == str(Path(sys.executable).absolute())
+
+
+def test_reinstall_keeps_configured_policy_params(tmp_path: Path, monkeypatch, capsys) -> None:
+    source = tmp_path / "plugin"
+    skill = source / "skills/example"
+    skill.mkdir(parents=True)
+    (skill / "policy.toml").write_text('[params]\ndev_agent = ""\nqa_agent = ""\n', encoding="utf-8")
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
+    monkeypatch.setattr(plugins, "resolve", lambda _name: CoreProfile())
+    plugins.install("example", repo)
+    installed = repo / ".claude/skills/example/policy.toml"
+    installed.write_text('[params]\ndev_agent = "dev-1"\nqa_agent = "qa-1"\n', encoding="utf-8")
+    (skill / "policy.toml").write_text(
+        '[params]\ndev_agent = ""\nqa_agent = ""\nland_template = "land.j2"\n', encoding="utf-8"
+    )
+    capsys.readouterr()
+    plugins.install("example", repo)
+
+    params = tomllib.loads(installed.read_text(encoding="utf-8"))["params"]
+    assert params == {"dev_agent": "dev-1", "qa_agent": "qa-1", "land_template": "land.j2"}
+    assert "edited locally" not in capsys.readouterr().out
