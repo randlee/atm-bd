@@ -6,7 +6,7 @@ out=$2
 mkdir -p "$out"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-python3 - "$input" "$tmp" <<'PY'
+"${PYTHON:-python3}" - "$input" "$tmp" <<'PY'
 import datetime as dt
 import json
 import re
