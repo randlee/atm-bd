@@ -72,3 +72,47 @@ def test_pour_names_existing_policy_and_project_validation_sources():
     assert "repository's documented lint or validation" in guidance
     assert "README, CONTRIBUTING guide, or CI workflow" in guidance
     assert "If none is unambiguous, report it as missing" in guidance
+
+
+@pytest.mark.parametrize("case", ["valid", "missing", "mismatch"])
+def test_pour_parent_check_stops_for_stale_request(tmp_path, case):
+    guidance = (PROFILE / "resources/pour.md").read_text()
+    assert "Before **each** preview and attachment" in guidance
+    assert "rerun the parent check" in guidance
+    block = guidance.split("```bash\n", 1)[1].split("\n```", 1)[0]
+    request = tmp_path / "request.json"
+    request.write_text(
+        json.dumps(
+            {
+                "parent": "live",
+                "compose_variables": {
+                    "parent": "old" if case == "mismatch" else "live"
+                },
+            }
+        )
+    )
+    binary = tmp_path / "bin"
+    binary.mkdir()
+    bd = binary / "bd"
+    bd.write_text('#!/bin/sh\nprintf "%s\\n" "$BD_ROWS"\n')
+    bd.chmod(0o755)
+    env = {
+        **os.environ,
+        "PATH": f"{binary}:{os.environ['PATH']}",
+        "REQUEST": str(request),
+        "BD_ROWS": json.dumps([] if case == "missing" else [{"id": "live"}]),
+    }
+    result = subprocess.run(
+        ["bash", "-c", block],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if case == "valid":
+        assert result.returncode == 0
+    else:
+        assert result.returncode != 0
+        assert "POUR_PARENT_INVALID" in result.stderr
+        assert "Update both request parent fields to the live bead id" in result.stderr

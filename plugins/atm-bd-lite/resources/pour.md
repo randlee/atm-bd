@@ -38,8 +38,22 @@ value cannot be found or derived, report the missing field; do not invent a
 repository or identity. The planned worktree and branch are names, not existing
 worktrees or branches; execution creates them under the profile's task flow.
 
+Before **each** preview and attachment, set `REQUEST` to the request file and
+run this check from the phase repository. It stops if the request names an
+unknown or renamed parent, or if the two parent fields disagree:
+
+```bash
+set -euo pipefail
+PARENT=$(jq -er '.parent | select(type == "string" and length > 0)' "$REQUEST") || { echo "POUR_PARENT_INVALID: update both request parent fields to the live bead id and retry." >&2; exit 1; }
+COMPOSE_PARENT=$(jq -er '.compose_variables.parent | select(type == "string" and length > 0)' "$REQUEST") || { echo "POUR_PARENT_INVALID: update both request parent fields to the live bead id and retry." >&2; exit 1; }
+if [ "$PARENT" != "$COMPOSE_PARENT" ] || ! bd show "$PARENT" --json | jq -e --arg id "$PARENT" 'any(.[]; .id == $id)' >/dev/null; then
+  printf 'POUR_PARENT_INVALID: parent %s is missing or differs from compose_variables.parent. Update both request parent fields to the live bead id, then retry.\n' "$PARENT" >&2
+  exit 1
+fi
+```
+
 Run `sc-compose bead preview-attach --request <request.json> --json`. After
-review, change the request operation to `attach`, set `pour_authorization` to
+review, change the request operation to `attach`, rerun the parent check, set `pour_authorization` to
 `CreatePersistentBeads`, and run `sc-compose bead attach --request <request.json>
 --json`. Each attachment creates `<parent>.group-dev`, `<parent>.group-qa`, and
 `<parent>.group-triage`. For each hard predecessor, add a `blocks` dependency
