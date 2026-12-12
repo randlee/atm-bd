@@ -85,8 +85,9 @@ def test_land_stack_merges_the_worktree_stack_without_a_number():
 
 def test_phase_report_can_publish_while_phase_pr_is_held():
     text = (TEMPLATES / "phase-report.xml.j2").read_text(encoding="utf-8")
-    assert "If the phase PR is held unmerged and this bead is blocked" in text
-    assert "without claiming or closing this bead" in text
+    assert "Publish the report even if the phase PR is held unmerged" in text
+    assert "without claiming or closing this bead" not in text
+    assert "--claim" in text and "atm task start" in text
     assert 'REPORT_ROOT="site/reports/${REPORT_VERSION}/${PROFILE}"' in text
     assert '/phase-${PHASE}"' in text
     assert 'git add "$PHASE_DIR"' in text

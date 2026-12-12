@@ -95,7 +95,7 @@ id = "phase_report"
 title = "Collect and publish phase report"
 labels = ["phase-{{ phase }}", "stage:land"]
 assignee = "{{ lead }}"
-needs = ["complete_pr"]
+needs = ["fixes"]
 [steps.metadata]
 template = "templates/phase-report.xml.j2"
 phase = "{{ phase }}"

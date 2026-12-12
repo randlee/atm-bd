@@ -12,7 +12,7 @@ metadata:
 <atm-task id="{{ task_id | string | cdata_escape }}" mode="lite-phase-report">
   <worktree><![CDATA[{{ worktree_path | string | cdata_escape }}]]></worktree>
   <steps>
-    <step id="a"><![CDATA[When this bead is ready, `bd update {{ task_id | string | cdata_escape }} --claim`, then `atm task start {{ task_id | string | cdata_escape }}`. If the phase PR is held unmerged and this bead is blocked, the phase lead may publish the report using step b without claiming or closing this bead; use the same fixed repository path and PR workflow.]]></step>
+    <step id="a"><![CDATA[`bd update {{ task_id | string | cdata_escape }} --claim`, then `atm task start {{ task_id | string | cdata_escape }}`.]]></step>
     <step id="b"><![CDATA[Publish the report even if the phase PR is held unmerged. Create a report worktree from origin/develop and run the collector and renderer there; publish the resulting report PR to develop:
 ```
 set -euo pipefail
