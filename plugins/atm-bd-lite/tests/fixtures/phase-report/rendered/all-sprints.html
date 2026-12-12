@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Phase p7 · all sprints</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; margin: 2rem auto; max-width: 1100px; padding: 0 1rem; color: #172033; }
+    .meta { color: #596579; } table { border-collapse: collapse; width: 100%; margin: 1rem 0 2rem; }
+    th, td { border: 1px solid #cbd5e1; padding: .55rem; text-align: left; vertical-align: top; }
+    .track { position: relative; min-width: 460px; height: 2rem; background: repeating-linear-gradient(90deg,#f1f5f9 0,#f1f5f9 9.8%,#dbe3ed 10%); }
+    .bar { position: absolute; height: 1.5rem; top: .25rem; border-radius: 3px; color: white; overflow: hidden; white-space: nowrap; padding-left: .25rem; box-sizing: border-box; }
+    .type-dev { background: #2563eb; } .type-qa { background: #059669; } .type-fix { background: #d97706; } .type-land { background: #475569; }
+    .type-review { background: #7c3aed; } .type-audit { background: #be123c; } .type-triage { background: #c2410c; } .type-sanity { background: #0e7490; } .type-other { background: #64748b; }
+    .started { position: absolute; top: 0; bottom: 0; width: 2px; background: #111827; }
+    .legend span { color: white; padding: .1rem .4rem; border-radius: 3px; margin-right: .3rem; }
+    .red { color: #991b1b; background: #fee2e2; }
+  </style>
+</head>
+<body>
+  <h1>Phase p7 · all sprints</h1>
+  <p class="meta">Phase p7 · team atm-bd · generated 2026-06-02T10:00:00Z · <a href="index.html">Phase summary</a></p>
+  <p class="legend"><span class="type-dev">dev</span><span class="type-qa">qa</span><span class="type-fix">fix</span><span class="type-land">land</span><span class="type-review">review</span><span class="type-audit">audit</span><span class="type-triage">triage</span><span class="type-sanity">sanity</span><span class="type-other">other</span></p>
+  <table><thead><tr><th>Agent / role</th><th>Assigned → closed (start marked)</th></tr></thead><tbody>
+    <tr><th scope="row">dev-agent<br /><small>dev</small></th><td><div class="track">
+      <div class="bar type-dev" style="left:0.93%;width:91.67%" title="Implement report
+Build the report
+Status: closed
+Outcome: completed">p7.sprint-1 · p7.sprint-1-dev<i class="started" style="left:1.01%"></i></div>
+    </div></td></tr>
+    <tr><th scope="row">qa-agent<br /><small>qa</small></th><td><div class="track">
+      <div class="bar type-qa" style="left:93.21%;width:1.23%" title="Review report
+Check the output
+Status: open
+Outcome: completed">p7.sprint-1 · p7.sprint-1-qa</div>
+    </div></td></tr>
+  </tbody></table>
+  <h2>Discrepancies</h2>
+  <table class="red"><thead><tr><th>Kind</th><th>Bead</th><th>Task</th><th>Detail</th></tr></thead><tbody>
+    <tr><td>task-closed-bead-open</td><td>p7.sprint-1-qa</td><td>p7.sprint-1-qa</td><td>open</td></tr>
+    <tr><td>task-never-started</td><td>p7.sprint-1-qa</td><td>p7.sprint-1-qa</td><td>task has no start event</td></tr>
+    <tr><td>claim-agent-mismatch</td><td>p7.sprint-1-qa</td><td>p7.sprint-1-qa</td><td>claimed by bead-qa; task agent qa-agent</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>p7.sprint-1-fix</td><td>p7.sprint-1-fix</td><td>bead is closed without a task close</td></tr>
+    <tr><td>sprint-closed-child-open</td><td>p7.sprint-1</td><td></td><td>p7.sprint-1-qa</td></tr>
+    <tr><td>dispatch-while-open</td><td>p7.sprint-1-qa</td><td>p7.sprint-1-qa</td><td>2026-06-02T10:20:00Z</td></tr>
+  </tbody></table>
+</body>
+</html>

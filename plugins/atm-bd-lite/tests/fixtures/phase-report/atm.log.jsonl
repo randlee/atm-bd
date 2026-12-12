@@ -1,0 +1,2 @@
+{"timestamp":"2026-06-02T10:25:00Z","message":null,"fields":{"action":"failure","code":"CRON_FAILED","phase":"p7","cron_diagnostic":"CRON_FAILED step=assign: timeout"}}
+{"timestamp":"2026-06-02T10:26:00Z","message":null,"fields":{"action":"skip","phase":"p8","reason":"unassigned bead"}}

@@ -1,0 +1,98 @@
+"""Acceptance test for fixture-backed phase collection."""
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+FIXTURE = Path(__file__).parent / "fixtures/phase-report"
+COLLECTOR = Path(__file__).parent.parent / "scripts/lite-phase-collect.py"
+RENDERER = Path(__file__).parent.parent / "scripts/lite-report-render.sh"
+
+
+def test_collects_phase_tasks_history_discrepancies_and_warnings(tmp_path):
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    bd = bindir / "bd"
+    bd.write_text(
+        "#!/usr/bin/env python3\n"
+        "import json, os, pathlib, sys\n"
+        "root = pathlib.Path(os.environ['PHASE_FIXTURE'])\n"
+        "if sys.argv[1] == 'list': print((root / 'beads.json').read_text())\n"
+        "elif sys.argv[1] == 'history': print((root / ('history-' + sys.argv[2] + '.json')).read_text())\n"
+    )
+    atm = bindir / "atm"
+    atm.write_text(
+        "#!/usr/bin/env python3\n"
+        "import os, pathlib, sys\n"
+        "root = pathlib.Path(os.environ['PHASE_FIXTURE'])\n"
+        "if sys.argv[1:3] == ['task', 'history']: print((root / 'tasks.json').read_text())\n"
+        "elif sys.argv[1] == 'members': print((root / 'roster.json').read_text())\n"
+    )
+    bd.chmod(0o755)
+    atm.chmod(0o755)
+    home = tmp_path / "home"
+    (home / ".atm/logs").mkdir(parents=True)
+    (home / ".atm/logs/atm.log.jsonl").write_text(
+        (FIXTURE / "atm.log.jsonl").read_text()
+    )
+    output = tmp_path / "out/phase.json"
+    env = os.environ.copy()
+    env.update(
+        {
+            "PATH": f"{bindir}{os.pathsep}{env['PATH']}",
+            "HOME": str(home),
+            "PHASE_FIXTURE": str(FIXTURE),
+            "SOURCE_DATE_EPOCH": "1780394400",
+        }
+    )
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(COLLECTOR),
+            "--phase",
+            "p7",
+            "--team",
+            "atm-bd",
+            "--root",
+            "p7",
+            "--out",
+            str(output),
+        ],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    actual = json.loads(output.read_text())
+    expected = json.loads((FIXTURE / "expected.json").read_text())
+    assert actual == expected
+    assert any(
+        item["kind"] == "task-closed-bead-open" for item in actual["discrepancies"]
+    )
+    assert len(actual["warnings"]) == 1
+    rendered = tmp_path / "rendered"
+    page = subprocess.run(
+        ["sh", str(RENDERER), str(output), str(rendered)],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert page.returncode == 0, page.stderr
+    assert {item.name for item in rendered.iterdir()} == {
+        "index.html",
+        "sprint-p7.sprint-1.html",
+        "all-sprints.html",
+    }
+    index = (rendered / "index.html").read_text()
+    detail = (rendered / "sprint-p7.sprint-1.html").read_text()
+    assert "task-closed-bead-open" in index and "CRON_FAILED" in index
+    assert "Status: closed" in detail and "Outcome: completed" in detail
+    checked_in = FIXTURE / "rendered"
+    for page in rendered.glob("*.html"):
+        assert page.read_text() == (checked_in / page.name).read_text()

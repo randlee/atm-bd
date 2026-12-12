@@ -239,6 +239,7 @@ def test_phase_end_graph_has_parallel_reviews_and_gated_completion():
         "findings_audit",
         "fixes",
         "complete_pr",
+        "phase_report",
     }
     assert (
         steps["phase_review"]["needs"]
@@ -247,6 +248,11 @@ def test_phase_end_graph_has_parallel_reviews_and_gated_completion():
     )
     assert steps["fixes"]["needs"] == ["phase_review", "findings_audit"]
     assert steps["complete_pr"]["needs"] == ["fixes"]
+    assert steps["phase_report"]["needs"] == ["complete_pr"]
+    assert (
+        steps["phase_report"]["metadata"]["template"] == "templates/phase-report.xml.j2"
+    )
+    assert steps["phase_report"]["metadata"]["root"] == "p1"
 
 
 def test_real_bd_ready_scope_and_failure(tmp_path, monkeypatch):

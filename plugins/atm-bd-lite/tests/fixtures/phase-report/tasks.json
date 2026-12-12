@@ -1,0 +1,11 @@
+{"tasks":[
+  {"task_id":"p7.sprint-1-dev","assignee":"dev-agent","assigner":"lead-agent","assigned_at":"2026-06-01T09:15:00Z","started_at":"2026-06-01T09:30:00Z","closed_at":"2026-06-02T10:00:00Z","outcome":"completed"},
+  {"task_id":"p7.sprint-1-qa","assignee":"qa-agent","assigner":"lead-agent","assigned_at":"2026-06-02T10:10:00Z","started_at":null,"closed_at":"2026-06-02T10:30:00Z","outcome":"completed"}
+],"events":[
+  {"task_id":"p7.sprint-1-dev","team":"atm-bd","event":"assigned","at":"2026-06-01T09:15:00Z","assignee":"dev-agent","actor":{"member":"lead-agent"}},
+  {"task_id":"p7.sprint-1-dev","team":"atm-bd","event":"started","at":"2026-06-01T09:30:00Z","assignee":"dev-agent","actor":{"member":"dev-agent"}},
+  {"task_id":"p7.sprint-1-dev","team":"atm-bd","event":"closed","at":"2026-06-02T10:00:00Z","assignee":"dev-agent","actor":{"member":"dev-agent"}},
+  {"task_id":"p7.sprint-1-qa","team":"atm-bd","event":"assigned","at":"2026-06-02T10:10:00Z","assignee":"qa-agent","actor":{"member":"lead-agent"}},
+  {"task_id":"p7.sprint-1-qa","team":"atm-bd","event":"assigned","at":"2026-06-02T10:20:00Z","assignee":"qa-agent","actor":{"member":"lead-agent"}},
+  {"task_id":"p7.sprint-1-qa","team":"atm-bd","event":"closed","at":"2026-06-02T10:30:00Z","assignee":"qa-agent","actor":{"member":"qa-agent"}}
+]}

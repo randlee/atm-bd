@@ -1,0 +1,5 @@
+{"members":[
+  {"agent_id":"lead-agent@atm-bd","alias":"lead-agent","name":"lead-agent","agent_type":"lead"},
+  {"agent_id":"dev-agent@atm-bd","alias":"dev-agent","name":"dev-agent","agent_type":"dev"},
+  {"agent_id":"qa-agent@atm-bd","alias":"qa-agent","name":"qa-agent","agent_type":"qa"}
+]}
