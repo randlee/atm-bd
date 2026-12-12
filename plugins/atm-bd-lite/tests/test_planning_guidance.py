@@ -12,6 +12,17 @@ import pytest
 PROFILE = Path(__file__).resolve().parents[1]
 
 
+def test_sprint_qa_uses_parent_acceptance_criteria_and_record_evidence():
+    formula = (PROFILE / "formulas/sprint-group.formula.toml.j2").read_text()
+    qa = " ".join((PROFILE / "templates/qa.xml.j2").read_text().split())
+    assert "acceptance criteria on sprint container {{{ parent }}}" in formula
+    assert "this QA bead's `metadata.sprint_bead`" in qa
+    assert "that sprint container's `acceptance_criteria`" in qa
+    assert "using beads and ATM task records only" in qa
+    assert "Do not inspect, compare, or timestamp sprint work files" in qa
+    assert "exact layer contents" not in qa
+
+
 def test_triage_uses_a_validated_vars_file_before_closing(tmp_path):
     atm = os.environ.get("ATM_TEST_ATM") or shutil.which("atm")
     if not atm:
