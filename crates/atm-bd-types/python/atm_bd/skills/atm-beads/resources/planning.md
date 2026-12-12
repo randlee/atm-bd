@@ -52,8 +52,6 @@ edit them as planning proceeds. The selected profile owns the execution graph.
    the live graph. Re-export, commit and verify after each plan change; beads
    remain the source of truth.
 
-The lead renders `stack-bead.json.j2` with the root variables beside `plan-root.json.j2` and imports both records into the plan JSONL. A hand-written `bd create` is forbidden for these beads: the rendered records are their only source.
-
 ## Phase Root
 
 | Var | Content |
