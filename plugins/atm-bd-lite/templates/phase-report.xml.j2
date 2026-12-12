@@ -21,20 +21,23 @@ REPO=$(git -C "$SOURCE_REPO" rev-parse --show-toplevel)
 PHASE='{{ phase | string | cdata_escape }}'
 ROOT='{{ root | string | cdata_escape }}'
 REPO_NAME=$(basename "$REPO")
-ATM_VERSION=$(atm-bd --version | awk '{print $2}')
-REPORT_VERSION="v${ATM_VERSION#v}"
-PROFILE="atm-bd-lite"
 REPORT_WT="${REPO}-worktrees/phase-report-${PHASE}"
 REPORT_BRANCH="reports/phase-${PHASE}"
 git -C "$REPO" fetch origin develop
 mkdir -p "$(dirname "$REPORT_WT")"
 git -C "$REPO" worktree add -b "$REPORT_BRANCH" "$REPORT_WT" origin/develop
 cd "$REPORT_WT"
-SCRIPT=$(find . -type f -path '*/skills/atm-bd-lite/scripts/lite-phase-collect.py' -print -quit)
-test -n "$SCRIPT"
-SCRIPT_DIR=$(dirname "$SCRIPT")
-PHASE_DIR="site/reports/${REPORT_VERSION}/${PROFILE}/phase-${PHASE}"
-python3 "$SCRIPT" --phase "$PHASE" --team "$ATM_TEAM" --root "$ROOT" --out "$PHASE_DIR/phase.json"
+PYTHON=$(cat "$REPO/.atm-bd/python")
+SCRIPT_DIR="$REPO/.claude/skills/atm-bd-lite/scripts"
+SCRIPT="$SCRIPT_DIR/lite-phase-collect.py"
+test -f "$SCRIPT"
+export PYTHON
+ATM_VERSION=$(atm-bd --version | awk '{print $2}')
+REPORT_VERSION="v${ATM_VERSION#v}"
+PROFILE="atm-bd-lite"
+REPORT_ROOT="site/reports/${REPORT_VERSION}/${PROFILE}"
+PHASE_DIR="${REPORT_ROOT}/phase-${PHASE}"
+"$PYTHON" "$SCRIPT" --phase "$PHASE" --team "$ATM_TEAM" --root "$ROOT" --out "$PHASE_DIR/phase.json"
 sh "$SCRIPT_DIR/lite-report-render.sh" "$PHASE_DIR/phase.json" "$PHASE_DIR"
 git add "$PHASE_DIR"
 git commit -m "docs: publish phase ${PHASE} report"
@@ -50,8 +53,11 @@ gh pr create --base develop --head "$REPORT_BRANCH" --title "docs: publish phase
 The output is `site/reports/<version>/<profile>/phase-<phase>/`; the generated Pages indexes link to it. Keep the generated pages static.]]></step>
     <step id="c"><![CDATA[Read and acknowledge inbox messages. Close the bead and task with the report commit SHA:
 ```
+set -euo pipefail
+REPO=$(git -C '{{ worktree_path | string | cdata_escape }}' rev-parse --show-toplevel)
+SHA=$(git -C "${REPO}-worktrees/phase-report-{{ phase | string | cdata_escape }}" rev-parse HEAD)
 bd close {{ task_id | string | cdata_escape }}
-atm task close {{ task_id | string | cdata_escape }} completed --template .claude/skills/atm-bd-lite/templates/land-close.md.j2 --vars '{"sha":"<report-commit-sha>"}'
+atm task close {{ task_id | string | cdata_escape }} completed --template .claude/skills/atm-bd-lite/templates/land-close.md.j2 --vars "{\"sha\":\"$SHA\"}"
 ```
 ]]></step>
   </steps>

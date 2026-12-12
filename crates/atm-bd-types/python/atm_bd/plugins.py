@@ -25,6 +25,21 @@ def _excluded(path: PurePosixPath) -> bool:
     return bool({"diagrams", "tests", "__pycache__"}.intersection(path.parts)) or path.suffix == ".pyc"
 
 
+def _is_policy(destination: Path) -> bool:
+    return destination.name == "policy.toml" and destination.parent.parent.name == "skills"
+
+
+def _merge_policy(installed: Path, source: Path) -> str:
+    """The incoming policy.toml with the team's installed `[params]` values kept; new params take the default."""
+    incoming = tomlkit.parse(source.read_text(encoding="utf-8"))
+    kept = tomlkit.parse(installed.read_text(encoding="utf-8")).get("params", {})
+    params = incoming.get("params")
+    if isinstance(params, dict) and isinstance(kept, dict):
+        for key, value in kept.items():
+            params[key] = value
+    return tomlkit.dumps(incoming)
+
+
 def _copy_file(source, destination, repo, records, origin, source_root, profile, how):
     if (
         destination.name == "registry.yaml"
@@ -39,6 +54,8 @@ def _copy_file(source, destination, repo, records, origin, source_root, profile,
         after = yaml.safe_dump(merged, sort_keys=False, allow_unicode=True)
         if before != after:
             destination.write_text(after, encoding="utf-8")
+    elif _is_policy(destination) and destination.is_file():
+        destination.write_text(_merge_policy(destination, Path(source)), encoding="utf-8")
     else:
         shutil.copy2(source, destination)
     records.append(
@@ -212,7 +229,7 @@ def _recorded_paths(value: object) -> set[str]:
         parts = path.parts
         if path.is_absolute() or ".." in parts or "\\" in item or len(parts) < 2:
             continue
-        if parts[0] in (*RECORD_KINDS, "formulas"):
+        if parts[0] in RECORD_KINDS:
             paths.add(path.as_posix())
     return paths
 
@@ -313,7 +330,7 @@ def _preflight_agent_registries(repo: Path, root: Path, packages: list[marketpla
     sources = [root / "agents/registry.yaml"] + [
         package.root / "agents/registry.yaml" for package in packages if "agents/registry.yaml" in package.files
     ]
-    planned = {(repo / path).resolve() for path in _planned_paths(repo, root, packages)}
+    planned = {(repo / path).resolve() for path in _planned_paths(repo, root, packages, profile=plugin)}
     for harness in HARNESS_DIRS:
         target = repo / harness
         registry = target / "agents/registry.yaml"
@@ -335,9 +352,7 @@ def _remove_stale(repo: Path, stale: set[str], protected: set[str]) -> None:
         if relative == "agents/registry.yaml":
             continue  # shared registry may contain user or other-profile entries
         parts = PurePosixPath(relative).parts
-        if parts[0] == "formulas":
-            roots = ((repo / ".beads", repo / ".beads/formulas"),)
-        elif parts[0].startswith("."):
+        if parts[0].startswith("."):
             roots = ((repo, repo / parts[0]),)
         else:
             roots = tuple((repo / name, repo / name / parts[0]) for name in HARNESS_DIRS)
@@ -449,14 +464,14 @@ def _copy_assets(root: Path, repo: Path, roles: dict[str, Path], records: list[d
             destination.parent.mkdir(parents=True, exist_ok=True)
             copy_file(source, destination)
             copied.add(relative.as_posix())
-    _copy_tree(
-        root / "formulas",
-        repo / ".beads/formulas",
-        repo / ".beads",
-        copied,
-        copy_file,
-        frozenset(source.resolve() for source in roles.values()),
-    )
+        _copy_tree(
+            root / "formulas",
+            target / "skills" / profile / "formulas",
+            target,
+            copied,
+            copy_file,
+            frozenset(source.resolve() for source in roles.values()),
+        )
     return copied
 
 
@@ -513,15 +528,13 @@ def _language_paths(languages: dict, exclude: str | None = None) -> set[str]:
 
 def _destinations(repo: Path, relative: str) -> list[Path]:
     parts = PurePosixPath(relative).parts
-    if parts[0] == "formulas":
-        return [repo / ".beads" / relative]
     if parts[0].startswith("."):
         return [repo / relative]
     return [repo / harness / relative for harness in HARNESS_DIRS]
 
 
 def _planned_paths(
-    repo: Path, root: Path, packages: list[marketplace.Package], roles: dict[str, Path] | None = None
+    repo: Path, root: Path, packages: list[marketplace.Package], roles: dict[str, Path] | None = None, profile: str = ""
 ) -> set[str]:
     planned = set()
     for kind in (*ASSET_KINDS, "formulas"):
@@ -530,6 +543,8 @@ def _planned_paths(
             for item in source.rglob("*"):
                 if item.is_file() and not _excluded(PurePosixPath(item.relative_to(root).as_posix())):
                     relative = item.relative_to(root).as_posix()
+                    if kind == "formulas":  # top-level formulas install under the profile skill
+                        relative = f"skills/{profile}/{relative}"
                     planned.update(path.relative_to(repo).as_posix() for path in _destinations(repo, relative))
     for package in packages:
         for relative in package.files:
@@ -556,6 +571,7 @@ def _warn_local_edits(repo: Path, planned: set[str], manifests: list[object]) ->
         path = repo / relative
         if (
             relative not in {f"{h}/agents/registry.yaml" for h in HARNESS_DIRS}
+            and not _is_policy(path)
             and path.is_file()
             and _sha256(path) != hashes[relative]
         ):
@@ -587,7 +603,7 @@ def _apply_install(
     if not isinstance(previous, dict):
         raise TypeError(f"invalid plugin manifest for {name}")
     old_paths = _recorded_paths(previous.get("files"))
-    planned = _planned_paths(repo, root, packages, roles)
+    planned = _planned_paths(repo, root, packages, roles, name)
     _warn_local_edits(repo, planned, [previous, *(languages.get(package.language, {}) for package in packages)])
     plugin_paths = set()
     for plugin_name, manifest in manifests.items():
