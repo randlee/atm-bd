@@ -71,6 +71,8 @@ def test_install_copies_local_plugin_assets(tmp_path: Path, monkeypatch) -> None
 
 def test_lite_refuses_without_sc_gh_stack_and_names_the_install(tmp_path: Path, monkeypatch, capsys) -> None:
     """abd-p7i: no fallback copy; install and verify refuse with PLUGIN_UNAVAILABLE and synaptic-canvas's command."""
+    from types import SimpleNamespace
+
     import atm_bd_lite
     from atm_bd.profile import context
 
@@ -86,8 +88,15 @@ def test_lite_refuses_without_sc_gh_stack_and_names_the_install(tmp_path: Path, 
         f"https://github.com/randlee/synaptic-canvas run {remedy}, then retry.\n"
     )
     assert not (tmp_path / ".claude/skills/atm-bd-lite").exists()
+    config = SimpleNamespace(phase="p", team="team", phase_lead="lead", plugin=SimpleNamespace(profile="atm-bd-lite"))
+    loaded = cli._Loaded(config, atm_bd_lite.PhaseProfile(), context("atm-bd-lite", tmp_path))
+    monkeypatch.setattr(cli, "_load", lambda *_args, **_kwargs: loaded)
+    monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
+    monkeypatch.setattr(cli, "_check_installed_version", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
+    monkeypatch.setattr(cli.phase, "_raw", lambda *_: {})
     with pytest.raises(cli.CommandFailure, match=f"PLUGIN_UNAVAILABLE.*{re.escape(remedy)}"):
-        atm_bd_lite.PhaseProfile().validate(context("atm-bd-lite", tmp_path))
+        cli.verify("p", cwd=tmp_path)
 
 
 def test_unknown_plugin_fails(tmp_path: Path, capsys) -> None:
