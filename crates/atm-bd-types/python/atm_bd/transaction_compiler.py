@@ -203,6 +203,8 @@ def compile_transactions(root: Path, *, route_root: Path | None = None) -> dict:
                             edge(f"agent:{a}", "POURS", f"formula:{formula_named(named or '?')}", ev)
                         if m := re.search(r"bd create .*(?:-l|--labels)\s+\S*stage:([\w-]+)", c):
                             edge(f"agent:{a}", "PRODUCES", f"bead:{m.group(1)}", ev)
+                        if m := re.search(r"sc-compose render .*--file \S*?([\w-]+)-bead\.json\.j2", c):
+                            edge(f"agent:{a}", "PRODUCES", f"bead:{m.group(1)}", ev)
                         if m := re.search(r"bd (?:list|show) .*-l stage:([\w-]+)", c):
                             edge(f"bead:{m.group(1)}", "CONSUMED BY", f"agent:{a}", ev)
                         if m := re.search(r"atm task close .*? (?:completed|refused|cancelled) --template (\S+)", c):

@@ -109,3 +109,50 @@ def test_lite_finding_bead_matches_kit_schema(tmp_path, severity):
     assert bead["metadata"]["requirements"] == ["NONE"]
     edges = {(d["depends_on_id"], d["type"]) for d in bead["dependencies"]}
     assert ("p1", "parent-child") in edges and (qa["id"], "discovered-from") in edges
+
+
+@pytest.mark.parametrize(
+    ("change", "problem"),
+    [
+        ({"severity": "high"}, "severity high is not blocking, important or minor"),
+        ({"reviewer": None}, "missing reviewer"),
+    ],
+)
+def test_invalid_finding_is_refused_with_typed_error_and_remedy(
+    tmp_path, change, problem
+):
+    lines = [line.strip() for line in TEMPLATE.read_text(encoding="utf-8").splitlines()]
+    check_lines = [
+        next(line for line in lines if line.startswith("PROBLEM=$(")),
+        next(line for line in lines if line.startswith('if [ -n "$PROBLEM" ]')),
+    ]
+    finding = {
+        "id": "p1.f1",
+        "severity": "minor",
+        "category": "correctness",
+        "refs": ["a.py:1"],
+        "issue": "issue",
+        "required_correction": "fix",
+        "reviewer": "qa",
+        "reviewer_display": "qa",
+    }
+    finding.update(change)
+    finding = {k: v for k, v in finding.items() if v is not None}
+    script = "\n".join(
+        [
+            f"finding={json.dumps(json.dumps(finding))}",
+            "FINDINGS_FILE=findings.json",
+            *check_lines,
+            "echo rendered",
+        ]
+    )
+    result = subprocess.run(
+        ["bash", "-euc", script], capture_output=True, text=True, check=False
+    )
+    assert result.returncode == 2
+    assert "rendered" not in result.stdout
+    assert f"FINDING_INVALID: p1.f1: {problem}." in result.stderr
+    assert (
+        "Remedy: correct this finding in findings.json to match the atm_bd QA kit findings.schema.json"
+        in result.stderr
+    )

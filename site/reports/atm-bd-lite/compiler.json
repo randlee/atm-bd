@@ -62,10 +62,10 @@
   },
   "discovery": {
     "counts": {
-      "CONSUME": 11,
+      "CONSUME": 12,
       "DISPATCH": 13,
       "POUR": 4,
-      "PRODUCE": 23
+      "PRODUCE": 24
     },
     "facts": [
       {
@@ -288,14 +288,14 @@
       {
         "kind": "PRODUCE",
         "where": "templates/land-assignment.xml.j2",
-        "line": "default:27",
+        "line": "default:50",
         "from": "agent:lead",
         "to": "message:.claude/skills/atm-bd-lite/templates/land-close.md.j2"
       },
       {
         "kind": "PRODUCE",
         "where": "templates/phase-report.xml.j2",
-        "line": "default:57",
+        "line": "default:62",
         "from": "agent:lead",
         "to": "message:.claude/skills/atm-bd-lite/templates/land-close.md.j2"
       },
@@ -308,22 +308,29 @@
       },
       {
         "kind": "PRODUCE",
+        "where": "templates/phase-review.xml.j2",
+        "line": "default:10",
+        "from": "agent:qa",
+        "to": "message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2"
+      },
+      {
+        "kind": "PRODUCE",
         "where": "templates/qa.xml.j2",
-        "line": "default:30",
+        "line": "default:38",
         "from": "agent:qa",
         "to": "bead:finding"
       },
       {
         "kind": "PRODUCE",
         "where": "templates/qa.xml.j2",
-        "line": "default:50",
+        "line": "default:58",
         "from": "agent:qa",
         "to": "message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2"
       },
       {
         "kind": "PRODUCE",
         "where": "templates/qa.xml.j2",
-        "line": "default:65",
+        "line": "default:74",
         "from": "agent:qa",
         "to": "message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2"
       },
@@ -344,7 +351,7 @@
       {
         "kind": "CONSUME",
         "where": "templates/triage.xml.j2",
-        "line": "default:7",
+        "line": "default:9",
         "from": "bead:finding",
         "to": "agent:lead"
       },
@@ -358,7 +365,7 @@
       {
         "kind": "PRODUCE",
         "where": "templates/triage.xml.j2",
-        "line": "default:23",
+        "line": "default:22",
         "from": "agent:lead",
         "to": "message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2"
       },
@@ -395,6 +402,13 @@
         "where": "routes ['audit', 'qa', 'review']",
         "line": "routes ['audit', 'qa', 'review']",
         "from": "message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2",
+        "to": "hook:task.close"
+      },
+      {
+        "kind": "CONSUME",
+        "where": "routes ['audit', 'qa', 'review']",
+        "line": "routes ['audit', 'qa', 'review']",
+        "from": "message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2",
         "to": "hook:task.close"
       },
       {
@@ -441,18 +455,18 @@
     "graphs": [
       {
         "bead_type": "formula:formulas/finding-group.formula.toml.j2",
-        "producers": 13,
-        "dot": "digraph G { newrank=true; nodesep=0.3; ranksep=0.45;\nnode [shape=box, style=\"rounded,filled\", fontname=\"Helvetica\", fontsize=11, margin=\"0.12,0.05\"];\nedge [fontname=\"Helvetica\", fontsize=9, color=\"#777\", fontcolor=\"#555\"];\nn0 [label=\"formula\\nfinding-group.formula.toml.j2\", fillcolor=\"#dcfce7\", color=\"#15803d\"];\nn1 [label=\"bead\\nfix\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn2 [label=\"agent\\ndev\", fillcolor=\"#fde2e1\", color=\"#b42318\"];\nn3 [label=\"bead\\nqa\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn4 [label=\"agent\\nqa\", fillcolor=\"#fde2e1\", color=\"#b42318\"];\nn5 [label=\"bead\\ntriage\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn6 [label=\"agent\\nlead\", fillcolor=\"#fde2e1\", color=\"#b42318\"];\nn7 [label=\"formula\\nsprint-group.formula.toml.j2\", fillcolor=\"#dcfce7\", color=\"#15803d\"];\nn8 [label=\"formula\\nphase-end.formula.toml.j2\", fillcolor=\"#dcfce7\", color=\"#15803d\"];\nn9 [label=\"message\\ndev-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn10 [label=\"bead\\nfinding\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn11 [label=\"message\\naudit-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn12 [label=\"message\\nland-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn13 [label=\"message\\nqa-pass.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn14 [label=\"message\\nqa-findings.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn15 [label=\"message\\ntriage-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn16 [label=\"hook\\ntask.close\", fillcolor=\"#ede9fe\", color=\"#6d28d9\"];\n{ rank=source; n0 }\n{ rank=same; n1 n3 n5 n10 }\n{ rank=same; n2 n4 n6 }\n{ rank=same; n9 n11 n12 n13 n14 n15 }\n{ rank=same; n16 }\n{ rank=sink; n7 n8 }\nn16 -> n7 [style=invis];\nn16 -> n8 [style=invis];\nn0 -> n1 [label=\"produces\"];\nn1 -> n2 [label=\"assigned to\"];\nn0 -> n3 [label=\"produces\"];\nn3 -> n4 [label=\"assigned to\"];\nn0 -> n5 [label=\"produces\"];\nn5 -> n6 [label=\"assigned to\"];\nn6 -> n7 [label=\"pours\"];\nn6 -> n8 [label=\"pours\"];\nn2 -> n9 [label=\"produces\"];\nn10 -> n4 [label=\"consumed by\"];\nn4 -> n11 [label=\"produces\"];\nn6 -> n12 [label=\"produces\"];\nn4 -> n13 [label=\"produces\"];\nn4 -> n10 [label=\"produces\"];\nn4 -> n14 [label=\"produces\"];\nn6 -> n0 [label=\"pours\"];\nn6 -> n15 [label=\"produces\"];\nn10 -> n6 [label=\"consumed by\"];\nn9 -> n16 [label=\"consumed by\"];\nn11 -> n16 [label=\"consumed by\"];\nn12 -> n16 [label=\"consumed by\"];\nn13 -> n16 [label=\"consumed by\"];\nn14 -> n16 [label=\"consumed by\"];\nn15 -> n16 [label=\"consumed by\"];\n}"
+        "producers": 14,
+        "dot": "digraph G { newrank=true; nodesep=0.3; ranksep=0.45;\nnode [shape=box, style=\"rounded,filled\", fontname=\"Helvetica\", fontsize=11, margin=\"0.12,0.05\"];\nedge [fontname=\"Helvetica\", fontsize=9, color=\"#777\", fontcolor=\"#555\"];\nn0 [label=\"formula\\nfinding-group.formula.toml.j2\", fillcolor=\"#dcfce7\", color=\"#15803d\"];\nn1 [label=\"bead\\nfix\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn2 [label=\"agent\\ndev\", fillcolor=\"#fde2e1\", color=\"#b42318\"];\nn3 [label=\"bead\\nqa\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn4 [label=\"agent\\nqa\", fillcolor=\"#fde2e1\", color=\"#b42318\"];\nn5 [label=\"bead\\ntriage\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn6 [label=\"agent\\nlead\", fillcolor=\"#fde2e1\", color=\"#b42318\"];\nn7 [label=\"formula\\nsprint-group.formula.toml.j2\", fillcolor=\"#dcfce7\", color=\"#15803d\"];\nn8 [label=\"formula\\nphase-end.formula.toml.j2\", fillcolor=\"#dcfce7\", color=\"#15803d\"];\nn9 [label=\"message\\ndev-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn10 [label=\"bead\\nfinding\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn11 [label=\"message\\naudit-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn12 [label=\"message\\nland-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn13 [label=\"message\\nqa-pass.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn14 [label=\"message\\nqa-findings.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn15 [label=\"message\\ntriage-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn16 [label=\"hook\\ntask.close\", fillcolor=\"#ede9fe\", color=\"#6d28d9\"];\n{ rank=source; n0 }\n{ rank=same; n1 n3 n5 n10 }\n{ rank=same; n2 n4 n6 }\n{ rank=same; n9 n11 n12 n13 n14 n15 }\n{ rank=same; n16 }\n{ rank=sink; n7 n8 }\nn16 -> n7 [style=invis];\nn16 -> n8 [style=invis];\nn0 -> n1 [label=\"produces\"];\nn1 -> n2 [label=\"assigned to\"];\nn0 -> n3 [label=\"produces\"];\nn3 -> n4 [label=\"assigned to\"];\nn0 -> n5 [label=\"produces\"];\nn5 -> n6 [label=\"assigned to\"];\nn6 -> n7 [label=\"pours\"];\nn6 -> n8 [label=\"pours\"];\nn2 -> n9 [label=\"produces\"];\nn10 -> n4 [label=\"consumed by\"];\nn4 -> n11 [label=\"produces\"];\nn6 -> n12 [label=\"produces\"];\nn4 -> n13 [label=\"produces\"];\nn4 -> n14 [label=\"produces\"];\nn4 -> n10 [label=\"produces\"];\nn6 -> n0 [label=\"pours\"];\nn6 -> n15 [label=\"produces\"];\nn10 -> n6 [label=\"consumed by\"];\nn9 -> n16 [label=\"consumed by\"];\nn11 -> n16 [label=\"consumed by\"];\nn12 -> n16 [label=\"consumed by\"];\nn13 -> n16 [label=\"consumed by\"];\nn14 -> n16 [label=\"consumed by\"];\nn15 -> n16 [label=\"consumed by\"];\n}"
       },
       {
         "bead_type": "formula:formulas/phase-end.formula.toml.j2",
-        "producers": 16,
-        "dot": "digraph G { newrank=true; nodesep=0.3; ranksep=0.45;\nnode [shape=box, style=\"rounded,filled\", fontname=\"Helvetica\", fontsize=11, margin=\"0.12,0.05\"];\nedge [fontname=\"Helvetica\", fontsize=9, color=\"#777\", fontcolor=\"#555\"];\nn0 [label=\"bead\\ntriage\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn1 [label=\"agent\\nlead\", fillcolor=\"#fde2e1\", color=\"#b42318\"];\nn2 [label=\"formula\\nphase-end.formula.toml.j2\", fillcolor=\"#dcfce7\", color=\"#15803d\"];\nn3 [label=\"bead\\nland\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn4 [label=\"bead\\nreview\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn5 [label=\"agent\\nqa\", fillcolor=\"#fde2e1\", color=\"#b42318\"];\nn6 [label=\"bead\\naudit\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn7 [label=\"formula\\nsprint-group.formula.toml.j2\", fillcolor=\"#dcfce7\", color=\"#15803d\"];\nn8 [label=\"bead\\nfinding\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn9 [label=\"message\\naudit-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn10 [label=\"message\\nland-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn11 [label=\"message\\nqa-pass.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn12 [label=\"message\\nqa-findings.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn13 [label=\"formula\\nfinding-group.formula.toml.j2\", fillcolor=\"#dcfce7\", color=\"#15803d\"];\nn14 [label=\"message\\ntriage-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn15 [label=\"hook\\ntask.close\", fillcolor=\"#ede9fe\", color=\"#6d28d9\"];\n{ rank=source; n2 }\n{ rank=same; n0 n3 n4 n6 n8 }\n{ rank=same; n1 n5 }\n{ rank=same; n9 n10 n11 n12 n14 }\n{ rank=same; n15 }\n{ rank=sink; n7 n13 }\nn15 -> n7 [style=invis];\nn15 -> n13 [style=invis];\nn0 -> n1 [label=\"assigned to\"];\nn2 -> n3 [label=\"produces\"];\nn3 -> n1 [label=\"assigned to\"];\nn2 -> n4 [label=\"produces\"];\nn4 -> n5 [label=\"assigned to\"];\nn2 -> n6 [label=\"produces\"];\nn6 -> n5 [label=\"assigned to\"];\nn2 -> n0 [label=\"produces\"];\nn1 -> n7 [label=\"pours\"];\nn1 -> n2 [label=\"pours\"];\nn8 -> n5 [label=\"consumed by\"];\nn5 -> n9 [label=\"produces\"];\nn1 -> n10 [label=\"produces\"];\nn5 -> n11 [label=\"produces\"];\nn5 -> n8 [label=\"produces\"];\nn5 -> n12 [label=\"produces\"];\nn1 -> n13 [label=\"pours\"];\nn1 -> n14 [label=\"produces\"];\nn8 -> n1 [label=\"consumed by\"];\nn9 -> n15 [label=\"consumed by\"];\nn10 -> n15 [label=\"consumed by\"];\nn11 -> n15 [label=\"consumed by\"];\nn12 -> n15 [label=\"consumed by\"];\nn14 -> n15 [label=\"consumed by\"];\n}"
+        "producers": 17,
+        "dot": "digraph G { newrank=true; nodesep=0.3; ranksep=0.45;\nnode [shape=box, style=\"rounded,filled\", fontname=\"Helvetica\", fontsize=11, margin=\"0.12,0.05\"];\nedge [fontname=\"Helvetica\", fontsize=9, color=\"#777\", fontcolor=\"#555\"];\nn0 [label=\"bead\\ntriage\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn1 [label=\"agent\\nlead\", fillcolor=\"#fde2e1\", color=\"#b42318\"];\nn2 [label=\"formula\\nphase-end.formula.toml.j2\", fillcolor=\"#dcfce7\", color=\"#15803d\"];\nn3 [label=\"bead\\nland\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn4 [label=\"bead\\nreview\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn5 [label=\"agent\\nqa\", fillcolor=\"#fde2e1\", color=\"#b42318\"];\nn6 [label=\"bead\\naudit\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn7 [label=\"formula\\nsprint-group.formula.toml.j2\", fillcolor=\"#dcfce7\", color=\"#15803d\"];\nn8 [label=\"bead\\nfinding\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn9 [label=\"message\\naudit-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn10 [label=\"message\\nland-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn11 [label=\"message\\nqa-pass.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn12 [label=\"message\\nqa-findings.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn13 [label=\"formula\\nfinding-group.formula.toml.j2\", fillcolor=\"#dcfce7\", color=\"#15803d\"];\nn14 [label=\"message\\ntriage-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn15 [label=\"hook\\ntask.close\", fillcolor=\"#ede9fe\", color=\"#6d28d9\"];\n{ rank=source; n2 }\n{ rank=same; n0 n3 n4 n6 n8 }\n{ rank=same; n1 n5 }\n{ rank=same; n9 n10 n11 n12 n14 }\n{ rank=same; n15 }\n{ rank=sink; n7 n13 }\nn15 -> n7 [style=invis];\nn15 -> n13 [style=invis];\nn0 -> n1 [label=\"assigned to\"];\nn2 -> n3 [label=\"produces\"];\nn3 -> n1 [label=\"assigned to\"];\nn2 -> n4 [label=\"produces\"];\nn4 -> n5 [label=\"assigned to\"];\nn2 -> n6 [label=\"produces\"];\nn6 -> n5 [label=\"assigned to\"];\nn2 -> n0 [label=\"produces\"];\nn1 -> n7 [label=\"pours\"];\nn1 -> n2 [label=\"pours\"];\nn8 -> n5 [label=\"consumed by\"];\nn5 -> n9 [label=\"produces\"];\nn1 -> n10 [label=\"produces\"];\nn5 -> n11 [label=\"produces\"];\nn5 -> n12 [label=\"produces\"];\nn5 -> n8 [label=\"produces\"];\nn1 -> n13 [label=\"pours\"];\nn1 -> n14 [label=\"produces\"];\nn8 -> n1 [label=\"consumed by\"];\nn9 -> n15 [label=\"consumed by\"];\nn10 -> n15 [label=\"consumed by\"];\nn11 -> n15 [label=\"consumed by\"];\nn12 -> n15 [label=\"consumed by\"];\nn14 -> n15 [label=\"consumed by\"];\n}"
       },
       {
         "bead_type": "formula:formulas/sprint-group.formula.toml.j2",
-        "producers": 13,
-        "dot": "digraph G { newrank=true; nodesep=0.3; ranksep=0.45;\nnode [shape=box, style=\"rounded,filled\", fontname=\"Helvetica\", fontsize=11, margin=\"0.12,0.05\"];\nedge [fontname=\"Helvetica\", fontsize=9, color=\"#777\", fontcolor=\"#555\"];\nn0 [label=\"bead\\nqa\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn1 [label=\"agent\\nqa\", fillcolor=\"#fde2e1\", color=\"#b42318\"];\nn2 [label=\"bead\\ntriage\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn3 [label=\"agent\\nlead\", fillcolor=\"#fde2e1\", color=\"#b42318\"];\nn4 [label=\"formula\\nsprint-group.formula.toml.j2\", fillcolor=\"#dcfce7\", color=\"#15803d\"];\nn5 [label=\"bead\\ndev\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn6 [label=\"agent\\ndev\", fillcolor=\"#fde2e1\", color=\"#b42318\"];\nn7 [label=\"formula\\nphase-end.formula.toml.j2\", fillcolor=\"#dcfce7\", color=\"#15803d\"];\nn8 [label=\"message\\ndev-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn9 [label=\"bead\\nfinding\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn10 [label=\"message\\naudit-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn11 [label=\"message\\nland-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn12 [label=\"message\\nqa-pass.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn13 [label=\"message\\nqa-findings.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn14 [label=\"formula\\nfinding-group.formula.toml.j2\", fillcolor=\"#dcfce7\", color=\"#15803d\"];\nn15 [label=\"message\\ntriage-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn16 [label=\"hook\\ntask.close\", fillcolor=\"#ede9fe\", color=\"#6d28d9\"];\n{ rank=source; n4 }\n{ rank=same; n0 n2 n5 n9 }\n{ rank=same; n1 n3 n6 }\n{ rank=same; n8 n10 n11 n12 n13 n15 }\n{ rank=same; n16 }\n{ rank=sink; n7 n14 }\nn16 -> n7 [style=invis];\nn16 -> n14 [style=invis];\nn0 -> n1 [label=\"assigned to\"];\nn2 -> n3 [label=\"assigned to\"];\nn4 -> n5 [label=\"produces\"];\nn5 -> n6 [label=\"assigned to\"];\nn4 -> n0 [label=\"produces\"];\nn4 -> n2 [label=\"produces\"];\nn3 -> n4 [label=\"pours\"];\nn3 -> n7 [label=\"pours\"];\nn6 -> n8 [label=\"produces\"];\nn9 -> n1 [label=\"consumed by\"];\nn1 -> n10 [label=\"produces\"];\nn3 -> n11 [label=\"produces\"];\nn1 -> n12 [label=\"produces\"];\nn1 -> n9 [label=\"produces\"];\nn1 -> n13 [label=\"produces\"];\nn3 -> n14 [label=\"pours\"];\nn3 -> n15 [label=\"produces\"];\nn9 -> n3 [label=\"consumed by\"];\nn8 -> n16 [label=\"consumed by\"];\nn10 -> n16 [label=\"consumed by\"];\nn11 -> n16 [label=\"consumed by\"];\nn12 -> n16 [label=\"consumed by\"];\nn13 -> n16 [label=\"consumed by\"];\nn15 -> n16 [label=\"consumed by\"];\n}"
+        "producers": 14,
+        "dot": "digraph G { newrank=true; nodesep=0.3; ranksep=0.45;\nnode [shape=box, style=\"rounded,filled\", fontname=\"Helvetica\", fontsize=11, margin=\"0.12,0.05\"];\nedge [fontname=\"Helvetica\", fontsize=9, color=\"#777\", fontcolor=\"#555\"];\nn0 [label=\"bead\\nqa\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn1 [label=\"agent\\nqa\", fillcolor=\"#fde2e1\", color=\"#b42318\"];\nn2 [label=\"bead\\ntriage\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn3 [label=\"agent\\nlead\", fillcolor=\"#fde2e1\", color=\"#b42318\"];\nn4 [label=\"formula\\nsprint-group.formula.toml.j2\", fillcolor=\"#dcfce7\", color=\"#15803d\"];\nn5 [label=\"bead\\ndev\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn6 [label=\"agent\\ndev\", fillcolor=\"#fde2e1\", color=\"#b42318\"];\nn7 [label=\"formula\\nphase-end.formula.toml.j2\", fillcolor=\"#dcfce7\", color=\"#15803d\"];\nn8 [label=\"message\\ndev-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn9 [label=\"bead\\nfinding\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn10 [label=\"message\\naudit-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn11 [label=\"message\\nland-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn12 [label=\"message\\nqa-pass.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn13 [label=\"message\\nqa-findings.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn14 [label=\"formula\\nfinding-group.formula.toml.j2\", fillcolor=\"#dcfce7\", color=\"#15803d\"];\nn15 [label=\"message\\ntriage-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn16 [label=\"hook\\ntask.close\", fillcolor=\"#ede9fe\", color=\"#6d28d9\"];\n{ rank=source; n4 }\n{ rank=same; n0 n2 n5 n9 }\n{ rank=same; n1 n3 n6 }\n{ rank=same; n8 n10 n11 n12 n13 n15 }\n{ rank=same; n16 }\n{ rank=sink; n7 n14 }\nn16 -> n7 [style=invis];\nn16 -> n14 [style=invis];\nn0 -> n1 [label=\"assigned to\"];\nn2 -> n3 [label=\"assigned to\"];\nn4 -> n5 [label=\"produces\"];\nn5 -> n6 [label=\"assigned to\"];\nn4 -> n0 [label=\"produces\"];\nn4 -> n2 [label=\"produces\"];\nn3 -> n4 [label=\"pours\"];\nn3 -> n7 [label=\"pours\"];\nn6 -> n8 [label=\"produces\"];\nn9 -> n1 [label=\"consumed by\"];\nn1 -> n10 [label=\"produces\"];\nn3 -> n11 [label=\"produces\"];\nn1 -> n12 [label=\"produces\"];\nn1 -> n13 [label=\"produces\"];\nn1 -> n9 [label=\"produces\"];\nn3 -> n14 [label=\"pours\"];\nn3 -> n15 [label=\"produces\"];\nn9 -> n3 [label=\"consumed by\"];\nn8 -> n16 [label=\"consumed by\"];\nn10 -> n16 [label=\"consumed by\"];\nn11 -> n16 [label=\"consumed by\"];\nn12 -> n16 [label=\"consumed by\"];\nn13 -> n16 [label=\"consumed by\"];\nn15 -> n16 [label=\"consumed by\"];\n}"
       },
       {
         "bead_type": "bead:finding",
@@ -653,13 +667,13 @@
       "from": "agent:lead",
       "rel": "PRODUCES",
       "to": "message:.claude/skills/atm-bd-lite/templates/land-close.md.j2",
-      "ev": "templates/land-assignment.xml.j2:default:27"
+      "ev": "templates/land-assignment.xml.j2:default:50"
     },
     {
       "from": "agent:lead",
       "rel": "PRODUCES",
       "to": "message:.claude/skills/atm-bd-lite/templates/land-close.md.j2",
-      "ev": "templates/phase-report.xml.j2:default:57"
+      "ev": "templates/phase-report.xml.j2:default:62"
     },
     {
       "from": "agent:qa",
@@ -670,20 +684,26 @@
     {
       "from": "agent:qa",
       "rel": "PRODUCES",
+      "to": "message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2",
+      "ev": "templates/phase-review.xml.j2:default:10"
+    },
+    {
+      "from": "agent:qa",
+      "rel": "PRODUCES",
       "to": "bead:finding",
-      "ev": "templates/qa.xml.j2:default:30"
+      "ev": "templates/qa.xml.j2:default:38"
     },
     {
       "from": "agent:qa",
       "rel": "PRODUCES",
       "to": "message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2",
-      "ev": "templates/qa.xml.j2:default:50"
+      "ev": "templates/qa.xml.j2:default:58"
     },
     {
       "from": "agent:qa",
       "rel": "PRODUCES",
       "to": "message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2",
-      "ev": "templates/qa.xml.j2:default:65"
+      "ev": "templates/qa.xml.j2:default:74"
     },
     {
       "from": "agent:lead",
@@ -701,7 +721,7 @@
       "from": "bead:finding",
       "rel": "CONSUMED BY",
       "to": "agent:lead",
-      "ev": "templates/triage.xml.j2:default:7"
+      "ev": "templates/triage.xml.j2:default:9"
     },
     {
       "from": "agent:lead",
@@ -713,7 +733,7 @@
       "from": "agent:lead",
       "rel": "PRODUCES",
       "to": "message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2",
-      "ev": "templates/triage.xml.j2:default:23"
+      "ev": "templates/triage.xml.j2:default:22"
     },
     {
       "from": "message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2",
@@ -741,6 +761,12 @@
     },
     {
       "from": "message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2",
+      "rel": "CONSUMED BY",
+      "to": "hook:task.close",
+      "ev": "routes ['audit', 'qa', 'review']"
+    },
+    {
+      "from": "message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2",
       "rel": "CONSUMED BY",
       "to": "hook:task.close",
       "ev": "routes ['audit', 'qa', 'review']"
@@ -863,13 +889,13 @@
           "from": "agent:lead",
           "rel": "PRODUCES",
           "to": "message:.claude/skills/atm-bd-lite/templates/land-close.md.j2",
-          "ev": "templates/land-assignment.xml.j2:default:27"
+          "ev": "templates/land-assignment.xml.j2:default:50"
         },
         {
           "from": "agent:lead",
           "rel": "PRODUCES",
           "to": "message:.claude/skills/atm-bd-lite/templates/land-close.md.j2",
-          "ev": "templates/phase-report.xml.j2:default:57"
+          "ev": "templates/phase-report.xml.j2:default:62"
         },
         {
           "from": "agent:qa",
@@ -880,20 +906,26 @@
         {
           "from": "agent:qa",
           "rel": "PRODUCES",
+          "to": "message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2",
+          "ev": "templates/phase-review.xml.j2:default:10"
+        },
+        {
+          "from": "agent:qa",
+          "rel": "PRODUCES",
           "to": "bead:finding",
-          "ev": "templates/qa.xml.j2:default:30"
+          "ev": "templates/qa.xml.j2:default:38"
         },
         {
           "from": "agent:qa",
           "rel": "PRODUCES",
           "to": "message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2",
-          "ev": "templates/qa.xml.j2:default:50"
+          "ev": "templates/qa.xml.j2:default:58"
         },
         {
           "from": "agent:qa",
           "rel": "PRODUCES",
           "to": "message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2",
-          "ev": "templates/qa.xml.j2:default:65"
+          "ev": "templates/qa.xml.j2:default:74"
         },
         {
           "from": "agent:lead",
@@ -911,7 +943,7 @@
           "from": "bead:finding",
           "rel": "CONSUMED BY",
           "to": "agent:lead",
-          "ev": "templates/triage.xml.j2:default:7"
+          "ev": "templates/triage.xml.j2:default:9"
         },
         {
           "from": "agent:lead",
@@ -923,7 +955,7 @@
           "from": "agent:lead",
           "rel": "PRODUCES",
           "to": "message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2",
-          "ev": "templates/triage.xml.j2:default:23"
+          "ev": "templates/triage.xml.j2:default:22"
         },
         {
           "from": "message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2",
@@ -951,6 +983,12 @@
         },
         {
           "from": "message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2",
+          "rel": "CONSUMED BY",
+          "to": "hook:task.close",
+          "ev": "routes ['audit', 'qa', 'review']"
+        },
+        {
+          "from": "message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2",
           "rel": "CONSUMED BY",
           "to": "hook:task.close",
           "ev": "routes ['audit', 'qa', 'review']"
@@ -992,7 +1030,7 @@
           "ev": "templates/triage.xml.j2:default:14"
         }
       ],
-      "dot": "digraph G { newrank=true; nodesep=0.3; ranksep=0.45;\nnode [shape=box, style=\"rounded,filled\", fontname=\"Helvetica\", fontsize=11, margin=\"0.12,0.05\"];\nedge [fontname=\"Helvetica\", fontsize=9, color=\"#777\", fontcolor=\"#555\"];\nn0 [label=\"formula\\nfinding-group.formula.toml.j2\", fillcolor=\"#dcfce7\", color=\"#15803d\"];\nn1 [label=\"bead\\nfix\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn2 [label=\"agent\\ndev\", fillcolor=\"#fde2e1\", color=\"#b42318\"];\nn3 [label=\"bead\\nqa\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn4 [label=\"agent\\nqa\", fillcolor=\"#fde2e1\", color=\"#b42318\"];\nn5 [label=\"bead\\ntriage\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn6 [label=\"agent\\nlead\", fillcolor=\"#fde2e1\", color=\"#b42318\"];\nn7 [label=\"formula\\nsprint-group.formula.toml.j2\", fillcolor=\"#dcfce7\", color=\"#15803d\"];\nn8 [label=\"formula\\nphase-end.formula.toml.j2\", fillcolor=\"#dcfce7\", color=\"#15803d\"];\nn9 [label=\"message\\ndev-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn10 [label=\"bead\\nfinding\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn11 [label=\"message\\naudit-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn12 [label=\"message\\nland-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn13 [label=\"message\\nqa-pass.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn14 [label=\"message\\nqa-findings.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn15 [label=\"message\\ntriage-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn16 [label=\"hook\\ntask.close\", fillcolor=\"#ede9fe\", color=\"#6d28d9\"];\n{ rank=source; n0 }\n{ rank=same; n1 n3 n5 n10 }\n{ rank=same; n2 n4 n6 }\n{ rank=same; n9 n11 n12 n13 n14 n15 }\n{ rank=same; n16 }\n{ rank=sink; n7 n8 }\nn16 -> n7 [style=invis];\nn16 -> n8 [style=invis];\nn0 -> n1 [label=\"produces\"];\nn1 -> n2 [label=\"assigned to\"];\nn0 -> n3 [label=\"produces\"];\nn3 -> n4 [label=\"assigned to\"];\nn0 -> n5 [label=\"produces\"];\nn5 -> n6 [label=\"assigned to\"];\nn6 -> n7 [label=\"pours\"];\nn6 -> n8 [label=\"pours\"];\nn2 -> n9 [label=\"produces\"];\nn10 -> n4 [label=\"consumed by\"];\nn4 -> n11 [label=\"produces\"];\nn6 -> n12 [label=\"produces\"];\nn4 -> n13 [label=\"produces\"];\nn4 -> n10 [label=\"produces\"];\nn4 -> n14 [label=\"produces\"];\nn6 -> n0 [label=\"pours\"];\nn6 -> n15 [label=\"produces\"];\nn10 -> n6 [label=\"consumed by\"];\nn9 -> n16 [label=\"consumed by\"];\nn11 -> n16 [label=\"consumed by\"];\nn12 -> n16 [label=\"consumed by\"];\nn13 -> n16 [label=\"consumed by\"];\nn14 -> n16 [label=\"consumed by\"];\nn15 -> n16 [label=\"consumed by\"];\n}"
+      "dot": "digraph G { newrank=true; nodesep=0.3; ranksep=0.45;\nnode [shape=box, style=\"rounded,filled\", fontname=\"Helvetica\", fontsize=11, margin=\"0.12,0.05\"];\nedge [fontname=\"Helvetica\", fontsize=9, color=\"#777\", fontcolor=\"#555\"];\nn0 [label=\"formula\\nfinding-group.formula.toml.j2\", fillcolor=\"#dcfce7\", color=\"#15803d\"];\nn1 [label=\"bead\\nfix\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn2 [label=\"agent\\ndev\", fillcolor=\"#fde2e1\", color=\"#b42318\"];\nn3 [label=\"bead\\nqa\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn4 [label=\"agent\\nqa\", fillcolor=\"#fde2e1\", color=\"#b42318\"];\nn5 [label=\"bead\\ntriage\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn6 [label=\"agent\\nlead\", fillcolor=\"#fde2e1\", color=\"#b42318\"];\nn7 [label=\"formula\\nsprint-group.formula.toml.j2\", fillcolor=\"#dcfce7\", color=\"#15803d\"];\nn8 [label=\"formula\\nphase-end.formula.toml.j2\", fillcolor=\"#dcfce7\", color=\"#15803d\"];\nn9 [label=\"message\\ndev-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn10 [label=\"bead\\nfinding\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn11 [label=\"message\\naudit-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn12 [label=\"message\\nland-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn13 [label=\"message\\nqa-pass.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn14 [label=\"message\\nqa-findings.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn15 [label=\"message\\ntriage-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn16 [label=\"hook\\ntask.close\", fillcolor=\"#ede9fe\", color=\"#6d28d9\"];\n{ rank=source; n0 }\n{ rank=same; n1 n3 n5 n10 }\n{ rank=same; n2 n4 n6 }\n{ rank=same; n9 n11 n12 n13 n14 n15 }\n{ rank=same; n16 }\n{ rank=sink; n7 n8 }\nn16 -> n7 [style=invis];\nn16 -> n8 [style=invis];\nn0 -> n1 [label=\"produces\"];\nn1 -> n2 [label=\"assigned to\"];\nn0 -> n3 [label=\"produces\"];\nn3 -> n4 [label=\"assigned to\"];\nn0 -> n5 [label=\"produces\"];\nn5 -> n6 [label=\"assigned to\"];\nn6 -> n7 [label=\"pours\"];\nn6 -> n8 [label=\"pours\"];\nn2 -> n9 [label=\"produces\"];\nn10 -> n4 [label=\"consumed by\"];\nn4 -> n11 [label=\"produces\"];\nn6 -> n12 [label=\"produces\"];\nn4 -> n13 [label=\"produces\"];\nn4 -> n14 [label=\"produces\"];\nn4 -> n10 [label=\"produces\"];\nn6 -> n0 [label=\"pours\"];\nn6 -> n15 [label=\"produces\"];\nn10 -> n6 [label=\"consumed by\"];\nn9 -> n16 [label=\"consumed by\"];\nn11 -> n16 [label=\"consumed by\"];\nn12 -> n16 [label=\"consumed by\"];\nn13 -> n16 [label=\"consumed by\"];\nn14 -> n16 [label=\"consumed by\"];\nn15 -> n16 [label=\"consumed by\"];\n}"
     },
     {
       "name": "formula:formulas/phase-end.formula.toml.j2",
@@ -1121,13 +1159,13 @@
           "from": "agent:lead",
           "rel": "PRODUCES",
           "to": "message:.claude/skills/atm-bd-lite/templates/land-close.md.j2",
-          "ev": "templates/land-assignment.xml.j2:default:27"
+          "ev": "templates/land-assignment.xml.j2:default:50"
         },
         {
           "from": "agent:lead",
           "rel": "PRODUCES",
           "to": "message:.claude/skills/atm-bd-lite/templates/land-close.md.j2",
-          "ev": "templates/phase-report.xml.j2:default:57"
+          "ev": "templates/phase-report.xml.j2:default:62"
         },
         {
           "from": "agent:qa",
@@ -1138,20 +1176,26 @@
         {
           "from": "agent:qa",
           "rel": "PRODUCES",
+          "to": "message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2",
+          "ev": "templates/phase-review.xml.j2:default:10"
+        },
+        {
+          "from": "agent:qa",
+          "rel": "PRODUCES",
           "to": "bead:finding",
-          "ev": "templates/qa.xml.j2:default:30"
+          "ev": "templates/qa.xml.j2:default:38"
         },
         {
           "from": "agent:qa",
           "rel": "PRODUCES",
           "to": "message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2",
-          "ev": "templates/qa.xml.j2:default:50"
+          "ev": "templates/qa.xml.j2:default:58"
         },
         {
           "from": "agent:qa",
           "rel": "PRODUCES",
           "to": "message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2",
-          "ev": "templates/qa.xml.j2:default:65"
+          "ev": "templates/qa.xml.j2:default:74"
         },
         {
           "from": "agent:lead",
@@ -1169,7 +1213,7 @@
           "from": "bead:finding",
           "rel": "CONSUMED BY",
           "to": "agent:lead",
-          "ev": "templates/triage.xml.j2:default:7"
+          "ev": "templates/triage.xml.j2:default:9"
         },
         {
           "from": "agent:lead",
@@ -1181,7 +1225,7 @@
           "from": "agent:lead",
           "rel": "PRODUCES",
           "to": "message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2",
-          "ev": "templates/triage.xml.j2:default:23"
+          "ev": "templates/triage.xml.j2:default:22"
         },
         {
           "from": "message:.claude/skills/atm-bd-lite/templates/audit-close.md.j2",
@@ -1203,6 +1247,12 @@
         },
         {
           "from": "message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2",
+          "rel": "CONSUMED BY",
+          "to": "hook:task.close",
+          "ev": "routes ['audit', 'qa', 'review']"
+        },
+        {
+          "from": "message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2",
           "rel": "CONSUMED BY",
           "to": "hook:task.close",
           "ev": "routes ['audit', 'qa', 'review']"
@@ -1238,7 +1288,7 @@
           "ev": "roles/lead.md:6"
         }
       ],
-      "dot": "digraph G { newrank=true; nodesep=0.3; ranksep=0.45;\nnode [shape=box, style=\"rounded,filled\", fontname=\"Helvetica\", fontsize=11, margin=\"0.12,0.05\"];\nedge [fontname=\"Helvetica\", fontsize=9, color=\"#777\", fontcolor=\"#555\"];\nn0 [label=\"bead\\ntriage\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn1 [label=\"agent\\nlead\", fillcolor=\"#fde2e1\", color=\"#b42318\"];\nn2 [label=\"formula\\nphase-end.formula.toml.j2\", fillcolor=\"#dcfce7\", color=\"#15803d\"];\nn3 [label=\"bead\\nland\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn4 [label=\"bead\\nreview\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn5 [label=\"agent\\nqa\", fillcolor=\"#fde2e1\", color=\"#b42318\"];\nn6 [label=\"bead\\naudit\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn7 [label=\"formula\\nsprint-group.formula.toml.j2\", fillcolor=\"#dcfce7\", color=\"#15803d\"];\nn8 [label=\"bead\\nfinding\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn9 [label=\"message\\naudit-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn10 [label=\"message\\nland-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn11 [label=\"message\\nqa-pass.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn12 [label=\"message\\nqa-findings.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn13 [label=\"formula\\nfinding-group.formula.toml.j2\", fillcolor=\"#dcfce7\", color=\"#15803d\"];\nn14 [label=\"message\\ntriage-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn15 [label=\"hook\\ntask.close\", fillcolor=\"#ede9fe\", color=\"#6d28d9\"];\n{ rank=source; n2 }\n{ rank=same; n0 n3 n4 n6 n8 }\n{ rank=same; n1 n5 }\n{ rank=same; n9 n10 n11 n12 n14 }\n{ rank=same; n15 }\n{ rank=sink; n7 n13 }\nn15 -> n7 [style=invis];\nn15 -> n13 [style=invis];\nn0 -> n1 [label=\"assigned to\"];\nn2 -> n3 [label=\"produces\"];\nn3 -> n1 [label=\"assigned to\"];\nn2 -> n4 [label=\"produces\"];\nn4 -> n5 [label=\"assigned to\"];\nn2 -> n6 [label=\"produces\"];\nn6 -> n5 [label=\"assigned to\"];\nn2 -> n0 [label=\"produces\"];\nn1 -> n7 [label=\"pours\"];\nn1 -> n2 [label=\"pours\"];\nn8 -> n5 [label=\"consumed by\"];\nn5 -> n9 [label=\"produces\"];\nn1 -> n10 [label=\"produces\"];\nn5 -> n11 [label=\"produces\"];\nn5 -> n8 [label=\"produces\"];\nn5 -> n12 [label=\"produces\"];\nn1 -> n13 [label=\"pours\"];\nn1 -> n14 [label=\"produces\"];\nn8 -> n1 [label=\"consumed by\"];\nn9 -> n15 [label=\"consumed by\"];\nn10 -> n15 [label=\"consumed by\"];\nn11 -> n15 [label=\"consumed by\"];\nn12 -> n15 [label=\"consumed by\"];\nn14 -> n15 [label=\"consumed by\"];\n}"
+      "dot": "digraph G { newrank=true; nodesep=0.3; ranksep=0.45;\nnode [shape=box, style=\"rounded,filled\", fontname=\"Helvetica\", fontsize=11, margin=\"0.12,0.05\"];\nedge [fontname=\"Helvetica\", fontsize=9, color=\"#777\", fontcolor=\"#555\"];\nn0 [label=\"bead\\ntriage\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn1 [label=\"agent\\nlead\", fillcolor=\"#fde2e1\", color=\"#b42318\"];\nn2 [label=\"formula\\nphase-end.formula.toml.j2\", fillcolor=\"#dcfce7\", color=\"#15803d\"];\nn3 [label=\"bead\\nland\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn4 [label=\"bead\\nreview\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn5 [label=\"agent\\nqa\", fillcolor=\"#fde2e1\", color=\"#b42318\"];\nn6 [label=\"bead\\naudit\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn7 [label=\"formula\\nsprint-group.formula.toml.j2\", fillcolor=\"#dcfce7\", color=\"#15803d\"];\nn8 [label=\"bead\\nfinding\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn9 [label=\"message\\naudit-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn10 [label=\"message\\nland-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn11 [label=\"message\\nqa-pass.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn12 [label=\"message\\nqa-findings.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn13 [label=\"formula\\nfinding-group.formula.toml.j2\", fillcolor=\"#dcfce7\", color=\"#15803d\"];\nn14 [label=\"message\\ntriage-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn15 [label=\"hook\\ntask.close\", fillcolor=\"#ede9fe\", color=\"#6d28d9\"];\n{ rank=source; n2 }\n{ rank=same; n0 n3 n4 n6 n8 }\n{ rank=same; n1 n5 }\n{ rank=same; n9 n10 n11 n12 n14 }\n{ rank=same; n15 }\n{ rank=sink; n7 n13 }\nn15 -> n7 [style=invis];\nn15 -> n13 [style=invis];\nn0 -> n1 [label=\"assigned to\"];\nn2 -> n3 [label=\"produces\"];\nn3 -> n1 [label=\"assigned to\"];\nn2 -> n4 [label=\"produces\"];\nn4 -> n5 [label=\"assigned to\"];\nn2 -> n6 [label=\"produces\"];\nn6 -> n5 [label=\"assigned to\"];\nn2 -> n0 [label=\"produces\"];\nn1 -> n7 [label=\"pours\"];\nn1 -> n2 [label=\"pours\"];\nn8 -> n5 [label=\"consumed by\"];\nn5 -> n9 [label=\"produces\"];\nn1 -> n10 [label=\"produces\"];\nn5 -> n11 [label=\"produces\"];\nn5 -> n12 [label=\"produces\"];\nn5 -> n8 [label=\"produces\"];\nn1 -> n13 [label=\"pours\"];\nn1 -> n14 [label=\"produces\"];\nn8 -> n1 [label=\"consumed by\"];\nn9 -> n15 [label=\"consumed by\"];\nn10 -> n15 [label=\"consumed by\"];\nn11 -> n15 [label=\"consumed by\"];\nn12 -> n15 [label=\"consumed by\"];\nn14 -> n15 [label=\"consumed by\"];\n}"
     },
     {
       "name": "formula:formulas/sprint-group.formula.toml.j2",
@@ -1331,13 +1381,13 @@
           "from": "agent:lead",
           "rel": "PRODUCES",
           "to": "message:.claude/skills/atm-bd-lite/templates/land-close.md.j2",
-          "ev": "templates/land-assignment.xml.j2:default:27"
+          "ev": "templates/land-assignment.xml.j2:default:50"
         },
         {
           "from": "agent:lead",
           "rel": "PRODUCES",
           "to": "message:.claude/skills/atm-bd-lite/templates/land-close.md.j2",
-          "ev": "templates/phase-report.xml.j2:default:57"
+          "ev": "templates/phase-report.xml.j2:default:62"
         },
         {
           "from": "agent:qa",
@@ -1348,20 +1398,26 @@
         {
           "from": "agent:qa",
           "rel": "PRODUCES",
+          "to": "message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2",
+          "ev": "templates/phase-review.xml.j2:default:10"
+        },
+        {
+          "from": "agent:qa",
+          "rel": "PRODUCES",
           "to": "bead:finding",
-          "ev": "templates/qa.xml.j2:default:30"
+          "ev": "templates/qa.xml.j2:default:38"
         },
         {
           "from": "agent:qa",
           "rel": "PRODUCES",
           "to": "message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2",
-          "ev": "templates/qa.xml.j2:default:50"
+          "ev": "templates/qa.xml.j2:default:58"
         },
         {
           "from": "agent:qa",
           "rel": "PRODUCES",
           "to": "message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2",
-          "ev": "templates/qa.xml.j2:default:65"
+          "ev": "templates/qa.xml.j2:default:74"
         },
         {
           "from": "agent:lead",
@@ -1379,7 +1435,7 @@
           "from": "bead:finding",
           "rel": "CONSUMED BY",
           "to": "agent:lead",
-          "ev": "templates/triage.xml.j2:default:7"
+          "ev": "templates/triage.xml.j2:default:9"
         },
         {
           "from": "agent:lead",
@@ -1391,7 +1447,7 @@
           "from": "agent:lead",
           "rel": "PRODUCES",
           "to": "message:.claude/skills/atm-bd-lite/templates/triage-close.md.j2",
-          "ev": "templates/triage.xml.j2:default:23"
+          "ev": "templates/triage.xml.j2:default:22"
         },
         {
           "from": "message:.claude/skills/atm-bd-lite/templates/dev-close.md.j2",
@@ -1419,6 +1475,12 @@
         },
         {
           "from": "message:.claude/skills/atm-bd-lite/templates/qa-pass.md.j2",
+          "rel": "CONSUMED BY",
+          "to": "hook:task.close",
+          "ev": "routes ['audit', 'qa', 'review']"
+        },
+        {
+          "from": "message:.claude/skills/atm-bd-lite/templates/qa-findings.md.j2",
           "rel": "CONSUMED BY",
           "to": "hook:task.close",
           "ev": "routes ['audit', 'qa', 'review']"
@@ -1454,7 +1516,7 @@
           "ev": "roles/lead.md:5"
         }
       ],
-      "dot": "digraph G { newrank=true; nodesep=0.3; ranksep=0.45;\nnode [shape=box, style=\"rounded,filled\", fontname=\"Helvetica\", fontsize=11, margin=\"0.12,0.05\"];\nedge [fontname=\"Helvetica\", fontsize=9, color=\"#777\", fontcolor=\"#555\"];\nn0 [label=\"bead\\nqa\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn1 [label=\"agent\\nqa\", fillcolor=\"#fde2e1\", color=\"#b42318\"];\nn2 [label=\"bead\\ntriage\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn3 [label=\"agent\\nlead\", fillcolor=\"#fde2e1\", color=\"#b42318\"];\nn4 [label=\"formula\\nsprint-group.formula.toml.j2\", fillcolor=\"#dcfce7\", color=\"#15803d\"];\nn5 [label=\"bead\\ndev\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn6 [label=\"agent\\ndev\", fillcolor=\"#fde2e1\", color=\"#b42318\"];\nn7 [label=\"formula\\nphase-end.formula.toml.j2\", fillcolor=\"#dcfce7\", color=\"#15803d\"];\nn8 [label=\"message\\ndev-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn9 [label=\"bead\\nfinding\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn10 [label=\"message\\naudit-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn11 [label=\"message\\nland-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn12 [label=\"message\\nqa-pass.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn13 [label=\"message\\nqa-findings.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn14 [label=\"formula\\nfinding-group.formula.toml.j2\", fillcolor=\"#dcfce7\", color=\"#15803d\"];\nn15 [label=\"message\\ntriage-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn16 [label=\"hook\\ntask.close\", fillcolor=\"#ede9fe\", color=\"#6d28d9\"];\n{ rank=source; n4 }\n{ rank=same; n0 n2 n5 n9 }\n{ rank=same; n1 n3 n6 }\n{ rank=same; n8 n10 n11 n12 n13 n15 }\n{ rank=same; n16 }\n{ rank=sink; n7 n14 }\nn16 -> n7 [style=invis];\nn16 -> n14 [style=invis];\nn0 -> n1 [label=\"assigned to\"];\nn2 -> n3 [label=\"assigned to\"];\nn4 -> n5 [label=\"produces\"];\nn5 -> n6 [label=\"assigned to\"];\nn4 -> n0 [label=\"produces\"];\nn4 -> n2 [label=\"produces\"];\nn3 -> n4 [label=\"pours\"];\nn3 -> n7 [label=\"pours\"];\nn6 -> n8 [label=\"produces\"];\nn9 -> n1 [label=\"consumed by\"];\nn1 -> n10 [label=\"produces\"];\nn3 -> n11 [label=\"produces\"];\nn1 -> n12 [label=\"produces\"];\nn1 -> n9 [label=\"produces\"];\nn1 -> n13 [label=\"produces\"];\nn3 -> n14 [label=\"pours\"];\nn3 -> n15 [label=\"produces\"];\nn9 -> n3 [label=\"consumed by\"];\nn8 -> n16 [label=\"consumed by\"];\nn10 -> n16 [label=\"consumed by\"];\nn11 -> n16 [label=\"consumed by\"];\nn12 -> n16 [label=\"consumed by\"];\nn13 -> n16 [label=\"consumed by\"];\nn15 -> n16 [label=\"consumed by\"];\n}"
+      "dot": "digraph G { newrank=true; nodesep=0.3; ranksep=0.45;\nnode [shape=box, style=\"rounded,filled\", fontname=\"Helvetica\", fontsize=11, margin=\"0.12,0.05\"];\nedge [fontname=\"Helvetica\", fontsize=9, color=\"#777\", fontcolor=\"#555\"];\nn0 [label=\"bead\\nqa\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn1 [label=\"agent\\nqa\", fillcolor=\"#fde2e1\", color=\"#b42318\"];\nn2 [label=\"bead\\ntriage\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn3 [label=\"agent\\nlead\", fillcolor=\"#fde2e1\", color=\"#b42318\"];\nn4 [label=\"formula\\nsprint-group.formula.toml.j2\", fillcolor=\"#dcfce7\", color=\"#15803d\"];\nn5 [label=\"bead\\ndev\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn6 [label=\"agent\\ndev\", fillcolor=\"#fde2e1\", color=\"#b42318\"];\nn7 [label=\"formula\\nphase-end.formula.toml.j2\", fillcolor=\"#dcfce7\", color=\"#15803d\"];\nn8 [label=\"message\\ndev-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn9 [label=\"bead\\nfinding\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn10 [label=\"message\\naudit-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn11 [label=\"message\\nland-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn12 [label=\"message\\nqa-pass.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn13 [label=\"message\\nqa-findings.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn14 [label=\"formula\\nfinding-group.formula.toml.j2\", fillcolor=\"#dcfce7\", color=\"#15803d\"];\nn15 [label=\"message\\ntriage-close.md.j2\", fillcolor=\"#fef3c7\", color=\"#b45309\"];\nn16 [label=\"hook\\ntask.close\", fillcolor=\"#ede9fe\", color=\"#6d28d9\"];\n{ rank=source; n4 }\n{ rank=same; n0 n2 n5 n9 }\n{ rank=same; n1 n3 n6 }\n{ rank=same; n8 n10 n11 n12 n13 n15 }\n{ rank=same; n16 }\n{ rank=sink; n7 n14 }\nn16 -> n7 [style=invis];\nn16 -> n14 [style=invis];\nn0 -> n1 [label=\"assigned to\"];\nn2 -> n3 [label=\"assigned to\"];\nn4 -> n5 [label=\"produces\"];\nn5 -> n6 [label=\"assigned to\"];\nn4 -> n0 [label=\"produces\"];\nn4 -> n2 [label=\"produces\"];\nn3 -> n4 [label=\"pours\"];\nn3 -> n7 [label=\"pours\"];\nn6 -> n8 [label=\"produces\"];\nn9 -> n1 [label=\"consumed by\"];\nn1 -> n10 [label=\"produces\"];\nn3 -> n11 [label=\"produces\"];\nn1 -> n12 [label=\"produces\"];\nn1 -> n13 [label=\"produces\"];\nn1 -> n9 [label=\"produces\"];\nn3 -> n14 [label=\"pours\"];\nn3 -> n15 [label=\"produces\"];\nn9 -> n3 [label=\"consumed by\"];\nn8 -> n16 [label=\"consumed by\"];\nn10 -> n16 [label=\"consumed by\"];\nn11 -> n16 [label=\"consumed by\"];\nn12 -> n16 [label=\"consumed by\"];\nn13 -> n16 [label=\"consumed by\"];\nn15 -> n16 [label=\"consumed by\"];\n}"
     },
     {
       "name": "bead:finding",
@@ -1469,13 +1531,13 @@
           "from": "agent:qa",
           "rel": "PRODUCES",
           "to": "bead:finding",
-          "ev": "templates/qa.xml.j2:default:30"
+          "ev": "templates/qa.xml.j2:default:38"
         },
         {
           "from": "bead:finding",
           "rel": "CONSUMED BY",
           "to": "agent:lead",
-          "ev": "templates/triage.xml.j2:default:7"
+          "ev": "templates/triage.xml.j2:default:9"
         }
       ],
       "dot": "digraph G { newrank=true; nodesep=0.3; ranksep=0.45;\nnode [shape=box, style=\"rounded,filled\", fontname=\"Helvetica\", fontsize=11, margin=\"0.12,0.05\"];\nedge [fontname=\"Helvetica\", fontsize=9, color=\"#777\", fontcolor=\"#555\"];\nn0 [label=\"bead\\nfinding\", fillcolor=\"#dbeafe\", color=\"#1d4ed8\"];\nn1 [label=\"agent\\nqa\", fillcolor=\"#fde2e1\", color=\"#b42318\"];\nn2 [label=\"agent\\nlead\", fillcolor=\"#fde2e1\", color=\"#b42318\"];\n{ rank=same; n0 }\n{ rank=same; n1 n2 }\nn0 -> n1 [label=\"consumed by\"];\nn1 -> n0 [label=\"produces\"];\nn0 -> n2 [label=\"consumed by\"];\n}"

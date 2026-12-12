@@ -42,6 +42,8 @@ QA=$(bd show "$TASK_ID" --json | jq -ce '.[0]')
 SPRINT_ROW=$(bd show "$(printf '%s' "$QA" | jq -er '.metadata.sprint_bead')" --json | jq -ce '.[0]')
 LAYER=$(bd show "$(printf '%s' "$QA" | jq -er '.metadata.checked_bead')" --json | jq -ce '.[0].metadata.layer // 0')
 jq -ce '.findings[]' "$FINDINGS_FILE" | while IFS= read -r finding; do
+  PROBLEM=$(printf '%s' "$finding" | jq -r '[(["id","severity","category","refs","issue","required_correction","reviewer","reviewer_display"][] as $k | select(has($k) | not) | "missing " + $k), (select(has("severity") and (.severity | IN("blocking","important","minor") | not)) | "severity " + (.severity | tostring) + " is not blocking, important or minor")] | join("; ")')
+  if [ -n "$PROBLEM" ]; then echo "FINDING_INVALID: $(printf '%s' "$finding" | jq -r '.id // "?"'): $PROBLEM. Remedy: correct this finding in $FINDINGS_FILE to match the atm_bd QA kit findings.schema.json, then rerun this block." >&2; exit 2; fi
   ID=$(printf '%s' "$finding" | jq -er '.id')
   FINDING_VARS=$(printf '%s' "$finding" | jq -c --argjson qa "$QA" --argjson sprint "$SPRINT_ROW" --arg sha "$SHA" --argjson layer "$LAYER" '{id, qa_bead: $qa.id, phase: $qa.metadata.phase, sprint: $qa.metadata.sprint, stack: $qa.metadata.stack, found_on_layer: $layer, found_at_commit: $sha, severity, screen: "keep", reviewer, finding_ref: .id, parent: $sprint.parent, sprint_bead: $sprint.id, requirements: ($sprint.metadata.requirements // ["NONE"]), adrs: ($sprint.metadata.adrs // ["NONE"]), title: (.issue | split("\n")[0]), description: .issue, remedy: .required_correction, evidence: (.refs | join("\n")), difficulty: $qa.metadata.difficulty}')
   printf '%s' "$FINDING_VARS" > "$SCRATCH/$ID.vars.json"
