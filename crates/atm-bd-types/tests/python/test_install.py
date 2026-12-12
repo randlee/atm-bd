@@ -9,6 +9,7 @@ from types import SimpleNamespace
 import pytest
 from atm_bd import cli, plugins
 from atm_bd.profile import CoreProfile
+from conftest import install_sc_gh_stack
 
 
 def test_install_copies_local_plugin_assets(tmp_path: Path, monkeypatch) -> None:
@@ -54,6 +55,27 @@ def test_install_copies_local_plugin_assets(tmp_path: Path, monkeypatch) -> None
     cli._check_installed_version(repo, override=False)
 
 
+def test_lite_refuses_without_sc_gh_stack_and_names_the_install(tmp_path: Path, monkeypatch, capsys) -> None:
+    """abd-p7i: no fallback copy; install and verify refuse with PLUGIN_UNAVAILABLE and synaptic-canvas's command."""
+    import atm_bd_lite
+    from atm_bd.profile import context
+
+    monkeypatch.setattr("atm_bd.repo_config._prefix", lambda _repo: "test")
+    monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
+    (tmp_path / ".claude/skills/sc-gh-stack").mkdir(parents=True)
+    (tmp_path / ".claude/skills/sc-gh-stack/SKILL.md").write_text("x", encoding="utf-8")
+    assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 1
+    remedy = f"`python3 tools/sc-install.py install sc-gh-stack --dest {tmp_path / '.claude'}`"
+    missing = tmp_path / ".claude/skills/sc-gh-stack-view/SKILL.md"
+    assert capsys.readouterr().err == (
+        f"PLUGIN_UNAVAILABLE: plugin=atm-bd-lite, reason=missing {missing}. Remedy: in a clone of "
+        f"https://github.com/randlee/synaptic-canvas run {remedy}, then retry.\n"
+    )
+    assert not (tmp_path / ".claude/skills/atm-bd-lite").exists()
+    with pytest.raises(cli.CommandFailure, match=f"PLUGIN_UNAVAILABLE.*{re.escape(remedy)}"):
+        atm_bd_lite.PhaseProfile().validate(context("atm-bd-lite", tmp_path))
+
+
 def test_unknown_plugin_fails(tmp_path: Path, capsys) -> None:
     assert cli.main(["install", "missing", "--repo", str(tmp_path)]) == 1
     assert "`atm-bd install missing`" in capsys.readouterr().err
@@ -64,6 +86,7 @@ def test_install_bundled_lite(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("ATM_HOME", str(tmp_path / "atm-home"))
     monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
+    install_sc_gh_stack(tmp_path)
     assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
     assert (tmp_path / ".claude/skills/atm-bd-lite/SKILL.md").is_file()
     assert (tmp_path / ".claude/skills/atm-bd-lite/profile.toml").is_file()

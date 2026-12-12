@@ -180,6 +180,8 @@ def _preflight(loaded: _Loaded, *, override: bool, command: str, report: list | 
             raise CommandFailure(beads_refusal.message(Hook.START))
         try:
             findings = loaded.profile.validate(loaded.context)
+        except CommandFailure:
+            raise  # a profile's own typed refusal keeps its remedy
         except Exception as error:
             raise _refusal(ErrorId.PLUGIN_FINDINGS, Hook.START) from error
         if not isinstance(findings, list) or any(not isinstance(item, Finding) for item in findings):
