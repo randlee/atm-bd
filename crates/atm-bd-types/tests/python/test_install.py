@@ -12,6 +12,34 @@ from atm_bd.profile import CoreProfile
 from conftest import install_sc_gh_stack
 
 
+def test_sc_compose_dropins_register_engine_and_installed_profiles(tmp_path: Path, monkeypatch) -> None:
+    site_packages = tmp_path / "site-packages"
+    profiles = {
+        "atm-bd-lite": site_packages / "atm_bd_lite/assets",
+        "hexide-bd-lite": site_packages / "hexide_bd_lite/assets",
+    }
+    monkeypatch.setattr(plugins, "registry", lambda: profiles)
+    home = tmp_path / "home"
+    user_config = home / ".sc/sc-compose.toml"
+    user_config.parent.mkdir(parents=True)
+    user_config.write_text("user = true\n", encoding="utf-8")
+
+    plugins.write_sc_compose_dropins(home)
+
+    directory = home / ".sc/sc-compose.d"
+    assert sorted(path.name for path in directory.glob("*.toml")) == [
+        "atm-bd-lite.toml",
+        "atm-bd.toml",
+        "hexide-bd-lite.toml",
+    ]
+    roots = {"atm-bd": Path(plugins.__file__).resolve().parent, **profiles}
+    for name, root in roots.items():
+        config = tomllib.loads((directory / f"{name}.toml").read_text(encoding="utf-8"))
+        assert config == {"allowed_roots": {name: str(root.resolve())}}
+        assert config["allowed_roots"][name] != str(site_packages.resolve())
+    assert user_config.read_text(encoding="utf-8") == "user = true\n"
+
+
 def _shared_path(path: str) -> bool:
     return path.startswith(("skills/atm-beads/", "skills/plan-hardening/")) or path in {
         "agents/plan-scope-reviewer.md",
@@ -133,6 +161,13 @@ def test_install_bundled_lite(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
     install_sc_gh_stack(tmp_path)
     assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
+    dropins = Path.home() / ".sc/sc-compose.d"
+    assert tomllib.loads((dropins / "atm-bd.toml").read_text())["allowed_roots"]["atm-bd"] == str(
+        Path(plugins.__file__).resolve().parent
+    )
+    assert tomllib.loads((dropins / "atm-bd-lite.toml").read_text())["allowed_roots"]["atm-bd-lite"] == str(
+        plugins.registry()["atm-bd-lite"].resolve()
+    )
     assert cli.main(["lint", "--profile", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
     assert (tmp_path / ".claude/skills/atm-bd-lite/SKILL.md").is_file()
     assert (tmp_path / ".claude/skills/atm-bd-lite/profile.toml").is_file()

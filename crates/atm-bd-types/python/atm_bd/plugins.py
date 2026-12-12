@@ -179,6 +179,15 @@ def registry() -> dict[str, Path]:
     return roots
 
 
+def write_sc_compose_dropins(home: Path | None = None) -> None:
+    """Register the engine and installed profile package roots with sc-compose."""
+    directory = (home or Path.home()) / ".sc" / "sc-compose.d"
+    roots = [("atm-bd", Path(__file__).resolve().parent), *registry().items()]
+    directory.mkdir(parents=True, exist_ok=True)
+    for name, root in roots:
+        (directory / f"{name}.toml").write_bytes(tomlkit.dumps({"allowed_roots": {name: str(root.resolve())}}).encode())
+
+
 def _record_interpreter(directory: Path) -> None:
     ignore = directory / ".gitignore"
     content = ignore.read_text(encoding="utf-8") if ignore.exists() else ""
