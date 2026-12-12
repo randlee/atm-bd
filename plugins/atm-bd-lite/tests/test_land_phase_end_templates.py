@@ -78,3 +78,10 @@ def test_phase_pr_uses_formula_branch_defaults_and_overrides(
     )
     assignment = compose_render(profile, "templates/land-assignment.xml.j2", vars_path)
     assert f"gh pr create --base '{base}' --head '{head}'" in assignment.stdout
+
+
+def test_single_layer_phase_lands_its_pr_without_stack():
+    text = (TEMPLATES / "land-assignment.xml.j2").read_text()
+    assert "exactly one layer" in text and "`stack_number` is null" in text
+    assert "sole PR base equals the ledger trunk" in text
+    assert "--match-head-commit" in text and "do not call `gh stack merge`" in text

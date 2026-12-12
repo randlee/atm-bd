@@ -143,9 +143,13 @@ def test_rendered_triage_instructs_lead_to_link_and_record_stack(tmp_path):
     assert step is not None and step.text is not None
     text = step.text
     assert ".claude/skills/sc-gh-stack/references/recipe-link.md" in text
-    assert "single stack writer" in text and "link this PR on top" in text
+    assert "single stack writer" in text
+    assert "First layer:" in text and "stack_number` null" in text
+    assert "Do not run `gh stack link`" in text
+    assert "gh stack link --base <trunk> <pr1> <pr2>" in text
+    assert "gh stack link <stack#> <pr>" in text
     assert "metadata.stack_bead" in text and "stack_number" in text
     assert "if this PR is already in `layers`" in text
     assert "--if-assignee" in text and "release the lock" in text
-    assert text.index("link this PR on top") < text.index("Group the findings")
+    assert text.index("First layer:") < text.index("Group the findings")
     assert "do not close triage" in text
