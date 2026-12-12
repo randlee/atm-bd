@@ -7,8 +7,11 @@ from pathlib import Path
 
 import atm_bd
 import pytest
+import yaml
 
-QA_KIT = Path(atm_bd.__file__).resolve().parent / "qa"
+KIT = Path(atm_bd.__file__).resolve().parent
+QA_KIT = KIT / "qa"
+BEAD_SCHEMAS = KIT / "skills" / "atm-beads" / "schemas"
 
 TEMPLATE = Path(__file__).resolve().parents[1] / "templates" / "qa.xml.j2"
 
@@ -31,9 +34,7 @@ def check(value, schema, defs, where="bead"):
         for i, item in enumerate(value):
             check(item, schema.get("items", {}), defs, f"{where}[{i}]")
     elif kind == "string":
-        assert isinstance(value, str) and len(value) >= schema.get("minLength", 0), (
-            where
-        )
+        assert isinstance(value, str) and len(value) >= schema.get("minLength", 0), where
 
 
 @pytest.mark.parametrize("severity", ["blocking", "minor"])
@@ -78,11 +79,7 @@ def test_lite_finding_bead_matches_kit_schema(tmp_path, severity):
         ]
     )
     variables = tmp_path / "vars.json"
-    variables.write_text(
-        subprocess.run(
-            ["bash", "-euc", script], check=True, capture_output=True, text=True
-        ).stdout
-    )
+    variables.write_text(subprocess.run(["bash", "-euc", script], check=True, capture_output=True, text=True).stdout)
     out = tmp_path / "bead.json"
     result = subprocess.run(
         [
@@ -105,7 +102,7 @@ def test_lite_finding_bead_matches_kit_schema(tmp_path, severity):
     )
     assert result.returncode == 0, result.stderr
     bead = json.loads(out.read_text())
-    schema = json.loads((QA_KIT / "finding-bead.schema.json").read_text())
+    schema = json.loads((BEAD_SCHEMAS / "finding-bead.schema.json").read_text())
     check(bead, schema, schema["$defs"])
     assert bead["metadata"]["severity"] == severity
     assert bead["metadata"]["requirements"] == ["NONE"]
@@ -120,9 +117,7 @@ def test_lite_finding_bead_matches_kit_schema(tmp_path, severity):
         ({"reviewer": None}, "missing reviewer"),
     ],
 )
-def test_invalid_finding_is_refused_with_typed_error_and_remedy(
-    tmp_path, change, problem
-):
+def test_invalid_finding_is_refused_with_typed_error_and_remedy(tmp_path, change, problem):
     lines = [line.strip() for line in TEMPLATE.read_text(encoding="utf-8").splitlines()]
     check_lines = [
         next(line for line in lines if line.startswith("PROBLEM=$(")),
@@ -148,13 +143,18 @@ def test_invalid_finding_is_refused_with_typed_error_and_remedy(
             "echo rendered",
         ]
     )
-    result = subprocess.run(
-        ["bash", "-euc", script], capture_output=True, text=True, check=False
-    )
+    result = subprocess.run(["bash", "-euc", script], capture_output=True, text=True, check=False)
     assert result.returncode == 2
     assert "rendered" not in result.stdout
     assert f"FINDING_INVALID: p1.f1: {problem}." in result.stderr
     assert (
-        "Remedy: correct this finding in findings.json to match the atm_bd QA kit findings.schema.json"
-        in result.stderr
+        "Remedy: correct this finding in findings.json to match the atm_bd QA kit findings.schema.json" in result.stderr
     )
+
+
+def test_qa_bead_templates_reference_canonical_schemas():
+    for name in ("finding-bead", "qa-bead"):
+        frontmatter = yaml.safe_load((QA_KIT / f"{name}.json.j2").read_text().split("---", 2)[1])
+        schema = (QA_KIT / frontmatter["metadata"]["bead_schema"]).resolve()
+        assert schema == (BEAD_SCHEMAS / f"{name}.schema.json").resolve()
+        assert schema.is_file()

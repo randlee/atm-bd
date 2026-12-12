@@ -8,7 +8,9 @@ from pathlib import Path
 import atm_bd
 import pytest
 
-QA_KIT = Path(atm_bd.__file__).resolve().parent / "qa"
+KIT = Path(atm_bd.__file__).resolve().parent
+QA_KIT = KIT / "qa"
+BEAD_SCHEMAS = KIT / "skills" / "atm-beads" / "schemas"
 
 TEMPLATES = {
     "finding-bead.json.j2": "finding-bead-vars.json",
@@ -19,7 +21,8 @@ TEMPLATES = {
 
 def test_kit_schemas_parse_and_name_their_models():
     for name in ("qa-bead", "finding-bead", "findings"):
-        schema = json.loads((QA_KIT / f"{name}.schema.json").read_text())
+        schema_dir = QA_KIT if name == "findings" else BEAD_SCHEMAS
+        schema = json.loads((schema_dir / f"{name}.schema.json").read_text())
         assert schema["type"] == "object"
         assert schema["required"]
 
@@ -65,5 +68,5 @@ def test_kit_template_renders_its_example(tmp_path, template):
     assert "ERROR:" not in text
     if template.endswith(".json.j2"):
         bead = json.loads(text)
-        schema = json.loads((QA_KIT / template.replace(".json.j2", ".schema.json")).read_text())
+        schema = json.loads((BEAD_SCHEMAS / template.replace(".json.j2", ".schema.json")).read_text())
         assert set(schema["required"]) <= bead.keys()

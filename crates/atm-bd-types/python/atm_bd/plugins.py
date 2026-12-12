@@ -214,7 +214,7 @@ def record_install(repo: Path, name: str, version: str) -> None:
     section["version"] = __version__
     section.setdefault("plugins", tomlkit.table()).setdefault(name, tomlkit.table())["version"] = version
     record.parent.mkdir(parents=True, exist_ok=True)
-    record.write_text(re.sub(r"\n+(?=\[languages\](?:\n|$))", "\n\n", tomlkit.dumps(document)), encoding="utf-8")
+    record.write_text(re.sub(r"\n+(?=\[(?:languages|atm-bd\.shared)\](?:\n|$))", "\n\n", tomlkit.dumps(document)), encoding="utf-8")
     record_python(repo)
 
 
@@ -444,11 +444,6 @@ def _copy_assets(root: Path, repo: Path, roles: dict[str, Path], records: list[d
     def copy_file(source, destination):
         return _copy_file(source, destination, repo, records, origin, root, profile, "copytree")
 
-    def copy_template(source, destination):
-        return _copy_file(
-            source, destination, repo, records, f"atm-bd@{__version__}", SHARED_TEMPLATES, profile, "copytree"
-        )
-
     for harness in HARNESS_DIRS:
         target = repo / harness
         for kind in ASSET_KINDS:
@@ -482,16 +477,6 @@ def _copy_assets(root: Path, repo: Path, roles: dict[str, Path], records: list[d
             copy_file,
             frozenset(source.resolve() for source in roles.values()),
         )
-        _copy_tree(SHARED_TEMPLATES, target / "skills" / SHARED_SKILL / "templates", target, copied, copy_template)
-    shared = Path(__file__).parent
-    for harness in HARNESS_DIRS:
-
-        def copy_shared(source, destination):
-            return _copy_file(source, destination, repo, records, f"atm-bd@{__version__}", shared, profile, "copytree")
-
-        for kind in ("skills", "agents"):
-            _copy_tree(shared / kind, repo / harness / kind, repo / harness, copied, copy_shared)
-
     return copied
 
 
@@ -566,10 +551,6 @@ def _planned_paths(
                     if kind == "formulas":  # top-level formulas install under the profile skill
                         relative = f"skills/{profile}/{relative}"
                     planned.update(path.relative_to(repo).as_posix() for path in _destinations(repo, relative))
-    for item in SHARED_TEMPLATES.rglob("*"):
-        if item.is_file() and not _excluded(PurePosixPath(item.relative_to(SHARED_TEMPLATES).as_posix())):
-            relative = f"skills/{SHARED_SKILL}/templates/{item.relative_to(SHARED_TEMPLATES).as_posix()}"
-            planned.update(path.relative_to(repo).as_posix() for path in _destinations(repo, relative))
     for package in packages:
         for relative in package.files:
             if _excluded(PurePosixPath(relative)):
@@ -627,7 +608,7 @@ def _apply_install(
     if not isinstance(previous, dict):
         raise TypeError(f"invalid plugin manifest for {name}")
     old_paths = _recorded_paths(previous.get("files"))
-    planned = _planned_paths(repo, root, packages, roles, name) | _planned_paths(repo, Path(__file__).parent, [])
+    planned = _planned_paths(repo, root, packages, roles, name)
 
     _warn_local_edits(repo, planned, [previous, *(languages.get(package.language, {}) for package in packages)])
     plugin_paths = set()
@@ -672,20 +653,37 @@ def _apply_install(
         _record_hashes(repo, languages[package.language])
 
 
-def install_shared(repo: Path) -> None:
-    """Install shared planning assets even for profiles overriding installation."""
+def install_shared_assets(repo: Path, profile: str) -> None:
+    """Install and record the kit assets once, independently of a profile's installer."""
     root = Path(__file__).parent
+    record = repo / ".atm-bd" / "installed.toml"
+    document = tomlkit.parse(record.read_text(encoding="utf-8")) if record.exists() else tomlkit.document()
+    section = document.setdefault("atm-bd", tomlkit.table())
+    prior = section.get("shared", {})
+    files, records = set(), []
+
+    def copy_shared(source, destination):
+        return _copy_file(source, destination, repo, records, f"atm-bd@{__version__}", root, profile, "copytree")
+
+    planned = _planned_paths(repo, root, [])
+    for item in SHARED_TEMPLATES.rglob("*"):
+        if item.is_file() and not _excluded(PurePosixPath(item.relative_to(SHARED_TEMPLATES).as_posix())):
+            relative = f"skills/{SHARED_SKILL}/templates/{item.relative_to(SHARED_TEMPLATES).as_posix()}"
+            planned.update(path.relative_to(repo).as_posix() for path in _destinations(repo, relative))
+    _warn_local_edits(repo, planned, [prior])
     for harness in HARNESS_DIRS:
+        target = repo / harness
         for kind in ("skills", "agents"):
-            _copy_tree(root / kind, repo / harness / kind, repo / harness, set(), shutil.copy2)
-        _copy_tree(
-            SHARED_TEMPLATES,
-            repo / harness / "skills" / SHARED_SKILL / "templates",
-            repo / harness,
-            set(),
-            shutil.copy2,
-        )
+            _copy_tree(root / kind, target / kind, target, files, copy_shared)
+        _copy_tree(SHARED_TEMPLATES, target / "skills" / SHARED_SKILL / "templates", target, files, copy_shared)
     _check_agent_registries(repo)
+    shared = tomlkit.table()
+    shared["origin"] = f"atm-bd@{__version__}"
+    shared["files"] = sorted(files)
+    _record_hashes(repo, shared)
+    section["shared"] = shared
+    record.parent.mkdir(parents=True, exist_ok=True)
+    record.write_text(tomlkit.dumps(document), encoding="utf-8")
 
 
 def install(name: str, repo: Path, *, rust: bool = False, ref: str | None = None) -> None:

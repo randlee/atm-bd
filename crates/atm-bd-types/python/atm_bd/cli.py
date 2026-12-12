@@ -480,7 +480,7 @@ def install(name: str, repo: Path, argv: Sequence[str] = ()) -> None:
             if old_version is not None and new_version.major > old_version.major and callable(upgrade)
             else profile.install(ctx)
         )
-        plugins.install_shared(repo)
+        plugins.install_shared_assets(repo, name)
         plugins.record_install(repo, name, incoming)
         _write_install_report(name, repo)
     except Exception:
