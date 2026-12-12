@@ -14,7 +14,9 @@ metadata:
 ```
 OPEN=$(bd list -l 'phase-{{ phase | string | cdata_escape }}' -l stage:finding --status open -n 0 --json | jq -c '[.[].id]')
 bd close {{ task_id | string | cdata_escape }}
-atm task close {{ task_id | string | cdata_escape }} completed --template .claude/skills/atm-bd-lite/templates/audit-close.md.j2 --vars "$(jq -cn --argjson open "$OPEN" '{open:$open}')"
+VARS="${TMPDIR:-/tmp}/{{ task_id | string | cdata_escape }}-audit-close.json"
+jq -cn --argjson open "$OPEN" '{open:$open}' > "$VARS"
+atm task close {{ task_id | string | cdata_escape }} completed --template .claude/skills/atm-bd-lite/templates/audit-close.md.j2 --vars "$VARS"
 ```
 ]]></instructions>
 </atm-review>

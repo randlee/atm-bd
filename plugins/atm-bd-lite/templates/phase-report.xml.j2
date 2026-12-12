@@ -57,7 +57,9 @@ set -euo pipefail
 REPO=$(git -C '{{ worktree_path | string | cdata_escape }}' rev-parse --show-toplevel)
 SHA=$(git -C "${REPO}-worktrees/phase-report-{{ phase | string | cdata_escape }}" rev-parse HEAD)
 bd close {{ task_id | string | cdata_escape }}
-atm task close {{ task_id | string | cdata_escape }} completed --template .claude/skills/atm-bd-lite/templates/land-close.md.j2 --vars "{\"sha\":\"$SHA\"}"
+VARS="${TMPDIR:-/tmp}/{{ task_id | string | cdata_escape }}-report-close.json"
+jq -cn --arg sha "$SHA" '{sha:$sha}' > "$VARS"
+atm task close {{ task_id | string | cdata_escape }} completed --template .claude/skills/atm-bd-lite/templates/land-close.md.j2 --vars "$VARS"
 ```
 ]]></step>
   </steps>

@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+import json
 import re
-import subprocess
 from pathlib import Path
 
 import pytest
+import yaml
 
 TEMPLATES = Path(__file__).resolve().parents[1] / "templates"
 PLACEHOLDER = re.compile(
@@ -44,6 +45,38 @@ def test_phase_report_can_publish_while_phase_pr_is_held():
     assert 'git add -f "$PHASE_DIR"' in text
     assert 'gh pr create --base develop --head "$REPORT_BRANCH"' in text
     assert "This runs after the phase PR is merged" not in text
+
+
+def test_rendered_xml_templates_pass_vars_files_for_task_close(
+    tmp_path, compose_render
+):
+    vars_argument = re.compile(
+        r'--vars\s+"(?:\$\{[^}]+\}|\$[A-Z_][A-Z0-9_]*)(?:[^\"]*)"'
+    )
+    inline_vars = re.compile(r'--vars\s+(?:"(?:\$\(|\{)|\x27(?:\$\(|\{))')
+    for template in sorted(TEMPLATES.glob("*.xml.j2")):
+        frontmatter = yaml.safe_load(
+            template.read_text(encoding="utf-8").split("---", 2)[1]
+        )
+        examples = (
+            frontmatter.get("metadata", {}).get("examples", {}).get("default", {})
+        )
+        vars_file = tmp_path / f"{template.name}.json"
+        vars_file.write_text(json.dumps(examples), encoding="utf-8")
+        rendered = compose_render(
+            TEMPLATES.parent, f"templates/{template.name}", vars_file
+        )
+        close_lines = [
+            line for line in rendered.stdout.splitlines() if "atm task close " in line
+        ]
+        assert close_lines, f"expected a rendered task close in {template.name}"
+        for line in close_lines:
+            assert not inline_vars.search(line), (
+                f"inline --vars in {template.name}: {line}"
+            )
+            assert vars_argument.search(line), (
+                f"--vars must receive a file path in {template.name}: {line}"
+            )
 
 
 @pytest.mark.parametrize(
