@@ -212,7 +212,7 @@ def _recorded_paths(value: object) -> set[str]:
         parts = path.parts
         if path.is_absolute() or ".." in parts or "\\" in item or len(parts) < 2:
             continue
-        if parts[0] in (*RECORD_KINDS, "formulas"):
+        if parts[0] in RECORD_KINDS:
             paths.add(path.as_posix())
     return paths
 
@@ -313,7 +313,7 @@ def _preflight_agent_registries(repo: Path, root: Path, packages: list[marketpla
     sources = [root / "agents/registry.yaml"] + [
         package.root / "agents/registry.yaml" for package in packages if "agents/registry.yaml" in package.files
     ]
-    planned = {(repo / path).resolve() for path in _planned_paths(repo, root, packages)}
+    planned = {(repo / path).resolve() for path in _planned_paths(repo, root, packages, profile=plugin)}
     for harness in HARNESS_DIRS:
         target = repo / harness
         registry = target / "agents/registry.yaml"
@@ -335,9 +335,7 @@ def _remove_stale(repo: Path, stale: set[str], protected: set[str]) -> None:
         if relative == "agents/registry.yaml":
             continue  # shared registry may contain user or other-profile entries
         parts = PurePosixPath(relative).parts
-        if parts[0] == "formulas":
-            roots = ((repo / ".beads", repo / ".beads/formulas"),)
-        elif parts[0].startswith("."):
+        if parts[0].startswith("."):
             roots = ((repo, repo / parts[0]),)
         else:
             roots = tuple((repo / name, repo / name / parts[0]) for name in HARNESS_DIRS)
@@ -449,14 +447,14 @@ def _copy_assets(root: Path, repo: Path, roles: dict[str, Path], records: list[d
             destination.parent.mkdir(parents=True, exist_ok=True)
             copy_file(source, destination)
             copied.add(relative.as_posix())
-    _copy_tree(
-        root / "formulas",
-        repo / ".beads/formulas",
-        repo / ".beads",
-        copied,
-        copy_file,
-        frozenset(source.resolve() for source in roles.values()),
-    )
+        _copy_tree(
+            root / "formulas",
+            target / "skills" / profile / "formulas",
+            target,
+            copied,
+            copy_file,
+            frozenset(source.resolve() for source in roles.values()),
+        )
     return copied
 
 
@@ -513,15 +511,13 @@ def _language_paths(languages: dict, exclude: str | None = None) -> set[str]:
 
 def _destinations(repo: Path, relative: str) -> list[Path]:
     parts = PurePosixPath(relative).parts
-    if parts[0] == "formulas":
-        return [repo / ".beads" / relative]
     if parts[0].startswith("."):
         return [repo / relative]
     return [repo / harness / relative for harness in HARNESS_DIRS]
 
 
 def _planned_paths(
-    repo: Path, root: Path, packages: list[marketplace.Package], roles: dict[str, Path] | None = None
+    repo: Path, root: Path, packages: list[marketplace.Package], roles: dict[str, Path] | None = None, profile: str = ""
 ) -> set[str]:
     planned = set()
     for kind in (*ASSET_KINDS, "formulas"):
@@ -530,6 +526,8 @@ def _planned_paths(
             for item in source.rglob("*"):
                 if item.is_file() and not _excluded(PurePosixPath(item.relative_to(root).as_posix())):
                     relative = item.relative_to(root).as_posix()
+                    if kind == "formulas":  # top-level formulas install under the profile skill
+                        relative = f"skills/{profile}/{relative}"
                     planned.update(path.relative_to(repo).as_posix() for path in _destinations(repo, relative))
     for package in packages:
         for relative in package.files:
@@ -587,7 +585,7 @@ def _apply_install(
     if not isinstance(previous, dict):
         raise TypeError(f"invalid plugin manifest for {name}")
     old_paths = _recorded_paths(previous.get("files"))
-    planned = _planned_paths(repo, root, packages, roles)
+    planned = _planned_paths(repo, root, packages, roles, name)
     _warn_local_edits(repo, planned, [previous, *(languages.get(package.language, {}) for package in packages)])
     plugin_paths = set()
     for plugin_name, manifest in manifests.items():
