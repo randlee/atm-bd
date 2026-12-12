@@ -59,6 +59,36 @@ def test_reference_must_exist_in_repo(tmp_path: Path) -> None:
     ]
 
 
+def test_j2_front_matter_references_are_not_linted(tmp_path: Path) -> None:
+    template = """---
+name: example
+format: markdown
+required_variables: [source]
+metadata:
+  examples: {default: {source: src/example.py}}
+---
+This body does not reference a source file.
+"""
+    repo = _repo(tmp_path, {"p": {".claude/skills/p/example.md.j2": template}})
+    assert lint(repo) == []
+
+
+def test_j2_body_references_are_linted(tmp_path: Path) -> None:
+    template = """---
+name: example
+format: markdown
+required_variables: [source]
+metadata:
+  examples: {default: {source: src/example.py}}
+---
+See src/example.py.
+"""
+    repo = _repo(tmp_path, {"p": {".claude/skills/p/example.md.j2": template}})
+    assert lint(repo) == [
+        ".claude/skills/p/example.md.j2: names src/example.py, which is not in the repo. Fix: correct the path or install it"
+    ]
+
+
 def test_same_file_under_two_profiles(tmp_path: Path) -> None:
     repo = _repo(tmp_path, {"a": {".claude/skills/a/t.j2": "same"}, "b": {".claude/skills/b/t.j2": "same"}})
     assert lint(repo) == [

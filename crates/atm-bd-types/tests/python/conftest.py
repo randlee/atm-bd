@@ -53,3 +53,6 @@ def install_sc_gh_stack(repo: Path) -> None:
     for name in ("sc-gh-stack", "sc-gh-stack-view"):
         (repo / ".claude" / "skills" / name).mkdir(parents=True)
         (repo / ".claude" / "skills" / name / "SKILL.md").write_text(f"name: {name}\n", encoding="utf-8")
+    reference = repo / ".claude/skills/sc-gh-stack/references/recipe-link.md"
+    reference.parent.mkdir()
+    reference.write_text("Recipe link reference.\n", encoding="utf-8")
