@@ -2,6 +2,8 @@
 
 from importlib.metadata import PackageNotFoundError, version
 
+from .relations import relations
+
 COMMAND_TIMEOUT_SECONDS = 2.5
 START_STOP_COMMAND_TIMEOUT_SECONDS = 30
 
@@ -14,4 +16,5 @@ __all__ = [
     "COMMAND_TIMEOUT_SECONDS",
     "START_STOP_COMMAND_TIMEOUT_SECONDS",
     "__version__",
+    "relations",
 ]
