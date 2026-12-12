@@ -67,7 +67,7 @@ def _run_profile(root: Path, tmp_path: Path, monkeypatch, target_name: str = "so
     monkeypatch.setenv("ATM_HOME", str(tmp_path))
     profile = tomllib.loads((target / "profile.toml").read_text())
     assert cli.compile_profile(profile["name"], target) == 0
-    report = target / "site/reports" / profile["name"]
+    report = target / "site/reports" / cli._reports_version() / profile["name"]
     page = (report / "compiler.html").read_text()
     assert page.index("Files to scan") < page.index("Fact counts") < page.index("digraph G")
     assert "<iframe" not in page and not list(report.glob("stage*"))
@@ -82,7 +82,7 @@ def test_mini_profile(tmp_path, monkeypatch, capsys):
     assert model["root"] == "."
     assert not any(t["path"] == "formulas/phase-end.formula.toml.j2" for t in model["link"]["templates"])
     value_sets = (
-        (tmp_path / "source/site/reports/mini/compiler.html")
+        (tmp_path / "source/site/reports" / cli._reports_version() / "mini/compiler.html")
         .read_text()
         .split("<h2>Branches by template values</h2>", 1)[1]
     )
@@ -116,7 +116,7 @@ def test_compiler_report_is_one_html_page(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("ATM_HOME", str(tmp_path))
     assert cli.compile_profile("mini", target) == 0
-    page = (tmp_path / "site/reports/mini/compiler.html").read_text()
+    page = (tmp_path / "site/reports" / cli._reports_version() / "mini/compiler.html").read_text()
     assert page.count('<pre class="dot"') >= 5 and "viz-standalone" in page
     assert "agent\\nplanner" in page and "{ rank=same;" in page and "{ rank=sink;" in page
     assert ".claude/references/" not in page and "source&amp;project" in page
@@ -370,7 +370,7 @@ def test_compile_falls_back_to_split_installed_profile(tmp_path, monkeypatch):
     (repo / ".git").mkdir()
     monkeypatch.setattr(cli.plugins, "registry", lambda: {"mini": source})
     assert cli.compile_profile("mini", repo) == 0
-    report = repo / "site/reports/mini"
+    report = repo / "site/reports" / cli._reports_version() / "mini"
     model = json.loads((report / "compiler.json").read_text())
     assert model["root"] == "installed/mini"
     assert len(model["graphs"]) == 5 and model["issues"] == []
@@ -383,7 +383,7 @@ def test_compile_prefers_local_profile_over_installed(tmp_path, monkeypatch):
     shutil.copytree(FIXTURE, source)
     monkeypatch.setattr(cli.plugins, "registry", lambda: {"mini": tmp_path / "missing"})
     assert cli.compile_profile("mini", source) == 0
-    assert (source / "site/reports/mini/compiler.html").is_file()
+    assert (source / "site/reports" / cli._reports_version() / "mini/compiler.html").is_file()
 
 
 def test_non_formula_value_sets_discover_only_the_selected_transactions(tmp_path):
@@ -410,7 +410,7 @@ def test_non_formula_value_sets_discover_only_the_selected_transactions(tmp_path
     assert {e["to"] for e in branches["with_fixes"]["edges"]} == {"bead:fix"}
     assert not any(t["path"] == "templates/single.md.j2" for t in model["link"]["templates"])
     assert cli.compile_profile("sample", tmp_path) == 0
-    page = (tmp_path / "site/reports/sample/compiler.html").read_text()
+    page = (tmp_path / "site/reports" / cli._reports_version() / "sample/compiler.html").read_text()
     value_sets = page.split("<h2>Branches by template values</h2>", 1)[1]
     assert "templates/single.md.j2" not in value_sets
     summaries = re.findall(r"<summary>(.*?)</summary>", page)
