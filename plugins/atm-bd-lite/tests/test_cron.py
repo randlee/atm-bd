@@ -15,9 +15,7 @@ def envelope():
     return {"phase": "p1", "team": "team", "caller": {"identity": "lead"}}
 
 
-def bead(
-    ident, *, assignee=None, parent=None, status="open", priority=1, metadata=None
-):
+def bead(ident, *, assignee=None, parent=None, status="open", priority=1, metadata=None):
     return {
         "id": ident,
         "assignee": assignee,
@@ -88,11 +86,7 @@ def test_ready_and_parent_queries_are_exactly_phase_scoped(tmp_path, monkeypatch
         seen.append(args)
         assert phase == "p1"
         assert args[1:5] == ["-l", "phase-p1", "--exclude-label", "anchor"]
-        return [
-            row
-            for row in rows
-            if "phase-p1" in labels[row["id"]] and "anchor" not in labels[row["id"]]
-        ]
+        return [row for row in rows if "phase-p1" in labels[row["id"]] and "anchor" not in labels[row["id"]]]
 
     monkeypatch.setattr(cron, "run_bd", run_bd)
     result = cron.run(envelope())
@@ -113,22 +107,16 @@ def test_dev_assignment_does_not_read_phase_provider(tmp_path, monkeypatch):
     setup_template(tmp_path, monkeypatch)
     (tmp_path / "templates/dev.xml.j2").write_text("{{ task_id }}")
     (tmp_path / ".atm-bd").mkdir()
-    (tmp_path / ".atm-bd/phase-p1.toml").write_text(
-        '[provider]\ncreate = "invalid config"\n'
-    )
+    (tmp_path / ".atm-bd/phase-p1.toml").write_text('[provider]\ncreate = "invalid config"\n')
     monkeypatch.chdir(tmp_path)
     row = bead("dev", assignee="dev", metadata={"template": "templates/dev.xml.j2"})
     monkeypatch.setattr(cron, "run_bd", lambda *_args, **_kwargs: [row])
     result = cron.run(envelope())
-    values = result["atm-action"][0]["request"]["message_source"]["Template"][
-        "explicit_values"
-    ]
+    values = result["atm-action"][0]["request"]["message_source"]["Template"]["explicit_values"]
     assert values["task_id"] == "dev" and "provider" not in values
 
 
-def test_tick_shares_twenty_eight_second_deadline_with_every_pass(
-    tmp_path, monkeypatch
-):
+def test_tick_shares_twenty_eight_second_deadline_with_every_pass(tmp_path, monkeypatch):
     setup_template(tmp_path, monkeypatch)
     ticks = iter([100.0, 104.0])
     monkeypatch.setattr(cron.time, "monotonic", lambda: next(ticks))
@@ -162,9 +150,7 @@ def test_bd_read_failure_is_refused(tmp_path, monkeypatch):
     monkeypatch.setattr(
         cron_collect,
         "_command",
-        lambda *_args, **_kwargs: (_ for _ in ()).throw(
-            ValueError("controlled bd failure")
-        ),
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(ValueError("controlled bd failure")),
     )
     result = cron.run(envelope())
     command = "bd ready -l phase-p1 --exclude-label anchor -n 0 --json"
@@ -178,9 +164,7 @@ def test_failed_assignment_does_not_block_next_bead(tmp_path, monkeypatch):
     setup_template(tmp_path, monkeypatch)
     broken_path = tmp_path / "templates/broken.xml.j2"
     broken_path.write_text("{{ task_id }}")
-    broken = bead(
-        "broken", assignee="dev", metadata={"template": "templates/broken.xml.j2"}
-    )
+    broken = bead("broken", assignee="dev", metadata={"template": "templates/broken.xml.j2"})
     good = bead("good", assignee="qa")
     read_bytes = Path.read_bytes
 
@@ -193,10 +177,7 @@ def test_failed_assignment_does_not_block_next_bead(tmp_path, monkeypatch):
     monkeypatch.setattr(cron, "run_bd", lambda *_args, **_kwargs: [broken, good])
     result = cron.run(envelope())
     assert [a["request"]["task_id"] for a in result["atm-action"]] == ["good"]
-    assert (
-        "skipped broken: controlled template failure"
-        in result["cron-output"][0]["body"]
-    )
+    assert "skipped broken: controlled template failure" in result["cron-output"][0]["body"]
 
 
 def test_phase_end_graph_has_parallel_reviews_and_gated_completion():
@@ -229,20 +210,14 @@ def test_phase_end_graph_has_parallel_reviews_and_gated_completion():
         "complete_pr",
         "phase_report",
     }
-    assert (
-        steps["phase_review"]["needs"]
-        == steps["findings_audit"]["needs"]
-        == ["create_pr"]
-    )
+    assert steps["phase_review"]["needs"] == steps["findings_audit"]["needs"] == ["create_pr"]
     assert steps["fixes"]["needs"] == ["phase_review", "findings_audit"]
     assert steps["complete_pr"]["needs"] == ["fixes"]
     assert steps["phase_report"]["needs"] == ["fixes"]
     closed = {"land_stack", "create_pr", "phase_review", "findings_audit", "fixes"}
     assert all(need in closed for need in steps["phase_report"]["needs"])
     assert "complete_pr" not in closed
-    assert (
-        steps["phase_report"]["metadata"]["template"] == "templates/phase-report.xml.j2"
-    )
+    assert steps["phase_report"]["metadata"]["template"] == "templates/phase-report.xml.j2"
     assert steps["phase_report"]["metadata"]["root"] == "p1"
 
 
@@ -257,16 +232,10 @@ def test_real_bd_ready_scope_and_failure(tmp_path, monkeypatch):
     setup_template(tmp_path, monkeypatch)
     home = tmp_path / "home"
     home.mkdir(exist_ok=True)
-    env = {
-        k: v
-        for k, v in os.environ.items()
-        if not k.startswith(("BEADS_", "DOLT_", "BD_"))
-    }
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("BEADS_", "DOLT_", "BD_"))}
     env.update(HOME=str(home), ATM_HOME=str(home), BEADS_ACTOR="test")
     subprocess.run(["git", "init", "-q"], cwd=tmp_path, env=env, check=True)
-    subprocess.run(
-        ["git", "config", "user.name", "Test"], cwd=tmp_path, env=env, check=True
-    )
+    subprocess.run(["git", "config", "user.name", "Test"], cwd=tmp_path, env=env, check=True)
     subprocess.run(
         ["git", "config", "user.email", "test@example.test"],
         cwd=tmp_path,
@@ -284,11 +253,7 @@ def test_real_bd_ready_scope_and_failure(tmp_path, monkeypatch):
             check=True,
             timeout=30,
         )
-        return (
-            json.loads(result.stdout)
-            if args[0] != "init" and result.stdout.strip()
-            else None
-        )
+        return json.loads(result.stdout) if args[0] != "init" and result.stdout.strip() else None
 
     bd("init", "--non-interactive", "--prefix", "test", "--json")
     for name, labels in (
@@ -315,6 +280,8 @@ def test_real_bd_ready_scope_and_failure(tmp_path, monkeypatch):
     all_ready = {row["id"] for row in bd("ready", "-n", "0", "--json")}
     assert all_ready == {"test-in", "test-other", "test-anchor", "test-unlabelled"}
 
+    fail_ready = False
+
     def read(*args, timeout=None):
         if args[:3] == ("atm", "task", "list"):
             return []
@@ -322,17 +289,35 @@ def test_real_bd_ready_scope_and_failure(tmp_path, monkeypatch):
             return {"members": [{"name": "dev", "extra": {"max_tasks": 1}}]}
         return bd(*args[1:])
 
-    result = cron.run(envelope(), read)
+    def command(args, repo, *, timeout=None):
+        if args[0] == "atm":
+            return json.dumps(read(*args, timeout=timeout))
+        if fail_ready and args[:2] == ["bd", "ready"]:
+            try:
+                bd("ready", "--definitely-invalid")
+            except subprocess.CalledProcessError as error:
+                raise ValueError(error.stderr.strip()) from error
+        result = subprocess.run(
+            [executable, *args[1:]],
+            cwd=repo,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=timeout,
+        )
+        if result.returncode:
+            raise ValueError(result.stderr.strip() or result.stdout.strip())
+        return result.stdout
+
+    monkeypatch.setattr(cron_collect, "_command", command)
+    result = cron.run(envelope())
     assert [a["request"]["task_id"] for a in result["atm-action"]] == ["test-in"]
     assert result["atm-action"][0]["command"] == "task.assign"
-    assert result["atm-action"][0]["request"]["message_source"]["Template"][
-        "canonical_template_path"
-    ].endswith("/templates/work.xml.j2")
+    assert result["atm-action"][0]["request"]["message_source"]["Template"]["canonical_template_path"].endswith(
+        "/templates/work.xml.j2"
+    )
 
-    def fail_ready(*args):
-        if args[:2] == ("bd", "ready"):
-            return bd("ready", "--definitely-invalid")
-        return read(*args)
-
-    result = cron.run(envelope(), fail_ready)
+    fail_ready = True
+    result = cron.run(envelope())
     assert result["result"] == "refused" and "bd" in result["message"]

@@ -211,6 +211,7 @@ def record_install(repo: Path, name: str, version: str, *, bead_prefix: str) -> 
     record = repo / ".atm-bd" / "installed.toml"
     document = tomlkit.parse(record.read_text(encoding="utf-8")) if record.exists() else tomlkit.document()
     section = document.setdefault("atm-bd", tomlkit.table())
+    section.pop("bead_prefix", None)
     section["version"] = __version__
     section["bead_prefix"] = bead_prefix
     section.setdefault("plugins", tomlkit.table()).setdefault(name, tomlkit.table())["version"] = version

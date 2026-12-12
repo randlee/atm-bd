@@ -103,6 +103,8 @@ elif args[0] != "update":
     close_block = re.findall(r"```bash\n(.*?)```", rendered, re.DOTALL)[-1]
     assert 'bd close "$TASK_ID"' in close_block
     assert 'atm task close "$TASK_ID" completed' in close_block
+    assert '--vars "$CLOSE_VARS"' in close_block
+    assert '--vars "$(jq' not in close_block
     gate = re.search(r"```bash\n(.*?)```", rendered, re.DOTALL)
     assert gate is not None
     worktree = home / "work/sprint-a"

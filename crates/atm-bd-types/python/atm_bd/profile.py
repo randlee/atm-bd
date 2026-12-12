@@ -16,7 +16,7 @@ from atm_bd_types import (
 )
 
 from . import atm, phase, plugins
-from .plan_checks import PlanChecks, check_branch, check_index, check_model, check_reviewers, check_stack
+from .plan_checks import check_branch, check_index, check_model, check_reviewers, check_stack
 
 TASK_HOOKS = ("task.close", "task.assign", "task.start")
 PLAN_CHECKS = {

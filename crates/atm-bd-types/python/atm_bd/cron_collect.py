@@ -35,11 +35,11 @@ def _timeout_for(args: list[str], deadline: float | None) -> float | None:
     return remaining
 
 
-def run_bd(args: list[str], phase: str, deadline: float | None = None):
+def run_bd(args: list[str], phase: str, deadline: float | None = None) -> list[dict]:
     cmd = ["bd", *args]
     try:
         output = _command(cmd, Path.cwd(), timeout=_timeout_for(cmd, deadline))
-        return json.loads(output) if output.strip() else None
+        return json.loads(output) if output.strip() else []
     except (OSError, subprocess.SubprocessError, ValueError) as error:
         line = shlex.join(cmd)
         raise CronFailure(

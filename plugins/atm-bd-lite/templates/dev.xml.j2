@@ -157,7 +157,9 @@ QA_META=$(bd show "$QA" --json | jq -e '.[0].metadata // {}')
 QA_UPDATED=$(printf '%s' "$QA_META" | jq --arg repo "$REPO" --argjson pr_number "$PR" --arg branch "$BRANCH" --arg commit "$HEAD" '. + {repo:$repo,pr_number:$pr_number,branch:$branch,commit:$commit}')
 bd update "$QA" --metadata "$QA_UPDATED"
 bd close "$TASK_ID"
-atm task close "$TASK_ID" completed --template .claude/skills/atm-bd-lite/templates/dev-close.md.j2 --vars "$(jq -cn --arg branch "$BRANCH" --arg head "$HEAD" --arg pr "$PR" --arg base "$TOP" '{branch:$branch,head:$head,pr:$pr,base:$base}')"
+CLOSE_VARS="$SCRATCH/$TASK_ID-close.json"
+jq -cn --arg branch "$BRANCH" --arg head "$HEAD" --arg pr "$PR" --arg base "$TOP" '{branch:$branch,head:$head,pr:$pr,base:$base}' > "$CLOSE_VARS"
+atm task close "$TASK_ID" completed --template .claude/skills/atm-bd-lite/templates/dev-close.md.j2 --vars "$CLOSE_VARS"
 ```
 
 Done when the layer is pushed, its PR is open against the current stack top, and the stack bead records it. If close fails, read the error, fix its named cause, and retry; do not end your turn while its ATM task is open.
