@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -25,6 +26,54 @@ def test_phase_report_uses_installed_python_not_find_or_bare_python3():
     assert "find ." not in text
     assert "python3" not in text
     assert 'PYTHON=$(cat "$REPO/.atm-bd/python")' in text
+
+
+def test_phase_report_unignores_only_reports_for_regular_git_add(tmp_path: Path):
+    text = (TEMPLATES / "phase-report.xml.j2").read_text(encoding="utf-8")
+    block = text.split("# ATM-BD-REPORT-IGNORE-START\n", 1)[1].split(
+        "# ATM-BD-REPORT-IGNORE-END", 1
+    )[0]
+    subprocess.run(["git", "init", "--quiet", str(tmp_path)], check=True)
+    (tmp_path / ".gitignore").write_text("site/\n", encoding="utf-8")
+    phase_dir = "site/reports/v1/atm-bd-lite/phase-p1"
+    script = f'set -euo pipefail\nPHASE_DIR="{phase_dir}"\n{block}'
+    subprocess.run(["bash", "-c", script], cwd=tmp_path, check=True)
+
+    report = tmp_path / phase_dir / "phase.json"
+    report.parent.mkdir(parents=True)
+    report.write_text("{}\n", encoding="utf-8")
+    subprocess.run(["git", "add", phase_dir], cwd=tmp_path, check=True)
+    assert (
+        subprocess.run(
+            ["git", "ls-files", "--error-unmatch", f"{phase_dir}/phase.json"],
+            cwd=tmp_path,
+            check=False,
+            capture_output=True,
+        ).returncode
+        == 0
+    )
+    assert (
+        subprocess.run(
+            ["git", "check-ignore", "--quiet", "--no-index", "site/other.html"],
+            cwd=tmp_path,
+            check=False,
+        ).returncode
+        == 0
+    )
+
+    with (tmp_path / ".gitignore").open("a", encoding="utf-8") as ignore_file:
+        ignore_file.write("site/\n")
+    subprocess.run(["bash", "-c", script], cwd=tmp_path, check=True)
+    ignore_text = (tmp_path / ".gitignore").read_text(encoding="utf-8")
+    assert ignore_text.count("# atm-bd reports: begin") == 1
+    assert (
+        subprocess.run(
+            ["git", "check-ignore", "--quiet", "--no-index", f"{phase_dir}/phase.json"],
+            cwd=tmp_path,
+            check=False,
+        ).returncode
+        == 1
+    )
 
 
 def test_land_stack_merges_the_worktree_stack_without_a_number():
