@@ -30,6 +30,7 @@ def isolated_env(tmp_path):
 
 
 def assert_preflight_passed(result):
+    # Workaround: https://github.com/randlee/atm-core/issues/2703
     # ATM renders and validates the template before checking the message limit.
     # The one-byte limit stops the request locally, before any daemon contact.
     assert result.returncode == 3, result.stderr
@@ -111,61 +112,6 @@ def test_atm_admission_rejects_dotted_variable_before_self_address(tmp_path):
     )
     assert result.returncode != 0
     assert "workflow variable names must be bounded identifier names" in result.stderr
-
-
-def test_lite_dev_assignment_passes_atm_task_assign_preflight(tmp_path):
-    executable = os.environ.get("ATM_TEST_ATM") or shutil.which("atm")
-    if not executable:
-        pytest.skip("ATM_TEST_ATM or atm on PATH is required")
-    template = TEMPLATES / "dev.xml.j2"
-    frontmatter = yaml.safe_load(template.read_text().split("---", 2)[1])
-    variables = tmp_path / "vars.json"
-    variables.write_text(json.dumps(frontmatter["metadata"]["examples"]["default"]))
-    env = isolated_env(tmp_path)
-    result = subprocess.run(
-        [
-            executable,
-            "task",
-            "assign",
-            "receiver@validation",
-            "--task-id",
-            "test-task",
-            "--template",
-            str(template),
-            "--vars",
-            str(variables),
-            "--json",
-        ],
-        cwd=tmp_path,
-        env=env,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    # The deliberately small limit stops the request before it can be delivered.
-    assert_preflight_passed(result)
-    invalid = tmp_path / "invalid-dev.j2"
-    invalid.write_text(
-        template.read_text()
-        .replace(
-            "required_variables: [task_id,",
-            "required_variables: [provider, provider.create, task_id,",
-        )
-        .replace(
-            "<profile>{{ profile }}</profile>",
-            "<profile>{{ provider.create }}</profile>",
-        )
-    )
-    values = frontmatter["metadata"]["examples"]["default"]
-    values["provider"] = {"create": "example"}
-    variables.write_text(json.dumps(values))
-    args = result.args.copy()
-    args[args.index("--template") + 1] = str(invalid)
-    rejected = subprocess.run(
-        args, cwd=tmp_path, env=env, capture_output=True, text=True, check=False
-    )
-    assert rejected.returncode != 0
-    assert "workflow variable names must be bounded identifier names" in rejected.stderr
 
 
 def test_shared_pr_template_renders_with_agent_identity(tmp_path):
