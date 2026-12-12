@@ -89,6 +89,14 @@ See src/example.py.
     ]
 
 
+def test_j2_body_bare_missing_template_is_linted(tmp_path: Path) -> None:
+    template = "---\nname: example\nformat: markdown\n---\nSee missing-template.j2.\n"
+    repo = _repo(tmp_path, {"p": {".claude/skills/p/example.md.j2": template}})
+    assert lint(repo) == [
+        ".claude/skills/p/example.md.j2: names missing-template.j2, which is not in the repo. Fix: correct the path or install it"
+    ]
+
+
 def test_same_file_under_two_profiles(tmp_path: Path) -> None:
     repo = _repo(tmp_path, {"a": {".claude/skills/a/t.j2": "same"}, "b": {".claude/skills/b/t.j2": "same"}})
     assert lint(repo) == [
