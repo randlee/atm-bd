@@ -144,3 +144,41 @@ def test_expired_deadline_names_the_atm_command(setup, monkeypatch):
         run([bead()], deadline=15.0)
     assert data["timeouts"] == [5.0]
     assert "atm members --team team --json" in caught.value.message()
+
+
+def test_extra_values_reach_the_rendered_assignment(setup, tmp_path, monkeypatch):
+    import os
+    import shutil
+    import subprocess
+
+    executable = os.environ.get("ATM_TEST_ATM") or shutil.which("atm")
+    if not executable:
+        pytest.skip("ATM_TEST_ATM or atm on PATH is required")
+    (tmp_path / "work.j2").write_text(
+        "---\nname: test\nformat: markdown\nrequired_variables: [task_id, worktree]\n---\n"
+        "Task {{ task_id }} uses {{ worktree }}\n"
+    )
+    monkeypatch.setattr(cron_collect.time, "monotonic", lambda: 10.0)
+    item = bead()
+    item["metadata"]["worktree"] = "old"
+    actions, skips = cron_collect.assign_actions(
+        {"team": "team", "caller": {"identity": "lead"}},
+        [item],
+        tmp_path,
+        "test.cron",
+        lambda row: {"worktree": f"/work/{row['id']}"},
+        deadline=30.0,
+    )
+    assert not skips and len(actions) == 1
+    values = actions[0]["request"]["message_source"]["Template"]["explicit_values"]
+    assert values["worktree"] == "/work/one"
+    variables = tmp_path / "vars.json"
+    variables.write_text(json.dumps(values))
+    result = subprocess.run(
+        [executable, "compose", "--template", str(tmp_path / "work.j2"), "--vars", str(variables)],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert "Task one uses /work/one" in result.stdout
