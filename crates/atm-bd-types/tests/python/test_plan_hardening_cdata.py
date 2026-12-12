@@ -11,7 +11,7 @@ from xml.etree import ElementTree
 
 import pytest
 
-PKG = Path(__file__).resolve().parents[3] / "python/atm_bd"
+PKG = Path(__file__).resolve().parents[2] / "python/atm_bd"
 
 TEMPLATES = PKG / "skills/plan-hardening"
 CASES = [

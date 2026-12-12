@@ -7,13 +7,23 @@ from atm_bd.profile import CoreProfile
 
 
 def check_graph(phase, settings, beads, branch, reviewers=()):
+    graph = {
+        "nodes": [{"id": bead["id"]} for bead in beads if isinstance(bead, dict) and isinstance(bead.get("id"), str)],
+        "edges": [
+            {"from": bead["id"], "to": dep.get("depends_on_id") or dep.get("id"), "type": "blocks"}
+            for bead in beads
+            if isinstance(bead, dict) and isinstance(bead.get("id"), str)
+            for dep in bead.get("dependencies") or []
+            if isinstance(dep, dict) and dep.get("type", dep.get("dependency_type")) == "blocks"
+        ],
+    }
     checks = PlanChecks(
         phase,
         settings,
         beads,
         branch,
         list(reviewers),
-        None,
+        graph,
         settings.get("container_stage", "sprint"),
         Path("."),
         "",
@@ -22,10 +32,10 @@ def check_graph(phase, settings, beads, branch, reviewers=()):
     )
     profile = CoreProfile()
     return (
-        profile.plan_check_1(checks)
-        + profile.plan_check_4(checks)
-        + profile.plan_check_6(checks)
-        + profile.plan_check_7(checks)
+        profile.plan_checks["model"](checks)
+        + profile.plan_checks["branch"](checks)
+        + profile.plan_checks["stack"](checks)
+        + profile.plan_checks["reviewers"](checks)
     )
 
 
@@ -149,6 +159,30 @@ def test_graph_export_is_reproducible_and_detects_drift(tmp_path):
     assert read_index(tmp_path, plan)[0] != graph["index"]
 
 
+def test_graph_export_refusal_explains_sprint_id_repair(tmp_path):
+    import pytest
+    from atm_bd.plan_graph import build_graph, export_graph
+
+    graph = build_graph(
+        "x-phase-p",
+        "sprint",
+        [
+            {"id": "x-phase-p", "title": "Phase"},
+            {
+                "id": "wrong-p-1",
+                "parent": "x-phase-p",
+                "labels": ["stage:sprint"],
+                "metadata": {"sprint": "p-1"},
+            },
+        ],
+    )
+
+    with pytest.raises(ValueError) as error:
+        export_graph(tmp_path, "p", "plans/phase-p/phase-p.jsonl", graph)
+
+    assert str(error.value) == ("container IDs must match <prefix>-<sprint>; run `bd rename <old-id> <new-id>`.")
+
+
 def test_comparison_reads_committed_index_not_worktree(tmp_path):
     import subprocess
 
@@ -175,24 +209,26 @@ def test_comparison_reads_committed_index_not_worktree(tmp_path):
     assert read_index(tmp_path, plan)[0] != graph["index"]
 
 
-def test_profile_overrides_each_plan_check_and_container_stage(tmp_path, monkeypatch):
+def test_profile_overrides_named_plan_checks_and_container_stage(tmp_path, monkeypatch):
     import subprocess
     from types import SimpleNamespace
 
     from atm_bd import cli
 
     called = []
+    overrides = {}
 
     class CustomProfile(CoreProfile):
         container_stage = "wave"
 
-    for number in range(1, 8):
+    for name in CoreProfile.plan_checks:
 
-        def override(self, checks, number=number):
-            called.append((number, checks.stage))
+        def override(checks, name=name):
+            called.append((name, checks.stage))
             return []
 
-        setattr(CustomProfile, f"plan_check_{number}", override)
+        overrides[name] = override
+    CustomProfile.plan_checks = overrides
 
     config = SimpleNamespace(
         phase="p", team="team", phase_lead="lead", integration_branch="main", plugin=SimpleNamespace(profile="test")
@@ -215,7 +251,7 @@ def test_profile_overrides_each_plan_check_and_container_stage(tmp_path, monkeyp
         cli, "run_command", lambda *args, **kwargs: subprocess.CompletedProcess(args, 0, '{"checks": []}', "")
     )
     cli._preflight(loaded, override=False, command="verify")
-    assert called == [(number, "wave") for number in range(1, 8)]
+    assert called == [(name, "wave") for name in CoreProfile.plan_checks]
 
 
 def test_index_checks_can_be_overridden_independently(tmp_path):
@@ -233,17 +269,12 @@ def test_index_checks_can_be_overridden_independently(tmp_path):
         [],
     )
     profile = CoreProfile()
-    assert "p-2" in profile.plan_check_2(checks)[0]
-    assert "p-3" in profile.plan_check_3(checks)[0]
-    assert "p-1" in profile.plan_check_5(checks)[0]
-
-    class NoMissingCheck(CoreProfile):
-        def plan_check_2(self, checks):
-            return []
-
-    assert NoMissingCheck().plan_check_2(checks) == []
-    assert NoMissingCheck().plan_check_3(checks) == profile.plan_check_3(checks)
-    assert NoMissingCheck().plan_check_5(checks) == profile.plan_check_5(checks)
+    assert "p-2" in profile.plan_checks["index-missing"](checks)[0]
+    assert "p-3" in profile.plan_checks["index-extra"](checks)[0]
+    assert "p-1" in profile.plan_checks["index-dependencies"](checks)[0]
+    no_missing = profile.plan_checks.copy()
+    no_missing["index-missing"] = lambda _checks: []
+    assert no_missing["index-missing"](checks) == []
 
 
 def test_missing_or_unknown_profile_refusal_lists_installed_profiles(tmp_path, monkeypatch):

@@ -112,7 +112,7 @@ def export_graph(repo: Path, phase: str, plan: str, graph: dict) -> tuple[Path, 
         raise ValueError(f"root must be <prefix>{suffix} for the console")
     prefix = root[: -len(suffix)]
     if any(bead != f"{prefix}-{name}" for name, bead in graph["containers"].items()):
-        raise ValueError("container IDs must match the console's <prefix>-<sprint> convention")
+        raise ValueError("container IDs must match <prefix>-<sprint>; run `bd rename <old-id> <new-id>`.")
     index.parent.mkdir(parents=True, exist_ok=True)
     index.write_text(index_text(graph), encoding="utf-8")
     dag = index.with_name(f"phase-{phase}-dag.html")

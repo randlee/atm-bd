@@ -22,6 +22,11 @@ PRIMARY=$(git rev-parse --show-toplevel)
 SCRATCH="${ATM_TASK_SCRATCH:-${TMPDIR:-/tmp}/atm-bd-$TASK_ID}"
 mkdir -p "$SCRATCH"
 refuse() {
+  CURRENT=$(bd show "$TASK_ID" --json | jq -e '.[0]') || { echo "Cannot verify bead ownership; do not close the task." >&2; return 1; }
+  if printf '%s' "$CURRENT" | jq -e --arg actor "$ATM_IDENTITY" '.assignee == $actor' >/dev/null; then
+    bd update "$TASK_ID" --if-assignee "$ATM_IDENTITY" --status open --assignee "" --actor "$ATM_IDENTITY" || return 1
+    bd show "$TASK_ID" --json | jq -e '.[0] | .status == "open" and ((.assignee // "") == "")' >/dev/null || return 1
+  fi
   jq -cn --arg task_id "$TASK_ID" --arg stage dev --arg bead_state open --arg generated_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg reason_md "$2" '{task_id:$task_id,stage:$stage,bead_state:$bead_state,generated_at:$generated_at,reason_md:$reason_md}' > "$SCRATCH/$TASK_ID-refuse.json"
   (cd "$PRIMARY" && atm task close "$TASK_ID" "$1" --template .claude/skills/atm-bd-lite/templates/refuse.md.j2 --vars "$SCRATCH/$TASK_ID-refuse.json")
 }
@@ -56,6 +61,7 @@ if ! prepare_worktree 2>"$SCRATCH/worktree.err"; then
   refuse refused "GATE_CANNOT_RUN: cannot enter worktree for branch: $(cat "$SCRATCH/worktree.err")"
   exit 0
 fi
+printf '%s\n' "$WORKTREE" > "$SCRATCH/$TASK_ID-worktree"
 if ! READY=$(bd ready -l "phase-$PHASE" -n 0 --json 2>"$SCRATCH/ready.err"); then
   EVIDENCE=$(cat "$SCRATCH/ready.err")
   refuse refused "GATE_CANNOT_RUN: bd ready -l phase-$PHASE -n 0 --json failed: $EVIDENCE"
@@ -99,7 +105,7 @@ if ! atm task start "$TASK_ID" "Implement the assigned lite development work."; 
 fi
 ```
 
-For any refusal or cancellation before claiming, leave the bead unchanged and close the task using the lite `refuse.md.j2` template with a `reason_md` that includes the refusal code, command, and evidence; use the task outcome `refused` or `cancelled` as appropriate. If you need to give work back after claiming, first run `bd update <task> --status open --assignee "" --actor "$ATM_IDENTITY"`, verify the bead is open and unassigned, then close the ATM task as `refused` (or `cancelled`) using `refuse.md.j2`. Never close a dev bead to give it back. The lead can assign it to another dev; cron dispatches each ready bead to its current assignee, provided that member is on the team roster and within capacity.
+For any refusal or cancellation, first inspect the bead. If assigned to you, run `bd update <task> --if-assignee "$ATM_IDENTITY" --status open --assignee "" --actor "$ATM_IDENTITY"` and verify it is open and unassigned before closing the ATM task as `refused` or `cancelled` using `refuse.md.j2`; include the refusal code, command, and evidence in `reason_md`. Do not change another agent's bead. If ownership or the update cannot be verified, stop and report the error without closing the task. Never close a dev bead to give it back. Only after the task closes can the lead assign the open bead to another developer for cron dispatch.
 
 For normal completion, your only writes to your task bead are the claim above and the final `bd close`. The refusal/give-back path writes only to reopen and unassign it before closing the ATM task. Run no cache commands; hooks refresh what they read. The only other `bd` writes are to the stack bead.
 
@@ -113,7 +119,8 @@ ROW=$(bd show "$TASK_ID" --json | jq -e '.[0]')
 BRANCH=$(printf '%s' "$ROW" | jq -er '.metadata.branch')
 STACK=$(printf '%s' "$ROW" | jq -er '.metadata.stack_bead')
 PRIMARY=$(git rev-parse --show-toplevel)
-WORKTREE=$(git -C "$PRIMARY" worktree list --porcelain | awk -v b="branch refs/heads/$BRANCH" '$1=="worktree"{w=$2} $0==b{print w; exit}')
+SCRATCH="${ATM_TASK_SCRATCH:-${TMPDIR:-/tmp}/atm-bd-$TASK_ID}"
+WORKTREE=$(cat "$SCRATCH/$TASK_ID-worktree")
 test -n "$WORKTREE"
 bd update "$STACK" --if-assignee '' --assignee "$ATM_IDENTITY" --status in_progress
 trap 'bd update "$STACK" --if-assignee "$ATM_IDENTITY" --assignee "" --status open' EXIT
@@ -124,7 +131,7 @@ git -C "$WORKTREE" rebase "origin/$TOP"
 git -C "$WORKTREE" push --force-with-lease origin "$BRANCH"
 ```
 
-For the PR description, start a fresh shell from the primary checkout with `TASK_ID='{{ task_id | string | cdata_escape }}'`, `PHASE='{{ phase | string | cdata_escape }}'`, then load `ROW=$(bd show "$TASK_ID" --json | jq -e '.[0]')`, `BRANCH=$(printf '%s' "$ROW" | jq -er '.metadata.branch')`, `STACK=$(printf '%s' "$ROW" | jq -er '.metadata.stack_bead')`, `META=$(bd show "$STACK" --json | jq -e '.[0].metadata')`, `TOP=$(printf '%s' "$META" | jq -er '.layers[-1].branch // .trunk')`, `PRIMARY=$(git rev-parse --show-toplevel)`, `WORKTREE=$(git -C "$PRIMARY" worktree list --porcelain | awk -v b="branch refs/heads/$BRANCH" '$1=="worktree"{w=$2} $0==b{print w; exit}')`, `test -n "$WORKTREE"`, and `SCRATCH="${ATM_TASK_SCRATCH:-${TMPDIR:-/tmp}/atm-bd-$TASK_ID}"`; run `mkdir -p "$SCRATCH"`. Write `$SCRATCH/$TASK_ID-pr-body.json` with `task_id`, `summary_md` (complete description), `deliverables` (one entry per numbered bead deliverable in bead order, saying what and where), and `generated_by="$ATM_IDENTITY@$ATM_TEAM"`. Render with `sc-compose render --root .claude/skills/atm-beads/templates --file pr-create.md.j2 --var-file "$SCRATCH/$TASK_ID-pr-body.json" --strict --output "$SCRATCH/$TASK_ID-pr-body.md"`. Ensure the body ends with a separate signature line: `printf '\n-- %s@%s\n' "$ATM_IDENTITY" "$ATM_TEAM" >> "$SCRATCH/$TASK_ID-pr-body.md"`. Open against `$TOP` with `gh pr create --base "$TOP" --head "$BRANCH" --title "<one-line title>" --body-file "$SCRATCH/$TASK_ID-pr-body.md"`; never use `--draft`. If the branch already has an open PR, edit it with `gh pr edit <number> --body-file "$SCRATCH/$TASK_ID-pr-body.md"`. Record the full head SHA, `$TOP` as `rebased_onto`, PR number and URL.
+For the PR description, start a fresh shell from the primary checkout with `TASK_ID='{{ task_id | string | cdata_escape }}'`, `PHASE='{{ phase | string | cdata_escape }}'`, then load `ROW=$(bd show "$TASK_ID" --json | jq -e '.[0]')`, `BRANCH=$(printf '%s' "$ROW" | jq -er '.metadata.branch')`, `STACK=$(printf '%s' "$ROW" | jq -er '.metadata.stack_bead')`, `META=$(bd show "$STACK" --json | jq -e '.[0].metadata')`, `TOP=$(printf '%s' "$META" | jq -er '.layers[-1].branch // .trunk')`, `PRIMARY=$(git rev-parse --show-toplevel)`, `SCRATCH="${ATM_TASK_SCRATCH:-${TMPDIR:-/tmp}/atm-bd-$TASK_ID}"`; run `mkdir -p "$SCRATCH"`, then load `WORKTREE=$(cat "$SCRATCH/$TASK_ID-worktree")` and `test -n "$WORKTREE"`. Write `$SCRATCH/$TASK_ID-pr-body.json` with `task_id`, `summary_md` (complete description), `deliverables` (one entry per numbered bead deliverable in bead order, saying what and where), and `generated_by="$ATM_IDENTITY@$ATM_TEAM"`. Render with `sc-compose render --root .claude/skills/atm-beads/templates --file pr-create.md.j2 --var-file "$SCRATCH/$TASK_ID-pr-body.json" --strict --output "$SCRATCH/$TASK_ID-pr-body.md"`. Ensure the body ends with a separate signature line: `printf '\n-- %s@%s\n' "$ATM_IDENTITY" "$ATM_TEAM" >> "$SCRATCH/$TASK_ID-pr-body.md"`. Open against `$TOP` with `gh pr create --base "$TOP" --head "$BRANCH" --title "<one-line title>" --body-file "$SCRATCH/$TASK_ID-pr-body.md"`; never use `--draft`. If the branch already has an open PR, edit it with `gh pr edit <number> --body-file "$SCRATCH/$TASK_ID-pr-body.md"`. Record the full head SHA, `$TOP` as `rebased_onto`, PR number and URL.
 
 Before closing, run this self-contained block from the primary checkout; it reloads all values instead of relying on variables from earlier shell blocks:
 
@@ -137,9 +144,9 @@ BRANCH=$(printf '%s' "$ROW" | jq -er '.metadata.branch')
 STACK=$(printf '%s' "$ROW" | jq -er '.metadata.stack_bead')
 REPO=$(sed -n 's/^repo = "\([^"]*\)"/\1/p' ".atm-bd/phase-$PHASE.toml")
 PRIMARY=$(git rev-parse --show-toplevel)
-WORKTREE=$(git -C "$PRIMARY" worktree list --porcelain | awk -v b="branch refs/heads/$BRANCH" '$1=="worktree"{w=$2} $0==b{print w; exit}')
-test -n "$WORKTREE"
 SCRATCH="${ATM_TASK_SCRATCH:-${TMPDIR:-/tmp}/atm-bd-$TASK_ID}"
+WORKTREE=$(cat "$SCRATCH/$TASK_ID-worktree")
+test -n "$WORKTREE"
 mkdir -p "$SCRATCH"
 META=$(bd show "$STACK" --json | jq -e '.[0].metadata')
 TOP=$(printf '%s' "$META" | jq -er '.layers[-1].branch // .trunk')
@@ -155,7 +162,9 @@ QA_META=$(bd show "$QA" --json | jq -e '.[0].metadata // {}')
 QA_UPDATED=$(printf '%s' "$QA_META" | jq --arg repo "$REPO" --argjson pr_number "$PR" --arg branch "$BRANCH" --arg commit "$HEAD" '. + {repo:$repo,pr_number:$pr_number,branch:$branch,commit:$commit}')
 bd update "$QA" --metadata "$QA_UPDATED"
 bd close "$TASK_ID"
-atm task close "$TASK_ID" completed --template .claude/skills/atm-bd-lite/templates/dev-close.md.j2 --vars "$(jq -cn --arg branch "$BRANCH" --arg head "$HEAD" --arg pr "$PR" --arg base "$TOP" '{branch:$branch,head:$head,pr:$pr,base:$base}')"
+CLOSE_VARS="$SCRATCH/$TASK_ID-close.json"
+jq -cn --arg branch "$BRANCH" --arg head "$HEAD" --arg pr "$PR" --arg base "$TOP" '{branch:$branch,head:$head,pr:$pr,base:$base}' > "$CLOSE_VARS"
+atm task close "$TASK_ID" completed --template .claude/skills/atm-bd-lite/templates/dev-close.md.j2 --vars "$CLOSE_VARS"
 ```
 
 Done when the layer is pushed, its PR is open against the current stack top, and the stack bead records it. If close fails, read the error, fix its named cause, and retry; do not end your turn while its ATM task is open.

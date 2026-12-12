@@ -21,14 +21,13 @@ from typing import cast
 from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, Refusal, TaskState
 from packaging.version import InvalidVersion, Version
 
-from . import START_STOP_COMMAND_TIMEOUT_SECONDS, atm, instructions, phase, plugins, transaction_compiler
+from . import START_STOP_COMMAND_TIMEOUT_SECONDS, atm, instructions, phase, plugins, repo_config, transaction_compiler
 from .command import run as run_command
 from .cron_collect import collect_tasks
 from .cron_errors import CronFailure
 from .plan_checks import PlanChecks, graph_warnings
 from .plan_graph import build_graph, export_graph, read_index
 from .profile import CoreProfile, PhaseContext, PhaseProfile, context
-from .repo_config import write_install_config
 
 
 @dataclass(frozen=True)
@@ -268,9 +267,10 @@ def _preflight(loaded: _Loaded, *, override: bool, command: str, report: list | 
                 )
                 default = CoreProfile()
                 issues = []
-                for number in range(1, 8):
-                    name = f"plan_check_{number}"
-                    issues.extend(getattr(loaded.profile, name, getattr(default, name))(checks))
+                checkers = default.plan_checks.copy()
+                checkers.update(getattr(loaded.profile, "plan_checks", {}))
+                for checker in checkers.values():
+                    issues.extend(checker(checks))
                 for warning in graph_warnings(config.phase, settings, rows, stage):
                     lines.append((_addressed(f"PLAN WARNING: {warning}", config, command), False))
                 doctor = run_command(
@@ -473,7 +473,7 @@ def install(name: str, repo: Path, argv: Sequence[str] = ()) -> None:
         ) from error
     ctx = context(name, repo, None, list(argv))
     try:
-        write_install_config(repo)
+        bead_prefix = repo_config._prefix(repo)
         upgrade = getattr(profile, "upgrade", None)
         instructions = (
             upgrade(ctx, from_version=old, to_version=incoming)
@@ -481,7 +481,7 @@ def install(name: str, repo: Path, argv: Sequence[str] = ()) -> None:
             else profile.install(ctx)
         )
         plugins.install_shared_assets(repo, name)
-        plugins.record_install(repo, name, incoming)
+        plugins.record_install(repo, name, incoming, bead_prefix=bead_prefix)
         _write_install_report(name, repo)
     except Exception:
         if previous is None:

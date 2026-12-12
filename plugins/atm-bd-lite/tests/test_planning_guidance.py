@@ -72,3 +72,80 @@ def test_pour_names_existing_policy_and_project_validation_sources():
     assert "repository's documented lint or validation" in guidance
     assert "README, CONTRIBUTING guide, or CI workflow" in guidance
     assert "If none is unambiguous, report it as missing" in guidance
+
+
+@pytest.mark.parametrize("case", ["valid", "missing", "mismatch"])
+def test_pour_parent_check_stops_for_stale_request(tmp_path, case):
+    guidance = (PROFILE / "resources/pour.md").read_text()
+    assert "Before **each** preview and attachment" in guidance
+    assert "rerun the parent check" in guidance
+    block = guidance.split("```bash\n", 1)[1].split("\n```", 1)[0]
+    request = tmp_path / "request.json"
+    request.write_text(
+        json.dumps(
+            {
+                "parent": "live",
+                "compose_variables": {
+                    "parent": "old" if case == "mismatch" else "live"
+                },
+            }
+        )
+    )
+    binary = tmp_path / "bin"
+    binary.mkdir()
+    bd = binary / "bd"
+    bd.write_text('#!/bin/sh\nprintf "%s\\n" "$BD_ROWS"\n')
+    bd.chmod(0o755)
+    env = {
+        **os.environ,
+        "PATH": f"{binary}:{os.environ['PATH']}",
+        "REQUEST": str(request),
+        "BD_ROWS": json.dumps([] if case == "missing" else [{"id": "live"}]),
+    }
+    result = subprocess.run(
+        ["bash", "-c", block],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if case == "valid":
+        assert result.returncode == 0
+    else:
+        assert result.returncode != 0
+        assert "POUR_PARENT_INVALID" in result.stderr
+        assert "Update both request parent fields to the live bead id" in result.stderr
+
+
+def test_rendered_triage_instructs_lead_to_link_and_record_stack(tmp_path):
+    atm = os.environ.get("ATM_TEST_ATM") or shutil.which("atm")
+    if not atm:
+        pytest.skip("ATM_TEST_ATM or atm on PATH is required")
+    variables = tmp_path / "vars.json"
+    variables.write_text(
+        json.dumps({"task_id": "triage", "phase": "p1", "profile": "lite"})
+    )
+    result = subprocess.run(
+        [
+            atm,
+            "compose",
+            "--template",
+            str(PROFILE / "templates/triage.xml.j2"),
+            "--vars",
+            str(variables),
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    step = ET.fromstring(result.stdout).find("./steps/step[@id='b']")
+    assert step is not None and step.text is not None
+    text = step.text
+    assert ".claude/skills/sc-gh-stack/references/recipe-link.md" in text
+    assert "single stack writer" in text and "link this PR on top" in text
+    assert "metadata.stack_bead" in text and "stack_number" in text
+    assert "if this PR is already in `layers`" in text
+    assert "--if-assignee" in text and "release the lock" in text
+    assert text.index("link this PR on top") < text.index("Group the findings")
+    assert "do not close triage" in text

@@ -315,10 +315,11 @@ def compile_transactions(root: Path, *, route_root: Path | None = None) -> dict:
             )
             branches.append({"name": name, "condition": condition, "edges": edges, "dot": dot(edges)})
         edge_sets = [frozenset((e["from"], e["rel"], e["to"]) for e in b["edges"]) for b in branches]
-        if len(set(edge_sets)) > 1 and path.endswith(".formula.toml.j2"):
+        varies = len(set(edge_sets)) > 1
+        if varies and path.endswith(".formula.toml.j2"):
             main = frozenset((e["from"], e["rel"], e["to"]) for e in graphs.get(f"formula:{path}", []))
             branches = [b for b, edges in zip(branches, edge_sets) if edges != main]
-        if len(set(edge_sets)) > 1 and branches:
+        if varies and branches:
             template_graphs.append({"path": path, "branches": branches})
 
     files = sorted(

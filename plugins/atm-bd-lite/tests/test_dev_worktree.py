@@ -99,7 +99,12 @@ elif args[0] != "update":
     ).stdout
     assert "python3 -c" not in rendered
     assert ".metadata.worktree" not in rendered
-    assert rendered.count("worktree list --porcelain") == 4
+    assert rendered.count("worktree list --porcelain") == 1
+    close_block = re.findall(r"```bash\n(.*?)```", rendered, re.DOTALL)[-1]
+    assert 'bd close "$TASK_ID"' in close_block
+    assert 'atm task close "$TASK_ID" completed' in close_block
+    assert '--vars "$CLOSE_VARS"' in close_block
+    assert '--vars "$(jq' not in close_block
     gate = re.search(r"```bash\n(.*?)```", rendered, re.DOTALL)
     assert gate is not None
     worktree = home / "work/sprint-a"
@@ -123,6 +128,7 @@ elif args[0] != "update":
         text=True,
         check=True,
     )
+    assert (tmp_path / "scratch/task-worktree").read_text().strip() == str(worktree)
     (worktree / "unfinished.txt").write_text("work from X")
     subprocess.run(
         [str(bd), "update", "task", "--status", "open", "--assignee", ""],
