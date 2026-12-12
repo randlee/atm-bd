@@ -17,7 +17,7 @@ metadata:
     <step id="a"><![CDATA[`bd update {{ task_id | string | cdata_escape }} --claim`, then `atm task start {{ task_id | string | cdata_escape }}`.]]></step>
     <step id="return"><![CDATA[If cancelling or refusing this assignment (including `complete_pr`), first run `bd update {{ task_id | string | cdata_escape }} --if-assignee "$ATM_IDENTITY" --status open --assignee "" --actor "$ATM_IDENTITY"` and verify with `bd show` that the bead is open and unassigned. Then close the ATM task as `cancelled` or `refused` using the lite refusal template. If the update or verification fails, report the error and do not close the task. Never close the bead to return work.]]></step>
     <step id="b"><![CDATA[Read `bd show {{ task_id | string | cdata_escape }}`; perform only this bead's named action (`action` in its metadata).
-For Land stack (`land_stack`), after stack QA and CI pass, merge the stack checked out in the worktree. `gh stack merge` with no stack number merges the stack of the current branch, so the stack comes from the worktree, not from a number:
+For Land stack (`land_stack`), after stack QA and CI pass, read the phase stack ledger. If it has exactly one layer and `stack_number` is null, verify the sole PR base equals the ledger trunk and its head matches the recorded layer, then merge that PR with `gh pr merge` using `--merge` and `--match-head-commit` for the verified head; do not call `gh stack merge`. If there are multiple layers, verify the stack and merge the stack checked out in the worktree. `gh stack merge` with no stack number merges the stack of the current branch:
 ```
 set -euo pipefail
 cd '{{ worktree_path | string | cdata_escape }}'
