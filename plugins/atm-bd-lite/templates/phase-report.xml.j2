@@ -1,0 +1,72 @@
+---
+name: lite-phase-report
+version: 0.1.0
+description: Collect, render, and publish a phase report.
+format: xml
+required_variables: [task_id, phase, root, worktree_path]
+defaults:
+  assigned_by: ""
+metadata:
+  examples: {default: {task_id: example, phase: p1, root: p1, worktree_path: /work/project}}
+---
+<atm-task id="{{ task_id | string | cdata_escape }}" mode="lite-phase-report">
+  <worktree><![CDATA[{{ worktree_path | string | cdata_escape }}]]></worktree>
+  <steps>
+    <step id="a"><![CDATA[`bd update {{ task_id | string | cdata_escape }} --claim`, then `atm task start {{ task_id | string | cdata_escape }}`.]]></step>
+    <step id="b"><![CDATA[This runs after the phase PR is merged. Create a report worktree from origin/develop and run the collector and renderer there:
+```
+set -euo pipefail
+SOURCE_REPO='{{ worktree_path | string | cdata_escape }}'
+REPO=$(git -C "$SOURCE_REPO" rev-parse --show-toplevel)
+PHASE='{{ phase | string | cdata_escape }}'
+ROOT='{{ root | string | cdata_escape }}'
+REPO_NAME=$(basename "$REPO")
+REPORT_WT="${REPO}-worktrees/phase-report-${PHASE}"
+REPORT_BRANCH="reports/phase-${PHASE}"
+git -C "$REPO" fetch origin develop
+mkdir -p "$(dirname "$REPORT_WT")"
+git -C "$REPO" worktree add -b "$REPORT_BRANCH" "$REPORT_WT" origin/develop
+cd "$REPORT_WT"
+SCRIPT=$(find . -type f -path '*/skills/atm-bd-lite/scripts/lite-phase-collect.py' -print -quit)
+test -n "$SCRIPT"
+SCRIPT_DIR=$(dirname "$SCRIPT")
+REPORT_ROOT="site/reports/${REPO_NAME}"
+PHASE_DIR="${REPORT_ROOT}/phase-${PHASE}"
+python3 "$SCRIPT" --phase "$PHASE" --team "$ATM_TEAM" --root "$ROOT" --out "$PHASE_DIR/phase.json"
+sh "$SCRIPT_DIR/lite-report-render.sh" "$PHASE_DIR/phase.json" "$PHASE_DIR"
+INDEX="$REPORT_ROOT/index.html"
+mkdir -p "$REPORT_ROOT"
+if [ ! -f "$INDEX" ]; then
+  printf '%s\n' '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><title>Phase reports</title></head><body><h1>Phase reports</h1><ul class="list"></ul></body></html>' > "$INDEX"
+fi
+python3 - "$INDEX" "$PHASE" <<'PY'
+import html, pathlib, sys
+path, phase = pathlib.Path(sys.argv[1]), sys.argv[2]
+line = f'<li><a href="phase-{html.escape(phase, quote=True)}/">phase-{html.escape(phase)}</a></li>'
+text = path.read_text(encoding="utf-8")
+if line not in text:
+    marker = '<ul class="list">'
+    if marker not in text:
+        raise SystemExit(f"{path} is missing its <ul class=\"list\"> report index")
+    path.write_text(text.replace(marker, marker + "\n    " + line, 1), encoding="utf-8")
+PY
+git add "$PHASE_DIR" "$INDEX"
+git commit -m "docs: publish phase ${PHASE} report"
+git push -u origin "$REPORT_BRANCH"
+BODY=$(mktemp)
+cat > "$BODY" <<EOF
+Publish the generated phase report for ${REPO_NAME}, including sprint timelines, discrepancies, and cron warnings.
+
+-- ${ATM_IDENTITY}@${ATM_TEAM}
+EOF
+gh pr create --base develop --head "$REPORT_BRANCH" --title "docs: publish phase ${PHASE} report" --body-file "$BODY"
+```
+The output is `site/reports/<repo>/phase-<phase>/`; the phase report index is `site/reports/<repo>/index.html`. Keep the generated pages static.]]></step>
+    <step id="c"><![CDATA[Read and acknowledge inbox messages. Close the bead and task with the report commit SHA:
+```
+bd close {{ task_id | string | cdata_escape }}
+atm task close {{ task_id | string | cdata_escape }} completed --template .claude/skills/atm-bd-lite/templates/land-close.md.j2 --vars '{"sha":"<report-commit-sha>"}'
+```
+]]></step>
+  </steps>
+</atm-task>
