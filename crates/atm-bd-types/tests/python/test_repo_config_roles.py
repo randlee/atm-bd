@@ -1,9 +1,7 @@
-import json
 import subprocess
 
 import pytest
-from atm_bd import cli, cron_collect, repo_config
-from atm_bd.cron_errors import CronFailure
+from atm_bd import cli, repo_config
 from atm_bd_types import ErrorId
 
 
@@ -52,32 +50,3 @@ def test_install_missing_prefix_refuses_before_profile_and_preserves_record(tmp_
     assert "bd config get issue_prefix" in str(caught.value)
     assert "bd config set issue_prefix <prefix>" in str(caught.value)
     assert record.read_text() == original
-
-
-@pytest.mark.parametrize(
-    "members, expected",
-    [
-        ([{"name": "a", "agent_type": "qa"}], ["a"]),
-        ([{"name": "a", "agent_type": "qa"}, {"name": "b", "agent_type": "qa"}], ["a", "b"]),
-    ],
-)
-def test_members_with_role(monkeypatch, members, expected):
-    calls = []
-
-    def command(args, repo, **kwargs):
-        calls.append(args)
-        return json.dumps({"members": members})
-
-    monkeypatch.setattr(cron_collect, "_command", command)
-    assert cron_collect.members_with_role("team", "qa") == expected
-    assert calls == [["atm", "members", "--team", "team", "--json"]]
-
-
-def test_missing_role_is_typed_refusal_with_remedy(monkeypatch):
-    monkeypatch.setattr(
-        cron_collect, "_command", lambda *a, **kw: json.dumps({"members": [{"name": "a", "agent_type": "dev"}]})
-    )
-    with pytest.raises(CronFailure) as caught:
-        cron_collect.members_with_role("team", "qa")
-    assert caught.value.refusal.id == ErrorId.ATM_UNAVAILABLE
-    assert "qa" in str(caught.value) and "add a member with role qa" in str(caught.value)

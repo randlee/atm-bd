@@ -432,7 +432,7 @@ class Scale:
             lambda dk: DATE_GAP[dk],
         )
         breaks = []
-        for (a0, b0), (a1, _) in zip(self.segs, self.segs[1:]):
+        for (_, b0), (a1, _) in zip(self.segs, self.segs[1:]):
             x0, x1 = self.x(b0), self.x(a1)
             breaks.append({"x": x0, "w": pct(x1 - x0), "label": f"{dur(a1 - b0)} idle"})
         return dates, breaks
