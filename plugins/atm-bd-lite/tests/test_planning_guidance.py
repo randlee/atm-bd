@@ -154,3 +154,67 @@ def test_rendered_triage_instructs_lead_to_link_and_record_stack(tmp_path):
     assert "--if-assignee" in text and "release the lock" in text
     assert text.index("First layer:") < text.index("Group the findings")
     assert "do not close triage" in text
+
+
+def test_phase_end_pour_blocks_all_sprints_until_last_closes(tmp_path):
+    import tomllib
+
+    guidance = (PROFILE / "resources/pour.md").read_text()
+    block = guidance.rsplit("```bash\n", 1)[1].split("\n```", 1)[0]
+    request = tmp_path / "request.json"
+    request.write_text(
+        json.dumps({"parent": "p1", "ref": "end", "compose_variables": {"phase": "p1"}})
+    )
+    binary = tmp_path / "bin"
+    binary.mkdir()
+    bd = binary / "bd"
+    bd.write_text("""#!/bin/sh
+if [ "$1" = list ]; then
+  printf '%s\\n' '[{"id":"p1.s1","labels":["phase-p1","stage:sprint"]},{"id":"p1.s2","labels":["phase-p1","stage:sprint"]}]'
+elif [ "$1" = dep ] && [ "$2" = add ]; then
+  printf '%s %s\\n' "$3" "$5" >> "$EDGES"
+else exit 1; fi
+""")
+    bd.chmod(0o755)
+    edges = tmp_path / "edges"
+    env = {
+        **os.environ,
+        "PATH": f"{binary}:{os.environ['PATH']}",
+        "REQUEST": str(request),
+        "EDGES": str(edges),
+    }
+    result = subprocess.run(
+        ["bash", "-c", block],
+        env=env,
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    wired = [line.split() for line in edges.read_text().splitlines()]
+    assert wired == [["p1.end-land_stack", "p1.s1"], ["p1.end-land_stack", "p1.s2"]]
+    formula = PROFILE / "formulas/phase-end.formula.toml.j2"
+    rendered = subprocess.run(
+        [
+            "sc-compose",
+            "render",
+            "--root",
+            str(PROFILE),
+            "--file",
+            str(formula),
+            "--var-file",
+            str(PROFILE / "tests/phase-end-examples.json"),
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    steps = tomllib.loads(rendered.stdout)["steps"]
+    needs = {step["id"]: step.get("needs", []) for step in steps}
+    needs["land_stack"] = ["s1", "s2"]
+    for closed in (set(), {"s1"}, {"s2"}):
+        assert not [
+            step for step, deps in needs.items() if all(dep in closed for dep in deps)
+        ]
+    assert all(dep in {"s1", "s2"} for dep in needs["land_stack"])

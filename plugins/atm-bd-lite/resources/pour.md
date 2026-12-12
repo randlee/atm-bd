@@ -70,5 +70,21 @@ variables are `phase`, `lead`, `qa`, `worktree`, `base_commit`, `parent`, and
 `ref`; take the base commit from the reviewed integration branch. Set optional
 `base_branch` and `integration_branch` when they differ from `develop` and
 `integrate/phase-<phase>`, respectively. Preview and
-attach as above, and wire its first step after all sprint containers. Verify the
-phase graph before running `atm-bd start --phase <phase>`.
+attach as above. Before starting the phase or letting cron dispatch, set
+`REQUEST` to the phase-end request and block its first step on every sprint
+container under the phase root. Blocking all containers also covers parallel
+sprints; a closed container no longer blocks it:
+
+```bash
+set -euo pipefail
+ROOT=$(jq -er '.parent' "$REQUEST")
+REF=$(jq -er '.ref' "$REQUEST")
+PHASE=$(jq -er '.compose_variables.phase' "$REQUEST")
+LAND="${ROOT}.${REF}-land_stack"
+SPRINTS=$(bd list --parent "$ROOT" --all -n 0 --json | jq -er --arg phase "phase-$PHASE" '[.[] | select((.labels // [] | index($phase)) and (.labels // [] | index("stage:sprint"))) | .id] | join("\n") | select(length > 0)') || { echo "POUR_SPRINTS_MISSING: no sprint containers found; correct the phase plan and retry before starting cron." >&2; exit 1; }
+while IFS= read -r SPRINT; do bd dep add "$LAND" --blocked-by "$SPRINT"; done <<< "$SPRINTS"
+```
+
+Inspect the attached phase-end graph and `bd ready` before running
+`atm-bd start --phase <phase>`: while any sprint is open, no phase-end bead
+may be ready. If the check fails, correct the dependencies before starting cron.
