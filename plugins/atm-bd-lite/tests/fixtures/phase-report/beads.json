@@ -1,0 +1,8 @@
+[
+  {"id":"p7","title":"Phase seven","description":"Phase root","status":"open","issue_type":"epic","labels":["phase-p7"],"parent":null,"assignee":null,"created_at":"2026-06-01T08:00:00Z","closed_at":null},
+  {"id":"p7.sprint-1","title":"Sprint one","description":"Sprint details","status":"closed","issue_type":"epic","labels":["phase-p7"],"parent":"p7","assignee":null,"created_at":"2026-06-01T09:00:00Z","closed_at":"2026-06-02T12:00:00Z"},
+  {"id":"p7.sprint-1-dev","title":"Implement report","description":"Build the report","status":"closed","issue_type":"task","labels":["phase-p7","stage:dev"],"parent":"p7.sprint-1","assignee":"dev-agent","created_at":"2026-06-01T09:10:00Z","closed_at":"2026-06-02T10:00:00Z"},
+  {"id":"p7.sprint-1-qa","title":"Review report","description":"Check the output","status":"open","issue_type":"task","labels":["phase-p7","stage:qa"],"parent":"p7.sprint-1","assignee":"bead-qa","created_at":"2026-06-01T10:10:00Z","closed_at":null},
+  {"id":"p7.sprint-1-fix","title":"Fix report","description":"A closed bead without task history","status":"closed","issue_type":"task","labels":["phase-p7","stage:fix"],"parent":"p7.sprint-1","assignee":null,"created_at":"2026-06-01T10:20:00Z","closed_at":"2026-06-02T11:00:00Z"},
+  {"id":"p8.sprint-1","title":"Other phase","description":"Out of scope","status":"open","issue_type":"epic","labels":["phase-p8"],"parent":null,"assignee":null,"created_at":"2026-06-01T09:00:00Z","closed_at":null}
+]

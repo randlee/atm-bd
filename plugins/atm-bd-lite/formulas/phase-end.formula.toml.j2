@@ -89,3 +89,16 @@ template = "templates/land-assignment.xml.j2"
 phase = "{{ phase }}"
 worktree_path = "{{ worktree }}"
 action = "complete_pr"
+
+[[steps]]
+id = "phase_report"
+title = "Collect and publish phase report"
+labels = ["phase-{{ phase }}", "stage:land"]
+assignee = "{{ lead }}"
+needs = ["complete_pr"]
+[steps.metadata]
+template = "templates/phase-report.xml.j2"
+phase = "{{ phase }}"
+root = "{{ parent }}"
+worktree_path = "{{ worktree }}"
+action = "phase_report"

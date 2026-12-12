@@ -44,6 +44,20 @@ fn main() {
         for name in ["roles.toml", "roles"] {
             fs::rename(target.join(name), manifest.join(name)).expect("move lite roles to assets/");
         }
+        // The installed SKILL.md carries the wheel's version, like profile.toml.
+        let skill = target.join("SKILL.md");
+        let text = fs::read_to_string(&skill).expect("read lite SKILL.md");
+        let stamped: Vec<String> = text
+            .lines()
+            .map(|line| {
+                if line.starts_with("version: ") {
+                    format!("version: {}", env!("CARGO_PKG_VERSION"))
+                } else {
+                    line.to_string()
+                }
+            })
+            .collect();
+        fs::write(&skill, stamped.join("\n") + "\n").expect("stamp lite SKILL.md version");
         let text = format!(
             "name = \"atm-bd-lite\"\nversion = \"{}\"\nlanguages = []\n",
             env!("CARGO_PKG_VERSION")

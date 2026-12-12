@@ -4,6 +4,11 @@ import pytest
 from atm_bd import cli
 
 
+@pytest.fixture(autouse=True)
+def configured_beads(monkeypatch):
+    monkeypatch.setattr("atm_bd.repo_config._prefix", lambda _repo: "test")
+
+
 class Profile:
     def __init__(self):
         self.calls = []

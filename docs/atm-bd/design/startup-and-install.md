@@ -43,16 +43,12 @@ Read .<harness>/agents/quality-mgr.md for your directive
 ```
 
 Here `<harness>` is the actual running harness, such as `claude` or `codex`.
-The base directive does not prescribe a plan location or storage format. It
-points quality-mgr to the active profile's guidance. Lite plans use a planning
-workflow very similar to orchestration, and quality-mgr operates the same way
-in both. Lite's phase configuration identifies the phase root bead; its skill
-says the phase repo owns the pour template. Orchestration guidance identifies
-the plan as the beads under the root. Profile guidance explains how to locate
-the applicable plan in context, rather than inferring it from `profile.toml`.
-Use the existing `roles.toml` `qa` registration to locate the guidance; no new
-manifest field is proposed. If the applicable guidance cannot identify the
-plan, report that and ask the task owner rather than guessing.
+The shared `/atm-beads` skill writes the phase plan directly in Beads. The
+active profile supplies its pour reference for creating execution beads under
+the planned containers. Run `atm-bd verify --phase <phase>` against the live
+graph before starting the phase. Profile guidance tells quality-mgr how to
+locate the phase root and review its plan. Plan anchoring records provenance;
+it does not replace Beads as the plan source.
 
 ## First stable release and packaging
 

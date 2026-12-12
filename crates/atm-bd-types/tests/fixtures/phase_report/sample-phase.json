@@ -1,0 +1,505 @@
+{
+ "phase": "a",
+ "team": "atm-bd-sandbox",
+ "root": "phase-a",
+ "generated_at": "2026-12-11T23:00:00Z",
+ "sprints": [
+  {
+   "id": "a-1",
+   "title": "Sprint a-1: config loader",
+   "description": "Load .atm-bd config through sc-config; one typed RepoConfig; refuse unknown keys.",
+   "status": "closed",
+   "created_at": "2026-12-11T16:55:00Z",
+   "closed_at": "2026-12-11T18:35:00Z",
+   "children": [
+    "a-1.plan",
+    "a-1.dev",
+    "a-1.sanity",
+    "a-1.qa"
+   ]
+  },
+  {
+   "id": "a-2",
+   "title": "Sprint a-2: cron close_parents",
+   "description": "Close finished parents of the profile's close_types; never close a parent with blockers; report skips.",
+   "status": "closed",
+   "created_at": "2026-12-11T18:35:00Z",
+   "closed_at": "2026-12-11T21:20:00Z",
+   "children": [
+    "a-2.dev",
+    "a-2.sanity",
+    "a-2.qa",
+    "a-2.fix-1",
+    "a-2.qa2",
+    "a-2.land"
+   ]
+  },
+  {
+   "id": "a-3",
+   "title": "Sprint a-3: lite phase report",
+   "description": "Collect phase.json and render the summary, per-sprint and combined Gantt pages with sc-compose.",
+   "status": "open",
+   "created_at": "2026-12-11T21:20:00Z",
+   "closed_at": null,
+   "children": [
+    "a-3.dev",
+    "a-3.sanity",
+    "a-3.qa",
+    "a-3.publish"
+   ]
+  }
+ ],
+ "tasks": [
+  {
+   "task_id": "t101",
+   "bead_id": "a-1.plan",
+   "sprint_id": "a-1",
+   "type": "review",
+   "agent": "sand-arch",
+   "role": "architect",
+   "assigner": "sand-lead",
+   "assigned_at": "2026-12-11T17:00:00Z",
+   "started_at": "2026-12-11T17:03:00Z",
+   "closed_at": "2026-12-11T17:18:00Z",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "t102",
+   "bead_id": "a-1.dev",
+   "sprint_id": "a-1",
+   "type": "dev",
+   "agent": "sand-dev1",
+   "role": "dev",
+   "assigner": "sand-lead",
+   "assigned_at": "2026-12-11T17:20:00Z",
+   "started_at": "2026-12-11T17:22:00Z",
+   "closed_at": "2026-12-11T18:02:00Z",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "t103",
+   "bead_id": "a-1.sanity",
+   "sprint_id": "a-1",
+   "type": "sanity",
+   "agent": "sand-sanity",
+   "role": "sanity",
+   "assigner": "sand-lead",
+   "assigned_at": "2026-12-11T18:03:00Z",
+   "started_at": "2026-12-11T18:04:00Z",
+   "closed_at": "2026-12-11T18:10:00Z",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "t104",
+   "bead_id": "a-1.qa",
+   "sprint_id": "a-1",
+   "type": "qa",
+   "agent": "sand-qa",
+   "role": "qa",
+   "assigner": "sand-lead",
+   "assigned_at": "2026-12-11T18:11:00Z",
+   "started_at": "2026-12-11T18:13:00Z",
+   "closed_at": "2026-12-11T18:30:00Z",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "t201",
+   "bead_id": "a-2.dev",
+   "sprint_id": "a-2",
+   "type": "dev",
+   "agent": "sand-dev2",
+   "role": "dev",
+   "assigner": "sand-lead",
+   "assigned_at": "2026-12-11T18:40:00Z",
+   "started_at": "2026-12-11T18:42:00Z",
+   "closed_at": "2026-12-11T18:58:00Z",
+   "outcome": "cancelled"
+  },
+  {
+   "task_id": "t202",
+   "bead_id": "a-2.dev",
+   "sprint_id": "a-2",
+   "type": "dev",
+   "agent": "sand-dev3",
+   "role": "dev",
+   "assigner": "sand-lead",
+   "assigned_at": "2026-12-11T19:00:00Z",
+   "started_at": "2026-12-11T19:03:00Z",
+   "closed_at": "2026-12-11T19:58:00Z",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "t203",
+   "bead_id": "a-2.sanity",
+   "sprint_id": "a-2",
+   "type": "sanity",
+   "agent": "sand-sanity",
+   "role": "sanity",
+   "assigner": "sand-lead",
+   "assigned_at": "2026-12-11T19:59:00Z",
+   "started_at": "2026-12-11T20:00:00Z",
+   "closed_at": "2026-12-11T20:08:00Z",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "t204",
+   "bead_id": "a-2.qa",
+   "sprint_id": "a-2",
+   "type": "qa",
+   "agent": "sand-qa",
+   "role": "qa",
+   "assigner": "sand-lead",
+   "assigned_at": "2026-12-11T20:09:00Z",
+   "started_at": "2026-12-11T20:10:00Z",
+   "closed_at": "2026-12-11T20:32:00Z",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "t205",
+   "bead_id": "a-2.fix-1",
+   "sprint_id": "a-2",
+   "type": "fix",
+   "agent": "sand-dev3",
+   "role": "dev",
+   "assigner": "sand-lead",
+   "assigned_at": "2026-12-11T20:33:00Z",
+   "started_at": "2026-12-11T20:34:00Z",
+   "closed_at": "2026-12-11T20:56:00Z",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "t206",
+   "bead_id": "a-2.qa2",
+   "sprint_id": "a-2",
+   "type": "qa",
+   "agent": "sand-qa",
+   "role": "qa",
+   "assigner": "sand-lead",
+   "assigned_at": "2026-12-11T20:57:00Z",
+   "started_at": "2026-12-11T20:58:00Z",
+   "closed_at": "2026-12-11T21:10:00Z",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "t207",
+   "bead_id": "a-2.land",
+   "sprint_id": "a-2",
+   "type": "land",
+   "agent": "sand-lead",
+   "role": "phase-lead",
+   "assigner": "sand-lead",
+   "assigned_at": "2026-12-11T21:11:00Z",
+   "started_at": "2026-12-11T21:11:00Z",
+   "closed_at": "2026-12-11T21:18:00Z",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "t301",
+   "bead_id": "a-3.dev",
+   "sprint_id": "a-3",
+   "type": "dev",
+   "agent": "sand-dev2",
+   "role": "dev",
+   "assigner": "sand-lead",
+   "assigned_at": "2026-12-11T21:25:00Z",
+   "started_at": "2026-12-11T21:26:00Z",
+   "closed_at": "2026-12-11T21:34:00Z",
+   "outcome": "refused"
+  },
+  {
+   "task_id": "t302",
+   "bead_id": "a-3.dev",
+   "sprint_id": "a-3",
+   "type": "dev",
+   "agent": "sand-dev1",
+   "role": "dev",
+   "assigner": "sand-lead",
+   "assigned_at": "2026-12-11T21:36:00Z",
+   "started_at": "2026-12-11T21:38:00Z",
+   "closed_at": "2026-12-11T22:30:00Z",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "t303",
+   "bead_id": "a-3.sanity",
+   "sprint_id": "a-3",
+   "type": "sanity",
+   "agent": "sand-sanity",
+   "role": "sanity",
+   "assigner": "sand-lead",
+   "assigned_at": "2026-12-11T22:31:00Z",
+   "started_at": "2026-12-11T22:32:00Z",
+   "closed_at": "2026-12-11T22:39:00Z",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "t304",
+   "bead_id": "a-3.qa",
+   "sprint_id": "a-3",
+   "type": "qa",
+   "agent": "sand-qa",
+   "role": "qa",
+   "assigner": "sand-lead",
+   "assigned_at": "2026-12-11T22:40:00Z",
+   "started_at": null,
+   "closed_at": "2026-12-11T22:52:00Z",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "t305",
+   "bead_id": "a-3.publish",
+   "sprint_id": "a-3",
+   "type": "other",
+   "agent": "sand-pub",
+   "role": "other",
+   "assigner": "sand-lead",
+   "assigned_at": "2026-12-11T22:45:00Z",
+   "started_at": "2026-12-11T22:46:00Z",
+   "closed_at": null,
+   "outcome": null
+  }
+ ],
+ "beads": {
+  "a-1": {
+   "title": "Sprint a-1: config loader",
+   "description": "Load .atm-bd config through sc-config; one typed RepoConfig; refuse unknown keys.",
+   "status": "closed",
+   "claimed_by": null,
+   "type": "molecule",
+   "labels": [
+    "phase-a",
+    "sprint"
+   ],
+   "history": []
+  },
+  "a-2": {
+   "title": "Sprint a-2: cron close_parents",
+   "description": "Close finished parents of the profile's close_types; never close a parent with blockers; report skips.",
+   "status": "closed",
+   "claimed_by": null,
+   "type": "molecule",
+   "labels": [
+    "phase-a",
+    "sprint"
+   ],
+   "history": []
+  },
+  "a-3": {
+   "title": "Sprint a-3: lite phase report",
+   "description": "Collect phase.json and render the summary, per-sprint and combined Gantt pages with sc-compose.",
+   "status": "open",
+   "claimed_by": null,
+   "type": "molecule",
+   "labels": [
+    "phase-a",
+    "sprint"
+   ],
+   "history": []
+  },
+  "a-1.plan": {
+   "title": "Architect review of a-1 plan",
+   "description": "Check the a-1 plan against ADR-ABD-0012 and the RepoConfig REQ set.",
+   "status": "closed",
+   "claimed_by": "sand-arch",
+   "type": "task",
+   "labels": [
+    "phase-a",
+    "stage:review"
+   ],
+   "history": []
+  },
+  "a-1.dev": {
+   "title": "Implement RepoConfig loader",
+   "description": "Write atm_bd/repo_config.py: read installed.toml, typed RepoConfig, refuse unknown keys with PHASE_CONFIG_INVALID.",
+   "status": "closed",
+   "claimed_by": "sand-dev1",
+   "type": "task",
+   "labels": [
+    "phase-a",
+    "stage:dev"
+   ],
+   "history": []
+  },
+  "a-1.sanity": {
+   "title": "Sanity: a-1 deliverables complete",
+   "description": "Jev check that every numbered deliverable of a-1 exists at the PR head.",
+   "status": "closed",
+   "claimed_by": "sand-sanity",
+   "type": "task",
+   "labels": [
+    "phase-a",
+    "stage:sanity"
+   ],
+   "history": []
+  },
+  "a-1.qa": {
+   "title": "QA: a-1",
+   "description": "quality-mgr review of the a-1 PR; pass with no findings.",
+   "status": "closed",
+   "claimed_by": "sand-qa",
+   "type": "task",
+   "labels": [
+    "phase-a",
+    "stage:qa"
+   ],
+   "history": []
+  },
+  "a-2.dev": {
+   "title": "Implement close_parents with blocker check",
+   "description": "cron_collect.close_parents: close parents whose children are all closed, only close_types, skip any with an open blocker, report each skip.",
+   "status": "closed",
+   "claimed_by": "sand-dev3",
+   "type": "task",
+   "labels": [
+    "phase-a",
+    "stage:dev"
+   ],
+   "history": []
+  },
+  "a-2.sanity": {
+   "title": "Sanity: a-2 deliverables complete",
+   "description": "Jev check of a-2 deliverables at the PR head.",
+   "status": "closed",
+   "claimed_by": "sand-sanity",
+   "type": "task",
+   "labels": [
+    "phase-a",
+    "stage:sanity"
+   ],
+   "history": []
+  },
+  "a-2.qa": {
+   "title": "QA: a-2",
+   "description": "quality-mgr review of the a-2 PR.",
+   "status": "closed",
+   "claimed_by": "sand-qa",
+   "type": "task",
+   "labels": [
+    "phase-a",
+    "stage:qa"
+   ],
+   "history": []
+  },
+  "a-2.fix-1": {
+   "title": "Fix: blocker check skips 'related' deps",
+   "description": "QA finding F-001: has_open_blocker must ignore non-blocking dependency types.",
+   "status": "closed",
+   "claimed_by": "sand-dev3",
+   "type": "task",
+   "labels": [
+    "phase-a",
+    "stage:fix"
+   ],
+   "history": []
+  },
+  "a-2.qa2": {
+   "title": "QA re-check: a-2 fix",
+   "description": "Re-run only the reviewer that filed F-001.",
+   "status": "closed",
+   "claimed_by": "sand-qa",
+   "type": "task",
+   "labels": [
+    "phase-a",
+    "stage:qa"
+   ],
+   "history": []
+  },
+  "a-2.land": {
+   "title": "Land a-2",
+   "description": "Merge the a-2 PR onto the phase stack.",
+   "status": "closed",
+   "claimed_by": "sand-lead",
+   "type": "task",
+   "labels": [
+    "phase-a",
+    "stage:land"
+   ],
+   "history": []
+  },
+  "a-3.dev": {
+   "title": "Implement lite phase report",
+   "description": "lite-phase-collect.py + templates; summary, per-sprint and combined Gantt.",
+   "status": "closed",
+   "claimed_by": "sand-dev1",
+   "type": "task",
+   "labels": [
+    "phase-a",
+    "stage:dev"
+   ],
+   "history": []
+  },
+  "a-3.sanity": {
+   "title": "Sanity: a-3 deliverables complete",
+   "description": "Jev check of a-3 deliverables.",
+   "status": "closed",
+   "claimed_by": "sand-sanity",
+   "type": "task",
+   "labels": [
+    "phase-a",
+    "stage:sanity"
+   ],
+   "history": []
+  },
+  "a-3.qa": {
+   "title": "QA: a-3",
+   "description": "quality-mgr review of the a-3 PR.",
+   "status": "open",
+   "claimed_by": "sand-qa",
+   "type": "task",
+   "labels": [
+    "phase-a",
+    "stage:qa"
+   ],
+   "history": []
+  },
+  "a-3.publish": {
+   "title": "Publish report to site",
+   "description": "Publish site/reports/0.25.5/atm-bd-lite/phase-a/.",
+   "status": "open",
+   "claimed_by": null,
+   "type": "task",
+   "labels": [
+    "phase-a",
+    "stage:other"
+   ],
+   "history": []
+  }
+ },
+ "discrepancies": [
+  {
+   "kind": "task-closed-bead-open",
+   "bead_id": "a-3.qa",
+   "task_id": "t304",
+   "detail": "bead status open"
+  },
+  {
+   "kind": "task-never-started",
+   "bead_id": "a-3.qa",
+   "task_id": "t304",
+   "detail": "task has no start event"
+  },
+  {
+   "kind": "dispatch-while-open",
+   "bead_id": "a-3.publish",
+   "task_id": "t305",
+   "detail": "2026-12-11T22:46:00Z"
+  }
+ ],
+ "warnings": [
+  {
+   "at": "2026-12-11T19:30:00Z",
+   "code": "CRON_SKIP",
+   "text": "close_parents skipped a-2: open blocker a-2.fix-1"
+  }
+ ],
+ "roster": {
+  "sand-lead": "phase-lead",
+  "sand-arch": "architect",
+  "sand-dev1": "dev",
+  "sand-dev2": "dev",
+  "sand-dev3": "dev",
+  "sand-qa": "qa",
+  "sand-sanity": "sanity",
+  "sand-pub": "other"
+ }
+}

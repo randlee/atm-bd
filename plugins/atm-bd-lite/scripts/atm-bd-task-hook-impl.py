@@ -89,9 +89,9 @@ def handle(req, envelope, cwd, run=subprocess.run):
             }
             missing = []
             for ident in ids:
-                found = read("bd", "show", ident, "--json", cwd=cwd, run=run)
-                meta = (found[0].get("metadata") or {}) if found else {}
-                if not found or (meta.get("blocking") and ident not in blockers):
+                row = read("bd", "show", ident, "--json", cwd=cwd, run=run)
+                m = (row[0].get("metadata") or {}) if row else {}
+                if not row or m.get("severity") == "blocking" and ident not in blockers:
                     missing.append(ident)
             if missing:
                 return Refusal(E.FINDINGS_NOT_POURED, ids=missing, sprint=sprint)

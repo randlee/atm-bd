@@ -9,9 +9,24 @@ from types import SimpleNamespace
 import pytest
 from atm_bd import cli, plugins
 from atm_bd.profile import CoreProfile
+from conftest import install_sc_gh_stack
+
+
+def _shared_path(path: str) -> bool:
+    return path.startswith(("skills/atm-beads/", "skills/plan-hardening/")) or path in {
+        "agents/plan-scope-reviewer.md",
+        "agents/critical-plan-reviewer.md",
+        "agents/ceremony-qa.md",
+    }
+
+
+def _install_with_shared(name, repo, **kwargs):
+    plugins.install(name, repo, **kwargs)
+    plugins.install_shared_assets(repo, name)
 
 
 def test_install_copies_local_plugin_assets(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr("atm_bd.repo_config._prefix", lambda _repo: "test")
     source = tmp_path / "plugin"
     (source / "skills" / "example").mkdir(parents=True)
     (source / "skills" / "example" / "SKILL.md").write_text("skill", encoding="utf-8")
@@ -36,20 +51,74 @@ def test_install_copies_local_plugin_assets(tmp_path: Path, monkeypatch) -> None
     monkeypatch.setattr(plugins, "__version__", "0.22.0")
     monkeypatch.setattr("atm_bd.__version__", "0.22.0")
 
+    copies = []
+    copy_file = plugins._copy_file
+
+    def record_copy(source, destination, *args):
+        copies.append((Path(source), Path(destination)))
+        return copy_file(source, destination, *args)
+
+    monkeypatch.setattr(plugins, "_copy_file", record_copy)
     monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
     assert cli.main(["install", "example", "--repo", str(repo)]) == 0
+    kit_root = Path(plugins.__file__).parent
+    shared = [destination for source, destination in copies if source.is_relative_to(kit_root)]
+    assert shared and len(shared) == len(set(shared))
+    shared_manifest = tomllib.loads((repo / ".atm-bd/installed.toml").read_text())["atm-bd"]["shared"]
+    manifest = shared_manifest["files"]
+    assert shared_manifest["origin"] == "atm-bd@0.22.0"
+    assert len(manifest) == len(set(manifest))
+    assert all(path.relative_to(repo / path.relative_to(repo).parts[0]).as_posix() in manifest for path in shared)
+    assert all(path.relative_to(repo).as_posix() in shared_manifest["sha256"] for path in shared)
     assert (repo / ".claude/skills/example/SKILL.md").read_text() == "skill"
+    for harness in plugins.HARNESS_DIRS:
+        assert (repo / harness / "skills/atm-beads/SKILL.md").is_file()
+        assert (repo / harness / "skills/atm-beads/resources/planning.md").is_file()
+        assert (repo / harness / "skills/atm-beads/templates/pr-create.md.j2").read_bytes() == (
+            plugins.SHARED_TEMPLATES / "pr-create.md.j2"
+        ).read_bytes()
     for harness in plugins.HARNESS_DIRS:
         assert not (repo / harness / "skills/example/diagrams").exists()
         assert not (repo / harness / "skills/example/tests").exists()
     assert (repo / ".claude/agents/example.md").read_text() == "agent"
     assert (repo / ".claude/references/guide.md").read_text() == "guide"
     assert not (repo / ".atm-bd/install-records.json").exists()
-    assert not (repo / "site/reports").exists()
+    install_report = repo / "site/reports" / cli._reports_version() / "example/install.html"
+    assert install_report.is_file() and 'report-status" content="pass' in install_report.read_text()
     assert '[extension]\nversion = "1.0"' in (repo / ".atm-bd/installed.toml").read_text()
     assert "python =" not in (repo / ".atm-bd/installed.toml").read_text()
     assert (repo / ".atm-bd/python").read_text().strip() == str(Path(sys.executable).absolute())
     cli._check_installed_version(repo, override=False)
+
+
+def test_lite_refuses_without_sc_gh_stack_and_names_the_install(tmp_path: Path, monkeypatch, capsys) -> None:
+    """abd-p7i: no fallback copy; install and verify refuse with PLUGIN_UNAVAILABLE and synaptic-canvas's command."""
+    from types import SimpleNamespace
+
+    import atm_bd_lite
+    from atm_bd.profile import context
+
+    monkeypatch.setattr("atm_bd.repo_config._prefix", lambda _repo: "test")
+    monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
+    (tmp_path / ".claude/skills/sc-gh-stack").mkdir(parents=True)
+    (tmp_path / ".claude/skills/sc-gh-stack/SKILL.md").write_text("x", encoding="utf-8")
+    assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 1
+    remedy = f"`python3 tools/sc-install.py install sc-gh-stack --dest {tmp_path / '.claude'}`"
+    missing = tmp_path / ".claude/skills/sc-gh-stack-view/SKILL.md"
+    assert capsys.readouterr().err == (
+        f"PLUGIN_UNAVAILABLE: plugin=atm-bd-lite, reason=missing {missing}. Remedy: in a clone of "
+        f"https://github.com/randlee/synaptic-canvas run {remedy}, then retry.\n"
+    )
+    assert not (tmp_path / ".claude/skills/atm-bd-lite").exists()
+    config = SimpleNamespace(phase="p", team="team", phase_lead="lead", plugin=SimpleNamespace(profile="atm-bd-lite"))
+    loaded = cli._Loaded(config, atm_bd_lite.PhaseProfile(), context("atm-bd-lite", tmp_path))
+    monkeypatch.setattr(cli, "_load", lambda *_args, **_kwargs: loaded)
+    monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
+    monkeypatch.setattr(cli, "_check_installed_version", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
+    monkeypatch.setattr(cli.phase, "_raw", lambda *_: {})
+    with pytest.raises(cli.CommandFailure, match=f"PLUGIN_UNAVAILABLE.*{re.escape(remedy)}"):
+        cli.verify("p", cwd=tmp_path)
 
 
 def test_unknown_plugin_fails(tmp_path: Path, capsys) -> None:
@@ -58,13 +127,20 @@ def test_unknown_plugin_fails(tmp_path: Path, capsys) -> None:
 
 
 def test_install_bundled_lite(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr("atm_bd.repo_config._prefix", lambda _repo: "test")
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("ATM_HOME", str(tmp_path / "atm-home"))
     monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
+    install_sc_gh_stack(tmp_path)
     assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
     assert (tmp_path / ".claude/skills/atm-bd-lite/SKILL.md").is_file()
     assert (tmp_path / ".claude/skills/atm-bd-lite/profile.toml").is_file()
     assert (tmp_path / ".claude/skills/atm-bd-lite/scripts/atm_bd_bootstrap.py").is_file()
+    for formula in ("sprint-group", "phase-end", "finding-group"):  # paths named in roles/lead.md and triage templates
+        assert (tmp_path / f".claude/skills/atm-bd-lite/formulas/{formula}.formula.toml.j2").is_file()
+    assert not (tmp_path / ".beads/formulas").exists()
+    for harness in plugins.HARNESS_DIRS:  # shared kit templates install under the profile skill (abd-1g8)
+        assert (tmp_path / harness / "skills/atm-beads/templates/pr-create.md.j2").is_file()
     role_names = {path.name for path in plugins.role_files("atm-bd-lite").values()}
     assert role_names == {"lead.md", "dev.md", "quality-mgr.atm-bd.md"}
     record = tomllib.loads((tmp_path / ".atm-bd/installed.toml").read_text())
@@ -103,7 +179,7 @@ def test_install_bundled_lite(tmp_path: Path, monkeypatch) -> None:
     assert all((tmp_path / path).is_file() for path in template_paths)
     assert "python" not in record["atm-bd"]
     assert (tmp_path / ".atm-bd/python").read_text().strip() == str(Path(sys.executable).absolute())
-    assert not (tmp_path / "site/reports").exists()
+    assert (tmp_path / "site/reports" / cli._reports_version() / "atm-bd-lite/install.html").is_file()
     assert not (tmp_path / ".atm-bd/install-records.json").exists()
 
 
@@ -123,6 +199,7 @@ def _run_registered_entry(
     target.write_bytes(entry.read_bytes())
     for source in source_dir.glob("*.py"):
         (scripts / source.name).write_bytes(source.read_bytes())
+    (scripts.parent / "SKILL.md").write_text(f"---\nversion: {plugins.__version__}\n---\n")
     (repo / ".atm-bd").mkdir()
     (repo / ".atm-bd/installed.toml").write_text('[atm-bd]\nversion = "0.23.0"\n', encoding="utf-8")
     (repo / ".atm-bd/python").write_text(f"{Path(sys.executable).absolute()}\n", encoding="utf-8")
@@ -222,10 +299,9 @@ def test_missing_interpreter_hook_is_not_applicable_and_cron_refuses(tmp_path: P
         result = subprocess.run(
             [invoker.name, str(target)], check=False, cwd=repo, env=env, text=True, capture_output=True
         )
-        assert result.returncode == (0 if hook_mode else 1)
-        assert "PHASE_CONFIG_INVALID" in result.stderr and "run `atm-bd install`" in result.stderr
-        if hook_mode:
-            assert result.stdout.strip() == '{"result":"not-applicable"}'
+        assert result.returncode == 0
+        assert "PHASE_CONFIG_INVALID" in result.stderr and "atm-bd install atm-bd-lite" in result.stderr
+        assert json.loads(result.stdout)["result"] == "refused"
 
 
 def test_reinstall_removes_only_recorded_stale_files_in_all_harnesses(tmp_path: Path, monkeypatch) -> None:
@@ -248,7 +324,7 @@ def test_reinstall_removes_only_recorded_stale_files_in_all_harnesses(tmp_path: 
     (source / "skills/old-skill/nested").mkdir(parents=True)
     (source / "skills/old-skill/nested/old.py").write_text("old", encoding="utf-8")
     (source / "skills/example/stale.py").write_text("stale", encoding="utf-8")
-    plugins.install("example", repo)
+    _install_with_shared("example", repo)
     for harness in (".claude", ".codex", ".cursor"):
         for relative in ("skills/old-skill/nested", "skills/example"):
             cache = repo / harness / relative / "__pycache__"
@@ -271,7 +347,7 @@ def test_reinstall_removes_only_recorded_stale_files_in_all_harnesses(tmp_path: 
     (source / "skills/old-skill").rmdir()
     (source / "skills/example/stale.py").unlink()
 
-    plugins.install("example", repo)
+    _install_with_shared("example", repo)
     for harness in (".claude", ".codex", ".cursor"):
         assert not (repo / harness / "skills/old-skill").exists()
         assert (repo / harness / "skills").is_dir()
@@ -285,7 +361,8 @@ def test_reinstall_removes_only_recorded_stale_files_in_all_harnesses(tmp_path: 
             assert (directory / "user.md").read_text() == "mine"
             assert (directory / "legacy.md").read_text() == "pre-existing"
     record = tomllib.loads((repo / ".atm-bd/installed.toml").read_text())
-    assert record["atm-bd"]["plugins"]["example"]["files"] == [
+    assert "skills/atm-beads/templates/pr-create.md.j2" in record["atm-bd"]["shared"]["files"]
+    assert [p for p in record["atm-bd"]["plugins"]["example"]["files"] if not _shared_path(p)] == [
         "agents/example/b.md",
         "references/example/b.md",
         "skills/example/b.md",
@@ -301,7 +378,7 @@ def test_reinstall_formulas_only_preserves_user_files(tmp_path: Path, monkeypatc
     (formulas / "old/nested/old.formula.json").write_text("old", encoding="utf-8")
     repo = tmp_path / "repo"
     repo.mkdir()
-    target = repo / ".beads/formulas"
+    target = repo / ".claude/skills/example/formulas"
     target.mkdir(parents=True)
     (target / "user.formula.json").write_text("mine", encoding="utf-8")
     monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
@@ -315,24 +392,31 @@ def test_reinstall_formulas_only_preserves_user_files(tmp_path: Path, monkeypatc
         return copy_file(source_file, destination)
 
     monkeypatch.setattr(plugins.shutil, "copy2", record_copy)
-    plugins.install("example", repo)
+    _install_with_shared("example", repo)
     assert (target / "f1.formula.json").read_text() == "v1"
     (formulas / "f1.formula.json").unlink()
     (formulas / "old/nested/old.formula.json").unlink()
     (formulas / "old/nested").rmdir()
     (formulas / "old").rmdir()
     (formulas / "f2.formula.json").write_text("v2", encoding="utf-8")
-    plugins.install("example", repo)
+    _install_with_shared("example", repo)
 
     assert sorted(path.name for path in target.iterdir()) == ["f2.formula.json", "user.formula.json"]
     assert (target / "f2.formula.json").read_text() == "v2"
     assert (target / "user.formula.json").read_text() == "mine"
-    assert sum(name == "f1.formula.json" for name, _ in copies) == 1
-    assert sum(name == "f2.formula.json" for name, _ in copies) == 1
+    assert sum(name == "f1.formula.json" for name, _ in copies) == 3
+    assert sum(name == "f2.formula.json" for name, _ in copies) == 3
     for harness in (".claude", ".codex", ".cursor"):
         assert not (repo / harness / "formulas").exists()
+        assert (repo / harness / "skills/example/formulas/f2.formula.json").read_text() == "v2"
+        assert not (repo / harness / "skills/example/formulas/f1.formula.json").exists()
+        assert not (repo / harness / "skills/example/templates").exists()  # shared kit templates: one copy
+        assert (repo / harness / "skills/atm-beads/templates/pr-create.md.j2").is_file()
+    assert not (repo / ".beads").exists()
     record = tomllib.loads((repo / ".atm-bd/installed.toml").read_text())
-    assert record["atm-bd"]["plugins"]["example"]["files"] == ["formulas/f2.formula.json"]
+    assert [p for p in record["atm-bd"]["plugins"]["example"]["files"] if not _shared_path(p)] == [
+        "skills/example/formulas/f2.formula.json"
+    ]
 
 
 def test_install_role_manifest_copies_roles_with_hashes_and_replaces_drift(tmp_path: Path, monkeypatch, capsys) -> None:
@@ -355,19 +439,27 @@ def test_install_role_manifest_copies_roles_with_hashes_and_replaces_drift(tmp_p
     monkeypatch.setattr(plugins, "resolve", lambda _name: CoreProfile())
     monkeypatch.setattr(plugins, "__version__", "0.24.0")
 
-    plugins.install("example", repo)
+    _install_with_shared("example", repo)
     assert plugins.role_files("example") == {
         "qa": (skill / "roles/nested/qa.md").resolve(),
         "architect": (skill / "roles/architect.md").resolve(),
     }
-    written = sorted(path.relative_to(repo).as_posix() for path in repo.rglob("*.md"))
+    written = sorted(
+        path.relative_to(repo).as_posix()
+        for path in repo.rglob("*.md")
+        if not _shared_path("/".join(path.relative_to(repo).parts[1:]))
+    )
     assert written == sorted(
         [f"{harness}/skills/example/SKILL.md" for harness in (".claude", ".codex", ".cursor")]
         + [f"{harness}/roles/{role}.md" for harness in (".claude", ".codex", ".cursor") for role in ("qa", "architect")]
         + [".example/qa/user.md"]
     )
     manifest = tomllib.loads((repo / ".atm-bd/installed.toml").read_text())["atm-bd"]["plugins"]["example"]
-    assert manifest["files"] == ["roles/architect.md", "roles/qa.md", "skills/example/SKILL.md"]
+    assert [p for p in manifest["files"] if not _shared_path(p)] == [
+        "roles/architect.md",
+        "roles/qa.md",
+        "skills/example/SKILL.md",
+    ]
     for harness in plugins.HARNESS_DIRS:
         assert (repo / harness / "roles/qa.md").read_text() == "qa"
         assert (repo / harness / "roles/architect.md").read_text() == "architect"
@@ -380,12 +472,12 @@ def test_install_role_manifest_copies_roles_with_hashes_and_replaces_drift(tmp_p
     drifted = repo / ".claude/roles/qa.md"
     drifted.write_text("local edit", encoding="utf-8")
     capsys.readouterr()
-    plugins.install("example", repo)
+    _install_with_shared("example", repo)
     assert ".claude/roles/qa.md was edited locally; replaced." in capsys.readouterr().out
     assert drifted.read_text() == "qa"
 
     (source / "roles.toml").write_text('[roles]\narchitect = "skills/example/roles/architect.md"\n', encoding="utf-8")
-    plugins.install("example", repo)
+    _install_with_shared("example", repo)
     for harness in plugins.HARNESS_DIRS:
         assert not (repo / harness / "roles/qa.md").exists()
         assert (repo / harness / "roles/architect.md").is_file()
@@ -418,8 +510,8 @@ def test_profiles_with_overlapping_role_keys_install_distinct_basenames_once(tmp
         return copy_file(source, destination)
 
     monkeypatch.setattr(plugins.shutil, "copy2", track_shared_copy)
-    plugins.install("atm-bd-lite", repo)
-    plugins.install("neutral-fixture", repo)
+    _install_with_shared("atm-bd-lite", repo)
+    _install_with_shared("neutral-fixture", repo)
     expected = {
         ".claude/roles/lead.md": "lead",
         ".claude/roles/dev.md": "dev",
@@ -444,8 +536,8 @@ def test_profiles_with_overlapping_role_keys_install_distinct_basenames_once(tmp
     assert duplicate_destinations == [repo / harness / "roles/reviewer.atm-bd.md" for harness in plugins.HARNESS_DIRS]
 
     capsys.readouterr()
-    plugins.install("atm-bd-lite", repo)
-    plugins.install("neutral-fixture", repo)
+    _install_with_shared("atm-bd-lite", repo)
+    _install_with_shared("neutral-fixture", repo)
     assert "edited locally" not in capsys.readouterr().out
 
 
@@ -467,7 +559,7 @@ def test_install_refuses_invalid_role_file_before_writes(tmp_path: Path, monkeyp
         else "role 'qa' must name a relative file inside the plugin"
     )
     with pytest.raises(plugins.RoleManifestError) as caught:
-        plugins.install("example", repo)
+        _install_with_shared("example", repo)
     assert caught.value.refusal.id.name == "PLUGIN_UNAVAILABLE"
     assert str(caught.value) == (
         f"PLUGIN_UNAVAILABLE: plugin=example, reason={reason} Fix {manifest} or restore the declared role file, "
@@ -489,7 +581,7 @@ def test_install_writes_nothing_through_a_symlinked_plugin_role_directory(tmp_pa
     monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
     monkeypatch.setattr(plugins, "resolve", lambda _name: CoreProfile())
     monkeypatch.setattr(plugins, "__version__", "0.24.0")
-    plugins.install("example", repo)
+    _install_with_shared("example", repo)
     assert list(outside.iterdir()) == []
 
 
@@ -524,12 +616,20 @@ def test_install_merges_agent_registries_and_preserves_registered_agents(tmp_pat
         )
     monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
     monkeypatch.setattr(plugins, "__version__", "1.0")
-    plugins.install("example", repo)
+    _install_with_shared("example", repo)
     assert capsys.readouterr().err == ""
     for harness in plugins.HARNESS_DIRS:
         agents = repo / harness / "agents"
         registry = yaml.safe_load((agents / "registry.yaml").read_text())
-        assert set(registry["agents"]) == {"old", "shared", "new", "unlisted"}
+        assert set(registry["agents"]) == {
+            "old",
+            "shared",
+            "new",
+            "unlisted",
+            "plan-scope-reviewer",
+            "critical-plan-reviewer",
+            "ceremony-qa",
+        }
         assert registry["agents"]["unlisted"] == {
             "path": "agents/unlisted.md",
             "version": "3.2.1",
@@ -547,7 +647,7 @@ def test_install_merges_agent_registries_and_preserves_registered_agents(tmp_pat
     (source / "agents/registry.yaml").unlink()
     (source / "agents/new.md").unlink()
     (source / "roles.toml").write_text('[roles]\nqa = "roles/extension.md"\n')
-    plugins.install("example", repo)
+    _install_with_shared("example", repo)
     for harness in plugins.HARNESS_DIRS:
         agents = repo / harness / "agents"
         assert (agents / "registry.yaml").is_file() and (agents / "new.md").is_file()
@@ -574,7 +674,7 @@ def test_invalid_agent_registry_refuses_before_any_writes(tmp_path: Path, monkey
     monkeypatch.setattr(plugins, "__version__", "1.0")
 
     with pytest.raises(plugins.AgentRegistryError) as failure:
-        plugins.install("example", repo)
+        _install_with_shared("example", repo)
 
     assert failure.value.refusal.id is not None
     assert str(registry) in str(failure.value)
@@ -600,13 +700,19 @@ def test_shared_agent_registry_is_not_a_collision_or_local_edit(tmp_path, monkey
     repo.mkdir()
     monkeypatch.setattr(plugins, "registry", lambda: sources)
     monkeypatch.setattr(plugins, "__version__", "1.0")
-    plugins.install("first", repo)
-    plugins.install("second", repo)
+    _install_with_shared("first", repo)
+    _install_with_shared("second", repo)
     for harness in plugins.HARNESS_DIRS:
         registry = yaml.safe_load((repo / harness / "agents/registry.yaml").read_text())
-        assert set(registry["agents"]) == {"first", "second"}
+        assert set(registry["agents"]) == {
+            "first",
+            "second",
+            "plan-scope-reviewer",
+            "critical-plan-reviewer",
+            "ceremony-qa",
+        }
     assert not (repo / "site/reports").exists()
-    plugins.install("first", repo)
+    _install_with_shared("first", repo)
     assert "registry.yaml was edited locally; replaced" not in capsys.readouterr().out
 
 
@@ -620,3 +726,45 @@ def test_interpreter_ignore_is_appended_once(tmp_path):
     plugins._record_interpreter(directory)
     assert ignore.read_text() == "local-cache/\npython\n"
     assert (directory / "python").read_text().strip() == str(Path(sys.executable).absolute())
+
+
+def test_reinstall_keeps_configured_policy_params(tmp_path: Path, monkeypatch, capsys) -> None:
+    source = tmp_path / "plugin"
+    skill = source / "skills/example"
+    skill.mkdir(parents=True)
+    (skill / "policy.toml").write_text('[params]\ndev_agent = ""\nqa_agent = ""\n', encoding="utf-8")
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
+    monkeypatch.setattr(plugins, "resolve", lambda _name: CoreProfile())
+    _install_with_shared("example", repo)
+    installed = repo / ".claude/skills/example/policy.toml"
+    installed.write_text('[params]\ndev_agent = "dev-1"\nqa_agent = "qa-1"\n', encoding="utf-8")
+    (skill / "policy.toml").write_text(
+        '[params]\ndev_agent = ""\nqa_agent = ""\nland_template = "land.j2"\n', encoding="utf-8"
+    )
+    capsys.readouterr()
+    _install_with_shared("example", repo)
+
+    params = tomllib.loads(installed.read_text(encoding="utf-8"))["params"]
+    assert params == {"dev_agent": "dev-1", "qa_agent": "qa-1", "land_template": "land.j2"}
+    assert "edited locally" not in capsys.readouterr().out
+
+
+def test_second_profile_shares_one_kit_template_copy_per_harness(tmp_path: Path, monkeypatch) -> None:
+    sources = {}
+    for name in ("example", "other"):
+        sources[name] = tmp_path / name
+        (sources[name] / "skills" / name).mkdir(parents=True)
+        (sources[name] / "skills" / name / "SKILL.md").write_text(name, encoding="utf-8")
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    monkeypatch.setattr(plugins, "registry", lambda: sources)
+    monkeypatch.setattr(plugins, "resolve", lambda _name: CoreProfile())
+    monkeypatch.setattr(plugins, "__version__", "0.24.0")
+    _install_with_shared("example", repo)
+    _install_with_shared("other", repo)
+    _install_with_shared("example", repo)  # a reinstall must not remove the copy the other profile also records
+    for harness in plugins.HARNESS_DIRS:
+        copies = sorted(p.relative_to(repo / harness).as_posix() for p in (repo / harness).rglob("pr-create.md.j2"))
+        assert copies == ["skills/atm-beads/templates/pr-create.md.j2"]

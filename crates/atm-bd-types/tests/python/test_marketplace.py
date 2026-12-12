@@ -171,6 +171,7 @@ def test_malformed_manifest_refuses_before_repo_writes(environment):
 
 
 def test_cli_rust_ref_copies_no_core_base_role(environment, monkeypatch):
+    monkeypatch.setattr("atm_bd.repo_config._prefix", lambda _repo: "test")
     from atm_bd import cli
 
     env = environment

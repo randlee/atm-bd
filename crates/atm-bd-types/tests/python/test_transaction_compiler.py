@@ -67,7 +67,7 @@ def _run_profile(root: Path, tmp_path: Path, monkeypatch, target_name: str = "so
     monkeypatch.setenv("ATM_HOME", str(tmp_path))
     profile = tomllib.loads((target / "profile.toml").read_text())
     assert cli.compile_profile(profile["name"], target) == 0
-    report = target / "site/reports" / profile["name"]
+    report = target / "site/reports" / cli._reports_version() / profile["name"]
     page = (report / "compiler.html").read_text()
     assert page.index("Files to scan") < page.index("Fact counts") < page.index("digraph G")
     assert "<iframe" not in page and not list(report.glob("stage*"))
@@ -80,6 +80,13 @@ def test_mini_profile(tmp_path, monkeypatch, capsys):
     assert len(model["graphs"]) == 5
     assert model["issues"] == []
     assert model["root"] == "."
+    assert not any(t["path"] == "formulas/phase-end.formula.toml.j2" for t in model["link"]["templates"])
+    value_sets = (
+        (tmp_path / "source/site/reports" / cli._reports_version() / "mini/compiler.html")
+        .read_text()
+        .split("<h2>Branches by template values</h2>", 1)[1]
+    )
+    assert "formulas/phase-end.formula.toml.j2" not in value_sets
     source = tmp_path / "source"
     (source / "test_poison.py").write_text('match stage:\n    case "stage:other": pass\n')
     (source / "tests").mkdir()
@@ -109,7 +116,7 @@ def test_compiler_report_is_one_html_page(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("ATM_HOME", str(tmp_path))
     assert cli.compile_profile("mini", target) == 0
-    page = (tmp_path / "site/reports/mini/compiler.html").read_text()
+    page = (tmp_path / "site/reports" / cli._reports_version() / "mini/compiler.html").read_text()
     assert page.count('<pre class="dot"') >= 5 and "viz-standalone" in page
     assert "agent\\nplanner" in page and "{ rank=same;" in page and "{ rank=sink;" in page
     assert ".claude/references/" not in page and "source&amp;project" in page
@@ -363,7 +370,7 @@ def test_compile_falls_back_to_split_installed_profile(tmp_path, monkeypatch):
     (repo / ".git").mkdir()
     monkeypatch.setattr(cli.plugins, "registry", lambda: {"mini": source})
     assert cli.compile_profile("mini", repo) == 0
-    report = repo / "site/reports/mini"
+    report = repo / "site/reports" / cli._reports_version() / "mini"
     model = json.loads((report / "compiler.json").read_text())
     assert model["root"] == "installed/mini"
     assert len(model["graphs"]) == 5 and model["issues"] == []
@@ -376,7 +383,7 @@ def test_compile_prefers_local_profile_over_installed(tmp_path, monkeypatch):
     shutil.copytree(FIXTURE, source)
     monkeypatch.setattr(cli.plugins, "registry", lambda: {"mini": tmp_path / "missing"})
     assert cli.compile_profile("mini", source) == 0
-    assert (source / "site/reports/mini/compiler.html").is_file()
+    assert (source / "site/reports" / cli._reports_version() / "mini/compiler.html").is_file()
 
 
 def test_non_formula_value_sets_discover_only_the_selected_transactions(tmp_path):
@@ -385,6 +392,9 @@ def test_non_formula_value_sets_discover_only_the_selected_transactions(tmp_path
     (tmp_path / "roles").mkdir()
     (tmp_path / "roles/dev.md").write_text("developer")
     (tmp_path / "templates").mkdir()
+    (tmp_path / "templates/single.md.j2").write_text(
+        "---\nrequired_variables: []\nmetadata:\n  examples:\n    default: {}\n---\nplain message\n"
+    )
     (tmp_path / "templates/branch.md.j2").write_text(
         "---\nrequired_variables: [fixes]\nmetadata:\n  examples:\n"
         "    clean: {fixes: false}\n    with_fixes: {fixes: true}\n---\n"
@@ -398,9 +408,14 @@ def test_non_formula_value_sets_discover_only_the_selected_transactions(tmp_path
     assert branches["with_fixes"]["condition"] == "fixes=true"
     assert {e["to"] for e in branches["clean"]["edges"]} == {"bead:review"}
     assert {e["to"] for e in branches["with_fixes"]["edges"]} == {"bead:fix"}
+    assert not any(t["path"] == "templates/single.md.j2" for t in model["link"]["templates"])
     assert cli.compile_profile("sample", tmp_path) == 0
-    summaries = re.findall(r"<summary>(.*?)</summary>", (tmp_path / "site/reports/sample/compiler.html").read_text())
-    assert "fixes=false (clean)" in summaries and "fixes=true (with_fixes)" in summaries
+    page = (tmp_path / "site/reports" / cli._reports_version() / "sample/compiler.html").read_text()
+    value_sets = page.split("<h2>Branches by template values</h2>", 1)[1]
+    assert "templates/single.md.j2" not in value_sets
+    summaries = re.findall(r"<summary>(.*?)</summary>", page)
+    assert 'fixes=false <span style="color:#777">(clean)</span>' in summaries
+    assert 'fixes=true <span style="color:#777">(with_fixes)</span>' in summaries
 
 
 @pytest.mark.parametrize(
@@ -424,3 +439,16 @@ def test_unnamed_pour_reports_one_issue(tmp_path):
     (tmp_path / "roles/dev.md").write_text("```sh\nsc-compose bead pour --request payload.json\n```\n")
     model = transaction_compiler.compile_transactions(tmp_path)
     assert sum(issue["status"] == "UNNAMED POUR" for issue in model["issues"]) == 1
+
+
+def test_kit_bead_render_produces_its_bead_type(tmp_path):
+    (tmp_path / "profile.toml").write_text('name = "sample"\n')
+    (tmp_path / "roles.toml").write_text('[roles]\ndev = "roles/dev.md"\n')
+    (tmp_path / "roles").mkdir()
+    (tmp_path / "roles/dev.md").write_text(
+        '```bash\nsc-compose render --root "$KIT" --file finding-bead.json.j2 --var-file v.json --strict\n'
+        "bd list -l stage:finding --json\n```\n"
+    )
+    model = transaction_compiler.compile_transactions(tmp_path)
+    assert model["issues"] == []
+    assert any(e["rel"] == "PRODUCES" and e["to"] == "bead:finding" for e in model["edges"])

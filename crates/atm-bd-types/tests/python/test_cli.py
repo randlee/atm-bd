@@ -15,6 +15,7 @@ import pytest
 from atm_bd import COMMAND_TIMEOUT_SECONDS, START_STOP_COMMAND_TIMEOUT_SECONDS, atm, cli, command, phase
 from atm_bd.profile import CoreProfile
 from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, Queues, Refusal, TaskFact, TaskState, load_phase_config
+from conftest import install_sc_gh_stack
 
 
 @pytest.fixture(autouse=True)
@@ -408,10 +409,12 @@ def test_stop_reports_invalid_shared_config_after_deregistering(tmp_path, monkey
 
 
 def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeypatch):
+    monkeypatch.setattr("atm_bd.repo_config._prefix", lambda _repo: "test")
     """Use the shipped lite profile, phase file and hook scripts with controlled command inputs."""
     root = Path(__file__).resolve().parents[4]
     phase_fixture = root / "plugins" / "atm-bd-lite" / "tests" / "fixtures" / "phase-lite.toml"
     monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
+    install_sc_gh_stack(tmp_path)
     assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
     phase_dir = tmp_path / ".atm-bd"
     (phase_dir / "phase-lite.toml").write_text(phase_fixture.read_text(encoding="utf-8"), encoding="utf-8")
@@ -517,12 +520,14 @@ def test_phase_profile_context_resolves_main_repo_from_beads_repo(tmp_path, monk
 
 
 def test_each_command_calls_its_method_on_the_phases_profile(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr("atm_bd.repo_config._prefix", lambda _repo: "test")
     profile = StubProfile()
     sent = wire(monkeypatch, tmp_path, profile)
     monkeypatch.chdir(tmp_path)
     (tmp_path / "profile.toml").write_text('version = "1.0"\n')
     monkeypatch.setattr(cli.plugins, "registry", lambda: {"stub": tmp_path})
     monkeypatch.setattr(cli.plugins, "record_install", lambda *_args: None)
+    monkeypatch.setattr(cli, "_write_install_report", lambda *_args: None)
     monkeypatch.setattr(cli.instructions, "_active_phases", lambda *_: [config(tmp_path)])
     monkeypatch.setattr(cli.instructions.atm, "read_team_roles", lambda *_args, **_kwargs: {"alice": "dev"})
     monkeypatch.setenv("ATM_TEAM", "test-team")

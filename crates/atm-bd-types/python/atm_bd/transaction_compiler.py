@@ -201,8 +201,8 @@ def compile_transactions(root: Path, *, route_root: Path | None = None) -> dict:
                             if not named:
                                 issues.append({"status": "UNNAMED POUR", "where": ev, "message": c.strip()})
                             edge(f"agent:{a}", "POURS", f"formula:{formula_named(named or '?')}", ev)
-                        if m := re.search(r"bd create .*(?:-l|--labels)\s+\S*stage:([\w-]+)", c):
-                            edge(f"agent:{a}", "PRODUCES", f"bead:{m.group(1)}", ev)
+                        if m := re.search(r"bd create .*(?:-l|--labels)\s+\S*stage:([\w-]+)|-file ([\w-]+)-bead\.", c):
+                            edge(f"agent:{a}", "PRODUCES", f"bead:{m.group(1) or m.group(2)}", ev)
                         if m := re.search(r"bd (?:list|show) .*-l stage:([\w-]+)", c):
                             edge(f"bead:{m.group(1)}", "CONSUMED BY", f"agent:{a}", ev)
                         if m := re.search(r"atm task close .*? (?:completed|refused|cancelled) --template (\S+)", c):
@@ -314,7 +314,12 @@ def compile_transactions(root: Path, *, route_root: Path | None = None) -> dict:
                 ", ".join(f"{key}={json.dumps(values.get(key), sort_keys=True)}" for key in differing) or "all values"
             )
             branches.append({"name": name, "condition": condition, "edges": edges, "dot": dot(edges)})
-        template_graphs.append({"path": path, "branches": branches})
+        edge_sets = [frozenset((e["from"], e["rel"], e["to"]) for e in b["edges"]) for b in branches]
+        if len(set(edge_sets)) > 1 and path.endswith(".formula.toml.j2"):
+            main = frozenset((e["from"], e["rel"], e["to"]) for e in graphs.get(f"formula:{path}", []))
+            branches = [b for b, edges in zip(branches, edge_sets) if edges != main]
+        if len(set(edge_sets)) > 1 and branches:
+            template_graphs.append({"path": path, "branches": branches})
 
     files = sorted(
         str(p.relative_to(root))

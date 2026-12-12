@@ -4,7 +4,7 @@ atm-bd-lite is atm-bd-orchestration without the sanity agent. Formulas are orche
 (`sprint-group`, `finding-group`, from atm-bd-orchestration 3e933924a); prompts/task prose come from
 atm-bd-orchestration's lite skill (3916f29b4).
 
-1. The lead plans a DAG of sprints and pours them. Each sprint is a parent bead whose children are a dev bead
+1. The lead uses `/atm-beads` to write a DAG of sprints directly in Beads, then verifies it with `atm-bd verify --phase <phase>` and pours the profile graph. Each sprint is a parent bead whose children are a dev bead
    and a QA bead (QA needs dev). The extra layer lets the dev close the dev bead while the sprint cannot close
    until its blocking findings close.
 2. QA files findings. A blocking finding has an edge blocking the sprint; important/minor findings have no edge.
