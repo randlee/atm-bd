@@ -25,6 +25,21 @@ def _excluded(path: PurePosixPath) -> bool:
     return bool({"diagrams", "tests", "__pycache__"}.intersection(path.parts)) or path.suffix == ".pyc"
 
 
+def _is_policy(destination: Path) -> bool:
+    return destination.name == "policy.toml" and destination.parent.parent.name == "skills"
+
+
+def _merge_policy(installed: Path, source: Path) -> str:
+    """The incoming policy.toml with the team's installed `[params]` values kept; new params take the default."""
+    incoming = tomlkit.parse(source.read_text(encoding="utf-8"))
+    kept = tomlkit.parse(installed.read_text(encoding="utf-8")).get("params", {})
+    params = incoming.get("params")
+    if isinstance(params, dict) and isinstance(kept, dict):
+        for key, value in kept.items():
+            params[key] = value
+    return tomlkit.dumps(incoming)
+
+
 def _copy_file(source, destination, repo, records, origin, source_root, profile, how):
     if (
         destination.name == "registry.yaml"
@@ -39,6 +54,8 @@ def _copy_file(source, destination, repo, records, origin, source_root, profile,
         after = yaml.safe_dump(merged, sort_keys=False, allow_unicode=True)
         if before != after:
             destination.write_text(after, encoding="utf-8")
+    elif _is_policy(destination) and destination.is_file():
+        destination.write_text(_merge_policy(destination, Path(source)), encoding="utf-8")
     else:
         shutil.copy2(source, destination)
     records.append(
@@ -556,6 +573,7 @@ def _warn_local_edits(repo: Path, planned: set[str], manifests: list[object]) ->
         path = repo / relative
         if (
             relative not in {f"{h}/agents/registry.yaml" for h in HARNESS_DIRS}
+            and not _is_policy(path)
             and path.is_file()
             and _sha256(path) != hashes[relative]
         ):
