@@ -8,14 +8,6 @@ from pathlib import Path
 from typing import Any
 
 
-class ComposeRefusal(RuntimeError):
-    """A stable failure code and actionable explanation, including sc-compose codes."""
-
-    def __init__(self, code: str, detail: str) -> None:
-        self.code = code
-        super().__init__(f"{code}: {detail}")
-
-
 class _Scope(dict[str, object]):
     def __getattr__(self, name: str) -> object:
         try:
@@ -29,58 +21,45 @@ def _sidecar(sidecar: Path) -> dict[str, Any]:
     try:
         document = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError as error:
-        raise ComposeRefusal(
-            "COMPOSE_FAILED", f"Sidecar {path}: file not found. Restore the sidecar and retry."
-        ) from error
+        raise ValueError(f"Sidecar {path}: file not found. Restore the sidecar and retry.") from error
     except json.JSONDecodeError as error:
-        raise ComposeRefusal(
-            "COMPOSE_FAILED",
+        raise ValueError(
             f"Sidecar {path}: invalid JSON at line {error.lineno}, column {error.colno}. Fix the sidecar and retry.",
         ) from error
     except (OSError, UnicodeError) as error:
-        raise ComposeRefusal("COMPOSE_FAILED", f"Sidecar {path}: {error}. Fix the sidecar and retry.") from error
+        raise ValueError(f"Sidecar {path}: {error}. Fix the sidecar and retry.") from error
     if not isinstance(document, dict):
-        raise ComposeRefusal("COMPOSE_FAILED", f"Sidecar {path}: expected a JSON object. Fix the sidecar and retry.")
+        raise ValueError(f"Sidecar {path}: expected a JSON object. Fix the sidecar and retry.")  # noqa: TRY004 (Rand 17:50: relations raises ValueError)
     return document
 
 
 def _rules(document: dict[str, Any], sidecar: Path, variables: dict[str, Any]) -> list[dict[str, Any]]:
     options = document.get("options", {})
     if not isinstance(options, dict) or any(not isinstance(key, str) for key in options):
-        raise ComposeRefusal(
-            "COMPOSE_FAILED", f"Sidecar {sidecar}: options must be an object. Fix the sidecar and retry."
-        )
+        raise ValueError(f"Sidecar {sidecar}: options must be an object. Fix the sidecar and retry.")
     selected = variables.get("option", document.get("default_option"))
     if (options and selected is None) or (
         selected is not None and (not isinstance(selected, str) or selected not in options)
     ):
         valid = ", ".join(sorted(options)) or "none"
-        raise ComposeRefusal(
-            "COMPOSE_FAILED",
+        raise ValueError(
             f"Sidecar {sidecar}: option {selected!r} is invalid; valid options: {valid}. pass vars option=<one of {valid}>",
         )
     choice = options[selected] if selected is not None else {}
     if not isinstance(choice, dict):
-        raise ComposeRefusal(
-            "COMPOSE_FAILED", f"Sidecar {sidecar}: option {selected!r} must be an object. Fix the sidecar and retry."
-        )
+        raise ValueError(f"Sidecar {sidecar}: option {selected!r} must be an object. Fix the sidecar and retry.")  # noqa: TRY004
     local = choice.get("relations", [])
     global_rules = document.get("relations", [])
     if not isinstance(local, list) or not isinstance(global_rules, list):
-        raise ComposeRefusal(
-            "COMPOSE_FAILED", f"Sidecar {sidecar}: relations must be arrays. Fix the sidecar and retry."
-        )
+        raise ValueError(f"Sidecar {sidecar}: relations must be arrays. Fix the sidecar and retry.")  # noqa: TRY004
     rules = [*local, *global_rules]
     for rule in rules:
         if not isinstance(rule, dict) or any(not isinstance(rule.get(key), str) for key in ("from", "to", "type")):
-            raise ComposeRefusal(
-                "COMPOSE_FAILED",
+            raise ValueError(
                 f"Sidecar {sidecar}: every relation needs string from, to, and type. Fix the sidecar and retry.",
             )
         if "each" in rule and not isinstance(rule["each"], str):
-            raise ComposeRefusal(
-                "COMPOSE_FAILED", f"Sidecar {sidecar}: relation each must be a string. Fix the sidecar and retry."
-            )
+            raise ValueError(f"Sidecar {sidecar}: relation each must be a string. Fix the sidecar and retry.")
     return rules
 
 
@@ -95,8 +74,7 @@ def relations(sidecar: Path, variables: dict[str, Any]) -> list[dict[str, str]]:
         each = rule.get("each")
         values = variables.get(each, []) if each is not None else [None]
         if not isinstance(values, list) or (each is not None and any(not isinstance(value, str) for value in values)):
-            raise ComposeRefusal(
-                "COMPOSE_FAILED",
+            raise ValueError(
                 f"Relation variable {each} must be a list of strings. Fix the sidecar variables and retry.",
             )
         for value in values:
@@ -106,9 +84,7 @@ def relations(sidecar: Path, variables: dict[str, Any]) -> list[dict[str, str]]:
                     for key in ("from", "to", "type")
                 }
             except (KeyError, AttributeError, IndexError, ValueError) as error:
-                raise ComposeRefusal(
-                    "COMPOSE_FAILED", f"Cannot expand relation: {error}. Fix the sidecar variables and retry."
-                ) from error
+                raise ValueError(f"Cannot expand relation: {error}. Fix the sidecar variables and retry.") from error
             if relation not in result:
                 result.append(relation)
     return result

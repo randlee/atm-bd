@@ -4,7 +4,6 @@ import json
 
 import pytest
 from atm_bd import relations
-from atm_bd.relations import ComposeRefusal
 
 
 def test_relation_each_expansion_and_deduplication(tmp_path):
@@ -41,11 +40,10 @@ def test_invalid_relation_each_list_is_rejected(tmp_path):
     sidecar.write_text(
         json.dumps({"relations": [{"each": "peers", "from": "step:x", "to": "bead:{each}", "type": "blocks"}]})
     )
-    with pytest.raises(ComposeRefusal) as caught:
+    with pytest.raises(ValueError) as caught:
         relations(sidecar, {"peers": [None]})
     assert (
-        str(caught.value)
-        == "COMPOSE_FAILED: Relation variable peers must be a list of strings. Fix the sidecar variables and retry."
+        str(caught.value) == "Relation variable peers must be a list of strings. Fix the sidecar variables and retry."
     )
 
 
@@ -77,21 +75,18 @@ def test_relations_unknown_or_missing_option_refuses_with_valid_options(tmp_path
     sidecar = tmp_path / "relations.json"
     option_sidecar(sidecar, default=False)
     values = {} if selection is None else {"option": selection}
-    with pytest.raises(ComposeRefusal) as caught:
+    with pytest.raises(ValueError) as caught:
         relations(sidecar, values)
-    assert caught.value.code == "COMPOSE_FAILED"
     assert str(caught.value) == (
-        f"COMPOSE_FAILED: Sidecar {sidecar}: option {selection!r} is invalid; valid options: A, B. "
-        "pass vars option=<one of A, B>"
+        f"Sidecar {sidecar}: option {selection!r} is invalid; valid options: A, B. pass vars option=<one of A, B>"
     )
 
 
 def test_missing_sidecar_is_typed_and_actionable(tmp_path):
     sidecar = tmp_path / "missing.json"
-    with pytest.raises(ComposeRefusal) as caught:
+    with pytest.raises(ValueError) as caught:
         relations(sidecar, {})
-    assert caught.value.code == "COMPOSE_FAILED"
-    assert str(caught.value) == f"COMPOSE_FAILED: Sidecar {sidecar}: file not found. Restore the sidecar and retry."
+    assert str(caught.value) == f"Sidecar {sidecar}: file not found. Restore the sidecar and retry."
 
 
 @pytest.mark.parametrize(
@@ -106,7 +101,6 @@ def test_missing_sidecar_is_typed_and_actionable(tmp_path):
 def test_malformed_sidecar_is_typed_and_actionable(tmp_path, content, reason):
     sidecar = tmp_path / "bad.json"
     sidecar.write_text(content)
-    with pytest.raises(ComposeRefusal) as caught:
+    with pytest.raises(ValueError) as caught:
         relations(sidecar, {})
-    assert caught.value.code == "COMPOSE_FAILED"
-    assert str(caught.value) == f"COMPOSE_FAILED: Sidecar {sidecar}: {reason}. Fix the sidecar and retry."
+    assert str(caught.value) == f"Sidecar {sidecar}: {reason}. Fix the sidecar and retry."
