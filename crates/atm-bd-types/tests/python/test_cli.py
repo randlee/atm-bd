@@ -525,6 +525,7 @@ def test_each_command_calls_its_method_on_the_phases_profile(tmp_path, monkeypat
     (tmp_path / "profile.toml").write_text('version = "1.0"\n')
     monkeypatch.setattr(cli.plugins, "registry", lambda: {"stub": tmp_path})
     monkeypatch.setattr(cli.plugins, "record_install", lambda *_args: None)
+    monkeypatch.setattr(cli, "_write_install_report", lambda *_args: None)
     monkeypatch.setattr(cli.instructions, "_active_phases", lambda *_: [config(tmp_path)])
     monkeypatch.setattr(cli.instructions.atm, "read_team_roles", lambda *_args, **_kwargs: {"alice": "dev"})
     monkeypatch.setenv("ATM_TEAM", "test-team")

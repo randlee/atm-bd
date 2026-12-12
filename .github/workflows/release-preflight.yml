@@ -276,6 +276,14 @@ jobs:
             --manifest "${RELEASE_ARTIFACT_MANIFEST}" \
             --workspace-toml '${{ steps.build_plan.outputs.workspace_toml }}'
 
+      - id: reports
+        name: Verify committed reports for every shipped profile
+        if: ${{ always() && steps.meta.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          RELEASE_VERSION: ${{ steps.meta.outputs.release_version }}
+        run: python3 .github/scripts/check_release_reports.py --version "$RELEASE_VERSION"
+
       - id: release_candidate_provenance
         name: Verify release-candidate provenance
         if: ${{ always() && steps.meta.outcome == 'success' }}
@@ -486,6 +494,7 @@ jobs:
           HELPERS: ${{ steps.helpers.outcome }}
           VERSION: ${{ steps.version.outcome }}
           VERSION_LOCKSTEP: ${{ steps.version_lockstep.outcome }}
+          REPORTS: ${{ steps.reports.outcome }}
           RELEASE_CANDIDATE_PROVENANCE: ${{ steps.release_candidate_provenance.outcome }}
           UNPUBLISHED: ${{ steps.unpublished.outcome }}
           CONSUMER_PREFLIGHT: ${{ steps.consumer_preflight.outcome }}
@@ -525,6 +534,7 @@ jobs:
           record helpers "${HELPERS}"
           record version "${VERSION}"
           record version-lockstep "${VERSION_LOCKSTEP}"
+          record reports "${REPORTS}"
           record release-candidate-provenance "${RELEASE_CANDIDATE_PROVENANCE}"
           record unpublished-version "${UNPUBLISHED}"
           record github-release-permissions "${GITHUB_RELEASE_PERMISSIONS}"
