@@ -35,17 +35,18 @@ def test_phase_report_unignores_only_reports_for_regular_git_add(tmp_path: Path)
     )[0]
     subprocess.run(["git", "init", "--quiet", str(tmp_path)], check=True)
     (tmp_path / ".gitignore").write_text("site/\n", encoding="utf-8")
-    phase_dir = "site/reports/v1/atm-bd-lite/phase-p1"
+    relative_phase_dir = "site/reports/v1/atm-bd-lite/phase-p1"
+    phase_dir = str(tmp_path / relative_phase_dir)
     script = f'set -euo pipefail\nPHASE_DIR="{phase_dir}"\n{block}'
     subprocess.run(["bash", "-c", script], cwd=tmp_path, check=True)
 
-    report = tmp_path / phase_dir / "phase.json"
+    report = Path(phase_dir) / "phase.json"
     report.parent.mkdir(parents=True)
     report.write_text("{}\n", encoding="utf-8")
     subprocess.run(["git", "add", phase_dir], cwd=tmp_path, check=True)
     assert (
         subprocess.run(
-            ["git", "ls-files", "--error-unmatch", f"{phase_dir}/phase.json"],
+            ["git", "ls-files", "--error-unmatch", f"{relative_phase_dir}/phase.json"],
             cwd=tmp_path,
             check=False,
             capture_output=True,
