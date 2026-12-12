@@ -314,7 +314,14 @@ def compile_transactions(root: Path, *, route_root: Path | None = None) -> dict:
                 ", ".join(f"{key}={json.dumps(values.get(key), sort_keys=True)}" for key in differing) or "all values"
             )
             branches.append({"name": name, "condition": condition, "edges": edges, "dot": dot(edges)})
-        template_graphs.append({"path": path, "branches": branches})
+        main = {(e["from"], e["rel"], e["to"]) for e in graphs.get(f"formula:{path}", [])}
+        branches = [
+            b
+            for b in branches
+            if not path.endswith(".formula.toml.j2") or {(e["from"], e["rel"], e["to"]) for e in b["edges"]} != main
+        ]
+        if branches:
+            template_graphs.append({"path": path, "branches": branches})
 
     files = sorted(
         str(p.relative_to(root))

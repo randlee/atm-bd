@@ -313,178 +313,17 @@ n1 -&gt; n0 [label=&quot;produces&quot;];
 n0 -&gt; n2 [label=&quot;consumed by&quot;];
 }
 </pre></section>
-<h2>Template value sets</h2>
-<section><h3>formulas/finding-group.formula.toml.j2</h3><div class="fork">Fork</div><div class="branches">
-<details><summary>all values (default)</summary>
-<pre class="dot" hidden="hidden">digraph G { newrank=true; nodesep=0.3; ranksep=0.45;
-node [shape=box, style=&quot;rounded,filled&quot;, fontname=&quot;Helvetica&quot;, fontsize=11, margin=&quot;0.12,0.05&quot;];
-edge [fontname=&quot;Helvetica&quot;, fontsize=9, color=&quot;#777&quot;, fontcolor=&quot;#555&quot;];
-n0 [label=&quot;formula\nfinding-group.formula.toml.j2&quot;, fillcolor=&quot;#dcfce7&quot;, color=&quot;#15803d&quot;];
-n1 [label=&quot;bead\nfix&quot;, fillcolor=&quot;#dbeafe&quot;, color=&quot;#1d4ed8&quot;];
-n2 [label=&quot;agent\ndev&quot;, fillcolor=&quot;#fde2e1&quot;, color=&quot;#b42318&quot;];
-n3 [label=&quot;bead\nqa&quot;, fillcolor=&quot;#dbeafe&quot;, color=&quot;#1d4ed8&quot;];
-n4 [label=&quot;agent\nqa&quot;, fillcolor=&quot;#fde2e1&quot;, color=&quot;#b42318&quot;];
-n5 [label=&quot;bead\ntriage&quot;, fillcolor=&quot;#dbeafe&quot;, color=&quot;#1d4ed8&quot;];
-n6 [label=&quot;agent\nlead&quot;, fillcolor=&quot;#fde2e1&quot;, color=&quot;#b42318&quot;];
-n7 [label=&quot;formula\nsprint-group.formula.toml.j2&quot;, fillcolor=&quot;#dcfce7&quot;, color=&quot;#15803d&quot;];
-n8 [label=&quot;formula\nphase-end.formula.toml.j2&quot;, fillcolor=&quot;#dcfce7&quot;, color=&quot;#15803d&quot;];
-n9 [label=&quot;message\ndev-close.md.j2&quot;, fillcolor=&quot;#fef3c7&quot;, color=&quot;#b45309&quot;];
-n10 [label=&quot;bead\nfinding&quot;, fillcolor=&quot;#dbeafe&quot;, color=&quot;#1d4ed8&quot;];
-n11 [label=&quot;message\naudit-close.md.j2&quot;, fillcolor=&quot;#fef3c7&quot;, color=&quot;#b45309&quot;];
-n12 [label=&quot;message\nland-close.md.j2&quot;, fillcolor=&quot;#fef3c7&quot;, color=&quot;#b45309&quot;];
-n13 [label=&quot;message\nqa-pass.md.j2&quot;, fillcolor=&quot;#fef3c7&quot;, color=&quot;#b45309&quot;];
-n14 [label=&quot;message\nqa-findings.md.j2&quot;, fillcolor=&quot;#fef3c7&quot;, color=&quot;#b45309&quot;];
-n15 [label=&quot;message\ntriage-close.md.j2&quot;, fillcolor=&quot;#fef3c7&quot;, color=&quot;#b45309&quot;];
-n16 [label=&quot;hook\ntask.close&quot;, fillcolor=&quot;#ede9fe&quot;, color=&quot;#6d28d9&quot;];
-{ rank=source; n0 }
-{ rank=same; n1 n3 n5 n10 }
-{ rank=same; n2 n4 n6 }
-{ rank=same; n9 n11 n12 n13 n14 n15 }
-{ rank=same; n16 }
-{ rank=sink; n7 n8 }
-n16 -&gt; n7 [style=invis];
-n16 -&gt; n8 [style=invis];
-n0 -&gt; n1 [label=&quot;produces&quot;];
-n1 -&gt; n2 [label=&quot;assigned to&quot;];
-n0 -&gt; n3 [label=&quot;produces&quot;];
-n3 -&gt; n4 [label=&quot;assigned to&quot;];
-n0 -&gt; n5 [label=&quot;produces&quot;];
-n5 -&gt; n6 [label=&quot;assigned to&quot;];
-n6 -&gt; n7 [label=&quot;pours&quot;];
-n6 -&gt; n8 [label=&quot;pours&quot;];
-n2 -&gt; n9 [label=&quot;produces&quot;];
-n10 -&gt; n4 [label=&quot;consumed by&quot;];
-n4 -&gt; n11 [label=&quot;produces&quot;];
-n6 -&gt; n12 [label=&quot;produces&quot;];
-n4 -&gt; n13 [label=&quot;produces&quot;];
-n4 -&gt; n10 [label=&quot;produces&quot;];
-n4 -&gt; n14 [label=&quot;produces&quot;];
-n6 -&gt; n0 [label=&quot;pours&quot;];
-n6 -&gt; n15 [label=&quot;produces&quot;];
-n10 -&gt; n6 [label=&quot;consumed by&quot;];
-n9 -&gt; n16 [label=&quot;consumed by&quot;];
-n11 -&gt; n16 [label=&quot;consumed by&quot;];
-n12 -&gt; n16 [label=&quot;consumed by&quot;];
-n13 -&gt; n16 [label=&quot;consumed by&quot;];
-n14 -&gt; n16 [label=&quot;consumed by&quot;];
-n15 -&gt; n16 [label=&quot;consumed by&quot;];
-}</pre></details></div></section><section><h3>formulas/phase-end.formula.toml.j2</h3><div class="fork">Fork</div><div class="branches">
-<details><summary>all values (default)</summary>
-<pre class="dot" hidden="hidden">digraph G { newrank=true; nodesep=0.3; ranksep=0.45;
-node [shape=box, style=&quot;rounded,filled&quot;, fontname=&quot;Helvetica&quot;, fontsize=11, margin=&quot;0.12,0.05&quot;];
-edge [fontname=&quot;Helvetica&quot;, fontsize=9, color=&quot;#777&quot;, fontcolor=&quot;#555&quot;];
-n0 [label=&quot;bead\ntriage&quot;, fillcolor=&quot;#dbeafe&quot;, color=&quot;#1d4ed8&quot;];
-n1 [label=&quot;agent\nlead&quot;, fillcolor=&quot;#fde2e1&quot;, color=&quot;#b42318&quot;];
-n2 [label=&quot;formula\nphase-end.formula.toml.j2&quot;, fillcolor=&quot;#dcfce7&quot;, color=&quot;#15803d&quot;];
-n3 [label=&quot;bead\nland&quot;, fillcolor=&quot;#dbeafe&quot;, color=&quot;#1d4ed8&quot;];
-n4 [label=&quot;bead\nreview&quot;, fillcolor=&quot;#dbeafe&quot;, color=&quot;#1d4ed8&quot;];
-n5 [label=&quot;agent\nqa&quot;, fillcolor=&quot;#fde2e1&quot;, color=&quot;#b42318&quot;];
-n6 [label=&quot;bead\naudit&quot;, fillcolor=&quot;#dbeafe&quot;, color=&quot;#1d4ed8&quot;];
-n7 [label=&quot;formula\nsprint-group.formula.toml.j2&quot;, fillcolor=&quot;#dcfce7&quot;, color=&quot;#15803d&quot;];
-n8 [label=&quot;bead\nfinding&quot;, fillcolor=&quot;#dbeafe&quot;, color=&quot;#1d4ed8&quot;];
-n9 [label=&quot;message\naudit-close.md.j2&quot;, fillcolor=&quot;#fef3c7&quot;, color=&quot;#b45309&quot;];
-n10 [label=&quot;message\nland-close.md.j2&quot;, fillcolor=&quot;#fef3c7&quot;, color=&quot;#b45309&quot;];
-n11 [label=&quot;message\nqa-pass.md.j2&quot;, fillcolor=&quot;#fef3c7&quot;, color=&quot;#b45309&quot;];
-n12 [label=&quot;message\nqa-findings.md.j2&quot;, fillcolor=&quot;#fef3c7&quot;, color=&quot;#b45309&quot;];
-n13 [label=&quot;formula\nfinding-group.formula.toml.j2&quot;, fillcolor=&quot;#dcfce7&quot;, color=&quot;#15803d&quot;];
-n14 [label=&quot;message\ntriage-close.md.j2&quot;, fillcolor=&quot;#fef3c7&quot;, color=&quot;#b45309&quot;];
-n15 [label=&quot;hook\ntask.close&quot;, fillcolor=&quot;#ede9fe&quot;, color=&quot;#6d28d9&quot;];
-{ rank=source; n2 }
-{ rank=same; n0 n3 n4 n6 n8 }
-{ rank=same; n1 n5 }
-{ rank=same; n9 n10 n11 n12 n14 }
-{ rank=same; n15 }
-{ rank=sink; n7 n13 }
-n15 -&gt; n7 [style=invis];
-n15 -&gt; n13 [style=invis];
-n0 -&gt; n1 [label=&quot;assigned to&quot;];
-n2 -&gt; n3 [label=&quot;produces&quot;];
-n3 -&gt; n1 [label=&quot;assigned to&quot;];
-n2 -&gt; n4 [label=&quot;produces&quot;];
-n4 -&gt; n5 [label=&quot;assigned to&quot;];
-n2 -&gt; n6 [label=&quot;produces&quot;];
-n6 -&gt; n5 [label=&quot;assigned to&quot;];
-n2 -&gt; n0 [label=&quot;produces&quot;];
-n1 -&gt; n7 [label=&quot;pours&quot;];
-n1 -&gt; n2 [label=&quot;pours&quot;];
-n8 -&gt; n5 [label=&quot;consumed by&quot;];
-n5 -&gt; n9 [label=&quot;produces&quot;];
-n1 -&gt; n10 [label=&quot;produces&quot;];
-n5 -&gt; n11 [label=&quot;produces&quot;];
-n5 -&gt; n8 [label=&quot;produces&quot;];
-n5 -&gt; n12 [label=&quot;produces&quot;];
-n1 -&gt; n13 [label=&quot;pours&quot;];
-n1 -&gt; n14 [label=&quot;produces&quot;];
-n8 -&gt; n1 [label=&quot;consumed by&quot;];
-n9 -&gt; n15 [label=&quot;consumed by&quot;];
-n10 -&gt; n15 [label=&quot;consumed by&quot;];
-n11 -&gt; n15 [label=&quot;consumed by&quot;];
-n12 -&gt; n15 [label=&quot;consumed by&quot;];
-n14 -&gt; n15 [label=&quot;consumed by&quot;];
-}</pre></details></div></section><section><h3>formulas/sprint-group.formula.toml.j2</h3><div class="fork">Fork</div><div class="branches">
-<details><summary>all values (default)</summary>
-<pre class="dot" hidden="hidden">digraph G { newrank=true; nodesep=0.3; ranksep=0.45;
-node [shape=box, style=&quot;rounded,filled&quot;, fontname=&quot;Helvetica&quot;, fontsize=11, margin=&quot;0.12,0.05&quot;];
-edge [fontname=&quot;Helvetica&quot;, fontsize=9, color=&quot;#777&quot;, fontcolor=&quot;#555&quot;];
-n0 [label=&quot;bead\nqa&quot;, fillcolor=&quot;#dbeafe&quot;, color=&quot;#1d4ed8&quot;];
-n1 [label=&quot;agent\nqa&quot;, fillcolor=&quot;#fde2e1&quot;, color=&quot;#b42318&quot;];
-n2 [label=&quot;bead\ntriage&quot;, fillcolor=&quot;#dbeafe&quot;, color=&quot;#1d4ed8&quot;];
-n3 [label=&quot;agent\nlead&quot;, fillcolor=&quot;#fde2e1&quot;, color=&quot;#b42318&quot;];
-n4 [label=&quot;formula\nsprint-group.formula.toml.j2&quot;, fillcolor=&quot;#dcfce7&quot;, color=&quot;#15803d&quot;];
-n5 [label=&quot;bead\ndev&quot;, fillcolor=&quot;#dbeafe&quot;, color=&quot;#1d4ed8&quot;];
-n6 [label=&quot;agent\ndev&quot;, fillcolor=&quot;#fde2e1&quot;, color=&quot;#b42318&quot;];
-n7 [label=&quot;formula\nphase-end.formula.toml.j2&quot;, fillcolor=&quot;#dcfce7&quot;, color=&quot;#15803d&quot;];
-n8 [label=&quot;message\ndev-close.md.j2&quot;, fillcolor=&quot;#fef3c7&quot;, color=&quot;#b45309&quot;];
-n9 [label=&quot;bead\nfinding&quot;, fillcolor=&quot;#dbeafe&quot;, color=&quot;#1d4ed8&quot;];
-n10 [label=&quot;message\naudit-close.md.j2&quot;, fillcolor=&quot;#fef3c7&quot;, color=&quot;#b45309&quot;];
-n11 [label=&quot;message\nland-close.md.j2&quot;, fillcolor=&quot;#fef3c7&quot;, color=&quot;#b45309&quot;];
-n12 [label=&quot;message\nqa-pass.md.j2&quot;, fillcolor=&quot;#fef3c7&quot;, color=&quot;#b45309&quot;];
-n13 [label=&quot;message\nqa-findings.md.j2&quot;, fillcolor=&quot;#fef3c7&quot;, color=&quot;#b45309&quot;];
-n14 [label=&quot;formula\nfinding-group.formula.toml.j2&quot;, fillcolor=&quot;#dcfce7&quot;, color=&quot;#15803d&quot;];
-n15 [label=&quot;message\ntriage-close.md.j2&quot;, fillcolor=&quot;#fef3c7&quot;, color=&quot;#b45309&quot;];
-n16 [label=&quot;hook\ntask.close&quot;, fillcolor=&quot;#ede9fe&quot;, color=&quot;#6d28d9&quot;];
-{ rank=source; n4 }
-{ rank=same; n0 n2 n5 n9 }
-{ rank=same; n1 n3 n6 }
-{ rank=same; n8 n10 n11 n12 n13 n15 }
-{ rank=same; n16 }
-{ rank=sink; n7 n14 }
-n16 -&gt; n7 [style=invis];
-n16 -&gt; n14 [style=invis];
-n0 -&gt; n1 [label=&quot;assigned to&quot;];
-n2 -&gt; n3 [label=&quot;assigned to&quot;];
-n4 -&gt; n5 [label=&quot;produces&quot;];
-n5 -&gt; n6 [label=&quot;assigned to&quot;];
-n4 -&gt; n0 [label=&quot;produces&quot;];
-n4 -&gt; n2 [label=&quot;produces&quot;];
-n3 -&gt; n4 [label=&quot;pours&quot;];
-n3 -&gt; n7 [label=&quot;pours&quot;];
-n6 -&gt; n8 [label=&quot;produces&quot;];
-n9 -&gt; n1 [label=&quot;consumed by&quot;];
-n1 -&gt; n10 [label=&quot;produces&quot;];
-n3 -&gt; n11 [label=&quot;produces&quot;];
-n1 -&gt; n12 [label=&quot;produces&quot;];
-n1 -&gt; n9 [label=&quot;produces&quot;];
-n1 -&gt; n13 [label=&quot;produces&quot;];
-n3 -&gt; n14 [label=&quot;pours&quot;];
-n3 -&gt; n15 [label=&quot;produces&quot;];
-n9 -&gt; n3 [label=&quot;consumed by&quot;];
-n8 -&gt; n16 [label=&quot;consumed by&quot;];
-n10 -&gt; n16 [label=&quot;consumed by&quot;];
-n11 -&gt; n16 [label=&quot;consumed by&quot;];
-n12 -&gt; n16 [label=&quot;consumed by&quot;];
-n13 -&gt; n16 [label=&quot;consumed by&quot;];
-n15 -&gt; n16 [label=&quot;consumed by&quot;];
-}</pre></details></div></section><section><h3>scripts/lite-phase-report.html.j2</h3><div class="fork">Fork</div><div class="branches">
-<details><summary>all values (default)</summary>
+<h2>Branches by template values</h2>
+<section><h3>scripts/lite-phase-report.html.j2</h3><div class="fork">Fork</div><div class="branches">
+<details><summary>all values <span style="color:#777">(default)</span></summary>
 <p>No transactions.</p></details></div></section><section><h3>scripts/lite-sprint-report.html.j2</h3><div class="fork">Fork</div><div class="branches">
-<details><summary>all values (default)</summary>
+<details><summary>all values <span style="color:#777">(default)</span></summary>
 <p>No transactions.</p></details></div></section><section><h3>templates/audit-close.md.j2</h3><div class="fork">Fork</div><div class="branches">
-<details><summary>all values (default)</summary>
+<details><summary>all values <span style="color:#777">(default)</span></summary>
 <p>No transactions.</p></details></div></section><section><h3>templates/dev-close.md.j2</h3><div class="fork">Fork</div><div class="branches">
-<details><summary>all values (default)</summary>
+<details><summary>all values <span style="color:#777">(default)</span></summary>
 <p>No transactions.</p></details></div></section><section><h3>templates/dev.xml.j2</h3><div class="fork">Fork</div><div class="branches">
-<details><summary>all values (default)</summary>
+<details><summary>all values <span style="color:#777">(default)</span></summary>
 <pre class="dot" hidden="hidden">digraph G { newrank=true; nodesep=0.3; ranksep=0.45;
 node [shape=box, style=&quot;rounded,filled&quot;, fontname=&quot;Helvetica&quot;, fontsize=11, margin=&quot;0.12,0.05&quot;];
 edge [fontname=&quot;Helvetica&quot;, fontsize=9, color=&quot;#777&quot;, fontcolor=&quot;#555&quot;];
@@ -494,7 +333,7 @@ n1 [label=&quot;message\ndev-close.md.j2&quot;, fillcolor=&quot;#fef3c7&quot;, c
 { rank=same; n1 }
 n0 -&gt; n1 [label=&quot;produces&quot;];
 }</pre></details></div></section><section><h3>templates/findings-audit.xml.j2</h3><div class="fork">Fork</div><div class="branches">
-<details><summary>all values (default)</summary>
+<details><summary>all values <span style="color:#777">(default)</span></summary>
 <pre class="dot" hidden="hidden">digraph G { newrank=true; nodesep=0.3; ranksep=0.45;
 node [shape=box, style=&quot;rounded,filled&quot;, fontname=&quot;Helvetica&quot;, fontsize=11, margin=&quot;0.12,0.05&quot;];
 edge [fontname=&quot;Helvetica&quot;, fontsize=9, color=&quot;#777&quot;, fontcolor=&quot;#555&quot;];
@@ -507,7 +346,7 @@ n2 [label=&quot;message\naudit-close.md.j2&quot;, fillcolor=&quot;#fef3c7&quot;,
 n0 -&gt; n1 [label=&quot;consumed by&quot;];
 n1 -&gt; n2 [label=&quot;produces&quot;];
 }</pre></details></div></section><section><h3>templates/land-assignment.xml.j2</h3><div class="fork">Fork</div><div class="branches">
-<details><summary>all values (default)</summary>
+<details><summary>all values <span style="color:#777">(default)</span></summary>
 <pre class="dot" hidden="hidden">digraph G { newrank=true; nodesep=0.3; ranksep=0.45;
 node [shape=box, style=&quot;rounded,filled&quot;, fontname=&quot;Helvetica&quot;, fontsize=11, margin=&quot;0.12,0.05&quot;];
 edge [fontname=&quot;Helvetica&quot;, fontsize=9, color=&quot;#777&quot;, fontcolor=&quot;#555&quot;];
@@ -517,9 +356,9 @@ n1 [label=&quot;message\nland-close.md.j2&quot;, fillcolor=&quot;#fef3c7&quot;, 
 { rank=same; n1 }
 n0 -&gt; n1 [label=&quot;produces&quot;];
 }</pre></details></div></section><section><h3>templates/land-close.md.j2</h3><div class="fork">Fork</div><div class="branches">
-<details><summary>all values (default)</summary>
+<details><summary>all values <span style="color:#777">(default)</span></summary>
 <p>No transactions.</p></details></div></section><section><h3>templates/phase-report.xml.j2</h3><div class="fork">Fork</div><div class="branches">
-<details><summary>all values (default)</summary>
+<details><summary>all values <span style="color:#777">(default)</span></summary>
 <pre class="dot" hidden="hidden">digraph G { newrank=true; nodesep=0.3; ranksep=0.45;
 node [shape=box, style=&quot;rounded,filled&quot;, fontname=&quot;Helvetica&quot;, fontsize=11, margin=&quot;0.12,0.05&quot;];
 edge [fontname=&quot;Helvetica&quot;, fontsize=9, color=&quot;#777&quot;, fontcolor=&quot;#555&quot;];
@@ -529,7 +368,7 @@ n1 [label=&quot;message\nland-close.md.j2&quot;, fillcolor=&quot;#fef3c7&quot;, 
 { rank=same; n1 }
 n0 -&gt; n1 [label=&quot;produces&quot;];
 }</pre></details></div></section><section><h3>templates/phase-review.xml.j2</h3><div class="fork">Fork</div><div class="branches">
-<details><summary>all values (default)</summary>
+<details><summary>all values <span style="color:#777">(default)</span></summary>
 <pre class="dot" hidden="hidden">digraph G { newrank=true; nodesep=0.3; ranksep=0.45;
 node [shape=box, style=&quot;rounded,filled&quot;, fontname=&quot;Helvetica&quot;, fontsize=11, margin=&quot;0.12,0.05&quot;];
 edge [fontname=&quot;Helvetica&quot;, fontsize=9, color=&quot;#777&quot;, fontcolor=&quot;#555&quot;];
@@ -539,11 +378,11 @@ n1 [label=&quot;message\nqa-pass.md.j2&quot;, fillcolor=&quot;#fef3c7&quot;, col
 { rank=same; n1 }
 n0 -&gt; n1 [label=&quot;produces&quot;];
 }</pre></details></div></section><section><h3>templates/qa-findings.md.j2</h3><div class="fork">Fork</div><div class="branches">
-<details><summary>all values (default)</summary>
+<details><summary>all values <span style="color:#777">(default)</span></summary>
 <p>No transactions.</p></details></div></section><section><h3>templates/qa-pass.md.j2</h3><div class="fork">Fork</div><div class="branches">
-<details><summary>all values (default)</summary>
+<details><summary>all values <span style="color:#777">(default)</span></summary>
 <p>No transactions.</p></details></div></section><section><h3>templates/qa.xml.j2</h3><div class="fork">Fork</div><div class="branches">
-<details><summary>all values (default)</summary>
+<details><summary>all values <span style="color:#777">(default)</span></summary>
 <pre class="dot" hidden="hidden">digraph G { newrank=true; nodesep=0.3; ranksep=0.45;
 node [shape=box, style=&quot;rounded,filled&quot;, fontname=&quot;Helvetica&quot;, fontsize=11, margin=&quot;0.12,0.05&quot;];
 edge [fontname=&quot;Helvetica&quot;, fontsize=9, color=&quot;#777&quot;, fontcolor=&quot;#555&quot;];
@@ -558,9 +397,9 @@ n0 -&gt; n1 [label=&quot;produces&quot;];
 n0 -&gt; n2 [label=&quot;produces&quot;];
 n0 -&gt; n3 [label=&quot;produces&quot;];
 }</pre></details></div></section><section><h3>templates/refuse.md.j2</h3><div class="fork">Fork</div><div class="branches">
-<details><summary>all values (default)</summary>
+<details><summary>all values <span style="color:#777">(default)</span></summary>
 <p>No transactions.</p></details></div></section><section><h3>templates/triage-assignment.xml.j2</h3><div class="fork">Fork</div><div class="branches">
-<details><summary>all values (default)</summary>
+<details><summary>all values <span style="color:#777">(default)</span></summary>
 <pre class="dot" hidden="hidden">digraph G { newrank=true; nodesep=0.3; ranksep=0.45;
 node [shape=box, style=&quot;rounded,filled&quot;, fontname=&quot;Helvetica&quot;, fontsize=11, margin=&quot;0.12,0.05&quot;];
 edge [fontname=&quot;Helvetica&quot;, fontsize=9, color=&quot;#777&quot;, fontcolor=&quot;#555&quot;];
@@ -574,9 +413,9 @@ n2 -&gt; n1 [style=invis];
 n0 -&gt; n1 [label=&quot;pours&quot;];
 n0 -&gt; n2 [label=&quot;produces&quot;];
 }</pre></details></div></section><section><h3>templates/triage-close.md.j2</h3><div class="fork">Fork</div><div class="branches">
-<details><summary>all values (default)</summary>
+<details><summary>all values <span style="color:#777">(default)</span></summary>
 <p>No transactions.</p></details></div></section><section><h3>templates/triage.xml.j2</h3><div class="fork">Fork</div><div class="branches">
-<details><summary>all values (default)</summary>
+<details><summary>all values <span style="color:#777">(default)</span></summary>
 <pre class="dot" hidden="hidden">digraph G { newrank=true; nodesep=0.3; ranksep=0.45;
 node [shape=box, style=&quot;rounded,filled&quot;, fontname=&quot;Helvetica&quot;, fontsize=11, margin=&quot;0.12,0.05&quot;];
 edge [fontname=&quot;Helvetica&quot;, fontsize=9, color=&quot;#777&quot;, fontcolor=&quot;#555&quot;];

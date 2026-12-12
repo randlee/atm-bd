@@ -16,9 +16,9 @@ required_variables: [profile, version, root, link, issues]
 {{ g.dot | escape }}
 </pre></section>
 {% endfor %}
-<h2>Template value sets</h2>
+<h2>Branches by template values</h2>
 {% for template in link.templates %}<section><h3>{{ template.path | escape }}</h3><div class="fork">Fork</div><div class="branches">
-{% for branch in template.branches %}<details><summary>{{ branch.condition | escape }} ({{ branch.name | escape }})</summary>
+{% for branch in template.branches %}<details><summary>{{ branch.condition | escape }} <span style="color:#777">({{ branch.name | escape }})</span></summary>
 {% if branch.edges %}<pre class="dot" hidden="hidden">{{ branch.dot | escape }}</pre>{% else %}<p>No transactions.</p>{% endif %}
 </details>{% endfor %}</div></section>{% endfor %}
 </body></html>
