@@ -106,7 +106,11 @@ def main():
     scoped = {i for i in by_id if in_phase(i)}
     selected = [by_id[i] for i in scoped]
     children = {i: sorted(b["id"] for b in selected if b.get("parent") == i) for i in scoped}
-    task_beads = {b["id"]: b for b in selected if stage(b) != "other"}
+    task_beads = {
+        b["id"]: b for b in selected
+        if b["id"] not in {args.root, f"{args.root}.stack"}
+        and stage(b) not in {"other", "sprint", "stack", "phase", "phase-root", "root"}
+    }
     sprint_ids = {
         b.get("parent") for b in task_beads.values()
         if stage(b) in {"dev", "qa"} and b.get("parent") in scoped

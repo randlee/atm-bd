@@ -1,6 +1,7 @@
 """Lite QA files finding beads from the shared atm_bd QA kit, and they meet its schema."""
 
 import json
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -171,3 +172,37 @@ def test_qa_bead_templates_reference_canonical_schemas():
         schema = (QA_KIT / frontmatter["metadata"]["bead_schema"]).resolve()
         assert schema == (BEAD_SCHEMAS / f"{name}.schema.json").resolve()
         assert schema.is_file()
+
+
+def test_qa_assignment_starts_task_before_review(tmp_path):
+    import xml.etree.ElementTree as ET
+
+    executable = os.environ.get("ATM_TEST_ATM") or shutil.which("atm")
+    if not executable:
+        pytest.skip("ATM_TEST_ATM or atm on PATH is required")
+    variables = tmp_path / "qa-vars.json"
+    variables.write_text(
+        json.dumps(
+            {
+                "task_id": "qa-1",
+                "phase": "p",
+                "profile": "atm-bd-lite",
+                "repo": "a/b",
+                "pr_number": 1,
+                "branch": "work",
+                "commit": "abc",
+            }
+        )
+    )
+    result = subprocess.run(
+        [executable, "compose", "--template", str(TEMPLATE), "--vars", str(variables)],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    instructions = ET.fromstring(result.stdout).findtext("instructions")
+    assert instructions is not None
+    assert instructions.index(
+        'atm task start qa-1 "Review the assigned lite QA work."'
+    ) < instructions.index("Review repository")
+    assert "if the command fails, stop and report the error" in instructions

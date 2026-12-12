@@ -26,10 +26,14 @@ bd dep add <sprint_bead> --blocked-by <fix>
 bd close <finding> --reason "fix <fix>"
 ```
 Done when every finding of this round is closed against a fix, and every blocking finding's fix blocks the sprint.]]></step>
-    <step id="c"><![CDATA[Close your bead and the task, naming every fix poured (an empty list when the round had no findings):
+    <step id="c"><![CDATA[Prepare a JSON vars file naming every fix poured (use `{"fixes":[]}` when the round had no findings). Replace the example fix IDs with the actual IDs. Validate the rendered report before closing the bead, then close the bead and the task in that order, as the task-close hook requires:
 ```bash
+set -e
+TRIAGE_VARS="${TMPDIR:-/tmp}/triage-close-{{ task_id | string | cdata_escape }}.json"
+printf '%s\n' '{"fixes":["<fix id>"]}' > "$TRIAGE_VARS"
+atm compose --template .claude/skills/atm-bd-lite/templates/triage-close.md.j2 --vars "$TRIAGE_VARS" >/dev/null
 bd close {{ task_id | string | cdata_escape }}
-atm task close {{ task_id | string | cdata_escape }} completed --template .claude/skills/atm-bd-lite/templates/triage-close.md.j2 --vars '{"fixes":["<fix id>"]}'
+atm task close {{ task_id | string | cdata_escape }} completed --template .claude/skills/atm-bd-lite/templates/triage-close.md.j2 --vars "$TRIAGE_VARS"
 ```
 ]]></step>
   </steps>
