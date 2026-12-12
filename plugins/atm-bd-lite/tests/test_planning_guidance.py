@@ -116,3 +116,36 @@ def test_pour_parent_check_stops_for_stale_request(tmp_path, case):
         assert result.returncode != 0
         assert "POUR_PARENT_INVALID" in result.stderr
         assert "Update both request parent fields to the live bead id" in result.stderr
+
+
+def test_rendered_triage_instructs_lead_to_link_and_record_stack(tmp_path):
+    atm = os.environ.get("ATM_TEST_ATM") or shutil.which("atm")
+    if not atm:
+        pytest.skip("ATM_TEST_ATM or atm on PATH is required")
+    variables = tmp_path / "vars.json"
+    variables.write_text(
+        json.dumps({"task_id": "triage", "phase": "p1", "profile": "lite"})
+    )
+    result = subprocess.run(
+        [
+            atm,
+            "compose",
+            "--template",
+            str(PROFILE / "templates/triage.xml.j2"),
+            "--vars",
+            str(variables),
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    step = ET.fromstring(result.stdout).find("./steps/step[@id='b']")
+    assert step is not None and step.text is not None
+    text = step.text
+    assert ".claude/skills/sc-gh-stack/references/recipe-link.md" in text
+    assert "single stack writer" in text and "link this PR on top" in text
+    assert "metadata.stack_bead" in text and "stack_number" in text
+    assert "if this PR is already in `layers`" in text
+    assert "--if-assignee" in text and "release the lock" in text
+    assert text.index("link this PR on top") < text.index("Group the findings")
+    assert "do not close triage" in text
