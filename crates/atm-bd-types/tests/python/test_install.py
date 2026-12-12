@@ -125,6 +125,7 @@ def _run_registered_entry(
     target.write_bytes(entry.read_bytes())
     for source in source_dir.glob("*.py"):
         (scripts / source.name).write_bytes(source.read_bytes())
+    (scripts.parent / "SKILL.md").write_text(f"---\nversion: {plugins.__version__}\n---\n")
     (repo / ".atm-bd").mkdir()
     (repo / ".atm-bd/installed.toml").write_text('[atm-bd]\nversion = "0.23.0"\n', encoding="utf-8")
     (repo / ".atm-bd/python").write_text(f"{Path(sys.executable).absolute()}\n", encoding="utf-8")
@@ -224,10 +225,9 @@ def test_missing_interpreter_hook_is_not_applicable_and_cron_refuses(tmp_path: P
         result = subprocess.run(
             [invoker.name, str(target)], check=False, cwd=repo, env=env, text=True, capture_output=True
         )
-        assert result.returncode == (0 if hook_mode else 1)
-        assert "PHASE_CONFIG_INVALID" in result.stderr and "run `atm-bd install`" in result.stderr
-        if hook_mode:
-            assert result.stdout.strip() == '{"result":"not-applicable"}'
+        assert result.returncode == 0
+        assert "PHASE_CONFIG_INVALID" in result.stderr and "atm-bd install atm-bd-lite" in result.stderr
+        assert json.loads(result.stdout)["result"] == "refused"
 
 
 def test_reinstall_removes_only_recorded_stale_files_in_all_harnesses(tmp_path: Path, monkeypatch) -> None:
