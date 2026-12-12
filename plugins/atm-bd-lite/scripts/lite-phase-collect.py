@@ -23,8 +23,7 @@ def rows(value, key):
 
 
 def labels(bead):
-    value = bead.get("labels") or []
-    return value if isinstance(value, list) else [value]
+    return bead.get("labels") or []
 
 
 def stage(bead):
