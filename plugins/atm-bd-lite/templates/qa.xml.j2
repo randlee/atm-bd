@@ -17,13 +17,10 @@ metadata:
     Start the QA task before reviewing; if the command fails, stop and report the error:
     `atm task start {{ task_id | string | cdata_escape }} "Review the assigned lite QA work."`
     Read this QA bead's `metadata.sprint_bead`, then read that sprint container's `acceptance_criteria`.
-    Judge every criterion using beads and ATM task records only, including recorded validation results. Do not
-    inspect, compare, or timestamp sprint work files or repository contents. Use repository {{ repo | string | cdata_escape }},
-    PR {{ pr_number | string | cdata_escape }}, branch {{ branch | string | cdata_escape }}, and commit {{ commit | string | cdata_escape }}
-    as references when reading the related bead and ATM task records. Inspect stack metadata using the installed
-    sc-gh-stack-view skill. Always pass `--repo {{ repo | string | cdata_escape }}` to GitHub PR commands if a command
-    is needed; the primary checkout may be a different repository. An unknown local catalog is not evidence of a defect:
-    report the catalog limitation. Report concrete bead or ATM record evidence for every criterion.
+    Evaluate only those criteria; do not add checks. Use bead fields and ATM task records as evidence when a listed
+    criterion calls for them. Do not invent checks against layer contents, file timestamps, or ATM records. Do not
+    inspect, compare, or timestamp sprint work files or repository contents.
+    Report evidence from the relevant bead or ATM task record for each criterion.
     Close the QA task with PASS only when all criteria pass and no blocking or important findings remain;
     otherwise file findings and close with FAIL.     Your only write to the QA bead is the final `bd close` below.
     For FINDINGS, write the shared QA findings JSON (atm_bd QA kit `findings.schema.json`): an object whose `findings`

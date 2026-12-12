@@ -18,7 +18,11 @@ def test_sprint_qa_uses_parent_acceptance_criteria_and_record_evidence():
     assert "acceptance criteria on sprint container {{{ parent }}}" in formula
     assert "this QA bead's `metadata.sprint_bead`" in qa
     assert "that sprint container's `acceptance_criteria`" in qa
-    assert "using beads and ATM task records only" in qa
+    assert "Evaluate only those criteria; do not add checks" in qa
+    assert (
+        "Do not invent checks against layer contents, file timestamps, or ATM records"
+        in qa
+    )
     assert "Do not inspect, compare, or timestamp sprint work files" in qa
     assert "exact layer contents" not in qa
 
