@@ -4,6 +4,9 @@ version: 2.0.0
 description: Land the phase stack, review, fix findings, and complete the phase PR.
 format: toml
 required_variables: [phase, lead, qa, worktree, base_commit, parent, ref]
+defaults:
+  base_branch: develop
+  integration_branch: ""
 metadata:
   examples:
     default: {phase: "p1", lead: "lead", qa: "qa", worktree: "/w", base_commit: "abc", parent: "p1", ref: "end"}
@@ -20,6 +23,8 @@ labels = ["phase-{{ phase }}", "stage:land"]
 assignee = "{{ lead }}"
 [steps.metadata]
 template = "templates/land-assignment.xml.j2"
+base_branch = "{{ base_branch }}"
+integration_branch = "{{ integration_branch or ('integrate/phase-' ~ phase) }}"
 phase = "{{ phase }}"
 worktree_path = "{{ worktree }}"
 action = "land_stack"
@@ -32,6 +37,8 @@ assignee = "{{ lead }}"
 needs = ["land_stack"]
 [steps.metadata]
 template = "templates/land-assignment.xml.j2"
+base_branch = "{{ base_branch }}"
+integration_branch = "{{ integration_branch or ('integrate/phase-' ~ phase) }}"
 phase = "{{ phase }}"
 worktree_path = "{{ worktree }}"
 action = "create_pr"
@@ -86,6 +93,8 @@ assignee = "{{ lead }}"
 needs = ["fixes"]
 [steps.metadata]
 template = "templates/land-assignment.xml.j2"
+base_branch = "{{ base_branch }}"
+integration_branch = "{{ integration_branch or ('integrate/phase-' ~ phase) }}"
 phase = "{{ phase }}"
 worktree_path = "{{ worktree }}"
 action = "complete_pr"
@@ -95,7 +104,7 @@ id = "phase_report"
 title = "Collect and publish phase report"
 labels = ["phase-{{ phase }}", "stage:land"]
 assignee = "{{ lead }}"
-needs = ["complete_pr"]
+needs = ["fixes"]
 [steps.metadata]
 template = "templates/phase-report.xml.j2"
 phase = "{{ phase }}"
