@@ -33,6 +33,9 @@ pub struct PhaseConfig {
     pub external_repo: Option<String>,
     #[serde(default)]
     pub integration_branch: Option<String>,
+    /// Repository-relative exported plan index for consumers.
+    #[serde(default)]
+    pub plan: Option<String>,
     pub plugin: Plugin,
     /// The shared `[provider]` table (gh/az commands); `None` keeps the built-in gh settings.
     #[serde(default)]
@@ -43,6 +46,12 @@ impl PhaseConfig {
     /// Parse and validate shared fields. No filesystem or process access occurs.
     pub fn parse(input: Value) -> Result<Self, Refusal> {
         validate_integration_branch(&input)?;
+        if input
+            .get("plan")
+            .is_some_and(|value| !value.as_str().is_some_and(|path| !path.trim().is_empty()))
+        {
+            return Err(invalid("plan must be a non-empty repository-relative path"));
+        }
         let phase_lead = input.get("phase-lead").and_then(Value::as_str);
         if input.get("phase-lead").is_none() {
             return Err(phase_lead_invalid(
@@ -62,6 +71,12 @@ impl PhaseConfig {
     /// Parse a legacy phase only for operations that must remain available during upgrades.
     pub fn parse_legacy(input: Value) -> Result<Self, Refusal> {
         validate_integration_branch(&input)?;
+        if input
+            .get("plan")
+            .is_some_and(|value| !value.as_str().is_some_and(|path| !path.trim().is_empty()))
+        {
+            return Err(invalid("plan must be a non-empty repository-relative path"));
+        }
         let mut input = input;
         if let Some(object) = input.as_object_mut() {
             object
@@ -158,6 +173,22 @@ mod tests {
             Some("owned by the plugin")
         );
         assert_eq!(config.plugin.settings.0["count"].as_i64(), Some(3));
+    }
+
+    #[test]
+    fn plan_index_is_optional_and_retained() {
+        let mut input = config_value();
+        assert_eq!(PhaseConfig::parse(input.clone()).unwrap().plan, None);
+        input["plan"] = Value::String("plans/phase-p/phase-p.jsonl".into());
+        assert_eq!(
+            PhaseConfig::parse(input.clone()).unwrap().plan.as_deref(),
+            Some("plans/phase-p/phase-p.jsonl")
+        );
+        input["plan"] = Value::String(String::new());
+        assert_eq!(
+            PhaseConfig::parse(input).unwrap_err().id,
+            ErrorId::PhaseConfigInvalid
+        );
     }
 
     #[test]

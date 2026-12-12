@@ -65,8 +65,11 @@ def test_preflight_reads_live_beads_and_reports_invalid_reviewer(tmp_path, monke
     from types import SimpleNamespace
 
     import pytest
-    from atm_bd import cli
+    from atm_bd import cli, plan_graph
 
+    monkeypatch.setattr(
+        plan_graph.subprocess, "run", lambda *args, **kwargs: subprocess.CompletedProcess(args, 0, "", "")
+    )
     root = {"id": "r", "metadata": {"phase": "p", "integration_branch": "main"}}
     stack = {"id": "r.stack", "parent": "r", "metadata": {"trunk": "main", "stack_number": None, "layers": []}}
     qa = {
@@ -80,7 +83,8 @@ def test_preflight_reads_live_beads_and_reports_invalid_reviewer(tmp_path, monke
         phase="p", team="team", phase_lead="lead", integration_branch="main", plugin=SimpleNamespace(profile="test")
     )
     loaded = cli._Loaded(config, SimpleNamespace(validate=lambda _: []), SimpleNamespace(beads_repo=tmp_path))
-    monkeypatch.setattr(cli.phase, "_raw", lambda _: {"plugin": {"root": "r"}})
+    (tmp_path / "plan.jsonl").write_text("")
+    monkeypatch.setattr(cli.phase, "_raw", lambda _: {"plugin": {"root": "r"}, "plan": "plan.jsonl"})
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
     monkeypatch.setattr(cli.atm, "_members", lambda *_: [{"name": "qa"}])
     monkeypatch.setattr(cli, "_check_installed_version", lambda *_args, **_kwargs: None)
@@ -95,3 +99,43 @@ def test_preflight_reads_live_beads_and_reports_invalid_reviewer(tmp_path, monke
         cli._preflight(loaded, override=False, command="verify")
     qa["metadata"]["reviewers_round1"] = ["qa"]
     cli._preflight(loaded, override=False, command="verify")
+
+
+def test_graph_export_is_reproducible_and_detects_drift(tmp_path):
+    from atm_bd.plan_graph import build_graph, compare_index, export_graph
+
+    beads = [
+        {"id": "r", "title": "Phase"},
+        {"id": "a", "parent": "r", "labels": ["stage:sprint"], "metadata": {"sprint": "p-1"}},
+        {"id": "b", "parent": "r", "labels": ["stage:sprint"], "metadata": {"sprint": "p-2"}},
+        {"id": "b.work", "parent": "b", "dependencies": [{"dependency_type": "blocks", "id": "a"}]},
+    ]
+    graph = build_graph("r", "sprint", beads)
+    assert graph["index"] == [{"sprint": "p-1", "depends_on": []}, {"sprint": "p-2", "depends_on": ["p-1"]}]
+    plan = "plans/phase-p/phase-p.jsonl"
+    index, dag = export_graph(tmp_path, "p", plan, graph)
+    expected = index.read_bytes(), dag.read_bytes()
+    export_graph(tmp_path, "p", plan, graph)
+    assert (index.read_bytes(), dag.read_bytes()) == expected
+    assert not compare_index(tmp_path, plan, graph)
+    index.write_text('{"sprint":"p-1"}\n')
+    assert compare_index(tmp_path, plan, graph)
+
+
+def test_comparison_reads_committed_index_not_worktree(tmp_path):
+    import subprocess
+
+    from atm_bd.plan_graph import build_graph, compare_index, export_graph
+
+    def git(*args):
+        return subprocess.run(["git", *args], cwd=tmp_path, capture_output=True, text=True, check=True)
+
+    git("init", "-q", "-b", "integration")
+    graph = build_graph("r", "sprint", [{"id": "r"}])
+    plan = "plans/phase-p/phase-p.jsonl"
+    index, _ = export_graph(tmp_path, "p", plan, graph)
+    git("add", plan)
+    git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "plan")
+    index.write_text('{"sprint":"uncommitted"}\n')
+    assert not compare_index(tmp_path, plan, graph, "integration")
+    assert compare_index(tmp_path, plan, graph)

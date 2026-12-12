@@ -296,6 +296,7 @@ record! {
         integration_branch: Option<String>,
         plugin: Plugin,
         provider: Option<PluginSettings> = None => "None",
+        plan: Option<String> = None => "None",
     }
 }
 

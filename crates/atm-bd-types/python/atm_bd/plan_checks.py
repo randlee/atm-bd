@@ -1,7 +1,7 @@
 """Profile-neutral validation of the live phase dependency graph."""
 
 
-def check_graph(phase: str, settings: dict, beads: list[dict], branch: str, reviewers=()) -> list[str]:
+def check_graph(phase: str, settings: dict, beads: list[dict], branch: str, reviewers=(), *, graph=None) -> list[str]:
     """Check the root, stack, container graph, and profile-declared QA reviewers."""
     root = settings.get("root")
     by_id = {b.get("id"): b for b in beads if isinstance(b, dict) and isinstance(b.get("id"), str)}
@@ -67,6 +67,11 @@ def check_graph(phase: str, settings: dict, beads: list[dict], branch: str, revi
         for target in targets:
             if target not in by_id and not str(target).startswith("external:"):
                 issues.append(f"{current}: unknown blocker {target}")
+    if graph is not None:
+        edges = {node["id"]: [] for node in graph["nodes"]}
+        for edge in graph["edges"]:
+            if edge["type"] == "blocks":
+                edges[edge["from"]].append(edge["to"])
     visited, active = set(), set()
 
     def visit(node):

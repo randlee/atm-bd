@@ -25,6 +25,7 @@ from .command import run as run_command
 from .cron_collect import collect_tasks
 from .cron_errors import CronFailure
 from .plan_checks import check_graph, graph_warnings
+from .plan_graph import build_graph, compare_index, export_graph
 from .profile import PhaseContext, PhaseProfile, context
 from .repo_config import write_install_config
 
@@ -125,6 +126,45 @@ def _validate_beads(beads_repo: Path, phase_name: str) -> Refusal | None:
     return None
 
 
+def _plan_beads(repo: Path, phase_name: str) -> list[dict]:
+    """Read one live snapshot with dependency and parent details."""
+
+    def read(args):
+        result = run_command(
+            args,
+            cwd=repo,
+            phase=phase_name,
+            error_id=ErrorId.PHASE_BEADS_INVALID,
+            timeout=START_STOP_COMMAND_TIMEOUT_SECONDS,
+        )
+        if isinstance(result, Refusal) or result.returncode:
+            raise ValueError(f"{' '.join(args[:2])} failed")
+        rows = json.loads(result.stdout)
+        if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+            raise ValueError(f"{' '.join(args[:2])} returned invalid beads")
+        return rows
+
+    rows = read(["bd", "list", "--all", "--limit", "0", "--json"])
+    ids = [row["id"] for row in rows if isinstance(row.get("id"), str)]
+    return read(["bd", "show", "--json", "--", *ids]) if ids else []
+
+
+def plan_export(phase_name: str, *, cwd: Path | None = None) -> None:
+    """Export the console index and DAG from a single live bead snapshot."""
+    _, repo = _config(phase_name, cwd)
+    raw = phase._raw(repo / ".atm-bd" / f"phase-{phase_name}.toml")
+    settings = raw.get("plugin") or {}
+    plan = raw.get("plan")
+    if not isinstance(settings, dict) or not isinstance(settings.get("root"), str) or not isinstance(plan, str):
+        raise CommandFailure("PHASE_CONFIG_INVALID: phase file needs plugin.root and plan")
+    try:
+        graph = build_graph(settings["root"], settings.get("container_stage", "sprint"), _plan_beads(repo, phase_name))
+        index, dag = export_graph(repo, phase_name, plan, graph)
+    except (OSError, TypeError, ValueError) as error:
+        raise CommandFailure(f"PHASE_BEADS_INVALID: cannot export plan: {error}") from error
+    print(f"Wrote {index} and {dag}")
+
+
 def _load_profile(config: PhaseConfig, beads_repo: Path, argv: Sequence[str] = ()) -> _Loaded:
     """The profile the phase file names, and the context its methods get."""
     name = config.plugin.profile
@@ -180,38 +220,20 @@ def _preflight(loaded: _Loaded, *, override: bool, command: str, report: list | 
             raise CommandFailure(beads_refusal.message(Hook.START))
         settings = phase._raw(beads_repo / ".atm-bd" / f"phase-{config.phase}.toml").get("plugin", {})
         if isinstance(settings, dict) and settings.get("root"):
-            result = run_command(
-                ["bd", "list", "--all", "--limit", "0", "--json"],
-                cwd=beads_repo,
-                phase=config.phase,
-                error_id=ErrorId.PHASE_BEADS_INVALID,
-                timeout=START_STOP_COMMAND_TIMEOUT_SECONDS,
-            )
-            if isinstance(result, Refusal) or result.returncode:
-                raise CommandFailure("PHASE_BEADS_INVALID: cannot read phase beads for plan verification")
             try:
-                rows = json.loads(result.stdout)
-                if not isinstance(rows, list):
-                    raise TypeError("bd list did not return an array")
-                ids = [row["id"] for row in rows if isinstance(row, dict) and isinstance(row.get("id"), str)]
-                if ids:
-                    detail = run_command(
-                        ["bd", "show", "--json", "--", *ids],
-                        cwd=beads_repo,
-                        phase=config.phase,
-                        error_id=ErrorId.PHASE_BEADS_INVALID,
-                        timeout=START_STOP_COMMAND_TIMEOUT_SECONDS,
-                    )
-                    if isinstance(detail, Refusal) or detail.returncode:
-                        raise ValueError("bd show could not read plan bead details")
-                    rows = json.loads(detail.stdout)
-                    if not isinstance(rows, list):
-                        raise TypeError("bd show did not return an array")
+                rows = _plan_beads(beads_repo, config.phase)
                 members = atm._members(config.team, config.phase, beads_repo, None, None)
                 if isinstance(members, Refusal):
                     raise TypeError("cannot read team roster for QA reviewers")
                 names = [value for member in members for value in (member.get("name"), member.get("alias")) if value]
-                issues = check_graph(config.phase, settings, rows, config.integration_branch or "", names)
+                graph = build_graph(settings["root"], settings.get("container_stage", "sprint"), rows)
+                issues = check_graph(config.phase, settings, rows, config.integration_branch or "", names, graph=graph)
+                phase_data = phase._raw(beads_repo / ".atm-bd" / f"phase-{config.phase}.toml")
+                plan = phase_data.get("plan")
+                if isinstance(plan, str) and plan:
+                    issues.extend(compare_index(beads_repo, plan, graph, config.integration_branch))
+                else:
+                    issues.append("phase file needs a plan index path")
                 for warning in graph_warnings(config.phase, settings, rows):
                     lines.append((_addressed(f"PLAN WARNING: {warning}", config, command), False))
                 doctor = run_command(
@@ -552,7 +574,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="atm-bd")
     parser.add_argument("--version", action="version", version=f"atm-bd {plugins.__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("start", "verify", "stop", "console", "cron", "queues"):
+    for name in ("start", "verify", "stop", "console", "cron", "queues", "plan-export"):
         commands.add_parser(name).add_argument("--phase", required=True)
     for name in ("start", "verify"):
         commands.choices[name].add_argument("--override", action="store_true")
@@ -582,6 +604,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             start(args.phase, override=args.override, argv=rest)
         elif args.command == "verify":
             verify(args.phase, override=args.override, argv=rest)
+        elif args.command == "plan-export":
+            plan_export(args.phase)
         elif args.command == "stop":
             stop(args.phase, argv=rest)
         elif args.command == "console":

@@ -24,8 +24,12 @@ For a Markdown input use [the import guide](importing-md-plan.md).
 3. Run `/plan-hardening` on the phase beads before dispatch. Read `.atm-bd/phase-<x>.toml` for `[plugin].profile`; its installed skill's
    `resources/pour.md` documents the profile's pour hook. Follow that reference to
    attach the execution graph and inspect its receipt.
-4. Run `atm-bd verify --phase <x>`. Fix reported graph, branch, stack and reviewer
-   issues before dispatch and rerun verification after changes.
+4. Set the phase file's `plan` to `plans/phase-<x>/phase-<x>.jsonl`. Run
+   `atm-bd plan-export --phase <x>` to export the console index and DAG from
+   live beads. Commit the index, DAG and phase file to the integration branch,
+   then run `atm-bd verify --phase <x>` to compare the committed index with
+   the live graph. Re-export, commit and verify after each plan change; beads
+   remain the source of truth.
 
 ## Phase Root
 
