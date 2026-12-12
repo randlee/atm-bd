@@ -80,6 +80,13 @@ def test_mini_profile(tmp_path, monkeypatch, capsys):
     assert len(model["graphs"]) == 5
     assert model["issues"] == []
     assert model["root"] == "."
+    assert not any(t["path"] == "formulas/phase-end.formula.toml.j2" for t in model["link"]["templates"])
+    value_sets = (
+        (tmp_path / "source/site/reports/mini/compiler.html")
+        .read_text()
+        .split("<h2>Branches by template values</h2>", 1)[1]
+    )
+    assert "formulas/phase-end.formula.toml.j2" not in value_sets
     source = tmp_path / "source"
     (source / "test_poison.py").write_text('match stage:\n    case "stage:other": pass\n')
     (source / "tests").mkdir()
@@ -385,6 +392,9 @@ def test_non_formula_value_sets_discover_only_the_selected_transactions(tmp_path
     (tmp_path / "roles").mkdir()
     (tmp_path / "roles/dev.md").write_text("developer")
     (tmp_path / "templates").mkdir()
+    (tmp_path / "templates/single.md.j2").write_text(
+        "---\nrequired_variables: []\nmetadata:\n  examples:\n    default: {}\n---\nplain message\n"
+    )
     (tmp_path / "templates/branch.md.j2").write_text(
         "---\nrequired_variables: [fixes]\nmetadata:\n  examples:\n"
         "    clean: {fixes: false}\n    with_fixes: {fixes: true}\n---\n"
@@ -398,9 +408,14 @@ def test_non_formula_value_sets_discover_only_the_selected_transactions(tmp_path
     assert branches["with_fixes"]["condition"] == "fixes=true"
     assert {e["to"] for e in branches["clean"]["edges"]} == {"bead:review"}
     assert {e["to"] for e in branches["with_fixes"]["edges"]} == {"bead:fix"}
+    assert not any(t["path"] == "templates/single.md.j2" for t in model["link"]["templates"])
     assert cli.compile_profile("sample", tmp_path) == 0
-    summaries = re.findall(r"<summary>(.*?)</summary>", (tmp_path / "site/reports/sample/compiler.html").read_text())
-    assert "fixes=false (clean)" in summaries and "fixes=true (with_fixes)" in summaries
+    page = (tmp_path / "site/reports/sample/compiler.html").read_text()
+    value_sets = page.split("<h2>Branches by template values</h2>", 1)[1]
+    assert "templates/single.md.j2" not in value_sets
+    summaries = re.findall(r"<summary>(.*?)</summary>", page)
+    assert 'fixes=false <span style="color:#777">(clean)</span>' in summaries
+    assert 'fixes=true <span style="color:#777">(with_fixes)</span>' in summaries
 
 
 @pytest.mark.parametrize(
