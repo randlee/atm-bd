@@ -9,6 +9,7 @@ from types import SimpleNamespace
 import pytest
 from atm_bd import cli, plugins
 from atm_bd.profile import CoreProfile
+from conftest import install_sc_gh_stack
 
 
 def _shared_path(path: str) -> bool:
@@ -68,6 +69,27 @@ def test_install_copies_local_plugin_assets(tmp_path: Path, monkeypatch) -> None
     cli._check_installed_version(repo, override=False)
 
 
+def test_lite_refuses_without_sc_gh_stack_and_names_the_install(tmp_path: Path, monkeypatch, capsys) -> None:
+    """abd-p7i: no fallback copy; install and verify refuse with PLUGIN_UNAVAILABLE and synaptic-canvas's command."""
+    import atm_bd_lite
+    from atm_bd.profile import context
+
+    monkeypatch.setattr("atm_bd.repo_config._prefix", lambda _repo: "test")
+    monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
+    (tmp_path / ".claude/skills/sc-gh-stack").mkdir(parents=True)
+    (tmp_path / ".claude/skills/sc-gh-stack/SKILL.md").write_text("x", encoding="utf-8")
+    assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 1
+    remedy = f"`python3 tools/sc-install.py install sc-gh-stack --dest {tmp_path / '.claude'}`"
+    missing = tmp_path / ".claude/skills/sc-gh-stack-view/SKILL.md"
+    assert capsys.readouterr().err == (
+        f"PLUGIN_UNAVAILABLE: plugin=atm-bd-lite, reason=missing {missing}. Remedy: in a clone of "
+        f"https://github.com/randlee/synaptic-canvas run {remedy}, then retry.\n"
+    )
+    assert not (tmp_path / ".claude/skills/atm-bd-lite").exists()
+    with pytest.raises(cli.CommandFailure, match=f"PLUGIN_UNAVAILABLE.*{re.escape(remedy)}"):
+        atm_bd_lite.PhaseProfile().validate(context("atm-bd-lite", tmp_path))
+
+
 def test_unknown_plugin_fails(tmp_path: Path, capsys) -> None:
     assert cli.main(["install", "missing", "--repo", str(tmp_path)]) == 1
     assert "`atm-bd install missing`" in capsys.readouterr().err
@@ -78,6 +100,7 @@ def test_install_bundled_lite(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("ATM_HOME", str(tmp_path / "atm-home"))
     monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
+    install_sc_gh_stack(tmp_path)
     assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
     assert (tmp_path / ".claude/skills/atm-bd-lite/SKILL.md").is_file()
     assert (tmp_path / ".claude/skills/atm-bd-lite/profile.toml").is_file()
@@ -85,6 +108,8 @@ def test_install_bundled_lite(tmp_path: Path, monkeypatch) -> None:
     for formula in ("sprint-group", "phase-end", "finding-group"):  # paths named in roles/lead.md and triage templates
         assert (tmp_path / f".claude/skills/atm-bd-lite/formulas/{formula}.formula.toml.j2").is_file()
     assert not (tmp_path / ".beads/formulas").exists()
+    for harness in plugins.HARNESS_DIRS:  # shared kit templates install under the profile skill (abd-1g8)
+        assert (tmp_path / harness / "skills/atm-beads/templates/pr-create.md.j2").is_file()
     role_names = {path.name for path in plugins.role_files("atm-bd-lite").values()}
     assert role_names == {"lead.md", "dev.md", "quality-mgr.atm-bd.md"}
     record = tomllib.loads((tmp_path / ".atm-bd/installed.toml").read_text())
@@ -305,6 +330,7 @@ def test_reinstall_removes_only_recorded_stale_files_in_all_harnesses(tmp_path: 
             assert (directory / "user.md").read_text() == "mine"
             assert (directory / "legacy.md").read_text() == "pre-existing"
     record = tomllib.loads((repo / ".atm-bd/installed.toml").read_text())
+    assert "skills/atm-beads/templates/pr-create.md.j2" in record["atm-bd"]["plugins"]["example"]["files"]
     assert [p for p in record["atm-bd"]["plugins"]["example"]["files"] if not _shared_path(p)] == [
         "agents/example/b.md",
         "references/example/b.md",
@@ -353,6 +379,8 @@ def test_reinstall_formulas_only_preserves_user_files(tmp_path: Path, monkeypatc
         assert not (repo / harness / "formulas").exists()
         assert (repo / harness / "skills/example/formulas/f2.formula.json").read_text() == "v2"
         assert not (repo / harness / "skills/example/formulas/f1.formula.json").exists()
+        assert not (repo / harness / "skills/example/templates").exists()  # shared kit templates: one copy
+        assert (repo / harness / "skills/atm-beads/templates/pr-create.md.j2").is_file()
     assert not (repo / ".beads").exists()
     record = tomllib.loads((repo / ".atm-bd/installed.toml").read_text())
     assert [p for p in record["atm-bd"]["plugins"]["example"]["files"] if not _shared_path(p)] == [
@@ -690,3 +718,22 @@ def test_reinstall_keeps_configured_policy_params(tmp_path: Path, monkeypatch, c
     params = tomllib.loads(installed.read_text(encoding="utf-8"))["params"]
     assert params == {"dev_agent": "dev-1", "qa_agent": "qa-1", "land_template": "land.j2"}
     assert "edited locally" not in capsys.readouterr().out
+
+
+def test_second_profile_shares_one_kit_template_copy_per_harness(tmp_path: Path, monkeypatch) -> None:
+    sources = {}
+    for name in ("example", "other"):
+        sources[name] = tmp_path / name
+        (sources[name] / "skills" / name).mkdir(parents=True)
+        (sources[name] / "skills" / name / "SKILL.md").write_text(name, encoding="utf-8")
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    monkeypatch.setattr(plugins, "registry", lambda: sources)
+    monkeypatch.setattr(plugins, "resolve", lambda _name: CoreProfile())
+    monkeypatch.setattr(plugins, "__version__", "0.24.0")
+    plugins.install("example", repo)
+    plugins.install("other", repo)
+    plugins.install("example", repo)  # a reinstall must not remove the copy the other profile also records
+    for harness in plugins.HARNESS_DIRS:
+        copies = sorted(p.relative_to(repo / harness).as_posix() for p in (repo / harness).rglob("pr-create.md.j2"))
+        assert copies == ["skills/atm-beads/templates/pr-create.md.j2"]

@@ -114,7 +114,6 @@ def _roster(team: str, deadline: float | None = None):
     return _atm(["members", "--team", team, "--json"], deadline)["members"]
 
 
-
 def assign_actions(envelope, beads, template_root, assigned_by, deadline: float | None = None):
     team = envelope["team"]
 

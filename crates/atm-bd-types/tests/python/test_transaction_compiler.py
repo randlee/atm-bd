@@ -439,3 +439,16 @@ def test_unnamed_pour_reports_one_issue(tmp_path):
     (tmp_path / "roles/dev.md").write_text("```sh\nsc-compose bead pour --request payload.json\n```\n")
     model = transaction_compiler.compile_transactions(tmp_path)
     assert sum(issue["status"] == "UNNAMED POUR" for issue in model["issues"]) == 1
+
+
+def test_kit_bead_render_produces_its_bead_type(tmp_path):
+    (tmp_path / "profile.toml").write_text('name = "sample"\n')
+    (tmp_path / "roles.toml").write_text('[roles]\ndev = "roles/dev.md"\n')
+    (tmp_path / "roles").mkdir()
+    (tmp_path / "roles/dev.md").write_text(
+        '```bash\nsc-compose render --root "$KIT" --file finding-bead.json.j2 --var-file v.json --strict\n'
+        "bd list -l stage:finding --json\n```\n"
+    )
+    model = transaction_compiler.compile_transactions(tmp_path)
+    assert model["issues"] == []
+    assert any(e["rel"] == "PRODUCES" and e["to"] == "bead:finding" for e in model["edges"])

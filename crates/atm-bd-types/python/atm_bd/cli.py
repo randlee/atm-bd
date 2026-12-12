@@ -184,6 +184,12 @@ def _config(phase_name: str, cwd: Path | None) -> tuple[PhaseConfig, Path]:
     beads_repo = (Path.cwd() if cwd is None else cwd).resolve()
     config = phase.load(beads_repo, phase_name)
     if isinstance(config, Refusal):
+        raw = phase._raw(beads_repo / ".atm-bd" / f"phase-{phase_name}.toml")
+        plugin = raw.get("plugin")
+        if raw and (not isinstance(plugin, dict) or not plugin.get("profile")):
+            raise CommandFailure(
+                f"{config.message(Hook.START)} Set [plugin].profile to an installed profile: {', '.join(sorted(plugins.specs())) or 'none'}."
+            )
         raise CommandFailure(config.message(Hook.START))
     return config, beads_repo
 
@@ -293,6 +299,8 @@ def _preflight(loaded: _Loaded, *, override: bool, command: str, report: list | 
                 raise CommandFailure("PHASE_BEADS_INVALID: " + "; ".join(issues))
         try:
             findings = loaded.profile.validate(loaded.context)
+        except CommandFailure:
+            raise  # a profile's own typed refusal keeps its remedy
         except Exception as error:
             raise _refusal(ErrorId.PLUGIN_FINDINGS, Hook.START) from error
         if not isinstance(findings, list) or any(not isinstance(item, Finding) for item in findings):
@@ -663,6 +671,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     session_parser = commands.add_parser("session-start")
     for harness_parser in (instructions_parser, session_parser):
         harness_parser.add_argument("--harness", choices=("claude", "codex", "cursor"), required=True)
+    lint_parser = commands.add_parser(
+        "lint", description="Check installed profile files against .atm-bd/installed.toml."
+    )
+    lint_parser.add_argument("--profile")
+    lint_parser.add_argument("--repo", type=Path, default=Path.cwd())
     hooks_parser = commands.add_parser("install-hooks")
     hooks_parser.add_argument("--dry-run", action="store_true")
     args, rest = parser.parse_known_args(argv)  # words the core does not parse go to the profile as ctx.argv
@@ -685,6 +698,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(queues(args.phase, argv=rest))
         elif args.command == "compile":
             return compile_profile(args.plugin, Path.cwd())
+        elif args.command == "lint":
+            from .lint import lint
+
+            findings = lint(args.repo, args.profile)
+            print("\n".join(findings)) if findings else None
+            return int(bool(findings))
         elif args.command == "profiles":
             print("\n".join(profiles()))
         elif args.command == "install-hooks":

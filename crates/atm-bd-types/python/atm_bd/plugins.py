@@ -141,7 +141,8 @@ class ProfileUnavailable(ValueError):
         self.refusal = Refusal(ErrorId.PLUGIN_UNAVAILABLE, plugin=name, reason=reason)
         super().__init__(
             f"{self.refusal.message()} Install the package that provides the {name} profile into this "
-            f"interpreter ({sys.executable}), then run `atm-bd install {name}`."
+            f"interpreter ({sys.executable}), then run `atm-bd install {name}`. "
+            f"Installed profiles: {', '.join(sorted(specs())) or 'none'}."
         )
 
 

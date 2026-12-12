@@ -1,10 +1,29 @@
 # Planning in Beads
 
-The phase is a root bead, with a sprint container for each sprint. Beads hold
-the plan. Shape the sprint boundaries using [the guidelines](atm-beads-plan-guidelines.md).
-For a Markdown input use [the import guide](importing-md-plan.md).
+The plan is written to beads, not to markdown files. The phase is a root
+bead (an epic, or a feature under the Development epic). Every sprint is a
+sprint container under it; the selected profile pours its execution beads
+under the container. The dependency edges are the order. There is no phase plan or sprint doc to keep
+in sync: `bd show <bead>` is the plan.
 
-## Writing the plan
+Shape the sprints with
+[`atm-beads-plan-guidelines.md`](atm-beads-plan-guidelines.md). Where it says
+"sprint doc", write the same content into the sprint bead as below. The
+stack rules below override the guidelines' track stacks.
+
+To turn an existing markdown plan into beads, use
+[`importing-md-plan.md`](importing-md-plan.md) instead.
+
+## Writing The Plan
+
+The templates below document the bead fields; create the beads directly and
+edit them as planning proceeds. The selected profile owns the execution graph.
+
+| Bead | Template | Id |
+| --- | --- | --- |
+| phase root | [`plan-root.json.j2`](../templates/plan-root.json.j2) | `<prefix>-phase-<x>` |
+| stack ledger | [`stack-bead.json.j2`](../templates/stack-bead.json.j2) | `<prefix>-phase-<x>.stack` |
+| sprint container | [`sprint-bead.json.j2`](../templates/sprint-bead.json.j2) | `<prefix>-<x>-<n>` |
 
 1. Run `bd doctor --json`, then identify the phase root, lead, integration branch,
    sprint boundaries and dependencies from the user's source and repository.
@@ -13,7 +32,7 @@ For a Markdown input use [the import guide](importing-md-plan.md).
    on its container. Add `blocks` edges for hard prerequisites. Beads are the plan.
    Use `bd create --id <root> --type epic --metadata <root-json> <title>` for
    a new root, with `phase` and `integration_branch` in its metadata. Set the
-   phase file's `[plugin].root` to that ID. Create `<root>.stack` as a task with
+   phase file's `root` to that ID. Create `<root>.stack` as a task with
    metadata containing `trunk`, `stack_number` (null until assigned), and
    `layers` (initially `[]`). Create each sprint container with an explicit ID,
    `--labels phase-<x>,stage:<container-stage>`, a description, acceptance
@@ -42,7 +61,7 @@ For a Markdown input use [the import guide](importing-md-plan.md).
 | `design` | phase-level architecture decisions, the boundaries in scope, retained gates |
 | `acceptance_criteria` | the phase-level gates |
 | `plan_scope`, `parent` | `feature` under the Development epic, or `epic` with no parent |
-| `integration_branch` | required: `integration_branch_pattern` from the repository configuration with `{phase}` = `<x>`; the phase root records this branch |
+| `integration_branch` | required: `integration_branch_pattern` from the repository configuration with `{phase}` = `<x>`; the exported index and phase file are committed to this branch |
 
 ## Sprint Container
 
@@ -111,9 +130,23 @@ Branch and id naming follows the repository's "Plan Naming" in its QA policy
 (`policy_path` in the repository configuration) and the shared rules in the guidelines'
 "Naming" section; the doc file names there do not apply.
 
-## Stack and checks
+## Stack
 
-The phase has one append-only stack on its integration branch. Planned branches,
-worktrees and prerequisite edges must agree. Sprints that can run concurrently
-must have disjoint owned paths; order those that overlap. Validate the plan and
-review its graph before invoking the profile's pour hook.
+- The phase is one append-only `gh stack` on the root's `integration_branch`.
+  Only the final phase PR leaves it, for the repository's base branch.
+- `layer` is the plan's intent. Layers really stack in the
+  order they complete, and the lead records the actual `layer` when it links
+  each one; `pr_target` stays the planned lower bound after the cut.
+- Sprints that can run at once must have disjoint `owned_paths`. Sprints that
+  share a path must be ordered through the profile's execution graph.
+
+The stack table is a query, not a document:
+
+```bash
+bd list -l phase-d,stage:sprint -n 0 --json | jq -r '.[] | [.metadata.stack, .metadata.layer, .metadata.sprint, .metadata.branch, .metadata.pr_target, .assignee] | @tsv' | sort
+```
+
+## Checks
+
+Run `atm-bd verify --phase <x>`; resolve its findings before plan review. Plan
+review also checks governing IDs, owned paths and the stack relationships.

@@ -244,3 +244,19 @@ def test_index_checks_can_be_overridden_independently(tmp_path):
     assert NoMissingCheck().plan_check_2(checks) == []
     assert NoMissingCheck().plan_check_3(checks) == profile.plan_check_3(checks)
     assert NoMissingCheck().plan_check_5(checks) == profile.plan_check_5(checks)
+
+
+def test_missing_or_unknown_profile_refusal_lists_installed_profiles(tmp_path, monkeypatch):
+    import pytest
+    from atm_bd import cli, plugins
+    from atm_bd_types import ErrorId, Refusal
+
+    monkeypatch.setattr(plugins, "specs", lambda: {"alpha": "a:Profile", "beta": "b:Profile"})
+    monkeypatch.setattr(
+        cli.phase, "load", lambda *_args, **_kwargs: Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="missing profile")
+    )
+    monkeypatch.setattr(cli.phase, "_raw", lambda _: {"phase": "p", "plugin": {}})
+    with pytest.raises(cli.CommandFailure, match="installed profile: alpha, beta"):
+        cli._config("p", tmp_path)
+    with pytest.raises(plugins.ProfileUnavailable, match="Installed profiles: alpha, beta"):
+        plugins.resolve("unknown")

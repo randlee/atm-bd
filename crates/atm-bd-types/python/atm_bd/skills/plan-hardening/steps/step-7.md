@@ -1,4 +1,4 @@
-# Step 7 — Focused Plan QA (`quality-mgr`)
+# Step 7 — Focused Plan QA (profile QA role)
 
 ## Execute
 
@@ -6,7 +6,7 @@
 
 Run `atm-bd verify --phase <phase>` and fix all blocking findings. Then
 follow the active profile's documented plan-gate procedure to dispatch the
-review to `quality-mgr`. If that profile provides no plan gate, report the
+review to the profile QA role. If that profile provides no plan gate, report the
 missing gate instead of claiming plan QA has passed.
 
 Use `step-6` fenced JSON only to confirm that the expected plan changes were
