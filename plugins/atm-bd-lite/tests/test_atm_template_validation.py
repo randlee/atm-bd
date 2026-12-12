@@ -136,11 +136,17 @@ def test_lite_dev_assignment_passes_atm_task_assign_preflight(tmp_path):
     invalid.write_text(
         template.read_text()
         .replace(
-            "required_variables: [provider,",
-            "required_variables: [provider, provider.create,",
+            "required_variables: [task_id,",
+            "required_variables: [provider, provider.create, task_id,",
         )
-        .replace('provider["create"]', "provider.create")
+        .replace(
+            "<profile>{{ profile }}</profile>",
+            "<profile>{{ provider.create }}</profile>",
+        )
     )
+    values = frontmatter["metadata"]["examples"]["default"]
+    values["provider"] = {"create": "example"}
+    variables.write_text(json.dumps(values))
     args = result.args.copy()
     args[args.index("--template") + 1] = str(invalid)
     rejected = subprocess.run(

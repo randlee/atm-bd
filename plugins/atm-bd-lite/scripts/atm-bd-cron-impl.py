@@ -9,7 +9,6 @@ from pathlib import Path
 from atm_bd.cron_collect import assign_actions, close_parents
 from atm_bd.cron_errors import CronFailure
 from atm_bd.doctor import doctor_reply
-from atm_bd.phase import provider
 
 CRON_TIMEOUT_MS = 30000
 CRON_TICK_SECONDS = 28
@@ -49,17 +48,8 @@ def run(envelope, read=command):
             raise subprocess.TimeoutExpired(ready_command, 0)
         beads = read(*ready_command, timeout=remaining)
 
-        def extra_values(bead):
-            if (bead.get("metadata") or {}).get("template") == "templates/dev.xml.j2":
-                return {
-                    "provider": {
-                        "create": provider(Path.cwd(), envelope["phase"])["create"]
-                    }
-                }
-            return {}
-
         actions, skips = assign_actions(
-            envelope, beads, ROOT, "atm-bd-lite.cron", extra_values, deadline=deadline
+            envelope, beads, ROOT, "atm-bd-lite.cron", deadline=deadline
         )
         reply = (
             {"result": "handled", "atm-action": actions}

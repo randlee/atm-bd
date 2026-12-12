@@ -124,7 +124,7 @@ def members_with_role(team: str, role: str) -> list[str]:
     return names
 
 
-def assign_actions(envelope, beads, template_root, assigned_by, extra_values=None, deadline: float | None = None):
+def assign_actions(envelope, beads, template_root, assigned_by, deadline: float | None = None):
     team = envelope["team"]
 
     tasks = _atm(["task", "list", "--all", "--team", team, "--json"], deadline)
@@ -169,8 +169,6 @@ def assign_actions(envelope, beads, template_root, assigned_by, extra_values=Non
             ):
                 continue
             values = {**bead.get("metadata", {}), "task_id": bead["id"], "assigned_by": assigned_by}
-            if extra_values:
-                values.update(extra_values(bead))
             source = {
                 "canonical_template_path": str(path),
                 "input_defaults": {},
