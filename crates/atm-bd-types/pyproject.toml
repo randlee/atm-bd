@@ -37,11 +37,13 @@ python-packages = ["atm_bd_types", "atm_bd", "atm_bd_lite"]
 include = [
     { path = "python/atm_bd/compiler_templates/*.j2", format = ["sdist", "wheel"] },
     { path = "python/atm_bd/templates/*.j2", format = ["sdist", "wheel"] },
+    { path = "python/atm_bd/qa/*", format = ["sdist", "wheel"] },
+    { path = "python/atm_bd/qa/examples/*.json", format = ["sdist", "wheel"] },
+    { path = "python/atm_bd/report_templates/*.j2", format = ["sdist", "wheel"] },
     { path = "atm-bd-lite/**/*", from = "out-dir", to = "atm_bd_lite/assets/skills/" },
     { path = "assets/profile.toml", from = "out-dir", to = "atm_bd_lite/" },
     { path = "assets/roles.toml", from = "out-dir", to = "atm_bd_lite/" },
     { path = "assets/roles/**/*", from = "out-dir", to = "atm_bd_lite/" },
-    { path = "assets/skills/**/*", from = "out-dir", to = "atm_bd_lite/" },
     { path = "lite-source/**/*", format = "sdist" },
 ]
 

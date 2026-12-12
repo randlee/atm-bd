@@ -59,18 +59,37 @@ def test_report_stages_close_without_evidence(stage, tmp_path):
 
 def test_qa_template_json_vars_are_accepted_by_close_hook(tmp_path):
     template = Path(__file__).resolve().parents[1] / "templates" / "qa.xml.j2"
-    assignment = next(
-        line.strip()
-        for line in template.read_text(encoding="utf-8").splitlines()
-        if line.strip().startswith("FINDINGS_VARS=$(jq -cn")
+    lines = [line.strip() for line in template.read_text(encoding="utf-8").splitlines()]
+    ids_line = next(line for line in lines if line.startswith("IDS=$(jq"))
+    assignment = next(line for line in lines if line.startswith("FINDINGS_VARS=$(jq"))
+    findings = tmp_path / "findings.json"
+    findings.write_text(
+        json.dumps(
+            {
+                "findings": [
+                    {
+                        "id": ident,
+                        "severity": "minor",
+                        "category": "correctness",
+                        "refs": ["a.py:1"],
+                        "issue": "issue",
+                        "required_correction": "fix",
+                        "reviewer": "qa",
+                        "reviewer_display": "qa",
+                    }
+                    for ident in ("f1", "f2")
+                ]
+            }
+        )
     )
     script = "\n".join(
         [
             f"SHA='{SHA}'",
-            'IDS=\'["f1","f2"]\'',
+            f"FINDINGS_FILE='{findings}'",
             "WARNING=''",
             "ATM_IDENTITY='qa'",
             "ATM_TEAM='team'",
+            ids_line,
             assignment,
             'printf "%s" "$FINDINGS_VARS"',
         ]
@@ -84,8 +103,8 @@ def test_qa_template_json_vars_are_accepted_by_close_hook(tmp_path):
     rows = {
         "t1": [qa],
         "sprint": [{"dependencies": []}],
-        "f1": [{"metadata": {"blocking": False}}],
-        "f2": [{"metadata": {"blocking": False}}],
+        "f1": [{"metadata": {"severity": "minor"}}],
+        "f2": [{"metadata": {"severity": "minor"}}],
     }
     reply, runner = invoke(tmp_path, "stage:qa", rows, values=values)
 
@@ -123,8 +142,8 @@ def test_qa_accepts_existing_findings_and_a_linked_blocker(tmp_path):
     rows = {
         "t1": [qa],
         "sprint": [{"dependencies": [{"depends_on_id": "f1", "type": "blocks"}]}],
-        "f1": [{"metadata": {"blocking": True}}],
-        "f2": [{"metadata": {"blocking": False}}],
+        "f1": [{"metadata": {"severity": "blocking"}}],
+        "f2": [{"metadata": {"severity": "minor"}}],
     }
     reply, runner = invoke(tmp_path, "stage:qa", rows, values={"ids": ["f1", "f2"]})
     assert reply["result"] == "handled"
@@ -138,7 +157,7 @@ def test_qa_accepts_existing_findings_and_a_linked_blocker(tmp_path):
         (
             {
                 "sprint": [{"dependencies": []}],
-                "f1": [{"metadata": {"blocking": True}}],
+                "f1": [{"metadata": {"severity": "blocking"}}],
             },
             "f1",
         ),

@@ -46,3 +46,10 @@ def request_json(hook: str, report: str = "", op: dict[str, str] | None = None, 
 
 def pass_report() -> str:
     return f'done\n```json\n{{"verdict": "PASS", "sha": "{SHA}"}}\n```\n'
+
+
+def install_sc_gh_stack(repo: Path) -> None:
+    """Stand in for synaptic-canvas's sc-gh-stack install: the two SKILL.md files atm-bd-lite requires."""
+    for name in ("sc-gh-stack", "sc-gh-stack-view"):
+        (repo / ".claude" / "skills" / name).mkdir(parents=True)
+        (repo / ".claude" / "skills" / name / "SKILL.md").write_text(f"name: {name}\n", encoding="utf-8")

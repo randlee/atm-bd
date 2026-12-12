@@ -1,6 +1,6 @@
 ---
 name: lite-qa-assignment
-version: 1.0.0
+version: 1.2.0
 description: QA assignment for the atm-bd-lite profile.
 format: xml
 required_variables: [task_id, phase, profile, repo, pr_number, branch, commit]
@@ -23,30 +23,38 @@ metadata:
     Report concrete evidence for every criterion.
     Close the QA task with PASS only when all criteria pass and no blocking or important findings remain;
     otherwise file findings and close with FAIL.     Your only write to the QA bead is the final `bd close` below.
-    For FINDINGS, write a JSON array to a file, one object per finding with `id`, `title`, `description`, and
-    boolean `blocking`. Then file each finding; a blocking one also blocks the sprint with this block (creating findings is allowed):
+    For FINDINGS, write the shared QA findings JSON (atm_bd QA kit `findings.schema.json`): an object whose `findings`
+    array has one object per finding with `id`, `severity` (blocking, important or minor), `category`, `refs`, `issue`,
+    `required_correction`, `reviewer`, and `reviewer_display`. Then file each finding as a finding bead rendered from the
+    atm_bd QA kit's `finding-bead.json.j2` (its parent is the phase bead, the sprint bead's parent); a blocking one also
+    blocks the sprint. Run this block (creating findings is allowed):
 
 ```bash
 set -euo pipefail
 TASK_ID='{{ task_id | string | cdata_escape }}'
-PHASE='{{ phase | string | cdata_escape }}'
+SHA='{{ commit | string | cdata_escape }}'
 FINDINGS_FILE="${TMPDIR:-/tmp}/$TASK_ID-findings.json"
-ROW=$(bd show "$TASK_ID" --json | jq -e '.[0]')
-SPRINT=$(printf '%s' "$ROW" | jq -er '.metadata.sprint_bead')
-ROOT=$(printf '%s' "$ROW" | jq -er '.metadata.phase_bead')
-jq -ce '.[]' "$FINDINGS_FILE" | while IFS= read -r finding; do
+SCRATCH="${TMPDIR:-/tmp}/$TASK_ID-finding-beads"
+mkdir -p "$SCRATCH"
+KIT=$("$(cat .atm-bd/python)" -c 'import atm_bd, pathlib; print(pathlib.Path(atm_bd.__file__).parent / "qa")')
+jq -e '.findings | type == "array" and length > 0' "$FINDINGS_FILE" >/dev/null
+QA=$(bd show "$TASK_ID" --json | jq -ce '.[0]')
+SPRINT_ROW=$(bd show "$(printf '%s' "$QA" | jq -er '.metadata.sprint_bead')" --json | jq -ce '.[0]')
+LAYER=$(bd show "$(printf '%s' "$QA" | jq -er '.metadata.checked_bead')" --json | jq -ce '.[0].metadata.layer // 0')
+jq -ce '.findings[]' "$FINDINGS_FILE" | while IFS= read -r finding; do
+  PROBLEM=$(printf '%s' "$finding" | jq -r '[(["id","severity","category","refs","issue","required_correction","reviewer","reviewer_display"][] as $k | select(has($k) | not) | "missing " + $k), (select(has("severity") and (.severity | IN("blocking","important","minor") | not)) | "severity " + (.severity | tostring) + " is not blocking, important or minor")] | join("; ")')
+  if [ -n "$PROBLEM" ]; then echo "FINDING_INVALID: $(printf '%s' "$finding" | jq -r '.id // "?"'): $PROBLEM. Remedy: correct this finding in $FINDINGS_FILE to match the atm_bd QA kit findings.schema.json, then rerun this block." >&2; exit 2; fi
   ID=$(printf '%s' "$finding" | jq -er '.id')
-  TITLE=$(printf '%s' "$finding" | jq -er '.title')
-  DESCRIPTION=$(printf '%s' "$finding" | jq -er '.description')
-  BLOCKING=$(printf '%s' "$finding" | jq -er '.blocking | if type == "boolean" then tostring else error("blocking must be boolean") end')
-  bd create "$TITLE" --id "$ID" --force --type bug --description "$DESCRIPTION" --labels "phase-$PHASE,stage:finding" \
-    --metadata "$(jq -cn --arg sprint "$SPRINT" --arg phase "$ROOT" --argjson blocking "$BLOCKING" --arg qa "$TASK_ID" '{sprint_bead:$sprint,phase_bead:$phase,qa_bead:$qa,blocking:$blocking}')"
-  if [ "$BLOCKING" = true ]; then bd dep add "$SPRINT" --blocked-by "$ID"; fi
+  FINDING_VARS=$(printf '%s' "$finding" | jq -c --argjson qa "$QA" --argjson sprint "$SPRINT_ROW" --arg sha "$SHA" --argjson layer "$LAYER" '{id, qa_bead: $qa.id, phase: $qa.metadata.phase, sprint: $qa.metadata.sprint, stack: $qa.metadata.stack, found_on_layer: $layer, found_at_commit: $sha, severity, screen: "keep", reviewer, finding_ref: .id, parent: $sprint.parent, sprint_bead: $sprint.id, requirements: ($sprint.metadata.requirements // ["NONE"]), adrs: ($sprint.metadata.adrs // ["NONE"]), title: (.issue | split("\n")[0]), description: .issue, remedy: .required_correction, evidence: (.refs | join("\n")), difficulty: $qa.metadata.difficulty}')
+  printf '%s' "$FINDING_VARS" > "$SCRATCH/$ID.vars.json"
+  sc-compose render --root "$KIT" --file finding-bead.json.j2 --var-file "$SCRATCH/$ID.vars.json" --strict --output "$SCRATCH/$ID.json"
+  jq -c . "$SCRATCH/$ID.json" | bd import -
+  if [ "$(printf '%s' "$finding" | jq -r '.severity')" = blocking ]; then bd dep add "$(printf '%s' "$SPRINT_ROW" | jq -r '.id')" --blocked-by "$ID"; fi
 done
 ```
     Close with the active profile's report template; never write the report body by hand. Require `ATM_IDENTITY` and `ATM_TEAM`,
     and pass them as `identity` and `team` so the template can render the final signature line. PASS uses `qa-pass.md.j2` with
-    `sha`, `warning`, `identity`, and `team`. FINDINGS uses `qa-findings.md.j2` with `sha`, `ids`, `warning`, `identity`,
+    `sha`, `warning`, `identity`, and `team`. FINDINGS uses `qa-findings.md.j2` with `sha`, `ids`, `findings`, `warning`, `identity`,
     and `team`. First close the bead, then close the ATM task using these commands; set `WARNING` to any report warning or to
     the empty string:
 
@@ -62,7 +70,7 @@ done
     atm task close "$TASK_ID" completed --template .claude/skills/atm-bd-lite/templates/qa-pass.md.j2 --vars "$PASS_VARS"
     ```
 
-    For FINDINGS, derive `IDS` from every poured finding ID in the order reported, close the bead, then close with its report template:
+    For FINDINGS, `IDS` and `findings` come from the findings file, in the order reported; close the bead, then close with its report template:
 
     ```bash
     set -euo pipefail
@@ -71,9 +79,10 @@ done
     TASK_ID='{{ task_id | string | cdata_escape }}'
     SHA='{{ commit | string | cdata_escape }}'
     WARNING=''
-    IDS='["phase-1.finding-1"]'
+    FINDINGS_FILE="${TMPDIR:-/tmp}/$TASK_ID-findings.json"
+    IDS=$(jq -ce '[.findings[].id] | select(length > 0)' "$FINDINGS_FILE")
     bd close "$TASK_ID"
-    FINDINGS_VARS=$(jq -cn --arg sha "$SHA" --argjson ids "$IDS" --arg warning "$WARNING" --arg identity "$ATM_IDENTITY" --arg team "$ATM_TEAM" '{sha:$sha,ids:$ids,warning:$warning,identity:$identity,team:$team}')
+    FINDINGS_VARS=$(jq -c --arg sha "$SHA" --argjson ids "$IDS" --arg warning "$WARNING" --arg identity "$ATM_IDENTITY" --arg team "$ATM_TEAM" '{sha:$sha,ids:$ids,findings:.findings,warning:$warning,identity:$identity,team:$team}' "$FINDINGS_FILE")
     atm task close "$TASK_ID" completed --template .claude/skills/atm-bd-lite/templates/qa-findings.md.j2 --vars "$FINDINGS_VARS"
     ```
 

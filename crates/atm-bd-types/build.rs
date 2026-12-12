@@ -44,9 +44,6 @@ fn main() {
         for name in ["roles.toml", "roles"] {
             fs::rename(target.join(name), manifest.join(name)).expect("move lite roles to assets/");
         }
-        // Companion skills the lite templates name (sc-gh-stack, sc-gh-stack-view) install beside atm-bd-lite.
-        fs::rename(target.join("skills"), manifest.join("skills"))
-            .expect("move lite companion skills to assets/");
         // The installed SKILL.md carries the wheel's version, like profile.toml.
         let skill = target.join("SKILL.md");
         let text = fs::read_to_string(&skill).expect("read lite SKILL.md");
