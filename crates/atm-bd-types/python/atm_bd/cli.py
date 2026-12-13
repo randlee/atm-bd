@@ -135,9 +135,9 @@ def plan_export(phase_name: str, *, cwd: Path | None = None) -> None:
     profile = _load_profile(config, repo).profile
     raw = phase._raw(repo / ".atm-bd" / f"phase-{phase_name}.toml")
     settings = dict(raw.get("plugin") or {})
-    settings["root"] = raw.get("root") or settings.get("root")
+    settings["root"] = raw.get("root")
     plan = raw.get("plan")
-    if not isinstance(settings, dict) or not isinstance(settings.get("root"), str) or not isinstance(plan, str):
+    if not isinstance(settings.get("root"), str) or not settings["root"] or not isinstance(plan, str):
         raise CommandFailure("PHASE_CONFIG_INVALID: phase file needs root and plan")
     try:
         graph = build_graph(
@@ -212,7 +212,7 @@ def _preflight(loaded: _Loaded, *, override: bool, command: str, report: list | 
         settings = phase_data.get("plugin", {})
         if isinstance(settings, dict) and phase_data.get("root"):
             settings = {**settings, "root": phase_data["root"]}
-        if isinstance(settings, dict) and settings.get("root"):
+        if isinstance(settings, dict) and phase_data.get("root"):
             try:
                 rows = _plan_beads(beads_repo, config.phase, bead_rows)
                 members = atm._members(config.team, config.phase, beads_repo, None, None)
