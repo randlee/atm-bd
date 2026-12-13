@@ -118,12 +118,12 @@ def test_preflight_reads_live_beads_and_reports_invalid_reviewer(tmp_path, monke
     config = SimpleNamespace(
         phase="p", team="team", phase_lead="lead", integration_branch="main", plugin=SimpleNamespace(profile="test")
     )
-    loaded = cli._Loaded(config, SimpleNamespace(validate=lambda _: []), SimpleNamespace(beads_repo=tmp_path))
+    loaded = cli._Loaded(config, CoreProfile(), SimpleNamespace(beads_repo=tmp_path, config=config))
     (tmp_path / "plan.jsonl").write_text("")
     monkeypatch.setattr(
         cli.phase, "_raw", lambda _: {"root": "r", "plugin": {"root": "/worktree"}, "plan": "plan.jsonl"}
     )
-    monkeypatch.setattr(cli, "build_graph", lambda *_: {"index": [], "nodes": [], "edges": []})
+    monkeypatch.setattr(plan_graph, "build_graph", lambda *_: {"index": [], "nodes": [], "edges": []})
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
     monkeypatch.setattr(cli.atm, "_members", lambda *_: [{"name": "qa"}])
     monkeypatch.setattr(cli, "_check_installed_version", lambda *_args, **_kwargs: None)
@@ -220,7 +220,7 @@ def test_comparison_reads_committed_index_not_worktree(tmp_path):
 def test_profile_overrides_named_plan_checks_and_container_stage(tmp_path, monkeypatch):
     from types import SimpleNamespace
 
-    from atm_bd import cli
+    from atm_bd import cli, plan_graph
 
     called = []
     overrides = {}
@@ -240,20 +240,20 @@ def test_profile_overrides_named_plan_checks_and_container_stage(tmp_path, monke
     config = SimpleNamespace(
         phase="p", team="team", phase_lead="lead", integration_branch="main", plugin=SimpleNamespace(profile="test")
     )
-    loaded = cli._Loaded(config, CustomProfile(), SimpleNamespace(beads_repo=tmp_path))
+    loaded = cli._Loaded(config, CustomProfile(), SimpleNamespace(beads_repo=tmp_path, config=config))
     monkeypatch.setattr(cli.phase, "_raw", lambda _: {"plugin": {}, "root": "r", "plan": "plan.jsonl"})
     monkeypatch.setattr(cli, "_plan_beads", lambda *_, **_kwargs: [])
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
     monkeypatch.setattr(cli.atm, "_members", lambda *_: [])
     monkeypatch.setattr(cli, "_check_installed_version", lambda *_args, **_kwargs: None)
     monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
-    monkeypatch.setattr(cli, "read_index", lambda *_: ([], []))
+    monkeypatch.setattr(plan_graph, "read_index", lambda *_: ([], []))
 
     def graph(_root, stage, _rows):
         assert stage == "wave"
         return {"index": [], "nodes": [], "edges": []}
 
-    monkeypatch.setattr(cli, "build_graph", graph)
+    monkeypatch.setattr(plan_graph, "build_graph", graph)
     monkeypatch.setattr(cli.Bd, "doctor", lambda self: {"checks": []})
     cli._preflight(loaded, override=False, command="verify")
     assert called == [(name, "wave") for name in CoreProfile.plan_checks]
@@ -432,12 +432,12 @@ def test_verify_reads_closed_phase_beads_and_unlabelled_stack(tmp_path, monkeypa
     import subprocess
     from types import SimpleNamespace
 
-    from atm_bd import cli
+    from atm_bd import cli, plan_graph
 
     config = SimpleNamespace(
         phase="p", team="team", phase_lead="lead", integration_branch="main", plugin=SimpleNamespace(profile="test")
     )
-    loaded = cli._Loaded(config, SimpleNamespace(validate=lambda _: []), SimpleNamespace(beads_repo=tmp_path))
+    loaded = cli._Loaded(config, CoreProfile(), SimpleNamespace(beads_repo=tmp_path, config=config))
     root = {"id": "root", "metadata": {"phase": "p", "integration_branch": "main"}}
     dev = {"id": "dev", "status": "closed", "labels": ["phase-p"]}
     qa = {
@@ -473,7 +473,7 @@ def test_verify_reads_closed_phase_beads_and_unlabelled_stack(tmp_path, monkeypa
 
     monkeypatch.setattr(cli.Bd, "run", run)
     monkeypatch.setattr(cli.phase, "_raw", lambda _: {"root": "root", "plugin": {}, "plan": "plan.jsonl"})
-    monkeypatch.setattr(cli, "read_index", lambda *_: ([], []))
+    monkeypatch.setattr(plan_graph, "read_index", lambda *_: ([], []))
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
     monkeypatch.setattr(cli.atm, "_members", lambda *_: [])
     monkeypatch.setattr(cli, "_check_installed_version", lambda *_a, **_k: None)

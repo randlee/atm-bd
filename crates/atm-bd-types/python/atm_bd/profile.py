@@ -87,7 +87,72 @@ class CoreProfile:
         return []  # the core disables the phase's hooks and ends its crons before calling this
 
     def validate(self, ctx: PhaseContext) -> list[Finding]:
-        return []
+        from atm_bd_types import Refusal
+
+        from .bd import Bd, BdError
+        from .cli import START_STOP_COMMAND_TIMEOUT_SECONDS, CommandFailure, _plan_beads, _validate_beads
+        from .plan_checks import PlanChecks, graph_warnings
+        from .plan_graph import build_graph, read_index
+
+        config, repo = _config(ctx), ctx.beads_repo
+        raw = phase._raw(repo / ".atm-bd" / f"phase-{config.phase}.toml")
+        if not raw.get("root"):
+            return []
+        settings = {**(raw.get("plugin") or {}), "root": raw["root"]}
+        try:
+            initial = _validate_beads(repo, config.phase)
+            if isinstance(initial, Refusal):
+                raise CommandFailure(initial.message())
+            beads = _plan_beads(repo, config.phase, initial, settings["root"])
+            members = atm._members(config.team, config.phase, repo, None, None)
+            error = "cannot read team roster for QA reviewers" if isinstance(members, Refusal) else ""
+            names = (
+                []
+                if isinstance(members, Refusal)
+                else [v for m in members for v in (m.get("name"), m.get("alias")) if v]
+            )
+            graph = build_graph(settings["root"], self.container_stage, beads)
+            plan = raw.get("plan")
+            index, errors = (
+                read_index(repo, plan, config.integration_branch)
+                if isinstance(plan, str) and plan
+                else ([], ["phase file needs a plan index path"])
+            )
+            checks = PlanChecks(
+                config.phase,
+                settings,
+                beads,
+                config.integration_branch or "",
+                names,
+                graph,
+                self.container_stage,
+                repo,
+                plan or "",
+                index,
+                errors,
+                error,
+            )
+            checkers = {**CoreProfile.plan_checks, **self.plan_checks}
+            issues = [issue for checker in checkers.values() for issue in checker(checks)]
+            warnings = [
+                Finding(f"PLAN WARNING: {warning}", False)
+                for warning in graph_warnings(config.phase, settings, beads, self.container_stage)
+            ]
+            try:
+                doctor = Bd(repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS).doctor()
+            except BdError:
+                doctor = None
+            if not isinstance(doctor, dict):
+                warnings.append(Finding("PLAN WARNING: bd doctor could not complete", False))
+            elif any(isinstance(row, dict) and row.get("status") == "error" for row in doctor.get("checks", [])):
+                warnings.append(Finding("PLAN WARNING: bd doctor reported errors", False))
+        except CommandFailure:
+            raise
+        except (TypeError, ValueError, RuntimeError) as error:
+            raise CommandFailure(f"PHASE_BEADS_INVALID: plan verification failed: {error}") from error
+        if issues:
+            raise CommandFailure("PHASE_BEADS_INVALID: " + "; ".join(issues))
+        return warnings
 
     def cron(self, ctx: PhaseContext) -> list[AtmCommand]:
         return []

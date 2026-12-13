@@ -25,9 +25,8 @@ from . import START_STOP_COMMAND_TIMEOUT_SECONDS, atm, instructions, phase, plug
 from .bd import Bd, BdError
 from .cron_collect import collect_tasks
 from .cron_errors import CronFailure
-from .plan_checks import PlanChecks, graph_warnings
-from .plan_graph import build_graph, export_graph, read_index
-from .profile import CoreProfile, PhaseContext, PhaseProfile, context
+from .plan_graph import build_graph, export_graph
+from .profile import PhaseContext, PhaseProfile, context
 
 
 @dataclass(frozen=True)
@@ -154,7 +153,7 @@ def _load_profile(config: PhaseConfig, beads_repo: Path, argv: Sequence[str] = (
     """The profile the phase file names, and the context its methods get."""
     name = config.plugin.profile
     try:
-        profile = plugins.resolve(name)
+        profile = plugins.resolve(name, beads_repo)
     except plugins.ProfileUnavailable as error:
         raise CommandFailure(str(error)) from error
     return _Loaded(config, profile, context(name, beads_repo, config, list(argv)))
@@ -206,67 +205,6 @@ def _preflight(loaded: _Loaded, *, override: bool, command: str, report: list | 
         if phase_lead_finding is not None and phase_lead_finding.id != ErrorId.PHASE_LEAD_NOT_ON_TEAM:
             raise CommandFailure(phase_lead_finding.message(Hook.START))
         _check_installed_version(beads_repo, override=override, plugin_name=config.plugin.profile)
-        bead_rows = _validate_beads(beads_repo, config.phase)
-        if isinstance(bead_rows, Refusal):
-            raise CommandFailure(bead_rows.message(Hook.START))
-        phase_data = phase._raw(beads_repo / ".atm-bd" / f"phase-{config.phase}.toml")
-        settings = phase_data.get("plugin", {})
-        if isinstance(settings, dict) and phase_data.get("root"):
-            settings = {**settings, "root": phase_data["root"]}
-        if isinstance(settings, dict) and phase_data.get("root"):
-            try:
-                rows = _plan_beads(beads_repo, config.phase, bead_rows, settings["root"])
-                members = atm._members(config.team, config.phase, beads_repo, None, None)
-                reviewer_error = "cannot read team roster for QA reviewers" if isinstance(members, Refusal) else ""
-                names = (
-                    []
-                    if isinstance(members, Refusal)
-                    else [value for member in members for value in (member.get("name"), member.get("alias")) if value]
-                )
-                stage = getattr(loaded.profile, "container_stage", "sprint")
-                graph = build_graph(settings["root"], stage, rows)
-                plan = phase_data.get("plan")
-                index, errors = (
-                    read_index(beads_repo, plan, config.integration_branch)
-                    if isinstance(plan, str) and plan
-                    else ([], ["phase file needs a plan index path"])
-                )
-                checks = PlanChecks(
-                    config.phase,
-                    settings,
-                    rows,
-                    config.integration_branch or "",
-                    names,
-                    graph,
-                    stage,
-                    beads_repo,
-                    plan or "",
-                    index,
-                    errors,
-                    reviewer_error,
-                )
-                default = CoreProfile()
-                issues = []
-                checkers = default.plan_checks.copy()
-                checkers.update(getattr(loaded.profile, "plan_checks", {}))
-                for checker in checkers.values():
-                    issues.extend(checker(checks))
-                for warning in graph_warnings(config.phase, settings, rows, stage):
-                    lines.append((_addressed(f"PLAN WARNING: {warning}", config, command), False))
-                try:
-                    checks = Bd(beads_repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS).doctor()
-                except BdError:
-                    checks = None
-                if not isinstance(checks, dict):
-                    lines.append((_addressed("PLAN WARNING: bd doctor could not complete", config, command), False))
-                elif any(
-                    isinstance(check, dict) and check.get("status") == "error" for check in checks.get("checks", [])
-                ):
-                    lines.append((_addressed("PLAN WARNING: bd doctor reported errors", config, command), False))
-            except (TypeError, ValueError, RuntimeError) as error:
-                raise CommandFailure(f"PHASE_BEADS_INVALID: plan verification failed: {error}") from error
-            if issues:
-                raise CommandFailure("PHASE_BEADS_INVALID: " + "; ".join(issues))
         try:
             findings = loaded.profile.validate(loaded.context)
         except CommandFailure:
@@ -277,6 +215,9 @@ def _preflight(loaded: _Loaded, *, override: bool, command: str, report: list | 
             raise _refusal(ErrorId.PLUGIN_FINDINGS, Hook.START)
         remedy = Refusal(ErrorId.PLUGIN_FINDINGS).message(Hook.START).partition(": ")[2]
         for finding in findings:
+            if finding.id.startswith("PLAN WARNING:") and not finding.blocking:
+                lines.append((_addressed(finding.id, config, command), False))
+                continue
             found = Refusal(ErrorId.PLUGIN_FINDINGS, finding=finding.id, blocking=str(finding.blocking).lower())
             lines.append((_addressed(f"{found.message()}. {remedy}", config, command), finding.blocking))
         if phase_lead_finding is not None:
@@ -419,7 +360,7 @@ def queues(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()
 
 def install(name: str, repo: Path, argv: Sequence[str] = ()) -> None:
     try:
-        profile = plugins.resolve(name)
+        profile = plugins.resolve(name, repo)
     except plugins.ProfileUnavailable as error:
         raise CommandFailure(str(error)) from error
     record = repo / ".atm-bd" / "installed.toml"
@@ -466,6 +407,8 @@ def install(name: str, repo: Path, argv: Sequence[str] = ()) -> None:
             record.parent.mkdir(parents=True, exist_ok=True)
             record.write_bytes(previous)
         raise
+    if old_version is not None and (selected := plugins.implementation(name, repo)):
+        print(f"Profile {name} implementation override: {selected}")
     if entry is not None and old is None:
         print(f"Prior version of {name} was unknown; recorded {incoming} as the baseline.")
     if instructions:

@@ -47,7 +47,7 @@ def test_install_copies_local_plugin_assets(tmp_path: Path, monkeypatch) -> None
     monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
     dist = SimpleNamespace(metadata={"Name": "example-dist"}, version="1.2.3")
     monkeypatch.setattr(plugins, "entry_points", lambda **_kwargs: [SimpleNamespace(name="example", dist=dist)])
-    monkeypatch.setattr(plugins, "resolve", lambda _name: CoreProfile())
+    monkeypatch.setattr(plugins, "resolve", lambda _name, _repo: CoreProfile())
     monkeypatch.setattr(plugins, "__version__", "0.22.0")
     monkeypatch.setattr("atm_bd.__version__", "0.22.0")
 
@@ -312,7 +312,7 @@ def test_reinstall_removes_only_recorded_stale_files_in_all_harnesses(tmp_path: 
     (repo / ".atm-bd").mkdir()
     (repo / ".atm-bd/installed.toml").write_text('[atm-bd]\nversion = "0.1"\n', encoding="utf-8")
     monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
-    monkeypatch.setattr(plugins, "resolve", lambda _name: CoreProfile())
+    monkeypatch.setattr(plugins, "resolve", lambda _name, _repo: CoreProfile())
     monkeypatch.setattr(plugins, "__version__", "0.24.0")
     for kind in ("skills", "agents", "references"):
         (source / kind / "example").mkdir(parents=True)
@@ -383,7 +383,7 @@ def test_reinstall_formulas_only_preserves_user_files(tmp_path: Path, monkeypatc
     target.mkdir(parents=True)
     (target / "user.formula.json").write_text("mine", encoding="utf-8")
     monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
-    monkeypatch.setattr(plugins, "resolve", lambda _name: CoreProfile())
+    monkeypatch.setattr(plugins, "resolve", lambda _name, _repo: CoreProfile())
     monkeypatch.setattr(plugins, "__version__", "0.24.0")
     copies = []
     copy_file = plugins.shutil.copy2
@@ -437,7 +437,7 @@ def test_install_role_manifest_copies_roles_with_hashes_and_replaces_drift(tmp_p
     user.parent.mkdir(parents=True)
     user.write_text("user", encoding="utf-8")
     monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
-    monkeypatch.setattr(plugins, "resolve", lambda _name: CoreProfile())
+    monkeypatch.setattr(plugins, "resolve", lambda _name, _repo: CoreProfile())
     monkeypatch.setattr(plugins, "__version__", "0.24.0")
 
     _install_with_shared("example", repo)
@@ -553,7 +553,7 @@ def test_install_refuses_invalid_role_file_before_writes(tmp_path: Path, monkeyp
     sentinel = repo / "user.txt"
     sentinel.write_text("unchanged", encoding="utf-8")
     monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
-    monkeypatch.setattr(plugins, "resolve", lambda _name: CoreProfile())
+    monkeypatch.setattr(plugins, "resolve", lambda _name, _repo: CoreProfile())
     reason = (
         f"role 'qa' file {value!r} is missing or outside the plugin"
         if value == "roles/missing.md"
@@ -580,7 +580,7 @@ def test_install_writes_nothing_through_a_symlinked_plugin_role_directory(tmp_pa
     outside.mkdir()
     (repo / ".example").symlink_to(outside, target_is_directory=True)
     monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
-    monkeypatch.setattr(plugins, "resolve", lambda _name: CoreProfile())
+    monkeypatch.setattr(plugins, "resolve", lambda _name, _repo: CoreProfile())
     monkeypatch.setattr(plugins, "__version__", "0.24.0")
     _install_with_shared("example", repo)
     assert list(outside.iterdir()) == []
@@ -737,7 +737,7 @@ def test_reinstall_keeps_configured_policy_params(tmp_path: Path, monkeypatch, c
     repo = tmp_path / "repo"
     repo.mkdir()
     monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
-    monkeypatch.setattr(plugins, "resolve", lambda _name: CoreProfile())
+    monkeypatch.setattr(plugins, "resolve", lambda _name, _repo: CoreProfile())
     _install_with_shared("example", repo)
     installed = repo / ".claude/skills/example/policy.toml"
     installed.write_text('[params]\ndev_agent = "dev-1"\nqa_agent = "qa-1"\n', encoding="utf-8")
@@ -761,7 +761,7 @@ def test_second_profile_shares_one_kit_template_copy_per_harness(tmp_path: Path,
     repo = tmp_path / "repo"
     repo.mkdir()
     monkeypatch.setattr(plugins, "registry", lambda: sources)
-    monkeypatch.setattr(plugins, "resolve", lambda _name: CoreProfile())
+    monkeypatch.setattr(plugins, "resolve", lambda _name, _repo: CoreProfile())
     monkeypatch.setattr(plugins, "__version__", "0.24.0")
     _install_with_shared("example", repo)
     _install_with_shared("other", repo)
