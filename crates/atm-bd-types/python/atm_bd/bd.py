@@ -1,0 +1,118 @@
+"""Scoped Beads operations and their shared command runner."""
+
+import json
+import shlex
+import subprocess
+import time
+from collections.abc import Callable
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+from atm_bd_types import ErrorId, Refusal
+
+from .cron_errors import CronFailure
+
+
+class BdError(CronFailure, ValueError):
+    """A Beads command failed or returned invalid JSON."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(Refusal(ErrorId.PHASE_BEADS_INVALID), formatted=message)
+
+
+class Bd:
+    def __init__(
+        self,
+        cwd: Path | None = None,
+        *,
+        timeout: float | None = None,
+        deadline: float | None = None,
+        runner: Callable[..., Any] | None = None,
+    ) -> None:
+        self.cwd, self.timeout, self.deadline = cwd, timeout, deadline
+        self.runner = runner or subprocess.run
+
+    def run(self, args: list[str], *, raw: bool = False) -> Any:
+        cmd = ["bd", *args]
+        try:
+            timeout = self.timeout if self.deadline is None else self.deadline - time.monotonic()
+            if timeout is not None and timeout <= 0:
+                raise subprocess.TimeoutExpired(cmd, 0)
+            result = self.runner(cmd, cwd=self.cwd, capture_output=True, text=True, timeout=timeout, check=False)
+            if result.returncode:
+                raise ValueError(result.stderr.strip() or result.stdout.strip() or "command failed")
+            return result.stdout.strip() if raw else json.loads(result.stdout.strip() or "[]")
+        except (OSError, subprocess.SubprocessError, ValueError) as error:
+            line = shlex.join(cmd)
+            raise BdError(
+                f"bd command failed: {line}: {error}. Run `{line}` in the repo; check bd is on PATH and the phase beads db opens."
+            ) from error
+
+    def phase(self, phase: str, *, include_closed: bool = False) -> list[dict[str, Any]]:
+        args = ["--readonly", "list", "-l", f"phase-{phase}", "--exclude-label", "anchor"]
+        return self.run([*args, *(["--all"] if include_closed else []), "-n", "0", "--json"])
+
+    def ids(self, ids: list[str]) -> list[dict[str, Any]]:
+        return self.run(
+            ["list", "--id", ",".join(ids), "--status", "open,in_progress,blocked,deferred,closed", "-n", "0", "--json"]
+        )
+
+    def children(self, parent: str) -> list[dict[str, Any]]:
+        return self.run(["list", "--parent", parent, "--all", "-n", "0", "--json"])
+
+    def show(self, ids: list[str]) -> list[dict[str, Any]]:
+        return self.run(["show", *ids, "--json"])
+
+    def ready(self, phase: str) -> list[dict[str, Any]]:
+        return self.run(["ready", "-l", f"phase-{phase}", "--exclude-label", "anchor", "-n", "0", "--json"])
+
+    def close(self, ident: str) -> Any:
+        return self.run(["close", ident, "--reason", "children closed", "--json"])
+
+    def prefix(self) -> str:
+        return self.run(["config", "get", "issue_prefix"], raw=True)
+
+    def doctor(self) -> Any:
+        return self.run(["doctor", "--json"])
+
+    def history(self, ids: list[str]) -> list[dict[str, Any]]:
+        # Upstream batch history: https://github.com/gastownhall/beads/issues/8791
+        quoted = ",".join("'" + ident.replace("'", "''") + "'" for ident in ids)
+        query = (
+            "select id,status,assignee,min(commit_date) f,max(commit_date) l from dolt_history_issues "
+            f"where id in ({quoted}) group by id,status,assignee"
+        )
+        return self.run(["sql", query, "--json"])
+
+
+def apply_status_history(beads: dict[str, dict[str, Any]], history: list[dict[str, Any]]) -> None:
+    """Apply grouped status intervals to their phase beads, as in hexide's report."""
+    for bead in beads.values():
+        bead["history"] = []
+    for row in history:
+        if row.get("id") in beads:
+            beads[row["id"]]["history"].append(row)
+    for bead in beads.values():
+        entries = bead["history"]
+        starts = [row["f"] for row in entries if row.get("status") == "in_progress" and row.get("f")]
+        bead["started_at"] = bead.get("started_at") or (min(starts) if starts else None)
+        bead["assignee"] = bead.get("assignee") or next(
+            (row["assignee"] for row in entries if row.get("assignee")), None
+        )
+
+
+def blocked_hours(beads: dict[str, dict[str, Any]], sprint: str) -> float:
+    total = 0.0
+    for bead in beads.values():
+        parent, seen = bead.get("parent"), set()
+        while parent and parent != sprint and parent in beads and parent not in seen:
+            seen.add(parent)
+            parent = beads[parent].get("parent")
+        if parent == sprint:
+            for row in bead.get("history", []):
+                if row.get("status") == "blocked" and row.get("f") and row.get("l"):
+                    total += (
+                        datetime.fromisoformat(row["l"]) - datetime.fromisoformat(row["f"])
+                    ).total_seconds() / 3600
+    return total

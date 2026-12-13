@@ -15,7 +15,8 @@
         "p7.sprint-1-dev",
         "p7.sprint-1-fix",
         "p7.sprint-1-qa"
-      ]
+      ],
+      "blocked_hours": 0.0
     }
   ],
   "tasks": [
@@ -56,6 +57,8 @@
         "phase-p7"
       ],
       "claimed_by": null,
+      "started_at": null,
+      "closed_at": null,
       "history": []
     },
     "p7.sprint-1": {
@@ -67,13 +70,9 @@
         "phase-p7"
       ],
       "claimed_by": null,
-      "history": [
-        {
-          "at": "2026-06-02T12:00:00Z",
-          "status": "closed",
-          "assignee": null
-        }
-      ]
+      "started_at": null,
+      "closed_at": "2026-06-02T12:00:00Z",
+      "history": []
     },
     "p7.sprint-1-dev": {
       "title": "Implement report",
@@ -85,18 +84,9 @@
         "stage:dev"
       ],
       "claimed_by": "dev-agent",
-      "history": [
-        {
-          "at": "2026-06-01T09:00:00Z",
-          "status": "open",
-          "assignee": "dev-agent"
-        },
-        {
-          "at": "2026-06-02T10:00:00Z",
-          "status": "closed",
-          "assignee": "dev-agent"
-        }
-      ]
+      "started_at": null,
+      "closed_at": "2026-06-02T10:00:00Z",
+      "history": []
     },
     "p7.sprint-1-fix": {
       "title": "Fix report",
@@ -108,13 +98,9 @@
         "stage:fix"
       ],
       "claimed_by": null,
-      "history": [
-        {
-          "at": "2026-06-02T11:00:00Z",
-          "status": "closed",
-          "assignee": null
-        }
-      ]
+      "started_at": null,
+      "closed_at": "2026-06-02T11:00:00Z",
+      "history": []
     },
     "p7.sprint-1-qa": {
       "title": "Review report",
@@ -126,13 +112,9 @@
         "stage:qa"
       ],
       "claimed_by": "bead-qa",
-      "history": [
-        {
-          "at": "2026-06-01T10:10:00Z",
-          "status": "open",
-          "assignee": "bead-qa"
-        }
-      ]
+      "started_at": null,
+      "closed_at": null,
+      "history": []
     }
   },
   "discrepancies": [

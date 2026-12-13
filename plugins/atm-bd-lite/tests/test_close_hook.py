@@ -118,7 +118,10 @@ def test_qa_template_json_vars_are_accepted_by_close_hook(tmp_path):
 
     assert values["ids"] == ["f1", "f2"]
     assert reply["result"] == "handled"
-    assert [call[2] for call in runner.calls] == ["t1", "sprint", "f1", "f2"]
+    assert runner.calls == [
+        ["bd", "show", "t1", "--json"],
+        ["bd", "show", "sprint", "f1", "f2", "--json"],
+    ]
 
 
 @pytest.mark.parametrize("ids", ["f1", 1, {"id": "f1"}, [""]])
@@ -155,7 +158,10 @@ def test_qa_accepts_existing_findings_and_a_linked_blocker(tmp_path):
     }
     reply, runner = invoke(tmp_path, "stage:qa", rows, values={"ids": ["f1", "f2"]})
     assert reply["result"] == "handled"
-    assert [call[2] for call in runner.calls] == ["t1", "sprint", "f1", "f2"]
+    assert runner.calls == [
+        ["bd", "show", "t1", "--json"],
+        ["bd", "show", "sprint", "f1", "f2", "--json"],
+    ]
 
 
 def test_qa_accepts_blocker_from_real_bd_1_3_4_show_output(tmp_path):
@@ -238,9 +244,9 @@ def test_fixes_task_can_close_while_children_keep_bead_open(tmp_path):
     row = bead("stage:triage", status="open", assignee=None, hold_for_children=True)
 
     def runner(args, **kwargs):
-        if args[:2] == ("bd", "show"):
+        if list(args[:2]) == ["bd", "show"]:
             return subprocess.CompletedProcess(args, 0, json.dumps([row]), "")
-        if args[:2] == ("bd", "list"):
+        if list(args[:2]) == ["bd", "list"]:
             return subprocess.CompletedProcess(
                 args, 0, json.dumps([{"id": "child", "status": "open"}]), ""
             )
@@ -260,9 +266,9 @@ def test_open_triage_without_fix_parent_flag_cannot_close_task(tmp_path):
 
     def runner(args, **kwargs):
         calls.append(args)
-        if args[:2] == ("bd", "show"):
+        if list(args[:2]) == ["bd", "show"]:
             return subprocess.CompletedProcess(args, 0, json.dumps([row]), "")
-        if args[:2] == ("bd", "list"):
+        if list(args[:2]) == ["bd", "list"]:
             return subprocess.CompletedProcess(
                 args, 0, json.dumps([{"id": "child", "status": "open"}]), ""
             )

@@ -88,10 +88,22 @@ class FakeBd:
     def __call__(self, args, **kwargs):
         args = list(args)
         self.calls.append(args)
+        if args[:2] == ["bd", "show"] and len(args) > 4:
+            ids = args[2:-1]
+            if any(key in self.failures for key in ids):
+                return subprocess.CompletedProcess(args, 1, "", "bd unavailable")
+            combined = [
+                dict(row, id=row.get("id", ident))
+                for ident in ids
+                for row in self.rows.get(ident, [])
+            ]
+            return subprocess.CompletedProcess(args, 0, json.dumps(combined), "")
         key = args[2]
         if key in self.failures:
             return subprocess.CompletedProcess(args, 1, "", "bd unavailable")
         value = self.rows.get(key, [])
+        if args[1] == "show" and isinstance(value, list):
+            value = [dict(row, id=row.get("id", key)) for row in value]
         output = value if isinstance(value, str) else json.dumps(value)
         return subprocess.CompletedProcess(args, 0, output, "")
 

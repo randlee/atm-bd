@@ -27,6 +27,9 @@ class CollectError(RuntimeError):
         self.reason, self.remedy = reason, remedy
 
 
+from .bd import Bd, apply_status_history, blocked_hours
+
+
 def read_json(*args: str, cwd: Path | None = None) -> Any:
     result = subprocess.run(args, capture_output=True, text=True, check=False, cwd=cwd)
     if result.returncode:
@@ -48,28 +51,8 @@ def stage(bead: Row) -> str:
     return next((x[6:] for x in labels(bead) if x.startswith("stage:")), "other")
 
 
-def load_beads(beads_dir: Path) -> dict[str, Row]:
-    return {
-        b["id"]: b
-        for b in rows(read_json("bd", "list", "--all", "--flat", "--json", "--limit", "0", cwd=beads_dir), "issues")
-    }
-
-
-def history(bead_id: str, beads_dir: Path | None = None) -> list[Row]:
-    events = read_json("bd", "history", bead_id, "--events", "--json", cwd=beads_dir)
-    state, assignee, result = "open", None, list[Row]()
-    for event in sorted(rows(events, "events"), key=lambda x: x.get("created_at", "")):
-        event_type = event.get("event_type")
-        try:
-            update: Row = json.loads(event.get("new_value") or "{}")
-        except json.JSONDecodeError:
-            update = {}
-        before = state, assignee
-        state = "closed" if event_type == "closed" else update.get("status", state)
-        assignee = update.get("assignee", assignee)
-        if (state, assignee) != before:
-            result.append({"at": event.get("created_at"), "status": state, "assignee": assignee})
-    return result
+def load_beads(beads_dir: Path, phase: str) -> dict[str, Row]:
+    return {b["id"]: b for b in rows(Bd(beads_dir).phase(phase, include_closed=True), "issues")}
 
 
 def role(agent: str | None, roster: dict[str, Row]) -> str:
@@ -133,7 +116,11 @@ def tasks(
         agent = task.get("assignee") or bead.get("assignee")
         parent = sprint_of(bead.get("parent"))
         assigned = task.get("assigned_at") or next((e.get("at") for e in ev if e.get("event") == "assigned"), None)
-        started = task.get("started_at") or next((e.get("at") for e in ev if e.get("event") == "started"), None)
+        started = (
+            task.get("started_at")
+            or next((e.get("at") for e in ev if e.get("event") == "started"), None)
+            or bead.get("started_at")
+        )
         closed = task.get("closed_at") or next((e.get("at") for e in reversed(ev) if e.get("event") == "closed"), None)
         assigner = task.get("assigner") or next(
             (e.get("actor", {}).get("member") for e in ev if e.get("event") in {"assigned", "reassigned"}), None
@@ -210,7 +197,7 @@ def discrepancies(
 
 def collect(beads_dir: Path, team: str, phase: str, root: str) -> Row:
     """Return the phase.json dict: phase, team, root, generated_at, sprints, tasks, beads, discrepancies, warnings."""
-    by_id = load_beads(beads_dir)
+    by_id = load_beads(beads_dir, phase)
     if root not in by_id:
         raise CollectError(
             f"phase root bead {root!r} was not returned by bd list", "pass the id of an existing phase root bead"
@@ -226,7 +213,12 @@ def collect(beads_dir: Path, team: str, phase: str, root: str) -> Row:
     scoped = {i for i in by_id if in_phase(i)}
     selected = [by_id[i] for i in scoped]
     children = {i: sorted(b["id"] for b in selected if b.get("parent") == i) for i in scoped}
-    task_beads = {b["id"]: b for b in selected if stage(b) != "other"}
+    task_beads = {
+        b["id"]: b
+        for b in selected
+        if b["id"] not in {root, f"{root}.stack"}
+        and stage(b) not in {"other", "sprint", "stack", "phase", "phase-root", "root"}
+    }
     sprint_ids = {
         b.get("parent") for b in task_beads.values() if stage(b) in {"dev", "qa"} and b.get("parent") in scoped
     }
@@ -242,7 +234,10 @@ def collect(beads_dir: Path, team: str, phase: str, root: str) -> Row:
         }
         for b in sorted((by_id[i] for i in sprint_ids if i), key=lambda x: x["id"])
     ]
-    histories = {i: history(i, beads_dir) for i in sorted(scoped)}
+    history_rows = rows(Bd(beads_dir).history(sorted(scoped)), "rows")
+    apply_status_history(by_id, history_rows)
+    for sprint in sprints:
+        sprint["blocked_hours"] = blocked_hours(by_id, sprint["id"])
     out_beads = {
         i: {
             "title": b.get("title", ""),
@@ -251,7 +246,9 @@ def collect(beads_dir: Path, team: str, phase: str, root: str) -> Row:
             "type": b.get("issue_type", ""),
             "labels": labels(b),
             "claimed_by": b.get("assignee"),
-            "history": histories[i],
+            "started_at": b.get("started_at"),
+            "closed_at": b.get("closed_at"),
+            "history": b.get("history", []),
         }
         for i, b in sorted((i, by_id[i]) for i in scoped)
     }

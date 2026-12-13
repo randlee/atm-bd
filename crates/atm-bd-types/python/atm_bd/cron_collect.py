@@ -16,6 +16,7 @@ from atm_bd_types import (
     TaskState,
 )
 
+from atm_bd.bd import Bd
 from atm_bd.cron_errors import CronFailure, start_failure
 
 
@@ -35,27 +36,12 @@ def _timeout_for(args: list[str], deadline: float | None) -> float | None:
     return remaining
 
 
-def run_bd(args: list[str], phase: str, deadline: float | None = None) -> list[dict]:
-    cmd = ["bd", *args]
-    try:
-        output = _command(cmd, Path.cwd(), timeout=_timeout_for(cmd, deadline))
-        return json.loads(output) if output.strip() else []
-    except (OSError, subprocess.SubprocessError, ValueError) as error:
-        line = shlex.join(cmd)
-        raise CronFailure(
-            Refusal(ErrorId.PHASE_BEADS_INVALID, phase=phase),
-            formatted=f"bd command failed: {line}: {error}. Run `{line}` in the repo; "
-            "check bd is on PATH and the phase beads db opens.",
-        ) from error
-
-
 def close_parents(phase: str, profile_root: Path, deadline: float | None = None) -> list[str]:
     with (profile_root / "profile.toml").open("rb") as source:
         close_types = tomllib.load(source).get("close_types", [])
 
-    rows = run_bd(
-        ["list", "-l", f"phase-{phase}", "--exclude-label", "anchor", "--all", "-n", "0", "--json"], phase, deadline
-    )
+    bd = Bd(Path.cwd(), deadline=deadline)
+    rows = bd.phase(phase, include_closed=True)
     children: dict[str, list[dict]] = {}
     by_id = {row["id"]: row for row in rows}
     blocker_ids = {
@@ -66,7 +52,7 @@ def close_parents(phase: str, profile_root: Path, deadline: float | None = None)
     }
     blocker_status = {}
     if blocker_ids:
-        shown = run_bd(["show", *sorted(blocker_ids), "--json"], phase, deadline)
+        shown = bd.show(sorted(blocker_ids))
         blocker_status = {row["id"]: row["status"] for row in shown}
 
     def has_open_blocker(row: dict) -> bool:
@@ -99,7 +85,7 @@ def close_parents(phase: str, profile_root: Path, deadline: float | None = None)
         if not ready:
             return closed
         for row in sorted(ready, key=lambda item: item["id"]):
-            run_bd(["close", row["id"], "--reason", "children closed", "--json"], phase, deadline)
+            bd.close(row["id"])
             row["status"] = "closed"
             closed.append(row["id"])
 
