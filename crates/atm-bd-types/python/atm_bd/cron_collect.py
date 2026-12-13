@@ -17,7 +17,7 @@ from atm_bd_types import (
     TaskState,
 )
 
-from atm_bd.bd import Bd, BdError
+from atm_bd.bd import Bd
 from atm_bd.cron_errors import CronFailure, start_failure
 
 
@@ -125,10 +125,12 @@ def _check_template(raw: bytes, values: dict) -> None:
         )
 
 
-def assign_actions(envelope, beads, template_root, assigned_by, extra_values=None, deadline: float | None = None):
+def assign_actions(
+    envelope, beads, template_root, assigned_by, extra_values=None, deadline: float | None = None, *, tasks=None
+):
     team = envelope["team"]
 
-    tasks = _atm(["task", "list", "--all", "--team", team, "--json"], deadline)
+    tasks = _atm(["task", "list", "--all", "--team", team, "--json"], deadline) if tasks is None else tasks
     members = _roster(team, deadline)
     opened = [task for task in tasks if task.get("state", "").lower() in ("assigned", "active")]
     caps, aliases = {}, {}
@@ -143,7 +145,6 @@ def assign_actions(envelope, beads, template_root, assigned_by, extra_values=Non
                 aliases[alias] = name
                 caps[name] = 2 * limit
     actions, skips = [], []
-    stale = None
     root = Path(template_root).resolve()
     for bead in sorted(beads, key=lambda item: (item.get("priority", 0), item["id"])):
         try:
@@ -170,17 +171,7 @@ def assign_actions(envelope, beads, template_root, assigned_by, extra_values=Non
                 task for task in opened if aliases.get(task.get("assignee"), task.get("assignee")) == aliases[agent]
             ]
             if len(active) >= caps[aliases[agent]]:
-                if stale is None:
-                    try:
-                        stale = {
-                            row["id"]
-                            for row in Bd(Path.cwd(), deadline=deadline).ids([t["task_id"] for t in opened])
-                            if row.get("status") == "closed"
-                        }
-                    except (BdError, KeyError, TypeError, ValueError):
-                        stale = set()
-                ids = [t["task_id"] for t in active if t.get("task_id") in stale]
-                message = f"CAPACITY_EXCEEDED: skipped {bead['id']}: {agent} has {len(active)}/{caps[aliases[agent]]} open tasks; stale task ids: {', '.join(ids) or 'none identified'}. Close stale ATM tasks, or finish an open task, then retry."
+                message = f"CAPACITY_EXCEEDED: skipped {bead['id']}: {agent} has {len(active)}/{caps[aliases[agent]]} open tasks. Finish an open task, then retry."
                 skips.append({"kind": "error", "body": message})
                 continue
             values = {**bead.get("metadata", {}), "task_id": bead["id"], "assigned_by": assigned_by}

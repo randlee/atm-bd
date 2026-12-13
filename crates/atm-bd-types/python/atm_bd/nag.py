@@ -1,0 +1,56 @@
+"""Mailbox-backed cron reminders until ATM owns durable nag scheduling."""
+
+from datetime import UTC, datetime, timedelta
+
+from .cron_collect import _atm
+
+
+def nag(key, task_id, holder, lead, message, min_interval=180, escalate_after=600, *, since, clock=None, runner=None):
+    """Remind the holder and escalate once, using ATM mailbox history as the only state."""
+    # Temporary bridge: https://github.com/randlee/atm-core/issues/2710
+    now = (clock or (lambda: datetime.now(UTC)))()
+    run = runner or (lambda args: _atm(args, None))
+    started = datetime.fromisoformat(since) if isinstance(since, str) else since
+    elapsed = now - started
+    recent = (now - timedelta(seconds=min_interval)).isoformat().replace("+00:00", "Z")
+    rows = run(["list", holder, "--all", "--task", task_id, "--contains", key, "--since", recent, "--json"])
+    if not rows["rows"]:
+        run(["send", holder, f"[{key}] {message}", "--task-id", task_id, "--json"])
+    if elapsed >= timedelta(seconds=escalate_after):
+        marker = f"{key}:escalation"
+        rows = run(["list", lead, "--all", "--task", task_id, "--contains", marker, "--json"])
+        if not rows["rows"]:
+            run(["send", lead, f"[{marker}] {message}", "--task-id", task_id, "--json"])
+
+
+def nag_closed_tasks(tasks, beads, lead, team, *, clock=None, runner=None):
+    """Nag open tasks whose matching bead is closed, including beads from other phases."""
+    by_id = {bead["id"]: bead for bead in beads}
+    skips = []
+    for task in tasks:
+        bead_id = task.get("bead_id") or task.get("task_id")
+        bead = by_id.get(bead_id, {})
+        if task.get("state", "").lower() not in ("assigned", "active") or bead.get("status") != "closed":
+            continue
+        try:
+            if not lead:
+                raise ValueError("missing phase-lead in phase TOML")
+            task_id, holder = task["task_id"], task["assignee"]
+            nag(
+                f"bead-closed:{bead_id}:{bead['closed_at']}",
+                task_id,
+                holder if "@" in holder else f"{holder}@{team}",
+                lead if "@" in lead else f"{lead}@{team}",
+                f"bead {bead_id} is closed; close task {task_id} with atm task close",
+                since=bead["closed_at"],
+                clock=clock,
+                runner=runner,
+            )
+        except Exception as error:  # noqa: BLE001 - one bad condition must not stop the tick
+            skips.append(
+                {
+                    "kind": "error",
+                    "body": f"NAG_FAILED: {bead_id}: {error}. Check ATM and bead closure time, then retry.",
+                }
+            )
+    return skips
