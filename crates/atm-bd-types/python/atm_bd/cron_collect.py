@@ -111,11 +111,9 @@ def _roster(team: str, deadline: float | None = None):
 def _check_template(raw: bytes, values: dict) -> None:
     # ATM remains the render authority; later failures need https://github.com/randlee/atm-core/issues/2708
     front = sc_compose.parse_template_document(raw.decode("utf-8")).frontmatter
-    missing = (
-        [str(name) for name in front.required_variables if str(name) not in values and str(name) not in front.defaults]
-        if front
-        else []
-    )
+
+    required = {str(name) for name in front.required_variables if "." not in str(name)} if front else set()
+    missing = sorted(required - values.keys() - (front.defaults.keys() if front else set()))
     if missing:
         source = (
             "create_pr in land-assignment or the dev stack block"

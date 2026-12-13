@@ -249,3 +249,9 @@ def test_frontmatter_reports_missing_metadata_in_one_line():
         )
     )
     assert "\n" not in message
+
+
+def test_required_nested_variables_accept_nested_values():
+    raw = b"---\nname: nested\nrequired_variables: [meta.repo]\n---\nhello"
+    cron_collect._check_template(raw, {"task_id": "dog-qa", "meta": {"repo": "owner/repo"}})
+    cron_collect._check_template(raw, {"task_id": "dog-qa", "meta": {}})
