@@ -26,7 +26,7 @@ a:phase-file-abl-0012 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-AB
 
 d:profile a jj:Definition ; jj:term "profile" ; jj:text "A profile is the name given as the value of a phase file's `profile` key." ;
     jj:source "docs/plans/atm-bd-shared-tool/anchors.json" ;
-    jj:attachedTo a:profile-1, a:profile-4, a:profile-10, a:profile-abl-0011, a:profile-abl-0012 .
+    jj:attachedTo a:profile-1, a:profile-4, a:profile-10, a:profile-abl-0011, a:profile-abl-0012, a:profile-abd-0069, a:profile-abd-0070 .
 a:profile-1 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0001> .
 a:profile-4 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0004> .
 a:profile-10 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0010> .
@@ -582,3 +582,11 @@ a:ap-abd-0031 a jj:Attachment ; jj:definition d:assignment-pass ; jj:record <urn
     jj:text "The session id is the `session_id` value of the hook JSON object on stdin, or the literal `unavailable` when stdin holds no such value." ;
     jj:source "docs/atm-bd/requirements/REQ-ABD-0043.md" ; jj:attachedTo <urn:judge-jev:attachment:sid-abd-0043> .
 <urn:judge-jev:attachment:sid-abd-0043> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0043> .
+
+<urn:judge-jev:attachment:profile-abd-0069> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0069> .
+<urn:judge-jev:attachment:profile-abd-0070> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0070> .
+<urn:judge-jev:definition:profile-base> a jj:Definition ; jj:term "profile-base" ;
+    jj:text "A profile-base is a collection of files that a profile declares in its `profile.toml` file." ;
+    jj:source "docs/plans/atm-bd-shared-tool/anchors.json" ; jj:attachedTo <urn:judge-jev:attachment:profile-base-abd-0069>, <urn:judge-jev:attachment:profile-base-abd-0070> .
+<urn:judge-jev:attachment:profile-base-abd-0069> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0069> .
+<urn:judge-jev:attachment:profile-base-abd-0070> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0070> .

@@ -14,7 +14,7 @@
 
 ### Requirement Statement
 
-This requirement is superseded by the role reference and ANC-146. Its statement and acceptance criteria below are retained as historical context.
+This requirement is superseded by REQ-ABD-0069 for repository role-file placement. Its statement and acceptance criteria below are retained as historical context.
 
 Install records a checksum for each role file it copies into the repository, so a changed copy can be found.
 
