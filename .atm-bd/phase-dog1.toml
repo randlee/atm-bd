@@ -1,0 +1,11 @@
+phase = "dog1"
+team = "atm-bd"
+phase-lead = "ab-lead"
+lead = "ab-lead"
+root = "abd-phase-dog1"
+plan = "plans/phase-dog1/phase-dog1.jsonl"
+integration_branch = "dogfood/abd-t236-lite"
+
+[plugin]
+profile = "atm-bd-lite"
+repo = "randlee/atm-bd"
