@@ -164,6 +164,7 @@ def assign_actions(
             agent = bead.get("assignee")
             template = (bead.get("metadata") or {}).get("template")
             if not agent:
+                skips.append({"kind": "error", "body": f"skip {bead['id']}: bd update {bead['id']} --assignee <lead>"})
                 continue
             if not template:
                 skips.append({"kind": "error", "body": f"skipped {bead['id']}: no template"})

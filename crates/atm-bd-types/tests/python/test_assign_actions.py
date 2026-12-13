@@ -74,9 +74,28 @@ def test_assigned_bead_with_missing_template_is_reported(setup):
     assert not actions and skips[0]["body"] == "skipped one: template not found: missing.xml"
 
 
-def test_unassigned_bead_remains_a_silent_skip(setup):
+def test_unassigned_bead_reports_assignment_remedy(setup):
     _, run = setup
-    assert run([bead(assignee=None, template=None)]) == ([], [])
+    actions, skips = run([bead(assignee=None, template=None)])
+    assert not actions and len(skips) == 1
+    assert "skip one" in skips[0]["body"]
+    assert "bd update one --assignee <lead>" in skips[0]["body"]
+
+
+def test_unassigned_ready_finding_is_reported_with_stubs(monkeypatch, tmp_path):
+    monkeypatch.setattr(cron_collect, "_atm", lambda *_args, **_kwargs: [])
+    monkeypatch.setattr(cron_collect, "_roster", lambda *_args, **_kwargs: [])
+    actions, skips = cron_collect.assign_actions(
+        {"team": "team", "caller": {"identity": "lead"}},
+        [{"id": "finding-1", "assignee": None, "priority": 1, "metadata": {}}],
+        tmp_path,
+        "test.cron",
+        tasks=[],
+    )
+    assert actions == []
+    assert len(skips) == 1
+    assert "finding-1" in skips[0]["body"]
+    assert "bd update finding-1 --assignee <lead>" in skips[0]["body"]
 
 
 def test_off_roster(setup):
