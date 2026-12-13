@@ -109,7 +109,7 @@ def main():
     out_beads = {
         i: {"title": b.get("title", ""), "description": b.get("description", ""),
             "status": b.get("status", ""), "type": b.get("issue_type", ""), "labels": labels(b),
-            "claimed_by": b.get("assignee"), "history": []}
+            "claimed_by": b.get("assignee"), "history": []}  # https://github.com/gastownhall/beads/issues/8791
         for i, b in sorted((i, by_id[i]) for i in scoped)
     }
     task_data = read_json("atm", "task", "history", "--team", args.team, "--events", "--json", "--limit", "10000")

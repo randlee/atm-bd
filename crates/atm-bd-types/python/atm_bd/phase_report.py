@@ -238,7 +238,7 @@ def collect(beads_dir: Path, team: str, phase: str, root: str) -> Row:
             "type": b.get("issue_type", ""),
             "labels": labels(b),
             "claimed_by": b.get("assignee"),
-            "history": [],
+            "history": [],  # Batch history: https://github.com/gastownhall/beads/issues/8791
         }
         for i, b in sorted((i, by_id[i]) for i in scoped)
     }
