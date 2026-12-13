@@ -23,7 +23,11 @@ def run(envelope):
         beads = Bd(Path.cwd(), deadline=deadline).ready(envelope["phase"])
 
         actions, skips = assign_actions(
-            envelope, beads, ROOT, "atm-bd-lite.cron", deadline=deadline
+            envelope,
+            beads,
+            Path.cwd() / ".atm-bd" / "atm-bd-lite",
+            "atm-bd-lite.cron",
+            deadline=deadline,
         )
         reply = (
             {"result": "handled", "atm-action": actions}

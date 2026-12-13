@@ -31,22 +31,16 @@ def restore(record: Path, previous: bytes | None) -> None:
 
 
 def _excluded(path: PurePosixPath) -> bool:
-    return bool({"diagrams", "tests", "__pycache__"}.intersection(path.parts)) or path.suffix == ".pyc"
+    return (
+        bool({"diagrams", "tests", "__pycache__"}.intersection(path.parts))
+        or path.suffix == ".pyc"
+        or any(".local." in part for part in path.parts)
+        or path.name == "quality-policy.md"
+    )
 
 
 def _is_policy(destination: Path) -> bool:
     return destination.name == "policy.toml" and destination.parent.parent.name == "skills"
-
-
-def _merge_policy(installed: Path, source: Path) -> str:
-    """The incoming policy.toml with the team's installed `[params]` values kept; new params take the default."""
-    incoming = tomlkit.parse(source.read_text(encoding="utf-8"))
-    kept = tomlkit.parse(installed.read_text(encoding="utf-8")).get("params", {})
-    params = incoming.get("params")
-    if isinstance(params, dict) and isinstance(kept, dict):
-        for key, value in kept.items():
-            params[key] = value
-    return tomlkit.dumps(incoming)
 
 
 def _copy_file(source, destination, repo, records, origin, source_root, profile, how):
@@ -63,8 +57,6 @@ def _copy_file(source, destination, repo, records, origin, source_root, profile,
         after = yaml.safe_dump(merged, sort_keys=False, allow_unicode=True)
         if before != after:
             destination.write_text(after, encoding="utf-8")
-    elif _is_policy(destination) and destination.is_file():
-        destination.write_text(_merge_policy(destination, Path(source)), encoding="utf-8")
     else:
         shutil.copy2(source, destination)
     records.append(
@@ -271,7 +263,7 @@ def _recorded_paths(value: object) -> set[str]:
         parts = path.parts
         if path.is_absolute() or ".." in parts or "\\" in item or len(parts) < 2:
             continue
-        if parts[0] in RECORD_KINDS:
+        if parts[0] in (*RECORD_KINDS, ".atm-bd", *HARNESS_DIRS):
             paths.add(path.as_posix())
     return paths
 
@@ -389,7 +381,8 @@ def _preflight_agent_registries(repo: Path, root: Path, packages: list[marketpla
                 )
 
 
-def _remove_stale(repo: Path, stale: set[str], protected: set[str]) -> None:
+def _remove_stale(repo: Path, stale: set[str], protected: set[str], hashes: dict[str, str], force: bool) -> set[str]:
+    retained: set[str] = set()
     for relative in sorted(stale):
         if relative == "agents/registry.yaml":
             continue  # shared registry may contain user or other-profile entries
@@ -404,6 +397,15 @@ def _remove_stale(repo: Path, stale: set[str], protected: set[str]) -> None:
                 continue
             if path.is_dir() and not path.is_symlink():
                 continue
+            if any(".local." in part for part in parts) or path.name == "quality-policy.md":
+                continue
+            if path.is_file() or path.is_symlink():
+                relative_path = path.relative_to(repo).as_posix()
+                expected = hashes.get(relative_path)
+                if not force and (not expected or _sha256(path) != expected):
+                    print(f"{relative_path} was edited locally; kept. Use --force to replace or remove it.")
+                    retained.add(relative_path)
+                    continue
             if parts[0] == "agents" and path.resolve() in _registered_agents(root):
                 registry = root / "agents/registry.yaml"
                 document = _read_agent_registry(registry, "profile")
@@ -417,8 +419,10 @@ def _remove_stale(repo: Path, stale: set[str], protected: set[str]) -> None:
                 registry.write_text(yaml.safe_dump(document, sort_keys=False, allow_unicode=True), encoding="utf-8")
             if path.is_file() or path.is_symlink():
                 path.unlink()
+                print(f"Deleted {path.relative_to(repo)}")
             _remove_bytecode(path, root, protected)
             _prune_empty(path.parent, boundary)
+    return retained
 
 
 def _copy_tree(
@@ -439,7 +443,7 @@ def _copy_tree(
     shutil.copytree(source, target, dirs_exist_ok=True, copy_function=copy_file, ignore=skipped)
 
 
-def _check_agent_registries(repo: Path) -> None:
+def _check_agent_registries(repo: Path, preserved: dict[str, str] | None = None) -> None:
     for harness in HARNESS_DIRS:
         root = repo / harness
         path = root / "agents/registry.yaml"
@@ -467,15 +471,21 @@ def _check_agent_registries(repo: Path) -> None:
             registered[name] = agent.resolve()
             changed = True
         if changed:
-            path.write_text(yaml.safe_dump(document, sort_keys=False, allow_unicode=True), encoding="utf-8")
+            relative = path.relative_to(repo).as_posix()
+            if relative in (preserved or {}):
+                print(f"{relative} was edited locally; kept. Use --force to replace it.")
+            else:
+                path.write_text(yaml.safe_dump(document, sort_keys=False, allow_unicode=True), encoding="utf-8")
 
 
 SHARED_TEMPLATES = Path(__file__).resolve().parent / "templates"
 SHARED_SKILL = "atm-beads"
 
 
-def _copy_assets(root: Path, repo: Path, roles: dict[str, Path], records: list[dict], profile: str) -> set[str]:
-    """Copy the profile's assets and declared role files into each harness."""
+def _copy_assets(
+    root: Path, repo: Path, roles: dict[str, Path], records: list[dict], profile: str, copier=None
+) -> set[str]:
+    """Install shared profile data once and harness entry points per harness."""
     copied: set[str] = set()
     dist = next((e.dist for e in entry_points(group="atm_bd.plugins") if e.name == profile), None) or distribution(
         "atm-bd"
@@ -483,41 +493,34 @@ def _copy_assets(root: Path, repo: Path, roles: dict[str, Path], records: list[d
     origin = f"{dist.metadata['Name']}@{dist.version}"
 
     def copy_file(source, destination):
-        return _copy_file(source, destination, repo, records, origin, root, profile, "copytree")
+        return (copier or _copy_file)(source, destination, repo, records, origin, root, profile, "copytree")
 
+    role_sources = frozenset(source.resolve() for source in roles.values())
+    skills = root / "skills"
+    shared = {"templates", "formulas", "references", "resources", "steps", "examples", "schemas"}
+    for skill in sorted(skills.iterdir()) if skills.is_dir() else ():
+        if not skill.is_dir():
+            continue
+        for kind in sorted(shared):
+            _copy_tree(skill / kind, repo / ".atm-bd" / profile / kind, repo, copied, copy_file, role_sources)
+        skip = frozenset((skill / kind).resolve() for kind in shared) | role_sources
+        for harness in HARNESS_DIRS:
+            _copy_tree(skill, repo / harness / "skills" / skill.name, repo / harness, copied, copy_file, skip)
+    for kind in ("formulas", "templates", "references", "resources"):
+        _copy_tree(root / kind, repo / ".atm-bd" / profile / kind, repo, copied, copy_file, role_sources)
     for harness in HARNESS_DIRS:
-        target = repo / harness
-        for kind in ASSET_KINDS:
-            _copy_tree(
-                root / kind,
-                target / kind,
-                target,
-                copied,
-                copy_file,
-                frozenset(source.resolve() for source in roles.values()) if kind != "agents" else frozenset(),
+        _copy_tree(root / "agents", repo / harness / "agents", repo / harness, copied, copy_file)
+    for source in sorted(set(roles.values())):
+        if _excluded(PurePosixPath(source.name)):
+            continue
+        destination = repo / ".atm-bd" / profile / "roles" / source.name
+        if not destination.resolve().is_relative_to(repo.resolve()):
+            raise RoleManifestError(
+                profile, root / "roles.toml", f"role {source.name!r} destination is outside the repo"
             )
-        role_sources = set()
-        for source in roles.values():
-            if source in role_sources:
-                continue
-            role_sources.add(source)
-            relative = Path("roles") / source.name
-            destination = target / relative
-            if not destination.resolve().is_relative_to(repo.resolve()):
-                raise RoleManifestError(
-                    profile, root / "roles.toml", f"role {source.name!r} destination is outside the repo"
-                )
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            copy_file(source, destination)
-            copied.add(relative.as_posix())
-        _copy_tree(
-            root / "formulas",
-            target / "skills" / profile / "formulas",
-            target,
-            copied,
-            copy_file,
-            frozenset(source.resolve() for source in roles.values()),
-        )
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        copy_file(source, destination)
+        copied.add(destination.relative_to(repo).as_posix())
     return copied
 
 
@@ -532,7 +535,9 @@ def _declared_languages(root: Path, name: str) -> set[str]:
     return set(languages)
 
 
-def _copy_language(package: marketplace.Package, repo: Path, records: list[dict], profile: str) -> set[str]:
+def _copy_language(
+    package: marketplace.Package, repo: Path, records: list[dict], profile: str, copier=None
+) -> set[str]:
     copied = set()
     for harness in HARNESS_DIRS:
         root = repo / harness
@@ -550,7 +555,7 @@ def _copy_language(package: marketplace.Package, repo: Path, records: list[dict]
                     "Fix the destination and retry.",
                 )
             destination.parent.mkdir(parents=True, exist_ok=True)
-            _copy_file(
+            (copier or _copy_file)(
                 source,
                 destination,
                 repo,
@@ -608,28 +613,16 @@ def _sha256(path: Path) -> str:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def _warn_local_edits(repo: Path, planned: set[str], manifests: list[object]) -> None:
-    hashes: dict[str, str] = {}
-    for manifest in manifests:
-        if isinstance(manifest, dict) and isinstance(manifest.get("sha256"), dict):
-            hashes.update(manifest["sha256"])
-    for relative in sorted(planned & hashes.keys()):
-        path = repo / relative
-        if (
-            relative not in {f"{h}/agents/registry.yaml" for h in HARNESS_DIRS}
-            and not _is_policy(path)
-            and path.is_file()
-            and _sha256(path) != hashes[relative]
-        ):
-            print(f"{relative} was edited locally; replaced. Put repo-specific rules in quality-policy.md.")
-
-
-def _record_hashes(repo: Path, manifest) -> None:
+def _record_hashes(
+    repo: Path, manifest, preserved: dict[str, str] | None = None, untrusted: set[str] | None = None
+) -> None:
     hashes = {}
     for relative in sorted(_recorded_paths(manifest.get("files"))):
         for path in _destinations(repo, relative):
             if path.is_file():
-                hashes[path.relative_to(repo).as_posix()] = _sha256(path)
+                relative_path = path.relative_to(repo).as_posix()
+                if relative_path not in (untrusted or set()):
+                    hashes[relative_path] = (preserved or {}).get(relative_path) or _sha256(path)
     manifest["sha256"] = hashes
 
 
@@ -641,6 +634,7 @@ def _apply_install(
     document,
     packages: list[marketplace.Package],
     records: list[dict],
+    force: bool = False,
 ) -> None:
     section = document["atm-bd"]
     manifests = section["plugins"]
@@ -649,24 +643,53 @@ def _apply_install(
     if not isinstance(previous, dict):
         raise TypeError(f"invalid plugin manifest for {name}")
     old_paths = _recorded_paths(previous.get("files"))
-    planned = _planned_paths(repo, root, packages, roles, name)
+    hashes: dict[str, str] = {}
+    for prior in [previous, *(languages.get(package.language, {}) for package in packages)]:
+        if isinstance(prior, dict) and isinstance(prior.get("sha256"), dict):
+            hashes.update(prior["sha256"])
+    shared = section.get("shared", {})
+    if isinstance(shared, dict) and isinstance(shared.get("sha256"), dict):
+        hashes.update(shared["sha256"])
+    preserved: dict[str, str] = {}
+    if not force:
+        for harness in HARNESS_DIRS:
+            relative = f"{harness}/agents/registry.yaml"
+            if (
+                (expected := hashes.get(relative))
+                and (repo / relative).is_file()
+                and _sha256(repo / relative) != expected
+            ):
+                preserved[relative] = expected
 
-    _warn_local_edits(repo, planned, [previous, *(languages.get(package.language, {}) for package in packages)])
+    def copy_guard(source, destination, *args):
+        if not destination.resolve().is_relative_to(repo.resolve()):
+            raise ValueError(f"install destination is outside the repo: {destination}")
+        relative = destination.relative_to(repo).as_posix()
+        expected = hashes.get(relative)
+        if not force and expected and destination.is_file() and _sha256(destination) != expected:
+            print(f"{relative} was edited locally; kept. Use --force to replace it.")
+            preserved[relative] = expected
+            return destination
+        return _copy_file(source, destination, *args)
+
     plugin_paths = set()
     for plugin_name, manifest in manifests.items():
         if plugin_name != name and isinstance(manifest, dict):
             plugin_paths.update(_recorded_paths(manifest.get("files")))
     other_paths = _language_paths(languages) | plugin_paths
-    current = _copy_assets(root, repo, roles, records, name)
+    current = _copy_assets(root, repo, roles, records, name, copy_guard)
     for package in packages:
         prior = languages.get(package.language, {})
         old = _recorded_paths(prior.get("files")) if isinstance(prior, dict) else set()
-        files = _copy_language(package, repo, records, name)
-        _remove_stale(
+        files = _copy_language(package, repo, records, name, copy_guard)
+        retained = _remove_stale(
             repo,
             old - files - current - plugin_paths - _language_paths(languages, package.language),
             files | current | other_paths,
+            hashes,
+            force,
         )
+        files.update(retained)
         entry = tomlkit.table()
         for key, value in (
             ("package", package.name),
@@ -684,50 +707,97 @@ def _apply_install(
                 f"{package.version} ({package.sha})"
             )
         other_paths.update(files)
-    _remove_stale(repo, old_paths - current - other_paths, current | other_paths)
-    _check_agent_registries(repo)
+    retained = _remove_stale(repo, old_paths - current - other_paths, current | other_paths, hashes, force)
+    current.update(retained)
+    preserved.update({path: hashes[path] for path in retained if path in hashes})
+    registries = [repo / harness / "agents/registry.yaml" for harness in HARNESS_DIRS]
+    before = {path: path.read_bytes() if path.is_file() else None for path in registries}
+    _check_agent_registries(repo, preserved)
+    if isinstance(shared, dict) and isinstance(shared.get("sha256"), dict):
+        for path in registries:
+            relative = path.relative_to(repo).as_posix()
+            if path.is_file() and relative not in preserved:
+                shared["sha256"][relative] = _sha256(path)
+    if "agents/registry.yaml" in old_paths or any(
+        path.is_file() and path.read_bytes() != before[path] for path in registries
+    ):
+        current.add("agents/registry.yaml")
     manifest = tomlkit.table()
     manifest["files"] = sorted(current)
     manifests[name] = manifest
-    _record_hashes(repo, manifest)
+    _record_hashes(repo, manifest, preserved, retained - hashes.keys())
     for package in packages:
-        _record_hashes(repo, languages[package.language])
+        _record_hashes(repo, languages[package.language], preserved)
 
 
-def install_shared_assets(repo: Path, profile: str) -> None:
-    """Install and record the kit assets once, independently of a profile's installer."""
+def install_shared_assets(repo: Path, profile: str, *, force: bool = False) -> None:
+    """Install kit entry points per harness and kit data once under .atm-bd."""
     root = Path(__file__).parent
     record = repo / ".atm-bd" / "installed.toml"
     document = tomlkit.parse(record.read_text(encoding="utf-8")) if record.exists() else tomlkit.document()
     section = document.setdefault("atm-bd", tomlkit.table())
     prior = section.get("shared", {})
-    files, records = set(), []
+    hashes = dict(prior.get("sha256", {})) if isinstance(prior, dict) else {}
+    old_paths = _recorded_paths(prior.get("files")) if isinstance(prior, dict) else set()
+    files, records, preserved = set(), [], {}
+    if not force:
+        for harness in HARNESS_DIRS:
+            relative = f"{harness}/agents/registry.yaml"
+            if (
+                (expected := hashes.get(relative))
+                and (repo / relative).is_file()
+                and _sha256(repo / relative) != expected
+            ):
+                preserved[relative] = expected
 
     def copy_shared(source, destination):
+        if not destination.resolve().is_relative_to(repo.resolve()):
+            raise ValueError(f"install destination is outside the repo: {destination}")
+        relative = destination.relative_to(repo).as_posix()
+        expected = hashes.get(relative)
+        if not force and expected and destination.is_file() and _sha256(destination) != expected:
+            print(f"{relative} was edited locally; kept. Use --force to replace it.")
+            preserved[relative] = expected
+            return destination
         return _copy_file(source, destination, repo, records, f"atm-bd@{__version__}", root, profile, "copytree")
 
-    planned = _planned_paths(repo, root, [])
-    for item in SHARED_TEMPLATES.rglob("*"):
-        if item.is_file() and not _excluded(PurePosixPath(item.relative_to(SHARED_TEMPLATES).as_posix())):
-            relative = f"skills/{SHARED_SKILL}/templates/{item.relative_to(SHARED_TEMPLATES).as_posix()}"
-            planned.update(path.relative_to(repo).as_posix() for path in _destinations(repo, relative))
-    _warn_local_edits(repo, planned, [prior])
+    skills = root / "skills"
+    shared_kinds = {"templates", "formulas", "references", "resources", "steps", "examples", "schemas"}
+    for skill in sorted(skills.iterdir()) if skills.is_dir() else ():
+        if not skill.is_dir():
+            continue
+        for kind in sorted(shared_kinds):
+            _copy_tree(skill / kind, repo / ".atm-bd" / skill.name / kind, repo, files, copy_shared)
+        root_templates = sorted(skill.glob("*.j2"))
+        for source in root_templates:
+            destination = repo / ".atm-bd" / skill.name / "templates" / source.name
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            copy_shared(source, destination)
+            files.add(destination.relative_to(repo).as_posix())
+        skip = frozenset((skill / kind).resolve() for kind in shared_kinds) | frozenset(
+            p.resolve() for p in root_templates
+        )
+        for harness in HARNESS_DIRS:
+            _copy_tree(skill, repo / harness / "skills" / skill.name, repo / harness, files, copy_shared, skip)
+    _copy_tree(SHARED_TEMPLATES, repo / ".atm-bd" / SHARED_SKILL / "templates", repo, files, copy_shared)
     for harness in HARNESS_DIRS:
-        target = repo / harness
-        for kind in ("skills", "agents"):
-            _copy_tree(root / kind, target / kind, target, files, copy_shared)
-        _copy_tree(SHARED_TEMPLATES, target / "skills" / SHARED_SKILL / "templates", target, files, copy_shared)
-    _check_agent_registries(repo)
+        _copy_tree(root / "agents", repo / harness / "agents", repo / harness, files, copy_shared)
+    retained = _remove_stale(repo, old_paths - files, files, hashes, force)
+    files.update(retained)
+    preserved.update({path: hashes[path] for path in retained if path in hashes})
+    _check_agent_registries(repo, preserved)
+    if any((repo / harness / "agents/registry.yaml").is_file() for harness in HARNESS_DIRS):
+        files.add("agents/registry.yaml")
     shared = tomlkit.table()
     shared["origin"] = f"atm-bd@{__version__}"
     shared["files"] = sorted(files)
-    _record_hashes(repo, shared)
+    _record_hashes(repo, shared, preserved, retained - hashes.keys())
     section["shared"] = shared
     record.parent.mkdir(parents=True, exist_ok=True)
     record.write_text(tomlkit.dumps(document), encoding="utf-8")
 
 
-def install(name: str, repo: Path, *, rust: bool = False, ref: str | None = None) -> None:
+def install(name: str, repo: Path, *, rust: bool = False, ref: str | None = None, force: bool = False) -> None:
     """Copy the profile's files into `repo` and record them in `.atm-bd/installed.toml`."""
     plugins = registry()
     if name not in plugins:
@@ -736,6 +806,10 @@ def install(name: str, repo: Path, *, rust: bool = False, ref: str | None = None
         raise ValueError(f"target repository does not exist: {repo}")
     root = plugins[name]
     roles = _role_manifest(root, name)
+    if any("quality-mgr" in role or "quality-mgr" in path.name for role, path in roles.items()):
+        policy = repo / ".claude" / "project" / "quality-policy.md"
+        if not policy.is_file():
+            print(f"Missing quality policy: {policy}")
     selected = _declared_languages(root, name) | ({"rust"} if rust else set())
     if ref is not None and not selected:
         raise marketplace.MarketplaceError(
@@ -764,7 +838,7 @@ def install(name: str, repo: Path, *, rust: bool = False, ref: str | None = None
     _preflight_agent_registries(repo, root, packages, name)
     copies: list[dict] = []
     try:
-        _apply_install(repo, root, name, roles, document, packages, copies)
+        _apply_install(repo, root, name, roles, document, packages, copies, force)
         record.parent.mkdir(parents=True, exist_ok=True)
         record.write_text(tomlkit.dumps(document), encoding="utf-8")
         _record_interpreter(record.parent)

@@ -85,8 +85,11 @@ class CoreProfile:
         parser = argparse.ArgumentParser(prog=f"atm-bd install {ctx.profile}")
         parser.add_argument("--rust", action="store_true")
         parser.add_argument("--ref")
+        parser.add_argument("--force", action="store_true")
         args = parser.parse_args(ctx.argv)
-        plugins.install(ctx.profile, ctx.beads_repo, rust=args.rust, ref=args.ref)
+        plugins.install(ctx.profile, ctx.beads_repo, rust=args.rust, ref=args.ref, force=args.force)
+        if args.force:
+            plugins.install_shared_assets(ctx.beads_repo, ctx.profile, force=True)
         return []
 
     def upgrade(self, ctx: PhaseContext, *, from_version: str, to_version: str) -> list[str]:

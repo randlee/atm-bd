@@ -15,7 +15,11 @@ def lint(repo: Path, profile: str | None = None) -> list[str]:
     plugins = tomllib.loads((repo / ".atm-bd/installed.toml").read_text())["atm-bd"].get("plugins", {})
     if profile and profile not in plugins:
         return [f".atm-bd/installed.toml: profile {profile} is not installed. Fix: atm-bd install {profile}"]
-    out, owners, names = [], {}, {p.name for h in HARNESS_DIRS for p in (repo / h).rglob("*") if p.is_file()}
+    out, owners, names = (
+        [],
+        {},
+        {p.name for root in (*HARNESS_DIRS, ".atm-bd") for p in (repo / root).rglob("*") if p.is_file()},
+    )
     for name, entry in plugins.items():
         hashes = entry.get("sha256", {})
         for rel, want in hashes.items():
@@ -31,7 +35,9 @@ def lint(repo: Path, profile: str | None = None) -> list[str]:
             text = path.read_text(errors="replace")
             text = sc_compose.parse_template_document(text).body if path.suffix == ".j2" else text
             for ref in sorted(set(REF.findall(text))):
-                exists = any((d / ref).exists() for d in (path.parent, *path.parent.parents) if repo in (d, *d.parents))
+                exists = (repo / ".atm-bd" / name / ref).exists() or any(
+                    (d / ref).exists() for d in (path.parent, *path.parent.parents) if repo in (d, *d.parents)
+                )
                 if not exists and ("/" in ref or ref not in names):
                     out.append(f"{rel}: names {ref}, which is not in the repo. Fix: correct the path or install it")
         skills = (

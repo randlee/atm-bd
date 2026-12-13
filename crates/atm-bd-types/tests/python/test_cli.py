@@ -410,6 +410,8 @@ def test_stop_reports_invalid_shared_config_after_deregistering(tmp_path, monkey
 
 
 def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeypatch):
+    import sys
+
     monkeypatch.setattr("atm_bd.repo_config._prefix", lambda _repo: "test")
     """Use the shipped lite profile, phase file and hook scripts with controlled command inputs."""
     root = Path(__file__).resolve().parents[4]
@@ -502,6 +504,20 @@ def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeyp
     cron_rows = active("cron", cfg.team, cfg.phase)
     assert [r["name"] for r in cron_rows] == ["lite"]
     assert all(Path(r["module_path"]).parent == installed_scripts.resolve() for r in cron_rows)
+    for row, payload in (
+        (hook_rows[0], {"hook": "task.assign", "phase": "lite"}),
+        (cron_rows[0], {"hook": "cron.stop"}),
+    ):
+        result = subprocess.run(
+            [sys.executable, row["module_path"]],
+            cwd=tmp_path,
+            input=json.dumps(payload),
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        assert result.returncode == 0, result.stderr
+        assert isinstance(json.loads(result.stdout), dict)
     cli.start("lite", cwd=tmp_path)  # duplicate registration exercises list and idempotence
     assert len(active("hook", cfg.team, cfg.phase)) == 3
     assert len(active("cron", cfg.team, cfg.phase)) == 1

@@ -16,7 +16,7 @@ OPEN=$(bd list -l 'phase-{{ phase | string | cdata_escape }}' --exclude-label an
 bd close {{ task_id | string | cdata_escape }}
 VARS="${TMPDIR:-/tmp}/{{ task_id | string | cdata_escape }}-audit-close.json"
 jq -cn --argjson open "$OPEN" '{open:$open}' > "$VARS"
-atm task close {{ task_id | string | cdata_escape }} completed --template .claude/skills/atm-bd-lite/templates/audit-close.md.j2 --vars "$VARS"
+atm task close {{ task_id | string | cdata_escape }} completed --template .atm-bd/atm-bd-lite/templates/audit-close.md.j2 --vars "$VARS"
 ```
 ]]></instructions>
 </atm-review>
