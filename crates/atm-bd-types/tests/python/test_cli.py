@@ -488,7 +488,7 @@ def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeyp
         return subprocess.CompletedProcess(args, 0, "[]", "")
 
     monkeypatch.setattr(atm, "_run", run)
-    monkeypatch.setattr(cli, "run_command", bd_run)
+    monkeypatch.setattr(cli.Bd, "run", lambda self, args, **kwargs: json.loads(bd_run(["bd", *args]).stdout))
     monkeypatch.setattr(atm, "validate_phase_lead", lambda *_: None)
 
     monkeypatch.setenv("ATM_IDENTITY", "lead")

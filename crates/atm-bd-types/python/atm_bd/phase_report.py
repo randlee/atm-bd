@@ -27,7 +27,7 @@ class CollectError(RuntimeError):
         self.reason, self.remedy = reason, remedy
 
 
-from .bd import apply_status_history, blocked_hours, list_phase_beads, status_history
+from .bd import Bd, apply_status_history, blocked_hours
 
 
 def read_json(*args: str, cwd: Path | None = None) -> Any:
@@ -52,12 +52,7 @@ def stage(bead: Row) -> str:
 
 
 def load_beads(beads_dir: Path, phase: str) -> dict[str, Row]:
-    return {
-        b["id"]: b
-        for b in rows(
-            list_phase_beads(phase, lambda args: read_json("bd", *args, cwd=beads_dir), include_closed=True), "issues"
-        )
-    }
+    return {b["id"]: b for b in rows(Bd(beads_dir).phase(phase, include_closed=True), "issues")}
 
 
 def role(agent: str | None, roster: dict[str, Row]) -> str:
@@ -218,7 +213,12 @@ def collect(beads_dir: Path, team: str, phase: str, root: str) -> Row:
     scoped = {i for i in by_id if in_phase(i)}
     selected = [by_id[i] for i in scoped]
     children = {i: sorted(b["id"] for b in selected if b.get("parent") == i) for i in scoped}
-    task_beads = {b["id"]: b for b in selected if stage(b) != "other"}
+    task_beads = {
+        b["id"]: b
+        for b in selected
+        if b["id"] not in {root, f"{root}.stack"}
+        and stage(b) not in {"other", "sprint", "stack", "phase", "phase-root", "root"}
+    }
     sprint_ids = {
         b.get("parent") for b in task_beads.values() if stage(b) in {"dev", "qa"} and b.get("parent") in scoped
     }
@@ -234,7 +234,7 @@ def collect(beads_dir: Path, team: str, phase: str, root: str) -> Row:
         }
         for b in sorted((by_id[i] for i in sprint_ids if i), key=lambda x: x["id"])
     ]
-    history_rows = rows(status_history(sorted(scoped), lambda args: read_json("bd", *args, cwd=beads_dir)), "rows")
+    history_rows = rows(Bd(beads_dir).history(sorted(scoped)), "rows")
     apply_status_history(by_id, history_rows)
     for sprint in sprints:
         sprint["blocked_hours"] = blocked_hours(by_id, sprint["id"])

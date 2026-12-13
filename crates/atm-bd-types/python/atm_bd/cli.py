@@ -22,9 +22,7 @@ from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, Refusal, TaskState
 from packaging.version import InvalidVersion, Version
 
 from . import START_STOP_COMMAND_TIMEOUT_SECONDS, atm, instructions, phase, plugins, repo_config, transaction_compiler
-from .bd import doctor as bd_doctor
-from .bd import list_beads_by_id, list_phase_beads
-from .command import run as run_command
+from .bd import Bd, BdError
 from .cron_collect import collect_tasks
 from .cron_errors import CronFailure
 from .plan_checks import PlanChecks, graph_warnings
@@ -109,53 +107,25 @@ def _record_installed_python(beads_repo: Path) -> tuple[bytes, bytes | None]:
 
 def _validate_beads(beads_repo: Path, phase_name: str) -> Refusal | list[dict]:
     try:
-        result = list_phase_beads(
-            phase_name,
-            lambda args: run_command(
-                ["bd", *args],
-                cwd=beads_repo,
-                phase=phase_name,
-                error_id=ErrorId.PHASE_BEADS_INVALID,
-                timeout=START_STOP_COMMAND_TIMEOUT_SECONDS,
-            ),
-        )
-        if isinstance(result, Refusal):
-            return result
-        if result.returncode:
-            return Refusal(ErrorId.PHASE_BEADS_INVALID, phase=phase_name)
-        rows = json.loads(result.stdout)
+        rows = Bd(beads_repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS).phase(phase_name)
         if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
-            raise TypeError("bd list --json did not return an array of beads")
-    except (OSError, UnicodeError, json.JSONDecodeError, TypeError):
+            raise ValueError("bd list did not return an array of beads")
+        return rows
+    except (BdError, ValueError):
         return Refusal(ErrorId.PHASE_BEADS_INVALID, phase=phase_name)
-    return rows
 
 
 def _plan_beads(repo: Path, phase_name: str, initial: list[dict] | None = None) -> list[dict]:
-    """Read one live snapshot with dependency and parent details."""
-
-    def read(args):
-        result = run_command(
-            args,
-            cwd=repo,
-            phase=phase_name,
-            error_id=ErrorId.PHASE_BEADS_INVALID,
-            timeout=START_STOP_COMMAND_TIMEOUT_SECONDS,
-        )
-        if isinstance(result, Refusal) or result.returncode:
-            raise ValueError(f"{' '.join(args[:2])} failed")
-        rows = json.loads(result.stdout)
-        if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
-            raise ValueError(f"{' '.join(args[:2])} returned invalid beads")
-        return rows
-
-    rows = list(initial) if initial is not None else list_phase_beads(phase_name, lambda args: read(["bd", *args]))
+    bd = Bd(repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS)
+    rows = list(initial) if initial is not None else bd.phase(phase_name)
+    if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+        raise ValueError("bd list did not return an array of beads")
     known = {row["id"] for row in rows if isinstance(row.get("id"), str)}
     referenced = {dep.get("depends_on_id") or dep.get("id") for row in rows for dep in row.get("dependencies", [])}
     referenced.update(row.get("parent") for row in rows)
     missing = sorted(value for value in referenced if isinstance(value, str) and value and value not in known)
     if missing:
-        rows += list_beads_by_id(missing, lambda args: read(["bd", *args]))
+        rows += bd.ids(missing)
     return rows
 
 
@@ -283,28 +253,16 @@ def _preflight(loaded: _Loaded, *, override: bool, command: str, report: list | 
                     issues.extend(checker(checks))
                 for warning in graph_warnings(config.phase, settings, rows, stage):
                     lines.append((_addressed(f"PLAN WARNING: {warning}", config, command), False))
-                doctor = bd_doctor(
-                    lambda args: run_command(
-                        ["bd", *args],
-                        cwd=beads_repo,
-                        phase=config.phase,
-                        error_id=ErrorId.PHASE_BEADS_INVALID,
-                        timeout=START_STOP_COMMAND_TIMEOUT_SECONDS,
-                    )
-                )
-                if isinstance(doctor, Refusal) or doctor.returncode:
+                try:
+                    checks = Bd(beads_repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS).doctor()
+                except BdError:
+                    checks = None
+                if not isinstance(checks, dict):
                     lines.append((_addressed("PLAN WARNING: bd doctor could not complete", config, command), False))
-                else:
-                    try:
-                        checks = json.loads(doctor.stdout).get("checks", [])
-                        if any(isinstance(check, dict) and check.get("status") == "error" for check in checks):
-                            lines.append(
-                                (_addressed("PLAN WARNING: bd doctor reported errors", config, command), False)
-                            )
-                    except (TypeError, ValueError, AttributeError):
-                        lines.append(
-                            (_addressed("PLAN WARNING: bd doctor returned invalid JSON", config, command), False)
-                        )
+                elif any(
+                    isinstance(check, dict) and check.get("status") == "error" for check in checks.get("checks", [])
+                ):
+                    lines.append((_addressed("PLAN WARNING: bd doctor reported errors", config, command), False))
             except (TypeError, ValueError, RuntimeError) as error:
                 raise CommandFailure(f"PHASE_BEADS_INVALID: plan verification failed: {error}") from error
             if issues:

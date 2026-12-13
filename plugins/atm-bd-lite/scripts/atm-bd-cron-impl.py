@@ -5,8 +5,8 @@ import sys
 import time
 from pathlib import Path
 
-from atm_bd.bd import ready_beads
-from atm_bd.cron_collect import assign_actions, close_parents, run_bd
+from atm_bd.bd import Bd
+from atm_bd.cron_collect import assign_actions, close_parents
 from atm_bd.cron_errors import CronFailure
 
 CRON_TICK_SECONDS = 28
@@ -20,9 +20,7 @@ def run(envelope):
     deadline = start + CRON_TICK_SECONDS
     try:
         close_parents(envelope["phase"], ROOT, deadline=deadline)
-        beads = ready_beads(
-            envelope["phase"], lambda args: run_bd(args, envelope["phase"], deadline)
-        )
+        beads = Bd(Path.cwd(), deadline=deadline).ready(envelope["phase"])
 
         actions, skips = assign_actions(
             envelope, beads, ROOT, "atm-bd-lite.cron", deadline=deadline

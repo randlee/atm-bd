@@ -1,55 +1,89 @@
-"""Bounded, scoped bead queries shared with profiles."""
+"""Scoped Beads operations and their shared command runner."""
 
+import json
+import shlex
+import subprocess
+import time
 from collections.abc import Callable
 from datetime import datetime
-from typing import Any, TypeVar
+from pathlib import Path
+from typing import Any
 
-T = TypeVar("T")
+from atm_bd_types import ErrorId, Refusal
 
-
-def list_phase_beads(phase: str, run: Callable[[list[str]], T], *, include_closed: bool = False) -> T:
-    args = ["--readonly", "list", "-l", f"phase-{phase}", "--exclude-label", "anchor"]
-    return run([*args, *(["--all"] if include_closed else []), "-n", "0", "--json"])
+from .cron_errors import CronFailure
 
 
-def list_beads_by_id(ids: list[str], run: Callable[[list[str]], T]) -> T:
-    return run(
-        ["list", "--id", ",".join(ids), "--status", "open,in_progress,blocked,deferred,closed", "-n", "0", "--json"]
-    )
+class BdError(CronFailure, ValueError):
+    """A Beads command failed or returned invalid JSON."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(Refusal(ErrorId.PHASE_BEADS_INVALID), formatted=message)
 
 
-def list_children(parent: str, run: Callable[[list[str]], T]) -> T:
-    return run(["list", "--parent", parent, "--all", "-n", "0", "--json"])
+class Bd:
+    def __init__(
+        self,
+        cwd: Path | None = None,
+        *,
+        timeout: float | None = None,
+        deadline: float | None = None,
+        runner: Callable[..., Any] | None = None,
+    ) -> None:
+        self.cwd, self.timeout, self.deadline = cwd, timeout, deadline
+        self.runner = runner or subprocess.run
 
+    def run(self, args: list[str], *, raw: bool = False) -> Any:
+        cmd = ["bd", *args]
+        try:
+            timeout = self.timeout if self.deadline is None else self.deadline - time.monotonic()
+            if timeout is not None and timeout <= 0:
+                raise subprocess.TimeoutExpired(cmd, 0)
+            result = self.runner(cmd, cwd=self.cwd, capture_output=True, text=True, timeout=timeout, check=False)
+            if result.returncode:
+                raise ValueError(result.stderr.strip() or result.stdout.strip() or "command failed")
+            return result.stdout.strip() if raw else json.loads(result.stdout.strip() or "[]")
+        except (OSError, subprocess.SubprocessError, ValueError) as error:
+            line = shlex.join(cmd)
+            raise BdError(
+                f"bd command failed: {line}: {error}. Run `{line}` in the repo; check bd is on PATH and the phase beads db opens."
+            ) from error
 
-def show_beads(ids: list[str], run: Callable[[list[str]], T]) -> T:
-    return run(["show", *ids, "--json"])
+    def phase(self, phase: str, *, include_closed: bool = False) -> list[dict[str, Any]]:
+        args = ["--readonly", "list", "-l", f"phase-{phase}", "--exclude-label", "anchor"]
+        return self.run([*args, *(["--all"] if include_closed else []), "-n", "0", "--json"])
 
+    def ids(self, ids: list[str]) -> list[dict[str, Any]]:
+        return self.run(
+            ["list", "--id", ",".join(ids), "--status", "open,in_progress,blocked,deferred,closed", "-n", "0", "--json"]
+        )
 
-def ready_beads(phase: str, run: Callable[[list[str]], T]) -> T:
-    return run(["ready", "-l", f"phase-{phase}", "--exclude-label", "anchor", "-n", "0", "--json"])
+    def children(self, parent: str) -> list[dict[str, Any]]:
+        return self.run(["list", "--parent", parent, "--all", "-n", "0", "--json"])
 
+    def show(self, ids: list[str]) -> list[dict[str, Any]]:
+        return self.run(["show", *ids, "--json"])
 
-def close_bead(ident: str, run: Callable[[list[str]], T]) -> T:
-    return run(["close", ident, "--reason", "children closed", "--json"])
+    def ready(self, phase: str) -> list[dict[str, Any]]:
+        return self.run(["ready", "-l", f"phase-{phase}", "--exclude-label", "anchor", "-n", "0", "--json"])
 
+    def close(self, ident: str) -> Any:
+        return self.run(["close", ident, "--reason", "children closed", "--json"])
 
-def issue_prefix(run: Callable[[list[str]], T]) -> T:
-    return run(["config", "get", "issue_prefix"])
+    def prefix(self) -> str:
+        return self.run(["config", "get", "issue_prefix"], raw=True)
 
+    def doctor(self) -> Any:
+        return self.run(["doctor", "--json"])
 
-def doctor(run: Callable[[list[str]], T]) -> T:
-    return run(["doctor", "--json"])
-
-
-def status_history(ids: list[str], run: Callable[[list[str]], T]) -> T:
-    # Upstream batch history: https://github.com/gastownhall/beads/issues/8791
-    quoted = ",".join("'" + ident.replace("'", "''") + "'" for ident in ids)
-    query = (
-        "select id,status,assignee,min(commit_date) f,max(commit_date) l from dolt_history_issues "
-        f"where id in ({quoted}) group by id,status,assignee"
-    )
-    return run(["sql", query, "--json"])
+    def history(self, ids: list[str]) -> list[dict[str, Any]]:
+        # Upstream batch history: https://github.com/gastownhall/beads/issues/8791
+        quoted = ",".join("'" + ident.replace("'", "''") + "'" for ident in ids)
+        query = (
+            "select id,status,assignee,min(commit_date) f,max(commit_date) l from dolt_history_issues "
+            f"where id in ({quoted}) group by id,status,assignee"
+        )
+        return self.run(["sql", query, "--json"])
 
 
 def apply_status_history(beads: dict[str, dict[str, Any]], history: list[dict[str, Any]]) -> None:

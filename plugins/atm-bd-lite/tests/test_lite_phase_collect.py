@@ -143,7 +143,11 @@ def test_closed_containers_do_not_require_task_closes(tmp_path, monkeypatch):
         raise AssertionError(args)
 
     output = tmp_path / "phase.json"
-    monkeypatch.setattr(collector, "read_json", read_json)
+    monkeypatch.setattr(collector.phase_report, "read_json", read_json)
+    monkeypatch.setattr(
+        collector.phase_report.Bd, "phase", lambda self, phase, **kwargs: beads
+    )
+    monkeypatch.setattr(collector.phase_report.Bd, "history", lambda self, ids: [])
     monkeypatch.setattr(
         sys,
         "argv",

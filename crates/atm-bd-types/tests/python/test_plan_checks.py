@@ -132,7 +132,9 @@ def test_preflight_reads_live_beads_and_reports_invalid_reviewer(tmp_path, monke
         output = {"checks": []} if args[1] == "doctor" else rows
         return subprocess.CompletedProcess(args, 0, json.dumps(output), "")
 
-    monkeypatch.setattr(cli, "run_command", command)
+    from atm_bd.bd import Bd
+
+    monkeypatch.setattr(Bd, "run", lambda self, args, **kwargs: json.loads(command(["bd", *args]).stdout))
     with pytest.raises(cli.CommandFailure, match="reviewers_round1"):
         cli._preflight(loaded, override=False, command="verify")
     qa["metadata"]["reviewers_round1"] = ["qa"]
@@ -212,7 +214,6 @@ def test_comparison_reads_committed_index_not_worktree(tmp_path):
 
 
 def test_profile_overrides_named_plan_checks_and_container_stage(tmp_path, monkeypatch):
-    import subprocess
     from types import SimpleNamespace
 
     from atm_bd import cli
@@ -249,9 +250,7 @@ def test_profile_overrides_named_plan_checks_and_container_stage(tmp_path, monke
         return {"index": [], "nodes": [], "edges": []}
 
     monkeypatch.setattr(cli, "build_graph", graph)
-    monkeypatch.setattr(
-        cli, "run_command", lambda *args, **kwargs: subprocess.CompletedProcess(args, 0, '{"checks": []}', "")
-    )
+    monkeypatch.setattr(cli.Bd, "doctor", lambda self: {"checks": []})
     cli._preflight(loaded, override=False, command="verify")
     assert called == [(name, "wave") for name in CoreProfile.plan_checks]
 
@@ -323,7 +322,7 @@ def test_phase_bead_snapshot_excludes_unrelated_database(monkeypatch, tmp_path):
         ]
         return subprocess.CompletedProcess(args, 0, json.dumps(result), "")
 
-    monkeypatch.setattr(cli, "run_command", fake_bd)
+    monkeypatch.setattr(cli.Bd, "run", lambda self, args, **kwargs: json.loads(fake_bd(["bd", *args]).stdout))
     scoped = cli._plan_beads(tmp_path, "p")
     assert build_graph("phase", "sprint", scoped) == build_graph("phase", "sprint", database)
     assert len(calls) == 1
@@ -359,6 +358,6 @@ def test_phase_snapshot_fetches_only_referenced_closed_beads(monkeypatch, tmp_pa
             result = [closed]
         return subprocess.CompletedProcess(args, 0, json.dumps(result), "")
 
-    monkeypatch.setattr(cli, "run_command", fake_bd)
+    monkeypatch.setattr(cli.Bd, "run", lambda self, args, **kwargs: json.loads(fake_bd(["bd", *args]).stdout))
     assert cli._plan_beads(tmp_path, "p") == [root, task, closed]
     assert len(calls) == 2

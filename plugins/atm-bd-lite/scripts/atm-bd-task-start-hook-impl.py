@@ -6,32 +6,19 @@
 
 TIMEOUT_MS = 2500
 
-import json
 import subprocess
 import sys
 from pathlib import Path
 
 import atm_bd_types as types
-from atm_bd.bd import show_beads
+from atm_bd.bd import Bd
 from atm_bd_types import ErrorId as E
 from atm_bd_types import HookReply as Reply
 from atm_bd_types import Refusal
 
 
 def handle(req, cwd, hook, run=subprocess.run):
-    result = show_beads(
-        [req.task_id],
-        lambda args: run(
-            ["bd", *args],
-            cwd=cwd,
-            capture_output=True,
-            text=True,
-            timeout=1,
-        ),
-    )
-    if result.returncode:
-        raise RuntimeError(result.stderr or result.stdout)
-    rows = json.loads(result.stdout)
+    rows = Bd(cwd, timeout=1, runner=run).show([req.task_id])
     bead = rows[0] if rows else {}
     name = (bead.get("metadata") or {}).get("phase")
     if name != req.phase or not (cwd / ".atm-bd" / f"phase-{name}.toml").is_file():

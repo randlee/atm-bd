@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 import atm_bd_types as types
-from atm_bd.bd import list_children, show_beads
+from atm_bd.bd import Bd
 from atm_bd_types import ErrorId as E
 from atm_bd_types import HookReply as Reply
 from atm_bd_types import Refusal
@@ -30,15 +30,9 @@ STAGES = (
 SHA = re.compile(r"[0-9a-f]{40}")
 
 
-def read(*args, cwd, run):
-    result = run(args, cwd=cwd, capture_output=True, text=True, timeout=1)
-    if result.returncode:
-        raise RuntimeError(result.stderr or result.stdout)
-    return json.loads(result.stdout)
-
-
 def handle(req, envelope, cwd, run=subprocess.run):
-    rows = show_beads([req.task_id], lambda args: read("bd", *args, cwd=cwd, run=run))
+    bd = Bd(cwd, timeout=1, runner=run)
+    rows = bd.show([req.task_id])
     bead = rows[0] if rows else {}
     name = (bead.get("metadata") or {}).get("phase")
     if name != req.phase or not (cwd / ".atm-bd" / f"phase-{name}.toml").is_file():
@@ -79,9 +73,7 @@ def handle(req, envelope, cwd, run=subprocess.run):
             ):
                 return Refusal(E.FINDINGS_IDS_INVALID)
             sprint = (bead.get("metadata") or {}).get("sprint_bead")
-            found = show_beads(
-                [sprint, *ids], lambda args: read("bd", *args, cwd=cwd, run=run)
-            )
+            found = bd.show([sprint, *ids])
             by_id = {row["id"]: row for row in found}
             deps = by_id.get(sprint, {}).get("dependencies") or []
             blockers = {
@@ -104,9 +96,7 @@ def handle(req, envelope, cwd, run=subprocess.run):
         and bead.get("status") == "open"
         and not bead.get("assignee")
     ):
-        children = list_children(
-            req.task_id, lambda args: read("bd", *args, cwd=cwd, run=run)
-        )
+        children = bd.children(req.task_id)
         if children:
             return Reply.handled(actions)
     if bead.get("status") != "closed":

@@ -244,9 +244,9 @@ def test_fixes_task_can_close_while_children_keep_bead_open(tmp_path):
     row = bead("stage:triage", status="open", assignee=None, hold_for_children=True)
 
     def runner(args, **kwargs):
-        if args[:2] == ("bd", "show"):
+        if list(args[:2]) == ["bd", "show"]:
             return subprocess.CompletedProcess(args, 0, json.dumps([row]), "")
-        if args[:2] == ("bd", "list"):
+        if list(args[:2]) == ["bd", "list"]:
             return subprocess.CompletedProcess(
                 args, 0, json.dumps([{"id": "child", "status": "open"}]), ""
             )
@@ -266,9 +266,9 @@ def test_open_triage_without_fix_parent_flag_cannot_close_task(tmp_path):
 
     def runner(args, **kwargs):
         calls.append(args)
-        if args[:2] == ("bd", "show"):
+        if list(args[:2]) == ["bd", "show"]:
             return subprocess.CompletedProcess(args, 0, json.dumps([row]), "")
-        if args[:2] == ("bd", "list"):
+        if list(args[:2]) == ["bd", "list"]:
             return subprocess.CompletedProcess(
                 args, 0, json.dumps([{"id": "child", "status": "open"}]), ""
             )
