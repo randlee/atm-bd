@@ -22,6 +22,14 @@ ASSET_KINDS = ("skills", "agents", "references")
 RECORD_KINDS = (*ASSET_KINDS, "assets", "roles")
 
 
+def restore(record: Path, previous: bytes | None) -> None:
+    if previous is None:
+        record.unlink(missing_ok=True)
+    else:
+        record.parent.mkdir(parents=True, exist_ok=True)
+        record.write_bytes(previous)
+
+
 def _excluded(path: PurePosixPath) -> bool:
     return bool({"diagrams", "tests", "__pycache__"}.intersection(path.parts)) or path.suffix == ".pyc"
 
@@ -761,8 +769,5 @@ def install(name: str, repo: Path, *, rust: bool = False, ref: str | None = None
         record.write_text(tomlkit.dumps(document), encoding="utf-8")
         _record_interpreter(record.parent)
     except Exception:
-        if original is None:
-            record.unlink(missing_ok=True)
-        else:
-            record.write_bytes(original)
+        restore(record, original)
         raise

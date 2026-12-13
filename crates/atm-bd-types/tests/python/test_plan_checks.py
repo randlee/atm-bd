@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+from atm_bd import bd, cron_errors
+from atm_bd import profile as profile_module
 from atm_bd.plan_checks import PlanChecks
 from atm_bd.profile import CoreProfile
 
@@ -118,7 +120,7 @@ def test_preflight_reads_live_beads_and_reports_invalid_reviewer(tmp_path, monke
     config = SimpleNamespace(
         phase="p", team="team", phase_lead="lead", integration_branch="main", plugin=SimpleNamespace(profile="test")
     )
-    loaded = cli._Loaded(config, CoreProfile(), SimpleNamespace(beads_repo=tmp_path, config=config))
+    loaded = profile_module._Loaded(config, CoreProfile(), SimpleNamespace(beads_repo=tmp_path, config=config))
     (tmp_path / "plan.jsonl").write_text("")
     monkeypatch.setattr(
         cli.phase, "_raw", lambda _: {"root": "r", "plugin": {"root": "/worktree"}, "plan": "plan.jsonl"}
@@ -134,10 +136,8 @@ def test_preflight_reads_live_beads_and_reports_invalid_reviewer(tmp_path, monke
         output = {"checks": []} if args[1] == "doctor" else rows
         return subprocess.CompletedProcess(args, 0, json.dumps(output), "")
 
-    from atm_bd.bd import Bd
-
-    monkeypatch.setattr(Bd, "run", lambda self, args, **kwargs: json.loads(command(["bd", *args]).stdout))
-    with pytest.raises(cli.CommandFailure, match="reviewers_round1"):
+    monkeypatch.setattr(bd.Bd, "run", lambda self, args, **kwargs: json.loads(command(["bd", *args]).stdout))
+    with pytest.raises(cron_errors.CommandFailure, match="reviewers_round1"):
         cli._preflight(loaded, override=False, command="verify")
     assert sum("list" in args for args in calls) == 1  # verify makes one phase list
     qa["metadata"]["reviewers_round1"] = ["qa"]
@@ -240,13 +240,13 @@ def test_profile_overrides_named_plan_checks_and_container_stage(tmp_path, monke
     config = SimpleNamespace(
         phase="p", team="team", phase_lead="lead", integration_branch="main", plugin=SimpleNamespace(profile="test")
     )
-    loaded = cli._Loaded(config, CustomProfile(), SimpleNamespace(beads_repo=tmp_path, config=config))
+    loaded = profile_module._Loaded(config, CustomProfile(), SimpleNamespace(beads_repo=tmp_path, config=config))
     monkeypatch.setattr(cli.phase, "_raw", lambda _: {"plugin": {}, "root": "r", "plan": "plan.jsonl"})
-    monkeypatch.setattr(cli, "_plan_beads", lambda *_, **_kwargs: [])
+    monkeypatch.setattr(bd.Bd, "phase", lambda *_args, **_kwargs: [])
+    monkeypatch.setattr(bd.Bd, "plan_beads", lambda *_args, **_kwargs: [])
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
     monkeypatch.setattr(cli.atm, "_members", lambda *_: [])
     monkeypatch.setattr(cli, "_check_installed_version", lambda *_args, **_kwargs: None)
-    monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
     monkeypatch.setattr(plan_graph, "read_index", lambda *_: ([], []))
 
     def graph(_root, stage, _rows):
@@ -254,7 +254,7 @@ def test_profile_overrides_named_plan_checks_and_container_stage(tmp_path, monke
         return {"index": [], "nodes": [], "edges": []}
 
     monkeypatch.setattr(plan_graph, "build_graph", graph)
-    monkeypatch.setattr(cli.Bd, "doctor", lambda self: {"checks": []})
+    monkeypatch.setattr(bd.Bd, "doctor", lambda self: {"checks": []})
     cli._preflight(loaded, override=False, command="verify")
     assert called == [(name, "wave") for name in CoreProfile.plan_checks]
 
@@ -292,7 +292,7 @@ def test_missing_or_unknown_profile_refusal_lists_installed_profiles(tmp_path, m
         cli.phase, "load", lambda *_args, **_kwargs: Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="missing profile")
     )
     monkeypatch.setattr(cli.phase, "_raw", lambda _: {"phase": "p", "plugin": {}})
-    with pytest.raises(cli.CommandFailure, match="installed profile: alpha, beta"):
+    with pytest.raises(cron_errors.CommandFailure, match="installed profile: alpha, beta"):
         cli._config("p", tmp_path)
     with pytest.raises(plugins.ProfileUnavailable, match="Installed profiles: alpha, beta"):
         plugins.resolve("unknown")
@@ -302,7 +302,6 @@ def test_phase_bead_snapshot_excludes_unrelated_database(monkeypatch, tmp_path):
     import json
     import subprocess
 
-    from atm_bd import cli
     from atm_bd.plan_graph import build_graph
 
     phase = [
@@ -338,8 +337,8 @@ def test_phase_bead_snapshot_excludes_unrelated_database(monkeypatch, tmp_path):
         ]
         return subprocess.CompletedProcess(args, 0, json.dumps(result), "")
 
-    monkeypatch.setattr(cli.Bd, "run", lambda self, args, **kwargs: json.loads(fake_bd(["bd", *args]).stdout))
-    scoped = cli._plan_beads(tmp_path, "p")
+    monkeypatch.setattr(bd.Bd, "run", lambda self, args, **kwargs: json.loads(fake_bd(["bd", *args]).stdout))
+    scoped = bd.Bd(tmp_path).plan_beads("p")
     assert build_graph("phase", "sprint", scoped) == build_graph("phase", "sprint", database)
     assert len(calls) == 1
 
@@ -347,8 +346,6 @@ def test_phase_bead_snapshot_excludes_unrelated_database(monkeypatch, tmp_path):
 def test_phase_snapshot_fetches_only_referenced_closed_beads(monkeypatch, tmp_path):
     import json
     import subprocess
-
-    from atm_bd import cli
 
     root = {"id": "root"}
     task = {"id": "task", "parent": "root", "dependencies": [{"type": "blocks", "depends_on_id": "closed"}]}
@@ -374,8 +371,8 @@ def test_phase_snapshot_fetches_only_referenced_closed_beads(monkeypatch, tmp_pa
             result = [closed]
         return subprocess.CompletedProcess(args, 0, json.dumps(result), "")
 
-    monkeypatch.setattr(cli.Bd, "run", lambda self, args, **kwargs: json.loads(fake_bd(["bd", *args]).stdout))
-    assert cli._plan_beads(tmp_path, "p") == [root, task, closed]
+    monkeypatch.setattr(bd.Bd, "run", lambda self, args, **kwargs: json.loads(fake_bd(["bd", *args]).stdout))
+    assert bd.Bd(tmp_path).plan_beads("p") == [root, task, closed]
     assert len(calls) == 2
 
 
@@ -389,12 +386,13 @@ def test_preflight_skips_plan_checks_when_only_plugin_worktree_root_exists(tmp_p
     )
     validated = []
     profile = SimpleNamespace(validate=lambda ctx: validated.append(ctx) or [], start=lambda _: [])
-    loaded = cli._Loaded(config, profile, SimpleNamespace(beads_repo=tmp_path))
+    loaded = profile_module._Loaded(config, profile, SimpleNamespace(beads_repo=tmp_path))
     monkeypatch.setattr(cli.phase, "_raw", lambda _: {"plugin": {"root": "/worktrees/phase-y"}})
     monkeypatch.setattr(cli, "_check_installed_version", lambda *_a, **_k: None)
-    monkeypatch.setattr(cli, "_validate_beads", lambda *_: [])
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
-    monkeypatch.setattr(cli, "_plan_beads", lambda *_: (_ for _ in ()).throw(AssertionError("unexpected plan check")))
+    monkeypatch.setattr(
+        bd.Bd, "plan_beads", lambda *_args, **_kwargs: (_ for _ in ()).throw(AssertionError("unexpected plan check"))
+    )
     monkeypatch.setenv("ATM_IDENTITY", "lead")
     monkeypatch.setattr(cli, "_config", lambda *_: (config, tmp_path))
     monkeypatch.setattr(cli, "_load_profile", lambda *_: loaded)
@@ -416,11 +414,11 @@ def test_plan_export_requires_top_level_bead_root(tmp_path, monkeypatch):
     monkeypatch.setattr(cli, "_load_profile", lambda *_: SimpleNamespace(profile=SimpleNamespace()))
     phase = {"plugin": {"root": "/worktrees/phase-y"}, "plan": "plan.jsonl"}
     monkeypatch.setattr(cli.phase, "_raw", lambda _: phase)
-    monkeypatch.setattr(cli, "_plan_beads", lambda *_, **_kwargs: [])
+    monkeypatch.setattr(bd.Bd, "plan_beads", lambda *_args, **_kwargs: [])
     roots = []
     monkeypatch.setattr(cli, "build_graph", lambda root, *_: roots.append(root) or {})
     monkeypatch.setattr(cli, "export_graph", lambda *_: ("index", "dag"))
-    with pytest.raises(cli.CommandFailure, match="phase file needs root and plan"):
+    with pytest.raises(cron_errors.CommandFailure, match="phase file needs root and plan"):
         cli.plan_export("y", cwd=tmp_path)
     assert not roots
     phase["root"] = "root-bead"
@@ -437,7 +435,7 @@ def test_verify_reads_closed_phase_beads_and_unlabelled_stack(tmp_path, monkeypa
     config = SimpleNamespace(
         phase="p", team="team", phase_lead="lead", integration_branch="main", plugin=SimpleNamespace(profile="test")
     )
-    loaded = cli._Loaded(config, CoreProfile(), SimpleNamespace(beads_repo=tmp_path, config=config))
+    loaded = profile_module._Loaded(config, CoreProfile(), SimpleNamespace(beads_repo=tmp_path, config=config))
     root = {"id": "root", "metadata": {"phase": "p", "integration_branch": "main"}}
     dev = {"id": "dev", "status": "closed", "labels": ["phase-p"]}
     qa = {
@@ -471,7 +469,7 @@ def test_verify_reads_closed_phase_beads_and_unlabelled_stack(tmp_path, monkeypa
         assert args == ["doctor", "--json"]
         return {"checks": []}
 
-    monkeypatch.setattr(cli.Bd, "run", run)
+    monkeypatch.setattr(bd.Bd, "run", run)
     monkeypatch.setattr(cli.phase, "_raw", lambda _: {"root": "root", "plugin": {}, "plan": "plan.jsonl"})
     monkeypatch.setattr(plan_graph, "read_index", lambda *_: ([], []))
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)

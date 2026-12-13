@@ -46,7 +46,6 @@ def scratch(tmp_path, monkeypatch):
     monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: cfg)
     monkeypatch.setattr(cli.phase, "load_identity_for_stop", lambda *_: ("sample", "test-team"))
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
-    monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
     monkeypatch.setattr(
         atm, "_run", lambda args, *_: sent.append(args) or subprocess.CompletedProcess(args, 0, "[]", "")
     )

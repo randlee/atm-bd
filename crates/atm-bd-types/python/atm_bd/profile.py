@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import argparse
 import os
+from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
 from atm_bd_types import (
@@ -15,7 +17,9 @@ from atm_bd_types import (
     Queues,
 )
 
-from . import atm, phase, plugins
+from . import START_STOP_COMMAND_TIMEOUT_SECONDS, atm, phase, plugins
+from .bd import Bd, BdError
+from .cron_errors import CommandFailure
 from .plan_checks import check_branch, check_index, check_model, check_reviewers, check_stack
 
 TASK_HOOKS = ("task.close", "task.assign", "task.start")
@@ -30,6 +34,23 @@ PLAN_CHECKS = {
 }
 
 __all__ = ["CoreProfile", "PhaseContext", "PhaseProfile", "context"]
+
+
+@dataclass(frozen=True)
+class _Loaded:
+    config: PhaseConfig
+    profile: PhaseProfile
+    context: PhaseContext
+
+
+def _load_profile(config: PhaseConfig, beads_repo: Path, argv: Sequence[str] = ()) -> _Loaded:
+    """The profile the phase file names, and the context its methods get."""
+    name = config.plugin.profile
+    try:
+        profile = plugins.resolve(name, beads_repo)
+    except plugins.ProfileUnavailable as error:
+        raise CommandFailure(str(error)) from error
+    return _Loaded(config, profile, context(name, beads_repo, config, list(argv)))
 
 
 def context(
@@ -89,8 +110,6 @@ class CoreProfile:
     def validate(self, ctx: PhaseContext) -> list[Finding]:
         from atm_bd_types import Refusal
 
-        from .bd import Bd, BdError
-        from .cli import START_STOP_COMMAND_TIMEOUT_SECONDS, CommandFailure, _plan_beads, _validate_beads
         from .plan_checks import PlanChecks, graph_warnings
         from .plan_graph import build_graph, read_index
 
@@ -102,10 +121,13 @@ class CoreProfile:
             return []
         settings = {**(raw.get("plugin") or {}), "root": raw["root"]}
         try:
-            initial = _validate_beads(repo, config.phase)
-            if isinstance(initial, Refusal):
-                raise CommandFailure(initial.message())
-            beads = _plan_beads(repo, config.phase, initial, settings["root"])
+            try:
+                initial = Bd(repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS).phase(config.phase, include_closed=True)
+            except BdError as error:
+                raise CommandFailure(str(error)) from error
+            beads = Bd(repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS).plan_beads(
+                config.phase, initial, settings["root"]
+            )
             members = atm._members(config.team, config.phase, repo, None, None)
             error = "cannot read team roster for QA reviewers" if isinstance(members, Refusal) else ""
             names = (

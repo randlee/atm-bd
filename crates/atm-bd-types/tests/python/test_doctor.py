@@ -13,7 +13,7 @@ def test_doctor_maps_only_profile_findings(monkeypatch, tmp_path: Path) -> None:
     monkeypatch.setattr(doctor, "load_phase_config", lambda _: object())
     findings = [SimpleNamespace(id="bd-1", blocking=True), SimpleNamespace(id="bd-2", blocking=False)]
     profile = SimpleNamespace(validate=lambda _: findings)
-    monkeypatch.setattr("atm_bd.cli._load_profile", lambda *_: SimpleNamespace(profile=profile, context=object()))
+    monkeypatch.setattr("atm_bd.profile._load_profile", lambda *_: SimpleNamespace(profile=profile, context=object()))
     reply = doctor.doctor_reply(REQUEST, tmp_path)
     assert reply == {
         "success": False,

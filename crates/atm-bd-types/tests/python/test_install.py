@@ -7,7 +7,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from atm_bd import cli, plugins
+from atm_bd import cli, plugins, profile
+from atm_bd.cron_errors import CommandFailure
 from atm_bd.profile import CoreProfile
 from conftest import install_sc_gh_stack
 
@@ -111,13 +112,12 @@ def test_lite_refuses_without_sc_gh_stack_and_names_the_install(tmp_path: Path, 
     )
     assert not (tmp_path / ".claude/skills/atm-bd-lite").exists()
     config = SimpleNamespace(phase="p", team="team", phase_lead="lead", plugin=SimpleNamespace(profile="atm-bd-lite"))
-    loaded = cli._Loaded(config, atm_bd_lite.PhaseProfile(), context("atm-bd-lite", tmp_path))
+    loaded = profile._Loaded(config, atm_bd_lite.PhaseProfile(), context("atm-bd-lite", tmp_path))
     monkeypatch.setattr(cli, "_load", lambda *_args, **_kwargs: loaded)
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
     monkeypatch.setattr(cli, "_check_installed_version", lambda *_args, **_kwargs: None)
-    monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
     monkeypatch.setattr(cli.phase, "_raw", lambda *_: {})
-    with pytest.raises(cli.CommandFailure, match=f"PLUGIN_UNAVAILABLE.*{re.escape(remedy)}"):
+    with pytest.raises(CommandFailure, match=f"PLUGIN_UNAVAILABLE.*{re.escape(remedy)}"):
         cli.verify("p", cwd=tmp_path)
 
 

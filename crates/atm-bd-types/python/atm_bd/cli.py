@@ -14,7 +14,6 @@ import sys
 import tempfile
 import tomllib
 from collections.abc import Sequence
-from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
@@ -24,20 +23,9 @@ from packaging.version import InvalidVersion, Version
 from . import START_STOP_COMMAND_TIMEOUT_SECONDS, atm, instructions, phase, plugins, repo_config, transaction_compiler
 from .bd import Bd, BdError
 from .cron_collect import collect_tasks
-from .cron_errors import CronFailure
+from .cron_errors import CommandFailure, CronFailure
 from .plan_graph import build_graph, export_graph
-from .profile import PhaseContext, PhaseProfile, context
-
-
-@dataclass(frozen=True)
-class _Loaded:
-    config: PhaseConfig
-    profile: PhaseProfile
-    context: PhaseContext
-
-
-class CommandFailure(RuntimeError):
-    """A standard refusal rendered for the atm-bd command surface."""
+from .profile import _load_profile, _Loaded, context
 
 
 def _refusal(id: ErrorId, hook: Hook, **context: str) -> CommandFailure:
@@ -92,30 +80,13 @@ def _record_installed_python(beads_repo: Path) -> tuple[bytes, bytes | None]:
         plugins.record_python(beads_repo)
     except (OSError, ValueError, TypeError) as error:
         try:
-            record.write_bytes(previous)
-            if previous_interpreter is None:
-                interpreter_file.unlink(missing_ok=True)
-            else:
-                interpreter_file.write_bytes(previous_interpreter)
+            plugins.restore(record, previous)
+            plugins.restore(interpreter_file, previous_interpreter)
         except OSError as restore_error:
             error = RuntimeError(f"{error}; restoring installed record failed: {restore_error}")
         cause = f"cannot record the atm-bd interpreter: {error}; remedy: run `atm-bd install`"
         raise _refusal(ErrorId.PHASE_CONFIG_INVALID, Hook.START, cause=cause) from error
     return previous, previous_interpreter
-
-
-def _validate_beads(beads_repo: Path, phase_name: str) -> Refusal | list[dict]:
-    try:
-        rows = Bd(beads_repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS).phase(phase_name, include_closed=True)
-        if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
-            raise ValueError("bd list did not return an array of beads")
-        return rows
-    except (BdError, ValueError):
-        return Refusal(ErrorId.PHASE_BEADS_INVALID, phase=phase_name)
-
-
-def _plan_beads(repo: Path, phase_name: str, initial: list[dict] | None = None, root: str = "") -> list[dict]:
-    return Bd(repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS).plan_beads(phase_name, initial, root)
 
 
 def plan_export(phase_name: str, *, cwd: Path | None = None) -> None:
@@ -132,22 +103,14 @@ def plan_export(phase_name: str, *, cwd: Path | None = None) -> None:
         raise CommandFailure("PHASE_CONFIG_INVALID: phase file needs root and plan")
     try:
         graph = build_graph(
-            root, getattr(profile, "container_stage", "sprint"), _plan_beads(repo, phase_name, root=root)
+            root,
+            getattr(profile, "container_stage", "sprint"),
+            Bd(repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS).plan_beads(phase_name, root=root),
         )
         index, dag = export_graph(repo, phase_name, plan, graph)
     except (OSError, TypeError, ValueError) as error:
         raise CommandFailure(f"PHASE_BEADS_INVALID: cannot export plan: {error}") from error
     print(f"Wrote {index} and {dag}")
-
-
-def _load_profile(config: PhaseConfig, beads_repo: Path, argv: Sequence[str] = ()) -> _Loaded:
-    """The profile the phase file names, and the context its methods get."""
-    name = config.plugin.profile
-    try:
-        profile = plugins.resolve(name, beads_repo)
-    except plugins.ProfileUnavailable as error:
-        raise CommandFailure(str(error)) from error
-    return _Loaded(config, profile, context(name, beads_repo, config, list(argv)))
 
 
 def _config(phase_name: str, cwd: Path | None) -> tuple[PhaseConfig, Path]:
@@ -248,12 +211,8 @@ def start(phase_name: str, *, cwd: Path | None = None, override: bool = False, a
         finally:
             if previous_installed_record is not None:
                 record = beads_repo / ".atm-bd" / "installed.toml"
-                record.write_bytes(previous_installed_record[0])
-                interpreter_file = record.parent / "python"
-                if previous_installed_record[1] is None:
-                    interpreter_file.unlink(missing_ok=True)
-                else:
-                    interpreter_file.write_bytes(previous_installed_record[1])
+                plugins.restore(record, previous_installed_record[0])
+                plugins.restore(record.parent / "python", previous_installed_record[1])
         raise
 
 
@@ -392,11 +351,7 @@ def install(name: str, repo: Path, argv: Sequence[str] = ()) -> None:
         plugins.record_install(repo, name, incoming, bead_prefix=bead_prefix)
         _write_install_report(name, repo)
     except Exception:
-        if previous is None:
-            record.unlink(missing_ok=True)
-        else:
-            record.parent.mkdir(parents=True, exist_ok=True)
-            record.write_bytes(previous)
+        plugins.restore(record, previous)
         raise
     if old_version is not None and (selected := plugins.implementation(name, repo)):
         print(f"Profile {name} implementation override: {selected}")

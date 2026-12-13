@@ -14,7 +14,7 @@ def doctor_reply(raw: str, repo: Path | None = None) -> dict | None:
     if not isinstance(request, dict) or request.get("hook") != "doctor":
         return None
     try:
-        from atm_bd.cli import _load_profile
+        from .profile import _load_profile
 
         root = (repo or Path.cwd()).resolve()
         phase = request.get("phase")
