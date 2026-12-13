@@ -102,10 +102,12 @@ def _atm(args, deadline, *, identity=None, team=None):
         if team is not None:
             env["ATM_TEAM"] = team
     try:
-        options = {"timeout": _timeout_for(cmd, deadline)}
-        if env is not None:
-            options["env"] = env
-        return json.loads(_command(cmd, Path.cwd(), **options))
+        timeout = _timeout_for(cmd, deadline)
+        if env is None:
+            result = _command(cmd, Path.cwd(), timeout=timeout)
+        else:
+            result = _command(cmd, Path.cwd(), timeout=timeout, env=env)
+        return json.loads(result)
     except (OSError, subprocess.SubprocessError, ValueError) as error:
         line = shlex.join(cmd)
         raise CronFailure(
