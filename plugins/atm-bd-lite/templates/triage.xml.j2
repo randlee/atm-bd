@@ -16,7 +16,7 @@ metadata:
     <step id="b"><![CDATA[Read this bead's `metadata.qa_bead` and `metadata.sprint_bead`, and every finding that QA bead filed:
 ```bash
 bd show {{ task_id | string | cdata_escape }} --json
-bd list -l phase-{{ phase | string | cdata_escape }} -l stage:finding --json
+bd list -l phase-{{ phase | string | cdata_escape }} --exclude-label anchor -l stage:finding -n 0 --json
 ```
 Before triaging findings, the phase lead is the single stack writer. Read this triage bead's `metadata.qa_bead`, then read that QA bead's `metadata.stack_bead`, `repo`, `pr_number`, `branch`, and `commit`. Read the stack ledger's `metadata.trunk`, `stack_number`, and ordered `layers`. Follow the installed `.claude/skills/sc-gh-stack/references/recipe-link.md` for pre-link checks and verification; do not vendor or replace the recipe.
 

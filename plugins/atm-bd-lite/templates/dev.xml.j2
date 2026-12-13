@@ -62,9 +62,9 @@ if ! prepare_worktree 2>"$SCRATCH/worktree.err"; then
   exit 0
 fi
 printf '%s\n' "$WORKTREE" > "$SCRATCH/$TASK_ID-worktree"
-if ! READY=$(bd ready -l "phase-$PHASE" -n 0 --json 2>"$SCRATCH/ready.err"); then
+if ! READY=$(bd ready -l "phase-$PHASE" --exclude-label anchor -n 0 --json 2>"$SCRATCH/ready.err"); then
   EVIDENCE=$(cat "$SCRATCH/ready.err")
-  refuse refused "GATE_CANNOT_RUN: bd ready -l phase-$PHASE -n 0 --json failed: $EVIDENCE"
+  refuse refused "GATE_CANNOT_RUN: bd ready -l phase-$PHASE --exclude-label anchor -n 0 --json failed: $EVIDENCE"
   exit 0
 fi
 STATUS=$(printf '%s' "$ROW" | jq -r '.status')
