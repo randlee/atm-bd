@@ -23,7 +23,7 @@ from packaging.version import InvalidVersion, Version
 
 from . import START_STOP_COMMAND_TIMEOUT_SECONDS, atm, instructions, phase, plugins, repo_config, transaction_compiler
 from .command import run as run_command
-from .cron_collect import collect_tasks
+from .cron_collect import collect_tasks, list_phase_beads
 from .cron_errors import CronFailure
 from .plan_checks import PlanChecks, graph_warnings
 from .plan_graph import build_graph, export_graph, read_index
@@ -107,12 +107,15 @@ def _record_installed_python(beads_repo: Path) -> tuple[bytes, bytes | None]:
 
 def _validate_beads(beads_repo: Path, phase_name: str) -> Refusal | None:
     try:
-        result = run_command(
-            ["bd", "list", "--json"],
-            cwd=beads_repo,
-            phase=phase_name,
-            error_id=ErrorId.PHASE_BEADS_INVALID,
-            timeout=START_STOP_COMMAND_TIMEOUT_SECONDS,
+        result = list_phase_beads(
+            phase_name,
+            lambda args: run_command(
+                ["bd", *args],
+                cwd=beads_repo,
+                phase=phase_name,
+                error_id=ErrorId.PHASE_BEADS_INVALID,
+                timeout=START_STOP_COMMAND_TIMEOUT_SECONDS,
+            ),
         )
         if isinstance(result, Refusal):
             return result
@@ -144,7 +147,7 @@ def _plan_beads(repo: Path, phase_name: str) -> list[dict]:
             raise ValueError(f"{' '.join(args[:2])} returned invalid beads")
         return rows
 
-    rows = read(["bd", "list", "--all", "--limit", "0", "--json"])
+    rows = list_phase_beads(phase_name, lambda args: read(["bd", *args]))
     ids = [row["id"] for row in rows if isinstance(row.get("id"), str)]
     return read(["bd", "show", "--json", "--", *ids]) if ids else []
 

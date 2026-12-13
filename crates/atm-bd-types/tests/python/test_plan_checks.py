@@ -291,3 +291,44 @@ def test_missing_or_unknown_profile_refusal_lists_installed_profiles(tmp_path, m
         cli._config("p", tmp_path)
     with pytest.raises(plugins.ProfileUnavailable, match="Installed profiles: alpha, beta"):
         plugins.resolve("unknown")
+
+
+def test_phase_bead_snapshot_excludes_unrelated_database(monkeypatch, tmp_path):
+    import json
+    import subprocess
+
+    from atm_bd import cli
+    from atm_bd.plan_graph import build_graph
+
+    phase = [
+        {"id": "phase", "title": "Phase"},
+        {"id": "s1", "parent": "phase", "labels": ["stage:sprint"], "metadata": {"sprint": "s1"}},
+        {"id": "s2", "parent": "phase", "labels": ["stage:sprint"], "metadata": {"sprint": "s2"}},
+        {"id": "task", "parent": "s2", "dependencies": [{"dependency_type": "blocks", "id": "s1"}]},
+    ]
+    database = (
+        phase + [{"id": f"unrelated-{n}"} for n in range(2000)] + [{"id": "anchor", "labels": ["phase-p", "anchor"]}]
+    )
+    for row in phase:
+        row.setdefault("labels", []).append("phase-p")
+    phase_ids = {row["id"] for row in phase}
+    calls = []
+
+    def fake_bd(args, **_kwargs):
+        calls.append(args)
+        if args[1] == "list":
+            assert args == ["bd", "list", "-l", "phase-p", "--exclude-label", "anchor", "--all", "-n", "0", "--json"]
+            result = [
+                row for row in database if "phase-p" in row.get("labels", []) and "anchor" not in row.get("labels", [])
+            ]
+        else:
+            assert args[1] == "show"
+            ids = args[args.index("--") + 1 :]
+            assert set(ids) == phase_ids
+            result = [row for row in database if row["id"] in ids]
+        return subprocess.CompletedProcess(args, 0, json.dumps(result), "")
+
+    monkeypatch.setattr(cli, "run_command", fake_bd)
+    scoped = cli._plan_beads(tmp_path, "p")
+    assert build_graph("phase", "sprint", scoped) == build_graph("phase", "sprint", database)
+    assert len(calls) == 2
