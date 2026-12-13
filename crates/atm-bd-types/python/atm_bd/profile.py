@@ -96,6 +96,8 @@ class CoreProfile:
 
         config, repo = _config(ctx), ctx.beads_repo
         raw = phase._raw(repo / ".atm-bd" / f"phase-{config.phase}.toml")
+        if isinstance(raw, Refusal):
+            raise CommandFailure(raw.message())
         if not raw.get("root"):
             return []
         settings = {**(raw.get("plugin") or {}), "root": raw["root"]}

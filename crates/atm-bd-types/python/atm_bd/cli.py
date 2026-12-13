@@ -115,18 +115,7 @@ def _validate_beads(beads_repo: Path, phase_name: str) -> Refusal | list[dict]:
 
 
 def _plan_beads(repo: Path, phase_name: str, initial: list[dict] | None = None, root: str = "") -> list[dict]:
-    bd = Bd(repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS)
-    rows = list(initial) if initial is not None else bd.phase(phase_name, include_closed=True)
-    if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
-        raise ValueError("bd list did not return an array of beads")
-    known = {row["id"] for row in rows if isinstance(row.get("id"), str)}
-    referenced = {dep.get("depends_on_id") or dep.get("id") for row in rows for dep in row.get("dependencies", [])}
-    referenced.update(row.get("parent") for row in rows)
-    referenced.update((root, f"{root}.stack") if root else ())
-    missing = sorted(value for value in referenced if isinstance(value, str) and value and value not in known)
-    if missing:
-        rows += bd.ids(missing)
-    return rows
+    return Bd(repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS).plan_beads(phase_name, initial, root)
 
 
 def plan_export(phase_name: str, *, cwd: Path | None = None) -> None:
@@ -134,6 +123,8 @@ def plan_export(phase_name: str, *, cwd: Path | None = None) -> None:
     config, repo = _config(phase_name, cwd)
     profile = _load_profile(config, repo).profile
     raw = phase._raw(repo / ".atm-bd" / f"phase-{phase_name}.toml")
+    if isinstance(raw, Refusal):
+        raise CommandFailure(raw.message(Hook.START))
     settings = dict(raw.get("plugin") or {})
     root = settings["root"] = raw.get("root")
     plan = raw.get("plan")
@@ -164,8 +155,8 @@ def _config(phase_name: str, cwd: Path | None) -> tuple[PhaseConfig, Path]:
     config = phase.load(beads_repo, phase_name)
     if isinstance(config, Refusal):
         raw = phase._raw(beads_repo / ".atm-bd" / f"phase-{phase_name}.toml")
-        plugin = raw.get("plugin")
-        if raw and (not isinstance(plugin, dict) or not plugin.get("profile")):
+        plugin = raw.get("plugin") if isinstance(raw, dict) else None
+        if isinstance(raw, dict) and raw and (not isinstance(plugin, dict) or not plugin.get("profile")):
             raise CommandFailure(
                 f"{config.message(Hook.START)} Set [plugin].profile to an installed profile: {', '.join(sorted(plugins.specs())) or 'none'}."
             )

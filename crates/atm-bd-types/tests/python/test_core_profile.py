@@ -36,6 +36,8 @@ def scratch(tmp_path, monkeypatch):
     (files / "profile.toml").write_text('version = "1.0"\n')
     repo = tmp_path / "repo"
     repo.mkdir()
+    (repo / ".atm-bd").mkdir()
+    (repo / ".atm-bd" / "phase-sample.toml").write_text('phase = "sample"\n')
     cfg, sent = config(tmp_path), []
     monkeypatch.setenv("ATM_IDENTITY", "lead")
     monkeypatch.chdir(repo)
