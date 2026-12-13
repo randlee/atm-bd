@@ -64,8 +64,9 @@ jobs:
           "$RUNNER_TEMP/clean-venv/bin/atm-bd" install atm-bd-lite --repo "$RUNNER_TEMP/scratch"
           "$RUNNER_TEMP/clean-venv/bin/atm-bd" lint --profile atm-bd-lite --repo "$RUNNER_TEMP/scratch"
           test ! -e "$RUNNER_TEMP/scratch/.atm-bd-lite" -a ! -e "$RUNNER_TEMP/scratch/.atm-bd/base"
+          test -f "$RUNNER_TEMP/scratch/.atm-bd/atm-bd-lite/roles/quality-mgr.atm-bd.md"
           for harness in .claude .codex .cursor; do
-            test -f "$RUNNER_TEMP/scratch/$harness/roles/quality-mgr.atm-bd.md"
+            test ! -e "$RUNNER_TEMP/scratch/$harness/roles/quality-mgr.atm-bd.md"
           done
           test -z "$(find "$RUNNER_TEMP/scratch" -name '*-role.md')"
           test -f "$RUNNER_TEMP/scratch/.claude/skills/atm-bd-lite/SKILL.md"
