@@ -1,0 +1,152 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-093",
+  "candidates": {
+    "relevant": {
+      "resolver": {
+        "type": "choice",
+        "instructions": "Does the delivered work touch how atm-bd chooses a profile's implementing class? Consider the resolver, profile implementation configuration, and the installed entry-point registry. Assess scope only.",
+        "criteria": {
+          "yes": "It changes or tests part of that selection path, even if the final selection is unreported or the setting is absent.",
+          "no": "It is confined to work unrelated to which class gets constructed, such as cosmetic edits to legal notices.",
+          "unclear": "It gives too little detail to decide whether the class-selection path is involved."
+        }
+      },
+      "surface": {
+        "type": "choice",
+        "instructions": "Identify whether item.text concerns the inputs or mechanics of atm-bd profile class lookup. The affected work can involve the repository implementation key, the package entry point, or selecting and constructing a class in plugins.resolve.",
+        "criteria": {
+          "yes": "At least one of those inputs or mechanics is within the change or its tests.",
+          "no": "The described change cannot affect or exercise profile class lookup.",
+          "unclear": "The affected behavior cannot be identified from the description."
+        }
+      },
+      "trigger": {
+        "type": "choice",
+        "instructions": "Does the work report involve resolving an atm-bd profile to a Python class, including deciding whether to use a key from the repository config or the installed package's registration?",
+        "criteria": {
+          "yes": "The work is in the class-resolution path, including lookup or evaluation with either source alone.",
+          "no": "The work describes a different responsibility with no profile class-selection change.",
+          "unclear": "The description leaves the affected responsibility uncertain."
+        }
+      }
+    },
+    "implemented": {
+      "resolver": {
+        "type": "choice",
+        "instructions": "Does the delivery account say that when .atm-bd/<profile>/<profile>.toml contains implementation = \"<module>:<Class>\", atm-bd constructs that configured class in preference to the installed entry point? Judge what the item says was delivered.",
+        "criteria": {
+          "yes": "The item's stated outcome gives the repository-selected class precedence. An assertion of that behavior is sufficient for this question.",
+          "no": "The item omits that behavior, describes only fallback with the key absent, or explicitly gives the package class priority.",
+          "unclear": "The item mentions an update to handling the repository setting but does not give enough information to determine the class selected under the stated condition."
+        }
+      },
+      "surface": {
+        "type": "choice",
+        "instructions": "A repo can name a Python class with implementation = \"<module>:<Class>\" in .atm-bd/<profile>/<profile>.toml. According to the report, when that value is set, is the class that gets constructed the one the repo names even if the installed package already registers an entry-point class?",
+        "criteria": {
+          "yes": "The report says the configured class is instantiated or describes resolver branches that give it priority.",
+          "no": "There is no account of repository-configured class selection in the delivered work, or the account says the installed entry point wins.",
+          "unclear": "The report says the repository setting is handled but gives no determinate outcome for class choice."
+        }
+      },
+      "trigger": {
+        "type": "choice",
+        "instructions": "Read the report as a claim about the setting-present case. If both the repository profile TOML implementation entry and the package registry provide a class, does the report say the resulting profile is an instance of the class named in that TOML entry?",
+        "criteria": {
+          "yes": "Yes, the configured class is selected or constructed as the overriding implementation.",
+          "no": "The report does not describe the setting-present decision at all, including where it describes only the absent-key fallback, or gives an incompatible result.",
+          "unclear": "The report specifically mentions the setting-present decision but leaves its result indeterminate."
+        }
+      }
+    },
+    "violated": {
+      "resolver": {
+        "type": "choice",
+        "instructions": "Does the delivery text explicitly conflict with choosing the class named by implementation = \"<module>:<Class>\" in .atm-bd/<profile>/<profile>.toml when the key is present? Silence on winner is not evidence of conflict.",
+        "criteria": {
+          "yes": "It says the installed entry point or another class wins even though the required repository setting is present, or that the setting is ignored.",
+          "no": "It states nothing that conflicts with taking the repository class when specified. Use this when the only reported entry-point fallback has no key set.",
+          "unclear": "It describes an action that might override or disable the configured class, but qualifying details necessary to tell are ambiguous."
+        }
+      },
+      "surface": {
+        "type": "choice",
+        "instructions": "Look for a delivered class-selection decision that would prevent the repository TOML implementation value from winning over the installed package class. Distinguish an explicit incompatible decision from a report that leaves selection unreported.",
+        "criteria": {
+          "yes": "The reported selection explicitly keeps or prefers a different class given a specified repository implementation.",
+          "no": "The report gives no incompatible selection outcome, including if it is silent or covers the key-absent case.",
+          "unclear": "An arguably incompatible selection is reported, but the source or condition under which it occurs is ambiguous."
+        }
+      },
+      "trigger": {
+        "type": "choice",
+        "instructions": "Does item.text say the resolver uses the entry point despite an implementation setting in the repository's profile TOML, or otherwise explicitly resolves a different class in that case?",
+        "criteria": {
+          "yes": "The report says it falls back to the package when a valid override is present, ignores the override, or reverses precedence.",
+          "no": "The report has no affirmative conflict with the rule, including eligible fallback with the key unset or a vague report of changed policy.",
+          "unclear": "A potentially conflicting action is stated but what it does when the key is present cannot be inferred."
+        }
+      }
+    },
+    "evidenced": {
+      "resolver": {
+        "type": "choice",
+        "instructions": "Does the report provide checkable support for the claim that the resolver constructs the class in the repository profile TOML implementation setting ahead of a package entry point? Look for a resolver branch location, a named test with outcome, or an equivalent supporting artifact.",
+        "criteria": {
+          "yes": "It points to implementation or verification details a reviewer could check that show the configured class was used under the required condition.",
+          "no": "It supplies no supporting artifact for override precedence, including bare claims, an input file named only as part of the claim, or evidence limited to the unset-key case.",
+          "unclear": "It mentions a possible evidence artifact but leaves unclear what it shows about choosing the class when the key is present."
+        }
+      },
+      "surface": {
+        "type": "choice",
+        "instructions": "Find the support for repository-class precedence in item.text. Evidence can be a pinpointed code branch or a concrete fixture recording the configured class, the competing entry point, and the selected result. Do not count merely naming the TOML path where the key belongs.",
+        "criteria": {
+          "yes": "The claim is backed by a recognizable code or verification artifact that can be inspected for that selection behavior.",
+          "no": "No support for override precedence is presented, even if behavior is asserted or a separate test is named.",
+          "unclear": "A possibly relevant artifact is cited, but whether it verifies precedence is unclear."
+        }
+      },
+      "trigger": {
+        "type": "choice",
+        "instructions": "If the report says the configured implementation gets constructed, is that accompanied by independent traceable detail supporting the claim, such as a test assertion on the result or code in the resolver that reads the key before its entry-point fallback?",
+        "criteria": {
+          "yes": "The report names a checkable artifact and explains how the artifact demonstrates the setting selecting the class.",
+          "no": "There is no affirmative claim with concrete supporting detail about the key-present behavior.",
+          "unclear": "Something that may be a supporting check is present without enough detail to tell whether it covers the setting-present selection."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "resolver",
+      "roles": {
+        "relevant": "resolver",
+        "implemented": "resolver",
+        "violated": "resolver",
+        "evidenced": "resolver"
+      }
+    },
+    {
+      "bundle_id": "surface",
+      "roles": {
+        "relevant": "surface",
+        "implemented": "surface",
+        "violated": "surface",
+        "evidenced": "surface"
+      }
+    },
+    {
+      "bundle_id": "trigger",
+      "roles": {
+        "relevant": "trigger",
+        "implemented": "trigger",
+        "violated": "trigger",
+        "evidenced": "trigger"
+      }
+    }
+  ]
+}

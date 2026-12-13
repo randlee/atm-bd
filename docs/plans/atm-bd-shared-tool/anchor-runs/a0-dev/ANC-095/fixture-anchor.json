@@ -1,0 +1,86 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "atm-bd-shared-tool",
+  "intent_ref": "docs/plans/atm-bd-shared-tool/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-095",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "When atm-bd install upgrades a profile in a repository that sets implementation for that profile, it must report the implementation setting as an override.",
+      "quote": "yes, add this repo-level implementation setting. (accepting arch-ai 13:44: the repo's .atm-bd/<profile>/<profile>.toml names implementation = \"<module>:<Class>\"; the module may be a file the repo commits, e.g. under .atm-bd/<profile>/, holding a subclass of the profile; the upgrade reports it as an override (ANC-087); delete the setting and file once the fixed package is published)",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 13:46 PT (profile implementation)",
+      "summary": "implementation: reported at upgrade",
+      "scope": "changes how atm-bd selects the class that implements a profile (plugins.specs/resolve, atm_bd.plugins entry points, repo profile settings)",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "test_install_upgrade_shows_repo_implementation passed. It wrote implementation = \"repo:Custom\" to the repository profile configuration, upgraded the already installed demo profile with atm-bd install, and verified that stdout listed implementation under Overrides."
+        ],
+        "fail": [
+          "The repository sets implementation for profile demo. When atm-bd install upgrades demo, it selects the configured class but prints only the version upgrade and explicitly omits any mention of the implementation override."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "There is no concrete supporting artifact. A general claim, discussion of output, or unresolved report does not provide evidence.",
+                "unclear": "A concrete artifact is cited but whether it substantiates reporting as an override on upgrade is unclear.",
+                "yes": "A named check with outcome, observed upgrade output, or cited source location with the specific reporting behavior supports the classification."
+              },
+              "instructions": "Does item.text cite a checkable artifact supporting that atm-bd install reports the configured repository implementation as an override at upgrade?",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "It says nothing about upgrade reporting, or describes an upgrade omitting the override report.",
+                "unclear": "It discusses the reporting path but explicitly leaves the classification or output unresolved.",
+                "yes": "The account asserts or demonstrates reporting the configured implementation as an override in the profile’s upgrade output."
+              },
+              "instructions": "Does item.text say that atm-bd install reports the repository implementation setting as an override when it upgrades the profile for which that setting is defined?",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "The work concerns unrelated behavior.",
+                "unclear": "The affected profile behavior is unspecified.",
+                "yes": "The change concerns implementation classes, profile entry points, repository implementation configuration or reporting that setting."
+              },
+              "instructions": "Does item.text touch class selection in atm-bd profiles or the repository implementation setting, including its handling during upgrades?",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "No incompatible upgrade output is reported. An open reporting question or mere class selection does not establish a conflict.",
+                "unclear": "A concrete upgrade result is given but its repository setting or reported classification is unclear.",
+                "yes": "The account describes such an upgrade and explicitly reports omission or an output classification incompatible with an override."
+              },
+              "instructions": "Does item.text report actual behavior where atm-bd install upgrades a profile with a repository implementation setting and omits reporting that setting as an override?",
+              "type": "choice"
+            }
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-12T21:48:00+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    }
+  ]
+}

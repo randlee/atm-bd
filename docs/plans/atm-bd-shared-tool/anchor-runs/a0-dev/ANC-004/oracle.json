@@ -1,0 +1,154 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-004",
+  "authority_citations": [
+    "ANC-004 v1, locked statement and scope"
+  ],
+  "cases": [
+    {
+      "case_id": "anc004-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Verify command implementation",
+        "text": "In cli.py, the handler for atm-bd verify --phase parses the named phase and calls validate_plan for that phase."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The named handler is an inspectable source location and it calls plan validation with the selected phase."
+    },
+    {
+      "case_id": "anc004-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Plan validation diagnostics",
+        "text": "The change in plan_checks.py prints the failing field alongside each plan validation error."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "The change concerns plan validation, but says nothing about its CLI route."
+    },
+    {
+      "case_id": "anc004-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Verify and the plan checker",
+        "text": "The patch covers atm-bd verify --phase and plan validation. Its summary does not say whether the subcommand actually runs the validator."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "Both pieces are named and the connection is explicitly unresolved."
+    },
+    {
+      "case_id": "anc004-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Plan validation moved to start",
+        "text": "atm-bd start now runs all plan validation. atm-bd verify --phase alpha only prints the phase name and never validates its plan."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "The named verify route explicitly omits the required validation."
+    },
+    {
+      "case_id": "anc004-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Update website logo",
+        "text": "Replaced the logo in the website footer with a new SVG."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "The website art change is outside atm-bd plan validation."
+    },
+    {
+      "case_id": "anc004-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Verify delegates to the validator",
+        "text": "cli.py dispatches atm-bd verify --phase alpha to a helper in profile.py; the helper validates the alpha plan and the verify subcommand returns its failure."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The anchor fixes the invocation route and permits an internal helper. The cited call chain is inspectable."
+    },
+    {
+      "case_id": "anc004-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Separate preflight from verify",
+        "text": "In cli.py, atm-bd start checks that its phase directory exists. The atm-bd verify --phase handler separately validates the selected phase plan via validate_plan."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "A directory existence check is not plan validation. The actual plan validation route is described and has a source location."
+    },
+    {
+      "case_id": "anc004-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Verify runs plan validation",
+        "text": "atm-bd verify --phase now validates the plan for the phase passed to the subcommand."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "The summary asserts the required route without a source location, a named test, or an observed check."
+    },
+    {
+      "case_id": "anc004-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Verify rejects an invalid phase plan",
+        "text": "In test_verify_rejects_invalid_plan, a fixture loads an invalid plan for phase alpha, invokes atm-bd verify --phase alpha, and asserts a nonzero exit with the plan validation error. The assertion passed."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The named test exercises plan validation through the exact CLI route and reports its result."
+    }
+  ]
+}

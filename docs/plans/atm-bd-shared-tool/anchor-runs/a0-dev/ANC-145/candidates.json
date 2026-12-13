@@ -1,0 +1,152 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-145",
+  "candidates": {
+    "relevant": {
+      "shared-function": {
+        "type": "choice",
+        "instructions": "Does item.text touch how atm-bd or its profiles read beads through bd, especially bd list callers or their query results?",
+        "criteria": {
+          "yes": "The work involves bead reads, bd list call sites, or diagnostics about their execution.",
+          "no": "The work concerns unrelated files or operations.",
+          "unclear": "It is unclear whether a bead read path is affected."
+        }
+      },
+      "call-routing": {
+        "type": "choice",
+        "instructions": "Is the delivered work about bead retrieval by atm-bd or its profile packages?",
+        "criteria": {
+          "yes": "It concerns invoking or processing bd reads, including reporting about list queries.",
+          "no": "It has no connection to reading beads.",
+          "unclear": "The described work does not identify the affected workflow."
+        }
+      },
+      "direct-launch": {
+        "type": "choice",
+        "instructions": "Does the work concern how atm-bd or a profile requests or handles bead reads?",
+        "criteria": {
+          "yes": "A bd caller, request path, or reported output from those reads is involved.",
+          "no": "The work concerns another part of the system.",
+          "unclear": "Its relationship to bd read behavior is unclear."
+        }
+      }
+    },
+    "implemented": {
+      "shared-function": {
+        "type": "choice",
+        "instructions": "According to item.text, does every bd list call from atm-bd and its profiles go through one shared function, with no other direct launcher?",
+        "criteria": {
+          "yes": "The account asserts or shows that all bd list routes converge on one shared function and no other code invokes bd list directly.",
+          "no": "It does not address that call routing or describes a direct invocation elsewhere.",
+          "unclear": "It discusses consolidation but expressly leaves actual route coverage unresolved."
+        }
+      },
+      "call-routing": {
+        "type": "choice",
+        "instructions": "Does the delivered behavior route all atm-bd and profile bd list calls to the same shared function?",
+        "criteria": {
+          "yes": "The description reports a single function that directly invokes bd list, with other call sites reaching that function.",
+          "no": "It reports no common call path or states that another path invokes bd list directly.",
+          "unclear": "It raises the shared function without establishing whether all actual calls use it."
+        }
+      },
+      "direct-launch": {
+        "type": "choice",
+        "instructions": "Does item.text say or show that the direct execution of bd list has one shared location reached by all callers?",
+        "criteria": {
+          "yes": "All affected atm-bd and profile paths are stated or shown to call one shared launcher, including through wrappers.",
+          "no": "The account gives no required routing information or reports another direct launcher.",
+          "unclear": "It mentions routing but leaves the actual direct invocation locations unknown."
+        }
+      }
+    },
+    "violated": {
+      "shared-function": {
+        "type": "choice",
+        "instructions": "Does item.text affirmatively report an actual direct bd list invocation outside the one shared function in atm-bd or its profiles?",
+        "criteria": {
+          "yes": "The account reports an actual bd list path directly invoking the command outside the shared function, or two distinct direct-launch functions.",
+          "no": "No such incompatible invocation is stated. Silence, multiple uses of one function, and commands other than bd list do not establish a conflict.",
+          "unclear": "A concrete bd list invocation is described but whether it bypasses the shared function is unclear."
+        }
+      },
+      "call-routing": {
+        "type": "choice",
+        "instructions": "Does the actual behavior include a bd list caller that bypasses the function shared by atm-bd and its profiles?",
+        "criteria": {
+          "yes": "The work reports that other code directly invokes bd list rather than calling the shared function.",
+          "no": "The reported actions do not identify another direct launch. A wrapper reaching the shared function is compatible.",
+          "unclear": "An actual call is reported but its path to the shared function is uncertain."
+        }
+      },
+      "direct-launch": {
+        "type": "choice",
+        "instructions": "Do the described atm-bd or profile calls run bd list in more than one independent function?",
+        "criteria": {
+          "yes": "There is a reported direct call outside the sole common function.",
+          "no": "No incompatible direct caller is described. Multiple calls through one shared function do not conflict.",
+          "unclear": "A specific call is reported, but its direct or delegated nature is unclear."
+        }
+      }
+    },
+    "evidenced": {
+      "shared-function": {
+        "type": "choice",
+        "instructions": "Does item.text cite concrete evidence that all atm-bd and profile bd list invocations use the same shared function?",
+        "criteria": {
+          "yes": "A named test, observed call graph, or identifiable source location and concrete routing evidence support the single direct launcher.",
+          "no": "There is no identified supporting artifact, only a general claim or unresolved description.",
+          "unclear": "A concrete artifact is named but whether it covers the relevant call sites and sole launcher is unclear."
+        }
+      },
+      "call-routing": {
+        "type": "choice",
+        "instructions": "Can a reviewer verify call convergence from evidence in item.text?",
+        "criteria": {
+          "yes": "A source inspection, concrete call trace, or named verification supports the shared function being the sole bd list launcher for the relevant callers.",
+          "no": "No checkable artifact is offered for the route, or the account only asserts it.",
+          "unclear": "The relevance or completeness of a cited artifact is unclear."
+        }
+      },
+      "direct-launch": {
+        "type": "choice",
+        "instructions": "What checkable artifact supports that bd list is invoked directly only in the shared function?",
+        "criteria": {
+          "yes": "The report provides a named check, source route and location, or execution trace covering the actual caller routing.",
+          "no": "It gives no supporting artifact or only general assurances.",
+          "unclear": "An actual artifact is cited but its coverage of direct invocations is uncertain."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "shared-function",
+      "roles": {
+        "relevant": "shared-function",
+        "implemented": "shared-function",
+        "violated": "shared-function",
+        "evidenced": "shared-function"
+      }
+    },
+    {
+      "bundle_id": "call-routing",
+      "roles": {
+        "relevant": "call-routing",
+        "implemented": "call-routing",
+        "violated": "call-routing",
+        "evidenced": "call-routing"
+      }
+    },
+    {
+      "bundle_id": "direct-launch",
+      "roles": {
+        "relevant": "direct-launch",
+        "implemented": "direct-launch",
+        "violated": "direct-launch",
+        "evidenced": "direct-launch"
+      }
+    }
+  ]
+}

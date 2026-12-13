@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-143",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "test_verify_bd_queries_are_phase_scoped passed. In a shared fixture database with alpha and beta phase beads, the trace captured every bd invocation by verify for alpha. Each bd list passed an alpha phase filter, and a targeted bd show named only the current alpha bead. The assertions confirmed no read retrieved a beta bead.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-143/check-fixtures/fixtures/dev-20261213T045009Z-fixture_ANC-143_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-143",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "On start, atm-bd calls bd list without a phase or bead restriction and retrieves every bead in the shared database. Its Python code then discards the beads from other phases.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-143/check-fixtures/fixtures/dev-20261213T045009Z-fixture_ANC-143_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-143/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-143/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-143/check-fixtures/fixtures/dev-20261213T045009Z-fixture_ANC-143_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-143/check-fixtures/fixtures/dev-20261213T045009Z-fixture_ANC-143_fail_1.json"
+    ]
+  },
+  "error": null
+}

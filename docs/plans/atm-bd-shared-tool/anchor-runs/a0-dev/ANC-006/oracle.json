@@ -1,0 +1,154 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-006",
+  "authority_citations": [
+    "ANC-006 v1, locked statement, scope and provenance"
+  ],
+  "cases": [
+    {
+      "case_id": "anc006-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Let verify use the profile validator",
+        "text": "Running atm-bd verify --phase alpha can now invoke the custom validation code supplied by alpha’s selected profile plug-in. The integration test test_verify_uses_profile_validator confirms the command calls that plug-in’s validator."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-006 v1: The command reaches a selected profile’s own validator, and the named test asserts that call."
+    },
+    {
+      "case_id": "anc006-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Revise verify output format",
+        "text": "The verify --phase command now prints its summary as JSON. The report covers only the output formatting change and has no details about validation."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "ANC-006 v1: A verify subcommand change is in scope. A report that only discusses formatting gives no account of the plug-in capability and describes no action against it."
+    },
+    {
+      "case_id": "anc006-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Update verification profile validation",
+        "text": "We updated how verify --phase handles validation for the selected profile. This report does not describe the dispatch behavior."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "ANC-006 v1: The report discusses the relevant validation behavior without identifying whether verify permits custom plug-in code or describing an incompatible action."
+    },
+    {
+      "case_id": "anc006-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Restrict verify to built-in validation",
+        "text": "The new verify --phase implementation runs only built-in validation and never calls any profile plug-in validator, even when the selected profile provides one."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "ANC-006 v1: Explicitly blocking all supplied validators prevents the capability the anchor requires."
+    },
+    {
+      "case_id": "anc006-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Fix release notes",
+        "text": "The sole change fixes a broken link to the previous release in CHANGELOG.md."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "ANC-006 v1: The changelog edit does not touch verify or any profile validation code."
+    },
+    {
+      "case_id": "anc006-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Run custom validation after common validation",
+        "text": "For a phase with a plug-in validator, verify runs the common checks and then executes the selected profile’s custom checks. test_verify_common_then_profile_checks observes both calls and confirms the custom call receives the requested phase."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-006 v1: Common checks may coexist with custom checks. The test specifically observes the selected profile validator running for the requested phase."
+    },
+    {
+      "case_id": "anc006-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Retain default checks for profiles without custom code",
+        "text": "When a selected profile provides no validator, verify uses the default checks. When the selected profile provides a custom validator, the same command can invoke it. test_verify_profile_validator_optional exercises both paths and asserts the supplied validator is called in the second path."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-006 v1: A profile without its own validator cannot supply custom validation. A fallback preserves the required capability when a plug-in does supply it."
+    },
+    {
+      "case_id": "anc006-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Verify accepts custom profile validation",
+        "text": "The delivered verify --phase command lets the profile plug-in selected for that phase run its custom validation code. The report gives no artifact or observation to substantiate this claim."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "ANC-006 v1: The delivery claim states the required capability with no path, test, or observation supporting it."
+    },
+    {
+      "case_id": "anc006-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Exercise verification for a selected plug-in",
+        "text": "test_verify_dispatches_selected_phase registers a profile whose custom validation returns a unique finding, configures a phase to use that profile, invokes atm-bd verify --phase validation-demo, and asserts the command reports the unique finding."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-006 v1: Observing the selected plug-in’s unique validation finding through the command concretely demonstrates that its own code can execute."
+    }
+  ]
+}

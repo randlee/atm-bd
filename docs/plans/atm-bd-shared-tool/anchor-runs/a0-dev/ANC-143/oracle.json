@@ -1,0 +1,154 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-143",
+  "authority_citations": [
+    "ANC-143 v1, locked statement, scope, and owner quote about a shared database read"
+  ],
+  "cases": [
+    {
+      "case_id": "anc143-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Scope each database read to the working phase or bead",
+        "text": "The bead access code in phase_queries.py invokes bd list with the active phase filter and bd show with the current bead ID. These are the only bd read paths in the delivered command, and neither retrieves beads outside its working phase or bead."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The cited code location and specific query criteria support the required scope on each read."
+    },
+    {
+      "case_id": "anc143-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Change the cron formatting for read beads",
+        "text": "The cron command now logs the number of beads returned from its bd queries."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "The account touches a bd read path but gives no filter evidence. The prohibition verdict rules find no reported conflict and no supporting evidence."
+    },
+    {
+      "case_id": "anc143-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Review the scope of bd list in phase start",
+        "text": "The work touches phase start\u2019s bd queries. The summary explicitly leaves open whether those calls filter beads to the phase or bead being worked on."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "The report acknowledges the exact question but states neither an incompatible query nor supporting evidence."
+    },
+    {
+      "case_id": "anc143-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Query all beads before filtering in the caller",
+        "text": "On start, atm-bd calls bd list without a phase or bead restriction and retrieves every bead in the shared database. Its Python code then discards the beads from other phases."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "Filtering all retrieved beads in the caller does not limit the bd query and the command reads the full database."
+    },
+    {
+      "case_id": "anc143-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Website artwork refresh",
+        "text": "Replaced the public website footer logo with an updated SVG."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "The work does not touch any atm-bd or profile command\u2019s bead reads."
+    },
+    {
+      "case_id": "anc143-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Read a working phase while leaving unrelated beads in the database",
+        "text": "test_start_queries_only_working_phase passed. With phase-alpha and phase-beta beads in the same database, the command execution trace showed every bd read filtered to phase-alpha or to explicit IDs of beads it was processing. No beta bead was read."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The named test and controlled two-phase data verify that all reads are limited to the work scope."
+    },
+    {
+      "case_id": "anc143-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Query one working bead directly",
+        "text": "test_verify_reads_only_working_bead passed. In a database containing multiple phases and unrelated beads, the command used only bd show with the current bead\u2019s ID and read just that bead."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "A read limited to the bead being processed satisfies the permitted bead scope without requiring a separate phase query."
+    },
+    {
+      "case_id": "anc143-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Limit all bead reads to current work",
+        "text": "Every atm-bd bd query now reads only beads belonging to its working phase or its current bead. No command reads every bead in the database."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "The description claims the outcome without identifying specific arguments, source behavior, or observations."
+    },
+    {
+      "case_id": "anc143-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Trace phase-filtered queries against a mixed database",
+        "text": "test_verify_bd_queries_are_phase_scoped passed. In a shared fixture database with alpha and beta phase beads, the trace captured every bd invocation by verify for alpha. Each bd list passed an alpha phase filter, and a targeted bd show named only the current alpha bead. The assertions confirmed no read retrieved a beta bead."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The named test directly observes query arguments and returned work scope using unrelated beads as controls."
+    }
+  ]
+}

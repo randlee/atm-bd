@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-094",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "test_repo_implementation_imports_committed_module creates a fixture repository, commits .atm-bd/demo/override.py with RepoProfile, and puts implementation = \"override:RepoProfile\" in demo’s repository profile settings. After invoking the profile resolver, it asserts RepoProfile was loaded and the imported module’s file is the committed .atm-bd/demo/override.py.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-094/check-fixtures/fixtures/dev-20261213T043516Z-fixture_ANC-094_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-094",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "atm-bd cannot import a module from .atm-bd/<profile>/ even if that module is committed and named in the repository implementation setting. The resolver accepts only modules from installed packages.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-094/check-fixtures/fixtures/dev-20261213T043516Z-fixture_ANC-094_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-094/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-094/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-094/check-fixtures/fixtures/dev-20261213T043516Z-fixture_ANC-094_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-094/check-fixtures/fixtures/dev-20261213T043516Z-fixture_ANC-094_fail_1.json"
+    ]
+  },
+  "error": null
+}

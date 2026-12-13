@@ -1,0 +1,154 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-145",
+  "authority_citations": [
+    "ANC-145 v1, locked statement, scope and owner quote about bd list callers"
+  ],
+  "cases": [
+    {
+      "case_id": "anc145-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Share one bd list implementation across callers",
+        "text": "In bead_reads.py, shared_list is the only function that launches bd list. All atm-bd and profile bd list callers route through shared_list rather than spawning bd list directly."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The named source and routing behavior establish that all affected callers use one shared function."
+    },
+    {
+      "case_id": "anc145-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Improve logging after queries",
+        "text": "atm-bd and its profile packages now log the number of records their bd list calls return."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "The account concerns bd list but says nothing about whether invocations share a single function."
+    },
+    {
+      "case_id": "anc145-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Review the bd list routing layer",
+        "text": "The change concerns moving atm-bd and profile bd list callers to a shared function. The report explicitly leaves unresolved whether all actual calls go through that function."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "The account raises the expected structure without reporting actual call coverage or a direct bypass."
+    },
+    {
+      "case_id": "anc145-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "One profile launches bd list outside the shared function",
+        "text": "The delivered atm-bd code normally calls shared_list. The demo profile instead runs bd list as a subprocess directly from cron.py without calling shared_list."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "One real profile caller bypasses the shared function, even if other calls use it."
+    },
+    {
+      "case_id": "anc145-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Website artwork refresh",
+        "text": "Replaced the public website footer logo with an updated SVG."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "The work does not involve queries to bd or bd list callers."
+    },
+    {
+      "case_id": "anc145-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Reuse the same function across multiple calls",
+        "text": "test_bd_list_common_entrypoint passed. A command performed two separate scoped bd list operations. The recorded call graph showed both operations reached the one shared_list function, which was also the sole launcher used by atm-bd and the profile packages."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "One shared function is required. Multiple invocations of that same function do not create a separate direct caller."
+    },
+    {
+      "case_id": "anc145-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Route all bd list reads together and keep unrelated commands separate",
+        "text": "test_all_bd_list_calls_route_to_shared_list passed. Every bd list path from atm-bd and profiles called the one function shared_list, including through profile wrappers. A separate path invoked bd show by ID."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The separate bd show invocation is outside the bd list restriction, and a wrapper can delegate to the shared function."
+    },
+    {
+      "case_id": "anc145-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Use a shared function for bd list",
+        "text": "All bd list calls in atm-bd and its profiles now go through a single shared function, with no direct calls elsewhere."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "The report claims the required behavior without naming a function, observed call graph, source location or test."
+    },
+    {
+      "case_id": "anc145-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Verify there is only one bd list launcher",
+        "text": "test_bd_list_single_shared_function passed. It inspected bd list call sites across atm-bd and all installed fixture profile packages, traced their calls to shared_list in bead_reads.py, and verified that shared_list is the only function that directly launches bd list."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The named check verifies caller coverage and a sole direct-launch function."
+    }
+  ]
+}

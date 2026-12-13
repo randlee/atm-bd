@@ -1,0 +1,146 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T041642Z-fixture_ANC-004_fail_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T04:16:42+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-004/fixture-anchor.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-004:fail:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 127
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-004",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "Plan validation must run through the subcommand `atm-bd verify --phase <x>`.",
+      "quote": "I think validation needs to move to a 'atm-bd verify --phase <x>' subcommand.  This would allow a 'plug-in' to call custom validation code.",
+      "stated_by": "Rand",
+      "stated_at": "2026-11-30",
+      "context": "rev3 candidate A10a",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "contradicted",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "56b8e15b140d8658f2c80bb9a76f392b8c0e35b4a9d248700741f659005baf18",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "It changes an unrelated part of the repository such as website art.",
+            "unclear": "It is unclear whether phase plan validation is involved.",
+            "yes": "The description changes or examines the phase plan checker, its invocation, or its results."
+          },
+          "instructions": "Does the delivered change in item.text touch how atm-bd validates a phase plan, including the validation command or implementation?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "The description omits the verify-to-plan-validation route or explicitly says verify does not validate.",
+            "unclear": "Verify and plan validation are both mentioned, but their connection is specifically left unresolved.",
+            "yes": "The description states or demonstrates that verify validates the selected phase plan."
+          },
+          "instructions": "Does invoking atm-bd verify --phase with a phase name run validation for that phase plan, according to item.text? A delegated call counts.",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "Nothing reported rules out that route. Omission of the route alone is not a conflict.",
+            "unclear": "An action may rule it out, but the actual behavior is ambiguous.",
+            "yes": "It says verify does not validate the named plan or all plan validation runs only through another command."
+          },
+          "instructions": "Does item.text explicitly report delivered behavior that rules out plan validation through atm-bd verify --phase?",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "There is no checkable artifact for this route, only a general claim, or evidence for unrelated behavior.",
+            "unclear": "It cites a possible artifact but does not make clear how it supports the route.",
+            "yes": "It identifies the handler and validation call in a source file, or a named test or captured execution demonstrating validation through verify."
+          },
+          "instructions": "Does item.text cite a checkable artifact showing that a named phase plan is validated by atm-bd verify --phase?",
+          "type": "choice"
+        }
+      },
+      "verdict": "contradicted",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        }
+      },
+      "min_confidence": 1.0,
+      "explanation": "The delivered work went against this anchor.",
+      "usage": {
+        "input_tokens": 888,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 127
+    }
+  ],
+  "summary": {
+    "counts": {
+      "contradicted": 1
+    },
+    "failing": [
+      "ANC-004"
+    ],
+    "leaning_counts": {
+      "contradicted": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

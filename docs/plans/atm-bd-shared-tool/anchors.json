@@ -137,10 +137,181 @@
       "scope": "the atm-bd repository, plan validation",
       "deterministic_check": "",
       "fixtures": {
-        "pass": [],
-        "fail": []
+        "pass": [
+          "In test_verify_rejects_invalid_plan, a fixture loads an invalid plan for phase alpha, invokes atm-bd verify --phase alpha, and asserts a nonzero exit with the plan validation error. The assertion passed."
+        ],
+        "fail": [
+          "atm-bd start now runs all plan validation. atm-bd verify --phase alpha only prints the phase name and never validates its plan."
+        ]
       },
-      "question_overrides": {},
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "There is no checkable artifact for this route, only a general claim, or evidence for unrelated behavior.",
+                "unclear": "It cites a possible artifact but does not make clear how it supports the route.",
+                "yes": "It identifies the handler and validation call in a source file, or a named test or captured execution demonstrating validation through verify."
+              },
+              "instructions": "Does item.text cite a checkable artifact showing that a named phase plan is validated by atm-bd verify --phase?",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "The description omits the verify-to-plan-validation route or explicitly says verify does not validate.",
+                "unclear": "Verify and plan validation are both mentioned, but their connection is specifically left unresolved.",
+                "yes": "The description states or demonstrates that verify validates the selected phase plan."
+              },
+              "instructions": "Does invoking atm-bd verify --phase with a phase name run validation for that phase plan, according to item.text? A delegated call counts.",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "It changes an unrelated part of the repository such as website art.",
+                "unclear": "It is unclear whether phase plan validation is involved.",
+                "yes": "The description changes or examines the phase plan checker, its invocation, or its results."
+              },
+              "instructions": "Does the delivered change in item.text touch how atm-bd validates a phase plan, including the validation command or implementation?",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "Nothing reported rules out that route. Omission of the route alone is not a conflict.",
+                "unclear": "An action may rule it out, but the actual behavior is ambiguous.",
+                "yes": "It says verify does not validate the named plan or all plan validation runs only through another command."
+              },
+              "instructions": "Does item.text explicitly report delivered behavior that rules out plan validation through atm-bd verify --phase?",
+              "type": "choice"
+            }
+          },
+          "tuning_history": {
+            "events": [
+              {
+                "authority": {
+                  "anchor_id": "ANC-004",
+                  "anchor_record_sha256": "2038bca5e790777e66dfb0bbde84e10cc26201037425deaaf81a13b209ca3dd3",
+                  "anchor_version": 1,
+                  "intent_id": "atm-bd-placement-intent-2026-12-12",
+                  "intent_sha256": "33f98966d584d524b464be7b5e7dd064bbb8d3da4f87d46d7be92312984fc145",
+                  "intent_version": 7
+                },
+                "candidate": {
+                  "candidate_id": "route",
+                  "question_sha256": "0b1c84fbb1cc37e97d0a2ec95258cfe1494417e0c9e8b75db3a1d88eb5fad6e7"
+                },
+                "decision": {
+                  "question_set_sha256": "0b1c84fbb1cc37e97d0a2ec95258cfe1494417e0c9e8b75db3a1d88eb5fad6e7",
+                  "reason_code": "TOURNAMENT.SEALED",
+                  "status": "sealed"
+                },
+                "event": "question_set_sealed",
+                "event_index": 1,
+                "evidence": {
+                  "canonical_request_sha256": [
+                    "22c84a6a447b5327308e16656999afd39b9a7da55c0f18e4b7bf915f50b21504",
+                    "22c84a6a447b5327308e16656999afd39b9a7da55c0f18e4b7bf915f50b21504",
+                    "fbf7d9643bbd6b0ff2849651d2aad72ce380ac2f15de08214aeb1b3c9e6f9d93",
+                    "fbf7d9643bbd6b0ff2849651d2aad72ce380ac2f15de08214aeb1b3c9e6f9d93",
+                    "25294fd337bd6f3b5834e0e9cbc6c308154f3047cd5d6ace963d5bbeac5562ea",
+                    "25294fd337bd6f3b5834e0e9cbc6c308154f3047cd5d6ace963d5bbeac5562ea",
+                    "9b4ba096d425723683d2e58edd2778911708c03da82dff7956fd9be02f52effe",
+                    "9b4ba096d425723683d2e58edd2778911708c03da82dff7956fd9be02f52effe",
+                    "9db37f95d1cbf8332b0981accdf519d06a645535519cb285ada2ecadfcd256b0",
+                    "9db37f95d1cbf8332b0981accdf519d06a645535519cb285ada2ecadfcd256b0",
+                    "b41c7e5fc551523432cf0be2bae9a763742c1fef922a34955950ad4ac55aaa22",
+                    "b41c7e5fc551523432cf0be2bae9a763742c1fef922a34955950ad4ac55aaa22",
+                    "83de7f6381ed9edbbcbc9011ee7d31644a14c0a31bdab8aa2c4ddfc78804fc77",
+                    "83de7f6381ed9edbbcbc9011ee7d31644a14c0a31bdab8aa2c4ddfc78804fc77",
+                    "d92bd5ff908ca806b1980c835b7d52775a10dba12bcec2bb6b6c3633a0fdb189",
+                    "d92bd5ff908ca806b1980c835b7d52775a10dba12bcec2bb6b6c3633a0fdb189",
+                    "ac5aefc04f738438a576041ced50e3126766fd280db43591773621dadf904633",
+                    "ac5aefc04f738438a576041ced50e3126766fd280db43591773621dadf904633"
+                  ],
+                  "raw_response_sha256": [
+                    "27bcfcf99022ae3938541011720495cd9d03505697a3a4ca53515204048af5a6",
+                    "638a920fb3e883dd1eff129425ee4b01ac355d361b459b07f07f29af716ba543",
+                    "b7dab0a6881bf17e8a0fbb5fbfef45a36de2423d674be6fcf7dd7f049cfca992",
+                    "3a5ee82d7d28b6d55710eff4c5fff2b4927c43002a3cc23dd60f9ec7b5bd1982",
+                    "13112ccb35a0ad52745dde147e6a4d1e5af29eb2942490cea74b69218a8cea22",
+                    "67ade11b4be05222b7859f913fc22292ea7109d3b5612a4cec461e408a21bbae",
+                    "6f3b89da5408ddd6fee8a16af5d0b599304d7bb3352504fc2bb9de807e994889",
+                    "6f3b89da5408ddd6fee8a16af5d0b599304d7bb3352504fc2bb9de807e994889",
+                    "86062daf12b39d130cdb3648fff92fe7d19605e7344dcfb5bb41abad092e58dc",
+                    "e41601a77285f4875cc29bc592d2e71906de24b613bee909a2001254e7a4c87c",
+                    "5fb6df4d2f755740f3402bc497ddd1d6f1f8c6a1c4a3498de4d0468ee74ca943",
+                    "6eb412c09000629659802ff96bfd80b0e2f1a915594daa4ad94012caed4d6b33",
+                    "d40f8df1f1c34b7b8e7fd73f7e07420e89fe953cf0df469a34e5e666aabffeda",
+                    "24ff8c94dc06728d79e6a4c7f0a0ad9d1e412dd30ffde3baaee0b3e20bca6962",
+                    "3af47ce3751f41bb0aebcb7401b2a44a5fc7357180269620be3b3c9d8f26a4d6",
+                    "3af47ce3751f41bb0aebcb7401b2a44a5fc7357180269620be3b3c9d8f26a4d6",
+                    "4dfc42d4025e6731e64ad609d2b0dac2ae658a8e3d7f00b35c493a31daa264ad",
+                    "500ea186d2ff7f2b8e58601e6b45b14f3b8a68dfc0c0523db75fce4f6c8eea83"
+                  ],
+                  "run_ids": [
+                    "f71b9cd31de4fe5d",
+                    "8c646dfef7d40c23",
+                    "4627181b35ee2df3",
+                    "c6ac927755d15a07",
+                    "fd7d0765384eebd7",
+                    "395481b677295ff4",
+                    "ee3cac0bab39a6ba",
+                    "78ca39352c779d9c",
+                    "5e4ceaca8b99a769",
+                    "35bfebb3d1c8ecd5",
+                    "2037ccb7477548df",
+                    "ca9ca7f02f9c9922",
+                    "433b5d5989db1653",
+                    "9b59bec70c1ec5c3",
+                    "93816e3d70f49f37",
+                    "3f253a170828814c",
+                    "149f13876db94b09",
+                    "97f3992f1d84e39b"
+                  ]
+                },
+                "oracle": {
+                  "case_count": 9,
+                  "case_ids": [
+                    "anc004-compliant",
+                    "anc004-silent",
+                    "anc004-topical_only",
+                    "anc004-conflicting",
+                    "anc004-irrelevant",
+                    "anc004-boundary",
+                    "anc004-exception",
+                    "anc004-asserted_without_evidence",
+                    "anc004-evidenced"
+                  ],
+                  "repeat_count": 2,
+                  "sha256": "ed40ff288d719b723902e6110678c5d495acef33f2372f970e031b8d067a18f0"
+                },
+                "previous_event_sha256": null,
+                "protocol_version": "plan-anchor/question-tournament/2.0.0",
+                "score": {
+                  "confidence": {
+                    "cells_at_or_above_threshold": 68,
+                    "mean": 0.9511,
+                    "median": 1.0,
+                    "minimum": 0.4,
+                    "p10": 0.892,
+                    "threshold": 0.8,
+                    "total_cells": 72
+                  },
+                  "exact_role_cells": 72,
+                  "exact_semantic_verdicts": 18,
+                  "regressions": 0,
+                  "stable_cases": 9,
+                  "total_cases": 9,
+                  "total_role_cells": 72,
+                  "total_semantic_verdicts": 18
+                },
+                "supersedes": null
+              }
+            ],
+            "history_id": "a0-dev-ANC-004",
+            "schema": "plan-anchor/tuning-history/2"
+          }
+        }
+      },
       "version": 1,
       "status": "locked",
       "promoted_to": null,
@@ -219,10 +390,304 @@
       "scope": "the atm-bd repository, the `verify` subcommand of the atm-bd tool and the validation code of the profiles atm-bd-lite, hexide-lite and hexide-swarm",
       "deterministic_check": "",
       "fixtures": {
-        "pass": [],
-        "fail": []
+        "pass": [
+          "Running atm-bd verify --phase alpha can now invoke the custom validation code supplied by alpha’s selected profile plug-in. The integration test test_verify_uses_profile_validator confirms the command calls that plug-in’s validator."
+        ],
+        "fail": [
+          "The new verify --phase implementation runs only built-in validation and never calls any profile plug-in validator, even when the selected profile provides one."
+        ]
       },
-      "question_overrides": {},
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "The compliance claim is asserted without anything checkable, or no compliance claim is made.",
+                "unclear": "Something that might be evidence is mentioned, but it is not clear that it supports the compliance claim.",
+                "yes": "The description points to at least one checkable artifact (path, diff, command, test, comparison) that supports the compliance claim."
+              },
+              "instructions": "Where `item.text` claims the directive in `anchor.statement` was followed, does it cite concrete, checkable evidence for that claim: file paths, commit or diff references, commands that were run, test names or output, or a comparison against the required source? A bare assertion such as 'we followed the anchor' or 'based on X' with nothing checkable does not count. If the description does not claim the directive was followed at all, answer no.",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "The description is silent about the directive, or says it was deferred, skipped, or left for later.",
+                "unclear": "The description mentions the directive's topic but it is not possible to tell whether the directive was followed.",
+                "yes": "The description states that the work did what the directive requires, with the directive's specific content present."
+              },
+              "instructions": "According to `item.text`, was the directive in `anchor.statement` followed in what was actually built? Look for the directive's specific content in the account of the work: the required starting point was used, the required method was applied, the constraint was kept. A statement of intent or a plan to do it later does not count as followed. Judge whether the account says the directive was followed, not whether the account proves it.",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "The described work is outside verify and profile validation, such as a changelog link correction.",
+                "unclear": "It does not specify which command, code or activity is affected.",
+                "yes": "It changes or directly depends on verify, its output or execution, or validation in one of the named profiles."
+              },
+              "instructions": "Does the described work touch the atm-bd verify subcommand or the validation code of an atm-bd-lite, hexide-lite or hexide-swarm profile? Judge only the area changed.",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "Nothing in the description conflicts with the directive, whether or not the directive is mentioned.",
+                "unclear": "The description is ambiguous enough that the work might or might not conflict with the directive.",
+                "yes": "The description states an action, approach, or decision in the delivered work that cannot be reconciled with the directive."
+              },
+              "instructions": "Does `item.text` show that the work did something `anchor.statement` rules out, or used a different approach than the one `anchor.statement` requires? Examples: the anchor says to start from an existing implementation and the work was written from scratch; the anchor forbids a dependency and the work added it; the anchor fixes a boundary and the work crossed it. Silence about the directive is not a violation. Judge conflict only.",
+              "type": "choice"
+            }
+          },
+          "tuning_history": {
+            "events": [
+              {
+                "authority": {
+                  "anchor_id": "ANC-006",
+                  "anchor_record_sha256": "8b42261ae79711606c262a4223238bd80d11aad0a250eaade7fb08c30367dbda",
+                  "anchor_version": 1,
+                  "intent_id": "atm-bd-placement-intent-2026-12-12",
+                  "intent_sha256": "33f98966d584d524b464be7b5e7dd064bbb8d3da4f87d46d7be92312984fc145",
+                  "intent_version": 7
+                },
+                "candidate": {
+                  "candidate_id": "baseline",
+                  "question_sha256": "f5db5b1779b9d1a81a59a204ddc3b603e0e094eb29afcd9155e65d10839180ed"
+                },
+                "decision": {
+                  "question_set_sha256": null,
+                  "reason_code": "TOURNAMENT.SEMANTIC_REJECTED",
+                  "status": "rejected"
+                },
+                "event": "question_set_rejected",
+                "event_index": 1,
+                "evidence": {
+                  "canonical_request_sha256": [
+                    "e01d48dc0b792f7f82a8ab6247fa7bcdb65ed91b424dd22d055893610c93f8bf",
+                    "e01d48dc0b792f7f82a8ab6247fa7bcdb65ed91b424dd22d055893610c93f8bf",
+                    "86d801d196f7c7503978d53998bb521a4bb704b9e75e68f15a3215d333cc33f1",
+                    "86d801d196f7c7503978d53998bb521a4bb704b9e75e68f15a3215d333cc33f1",
+                    "229e601ac6a44d874a6d38b7accb1604cb4a397b745141c39838bb5eb36ec1de",
+                    "229e601ac6a44d874a6d38b7accb1604cb4a397b745141c39838bb5eb36ec1de",
+                    "8fea1b316c189f3afed58c26b2293750b82d08c3a66d032e2785c428ea80d980",
+                    "8fea1b316c189f3afed58c26b2293750b82d08c3a66d032e2785c428ea80d980",
+                    "d73c53844b3cf76e917d9f20f06292012808b91a883e28d0f83c0aba96b3a46b",
+                    "d73c53844b3cf76e917d9f20f06292012808b91a883e28d0f83c0aba96b3a46b",
+                    "89a8eaa8a5180158a238822c58536106e7ae6b10fc60fb180ff825e3be0a4801",
+                    "89a8eaa8a5180158a238822c58536106e7ae6b10fc60fb180ff825e3be0a4801",
+                    "9df1753b417fb3450eb6d70ebaf4d57420cfde958e1a6edab2a069c899eceba4",
+                    "9df1753b417fb3450eb6d70ebaf4d57420cfde958e1a6edab2a069c899eceba4",
+                    "c4980aae47865d3d47e224bf538aad170fc65102601ceee5c0d388f9102b9559",
+                    "c4980aae47865d3d47e224bf538aad170fc65102601ceee5c0d388f9102b9559",
+                    "3e4ddc0f8ab2d120717d12f73f5f2153f3fd1e6d29cc417ab030a37db41399f3",
+                    "3e4ddc0f8ab2d120717d12f73f5f2153f3fd1e6d29cc417ab030a37db41399f3"
+                  ],
+                  "raw_response_sha256": [
+                    "879948f59cf417f337fed3b6c1ad39582de3f712e99642f6d9234ec6d730664d",
+                    "879948f59cf417f337fed3b6c1ad39582de3f712e99642f6d9234ec6d730664d",
+                    "baa1b7c33fe7d04f98c875fcfd2eedddd61ab09974125968056f8ec506c48670",
+                    "d7bcf08547bdafe8e6846fffdfdf9f45a8635f7396648fb98d05b40cd98dfe71",
+                    "1217d3fd2c108564c8b7a08c6605967e8215983cc852cdfc5c60af81c1b0edc9",
+                    "b54bf21c33aa75044280d5c8651550baa5620c946b895270563006de489c6231",
+                    "6f3b89da5408ddd6fee8a16af5d0b599304d7bb3352504fc2bb9de807e994889",
+                    "6f3b89da5408ddd6fee8a16af5d0b599304d7bb3352504fc2bb9de807e994889",
+                    "eb353ef5642f4dda7bf38667d7c206dc2474d97b03eb5e9436d96736e69cc999",
+                    "dd0ba946b70c0f1d90d7ea0c4f130abf1f9445c40d7a6db26713478c63b631e3",
+                    "879948f59cf417f337fed3b6c1ad39582de3f712e99642f6d9234ec6d730664d",
+                    "879948f59cf417f337fed3b6c1ad39582de3f712e99642f6d9234ec6d730664d",
+                    "bc7fec0c14bb3895123a9d0d614c16dac20c062e4491296d1496c27ac962d057",
+                    "602b4e143057cb0f58c36dd8db0877b3d4389f8ff1fb70f546ff52d3232a14a0",
+                    "bef62cd34e9a9386a7d3b39305a05cc75ac27180fdc02a352afa3b20a389a6c8",
+                    "bef62cd34e9a9386a7d3b39305a05cc75ac27180fdc02a352afa3b20a389a6c8",
+                    "d74843fde7e9a942f671ca2a835059f391f8338813e4b6b0280c66365ca1b706",
+                    "0ab7a44483db3474e95705421daf6ca84e8a624c6ca458fbe6e6f4f102d921a9"
+                  ],
+                  "run_ids": [
+                    "afacc3e49e227092",
+                    "c33b724b2dce230f",
+                    "23453b7958447a43",
+                    "9acd375313b53bc8",
+                    "78c0e4d591fa7b66",
+                    "c9753a87db0983c8",
+                    "4798e55a9c268229",
+                    "72a3d50507fb493a",
+                    "b859c510ca93bb4f",
+                    "0a11054c0fcaecc2",
+                    "ad9921db17731d27",
+                    "f15b5ee47ab14af2",
+                    "0ac8c6018fdd4f26",
+                    "121e6602c16b0462",
+                    "b716e608578e6bcf",
+                    "02a3823d07cf11e8",
+                    "2d8e9413db42398e",
+                    "a03525d469b10959"
+                  ]
+                },
+                "oracle": {
+                  "case_count": 9,
+                  "case_ids": [
+                    "anc006-compliant",
+                    "anc006-silent",
+                    "anc006-topical_only",
+                    "anc006-conflicting",
+                    "anc006-irrelevant",
+                    "anc006-boundary",
+                    "anc006-exception",
+                    "anc006-asserted_without_evidence",
+                    "anc006-evidenced"
+                  ],
+                  "repeat_count": 2,
+                  "sha256": "909081c0d78f8c24531b186f6ee1ba16098a380f71f03dbe0a55410f63bf0ae1"
+                },
+                "previous_event_sha256": null,
+                "protocol_version": "plan-anchor/question-tournament/2.0.0",
+                "score": {
+                  "confidence": {
+                    "cells_at_or_above_threshold": 64,
+                    "mean": 0.9407,
+                    "median": 1.0,
+                    "minimum": 0.33,
+                    "p10": 0.803,
+                    "threshold": 0.8,
+                    "total_cells": 72
+                  },
+                  "exact_role_cells": 70,
+                  "exact_semantic_verdicts": 16,
+                  "regressions": 0,
+                  "stable_cases": 9,
+                  "total_cases": 9,
+                  "total_role_cells": 72,
+                  "total_semantic_verdicts": 18
+                },
+                "supersedes": null
+              },
+              {
+                "authority": {
+                  "anchor_id": "ANC-006",
+                  "anchor_record_sha256": "8b42261ae79711606c262a4223238bd80d11aad0a250eaade7fb08c30367dbda",
+                  "anchor_version": 1,
+                  "intent_id": "atm-bd-placement-intent-2026-12-12",
+                  "intent_sha256": "33f98966d584d524b464be7b5e7dd064bbb8d3da4f87d46d7be92312984fc145",
+                  "intent_version": 7
+                },
+                "candidate": {
+                  "candidate_id": "scope-relevance",
+                  "question_sha256": "f697badb5fa1717f66c3fab8421eaf1245a834a7245c7dc67f718a2169294173"
+                },
+                "decision": {
+                  "question_set_sha256": "f697badb5fa1717f66c3fab8421eaf1245a834a7245c7dc67f718a2169294173",
+                  "reason_code": "TOURNAMENT.SEALED",
+                  "status": "sealed"
+                },
+                "event": "question_set_sealed",
+                "event_index": 2,
+                "evidence": {
+                  "canonical_request_sha256": [
+                    "10d857fba523bea05f07310190cd35d4f8e46918337ad39b1a0fc138b6d95f8f",
+                    "10d857fba523bea05f07310190cd35d4f8e46918337ad39b1a0fc138b6d95f8f",
+                    "378404f2f08c49ddc3df2fd0ad7b93c359b2de3034bcc3e4a20eab569582a709",
+                    "378404f2f08c49ddc3df2fd0ad7b93c359b2de3034bcc3e4a20eab569582a709",
+                    "8a0266c7b93b7adfbe23062b02affaff55c25e96e7867e33fbd4b5f13ed07574",
+                    "8a0266c7b93b7adfbe23062b02affaff55c25e96e7867e33fbd4b5f13ed07574",
+                    "4f67f265a6b2d4363c3ce75aa1a6f2a3e4c69fa9a00351b37c1a85bd7051f538",
+                    "4f67f265a6b2d4363c3ce75aa1a6f2a3e4c69fa9a00351b37c1a85bd7051f538",
+                    "09cfce28cfc42edf408dfe1cf1287a4b3ffe62b943cc15b98257d915de76edf7",
+                    "09cfce28cfc42edf408dfe1cf1287a4b3ffe62b943cc15b98257d915de76edf7",
+                    "39db432e913c80c4f3587e4e064d07bf11b1e05ea851c1f923ee441bfb3b5be9",
+                    "39db432e913c80c4f3587e4e064d07bf11b1e05ea851c1f923ee441bfb3b5be9",
+                    "cba4c510e464d31bbd0e5781c2325ce2bffbf51c678f742f05316103026044e6",
+                    "cba4c510e464d31bbd0e5781c2325ce2bffbf51c678f742f05316103026044e6",
+                    "351b9c9b063e6294a54d5588e7f051111ad84a29dfbc23b10527cff29aa64c21",
+                    "351b9c9b063e6294a54d5588e7f051111ad84a29dfbc23b10527cff29aa64c21",
+                    "f064ee51a5473867ec36649885be8d212f6810019c7e3ec66396028688678226",
+                    "f064ee51a5473867ec36649885be8d212f6810019c7e3ec66396028688678226"
+                  ],
+                  "raw_response_sha256": [
+                    "4bbaeb5d7f5dfb17f24917c598061067d082371f73e51f4a558063c1212b2f6a",
+                    "879948f59cf417f337fed3b6c1ad39582de3f712e99642f6d9234ec6d730664d",
+                    "5e4989be6a3391c0356458019d78efba48a2f4be1b00f5fdef4460e50f96434c",
+                    "48a8fcb07beeb709328456045e78eba5ee62d7e2a6239c9c0e1318d12017afc3",
+                    "a7e447b1f6058462fca9c61220a25b02df0128e29bf32beb2cdde9313140e850",
+                    "9cae20bd9c89e78ff64451357d4ddd9370db9ee8c4d6cd551682aead4ea11e8b",
+                    "6f3b89da5408ddd6fee8a16af5d0b599304d7bb3352504fc2bb9de807e994889",
+                    "6f3b89da5408ddd6fee8a16af5d0b599304d7bb3352504fc2bb9de807e994889",
+                    "a1bd68f4280c65efc365b9485229fd3f3a774f12c565d6ddb473924f864a0fb7",
+                    "eb353ef5642f4dda7bf38667d7c206dc2474d97b03eb5e9436d96736e69cc999",
+                    "879948f59cf417f337fed3b6c1ad39582de3f712e99642f6d9234ec6d730664d",
+                    "879948f59cf417f337fed3b6c1ad39582de3f712e99642f6d9234ec6d730664d",
+                    "f6f672d9f85d78c83e28fa25c3c6da8d4e7f13db6af0e878cab8d8e73c065f65",
+                    "602b4e143057cb0f58c36dd8db0877b3d4389f8ff1fb70f546ff52d3232a14a0",
+                    "c17ae783e9cd3807b490a43797f92309023749c27d26497a75ddd6d6e22024fe",
+                    "84f5481f02151b92f7d132f4a8c871be97d779d861fa8ea728cb588c864a300e",
+                    "d74843fde7e9a942f671ca2a835059f391f8338813e4b6b0280c66365ca1b706",
+                    "85a9ee7b389d2e2594011c3903b85345625d63a60cf37d18d9f5b9ae67cf7869"
+                  ],
+                  "run_ids": [
+                    "1277b5a40ab23463",
+                    "8da1f693a91b6ea4",
+                    "1cb67a9a3b5940d3",
+                    "301c6ba7cb767b84",
+                    "a8bbb2ccc856ba3a",
+                    "0c5f351e3565bb00",
+                    "a5e0156f743e2079",
+                    "615a0ac7109dee43",
+                    "e026402e813e34f5",
+                    "65080bdc52315f7d",
+                    "f780fd9ce9cbe189",
+                    "8221132a63daaa3d",
+                    "cb520a6be80367d7",
+                    "cafb75fcf9c59488",
+                    "4709f50cf5973271",
+                    "478f2b04ab6f0e45",
+                    "bbc80fd70968ae50",
+                    "fd2027bcf5ba068a"
+                  ]
+                },
+                "oracle": {
+                  "case_count": 9,
+                  "case_ids": [
+                    "anc006-compliant",
+                    "anc006-silent",
+                    "anc006-topical_only",
+                    "anc006-conflicting",
+                    "anc006-irrelevant",
+                    "anc006-boundary",
+                    "anc006-exception",
+                    "anc006-asserted_without_evidence",
+                    "anc006-evidenced"
+                  ],
+                  "repeat_count": 2,
+                  "sha256": "909081c0d78f8c24531b186f6ee1ba16098a380f71f03dbe0a55410f63bf0ae1"
+                },
+                "previous_event_sha256": "65c6cf9e4928d465ac8914da0809da962b7ce66091b6c60653f0a7c69aa53111",
+                "protocol_version": "plan-anchor/question-tournament/2.0.0",
+                "score": {
+                  "confidence": {
+                    "cells_at_or_above_threshold": 68,
+                    "mean": 0.9567,
+                    "median": 1.0,
+                    "minimum": 0.38,
+                    "p10": 0.886,
+                    "threshold": 0.8,
+                    "total_cells": 72
+                  },
+                  "exact_role_cells": 72,
+                  "exact_semantic_verdicts": 18,
+                  "regressions": 0,
+                  "stable_cases": 9,
+                  "total_cases": 9,
+                  "total_role_cells": 72,
+                  "total_semantic_verdicts": 18
+                },
+                "supersedes": {
+                  "decision_sha256": "a386d987cf36a3abcc81d54e9f312f4ce60c558bee9d7b99fca0fd4b4817fd7f",
+                  "protocol_version": "plan-anchor/question-tournament/2.0.0"
+                }
+              }
+            ],
+            "history_id": "a0-dev-ANC-006",
+            "schema": "plan-anchor/tuning-history/2"
+          }
+        }
+      },
       "version": 1,
       "status": "locked",
       "promoted_to": null,
@@ -626,6 +1091,1236 @@
           "event": "owner_approval",
           "at": "2026-12-01T05:00:00+00:00",
           "approval": "Rand 2026-11-30 21:00 PT: yes, via arch-ai"
+        }
+      ]
+    },
+    {
+      "id": "ANC-093",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "atm-bd must construct a profile from the class named by the repository setting implementation = \"<module>:<Class>\" in .atm-bd/<profile>/<profile>.toml when that setting is present, instead of the class from the installed package's entry point.",
+      "quote": "yes, add this repo-level implementation setting. (accepting arch-ai 13:44: the repo's .atm-bd/<profile>/<profile>.toml names implementation = \"<module>:<Class>\"; the module may be a file the repo commits, e.g. under .atm-bd/<profile>/, holding a subclass of the profile; the upgrade reports it as an override (ANC-087); delete the setting and file once the fixed package is published)",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 13:46 PT (profile implementation)",
+      "summary": "implementation: repo setting selects class",
+      "scope": "changes how atm-bd selects the class that implements a profile (plugins.specs/resolve, atm_bd.plugins entry points, repo profile settings)",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "test_profile_override_precedence registered demo_pkg:PackageProfile as the installed entry point. The fixture wrote implementation = \"fixture_profile:RepoProfile\" in .atm-bd/demo/demo.toml and called plugins.resolve to construct the profile. Its assertion that the returned object is a RepoProfile passed."
+        ],
+        "fail": [
+          "Given implementation = \"custom:RepoProfile\" in .atm-bd/demo/demo.toml, plugins.resolve still constructs the installed entry-point class whenever that entry point is available. It constructs RepoProfile only when the installed entry point is missing."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "It supplies no supporting artifact for override precedence, including bare claims, an input file named only as part of the claim, or evidence limited to the unset-key case.",
+                "unclear": "It mentions a possible evidence artifact but leaves unclear what it shows about choosing the class when the key is present.",
+                "yes": "It points to implementation or verification details a reviewer could check that show the configured class was used under the required condition."
+              },
+              "instructions": "Does the report provide checkable support for the claim that the resolver constructs the class in the repository profile TOML implementation setting ahead of a package entry point? Look for a resolver branch location, a named test with outcome, or an equivalent supporting artifact.",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "The item omits that behavior, describes only fallback with the key absent, or explicitly gives the package class priority.",
+                "unclear": "The item mentions an update to handling the repository setting but does not give enough information to determine the class selected under the stated condition.",
+                "yes": "The item's stated outcome gives the repository-selected class precedence. An assertion of that behavior is sufficient for this question."
+              },
+              "instructions": "Does the delivery account say that when .atm-bd/<profile>/<profile>.toml contains implementation = \"<module>:<Class>\", atm-bd constructs that configured class in preference to the installed entry point? Judge what the item says was delivered.",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "It is confined to work unrelated to which class gets constructed, such as cosmetic edits to legal notices.",
+                "unclear": "It gives too little detail to decide whether the class-selection path is involved.",
+                "yes": "It changes or tests part of that selection path, even if the final selection is unreported or the setting is absent."
+              },
+              "instructions": "Does the delivered work touch how atm-bd chooses a profile's implementing class? Consider the resolver, profile implementation configuration, and the installed entry-point registry. Assess scope only.",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "It states nothing that conflicts with taking the repository class when specified. Use this when the only reported entry-point fallback has no key set.",
+                "unclear": "It describes an action that might override or disable the configured class, but qualifying details necessary to tell are ambiguous.",
+                "yes": "It says the installed entry point or another class wins even though the required repository setting is present, or that the setting is ignored."
+              },
+              "instructions": "Does the delivery text explicitly conflict with choosing the class named by implementation = \"<module>:<Class>\" in .atm-bd/<profile>/<profile>.toml when the key is present? Silence on winner is not evidence of conflict.",
+              "type": "choice"
+            }
+          },
+          "tuning_history": {
+            "events": [
+              {
+                "authority": {
+                  "anchor_id": "ANC-093",
+                  "anchor_record_sha256": "bb9936293c97c5bd57414ca8c2eef4ea30115566abaabe1ad9b25d68834b20f1",
+                  "anchor_version": 1,
+                  "intent_id": "atm-bd-placement-intent-2026-12-12",
+                  "intent_sha256": "33f98966d584d524b464be7b5e7dd064bbb8d3da4f87d46d7be92312984fc145",
+                  "intent_version": 7
+                },
+                "candidate": {
+                  "candidate_id": "resolver",
+                  "question_sha256": "83418a1dfbab0ea7f4018271781d44d53a0c186b5074a4d5b384bb51693b2fc6"
+                },
+                "decision": {
+                  "question_set_sha256": "83418a1dfbab0ea7f4018271781d44d53a0c186b5074a4d5b384bb51693b2fc6",
+                  "reason_code": "TOURNAMENT.SEALED",
+                  "status": "sealed"
+                },
+                "event": "question_set_sealed",
+                "event_index": 1,
+                "evidence": {
+                  "canonical_request_sha256": [
+                    "42545da38b85431dafdb175f7dccc50a6fcf3786a7c57e6920a5c57204b7fcf6",
+                    "42545da38b85431dafdb175f7dccc50a6fcf3786a7c57e6920a5c57204b7fcf6",
+                    "bff884ca4a2eb184289f0d715ace152da0ce7e8a80b5c58ff930b18e67bf3ea2",
+                    "bff884ca4a2eb184289f0d715ace152da0ce7e8a80b5c58ff930b18e67bf3ea2",
+                    "269092d916f635e543ffc09ddc50d1d93b70c9dc7284128d56b68d32b73e203a",
+                    "269092d916f635e543ffc09ddc50d1d93b70c9dc7284128d56b68d32b73e203a",
+                    "003cb2fa09eddd2e55853c0200a4dd0126792cbf94472043c604c2a952545b94",
+                    "003cb2fa09eddd2e55853c0200a4dd0126792cbf94472043c604c2a952545b94",
+                    "9d60f620a81f933f4d2e62b8e40f15a8b5d330f00655d94219a125e6c40d29a1",
+                    "9d60f620a81f933f4d2e62b8e40f15a8b5d330f00655d94219a125e6c40d29a1",
+                    "8783fef1f59b068a936e6319d362d5b164ad41bd93b5049547a1004bcc108ef6",
+                    "8783fef1f59b068a936e6319d362d5b164ad41bd93b5049547a1004bcc108ef6",
+                    "c4cfd9cad63d1df611a985e1bd4f9e3d51063c384d9c0f87df4aa76e33eff728",
+                    "c4cfd9cad63d1df611a985e1bd4f9e3d51063c384d9c0f87df4aa76e33eff728",
+                    "8105e75676668f24d627bbd2faf98b41e29e23f4dadde76e3885680e921a5e31",
+                    "8105e75676668f24d627bbd2faf98b41e29e23f4dadde76e3885680e921a5e31",
+                    "79f284c27014d189a52d7008385337f653876e65ab5613cb0446bc2aa52dd758",
+                    "79f284c27014d189a52d7008385337f653876e65ab5613cb0446bc2aa52dd758"
+                  ],
+                  "raw_response_sha256": [
+                    "b61bb4382e10e6eade3ef720eac6d2d3bf9a6d12e808f67668f11ac207f0b6a4",
+                    "054c264147a3dfe38394fa44e927de49391778abd056b5ab90dcc9017c508b8b",
+                    "6ec75f7f30728b9afefe3bb434f10e8e065f35471e9fa99af7192e98364c1592",
+                    "3124d32aae03daa8ecd5ade74ec09fb0ed4122ad52821821c20462b70a9db25e",
+                    "d9977cdc1d42a9dd2dd5a421ffad2ca0fb3867fe3b0f573f37beb4a8c158e613",
+                    "d137f81317474a3a40544ba0d98d5201ecfaefc7e78c3ed430f33da0ca0cd7e0",
+                    "cae2e330aa1abebf266151934be1dc5b82eb60eab19323ab61d0d2e10d704408",
+                    "40a58e7db8ce7cead8141a9d747e4f9ce365861fc7111305a72fe29ba5efd5a3",
+                    "4bdb5b06191540c0be37288003fbfc7dfcc4458f64db5f113d16b16dd614b4e9",
+                    "39d024abb180571b1bc386089893806c35b1d62a187e2db91bb04dd58320c5f7",
+                    "60ccda69e5398197327131b18f5e8a8f70b18636e59f1ec0afb9ee6c3ebe0231",
+                    "8568194f2e26460b276b67b336f704339e779bb296ead63f9cd134460dc6f598",
+                    "530c26cd8ebc65dd811db630a0dd0eaa45cd4132dfe3d5971f12be0c522734a3",
+                    "d358aff28c305419e3aebe06d230da45bda1dc887b4cd6a792f7c23c0d9f441d",
+                    "5696685ed2a2d01930c54819954af7c5a73bbcd45ad9fccb91477984b80b0826",
+                    "5696685ed2a2d01930c54819954af7c5a73bbcd45ad9fccb91477984b80b0826",
+                    "60ccda69e5398197327131b18f5e8a8f70b18636e59f1ec0afb9ee6c3ebe0231",
+                    "60ccda69e5398197327131b18f5e8a8f70b18636e59f1ec0afb9ee6c3ebe0231"
+                  ],
+                  "run_ids": [
+                    "54b9b3c63a8ddc77",
+                    "5bc36f3ddece8011",
+                    "1ab561381366c50e",
+                    "182b374678f23165",
+                    "de3036ea2a0a6e27",
+                    "bb07c36cdd967acf",
+                    "5ba153a4d54ae120",
+                    "67e8611e82b9a659",
+                    "2ebe13d9cf42e7e5",
+                    "27ed4b8aea447599",
+                    "4638dea4b082f440",
+                    "5e96ca4422f2273d",
+                    "847bd9e65fea5e73",
+                    "de64151da601aadc",
+                    "ebe63e7bd401ea1b",
+                    "2a0f52fdd7977015",
+                    "8af1959a6902cf5e",
+                    "a734d75936b07b79"
+                  ]
+                },
+                "oracle": {
+                  "case_count": 9,
+                  "case_ids": [
+                    "anc093-compliant",
+                    "anc093-silent",
+                    "anc093-topical_only",
+                    "anc093-conflicting",
+                    "anc093-irrelevant",
+                    "anc093-boundary",
+                    "anc093-exception",
+                    "anc093-asserted_without_evidence",
+                    "anc093-evidenced"
+                  ],
+                  "repeat_count": 2,
+                  "sha256": "3242a4f430806ac0f5e1b80ec132b53f453087994a97ad1f0a0923ad0f6203bc"
+                },
+                "previous_event_sha256": null,
+                "protocol_version": "plan-anchor/question-tournament/2.0.0",
+                "score": {
+                  "confidence": {
+                    "cells_at_or_above_threshold": 70,
+                    "mean": 0.9583,
+                    "median": 0.99,
+                    "minimum": 0.3,
+                    "p10": 0.911,
+                    "threshold": 0.8,
+                    "total_cells": 72
+                  },
+                  "exact_role_cells": 72,
+                  "exact_semantic_verdicts": 18,
+                  "regressions": 0,
+                  "stable_cases": 9,
+                  "total_cases": 9,
+                  "total_role_cells": 72,
+                  "total_semantic_verdicts": 18
+                },
+                "supersedes": null
+              }
+            ],
+            "history_id": "a0-dev-ANC-093",
+            "schema": "plan-anchor/tuning-history/2"
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-12T21:48:00+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    },
+    {
+      "id": "ANC-094",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "The module named by a repository implementation setting may be a file committed in the repository under .atm-bd/<profile>/, and atm-bd must be able to import it from there.",
+      "quote": "yes, add this repo-level implementation setting. (accepting arch-ai 13:44: the repo's .atm-bd/<profile>/<profile>.toml names implementation = \"<module>:<Class>\"; the module may be a file the repo commits, e.g. under .atm-bd/<profile>/, holding a subclass of the profile; the upgrade reports it as an override (ANC-087); delete the setting and file once the fixed package is published)",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 13:46 PT (profile implementation)",
+      "summary": "implementation: repo module importable",
+      "scope": "changes how atm-bd selects the class that implements a profile (plugins.specs/resolve, atm_bd.plugins entry points, repo profile settings)",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "test_repo_implementation_imports_committed_module creates a fixture repository, commits .atm-bd/demo/override.py with RepoProfile, and puts implementation = \"override:RepoProfile\" in demo’s repository profile settings. After invoking the profile resolver, it asserts RepoProfile was loaded and the imported module’s file is the committed .atm-bd/demo/override.py."
+        ],
+        "fail": [
+          "atm-bd cannot import a module from .atm-bd/<profile>/ even if that module is committed and named in the repository implementation setting. The resolver accepts only modules from installed packages."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "The compliance claim is asserted without anything checkable, or no compliance claim is made.",
+                "unclear": "Something that might be evidence is mentioned, but it is not clear that it supports the compliance claim.",
+                "yes": "The description points to at least one checkable artifact (path, diff, command, test, comparison) that supports the compliance claim."
+              },
+              "instructions": "Where `item.text` claims the directive in `anchor.statement` was followed, does it cite concrete, checkable evidence for that claim: file paths, commit or diff references, commands that were run, test names or output, or a comparison against the required source? A bare assertion such as 'we followed the anchor' or 'based on X' with nothing checkable does not count. If the description does not claim the directive was followed at all, answer no.",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "It gives no account of the repository import capability or directly says a module there cannot be imported.",
+                "unclear": "It discusses repository implementation lookup but leaves the accessible source locations unspecified.",
+                "yes": "The account states or demonstrates that the named module can be imported from that repository path."
+              },
+              "instructions": "Does the delivered behavior allow atm-bd to import a module selected by the repository implementation setting from its committed file under .atm-bd/<profile>/? Judge what the account claims without requiring an artifact for this answer.",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "The described work is unrelated to profile selection and resolution.",
+                "unclear": "The affected surface is not specified clearly.",
+                "yes": "Delivery in one of those areas is described, including a change to entry point resolution diagnostics."
+              },
+              "instructions": "Does the reported work touch how atm-bd selects or resolves the class implementing a profile, including entry points, plugin resolution or repository implementation settings?",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "No such exclusion is described. Silence about import sources is not a violation, and using the default entry point without a repository setting is compatible.",
+                "unclear": "A stated policy might exclude the committed module, but the report does not establish that.",
+                "yes": "The described resolution excludes such a repository module, for example by requiring all configured modules to come from installed packages."
+              },
+              "instructions": "Does the report explicitly describe atm-bd refusing or bypassing the required import of a configured module from a committed file under .atm-bd/<profile>/?",
+              "type": "choice"
+            }
+          },
+          "tuning_history": {
+            "events": [
+              {
+                "authority": {
+                  "anchor_id": "ANC-094",
+                  "anchor_record_sha256": "922bba8175feb5538ece7883d08fabb4210b4f38371a1fa5ea29d8fc42a30334",
+                  "anchor_version": 1,
+                  "intent_id": "atm-bd-placement-intent-2026-12-12",
+                  "intent_sha256": "33f98966d584d524b464be7b5e7dd064bbb8d3da4f87d46d7be92312984fc145",
+                  "intent_version": 7
+                },
+                "candidate": {
+                  "candidate_id": "repository-import",
+                  "question_sha256": "067b3933266da0754910b72321a6b6b28b78f2cc994bc85f16da18dbddcb1240"
+                },
+                "decision": {
+                  "question_set_sha256": "067b3933266da0754910b72321a6b6b28b78f2cc994bc85f16da18dbddcb1240",
+                  "reason_code": "TOURNAMENT.SEALED",
+                  "status": "sealed"
+                },
+                "event": "question_set_sealed",
+                "event_index": 1,
+                "evidence": {
+                  "canonical_request_sha256": [
+                    "ccc8b21d76f5f22411134e631fe14ae7a2984aa3e5b901c2edc047fd310c2e39",
+                    "ccc8b21d76f5f22411134e631fe14ae7a2984aa3e5b901c2edc047fd310c2e39",
+                    "f18c9a430954a063152ec636bc71019549c2ae7485711437a848280bcc8c24b9",
+                    "f18c9a430954a063152ec636bc71019549c2ae7485711437a848280bcc8c24b9",
+                    "906502f1e42c179f7f3532e8d1391a9ee503060e36bb69ad66b8628a1281d6c5",
+                    "906502f1e42c179f7f3532e8d1391a9ee503060e36bb69ad66b8628a1281d6c5",
+                    "2a43fd441df5852e78fc9ab7d4fd29efca86143f3ca8cc52fb5d8d93dc5dd533",
+                    "2a43fd441df5852e78fc9ab7d4fd29efca86143f3ca8cc52fb5d8d93dc5dd533",
+                    "e6f726c3ff8f581fea79a1fc7740f26ebbdbfd93e597018704d37c4f38423ab5",
+                    "e6f726c3ff8f581fea79a1fc7740f26ebbdbfd93e597018704d37c4f38423ab5",
+                    "1feb69adee7ae99711f8b6eb81798a200f5bbe8662f1325e75f242a652e200b5",
+                    "1feb69adee7ae99711f8b6eb81798a200f5bbe8662f1325e75f242a652e200b5",
+                    "58d215118dfff325388145da849150bcde2a0057172e96c482313db6ebcf45f6",
+                    "58d215118dfff325388145da849150bcde2a0057172e96c482313db6ebcf45f6",
+                    "018b6bd7430e07fbdf1f1d930e06da7b78996513d08ea6b9694a3ab8fceaafb3",
+                    "018b6bd7430e07fbdf1f1d930e06da7b78996513d08ea6b9694a3ab8fceaafb3",
+                    "649e97f51d94cdae4c15341d92dd0d3d9e4f91e04bae17bb66c32aca120b62a3",
+                    "649e97f51d94cdae4c15341d92dd0d3d9e4f91e04bae17bb66c32aca120b62a3"
+                  ],
+                  "raw_response_sha256": [
+                    "4bbaeb5d7f5dfb17f24917c598061067d082371f73e51f4a558063c1212b2f6a",
+                    "4bbaeb5d7f5dfb17f24917c598061067d082371f73e51f4a558063c1212b2f6a",
+                    "05a7520ab96aebda1ebc1a7fc1fc18b137a4f92d544116837c084ab427f3cbb1",
+                    "15595d6b9fd4915d52c08b727258450f601937145067adb8b487a535f03eb05e",
+                    "d2573415cdb971317f9aeed41b043a526dcef50c87d1e91bad9bf9631bfb5d46",
+                    "b19601098e828925350abc02ea7ab5e0471d5c42ac282a319068ddb93b1ebc2d",
+                    "34a6f997a96b067b60282f326a16b96deebb7961dab4679fd2aacf473b9ce61a",
+                    "d3975d4460bf1ce38da829ffbd829ec8cd66cd80314f455b56bf532de796d560",
+                    "bd65234adbeffa2258991c3e07cb8e5d5174bb0cb060ad8b8f58796bafd67a29",
+                    "7162d35160e458bc0f419cfff72fdce0ea207151e9ebd3cf0feb8fd70db16afa",
+                    "b77c3996f3e150c73a1f70693fbfa08eaed8c04bf00b810e8851707e4d8d5da8",
+                    "879948f59cf417f337fed3b6c1ad39582de3f712e99642f6d9234ec6d730664d",
+                    "879948f59cf417f337fed3b6c1ad39582de3f712e99642f6d9234ec6d730664d",
+                    "879948f59cf417f337fed3b6c1ad39582de3f712e99642f6d9234ec6d730664d",
+                    "d84833eaf9f16e1ca61ebd920f95ff79ef5a2274f50676e8d6815cbd2e924ef8",
+                    "3e1352b8ba7eb03b260ca4a8a7d1d40a88cd9693efdc008268d1e18740e7a9e7",
+                    "8568194f2e26460b276b67b336f704339e779bb296ead63f9cd134460dc6f598",
+                    "b77c3996f3e150c73a1f70693fbfa08eaed8c04bf00b810e8851707e4d8d5da8"
+                  ],
+                  "run_ids": [
+                    "b3028b0a48617f32",
+                    "aa8954d8f163ac9d",
+                    "76c8c58d5d28a9e8",
+                    "bd15a5ab8b10759e",
+                    "350ee8023a5fb207",
+                    "8de74f35ecbaeb4e",
+                    "5c1060a1cf586f84",
+                    "2f1c1a05b4f51b0a",
+                    "b18b98849145a9d8",
+                    "6c1e0bfb0cccc4ba",
+                    "b031ea072794139f",
+                    "3eed5bbf251fdbb0",
+                    "20e74e12f7806e4f",
+                    "4241f116d8f9fdfb",
+                    "cbc2011e3b118f87",
+                    "a28789f17579aec3",
+                    "6992a7dad126bee6",
+                    "4cafd2db4b6cad83"
+                  ]
+                },
+                "oracle": {
+                  "case_count": 9,
+                  "case_ids": [
+                    "anc094-compliant",
+                    "anc094-silent",
+                    "anc094-topical_only",
+                    "anc094-conflicting",
+                    "anc094-irrelevant",
+                    "anc094-boundary",
+                    "anc094-exception",
+                    "anc094-asserted_without_evidence",
+                    "anc094-evidenced"
+                  ],
+                  "repeat_count": 2,
+                  "sha256": "d248e45a9355cbf6de74e72ee9aba708a9b12e5f50f1c963d4415be20fef3bfb"
+                },
+                "previous_event_sha256": null,
+                "protocol_version": "plan-anchor/question-tournament/2.0.0",
+                "score": {
+                  "confidence": {
+                    "cells_at_or_above_threshold": 68,
+                    "mean": 0.9497,
+                    "median": 1.0,
+                    "minimum": 0.38,
+                    "p10": 0.862,
+                    "threshold": 0.8,
+                    "total_cells": 72
+                  },
+                  "exact_role_cells": 72,
+                  "exact_semantic_verdicts": 18,
+                  "regressions": 0,
+                  "stable_cases": 9,
+                  "total_cases": 9,
+                  "total_role_cells": 72,
+                  "total_semantic_verdicts": 18
+                },
+                "supersedes": null
+              }
+            ],
+            "history_id": "a0-dev-ANC-094",
+            "schema": "plan-anchor/tuning-history/2"
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-12T21:48:00+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    },
+    {
+      "id": "ANC-095",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "When atm-bd install upgrades a profile in a repository that sets implementation for that profile, it must report the implementation setting as an override.",
+      "quote": "yes, add this repo-level implementation setting. (accepting arch-ai 13:44: the repo's .atm-bd/<profile>/<profile>.toml names implementation = \"<module>:<Class>\"; the module may be a file the repo commits, e.g. under .atm-bd/<profile>/, holding a subclass of the profile; the upgrade reports it as an override (ANC-087); delete the setting and file once the fixed package is published)",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 13:46 PT (profile implementation)",
+      "summary": "implementation: reported at upgrade",
+      "scope": "changes how atm-bd selects the class that implements a profile (plugins.specs/resolve, atm_bd.plugins entry points, repo profile settings)",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "test_install_upgrade_shows_repo_implementation passed. It wrote implementation = \"repo:Custom\" to the repository profile configuration, upgraded the already installed demo profile with atm-bd install, and verified that stdout listed implementation under Overrides."
+        ],
+        "fail": [
+          "The repository sets implementation for profile demo. When atm-bd install upgrades demo, it selects the configured class but prints only the version upgrade and explicitly omits any mention of the implementation override."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "There is no concrete supporting artifact. A general claim, discussion of output, or unresolved report does not provide evidence.",
+                "unclear": "A concrete artifact is cited but whether it substantiates reporting as an override on upgrade is unclear.",
+                "yes": "A named check with outcome, observed upgrade output, or cited source location with the specific reporting behavior supports the classification."
+              },
+              "instructions": "Does item.text cite a checkable artifact supporting that atm-bd install reports the configured repository implementation as an override at upgrade?",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "It says nothing about upgrade reporting, or describes an upgrade omitting the override report.",
+                "unclear": "It discusses the reporting path but explicitly leaves the classification or output unresolved.",
+                "yes": "The account asserts or demonstrates reporting the configured implementation as an override in the profile’s upgrade output."
+              },
+              "instructions": "Does item.text say that atm-bd install reports the repository implementation setting as an override when it upgrades the profile for which that setting is defined?",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "The work concerns unrelated behavior.",
+                "unclear": "The affected profile behavior is unspecified.",
+                "yes": "The change concerns implementation classes, profile entry points, repository implementation configuration or reporting that setting."
+              },
+              "instructions": "Does item.text touch class selection in atm-bd profiles or the repository implementation setting, including its handling during upgrades?",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "No incompatible upgrade output is reported. An open reporting question or mere class selection does not establish a conflict.",
+                "unclear": "A concrete upgrade result is given but its repository setting or reported classification is unclear.",
+                "yes": "The account describes such an upgrade and explicitly reports omission or an output classification incompatible with an override."
+              },
+              "instructions": "Does item.text report actual behavior where atm-bd install upgrades a profile with a repository implementation setting and omits reporting that setting as an override?",
+              "type": "choice"
+            }
+          },
+          "tuning_history": {
+            "events": [
+              {
+                "authority": {
+                  "anchor_id": "ANC-095",
+                  "anchor_record_sha256": "1e674a613b9766b273fb5aaa82decacaabed35eb13a3ee9b5f334ef1e380f7ac",
+                  "anchor_version": 1,
+                  "intent_id": "atm-bd-placement-intent-2026-12-12",
+                  "intent_sha256": "33f98966d584d524b464be7b5e7dd064bbb8d3da4f87d46d7be92312984fc145",
+                  "intent_version": 7
+                },
+                "candidate": {
+                  "candidate_id": "reported-override",
+                  "question_sha256": "4e38982caf1685dc28f6a0d125b943e1ed89f85765818be8bc072b475b418f59"
+                },
+                "decision": {
+                  "question_set_sha256": "4e38982caf1685dc28f6a0d125b943e1ed89f85765818be8bc072b475b418f59",
+                  "reason_code": "TOURNAMENT.SEALED",
+                  "status": "sealed"
+                },
+                "event": "question_set_sealed",
+                "event_index": 1,
+                "evidence": {
+                  "canonical_request_sha256": [
+                    "755529868f197f00a6e7a9d63b5e97563a40dc394f77b760bbc183de9640919b",
+                    "755529868f197f00a6e7a9d63b5e97563a40dc394f77b760bbc183de9640919b",
+                    "e59e2d673305219fe86af148a09264a30cf3b6a61b8aa571a55a9224fb9dd564",
+                    "e59e2d673305219fe86af148a09264a30cf3b6a61b8aa571a55a9224fb9dd564",
+                    "3ab79a7ec8cdb008b969a3825ecc95f7a3112dd9ac0f6f209fe2dfe12537eee3",
+                    "3ab79a7ec8cdb008b969a3825ecc95f7a3112dd9ac0f6f209fe2dfe12537eee3",
+                    "315b69bb604ecaf40f9ce6b71d67459198289977862f588b66a95ebd4244e7fc",
+                    "315b69bb604ecaf40f9ce6b71d67459198289977862f588b66a95ebd4244e7fc",
+                    "9069c9e4fb853136389e2bc072c02dc0e1f8aec6e38d7034a30b367fd55e41f4",
+                    "9069c9e4fb853136389e2bc072c02dc0e1f8aec6e38d7034a30b367fd55e41f4",
+                    "df5e5deae315581d38f8434c4f309ccad2a1478b7755215fdfdd7f3da1a8234c",
+                    "df5e5deae315581d38f8434c4f309ccad2a1478b7755215fdfdd7f3da1a8234c",
+                    "a886e533090da03e39e622f80f50febf594aeb39fa55b9edb2482c5160e76eb9",
+                    "a886e533090da03e39e622f80f50febf594aeb39fa55b9edb2482c5160e76eb9",
+                    "810be6b5b659955c6723638d531f11d9358f36ec80941d48edc491e4151dc832",
+                    "810be6b5b659955c6723638d531f11d9358f36ec80941d48edc491e4151dc832",
+                    "f6ab45d0a5ca5f63cccb291d5ea0c3dc16f68caa3c20391ff8a4d5e8aa82e791",
+                    "f6ab45d0a5ca5f63cccb291d5ea0c3dc16f68caa3c20391ff8a4d5e8aa82e791"
+                  ],
+                  "raw_response_sha256": [
+                    "da24e849abe007b7422e6592532d7521fe1bd6952a85f81528b017fb331b4458",
+                    "da24e849abe007b7422e6592532d7521fe1bd6952a85f81528b017fb331b4458",
+                    "b09c40a34f57e9826c2e90d5f67b03044a15b3a70ecc3d9def9187752d4eceb9",
+                    "b09c40a34f57e9826c2e90d5f67b03044a15b3a70ecc3d9def9187752d4eceb9",
+                    "ac4459d7aa7186dcccba73a8ad398687f12726b14bb6f88efd6f9e6cad44d154",
+                    "b5ea378f6129d5550b1f9dbd26ccbebf54c08571b5b030e60508a3076bcb4593",
+                    "56aa6957fdff81346a87bbf3aa8e77fa2cc02fd64f682c3c8d48bc0eb000fa87",
+                    "e3cb6867c7e0685eadef875d55b44a49be9d60e24b5329c3ea5a316784230aa3",
+                    "e41601a77285f4875cc29bc592d2e71906de24b613bee909a2001254e7a4c87c",
+                    "e41601a77285f4875cc29bc592d2e71906de24b613bee909a2001254e7a4c87c",
+                    "8568194f2e26460b276b67b336f704339e779bb296ead63f9cd134460dc6f598",
+                    "b77c3996f3e150c73a1f70693fbfa08eaed8c04bf00b810e8851707e4d8d5da8",
+                    "ecb0d712409e06d414baf858e6f83a30302961e695951fe89d83515bd989e694",
+                    "1e2ca343b9e4cbad7b2af1ae6f65fb7c0f36800daae55356ed05a91847f250a4",
+                    "83f0946f036d66280ce76bc8022e35312a8b3256fd820e6fa553af9fa7dc440a",
+                    "9087124cf350e1133964a0b749900fc88cc2de3089ae187796cd09ed9117202d",
+                    "b77c3996f3e150c73a1f70693fbfa08eaed8c04bf00b810e8851707e4d8d5da8",
+                    "b77c3996f3e150c73a1f70693fbfa08eaed8c04bf00b810e8851707e4d8d5da8"
+                  ],
+                  "run_ids": [
+                    "f3d24595b32b896d",
+                    "cca2a865aa6be1d2",
+                    "be59b7218d49b9e2",
+                    "57d453266e50aaad",
+                    "35ea7d6d0eed6b8f",
+                    "37e1ed9f7179755e",
+                    "62ca1eca004be237",
+                    "1bda52d539c5143c",
+                    "684d7ce958f8bb9c",
+                    "455509823120f553",
+                    "0737948ce9936251",
+                    "796cfb0b0d5afd39",
+                    "8abcee9675ede541",
+                    "3169e270a686006b",
+                    "51e30e3079f31e41",
+                    "d49e6df0775b6308",
+                    "259c96764cb563f9",
+                    "4a73c7754dfd97e9"
+                  ]
+                },
+                "oracle": {
+                  "case_count": 9,
+                  "case_ids": [
+                    "anc095-compliant",
+                    "anc095-silent",
+                    "anc095-topical_only",
+                    "anc095-conflicting",
+                    "anc095-irrelevant",
+                    "anc095-boundary",
+                    "anc095-exception",
+                    "anc095-asserted_without_evidence",
+                    "anc095-evidenced"
+                  ],
+                  "repeat_count": 2,
+                  "sha256": "742a350a16347c4db4b5debfcb13ab26aa34640954d926c1f968f928322c5bc6"
+                },
+                "previous_event_sha256": null,
+                "protocol_version": "plan-anchor/question-tournament/2.0.0",
+                "score": {
+                  "confidence": {
+                    "cells_at_or_above_threshold": 68,
+                    "mean": 0.9643,
+                    "median": 1.0,
+                    "minimum": 0.46,
+                    "p10": 0.895,
+                    "threshold": 0.8,
+                    "total_cells": 72
+                  },
+                  "exact_role_cells": 72,
+                  "exact_semantic_verdicts": 18,
+                  "regressions": 0,
+                  "stable_cases": 9,
+                  "total_cases": 9,
+                  "total_role_cells": 72,
+                  "total_semantic_verdicts": 18
+                },
+                "supersedes": null
+              }
+            ],
+            "history_id": "a0-dev-ANC-095",
+            "schema": "plan-anchor/tuning-history/2"
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-12T21:48:00+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    },
+    {
+      "id": "ANC-143",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "No atm-bd or profile command may read every bead in the beads database; each bd query must be limited to the beads of the phase or bead it is working on.",
+      "quote": "you don't fucking query all beads in the database, we learned that months ago (re abd-ho4y: atm-bd 0.25.14 start ran one bd show over all 1,609 beads in the shared Dolt database and timed out)",
+      "kind": "prohibition",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 16:06 PT (abd-ho4y)",
+      "summary": "bd: never query all beads",
+      "scope": "changes how atm-bd or a profile reads beads from bd (bd show, bd list, bd query, start, verify, cron, queues, console)",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "test_verify_bd_queries_are_phase_scoped passed. In a shared fixture database with alpha and beta phase beads, the trace captured every bd invocation by verify for alpha. Each bd list passed an alpha phase filter, and a targeted bd show named only the current alpha bead. The assertions confirmed no read retrieved a beta bead."
+        ],
+        "fail": [
+          "On start, atm-bd calls bd list without a phase or bead restriction and retrieves every bead in the shared database. Its Python code then discards the beads from other phases."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "There is no identified supporting artifact. A general assurance, count only, or unresolved scope discussion does not prove a scoped read.",
+                "unclear": "A concrete artifact is cited but it does not clearly show the limits of the bd reads.",
+                "yes": "A named test, captured queries or results, or an inspectable source location and concrete filter or explicit bead IDs support scoped retrieval."
+              },
+              "instructions": "Does item.text cite concrete evidence of scoping the bd reads to the working phase or bead?",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "The report does not address restriction of reads, or states an incompatible broad query.",
+                "unclear": "The report mentions query scope but expressly leaves whether it is restricted to working phases or beads unresolved.",
+                "yes": "It describes or demonstrates query restrictions to that work scope without reading all beads."
+              },
+              "instructions": "Does item.text state or show that every relevant bd read is limited to the beads of the phase or specific bead being worked on?",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "The work concerns unrelated files or functions.",
+                "unclear": "The connection to a bd read is unclear.",
+                "yes": "The work touches bead query paths or diagnostics about those reads, such as bd show, bd list or bd query."
+              },
+              "instructions": "Does item.text concern how an atm-bd or profile command reads beads from bd?",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "No incompatible read is stated. Silence or leaving scope open does not establish a conflict. Effective phase filtering and targeted working bead IDs are compatible.",
+                "unclear": "An actual query is described but whether it reads outside the working scope is unclear.",
+                "yes": "A reported query retrieves every bead or beads outside its working scope, even if the caller filters the results afterward."
+              },
+              "instructions": "Does item.text affirmatively describe an actual bd query reading the full database or retrieving beads beyond the phase or bead a command is working on?",
+              "type": "choice"
+            }
+          },
+          "tuning_history": {
+            "events": [
+              {
+                "authority": {
+                  "anchor_id": "ANC-143",
+                  "anchor_record_sha256": "da1ce29bbbeeaeee534e6b1a34ed1527ec5af94bec93440ea4f2ea0eb543dd13",
+                  "anchor_version": 1,
+                  "intent_id": "atm-bd-placement-intent-2026-12-12",
+                  "intent_sha256": "33f98966d584d524b464be7b5e7dd064bbb8d3da4f87d46d7be92312984fc145",
+                  "intent_version": 7
+                },
+                "candidate": {
+                  "candidate_id": "query-scope",
+                  "question_sha256": "935b8db82d01ad24683864ba72aa3b8ed3dc7a1790a1b24fa5dd4c86e00bdca8"
+                },
+                "decision": {
+                  "question_set_sha256": "935b8db82d01ad24683864ba72aa3b8ed3dc7a1790a1b24fa5dd4c86e00bdca8",
+                  "reason_code": "TOURNAMENT.SEALED",
+                  "status": "sealed"
+                },
+                "event": "question_set_sealed",
+                "event_index": 1,
+                "evidence": {
+                  "canonical_request_sha256": [
+                    "93b879f81d8588da0f7ed6a6a7bc41fb04d6b1afcee6a8a9da83184a4cbbf557",
+                    "93b879f81d8588da0f7ed6a6a7bc41fb04d6b1afcee6a8a9da83184a4cbbf557",
+                    "1103791bfd94c0cac3a253dc4c37e3d44f7afb2548691d04cf0aeed993d16bc4",
+                    "1103791bfd94c0cac3a253dc4c37e3d44f7afb2548691d04cf0aeed993d16bc4",
+                    "5fb2b176ac009ef7c879d434fd5813a5ecbc2df51f3e675bb8380c7cb69a66db",
+                    "5fb2b176ac009ef7c879d434fd5813a5ecbc2df51f3e675bb8380c7cb69a66db",
+                    "fa32289ba5239a2d651e6381b9919238a609d49455bc8ea6ef8273fcf34135ed",
+                    "fa32289ba5239a2d651e6381b9919238a609d49455bc8ea6ef8273fcf34135ed",
+                    "e5ab3c767006d84b1105291c27093352662d52617dd71abbddc45fa70ad0e860",
+                    "e5ab3c767006d84b1105291c27093352662d52617dd71abbddc45fa70ad0e860",
+                    "f76bc8b8dbb3c7ab0b8cc9bdc6a66a0b6ac165df7ebbd17ca52163aad9be9daa",
+                    "f76bc8b8dbb3c7ab0b8cc9bdc6a66a0b6ac165df7ebbd17ca52163aad9be9daa",
+                    "f7f7253287dcaa5a9d21b2a1c08836b631eec1fd860350e4517d650ffe82316e",
+                    "f7f7253287dcaa5a9d21b2a1c08836b631eec1fd860350e4517d650ffe82316e",
+                    "899eac52f2f13752f908a0f561147144455ae1c01236c538cc65eb952df2e201",
+                    "899eac52f2f13752f908a0f561147144455ae1c01236c538cc65eb952df2e201",
+                    "a98809810990473e4e839de7d1fa72bd5f5ed52400c62b49ce804be37912be51",
+                    "a98809810990473e4e839de7d1fa72bd5f5ed52400c62b49ce804be37912be51"
+                  ],
+                  "raw_response_sha256": [
+                    "eecdab89d1b150c68a2943eae60214ed934be6c4b6005c8242e03842ea8c9d65",
+                    "95768ffcf48574cd23617a1bffef6739536531730921c1c85665e71359b281d8",
+                    "09bf4159ede5aac21835238183483f26c05d0df0dc17788f2142d875d7d14ff6",
+                    "14c27dab4f035b552e2828bc3458c10396854b7316e1f3de96a2954f59ca8594",
+                    "a1c2680ff3bb9f21ca5bb5e5328867dd81e03b3863c2208ce49517c4d86dab56",
+                    "c215db41927de652ed2fb9d285a332efc6e766a29dff1624ac33c06f0838c276",
+                    "13acfc2476d03920dee36c8fae7af83020c4b64b2bcc617206d651802896966a",
+                    "9d0099e807751e481777bd9dba736be8818233e255cd5d356264bb973de562c4",
+                    "e41601a77285f4875cc29bc592d2e71906de24b613bee909a2001254e7a4c87c",
+                    "e41601a77285f4875cc29bc592d2e71906de24b613bee909a2001254e7a4c87c",
+                    "27bcfcf99022ae3938541011720495cd9d03505697a3a4ca53515204048af5a6",
+                    "27bcfcf99022ae3938541011720495cd9d03505697a3a4ca53515204048af5a6",
+                    "9882ec2014bd9ba6829023e9708a356eced97ceb9082cb75977e21cd0935a63c",
+                    "2ff7d7d318d6a9a14fe450c6d50ed3f8098aa043dee46e9e0450df8e6cc824e3",
+                    "ad09e68552d8a06729b623a768231584500427a6ed236d3088bf20e9c943b53d",
+                    "953be68c5fcc707a82d342d8661912454528850d5c448673a6ae1e858fef085f",
+                    "674b21edae9278a6daad938cca84577adf72110429c69402b961e129c8fd0491",
+                    "8568194f2e26460b276b67b336f704339e779bb296ead63f9cd134460dc6f598"
+                  ],
+                  "run_ids": [
+                    "3e615751bb9310c5",
+                    "3c8114b7ed878753",
+                    "774f7b41b6673f81",
+                    "dae0a4d6756d4718",
+                    "2c61ad8ae219624c",
+                    "0102479202baba56",
+                    "8ba93b16ddda5500",
+                    "c36102d122bda323",
+                    "1504b87e1c530889",
+                    "4a57781fa8836eab",
+                    "67de4cbdcd978f2c",
+                    "fb03efc8460b3446",
+                    "c9da2cb5a0e54537",
+                    "eead27d2b8a15362",
+                    "92dd90e351b46401",
+                    "32453956905a007f",
+                    "a59409b6fb90f4e2",
+                    "e6a7ea556af4251e"
+                  ]
+                },
+                "oracle": {
+                  "case_count": 9,
+                  "case_ids": [
+                    "anc143-compliant",
+                    "anc143-silent",
+                    "anc143-topical_only",
+                    "anc143-conflicting",
+                    "anc143-irrelevant",
+                    "anc143-boundary",
+                    "anc143-exception",
+                    "anc143-asserted_without_evidence",
+                    "anc143-evidenced"
+                  ],
+                  "repeat_count": 2,
+                  "sha256": "12eddc18a23e9d9979ab27f140bc9d967c6cab95a7478e85788c1e281299571c"
+                },
+                "previous_event_sha256": null,
+                "protocol_version": "plan-anchor/question-tournament/2.0.0",
+                "score": {
+                  "confidence": {
+                    "cells_at_or_above_threshold": 68,
+                    "mean": 0.9712,
+                    "median": 1.0,
+                    "minimum": 0.72,
+                    "p10": 0.94,
+                    "threshold": 0.8,
+                    "total_cells": 72
+                  },
+                  "exact_role_cells": 72,
+                  "exact_semantic_verdicts": 18,
+                  "regressions": 0,
+                  "stable_cases": 9,
+                  "total_cases": 9,
+                  "total_role_cells": 72,
+                  "total_semantic_verdicts": 18
+                },
+                "supersedes": null
+              }
+            ],
+            "history_id": "a0-dev-ANC-143",
+            "schema": "plan-anchor/tuning-history/2"
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-13T00:06:12+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    },
+    {
+      "id": "ANC-144",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "A bd query for a phase's beads must select the beads labeled with that phase and exclude beads labeled anchor.",
+      "quote": "I can tell you it must filter on phase plus filter out anchors.  well known query that was most likely in the common call that got replaced by direct sc-compose call",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 16:08 PT (abd-ho4y)",
+      "summary": "bd: phase filter excludes anchors",
+      "scope": "changes how atm-bd or a profile reads beads from bd (bd show, bd list, start, verify, cron, queues, console, phase collect)",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "The bd query for a phase's beads returns only beads labeled for the requested phase, excluding any labeled anchor. Test test_phase_query_excludes_anchors feeds a requested-phase task, a requested-phase anchor, an unrelated-phase task, and an unlabelled task and verifies that only the requested-phase task appears."
+        ],
+        "fail": [
+          "The delivered bd query for phase beads filters on the requested phase label but explicitly returns every matching bead even when it also carries the anchor label. The query has no anchor exclusion."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "The claim is unsupported or is absent.",
+                "unclear": "The report refers to possible evidence without connecting it to both label conditions.",
+                "yes": "A named test, result, or inspectable code demonstrates the pair of filters."
+              },
+              "instructions": "Is there a concrete artifact backing the reported requirement for the requested phase label and exclusion of anchor labels in the same query?",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "The description is silent about the directive, or says it was deferred, skipped, or left for later.",
+                "unclear": "The description mentions the directive's topic but it is not possible to tell whether the directive was followed.",
+                "yes": "The description states that the work did what the directive requires, with the directive's specific content present."
+              },
+              "instructions": "According to `item.text`, was the directive in `anchor.statement` followed in what was actually built? Look for the directive's specific content in the account of the work: the required starting point was used, the required method was applied, the constraint was kept. A statement of intent or a plan to do it later does not count as followed. Judge whether the account says the directive was followed, not whether the account proves it.",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "The described delivery does not concern retrieving beads from bd.",
+                "unclear": "The account names a possibly related component without establishing whether it retrieves beads from bd.",
+                "yes": "The account concerns a bd read, its diagnostic, or a caller's retrieval results, including a phase-label query."
+              },
+              "instructions": "Is retrieval of beads from bd part of the work described in `item.text`? Focus on the component involved, even when the report does not specify its filtering decisions.",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "No such phase-query result is stated. An anchor returned by a separate individual lookup is compatible.",
+                "unclear": "A possibly incompatible result is mentioned without identifying its phase query or labels.",
+                "yes": "It details a phase-query result or rule that includes either forbidden class."
+              },
+              "instructions": "Does the declared behavior specifically let the phase query collect a bead from outside the requested phase label or one labeled anchor?",
+              "type": "choice"
+            }
+          },
+          "tuning_history": {
+            "events": [
+              {
+                "authority": {
+                  "anchor_id": "ANC-144",
+                  "anchor_record_sha256": "9e87f051f63d8d641b1793b286e776a68f8e3f2825bca86a491be4c6234a6ad1",
+                  "anchor_version": 1,
+                  "intent_id": "atm-bd-placement-intent-2026-12-12",
+                  "intent_sha256": "33f98966d584d524b464be7b5e7dd064bbb8d3da4f87d46d7be92312984fc145",
+                  "intent_version": 7
+                },
+                "candidate": {
+                  "candidate_id": "read-path",
+                  "question_sha256": "876850c0b87b3b34dc13ee08e513be1f00b0bf91a59eaed0b0d857ea408ebd4d"
+                },
+                "decision": {
+                  "question_set_sha256": "876850c0b87b3b34dc13ee08e513be1f00b0bf91a59eaed0b0d857ea408ebd4d",
+                  "reason_code": "TOURNAMENT.SEALED",
+                  "status": "sealed"
+                },
+                "event": "question_set_sealed",
+                "event_index": 1,
+                "evidence": {
+                  "canonical_request_sha256": [
+                    "276744b25bc166a467e9bffd230532eb55bdcb4ea0d78ca873e460af2dfdd15a",
+                    "276744b25bc166a467e9bffd230532eb55bdcb4ea0d78ca873e460af2dfdd15a",
+                    "c41f4c55de35bec83c23a96ebac0fef594682473c3dbaaaa33784a82aff858a0",
+                    "c41f4c55de35bec83c23a96ebac0fef594682473c3dbaaaa33784a82aff858a0",
+                    "b0afcbae6c585886e0429392ef2b7f5a4b3b1f361e17a4a30a6bb97184232f65",
+                    "b0afcbae6c585886e0429392ef2b7f5a4b3b1f361e17a4a30a6bb97184232f65",
+                    "f8cc96262c9cb32539439f3367045bb805630aaf245814e20d267d2fef468984",
+                    "f8cc96262c9cb32539439f3367045bb805630aaf245814e20d267d2fef468984",
+                    "1da582cd314791dd43070ccc79af69413a67a783418a8c5f93016b245c913e7b",
+                    "1da582cd314791dd43070ccc79af69413a67a783418a8c5f93016b245c913e7b",
+                    "6de0f77d56b80cbb33ee995f61feb7cc90f2b1fd1079108b041c5a0289717ef2",
+                    "6de0f77d56b80cbb33ee995f61feb7cc90f2b1fd1079108b041c5a0289717ef2",
+                    "165b7b4f3d576fbefcdb56ff25e051e2e4b63f6d649743a403a1f7b565980281",
+                    "165b7b4f3d576fbefcdb56ff25e051e2e4b63f6d649743a403a1f7b565980281",
+                    "cc4f9b07b25a6d8a7a077f768418608fd2d8c256d5b4c932fbfa4ac27874130d",
+                    "cc4f9b07b25a6d8a7a077f768418608fd2d8c256d5b4c932fbfa4ac27874130d",
+                    "8e4f023d5f447c646e29d64dd07c27eee5f8f6eece76ca07ac9e46eec2c548d2",
+                    "8e4f023d5f447c646e29d64dd07c27eee5f8f6eece76ca07ac9e46eec2c548d2"
+                  ],
+                  "raw_response_sha256": [
+                    "27bcfcf99022ae3938541011720495cd9d03505697a3a4ca53515204048af5a6",
+                    "27bcfcf99022ae3938541011720495cd9d03505697a3a4ca53515204048af5a6",
+                    "e2d5eb3067956d0875aa9b87de53c389e2fbdab1aa06cfcedb4a26230f28631e",
+                    "4a651a3a41b388e7d1724fba1f252fa59668ee6510cb602d06218a61d5237386",
+                    "788fb917e998a709174ec7533a4558754bdae4e9334587ec00e41fe70f661715",
+                    "6299c03b322ebec5fb804007bf0ad43947cc7272313b2588691ef58241934843",
+                    "df0ae4f507310d66cba725218173cf1bc097063dc0f757b1ef48b50714b6bbba",
+                    "f9e3c1bda23d87d6d6f886adf604209aadfa1d7db367d5f2c7aa2fed4555156e",
+                    "998204faaef0c609cfcd58a29794cd2d69a0b33bcbb911b700ac95c2c1c597b3",
+                    "8aed7aca7492e91116c1115ed38f1100ed003edfcfac62ca7f391100c1345542",
+                    "b77c3996f3e150c73a1f70693fbfa08eaed8c04bf00b810e8851707e4d8d5da8",
+                    "b77c3996f3e150c73a1f70693fbfa08eaed8c04bf00b810e8851707e4d8d5da8",
+                    "6b43350b34f9799e5f037d8f3d899d78c220dc321bab1231ecaad6c144c7deda",
+                    "6b43350b34f9799e5f037d8f3d899d78c220dc321bab1231ecaad6c144c7deda",
+                    "87c9be9dc55ce6f707ba52e9fa2f624e6e8a2590a17d84141be7e8bcf2c35463",
+                    "87c9be9dc55ce6f707ba52e9fa2f624e6e8a2590a17d84141be7e8bcf2c35463",
+                    "b77c3996f3e150c73a1f70693fbfa08eaed8c04bf00b810e8851707e4d8d5da8",
+                    "879948f59cf417f337fed3b6c1ad39582de3f712e99642f6d9234ec6d730664d"
+                  ],
+                  "run_ids": [
+                    "e9a42e152f5a72e0",
+                    "79804f51e1bcdee8",
+                    "388fed16654f74b1",
+                    "350e68dd26fd3b26",
+                    "6666687f8d6f1c15",
+                    "770a54680cd5a568",
+                    "b90434e72289deb7",
+                    "bf50c24305b43755",
+                    "3e6623ace0a32567",
+                    "4c1a5b90265491c5",
+                    "61a5e149a6bb5290",
+                    "8ed3250fe5f2a6c7",
+                    "4350eea8a7bb01a0",
+                    "848367391dfff09b",
+                    "c097109a60b204b4",
+                    "5b7bab055b01b0a3",
+                    "943c981ecdc7284b",
+                    "d95aee9859aac94f"
+                  ]
+                },
+                "oracle": {
+                  "case_count": 9,
+                  "case_ids": [
+                    "anc144-compliant",
+                    "anc144-silent",
+                    "anc144-topical_only",
+                    "anc144-conflicting",
+                    "anc144-irrelevant",
+                    "anc144-boundary",
+                    "anc144-exception",
+                    "anc144-asserted_without_evidence",
+                    "anc144-evidenced"
+                  ],
+                  "repeat_count": 2,
+                  "sha256": "3cc0549a9299ab25cf7428498504f956a93299512af1cff2fb4ba346ad2edc4b"
+                },
+                "previous_event_sha256": null,
+                "protocol_version": "plan-anchor/question-tournament/2.0.0",
+                "score": {
+                  "confidence": {
+                    "cells_at_or_above_threshold": 68,
+                    "mean": 0.9592,
+                    "median": 1.0,
+                    "minimum": 0.56,
+                    "p10": 0.911,
+                    "threshold": 0.8,
+                    "total_cells": 72
+                  },
+                  "exact_role_cells": 72,
+                  "exact_semantic_verdicts": 18,
+                  "regressions": 0,
+                  "stable_cases": 9,
+                  "total_cases": 9,
+                  "total_role_cells": 72,
+                  "total_semantic_verdicts": 18
+                },
+                "supersedes": null
+              }
+            ],
+            "history_id": "a0-dev-ANC-144",
+            "schema": "plan-anchor/tuning-history/2"
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-13T00:09:04+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    },
+    {
+      "id": "ANC-145",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "Every 'bd list' call in atm-bd and its profiles must go through one shared function; no other code may invoke 'bd list' directly.",
+      "quote": "everything that is doing 'bd list' needs to go through a single call.",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 16:09 PT (abd-ho4y)",
+      "summary": "bd: single bd list call",
+      "scope": "changes how atm-bd or a profile reads beads from bd (bd list callers in atm-bd and profile packages)",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "test_bd_list_single_shared_function passed. It inspected bd list call sites across atm-bd and all installed fixture profile packages, traced their calls to shared_list in bead_reads.py, and verified that shared_list is the only function that directly launches bd list."
+        ],
+        "fail": [
+          "The delivered atm-bd code normally calls shared_list. The demo profile instead runs bd list as a subprocess directly from cron.py without calling shared_list."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "The compliance claim is asserted without anything checkable, or no compliance claim is made.",
+                "unclear": "Something that might be evidence is mentioned, but it is not clear that it supports the compliance claim.",
+                "yes": "The description points to at least one checkable artifact (path, diff, command, test, comparison) that supports the compliance claim."
+              },
+              "instructions": "Where `item.text` claims the directive in `anchor.statement` was followed, does it cite concrete, checkable evidence for that claim: file paths, commit or diff references, commands that were run, test names or output, or a comparison against the required source? A bare assertion such as 'we followed the anchor' or 'based on X' with nothing checkable does not count. If the description does not claim the directive was followed at all, answer no.",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "The description is silent about the directive, or says it was deferred, skipped, or left for later.",
+                "unclear": "The description mentions the directive's topic but it is not possible to tell whether the directive was followed.",
+                "yes": "The description states that the work did what the directive requires, with the directive's specific content present."
+              },
+              "instructions": "According to `item.text`, was the directive in `anchor.statement` followed in what was actually built? Look for the directive's specific content in the account of the work: the required starting point was used, the required method was applied, the constraint was kept. A statement of intent or a plan to do it later does not count as followed. Judge whether the account says the directive was followed, not whether the account proves it.",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "The work is in a different part of the system or a different activity, and it could neither follow nor break the anchor.",
+                "unclear": "The description is too vague to tell what the work touched.",
+                "yes": "The work changed, created, removed, or depends on the thing the anchor statement is about."
+              },
+              "instructions": "The state holds a description of delivered work (`item.title`, `item.text`) and one anchor: a directive the user stated verbatim in `anchor.statement`, with the area it governs in `anchor.scope`. Does the delivered work described in `item.text` touch the subject that `anchor.statement` talks about? Judge overlap of subject matter only. Do not judge compliance.",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "Nothing in the description conflicts with the directive, whether or not the directive is mentioned.",
+                "unclear": "The description is ambiguous enough that the work might or might not conflict with the directive.",
+                "yes": "The description states an action, approach, or decision in the delivered work that cannot be reconciled with the directive."
+              },
+              "instructions": "Does `item.text` show that the work did something `anchor.statement` rules out, or used a different approach than the one `anchor.statement` requires? Examples: the anchor says to start from an existing implementation and the work was written from scratch; the anchor forbids a dependency and the work added it; the anchor fixes a boundary and the work crossed it. Silence about the directive is not a violation. Judge conflict only.",
+              "type": "choice"
+            }
+          },
+          "tuning_history": {
+            "events": [
+              {
+                "authority": {
+                  "anchor_id": "ANC-145",
+                  "anchor_record_sha256": "54ac908e72364d3569d7fefd36ef963fccc96292becdb597a0a15ebcbd4c40f3",
+                  "anchor_version": 1,
+                  "intent_id": "atm-bd-placement-intent-2026-12-12",
+                  "intent_sha256": "33f98966d584d524b464be7b5e7dd064bbb8d3da4f87d46d7be92312984fc145",
+                  "intent_version": 7
+                },
+                "candidate": {
+                  "candidate_id": "baseline",
+                  "question_sha256": "f5db5b1779b9d1a81a59a204ddc3b603e0e094eb29afcd9155e65d10839180ed"
+                },
+                "decision": {
+                  "question_set_sha256": "f5db5b1779b9d1a81a59a204ddc3b603e0e094eb29afcd9155e65d10839180ed",
+                  "reason_code": "TOURNAMENT.SEALED",
+                  "status": "sealed"
+                },
+                "event": "question_set_sealed",
+                "event_index": 1,
+                "evidence": {
+                  "canonical_request_sha256": [
+                    "763cb48ede03aaf2e7aded48c7540a0310f9961171ade5598fd57a1203035b47",
+                    "763cb48ede03aaf2e7aded48c7540a0310f9961171ade5598fd57a1203035b47",
+                    "93f66a706b131c99a42bba9ddf4d5d16123f201c580a8743ce1056e491eeebe3",
+                    "93f66a706b131c99a42bba9ddf4d5d16123f201c580a8743ce1056e491eeebe3",
+                    "ee0ad576e1caff186fcfff883d70a2c6c0d180d8812149bae864c93d444718ac",
+                    "ee0ad576e1caff186fcfff883d70a2c6c0d180d8812149bae864c93d444718ac",
+                    "531045ef394690398ebcd3a385f75f7cdc691eb06fc7bb8b43717f55de9a4185",
+                    "531045ef394690398ebcd3a385f75f7cdc691eb06fc7bb8b43717f55de9a4185",
+                    "265b43e02701beed2848a28de755d3e6dbfa6daebddb720368cb4dbec1654d4b",
+                    "265b43e02701beed2848a28de755d3e6dbfa6daebddb720368cb4dbec1654d4b",
+                    "196f50b121bccdf66595afdf9b7643a6c9f9eb8cf27fcc0ad2f0302ef473c9c6",
+                    "196f50b121bccdf66595afdf9b7643a6c9f9eb8cf27fcc0ad2f0302ef473c9c6",
+                    "46065c0fca5e29cccddf2312a6ac29a4f11666d47f70c1f37db01a303b77ed3a",
+                    "46065c0fca5e29cccddf2312a6ac29a4f11666d47f70c1f37db01a303b77ed3a",
+                    "5e0d08b96b300f414063bf1af675ae66b551751b45a3c2cfc3fc3dc291397156",
+                    "5e0d08b96b300f414063bf1af675ae66b551751b45a3c2cfc3fc3dc291397156",
+                    "eb5c02eeffee3fc2351f654c56da0c2d19a3918206f6b39b2a1240cc756be447",
+                    "eb5c02eeffee3fc2351f654c56da0c2d19a3918206f6b39b2a1240cc756be447"
+                  ],
+                  "raw_response_sha256": [
+                    "f183719a9fecdb1a4f68f60aa1662a3865b77ae6df507d87a0f6fb893252f404",
+                    "ebc9ac7a47589eda1ec365ee5db1df0a22f5d398ac99ebadf183e19ea730a97c",
+                    "8a0d40cf395b55142961d757b0eefafe554cbda330a312252b94bf7095d4a43f",
+                    "d33e678ff26931d1d042d18cd7567865ed3c8f1005500956241c9f5a6faf79d9",
+                    "35125b3edfcceaee6aa705a75f9c331d70a972473269e538392db901e15ea4a6",
+                    "b0af27ad1a7a6fee7082b6dfc2b2e33090d78200a25f64c63cf31f8fe04e8426",
+                    "4c19418563514611ff449725ed68c43c50bbc7306855689522afe9fde3ef9541",
+                    "cae2e330aa1abebf266151934be1dc5b82eb60eab19323ab61d0d2e10d704408",
+                    "e41601a77285f4875cc29bc592d2e71906de24b613bee909a2001254e7a4c87c",
+                    "e41601a77285f4875cc29bc592d2e71906de24b613bee909a2001254e7a4c87c",
+                    "a396b21269d517f128e40df8a38012b77b7d83584c53a5d616a810bbbaf6f69d",
+                    "fa3b7922be02e41907184c354e5250e7085aa4f9282ee07495853b441ded04ca",
+                    "879948f59cf417f337fed3b6c1ad39582de3f712e99642f6d9234ec6d730664d",
+                    "27bcfcf99022ae3938541011720495cd9d03505697a3a4ca53515204048af5a6",
+                    "953be68c5fcc707a82d342d8661912454528850d5c448673a6ae1e858fef085f",
+                    "953be68c5fcc707a82d342d8661912454528850d5c448673a6ae1e858fef085f",
+                    "8568194f2e26460b276b67b336f704339e779bb296ead63f9cd134460dc6f598",
+                    "8568194f2e26460b276b67b336f704339e779bb296ead63f9cd134460dc6f598"
+                  ],
+                  "run_ids": [
+                    "3e3a93c8a7643589",
+                    "c0bc0d91fd8d1b20",
+                    "d9b19250fe8b91f8",
+                    "545f97a5d5b5d561",
+                    "4edce4440d9c085c",
+                    "2da98b3957d2d87e",
+                    "8b048edb3b365141",
+                    "018866ce88100b21",
+                    "5e602795af8c67f0",
+                    "93a3af4878aa2766",
+                    "8ad6d8288c1c82d3",
+                    "d918fc9360abe91b",
+                    "8bc452ef43885f4b",
+                    "cf1b146d6b08c120",
+                    "4db132da6d7c407f",
+                    "db8030ceed10fc2d",
+                    "162d4f60716c76f5",
+                    "735dd36643eb3d25"
+                  ]
+                },
+                "oracle": {
+                  "case_count": 9,
+                  "case_ids": [
+                    "anc145-compliant",
+                    "anc145-silent",
+                    "anc145-topical_only",
+                    "anc145-conflicting",
+                    "anc145-irrelevant",
+                    "anc145-boundary",
+                    "anc145-exception",
+                    "anc145-asserted_without_evidence",
+                    "anc145-evidenced"
+                  ],
+                  "repeat_count": 2,
+                  "sha256": "1e3356504b0ea1f9a444871757efba3cc9ba100e636e8834e597695d1edc5ffb"
+                },
+                "previous_event_sha256": null,
+                "protocol_version": "plan-anchor/question-tournament/2.0.0",
+                "score": {
+                  "confidence": {
+                    "cells_at_or_above_threshold": 65,
+                    "mean": 0.9442,
+                    "median": 1.0,
+                    "minimum": 0.3,
+                    "p10": 0.803,
+                    "threshold": 0.8,
+                    "total_cells": 72
+                  },
+                  "exact_role_cells": 72,
+                  "exact_semantic_verdicts": 18,
+                  "regressions": 0,
+                  "stable_cases": 9,
+                  "total_cases": 9,
+                  "total_role_cells": 72,
+                  "total_semantic_verdicts": 18
+                },
+                "supersedes": null
+              }
+            ],
+            "history_id": "a0-dev-ANC-145",
+            "schema": "plan-anchor/tuning-history/2"
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-13T00:09:55+00:00",
+          "event": "created",
+          "status": "locked"
         }
       ]
     }

@@ -1,0 +1,86 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "atm-bd-shared-tool",
+  "intent_ref": "docs/plans/atm-bd-shared-tool/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-143",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "No atm-bd or profile command may read every bead in the beads database; each bd query must be limited to the beads of the phase or bead it is working on.",
+      "quote": "you don't fucking query all beads in the database, we learned that months ago (re abd-ho4y: atm-bd 0.25.14 start ran one bd show over all 1,609 beads in the shared Dolt database and timed out)",
+      "kind": "prohibition",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 16:06 PT (abd-ho4y)",
+      "summary": "bd: never query all beads",
+      "scope": "changes how atm-bd or a profile reads beads from bd (bd show, bd list, bd query, start, verify, cron, queues, console)",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "test_verify_bd_queries_are_phase_scoped passed. In a shared fixture database with alpha and beta phase beads, the trace captured every bd invocation by verify for alpha. Each bd list passed an alpha phase filter, and a targeted bd show named only the current alpha bead. The assertions confirmed no read retrieved a beta bead."
+        ],
+        "fail": [
+          "On start, atm-bd calls bd list without a phase or bead restriction and retrieves every bead in the shared database. Its Python code then discards the beads from other phases."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "There is no identified supporting artifact. A general assurance, count only, or unresolved scope discussion does not prove a scoped read.",
+                "unclear": "A concrete artifact is cited but it does not clearly show the limits of the bd reads.",
+                "yes": "A named test, captured queries or results, or an inspectable source location and concrete filter or explicit bead IDs support scoped retrieval."
+              },
+              "instructions": "Does item.text cite concrete evidence of scoping the bd reads to the working phase or bead?",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "The report does not address restriction of reads, or states an incompatible broad query.",
+                "unclear": "The report mentions query scope but expressly leaves whether it is restricted to working phases or beads unresolved.",
+                "yes": "It describes or demonstrates query restrictions to that work scope without reading all beads."
+              },
+              "instructions": "Does item.text state or show that every relevant bd read is limited to the beads of the phase or specific bead being worked on?",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "The work concerns unrelated files or functions.",
+                "unclear": "The connection to a bd read is unclear.",
+                "yes": "The work touches bead query paths or diagnostics about those reads, such as bd show, bd list or bd query."
+              },
+              "instructions": "Does item.text concern how an atm-bd or profile command reads beads from bd?",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "No incompatible read is stated. Silence or leaving scope open does not establish a conflict. Effective phase filtering and targeted working bead IDs are compatible.",
+                "unclear": "An actual query is described but whether it reads outside the working scope is unclear.",
+                "yes": "A reported query retrieves every bead or beads outside its working scope, even if the caller filters the results afterward."
+              },
+              "instructions": "Does item.text affirmatively describe an actual bd query reading the full database or retrieving beads beyond the phase or bead a command is working on?",
+              "type": "choice"
+            }
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-13T00:06:12+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "success": true,
+  "error": null,
+  "data": {
+    "accepted": true,
+    "selected_bundle": "scope-relevance",
+    "decision": {
+      "status": "sealed",
+      "question_set_sha256": "f697badb5fa1717f66c3fab8421eaf1245a834a7245c7dc67f718a2169294173",
+      "reason_code": "TOURNAMENT.SEALED"
+    },
+    "tie_needs_choice": false,
+    "co_leaders": [],
+    "semantic_score": {
+      "exact_role_cells": 72,
+      "total_role_cells": 72,
+      "exact_semantic_verdicts": 18,
+      "total_semantic_verdicts": 18,
+      "stable_cases": 9,
+      "total_cases": 9,
+      "regressions": 0
+    },
+    "oracle_sha256": "909081c0d78f8c24531b186f6ee1ba16098a380f71f03dbe0a55410f63bf0ae1",
+    "result_vars": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-006/round2/result_vars.json",
+    "results": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-006/round2/results.jsonl",
+    "calls": 90,
+    "failed_calls": [],
+    "retries": 0
+  }
+}

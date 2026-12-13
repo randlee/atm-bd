@@ -1,0 +1,152 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-143",
+  "candidates": {
+    "relevant": {
+      "query-scope": {
+        "type": "choice",
+        "instructions": "Does item.text concern how an atm-bd or profile command reads beads from bd?",
+        "criteria": {
+          "yes": "The work touches bead query paths or diagnostics about those reads, such as bd show, bd list or bd query.",
+          "no": "The work concerns unrelated files or functions.",
+          "unclear": "The connection to a bd read is unclear."
+        }
+      },
+      "phase-or-bead": {
+        "type": "choice",
+        "instructions": "Is reading beads through bd part of the delivered operation described?",
+        "criteria": {
+          "yes": "It affects or examines reads made by an atm-bd or profile command, including its logging about query results.",
+          "no": "It concerns work outside bead reads.",
+          "unclear": "It does not identify whether a bd read path is involved."
+        }
+      },
+      "scoped-reads": {
+        "type": "choice",
+        "instructions": "Does the report touch bd queries made by atm-bd or a profile command?",
+        "criteria": {
+          "yes": "It concerns querying bead data or dealing with the results of those queries.",
+          "no": "There is no connection to reading bead data through bd.",
+          "unclear": "The work scope is underspecified."
+        }
+      }
+    },
+    "implemented": {
+      "query-scope": {
+        "type": "choice",
+        "instructions": "Does item.text state or show that every relevant bd read is limited to the beads of the phase or specific bead being worked on?",
+        "criteria": {
+          "yes": "It describes or demonstrates query restrictions to that work scope without reading all beads.",
+          "no": "The report does not address restriction of reads, or states an incompatible broad query.",
+          "unclear": "The report mentions query scope but expressly leaves whether it is restricted to working phases or beads unresolved."
+        }
+      },
+      "phase-or-bead": {
+        "type": "choice",
+        "instructions": "According to the work described, do atm-bd and profile commands restrict their bd read arguments to their current phase or bead?",
+        "criteria": {
+          "yes": "The account reports phase filtering or targeted bead queries for all affected reads.",
+          "no": "It is silent about the read criteria or reports unscoped data retrieval.",
+          "unclear": "It raises scope without a clear account of the restrictions actually used."
+        }
+      },
+      "scoped-reads": {
+        "type": "choice",
+        "instructions": "Does the delivered behavior limit each bead read to the phase or bead being worked on?",
+        "criteria": {
+          "yes": "The report states or demonstrates effective query restriction for the working scope.",
+          "no": "No query limit relevant to the work is described or the report says unrelated beads are read.",
+          "unclear": "It mentions scope or filtering but leaves the actual query behavior unresolved."
+        }
+      }
+    },
+    "violated": {
+      "query-scope": {
+        "type": "choice",
+        "instructions": "Does item.text affirmatively describe an actual bd query reading the full database or retrieving beads beyond the phase or bead a command is working on?",
+        "criteria": {
+          "yes": "A reported query retrieves every bead or beads outside its working scope, even if the caller filters the results afterward.",
+          "no": "No incompatible read is stated. Silence or leaving scope open does not establish a conflict. Effective phase filtering and targeted working bead IDs are compatible.",
+          "unclear": "An actual query is described but whether it reads outside the working scope is unclear."
+        }
+      },
+      "phase-or-bead": {
+        "type": "choice",
+        "instructions": "Does an actual query stated in item.text retrieve data outside the command\u2019s current bead or phase?",
+        "criteria": {
+          "yes": "The reported command retrieves all beads or unrelated phase or bead data.",
+          "no": "No out-of-scope read action is reported. An unresolved description is not itself an unscoped query.",
+          "unclear": "A concrete query is reported, but its scope or working target is ambiguous."
+        }
+      },
+      "scoped-reads": {
+        "type": "choice",
+        "instructions": "Do the described bd reads go beyond the current phase or bead that atm-bd or the profile command is processing?",
+        "criteria": {
+          "yes": "The report states that a query reads all beads or unrelated data before any local filtering.",
+          "no": "The description does not state an overbroad read. Looking up a named working bead is compatible.",
+          "unclear": "A specific read is described but whether it is restricted to the working scope is unclear."
+        }
+      }
+    },
+    "evidenced": {
+      "query-scope": {
+        "type": "choice",
+        "instructions": "Does item.text cite concrete evidence of scoping the bd reads to the working phase or bead?",
+        "criteria": {
+          "yes": "A named test, captured queries or results, or an inspectable source location and concrete filter or explicit bead IDs support scoped retrieval.",
+          "no": "There is no identified supporting artifact. A general assurance, count only, or unresolved scope discussion does not prove a scoped read.",
+          "unclear": "A concrete artifact is cited but it does not clearly show the limits of the bd reads."
+        }
+      },
+      "phase-or-bead": {
+        "type": "choice",
+        "instructions": "Can a reviewer verify the reported work-scope restriction from an artifact described in item.text?",
+        "criteria": {
+          "yes": "A named verification, observed query arguments, reported controlled results, or specific source location and filters establish the scope.",
+          "no": "There is no checkable support for the claim.",
+          "unclear": "A concrete artifact is present, but its coverage of the query restrictions is unclear."
+        }
+      },
+      "scoped-reads": {
+        "type": "choice",
+        "instructions": "What evidence supports limiting each bd query to a phase filter or current bead?",
+        "criteria": {
+          "yes": "The account cites a specific implementation location with its filters, a verifying test, or observed scoped invocations or results.",
+          "no": "It offers no concrete artifact for query scope, or only general statements.",
+          "unclear": "It names a potential artifact without making its relevance to working phase or bead scope clear."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "query-scope",
+      "roles": {
+        "relevant": "query-scope",
+        "implemented": "query-scope",
+        "violated": "query-scope",
+        "evidenced": "query-scope"
+      }
+    },
+    {
+      "bundle_id": "phase-or-bead",
+      "roles": {
+        "relevant": "phase-or-bead",
+        "implemented": "phase-or-bead",
+        "violated": "phase-or-bead",
+        "evidenced": "phase-or-bead"
+      }
+    },
+    {
+      "bundle_id": "scoped-reads",
+      "roles": {
+        "relevant": "scoped-reads",
+        "implemented": "scoped-reads",
+        "violated": "scoped-reads",
+        "evidenced": "scoped-reads"
+      }
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-095",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "test_install_upgrade_shows_repo_implementation passed. It wrote implementation = \"repo:Custom\" to the repository profile configuration, upgraded the already installed demo profile with atm-bd install, and verified that stdout listed implementation under Overrides.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-095/check-fixtures/fixtures/dev-20261213T043615Z-fixture_ANC-095_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-095",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "The repository sets implementation for profile demo. When atm-bd install upgrades demo, it selects the configured class but prints only the version upgrade and explicitly omits any mention of the implementation override.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-095/check-fixtures/fixtures/dev-20261213T043615Z-fixture_ANC-095_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-095/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-095/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-095/check-fixtures/fixtures/dev-20261213T043615Z-fixture_ANC-095_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-095/check-fixtures/fixtures/dev-20261213T043615Z-fixture_ANC-095_fail_1.json"
+    ]
+  },
+  "error": null
+}

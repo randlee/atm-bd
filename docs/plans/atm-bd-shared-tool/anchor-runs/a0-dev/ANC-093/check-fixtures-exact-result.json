@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-093",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "test_profile_override_precedence registered demo_pkg:PackageProfile as the installed entry point. The fixture wrote implementation = \"fixture_profile:RepoProfile\" in .atm-bd/demo/demo.toml and called plugins.resolve to construct the profile. Its assertion that the returned object is a RepoProfile passed.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-093/check-fixtures-exact/fixtures/dev-20261213T045233Z-fixture_ANC-093_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-093",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "Given implementation = \"custom:RepoProfile\" in .atm-bd/demo/demo.toml, plugins.resolve still constructs the installed entry-point class whenever that entry point is available. It constructs RepoProfile only when the installed entry point is missing.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-093/check-fixtures-exact/fixtures/dev-20261213T045233Z-fixture_ANC-093_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-093/check-fixtures-exact/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-093/check-fixtures-exact/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-093/check-fixtures-exact/fixtures/dev-20261213T045233Z-fixture_ANC-093_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-093/check-fixtures-exact/fixtures/dev-20261213T045233Z-fixture_ANC-093_fail_1.json"
+    ]
+  },
+  "error": null
+}
