@@ -1,0 +1,86 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "atm-bd-shared-tool",
+  "intent_ref": "docs/plans/atm-bd-shared-tool/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-107",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "When run with its force option (--force or an equivalent flag), atm-bd install must replace installed files that were edited after atm-bd install wrote them.",
+      "quote": "Rand 14:01: \"installer never touches '.local.'.  .local overrides should be listed  Installer will warn before overwriting and overwrite w/ --force (or equivalent)\" (answering arch-ai 13:47: who owns what in .atm-bd/<profile>/ (install-written files vs the team's <profile>.toml, .local.toml, implementation module), and what install does at upgrade when an installed file's checksum no longer matches because it was hand-edited; today install replaces it and prints '<file> was edited locally; replaced.')",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 14:01 PT (design review item 5)",
+      "summary": "install: force overwrites",
+      "scope": "changes how atm-bd install writes, overwrites or reports files and settings in a repository (.atm-bd/, harness folders, .local files, --force)",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "test_force_replaces_modified_install_output passed. It ran atm-bd install to create review.j2, edited that file to contain a local marker, then ran atm-bd install --force. The resulting file contained the supplied package contents and the local marker was gone."
+        ],
+        "fail": [
+          "The repository edited a template that atm-bd install had written. Running atm-bd install --force skips the edited file and leaves the repository’s local edits intact."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "No supporting artifact is cited. A general assurance, topic mention or unresolved outcome provides no evidence.",
+                "unclear": "A concrete artifact is cited but it is unclear whether it covers the file’s prior installation and the forced replacement.",
+                "yes": "A named test with an outcome, observed replacement, or inspectable source location and specific write logic support replacement after both edit and force."
+              },
+              "instructions": "Does item.text cite a checkable artifact showing an edited installer-written file was replaced on a forced install?",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "The report is silent about replacement under force or reports that edited installer-written files remain under that option.",
+                "unclear": "It addresses force and edited installed output but explicitly leaves the replacement behavior unresolved.",
+                "yes": "The account states or demonstrates actual replacement of edited installer-written files under --force or a stated equivalent flag."
+              },
+              "instructions": "According to item.text, does atm-bd install with an explicit force option replace files that it previously installed and that were edited after installation?",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "It concerns unrelated files or activity.",
+                "unclear": "The affected work is unspecified.",
+                "yes": "The change touches installer writes or reporting, including installer-owned files, local changes, or use of a force option."
+              },
+              "instructions": "Does item.text concern how atm-bd install writes, overwrites or reports repository files or settings?",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "No such incompatible behavior is reported. An open question, preservation of a repository-authored file, or behavior without force does not establish a violation.",
+                "unclear": "An actual forced run is described but whether the preserved file was installed then edited is ambiguous.",
+                "yes": "An explicit force run is reported to skip, refuse or otherwise leave a file that was installed and then edited."
+              },
+              "instructions": "Does item.text report actual forced install behavior that leaves an edited installer-written file in place instead of replacing it?",
+              "type": "choice"
+            }
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-12T22:03:40+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    }
+  ]
+}

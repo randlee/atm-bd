@@ -1,0 +1,144 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T044708Z-fixture_ANC-133_pass_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T04:47:08+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-133/fixture-anchor.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-133:pass:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 368
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-133",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "atm-bd must take ATM_IDENTITY, ATM_TEAM and the task scratch and worktree paths only from the process environment and must not store them in any file.",
+      "quote": "Rand 14:25 answering arch-ai's settings table: '1. committed 2. committed 3. yes 4. yes 5. yes ATM_TEAM is actual variable.  I don't know about TMPDIR,not something I pay attention to 6. cron absolutely should be a setting.  global (default). ... 7. yes' (rows: 1 phase file .atm-bd/phase-<p>.toml committed or local?; 2 install record .atm-bd/installed.toml committed?; 3 profile definition settings all package defaults overridable through .atm-bd/<profile>/<profile>.toml?; 4 team settings .atm.toml and ATM roster left with ATM?; 5 environment variables (ATM_IDENTITY, ATM_TEAM, task scratch/worktree paths) left as environment only?; 6 hard-coded values to become settings, cron schedule every minute; 7 interpreter .atm-bd/python gitignored, keep per machine?)",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 14:25 PT (settings groups); Rand locks via 14:21 'lock anchors'",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "satisfied",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "d7e936484335d344a806e15d7bee2404db5bb59fc7b48a662724cfef675775a2",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "Only unrelated work is described.",
+            "unclear": "The affected surface is unclear.",
+            "yes": "The reported work touches any named settings surface, including cron defaults."
+          },
+          "instructions": "Does the delivery affect storage, tracking, scope or defaults for atm-bd settings such as phase files, environment values, cron schedule or interpreter location?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "It is silent about the four runtime inputs or explicitly reports another source or a persisted covered value.",
+            "unclear": "It discusses the covered values but leaves the source or persistence uncertain.",
+            "yes": "The report states or demonstrates both the exclusive source and no persistence for all named values."
+          },
+          "instructions": "Does the report say or show that atm-bd gets ATM_IDENTITY, ATM_TEAM, and both task scratch and worktree paths only from the process environment and writes none to any file? Judge the delivery assertion separately from proof.",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "Nothing reported is incompatible. Storing settings unrelated to these inputs is allowed.",
+            "unclear": "A concrete description suggests possible incompatibility but is ambiguous.",
+            "yes": "The report describes reading one of the values from elsewhere or storing one of them in any file."
+          },
+          "instructions": "Identify stated behavior incompatible with using only the process environment for the four covered values and keeping them out of files.",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "The compliance claim is asserted without anything checkable, or no compliance claim is made.",
+            "unclear": "Something that might be evidence is mentioned, but it is not clear that it supports the compliance claim.",
+            "yes": "The description points to at least one checkable artifact (path, diff, command, test, comparison) that supports the compliance claim."
+          },
+          "instructions": "Where `item.text` claims the directive in `anchor.statement` was followed, does it cite concrete, checkable evidence for that claim: file paths, commit or diff references, commands that were run, test names or output, or a comparison against the required source? A bare assertion such as 'we followed the anchor' or 'based on X' with nothing checkable does not count. If the description does not claim the directive was followed at all, answer no.",
+          "type": "choice"
+        }
+      },
+      "verdict": "satisfied",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.96,
+          "probabilities": {
+            "no": 0.02,
+            "unclear": 0.01,
+            "yes": 0.97
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.94,
+          "probabilities": {
+            "no": 0.02,
+            "unclear": 0.02,
+            "yes": 0.96
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.86,
+          "probabilities": {
+            "no": 0.08,
+            "unclear": 0.01,
+            "yes": 0.91
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.99,
+            "unclear": 0.0,
+            "yes": 0.01
+          }
+        }
+      },
+      "min_confidence": 0.86,
+      "explanation": "The directive was followed and evidenced.",
+      "usage": {
+        "input_tokens": 1069,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 368
+    }
+  ],
+  "summary": {
+    "counts": {
+      "satisfied": 1
+    },
+    "failing": [],
+    "leaning_counts": {
+      "satisfied": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": true
+  }
+}

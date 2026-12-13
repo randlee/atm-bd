@@ -1,0 +1,1 @@
+atm-bd install enumerates each setting overridden by .local. files in the repository. Test test_install_prints_local_override_keys sets timeout and retry_limit in a repository .local.toml and asserts that the install output identifies both settings as overridden.

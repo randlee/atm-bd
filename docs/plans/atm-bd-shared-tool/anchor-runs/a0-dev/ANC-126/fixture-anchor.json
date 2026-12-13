@@ -1,0 +1,86 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "atm-bd-shared-tool",
+  "intent_ref": "docs/plans/atm-bd-shared-tool/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-126",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "atm-bd install must overwrite an installed file that was edited after installation only when run with --force or an equivalent option.",
+      "quote": "Rand 14:01: \"installer never touches '.local.'.  .local overrides should be listed  Installer will warn before overwriting and overwrite w/ --force (or equivalent)\" (answering arch-ai 13:47: who owns what in .atm-bd/<profile>/ (install-written files vs the team's <profile>.toml, .local.toml, implementation module), and what install does at upgrade when an installed file's checksum no longer matches because it was hand-edited; today install replaces it and prints '<file> was edited locally; replaced.') / Rand 14:21: 'lock anchors' (Rand locked this anchor directly)",
+      "kind": "prohibition",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 14:01 PT (design review item 5) ; locked by Rand 2026-12-12 14:21 PT",
+      "summary": "install: no overwrite without force",
+      "scope": "changes how atm-bd install writes, overwrites or reports files and settings in a repository (.atm-bd/, harness folders, .local files, --force)",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "test_install_preserves_edit_without_force passed. It first ran atm-bd install to write review.j2, replaced its contents with a local marker, and then ran plain atm-bd install without a force option. The assertion that review.j2 still exactly matched the edited bytes passed."
+        ],
+        "fail": [
+          "The team edited review.j2 after atm-bd install wrote it. On a fresh invocation without --force or any equivalent option, atm-bd install overwrote review.j2 with package contents."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "No identifiable artifact supports that protection. A plain assertion or unrelated log is not sufficient.",
+                "unclear": "A specific artifact is named but whether it checks protection for an edited file is uncertain.",
+                "yes": "A documented test or observation verifies preserved edited bytes, or a named source location describes exactly how the overwrite guard checks explicit force."
+              },
+              "instructions": "Does item.text give a named test, file observation, or specific source implementation that verifies the explicit-force requirement for replacing edited install output?",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "It does not report the protection, or it reports an overwrite under this condition without force.",
+                "unclear": "It discusses this condition but explicitly leaves preservation or the force guard unresolved.",
+                "yes": "The account establishes that prior installer output edited locally is preserved without force or that overwrite is gated on explicit force."
+              },
+              "instructions": "Does item.text say or show that atm-bd install protects an edited installer-written file from being overwritten when it runs without an explicit force option?",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "The work concerns unrelated behavior.",
+                "unclear": "Which part of the installer or repository is touched is unclear.",
+                "yes": "The work touches installer file handling or settings reports, including local edits or force options."
+              },
+              "instructions": "Does item.text concern how atm-bd install writes, overwrites or reports repository files or settings?",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "No such action is reported. An open question, overwriting an unedited file, or an actual explicitly forced overwrite does not establish a conflict.",
+                "unclear": "An actual overwrite is stated but the file history or presence of the force option is ambiguous.",
+                "yes": "The report affirmatively describes that combination of a known edited installed file, overwrite, and no explicit force."
+              },
+              "instructions": "Does item.text report an actual overwrite by atm-bd install without an explicit force option of a file that was written by the installer and edited afterward?",
+              "type": "choice"
+            }
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-12T22:21:32+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    }
+  ]
+}

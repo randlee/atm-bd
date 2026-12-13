@@ -1,0 +1,152 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-128",
+  "candidates": {
+    "relevant": {
+      "warning": {
+        "type": "choice",
+        "instructions": "Does `item.text` describe a delivered change affecting how atm-bd install treats quality-policy.md or how a quality-mgr workflow uses it?",
+        "criteria": {
+          "yes": "The report identifies a change or check in installer or quality-mgr handling of that policy, including parser work.",
+          "no": "The work described is outside quality-policy.md handling by install or quality-mgr workflows.",
+          "unclear": "The named component might handle the policy but the report leaves that link unresolved."
+        }
+      },
+      "filename": {
+        "type": "choice",
+        "instructions": "Identify the delivered component changed or checked. Is it installer handling of quality-policy.md or use of the file by a quality-mgr workflow?",
+        "criteria": {
+          "yes": "Install or a quality-mgr workflow changes or verifies how that policy is handled.",
+          "no": "Work concerns unrelated behavior outside those policy interactions.",
+          "unclear": "It is unclear whether the component affects the policy file in install or quality-mgr."
+        }
+      },
+      "condition": {
+        "type": "choice",
+        "instructions": "Is installer treatment or quality-mgr workflow use of quality-policy.md within the delivered work described?",
+        "criteria": {
+          "yes": "The report touches how install or quality-mgr handles that file, whether it is present or absent.",
+          "no": "The report affects only work outside those policy paths.",
+          "unclear": "The connection of the affected work to that policy remains unresolved."
+        }
+      }
+    },
+    "implemented": {
+      "warning": {
+        "type": "choice",
+        "instructions": "Read the delivered behavior actually claimed in `item.text`. Does it say atm-bd prints a warning that names quality-policy.md when the file is absent and the workflow uses quality-mgr?",
+        "criteria": {
+          "yes": "The claim includes a warning naming the absent file for the quality-mgr workflow.",
+          "no": "No warning outcome is given for that circumstance or the report explicitly describes silence or a warning without the filename.",
+          "unclear": "It discusses the missing-file response without resolving whether the applicable warning identifies quality-policy.md."
+        }
+      },
+      "filename": {
+        "type": "choice",
+        "instructions": "What does the report say that atm-bd actually prints when a quality-mgr workflow has no quality-policy.md?",
+        "criteria": {
+          "yes": "It states that a warning is emitted in that situation and includes the name quality-policy.md.",
+          "no": "There is no claim about that response, or the claimed response lacks a warning or the file name.",
+          "unclear": "The report discusses a missing policy response but does not establish the form or content of the warning."
+        }
+      },
+      "condition": {
+        "type": "choice",
+        "instructions": "Does the delivery report expressly claim that a missing quality-policy.md triggers a warning naming the file for workflows using quality-mgr?",
+        "criteria": {
+          "yes": "The claimed behavior prints a warning naming quality-policy.md when the workflow uses quality-mgr and lacks the file.",
+          "no": "It is silent about the missing-file warning or gives a delivered behavior with no warning or no filename.",
+          "unclear": "It raises the required missing-file situation but leaves the actual named-warning result undecided."
+        }
+      }
+    },
+    "violated": {
+      "warning": {
+        "type": "choice",
+        "instructions": "Does `item.text` state a concrete failure to warn by name when a workflow uses quality-mgr and its repository lacks quality-policy.md?",
+        "criteria": {
+          "yes": "The report says the applicable missing-file case is silent or prints a warning that omits the filename.",
+          "no": "It states no such failure. Silence about the feature or a missing file in a workflow without quality-mgr does not show the violation.",
+          "unclear": "A possible failure is stated, but the report leaves unclear whether the workflow uses quality-mgr or whether the file name is in the warning."
+        }
+      },
+      "filename": {
+        "type": "choice",
+        "instructions": "Look for a concrete missing-file response in a quality-mgr workflow that omits the named warning.",
+        "criteria": {
+          "yes": "The delivered response specifically omits a warning or omits quality-policy.md from its warning text in the applicable case.",
+          "no": "It describes no concrete failure. A normal policy read or a report that does not specify the warning behavior does not establish a failure.",
+          "unclear": "It reports a possible contrary warning but the affected workflow or filename cannot be determined."
+        }
+      },
+      "condition": {
+        "type": "choice",
+        "instructions": "Does the delivered account explicitly leave a quality-mgr workflow without the required warning naming its missing quality-policy.md?",
+        "criteria": {
+          "yes": "The relevant missing-file case is reported as going unwarned or receiving only a generic warning.",
+          "no": "No concrete omission is stated. A non-quality-mgr workflow failing to warn does not satisfy the trigger condition.",
+          "unclear": "A possible omission is stated but whether it applies to the relevant missing-file situation remains unclear."
+        }
+      }
+    },
+    "evidenced": {
+      "warning": {
+        "type": "choice",
+        "instructions": "Where `item.text` claims the missing quality-policy.md warning works for quality-mgr, does it cite checkable evidence that the warning names the file?",
+        "criteria": {
+          "yes": "A test, captured warning, or code reference verifies the trigger and named warning.",
+          "no": "No such compliance claim or supporting artifact appears.",
+          "unclear": "A claim and a concrete potential check are named but the check's relation to this trigger and warning is uncertain."
+        }
+      },
+      "filename": {
+        "type": "choice",
+        "instructions": "Can a reader verify the claimed warning that specifically names missing quality-policy.md in the quality-mgr case using an artifact in the report?",
+        "criteria": {
+          "yes": "A named artifact checks that the applicable case prints a warning containing that filename.",
+          "no": "No artifact verifies the claim, or the report does not claim the named warning occurs.",
+          "unclear": "An artifact is cited for the claim but it does not clearly cover the missing file and named warning under the relevant workflow."
+        }
+      },
+      "condition": {
+        "type": "choice",
+        "instructions": "Find an artifact in the report supporting its claim about the named missing-policy warning for quality-mgr.",
+        "criteria": {
+          "yes": "A test, output, or traceable code location verifies that the right case prints the warning with quality-policy.md.",
+          "no": "The claim has no verification or is absent.",
+          "unclear": "There is a possible artifact for the claim, but it is unclear whether it verifies the role, absence, or reported warning."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "warning",
+      "roles": {
+        "relevant": "warning",
+        "implemented": "warning",
+        "violated": "warning",
+        "evidenced": "warning"
+      }
+    },
+    {
+      "bundle_id": "filename",
+      "roles": {
+        "relevant": "filename",
+        "implemented": "filename",
+        "violated": "filename",
+        "evidenced": "filename"
+      }
+    },
+    {
+      "bundle_id": "condition",
+      "roles": {
+        "relevant": "condition",
+        "implemented": "condition",
+        "violated": "condition",
+        "evidenced": "condition"
+      }
+    }
+  ]
+}

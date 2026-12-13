@@ -1,0 +1,144 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T043927Z-fixture_ANC-119_pass_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T04:39:27+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-119/fixture-anchor.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-119:pass:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 318
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-119",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "atm-bd install must allow a repository to have either one or several of the profiles that share a profile-base installed.",
+      "quote": "Rand 14:09 on arch-ai's profile-base proposal (Declaring: profile.toml gets base = \"hexide-bd\"; Install: writes the base to .atm-bd/hexide-bd/ once; Uninstall: keeps the base while any installed profile still names it; Lint: a file in both base and profile is a conflict): '* Declaring: `profile.toml` gets `base = \"hexide-bd\"`. ... * Install: writes the base when install OR upgrade.  all profiles using a shared base are upgraded together (i.e. you can not upgrade hexide-bd-lite and hexide-bd-swarm separately on computer or on repo.  You can install one on repo OR both.) * Uninstall:  agree * Lint:  agree'",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 14:09 PT",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "satisfied",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "8fd0f21f1af65e72ba111d655e47bc005bd777f4282cec60f4fc7031d65f97c4",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "It concerns unrelated work.",
+            "unclear": "The affected operation or data is unspecified.",
+            "yes": "The work concerns any of those operations on profiles or profile bases, including related reports."
+          },
+          "instructions": "Does item.text touch how atm-bd declares, installs, upgrades, uninstalls or lints profiles or profile bases?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "It gives no account of the installation options or describes a restriction rejecting one of them.",
+            "unclear": "It raises the installation choices but explicitly leaves one or both actual outcomes unresolved.",
+            "yes": "The account states or demonstrates both the valid single-profile install and coexistence of several same-base profiles in the repository."
+          },
+          "instructions": "Does item.text say that atm-bd install allows a repository to have one profile from a shared base installed by itself and also allows several profiles from that same base installed together?",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "No incompatible install behavior is stated. A reporting gap or grouping on upgrade alone does not conflict with the installation choices.",
+            "unclear": "An actual install outcome is reported but whether it prohibits one of the required states is ambiguous.",
+            "yes": "An actual install requires siblings to be present with a requested profile, or prevents multiple profiles sharing a base from coexisting."
+          },
+          "instructions": "Does item.text report actual installer behavior that prevents a repository from installing one shared-base profile on its own or keeping several profiles with that base installed together?",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "There is only a general claim or topic mention, no artifact, or evidence unrelated to the two install modes.",
+            "unclear": "A concrete artifact is cited but it is not clear whether both states are covered.",
+            "yes": "A named test with an outcome, an observed inventory, or a cited source location and actual behavior cover both valid installation states."
+          },
+          "instructions": "Does item.text cite a concrete artifact supporting both the single-profile and multiple-profile shared-base install modes in a repository?",
+          "type": "choice"
+        }
+      },
+      "verdict": "satisfied",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        }
+      },
+      "min_confidence": 1.0,
+      "explanation": "The directive was followed and evidenced.",
+      "usage": {
+        "input_tokens": 966,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 318
+    }
+  ],
+  "summary": {
+    "counts": {
+      "satisfied": 1
+    },
+    "failing": [],
+    "leaning_counts": {
+      "satisfied": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": true
+  }
+}

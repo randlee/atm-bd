@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-127",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "test_install_excludes_quality_policy_from_writes runs atm-bd install in two controlled repository fixtures, one with a repository-authored quality-policy.md and one without the file. It records installer write targets, asserts neither contains quality-policy.md, checks the existing file’s bytes remain the same, and checks the absent file was not created.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-127/check-fixtures/fixtures/dev-20261213T044328Z-fixture_ANC-127_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-127",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "atm-bd install writes a default quality-policy.md into the repository whenever the file is absent, even though it leaves existing policies unchanged.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-127/check-fixtures/fixtures/dev-20261213T044328Z-fixture_ANC-127_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-127/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-127/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-127/check-fixtures/fixtures/dev-20261213T044328Z-fixture_ANC-127_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-127/check-fixtures/fixtures/dev-20261213T044328Z-fixture_ANC-127_fail_1.json"
+    ]
+  },
+  "error": null
+}

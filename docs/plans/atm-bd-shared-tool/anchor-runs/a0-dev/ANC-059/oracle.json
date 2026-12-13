@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-059",
+  "authority_citations": [
+    "ANC-059 v1, locked statement and scope",
+    "Approved intent v7, shared base proposal accepted at 13:15"
+  ],
+  "cases": [
+    {
+      "case_id": "anc059-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Shared base files installed once",
+        "text": "The atm-bd install path in plugins.py installs one repository copy of every formula and template provided by a shared base when two profiles declare it. The second install reuses the base file locations instead of writing profile-specific copies."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The source location and stated behavior cover repository copy count for each file after both profiles install."
+    },
+    {
+      "case_id": "anc059-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Keep checksums for shared profile files",
+        "text": "With two profiles declaring the same base installed by atm-bd, the installer now prints checksums for base formulas and templates."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "The change is relevant to the installed base files but says nothing about how many copies exist."
+    },
+    {
+      "case_id": "anc059-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Base asset copy counts",
+        "text": "The work changes copy handling for shared base files when two profiles are installed. Its summary leaves open how many copies of each formula and template actually remain in the repository."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "The report addresses copy handling but leaves the repository copy count explicitly unresolved."
+    },
+    {
+      "case_id": "anc059-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Duplicate a shared template in both profile directories",
+        "text": "After atm-bd install installed hexide-bd-lite and hexide-bd-swarm, both declaring base hexide-bd, the base-provided common.j2 template remained in two repository copies, one under each profile."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "One base-provided template has two repository copies after two profiles using that base are installed."
+    },
+    {
+      "case_id": "anc059-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Website artwork refresh",
+        "text": "Replaced a website footer logo with an updated SVG."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "The change does not involve the tool, installs, profiles, bases, templates or formulas."
+    },
+    {
+      "case_id": "anc059-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Count each base asset after installation in reverse order",
+        "text": "test_shared_base_reverse_install passed. It ran atm-bd install for swarm first and lite second, both declaring the same base. A recursive repository inventory found one copy of each base-provided formula and template."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The direction of installation does not change the stated condition. The named test covers every relevant file after both installs."
+    },
+    {
+      "case_id": "anc059-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Keep distinct profile-specific files",
+        "text": "test_shared_base_with_profile_assets passed. After atm-bd install installed both profiles that declare the same base, each base formula and template appeared once in the repository. The inventory also found a lite-only template and a swarm-only formula that their profiles supply independently of the base."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The count applies to each base-provided file. The independently supplied profile assets are outside that count."
+    },
+    {
+      "case_id": "anc059-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Shared base file count after two installs",
+        "text": "After atm-bd install installs two profiles declaring the same base, the repository has exactly one copy of every formula and template that base provides."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "The account asserts the required final state without a concrete artifact."
+    },
+    {
+      "case_id": "anc059-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Count installed base formulas and templates in the repository",
+        "text": "test_install_two_profiles_one_base passed. It installed two profiles declaring base demo through atm-bd install, then recursively counted copies of every base-provided formula and template in the repository. The fixture base provided common.toml and common.j2. The counts were one and one, respectively."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The named test reports a complete inventory for the fixture base and exact observed counts after both installs."
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-138",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "test_sc_compose_prefers_repository_template installs a fixture package exposing task.xml.j2 with marker PACKAGE_BODY and adds a repository template with the same name and marker REPO_BODY. It invokes sc-compose render for task.xml.j2 from that repository and asserts that the output contains REPO_BODY.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-138/check-fixtures/fixtures/dev-20261213T044842Z-fixture_ANC-138_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-138",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "Both the repository and installed package have a template named task.xml.j2. sc-compose resolves that name to the installed package’s template and renders it instead of the repository template.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-138/check-fixtures/fixtures/dev-20261213T044842Z-fixture_ANC-138_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-138/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-138/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-138/check-fixtures/fixtures/dev-20261213T044842Z-fixture_ANC-138_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-138/check-fixtures/fixtures/dev-20261213T044842Z-fixture_ANC-138_fail_1.json"
+    ]
+  },
+  "error": null
+}

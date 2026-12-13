@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-133",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "test_atm_bd_runtime_context_is_process_environment_only runs atm-bd with distinct fixture values for ATM_IDENTITY, ATM_TEAM and task scratch and worktree paths. A controlled environment reader and filesystem record access. The assertions verify the four resolved values are read only from the supplied process environment and that no file write stores any of the four.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-133/check-fixtures/fixtures/dev-20261213T044708Z-fixture_ANC-133_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-133",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "When ATM_TEAM is missing from the process environment, atm-bd reads the team from a phase file. It also saves the current task worktree path in its local status file.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-133/check-fixtures/fixtures/dev-20261213T044708Z-fixture_ANC-133_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-133/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-133/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-133/check-fixtures/fixtures/dev-20261213T044708Z-fixture_ANC-133_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-133/check-fixtures/fixtures/dev-20261213T044708Z-fixture_ANC-133_fail_1.json"
+    ]
+  },
+  "error": null
+}

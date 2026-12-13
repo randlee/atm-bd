@@ -1,0 +1,91 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "atm-bd-shared-tool",
+  "intent_ref": "docs/plans/atm-bd-shared-tool/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-009",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "Supporting a profile in the atm-bd tool must not add configuration files to manage.",
+      "quote": "Avoid the temptation to write a bunch of additional config files/python to manage.",
+      "kind": "prohibition",
+      "stated_by": "Rand",
+      "stated_at": "2026-11-30",
+      "context": "owner-approved 2026-11-30 21:00 PT; rubric pending randlee/plan-anchor#177",
+      "summary": "A4a",
+      "scope": "the atm-bd repository, the atm-bd tool when it supports the profiles atm-bd-lite, hexide-lite and hexide-swarm",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "test_hexide_swarm_keeps_existing_config recorded all configuration paths in a scratch repository and in its user configuration directory, then installed and selected hexide-swarm through atm-bd. The assertion that the configuration path inventory was identical before and after passed."
+        ],
+        "fail": [
+          "To use hexide-lite, atm-bd now requires the repository team to create and update a new hexide-lite-settings.toml alongside all of its existing configuration files."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "There is only an assurance, no claim, or an artifact that does not support the absence of a new managed file.",
+                "unclear": "A possible artifact is cited but its connection to the no-new-file outcome is unclear.",
+                "yes": "It names an inspected source location with a concrete setup or file creation behavior, an inventory comparison, a named verification test, or observed setup output establishing the claim."
+              },
+              "instructions": "Does item.text give checkable evidence that no configuration file was added for the team or user to manage?",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "The account gives no claim about the need for additional files, or says a new file must be separately maintained.",
+                "unclear": "It mentions how profiles use configuration but explicitly leaves their need for additional managed files unresolved.",
+                "yes": "The account explicitly says no managed configuration file was added, states that existing files suffice, or describes a check showing that result."
+              },
+              "instructions": "Does item.text say that supporting the profile leaves the team with no new configuration file to maintain?",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "The work is unrelated to atm-bd profile configuration.",
+                "unclear": "The work area is unspecified.",
+                "yes": "It describes setup, reading, validation, or maintenance of configuration for a profile supported by the tool."
+              },
+              "instructions": "Does item.text touch the configuration the team manages for a profile supported by atm-bd?",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "There is no described action that adds a required file. This includes an account that discusses configuration but does not resolve whether anyone has extra files to maintain.",
+                "unclear": "An added artifact is reported, but the described action does not establish whether it is a configuration file users must manage.",
+                "yes": "A delivered action requires team or user management of an additional configuration file."
+              },
+              "instructions": "Judge the delivered actions the account reports. Do they add a new, separately managed configuration file for adopting an atm-bd profile?",
+              "type": "choice"
+            }
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-01T05:01:44+00:00",
+          "event": "created",
+          "status": "locked"
+        },
+        {
+          "event": "owner_approval",
+          "at": "2026-12-01T05:00:00+00:00",
+          "approval": "Rand 2026-11-30 21:00 PT: yes, via arch-ai"
+        }
+      ]
+    }
+  ]
+}

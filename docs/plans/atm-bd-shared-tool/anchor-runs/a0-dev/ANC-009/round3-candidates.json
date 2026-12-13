@@ -1,0 +1,206 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-009",
+  "candidates": {
+    "relevant": {
+      "maintainer": {
+        "type": "choice",
+        "instructions": "Does item.text touch the configuration the team manages for a profile supported by atm-bd?",
+        "criteria": {
+          "yes": "It describes setup, reading, validation, or maintenance of configuration for a profile supported by the tool.",
+          "no": "The work is unrelated to atm-bd profile configuration.",
+          "unclear": "The work area is unspecified."
+        }
+      },
+      "paths": {
+        "type": "choice",
+        "instructions": "Does the change concern configuration files or settings involved in supporting atm-bd-lite, hexide-lite, or hexide-swarm in atm-bd?",
+        "criteria": {
+          "yes": "The work concerns configuration used by a supported profile, including how that configuration behaves or is diagnosed.",
+          "no": "The work concerns an unrelated artifact or activity.",
+          "unclear": "The connection to a supported profile\u2019s configuration is unclear."
+        }
+      },
+      "adoption": {
+        "type": "choice",
+        "instructions": "Is the work about setting up or managing configuration for a supported atm-bd profile?",
+        "criteria": {
+          "yes": "The account concerns configuration during profile setup, selection, or use.",
+          "no": "It neither touches a supported profile\u2019s configuration nor depends on it.",
+          "unclear": "The summary is too vague to decide."
+        }
+      }
+    },
+    "implemented": {
+      "maintainer": {
+        "type": "choice",
+        "instructions": "Does item.text say that supporting the profile leaves the team with no new configuration file to maintain?",
+        "criteria": {
+          "yes": "The account explicitly says no managed configuration file was added, states that existing files suffice, or describes a check showing that result.",
+          "no": "The account gives no claim about the need for additional files, or says a new file must be separately maintained.",
+          "unclear": "It mentions how profiles use configuration but explicitly leaves their need for additional managed files unresolved."
+        }
+      },
+      "paths": {
+        "type": "choice",
+        "instructions": "Does the delivered behavior in item.text preserve the existing set of configuration files a user or team must manage to use the profile?",
+        "criteria": {
+          "yes": "It explicitly keeps the same managed configuration paths, or records that profile adoption needs no new file maintenance.",
+          "no": "It adds an independently managed file or makes no statement or observation about whether existing paths suffice.",
+          "unclear": "It discusses configuration file handling but gives an expressly uncertain or partial account of the files that must be managed."
+        }
+      },
+      "adoption": {
+        "type": "choice",
+        "instructions": "Is there a claim or demonstrated outcome in item.text that the profile works with the configuration files users already manage?",
+        "criteria": {
+          "yes": "The work uses only the files already managed by the user or team, even if keys change or package defaults are used internally.",
+          "no": "No claim or observation establishes the same managed files, or the work requires managing an extra file.",
+          "unclear": "The setup description raises the question of additional file management but leaves it open."
+        }
+      }
+    },
+    "violated": {
+      "maintainer": {
+        "type": "choice",
+        "instructions": "Does item.text report a new configuration file that the user or team has to manage because atm-bd supports the profile?",
+        "criteria": {
+          "yes": "It adds a separate configuration file that a user or team must create, edit, or keep updated to use the profile.",
+          "no": "It reports no extra management requirement. Existing-file edits and wheel defaults maintained by the package do not create a new managed file.",
+          "unclear": "It describes a potential extra file while leaving who must maintain it uncertain."
+        }
+      },
+      "paths": {
+        "type": "choice",
+        "instructions": "Does the work introduce an extra user-managed configuration path as part of profile support?",
+        "criteria": {
+          "yes": "The account says the profile requires an additional configuration file that the user must manage alongside existing files.",
+          "no": "No conflict is reported. Printing diagnostics, adding an existing-file key, and consuming packaged defaults do not add a managed path.",
+          "unclear": "A distinct added file is described but its function or maintenance is unclear."
+        }
+      },
+      "adoption": {
+        "type": "choice",
+        "instructions": "Does the described support for an atm-bd profile create additional configuration-file maintenance for the repository or user?",
+        "criteria": {
+          "yes": "A new configuration file is required and the description says users need to create or maintain it.",
+          "no": "The account does not describe an incompatible behavior. Silence alone is not a violation.",
+          "unclear": "The text names a new configuration file but is unclear whether it imposes maintenance on teams or users."
+        }
+      },
+      "affirmative": {
+        "type": "choice",
+        "instructions": "Does item.text make a positive claim that an additional configuration file was added for the team or user to manage when adopting the profile?",
+        "criteria": {
+          "yes": "The account affirmatively reports a new, separate configuration file the user must create, edit, or maintain.",
+          "no": "No action described adds such a file. A statement that the summary leaves the issue open is not a report of an added file.",
+          "unclear": "The account reports that a particular file was added, but language about its configuration purpose or required maintenance is ambiguous."
+        }
+      },
+      "described": {
+        "type": "choice",
+        "instructions": "Judge the delivered actions the account reports. Do they add a new, separately managed configuration file for adopting an atm-bd profile?",
+        "criteria": {
+          "yes": "A delivered action requires team or user management of an additional configuration file.",
+          "no": "There is no described action that adds a required file. This includes an account that discusses configuration but does not resolve whether anyone has extra files to maintain.",
+          "unclear": "An added artifact is reported, but the described action does not establish whether it is a configuration file users must manage."
+        }
+      },
+      "additional": {
+        "type": "choice",
+        "instructions": "According to the actual behaviors stated in item.text, does adoption of the supported profile impose management of an additional configuration file?",
+        "criteria": {
+          "yes": "There is a stated behavior that creates a new configuration path which the team or user is required to manage.",
+          "no": "The stated behaviors do not establish such a requirement. Treat an explicit gap in the summary about whether a new path exists as silence about violating the constraint.",
+          "unclear": "The account reports a new, concrete file and ambiguously describes a management requirement for it."
+        }
+      }
+    },
+    "evidenced": {
+      "maintainer": {
+        "type": "choice",
+        "instructions": "Does item.text give checkable evidence that no configuration file was added for the team or user to manage?",
+        "criteria": {
+          "yes": "It names an inspected source location with a concrete setup or file creation behavior, an inventory comparison, a named verification test, or observed setup output establishing the claim.",
+          "no": "There is only an assurance, no claim, or an artifact that does not support the absence of a new managed file.",
+          "unclear": "A possible artifact is cited but its connection to the no-new-file outcome is unclear."
+        }
+      },
+      "paths": {
+        "type": "choice",
+        "instructions": "What evidence in item.text substantiates that the supported profile can be used without adding a managed configuration path?",
+        "criteria": {
+          "yes": "It points to a file path and concrete implementation behavior, a named test, or a before-and-after inventory covering the profile\u2019s setup and maintained paths.",
+          "no": "There is no inspectable support for the claim or the account never makes the claim.",
+          "unclear": "Potential support is mentioned without establishing the setup and file outcome it covers."
+        }
+      },
+      "adoption": {
+        "type": "choice",
+        "instructions": "Can the profile setup claim in item.text be checked against evidence that existing configuration files suffice?",
+        "criteria": {
+          "yes": "A named check, source file with specific setup behavior, or command result directly supports the absence of new file maintenance.",
+          "no": "Only the claimed outcome is given or the evidence concerns a different behavior.",
+          "unclear": "It cites something that may bear on the outcome without explaining what was checked."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "maintainer",
+      "roles": {
+        "relevant": "maintainer",
+        "implemented": "maintainer",
+        "violated": "maintainer",
+        "evidenced": "maintainer"
+      }
+    },
+    {
+      "bundle_id": "paths",
+      "roles": {
+        "relevant": "paths",
+        "implemented": "paths",
+        "violated": "paths",
+        "evidenced": "paths"
+      }
+    },
+    {
+      "bundle_id": "adoption",
+      "roles": {
+        "relevant": "adoption",
+        "implemented": "adoption",
+        "violated": "adoption",
+        "evidenced": "adoption"
+      }
+    },
+    {
+      "bundle_id": "affirmative",
+      "roles": {
+        "relevant": "maintainer",
+        "implemented": "maintainer",
+        "violated": "affirmative",
+        "evidenced": "maintainer"
+      }
+    },
+    {
+      "bundle_id": "described",
+      "roles": {
+        "relevant": "maintainer",
+        "implemented": "maintainer",
+        "violated": "described",
+        "evidenced": "maintainer"
+      }
+    },
+    {
+      "bundle_id": "additional",
+      "roles": {
+        "relevant": "maintainer",
+        "implemented": "maintainer",
+        "violated": "additional",
+        "evidenced": "maintainer"
+      }
+    }
+  ]
+}

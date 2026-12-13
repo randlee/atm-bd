@@ -1,0 +1,154 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T042222Z-anc008-evidenced",
+  "gate": "dev",
+  "created_at": "2026-12-13T04:22:22+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-008/fixture-anchor.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "anc008-evidenced",
+    "title": "",
+    "source": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-008/fixture-pass.txt",
+    "chars": 148
+  },
+  "model_requested": "jev",
+  "model_answered": null,
+  "threshold": 0.6,
+  "dry_run": true,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-008",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "The cron of an atm-bd profile must not exceed 100 lines.",
+      "quote": "start w/ 100 for cron, 100 for close hook.",
+      "stated_by": "Rand",
+      "stated_at": "2026-11-30",
+      "context": "owner-approved 2026-11-30 21:00 PT; rubric pending randlee/plan-anchor#177",
+      "anchor_version": 1,
+      "deterministic_check": "Count lines in the atm-bd-lite cron script; the count must be <= 100. Path: TBD by migration.",
+      "kind": "structural",
+      "leaning": null,
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "7b15b2908f18a99ec49c124575ceb4c28f2aab5fe1ac91c0a3f795fa679e748b",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "Work is confined to other objects, including changes solely to prose documentation.",
+            "unclear": "The report describes a cron task without identifying whether the affected object is that source.",
+            "yes": "Delivery or verification affects the atm-bd-lite cron source."
+          },
+          "instructions": "Identify the changed or verified object named in `item.text`. Is the atm-bd-lite cron source one of those objects?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "The report provides no information on its length or states that it ships above the ceiling.",
+            "unclear": "Length is discussed, yet the report leaves compliance with the ceiling open.",
+            "yes": "The report says the resulting source stays at or below the ceiling, including exactly at the boundary."
+          },
+          "instructions": "What claim does the report make about the shipped length of the atm-bd-lite cron source against the 100-line ceiling?",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "No shipped overage of the scoped source is stated, including silence about length.",
+            "unclear": "A possible overage is mentioned but the report cannot establish which source version or file it describes.",
+            "yes": "The delivered cron source is explicitly over the ceiling."
+          },
+          "instructions": "Look for a concrete incompatibility with the 100-line ceiling in what `item.text` says was shipped for the atm-bd-lite cron source.",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "The report supplies no such supporting artifact, including a claim on its own or a reference for another file or property.",
+            "unclear": "An artifact is named but the link from it to the claimed compliant source length is unresolved.",
+            "yes": "An identified source count or cited check supports the claim that the shipped cron is within the 100-line maximum."
+          },
+          "instructions": "Can a reviewer trace a compliant length claim for the shipped atm-bd-lite cron source to a measurement or verification artifact named in the report?",
+          "type": "choice"
+        }
+      },
+      "verdict": null,
+      "answers": null,
+      "min_confidence": null,
+      "explanation": "dry run",
+      "attempts": 0,
+      "item_chars_sent": 148
+    }
+  ],
+  "summary": {
+    "counts": {},
+    "failing": [],
+    "leaning_counts": {},
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  },
+  "requests": [
+    {
+      "model": "jev",
+      "state": {
+        "anchor": {
+          "id": "ANC-008",
+          "statement": "The cron of an atm-bd profile must not exceed 100 lines.",
+          "scope": "the atm-bd repository, the cron script of atm-bd-lite"
+        },
+        "item": {
+          "id": "anc008-evidenced",
+          "title": "",
+          "text": "The shipped atm-bd-lite cron script is within the 100-line cap. The size check ran wc -l scripts/lite-cron.py and recorded 96 scripts/lite-cron.py.\n"
+        }
+      },
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "Work is confined to other objects, including changes solely to prose documentation.",
+            "unclear": "The report describes a cron task without identifying whether the affected object is that source.",
+            "yes": "Delivery or verification affects the atm-bd-lite cron source."
+          },
+          "instructions": "Identify the changed or verified object named in `item.text`. Is the atm-bd-lite cron source one of those objects?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "The report provides no information on its length or states that it ships above the ceiling.",
+            "unclear": "Length is discussed, yet the report leaves compliance with the ceiling open.",
+            "yes": "The report says the resulting source stays at or below the ceiling, including exactly at the boundary."
+          },
+          "instructions": "What claim does the report make about the shipped length of the atm-bd-lite cron source against the 100-line ceiling?",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "No shipped overage of the scoped source is stated, including silence about length.",
+            "unclear": "A possible overage is mentioned but the report cannot establish which source version or file it describes.",
+            "yes": "The delivered cron source is explicitly over the ceiling."
+          },
+          "instructions": "Look for a concrete incompatibility with the 100-line ceiling in what `item.text` says was shipped for the atm-bd-lite cron source.",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "The report supplies no such supporting artifact, including a claim on its own or a reference for another file or property.",
+            "unclear": "An artifact is named but the link from it to the claimed compliant source length is unresolved.",
+            "yes": "An identified source count or cited check supports the claim that the shipped cron is within the 100-line maximum."
+          },
+          "instructions": "Can a reviewer trace a compliant length claim for the shipped atm-bd-lite cron source to a measurement or verification artifact named in the report?",
+          "type": "choice"
+        }
+      }
+    }
+  ],
+  "totals": {
+    "requests": 1,
+    "bytes": 2427
+  }
+}

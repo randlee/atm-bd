@@ -1,0 +1,144 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T043331Z-fixture_ANC-079_pass_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T04:33:31+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-079/fixture-anchor.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-079:pass:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 304
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-079",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "atm-bd install must consolidate each skill's reference files in the repository under .atm-bd/<profile>/ or .atm-bd/<profile-base>/.",
+      "quote": "arch-ai 13:24 (question): \"References: the extra docs a skill points to. These likely follow the template rule: one set in .atm-bd/<profile>/, named by path from SKILL.md.\" / Rand 13:27: \"3. yes, consolidate in profile or profile-base\"",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 13:27 PT (file types)",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "satisfied",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "82e6609ff1ff54a3777204c43c9b36731200ff51015a2960c47a33c6c5149a4b",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "The work concerns unrelated files or operations.",
+            "unclear": "The affected files or operations are unspecified.",
+            "yes": "It touches profile references, skills, agents, scripts, settings or related file handling."
+          },
+          "instructions": "Does item.text concern how atm-bd installs, stores, resolves or runs profile files in a repository?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "It is silent about the layout, or reports duplicate references or an incompatible location.",
+            "unclear": "It discusses layout but explicitly leaves the single-set outcome or profile location unresolved.",
+            "yes": "It asserts or shows both consolidation and a location under .atm-bd/<profile>/ or .atm-bd/<profile-base>/."
+          },
+          "instructions": "Does item.text say that atm-bd install consolidates each skill’s reference files into a single reference set under its profile or profile base in the repository’s .atm-bd directory?",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "No incompatible layout is described. An unspecified layout or separate copies of the skill entry file do not establish reference duplication.",
+            "unclear": "An actual reference installation is described, but details about its count or destination leave its compatibility unclear.",
+            "yes": "The reported install duplicates the same reference set or places a skill reference outside either allowed subtree."
+          },
+          "instructions": "Does item.text report an actual install layout that duplicates a skill’s references or puts them outside both its profile and profile-base subtrees under .atm-bd/?",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "It provides only an assertion, no claim, or evidence about an unrelated behavior.",
+            "unclear": "A possible artifact is cited but it is unclear whether it covers count and path.",
+            "yes": "A named verification, concrete observed inventory, or inspectable source and behavior supports both the number of sets and the allowed location."
+          },
+          "instructions": "Does item.text cite checkable evidence for the single reference set and its repository path under the profile or profile base?",
+          "type": "choice"
+        }
+      },
+      "verdict": "satisfied",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.01,
+            "unclear": 0.0,
+            "yes": 0.99
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.99,
+            "unclear": 0.0,
+            "yes": 0.01
+          }
+        }
+      },
+      "min_confidence": 0.98,
+      "explanation": "The directive was followed and evidenced.",
+      "usage": {
+        "input_tokens": 986,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 304
+    }
+  ],
+  "summary": {
+    "counts": {
+      "satisfied": 1
+    },
+    "failing": [],
+    "leaning_counts": {
+      "satisfied": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": true
+  }
+}

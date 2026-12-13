@@ -1,0 +1,144 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T045213Z-fixture_ANC-147_pass_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T04:52:13+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-147/fixture-anchor.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-147:pass:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 263
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-147",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "atm-bd must not shorten the timeout of a bd call in order to fail fast; a bd call is made fast by limiting the beads it reads, not by lowering its timeout.",
+      "quote": "i did not change the rule to 10 seconds.  i had arch-hex evaluate calls that were expected to return in < 10 seconds.  i do not want to fail fast.  I have repeatidly told the danger of 'fail fast'",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 16:38 PT (abd-ho4y review)",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "prohibition",
+      "leaning": "satisfied",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "8dc2f948d96cb3cab92fff3bc5d75f370ae3fddd198b691c16f0fb469e42a536",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "It concerns unrelated behavior.",
+            "unclear": "The work area is unspecified.",
+            "yes": "The work touches timeout handling, query scope or implementation, or diagnostics around such bead reads."
+          },
+          "instructions": "Does item.text concern bd call timeouts or how atm-bd or its profiles read beads from bd?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "It does not address this behavior or states that a lower timeout is used for fail-fast behavior.",
+            "unclear": "It discusses scope or deadlines but expressly leaves the actual behavior unresolved.",
+            "yes": "The account asserts or demonstrates that it scopes the work and avoids using a lower timeout for faster failure."
+          },
+          "instructions": "Does item.text state or show that the delivered bd performance change limits the beads read without shortening the timeout to fail fast?",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "No such actual action is described. A latency expectation, applying an existing configured value, or leaving scope and timeout details open is not a reported fail-fast reduction.",
+            "unclear": "A concrete timeout change is reported but its effect on the bd deadline or purpose is ambiguous.",
+            "yes": "The account states that atm-bd lowered an actual bd timeout specifically to fail fast or to cut off slow reads instead of reducing the beads read."
+          },
+          "instructions": "Does item.text affirmatively report an actual shortening of a bd call timeout to force the call to fail earlier?",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "No concrete support is given. A latency claim, general assurance, or unresolved discussion does not establish the query or deadline behavior.",
+            "unclear": "A concrete artifact is cited but it does not clearly show the query restriction and timeout treatment.",
+            "yes": "A named test, observed arguments, or inspectable source location with the actual filter and timeout behavior supports the claim."
+          },
+          "instructions": "Does item.text cite concrete evidence that the performance adjustment narrows the beads read without lowering the timeout for faster failure?",
+          "type": "choice"
+        }
+      },
+      "verdict": "satisfied",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.94,
+          "probabilities": {
+            "no": 0.01,
+            "unclear": 0.03,
+            "yes": 0.96
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        }
+      },
+      "min_confidence": 1.0,
+      "explanation": "The directive was followed and evidenced.",
+      "usage": {
+        "input_tokens": 956,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 263
+    }
+  ],
+  "summary": {
+    "counts": {
+      "satisfied": 1
+    },
+    "failing": [],
+    "leaning_counts": {
+      "satisfied": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": true
+  }
+}

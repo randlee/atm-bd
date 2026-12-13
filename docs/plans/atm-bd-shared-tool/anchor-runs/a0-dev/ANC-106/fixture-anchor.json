@@ -1,0 +1,86 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "atm-bd-shared-tool",
+  "intent_ref": "docs/plans/atm-bd-shared-tool/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-106",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "Before atm-bd install replaces an installed file that was edited after atm-bd install wrote it, atm-bd install must print a warning that names that file.",
+      "quote": "Rand 14:01: \"installer never touches '.local.'.  .local overrides should be listed  Installer will warn before overwriting and overwrite w/ --force (or equivalent)\" (answering arch-ai 13:47: who owns what in .atm-bd/<profile>/ (install-written files vs the team's <profile>.toml, .local.toml, implementation module), and what install does at upgrade when an installed file's checksum no longer matches because it was hand-edited; today install replaces it and prints '<file> was edited locally; replaced.')",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 14:01 PT (design review item 5)",
+      "summary": "install: warn before overwrite",
+      "scope": "changes how atm-bd install writes, overwrites or reports files and settings in a repository (.atm-bd/, harness folders, .local files, --force)",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "test_force_install_prints_named_warning_before_replacement first installs flow.toml, then changes its contents. The test runs atm-bd install --force with controlled warning and replacement sinks that record calls in a shared list. It asserts that the warning naming flow.toml is recorded before the replacement write for flow.toml."
+        ],
+        "fail": [
+          "On a forced reinstall atm-bd install first replaces the locally edited installed file. It prints a warning naming that file only after writing the replacement and emits no warning beforehand."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "The assertion has no checkable support for that behavior or is not made.",
+                "unclear": "An artifact is named but it is unclear whether it checks both warning order and the matching file name.",
+                "yes": "An inspectable code sequence, test with ordered calls, or other specific observation substantiates both ordering and file naming."
+              },
+              "instructions": "Does the report cite a concrete artifact or observation that verifies a named warning occurs before the edited installed file is replaced?",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "The report does not address this behavior, or it explicitly omits, delays or fails to name the required warning.",
+                "unclear": "The report discusses replacement warnings but leaves their file identification or timing unspecified.",
+                "yes": "Both order and file identification are stated or shown."
+              },
+              "instructions": "Does the delivery say or show that before atm-bd install replaces a locally edited file it previously installed, it prints a warning naming that file? Judge the specific behavior claimed, even without an artifact.",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "It concerns work outside installation or reporting installed files and settings.",
+                "unclear": "The affected operation is not clear.",
+                "yes": "The described change affects one of those scoped installation operations, even if it concerns directory reporting."
+              },
+              "instructions": "Does the reported work touch how atm-bd install writes, overwrites or reports files or settings in a repository?",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "There is no such conflicting replacement behavior. Nothing stated about when a warning prints is not the same as an explicitly late warning. Updates to files with no local edits are outside the condition.",
+                "unclear": "A concrete stated rule might bypass a required warning but its effect is unclear.",
+                "yes": "At least one described edited replacement goes ahead without a named warning first, for example printing one only after writing."
+              },
+              "instructions": "Does the report explicitly describe replacing an edited previously installed file without a warning that names it before replacement?",
+              "type": "choice"
+            }
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-12T22:03:40+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    }
+  ]
+}

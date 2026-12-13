@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-123",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "test_profile_task_assign_points_to_repository_template reads the atm task assign examples in a fixture profile’s SKILL.md and agent file. It records the exact template argument .atm-bd/demo/templates/task.xml.j2 from both, checks it is relative, resolves it against the fixture repository root, and verifies that it names the expected template file inside that repository.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-123/check-fixtures/fixtures/dev-20261213T044149Z-fixture_ANC-123_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-123",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "The profile skill and agent files run atm task assign with the absolute template path /tmp/profile-cache/task.xml.j2. That file exists only in a package cache outside the repository, and the calls never reference repository template files.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-123/check-fixtures/fixtures/dev-20261213T044149Z-fixture_ANC-123_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-123/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-123/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-123/check-fixtures/fixtures/dev-20261213T044149Z-fixture_ANC-123_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-123/check-fixtures/fixtures/dev-20261213T044149Z-fixture_ANC-123_fail_1.json"
+    ]
+  },
+  "error": null
+}

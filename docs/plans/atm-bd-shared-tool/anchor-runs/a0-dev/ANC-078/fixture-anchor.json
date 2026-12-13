@@ -1,0 +1,86 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "atm-bd-shared-tool",
+  "intent_ref": "docs/plans/atm-bd-shared-tool/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-078",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "Each hook or cron invocation must set its environment from the repository and team settings at the time of that call.",
+      "quote": "4. can we run from wheel? environment must be set per call from repo/team settings, but code should stay in wheel",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 13:27 PT (file types)",
+      "summary": "scripts: env per call from settings",
+      "scope": "changes how atm-bd installs, stores, resolves or runs profile files (skills, agents, references, hook and cron scripts, settings) in a repository",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "Every hook and cron invocation sets its environment from current repository and team settings. The integration test test_effective_env_per_invocation supplies distinct controlled values from each source, changes both settings between calls, and checks the environment presented to the hook and cron after each call."
+        ],
+        "fail": [
+          "The delivered installer captures repository and team settings once in an environment file. Later hook and cron invocations use that unchanged install snapshot, even when repository and team settings change before the call."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "There is no such supporting artifact, including when the report only discusses settings or offers a bare assertion.",
+                "unclear": "An artifact is named for the claim but it is uncertain whether it verifies both freshness and the two settings sources.",
+                "yes": "A test, referenced runtime logic, or captured environment demonstrates both current settings sources at invocation time."
+              },
+              "instructions": "Find a checkable artifact that backs the report's claim of current repository and team values setting the environment for each hook or cron call.",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "The delivered account is silent about setup or reports a static, cached-at-install or incomplete settings environment.",
+                "unclear": "The setup is mentioned but it is unclear whether the call uses current values from both required sources.",
+                "yes": "The claimed setup uses both settings sources as they stand at each relevant invocation."
+              },
+              "instructions": "Does the delivered account state that hook and cron invocation setup uses the repository and team settings in effect for the individual call?",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "The affected work is unrelated to profile file handling.",
+                "unclear": "The report does not say whether the affected file is used by the repository profile.",
+                "yes": "A profile reference, skill, agent, settings file, hook, or cron is part of the delivered work."
+              },
+              "instructions": "Does the report concern an atm-bd repository profile file's install, store, resolution, or execution behavior?",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "No explicit disregard is described, including when only unrelated behavior or a cache of definitions is stated.",
+                "unclear": "The report gives a possible disregard but does not establish how the invocation gets the actual values.",
+                "yes": "A call is said to ignore a required source or to consume a persisted snapshot regardless of subsequent changes."
+              },
+              "instructions": "Does the reported hook or cron environment explicitly disregard current repository or team settings for a call?",
+              "type": "choice"
+            }
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-12T21:29:49+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    }
+  ]
+}

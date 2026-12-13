@@ -1,0 +1,152 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-131",
+  "candidates": {
+    "relevant": {
+      "layers": {
+        "type": "choice",
+        "instructions": "Identify the work described in `item.text`. Does it change or check where atm-bd settings are stored, committed, scoped, or defaulted?",
+        "criteria": {
+          "yes": "The delivery affects a settings location, scope, default source, or commit policy, including phase-file placement and other settings outside the profile definition.",
+          "no": "The description affects no atm-bd settings storage, scope, or default behavior.",
+          "unclear": "The affected component may handle settings but the report leaves that relationship unknown."
+        }
+      },
+      "source": {
+        "type": "choice",
+        "instructions": "Is atm-bd settings placement, commit policy, layer scope, or choice of defaults part of the delivered work?",
+        "criteria": {
+          "yes": "The report changes or tests a settings file, layer, or environment setting in the stated scope.",
+          "no": "The delivery is entirely outside settings storage or resolution.",
+          "unclear": "The work might affect configuration but the report does not establish how."
+        }
+      },
+      "precedence": {
+        "type": "choice",
+        "instructions": "Does `item.text` cover work selecting where atm-bd settings live, where they are committed, or how scopes and defaults apply?",
+        "criteria": {
+          "yes": "A file placement, config layer, defaulting rule, settings environment, or resulting commit policy is affected.",
+          "no": "No changes to those areas appear in the described work.",
+          "unclear": "The component may affect configuration placement or defaults, but that is unclear from the report."
+        }
+      }
+    },
+    "implemented": {
+      "layers": {
+        "type": "choice",
+        "instructions": "Read the actual delivery claim in `item.text`. Does it give the profile package as the defaults layer for profile definitions, with repository overrides at .atm-bd/<profile>/<profile>.toml?",
+        "criteria": {
+          "yes": "The report describes package-supplied profile defaults and permits the named repository profile file to override them.",
+          "no": "The report is silent about these layers, or clearly contradicts either the packaged defaults or repository override filepath.",
+          "unclear": "It discusses profile definitions or their layers without giving a definite source and override result."
+        }
+      },
+      "source": {
+        "type": "choice",
+        "instructions": "What settings resolution does the delivered work explicitly claim for profile definitions?",
+        "criteria": {
+          "yes": "It resolves defaults from the profile's package and lets the repository override them in .atm-bd/<profile>/<profile>.toml.",
+          "no": "It does not claim any profile definition layer behavior or clearly rejects one of the required layers.",
+          "unclear": "It refers to the two types of configuration without stating which supplies defaults or whether the repository file can override."
+        }
+      },
+      "precedence": {
+        "type": "choice",
+        "instructions": "Does the delivery account state that the profile package supplies the baseline definition settings and that repository values in .atm-bd/<profile>/<profile>.toml take effect over those defaults?",
+        "criteria": {
+          "yes": "The account states both the package default source and the override location and precedence.",
+          "no": "It makes no claim on this layer order or concretely gives incompatible defaults or repository override behavior.",
+          "unclear": "It discusses the layers but the delivered source or precedence is unresolved."
+        }
+      }
+    },
+    "violated": {
+      "layers": {
+        "type": "choice",
+        "instructions": "Does the report give a concrete profile definition setting that bypasses the required package default and repository profile TOML layering?",
+        "criteria": {
+          "yes": "It expressly places the defaults outside the profile package or disallows the required repository file from overriding packaged defaults.",
+          "no": "The report states no concrete mismatch. Unrelated settings files and separate machine interpreter handling are outside this profile definition rule.",
+          "unclear": "A possible layer conflict is stated but it is unclear whether it affects profile definitions or whether the named override works."
+        }
+      },
+      "source": {
+        "type": "choice",
+        "instructions": "Find a stated behavior incompatible with package defaults and overrides in the repository's profile TOML for profile definition settings.",
+        "criteria": {
+          "yes": "It describes defaulting from elsewhere or a delivered loader that ignores or rejects overrides in .atm-bd/<profile>/<profile>.toml.",
+          "no": "It describes no concrete incompatible behavior. Silence and settings outside profile definitions do not establish a violation.",
+          "unclear": "A potentially conflicting source or precedence is reported but whether it applies to profile definitions is unresolved."
+        }
+      },
+      "precedence": {
+        "type": "choice",
+        "instructions": "Does the reported implementation explicitly defeat the required source or override layer for profile definition settings?",
+        "criteria": {
+          "yes": "The report clearly describes profile defaults coming from outside the package or prevents the repository override from the required profile TOML.",
+          "no": "No explicit deviation is described, even if another setting class uses a different file.",
+          "unclear": "An apparent deviation is reported but the affected setting category or actual layer outcome is unclear."
+        }
+      }
+    },
+    "evidenced": {
+      "layers": {
+        "type": "choice",
+        "instructions": "Where the report claims package defaults with repository profile TOML overrides, does it name checkable support for that claim?",
+        "criteria": {
+          "yes": "A test, output, or inspectable code demonstrates the profile package supplying defaults and the repository file overriding them.",
+          "no": "No compliance claim or checkable supporting artifact appears.",
+          "unclear": "A potential artifact is named for a claim but it is unclear whether it verifies the defaults and override behavior."
+        }
+      },
+      "source": {
+        "type": "choice",
+        "instructions": "Can a reviewer verify the claimed pairing of package defaults and repository profile TOML overrides using an artifact named in the text?",
+        "criteria": {
+          "yes": "A checkable reference supports both the defaults source and the effect of repository file overrides.",
+          "no": "The report makes no compliance claim or offers no supporting artifact.",
+          "unclear": "A possible artifact is named for the claim but its connection to the required layers is uncertain."
+        }
+      },
+      "precedence": {
+        "type": "choice",
+        "instructions": "Does the report name an artifact verifying how packaged profile defaults and repository profile TOML values actually resolve?",
+        "criteria": {
+          "yes": "A concrete test, code location or result verifies the required combination for profile definition settings.",
+          "no": "No stated claim or no supporting evidence appears.",
+          "unclear": "An artifact is named for the claim but its relevance to the resolution order remains uncertain."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "layers",
+      "roles": {
+        "relevant": "layers",
+        "implemented": "layers",
+        "violated": "layers",
+        "evidenced": "layers"
+      }
+    },
+    {
+      "bundle_id": "source",
+      "roles": {
+        "relevant": "source",
+        "implemented": "source",
+        "violated": "source",
+        "evidenced": "source"
+      }
+    },
+    {
+      "bundle_id": "precedence",
+      "roles": {
+        "relevant": "precedence",
+        "implemented": "precedence",
+        "violated": "precedence",
+        "evidenced": "precedence"
+      }
+    }
+  ]
+}

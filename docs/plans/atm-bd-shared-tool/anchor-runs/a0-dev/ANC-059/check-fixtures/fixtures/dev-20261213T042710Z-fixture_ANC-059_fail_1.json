@@ -1,0 +1,148 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T042710Z-fixture_ANC-059_fail_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T04:27:10+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-059/fixture-anchor.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-059:fail:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 193
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-059",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "After atm-bd install has installed two profiles that declare the same profile-base, the repository must contain exactly one copy of each formula and template file that the profile-base provides.",
+      "quote": "shared templates (shared between hexide-bd-lite and -swarm? / 13:15 'yes, anchor these decisions.' (accepting arch-ai's proposal)",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 PT (formulas/templates)",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "contradicted",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "a2e5f67fc83402ea69a63e506cbb94f918167792d5ad9e92daf316a651d75e5f",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "It takes place in an unrelated area and does not touch these files.",
+            "unclear": "There is too little information to determine relevance.",
+            "yes": "It affects or checks the tool’s handling of those files."
+          },
+          "instructions": "Is the delivered work relevant to profile or base formula and template handling in atm-bd?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "There is no stated result for the number of copies, or one file appears zero or multiple times.",
+            "unclear": "The description acknowledges the copy count without giving the final state.",
+            "yes": "It states or demonstrates that each of those base assets appears once after both installations."
+          },
+          "instructions": "Does item.text say that the repository retains one copy of each shared base formula and template after both profiles declaring the base are installed?",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "No incompatible post-install state is reported. The count of unrelated profile files has no bearing on the requirement.",
+            "unclear": "The account reports an actual atypical copy count but is unclear whether it is for a relevant base file or after both installs.",
+            "yes": "The account reports zero or multiple copies of a base-provided formula or template after the two profiles declaring the same base are installed."
+          },
+          "instructions": "Does the described result contradict retaining exactly one copy of each shared base formula or template in the repository after both profiles are installed?",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "No artifact supports that result. An unverified number of copies is still a claim.",
+            "unclear": "A possible artifact is named but its support for the relevant files or install condition is unclear.",
+            "yes": "A named verification, source path with concrete relevant behavior, measured output, or post-install inventory supports the claimed one-copy result for the base files."
+          },
+          "instructions": "Can the account’s copy-count claim be checked from an artifact in item.text?",
+          "type": "choice"
+        }
+      },
+      "near_threshold": true,
+      "confirmed": true,
+      "verdict": "contradicted",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.7,
+          "probabilities": {
+            "no": 0.8,
+            "unclear": 0.05,
+            "yes": 0.15
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        }
+      },
+      "min_confidence": 1.0,
+      "explanation": "The delivered work went against this anchor.",
+      "usage": {
+        "input_tokens": 963,
+        "output_tokens": 152
+      },
+      "attempts": 2,
+      "item_chars_sent": 193
+    }
+  ],
+  "summary": {
+    "counts": {
+      "contradicted": 1
+    },
+    "failing": [
+      "ANC-059"
+    ],
+    "leaning_counts": {
+      "contradicted": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

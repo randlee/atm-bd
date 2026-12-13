@@ -1,0 +1,144 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T052518Z-fixture_ANC-126_pass_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T05:25:18+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchors.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-126:pass:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 274
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-126",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "atm-bd install must overwrite an installed file that was edited after installation only when run with --force or an equivalent option.",
+      "quote": "Rand 14:01: \"installer never touches '.local.'.  .local overrides should be listed  Installer will warn before overwriting and overwrite w/ --force (or equivalent)\" (answering arch-ai 13:47: who owns what in .atm-bd/<profile>/ (install-written files vs the team's <profile>.toml, .local.toml, implementation module), and what install does at upgrade when an installed file's checksum no longer matches because it was hand-edited; today install replaces it and prints '<file> was edited locally; replaced.') / Rand 14:21: 'lock anchors' (Rand locked this anchor directly)",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 14:01 PT (design review item 5) ; locked by Rand 2026-12-12 14:21 PT",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "prohibition",
+      "leaning": "satisfied",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "bbf563021863bebaf0ee1323719f6f13c1e7a52c26d62946ebe1ac46cc13c43d",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "The work concerns unrelated behavior.",
+            "unclear": "Which part of the installer or repository is touched is unclear.",
+            "yes": "The work touches installer file handling or settings reports, including local edits or force options."
+          },
+          "instructions": "Does item.text concern how atm-bd install writes, overwrites or reports repository files or settings?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "It does not report the protection, or it reports an overwrite under this condition without force.",
+            "unclear": "It discusses this condition but explicitly leaves preservation or the force guard unresolved.",
+            "yes": "The account establishes that prior installer output edited locally is preserved without force or that overwrite is gated on explicit force."
+          },
+          "instructions": "Does item.text say or show that atm-bd install protects an edited installer-written file from being overwritten when it runs without an explicit force option?",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "No such action is reported. An open question, overwriting an unedited file, or an actual explicitly forced overwrite does not establish a conflict.",
+            "unclear": "An actual overwrite is stated but the file history or presence of the force option is ambiguous.",
+            "yes": "The report affirmatively describes that combination of a known edited installed file, overwrite, and no explicit force."
+          },
+          "instructions": "Does item.text report an actual overwrite by atm-bd install without an explicit force option of a file that was written by the installer and edited afterward?",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "No identifiable artifact supports that protection. A plain assertion or unrelated log is not sufficient.",
+            "unclear": "A specific artifact is named but whether it checks protection for an edited file is uncertain.",
+            "yes": "A documented test or observation verifies preserved edited bytes, or a named source location describes exactly how the overwrite guard checks explicit force."
+          },
+          "instructions": "Does item.text give a named test, file observation, or specific source implementation that verifies the explicit-force requirement for replacing edited install output?",
+          "type": "choice"
+        }
+      },
+      "verdict": "satisfied",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        }
+      },
+      "min_confidence": 1.0,
+      "explanation": "The directive was followed and evidenced.",
+      "usage": {
+        "input_tokens": 975,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 274
+    }
+  ],
+  "summary": {
+    "counts": {
+      "satisfied": 1
+    },
+    "failing": [],
+    "leaning_counts": {
+      "satisfied": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": true
+  }
+}

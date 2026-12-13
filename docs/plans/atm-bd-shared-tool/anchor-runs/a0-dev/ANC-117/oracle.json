@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-117",
+  "authority_citations": [
+    "ANC-117 v1 locked statement and scope",
+    "Approved intent v7, Rand's profile-bases decision at 14:09 PT"
+  ],
+  "cases": [
+    {
+      "case_id": "anc117-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "The profile base is installed and refreshed on upgrade",
+        "text": "atm-bd writes a profile's declared base on both install and upgrade. Test test_base_written_on_install_and_upgrade checks that a clean install creates the base files and that upgrading the dependent profile replaces the installed base files with the new base contents."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-117 v1. The delivered claim and named test cover writing the declared base in both operations."
+    },
+    {
+      "case_id": "anc117-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Profile lint changes its duplicate diagnostic",
+        "text": "The patch improves the message that atm-bd lint prints for a conflicting file in a profile and its base. The lint test confirms the diagnostic names the two sources."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "ANC-117 v1. Profile and base lint is in scope. The report makes no assertion about writing the base on install or upgrade."
+    },
+    {
+      "case_id": "anc117-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Base handling during install and upgrade discussed",
+        "text": "The delivery report discusses profiles that declare a base and the base's handling during install and upgrade. It leaves unspecified whether either operation writes the base."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "ANC-117 v1. The precise topic is raised without a stated outcome or concrete omission."
+    },
+    {
+      "case_id": "anc117-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Profile upgrades deliberately skip writing their base",
+        "text": "atm-bd writes a declared profile-base on initial install only. When a profile that uses that base is upgraded, the installer explicitly skips writing the base and leaves its old contents on disk."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "ANC-117 v1. The delivered behavior expressly omits a required write on one applicable operation."
+    },
+    {
+      "case_id": "anc117-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Changelog heading spelling fixed",
+        "text": "The only change fixes the spelling of a heading in the release changelog."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "ANC-117 v1. Changelog wording is outside profile and base handling."
+    },
+    {
+      "case_id": "anc117-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "One base write per operation for two profiles",
+        "text": "When two installed profiles share one base, atm-bd writes that base once within their common install or upgrade operation. Test test_shared_base_written_on_install_and_upgrade verifies both operations write the shared base once, including when the second profile also names it."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-117 v1. The accepted proposal allows one write for a shared base per operation, and the check covers both install and upgrade."
+    },
+    {
+      "case_id": "anc117-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Standalone profile has no base to write",
+        "text": "atm-bd install and upgrade both write the base of any profile that declares one. A standalone profile that has no base declaration writes no base. Test test_install_upgrade_base_only_if_declared checks the written base in the declared case for both operations and verifies the standalone case has none."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-117 v1. The obligation applies where the profile uses a base. Its absence for standalone profiles is compatible."
+    },
+    {
+      "case_id": "anc117-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Base writes on both operations asserted",
+        "text": "The delivered atm-bd installer writes a profile's declared base each time it installs or upgrades that profile. The report gives no test, output, or code reference."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "ANC-117 v1. The actual behavior is claimed for both operations, with no corroboration."
+    },
+    {
+      "case_id": "anc117-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Install and upgrade both write the selected base",
+        "text": "atm-bd writes the specified profile-base whenever it installs or upgrades a profile that uses it. Test test_dependent_profile_writes_base runs an initial install and a subsequent upgrade of a dependent profile and verifies that each operation writes the base files for that operation's package version."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-117 v1. The named comparison verifies an actual write of the relevant base for each operation."
+    }
+  ]
+}

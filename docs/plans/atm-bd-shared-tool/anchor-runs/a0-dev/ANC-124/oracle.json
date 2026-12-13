@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-124",
+  "authority_citations": [
+    "ANC-124 v1 locked statement and scope",
+    "Approved intent v7, repository commit proposal accepted at 13:15 PT"
+  ],
+  "cases": [
+    {
+      "case_id": "anc124-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Installed formulas and templates appear in the git index",
+        "text": "Every formula and template that atm-bd install writes under .atm-bd/ is tracked by the repository's git. Test test_git_tracks_installed_assets compares the install inventory against git ls-files and checks that all installed formulas and templates are listed."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-124 v1. The report claims tracking for both categories and identifies a direct check against git's index."
+    },
+    {
+      "case_id": "anc124-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Formula lookup changes its error message",
+        "text": "The patch changes the formula registry's diagnostic for an unknown name. The registry test checks the new diagnostic."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "ANC-124 v1. Formula lookup is in scope. The report gives no claim about git tracking of installed assets."
+    },
+    {
+      "case_id": "anc124-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Git handling of installed assets discussed",
+        "text": "The report discusses git handling of formulas and templates installed under .atm-bd/. It leaves unclear whether the delivered files are tracked by git."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "ANC-124 v1. The precise topic is mentioned without a stated tracking outcome or deviation."
+    },
+    {
+      "case_id": "anc124-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Installer leaves both asset categories ignored and untracked",
+        "text": "atm-bd install writes formulas and templates under .atm-bd/. The repository deliberately ignores those paths and leaves all of those installed files untracked, so git does not include them in ordinary commits."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "ANC-124 v1. The report explicitly keeps the affected installer-written files untracked."
+    },
+    {
+      "case_id": "anc124-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Changelog heading spelling corrected",
+        "text": "The only change corrects the spelling of a heading in the project changelog."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "ANC-124 v1. There is no change to formula or template handling."
+    },
+    {
+      "case_id": "anc124-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "First install assets staged before the first commit",
+        "text": "Every formula and template that atm-bd install writes under .atm-bd/ is tracked by git. On a first install, the files have been added to the index and no commit has been created yet. Test test_fresh_assets_index verifies an index entry for each new file."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-124 v1. Index entries establish tracking even before a commit. The anchor requires tracking so the files can be committed."
+    },
+    {
+      "case_id": "anc124-exception",
+      "probe": "exception",
+      "item": {
+        "title": "A separate unnamed temporary file is ignored",
+        "text": "All formulas and templates written by atm-bd install under .atm-bd/ are tracked by git. The separately generated diagnostic log under .atm-bd/ is ignored. Test test_asset_paths_tracked enumerates the installed formulas and templates and checks that all are in git ls-files."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-124 v1. The anchor covers installed formulas and templates. It does not require tracking a separate diagnostic log."
+    },
+    {
+      "case_id": "anc124-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Tracking of installed formula and template assets asserted",
+        "text": "The repository tracks every formula and template that atm-bd install writes under .atm-bd/. The report gives no test, path listing, or git command output."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "ANC-124 v1. The complete tracking behavior is stated without supporting verification."
+    },
+    {
+      "case_id": "anc124-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Repository index checked against the install output list",
+        "text": "All formula and template files written by atm-bd install under .atm-bd/ are tracked by git. Test test_installed_files_are_git_tracked compares every installed formula and template path reported by the installer to git ls-files and verifies that all of those paths are tracked."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-124 v1. The named test verifies tracking of every applicable path rather than only eligibility for tracking."
+    }
+  ]
+}

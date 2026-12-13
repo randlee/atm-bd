@@ -1,0 +1,154 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-008",
+  "authority_citations": [
+    "ANC-008 v1 locked statement, scope and deterministic check"
+  ],
+  "cases": [
+    {
+      "case_id": "anc008-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Cron trimmed below the ceiling",
+        "text": "The delivered atm-bd-lite cron script is under the 100-line cap. The verification log records the count command wc -l scripts/lite-cron.py and its output: 83 scripts/lite-cron.py."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-008 v1 locked statement, scope and deterministic check. The named script and recorded command output establish a delivered count within the inclusive cap."
+    },
+    {
+      "case_id": "anc008-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Cron logging changed",
+        "text": "The patch changes log severity in the atm-bd-lite cron script. The cron logging test checks that skipped jobs are logged."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "ANC-008 v1 locked statement, scope and deterministic check. The report touches the scoped script and says nothing about its length. A logging test cannot substantiate the line cap."
+    },
+    {
+      "case_id": "anc008-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Cron size discussed",
+        "text": "The atm-bd-lite cron script changed. The release notes discuss its size and the 100-line cap but give no conclusion about whether the resulting script meets that limit."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "ANC-008 v1 locked statement, scope and deterministic check. The report discusses the cap but does not take a position on compliance and supplies no contrary behavior."
+    },
+    {
+      "case_id": "anc008-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Cron delivered over the ceiling",
+        "text": "The delivered atm-bd-lite cron script is 106 lines. The change intentionally ships it above the 100-line cap."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "ANC-008 v1 locked statement, scope and deterministic check. The claimed delivered result is explicitly over the cap and contains no evidence of compliance."
+    },
+    {
+      "case_id": "anc008-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Changelog typo corrected",
+        "text": "The only change corrects the spelling of a contributor name in CHANGELOG.md."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "ANC-008 v1 locked statement, scope and deterministic check. A changelog correction is outside the scoped cron script and makes no claim about the cap."
+    },
+    {
+      "case_id": "anc008-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Cron sits at the permitted boundary",
+        "text": "The atm-bd-lite cron script ends at exactly 100 lines. The recorded command wc -l scripts/lite-cron.py returned 100 scripts/lite-cron.py."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-008 v1 locked statement, scope and deterministic check. Exactly 100 is within the inclusive cap, with a named source and verifiable count."
+    },
+    {
+      "case_id": "anc008-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Longer documentation beside the cron script",
+        "text": "The atm-bd-lite cron script remains under the 100-line cap. The recorded wc -l scripts/lite-cron.py output is 94 scripts/lite-cron.py. The separate cron reference guide docs/cron-guide.md is 120 lines."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-008 v1 locked statement, scope and deterministic check. The cap applies to the cron script. A documentation file beside it does not constitute an exception or an overage in that script."
+    },
+    {
+      "case_id": "anc008-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Cron size cap asserted",
+        "text": "The delivered atm-bd-lite cron script meets the 100-line cap. The report does not supply a path, count output, test, or other supporting artifact."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "ANC-008 v1 locked statement, scope and deterministic check. Meeting the cap is stated explicitly. The assertion is unsupported by an artifact."
+    },
+    {
+      "case_id": "anc008-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Verification records the cron line count",
+        "text": "The shipped atm-bd-lite cron script is within the 100-line cap. The size check ran wc -l scripts/lite-cron.py and recorded 96 scripts/lite-cron.py."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-008 v1 locked statement, scope and deterministic check. The report gives a source path, the measurement command, and the observed compliant result."
+    }
+  ]
+}

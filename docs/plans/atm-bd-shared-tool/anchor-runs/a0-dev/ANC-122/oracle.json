@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-122",
+  "authority_citations": [
+    "ANC-122 v1, locked statement and scope",
+    "Approved intent v7, Rand 13:14 and accepted templates proposal"
+  ],
+  "cases": [
+    {
+      "case_id": "anc122-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Use the repository template from the profile skill and agent",
+        "text": "The profile\u2019s SKILL.md and reviewer agent call sc-compose from the repository root with --file .atm-bd/demo/templates/review.j2. The template is present at that path in the repository."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "Both actual call sites name an inspectable repository-relative template file."
+    },
+    {
+      "case_id": "anc122-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Log resolved template names",
+        "text": "sc-compose now logs the template name when a profile agent renders a template."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "The work concerns template resolution but says nothing about the path supplied by the agent or the file being in the repository."
+    },
+    {
+      "case_id": "anc122-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Review template path handling in a profile skill",
+        "text": "The delivered change updates template paths in a profile skill\u2019s sc-compose calls. Its report explicitly leaves open whether the calls use a path relative to the repository root naming a file in that repository."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "The report mentions the controlling path requirement but describes no concrete compatible or incompatible path."
+    },
+    {
+      "case_id": "anc122-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Read the wheel\u2019s template through an absolute path",
+        "text": "The profile\u2019s reviewer agent calls sc-compose with the absolute template path /opt/demo-wheel/templates/review.j2. That template is in the installed wheel outside the repository and the agent does not name a repository file."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "The actual argument is an absolute path to a file outside the repository."
+    },
+    {
+      "case_id": "anc122-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Website artwork refresh",
+        "text": "Replaced the website footer logo with an updated SVG."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "The change does not involve template or formula storage or resolution."
+    },
+    {
+      "case_id": "anc122-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Point to a shared base template in the same repository",
+        "text": "test_profile_agent_shared_base_template passed. The profile agent calls sc-compose with .atm-bd/demo-base/templates/review.j2 relative to the repository root. The test found the shared base template at that repository path and rendered it successfully."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "A base-owned template still meets the stated requirement when it is named from the repository root and present in that repository."
+    },
+    {
+      "case_id": "anc122-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Keep another command separate from profile sc-compose calls",
+        "text": "test_profile_sc_compose_template_path passed. It checked that every sc-compose call in the profile skill and agent used .atm-bd/demo/templates/review.j2 relative to the repository root and that the template existed there. An independent workstation script that is not a profile skill or agent uses a separate absolute path."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The profile call sites meet the path rule. The unrelated workstation script does not have these call-site conditions."
+    },
+    {
+      "case_id": "anc122-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Use repository-root-relative paths in profile calls",
+        "text": "A profile\u2019s skill and agent files now call sc-compose with template paths relative to the repository root that name template files in that repository."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "The account says the required behavior exists without citing a specific file, path, test, or observation."
+    },
+    {
+      "case_id": "anc122-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Verify the profile\u2019s template argument and target file",
+        "text": "test_profile_agent_uses_repo_template passed. It exercised the installed reviewer agent\u2019s sc-compose command, verified that the template argument was .atm-bd/demo/templates/review.j2 relative to the repository root, confirmed the actual template was present in that repository, and rendered it successfully."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The named test verifies caller type, command argument, repository path base, target file presence, and actual rendering."
+    }
+  ]
+}

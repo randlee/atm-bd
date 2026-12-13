@@ -1,0 +1,86 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "atm-bd-shared-tool",
+  "intent_ref": "docs/plans/atm-bd-shared-tool/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-059",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "After atm-bd install has installed two profiles that declare the same profile-base, the repository must contain exactly one copy of each formula and template file that the profile-base provides.",
+      "quote": "shared templates (shared between hexide-bd-lite and -swarm? / 13:15 'yes, anchor these decisions.' (accepting arch-ai's proposal)",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 PT (formulas/templates)",
+      "summary": "templates: one copy of base files",
+      "scope": "changes how atm-bd installs, stores or resolves formula or template files (atm-bd install, registry, HARNESS_DIRS, sc-compose pour paths, atm task assign template paths, atm-bd lint)",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "test_install_two_profiles_one_base passed. It installed two profiles declaring base demo through atm-bd install, then recursively counted copies of every base-provided formula and template in the repository. The fixture base provided common.toml and common.j2. The counts were one and one, respectively."
+        ],
+        "fail": [
+          "After atm-bd install installed hexide-bd-lite and hexide-bd-swarm, both declaring base hexide-bd, the base-provided common.j2 template remained in two repository copies, one under each profile."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "No artifact supports that result. An unverified number of copies is still a claim.",
+                "unclear": "A possible artifact is named but its support for the relevant files or install condition is unclear.",
+                "yes": "A named verification, source path with concrete relevant behavior, measured output, or post-install inventory supports the claimed one-copy result for the base files."
+              },
+              "instructions": "Can the account’s copy-count claim be checked from an artifact in item.text?",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "There is no stated result for the number of copies, or one file appears zero or multiple times.",
+                "unclear": "The description acknowledges the copy count without giving the final state.",
+                "yes": "It states or demonstrates that each of those base assets appears once after both installations."
+              },
+              "instructions": "Does item.text say that the repository retains one copy of each shared base formula and template after both profiles declaring the base are installed?",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "It takes place in an unrelated area and does not touch these files.",
+                "unclear": "There is too little information to determine relevance.",
+                "yes": "It affects or checks the tool’s handling of those files."
+              },
+              "instructions": "Is the delivered work relevant to profile or base formula and template handling in atm-bd?",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "No incompatible post-install state is reported. The count of unrelated profile files has no bearing on the requirement.",
+                "unclear": "The account reports an actual atypical copy count but is unclear whether it is for a relevant base file or after both installs.",
+                "yes": "The account reports zero or multiple copies of a base-provided formula or template after the two profiles declaring the same base are installed."
+              },
+              "instructions": "Does the described result contradict retaining exactly one copy of each shared base formula or template in the repository after both profiles are installed?",
+              "type": "choice"
+            }
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-12T21:24:12+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    }
+  ]
+}

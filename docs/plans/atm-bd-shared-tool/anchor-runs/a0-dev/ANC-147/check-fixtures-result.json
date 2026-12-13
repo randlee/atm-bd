@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-147",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "test_bd_scope_changes_keep_timeout passed. It captured bd arguments before and after the atm-bd change. The updated command passed the working phase filter and returned only the fixture’s relevant beads. The subprocess timeout argument matched the baseline value.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-147/check-fixtures/fixtures/dev-20261213T045213Z-fixture_ANC-147_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-147",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "atm-bd keeps its broad bd list read and lowers the subprocess timeout from 60 seconds to 10 seconds specifically so slow reads fail fast.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-147/check-fixtures/fixtures/dev-20261213T045213Z-fixture_ANC-147_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-147/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-147/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-147/check-fixtures/fixtures/dev-20261213T045213Z-fixture_ANC-147_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-147/check-fixtures/fixtures/dev-20261213T045213Z-fixture_ANC-147_fail_1.json"
+    ]
+  },
+  "error": null
+}

@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-054",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "atm-bd install puts both base-provided formulas and base-provided templates only in the declared base's directory. For a hexide-bd-lite installation, test_install_base_layout checks .atm-bd/hexide-bd/formulas/shared.toml and .atm-bd/hexide-bd/templates/shared.j2 are present and checks neither file exists under .atm-bd/hexide-bd-lite/.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-054/check-fixtures/fixtures/dev-20261213T042503Z-fixture_ANC-054_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-054",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "When hexide-bd-lite declares hexide-bd as its base, atm-bd install writes the base formulas and templates to both .atm-bd/hexide-bd/ and .atm-bd/hexide-bd-lite/. This delivers a copy of every base file in the consuming profile directory.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-054/check-fixtures/fixtures/dev-20261213T042503Z-fixture_ANC-054_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-054/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-054/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-054/check-fixtures/fixtures/dev-20261213T042503Z-fixture_ANC-054_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-054/check-fixtures/fixtures/dev-20261213T042503Z-fixture_ANC-054_fail_1.json"
+    ]
+  },
+  "error": null
+}

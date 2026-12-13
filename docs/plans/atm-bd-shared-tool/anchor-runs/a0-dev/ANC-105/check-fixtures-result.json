@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-105",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "atm-bd install enumerates each setting overridden by .local. files in the repository. Test test_install_prints_local_override_keys sets timeout and retry_limit in a repository .local.toml and asserts that the install output identifies both settings as overridden.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-105/check-fixtures/fixtures/dev-20261213T043701Z-fixture_ANC-105_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-105",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "atm-bd install sees two settings overridden by .local.toml but reports only that file's path and a count of two. It deliberately omits the names of all overridden settings.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-105/check-fixtures/fixtures/dev-20261213T043701Z-fixture_ANC-105_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-105/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-105/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-105/check-fixtures/fixtures/dev-20261213T043701Z-fixture_ANC-105_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-105/check-fixtures/fixtures/dev-20261213T043701Z-fixture_ANC-105_fail_1.json"
+    ]
+  },
+  "error": null
+}

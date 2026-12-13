@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-126",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "test_install_preserves_edit_without_force passed. It first ran atm-bd install to write review.j2, replaced its contents with a local marker, and then ran plain atm-bd install without a force option. The assertion that review.j2 still exactly matched the edited bytes passed.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-126/check-fixtures/fixtures/dev-20261213T044306Z-fixture_ANC-126_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-126",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "The team edited review.j2 after atm-bd install wrote it. On a fresh invocation without --force or any equivalent option, atm-bd install overwrote review.j2 with package contents.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-126/check-fixtures/fixtures/dev-20261213T044307Z-fixture_ANC-126_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-126/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-126/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-126/check-fixtures/fixtures/dev-20261213T044306Z-fixture_ANC-126_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-126/check-fixtures/fixtures/dev-20261213T044307Z-fixture_ANC-126_fail_1.json"
+    ]
+  },
+  "error": null
+}

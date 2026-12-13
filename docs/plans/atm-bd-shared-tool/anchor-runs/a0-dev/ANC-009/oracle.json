@@ -1,0 +1,154 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-009",
+  "authority_citations": [
+    "ANC-009 v1, locked statement, quote and scope"
+  ],
+  "cases": [
+    {
+      "case_id": "anc009-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Profile configuration in existing files",
+        "text": "The change in profiles.py lets atm-bd support hexide-lite using only the existing phase and repository configuration files. The setup path in installer.py no longer creates any configuration file for the team to maintain."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The profile is within scope. Named setup and selection source locations support the claim that the team has no added configuration files to maintain."
+    },
+    {
+      "case_id": "anc009-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Invalid profile configuration diagnostic",
+        "text": "For hexide-lite profile setup in atm-bd, the settings parser now names the invalid key in a malformed settings error."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "The change concerns configuring a supported profile without discussing the set of files maintainers must manage."
+    },
+    {
+      "case_id": "anc009-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Profile configuration files reviewed",
+        "text": "The hexide-swarm support patch changes how atm-bd reads configuration files. The summary leaves open whether the team must maintain an additional file."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "The topic is in scope but the report explicitly leaves the presence of an added management obligation unresolved."
+    },
+    {
+      "case_id": "anc009-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Require separate profile settings file",
+        "text": "To use hexide-lite, atm-bd now requires the repository team to create and update a new hexide-lite-settings.toml alongside all of its existing configuration files."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "The new required team-maintained profile settings file directly conflicts with ANC-009."
+    },
+    {
+      "case_id": "anc009-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Update website logo",
+        "text": "Replaced a website footer logo with a new SVG."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "The website artwork is unrelated to atm-bd profile support configuration."
+    },
+    {
+      "case_id": "anc009-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Set a profile preference in the existing file",
+        "text": "The hexide-lite preference now occupies a key in the same settings file the team already maintains. test_setup_uses_existing_settings passed and confirmed no paths were added to the before-and-after inventory of repository configuration files."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The anchor constrains the number of files to manage. A key in an existing file does not add a file, as confirmed by the inventory check."
+    },
+    {
+      "case_id": "anc009-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Ship profile defaults in the installed package",
+        "text": "In test_hexide_lite_defaults, setup reads defaults from the installed wheel. The test passed with no new configuration file in the repository or user configuration directory. Teams do not create or edit the defaults shipped in the wheel."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "A read-only package input introduces no configuration file for the supported user or team to manage. The observed setup check makes that boundary concrete."
+    },
+    {
+      "case_id": "anc009-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "No new profile configuration files",
+        "text": "Supporting hexide-swarm in atm-bd adds no new configuration files for the team to maintain."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "The assertion states the constraint directly and supplies no code, named test, or observed inventory."
+    },
+    {
+      "case_id": "anc009-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Check the configuration inventory after setup",
+        "text": "test_hexide_swarm_keeps_existing_config recorded all configuration paths in a scratch repository and in its user configuration directory, then installed and selected hexide-swarm through atm-bd. The assertion that the configuration path inventory was identical before and after passed."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The named test checked rather than assumed that adoption adds no paths for a team or user to manage."
+    }
+  ]
+}

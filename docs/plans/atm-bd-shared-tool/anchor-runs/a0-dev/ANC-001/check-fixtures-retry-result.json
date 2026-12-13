@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-001",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "The updated profile ATM hook now returns its actions as an ATM command list. `tests/test_profile.py::test_hook_returns_command_list` passes and checks both the returned list and the ATM command type of each element.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-001/fixture-check/fixtures/dev-20261213T041354Z-fixture_ANC-001_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-001",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "Changed the profile ATM hook to return a mapping keyed by action ID. In `profile.py`, callers now consume `return {action.id: action}` instead of a list.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-001/fixture-check/fixtures/dev-20261213T041354Z-fixture_ANC-001_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-001/fixture-check/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-001/fixture-check/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-001/fixture-check/fixtures/dev-20261213T041354Z-fixture_ANC-001_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-001/fixture-check/fixtures/dev-20261213T041354Z-fixture_ANC-001_fail_1.json"
+    ]
+  },
+  "error": null
+}

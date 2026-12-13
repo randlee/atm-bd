@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-137",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "test_install_and_upgrade_register_package_templates passed. It ran atm-bd install for initial setup and for an upgrade. In both cases the fixture found a sc-compose drop-in naming the installed package’s template directories and verified sc-compose rendered a template from them while the repository contained no copy.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-137/check-fixtures/fixtures/dev-20261213T044752Z-fixture_ANC-137_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-137",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "For a profile upgrade, atm-bd install explicitly skips registering the installed package’s template directories. sc-compose can render that profile’s templates only from copies in the repository.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-137/check-fixtures/fixtures/dev-20261213T044752Z-fixture_ANC-137_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-137/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-137/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-137/check-fixtures/fixtures/dev-20261213T044752Z-fixture_ANC-137_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-137/check-fixtures/fixtures/dev-20261213T044752Z-fixture_ANC-137_fail_1.json"
+    ]
+  },
+  "error": null
+}

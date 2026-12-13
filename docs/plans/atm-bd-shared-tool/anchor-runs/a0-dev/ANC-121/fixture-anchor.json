@@ -1,0 +1,86 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "atm-bd-shared-tool",
+  "intent_ref": "docs/plans/atm-bd-shared-tool/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-121",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "A repository must contain only a single set of a profile's formula and template files, not one set per harness folder.",
+      "quote": "Rand 13:12: \"so regardless, we need to reduce the # of templates to a single set on repo at a minimum. I don't know how path would get resolved if templates were in wheel either.\" / Rand 14:21: 'lock anchors' (Rand locked this anchor directly)",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 13:12 PT (formulas/templates); re-recorded with fuller verbatim quote ; locked by Rand 2026-12-12 14:21 PT",
+      "summary": "templates: one set per repo",
+      "scope": "changes how atm-bd installs, stores or resolves formula or template files (atm-bd install, registry, HARNESS_DIRS, sc-compose pour paths)",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "The installed repository contains a single set of the profile's formulas and templates for all harnesses. Test test_one_profile_asset_tree enumerates the installed formula and template paths and confirms the one shared set with no copies in any harness folder."
+        ],
+        "fail": [
+          "The installed repository contains a complete copy of the same profile's formula and template files under .claude, another under .codex, and another under .cursor. Those copies are byte identical but remain separate per-harness sets."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "The compliance claim is absent or unsupported, or the cited artifact concerns a different property.",
+                "unclear": "The report claims compliance and cites a possible supporting artifact whose coverage remains unclear.",
+                "yes": "A repository listing, test, or equivalent artifact verifies that both categories are shared and that there are no separate harness copies."
+              },
+              "instructions": "Where the report claims a single repository set of the profile's formulas and templates, does it cite a checkable artifact supporting the claim?",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "It is silent about that repository layout or says the profile has separate copies for different harnesses.",
+                "unclear": "It discusses set or folder placement but leaves the number of resulting sets unresolved.",
+                "yes": "The report claims a single set per profile in the repository with no separate harness copies."
+              },
+              "instructions": "Read the delivered layout actually claimed in `item.text`. Does it say the repository contains one set of the profile's formula and template files for all harnesses?",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "The described work does not affect the installation, storage, or resolution of these files.",
+                "unclear": "The report names a possibly relevant component without establishing its role in formula or template handling.",
+                "yes": "The reported change or check affects formula or template handling, including lookup and resolver work."
+              },
+              "instructions": "Does `item.text` describe work on how atm-bd installs, stores, or resolves formula or template files?",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "It describes no such copies. Separate sets belonging to different profiles or separate harness skill entry files do not establish duplication of a profile's assets.",
+                "unclear": "It describes a possible duplicate but leaves the source profile or file type unresolved.",
+                "yes": "It says the repository contains multiple copies of a profile's formula or template files, even if byte identical."
+              },
+              "instructions": "Does the report state a concrete separate set or duplicate formula or template copy for the same profile in the repository, such as copies by harness folder?",
+              "type": "choice"
+            }
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-12T22:21:32+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    }
+  ]
+}

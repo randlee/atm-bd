@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-128",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "atm-bd warns that quality-policy.md is missing when a repository using a quality-mgr workflow has no such file. Test test_quality_mgr_warns_missing_quality_policy selects that workflow, omits the file, and asserts the CLI warning output includes the literal filename quality-policy.md.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-128/check-fixtures/fixtures/dev-20261213T044354Z-fixture_ANC-128_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-128",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "When a workflow uses quality-mgr and quality-policy.md is absent, atm-bd prints only the warning 'Repository policy unavailable.' The delivered warning intentionally omits the filename quality-policy.md.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-128/check-fixtures/fixtures/dev-20261213T044354Z-fixture_ANC-128_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-128/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-128/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-128/check-fixtures/fixtures/dev-20261213T044354Z-fixture_ANC-128_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-128/check-fixtures/fixtures/dev-20261213T044354Z-fixture_ANC-128_fail_1.json"
+    ]
+  },
+  "error": null
+}

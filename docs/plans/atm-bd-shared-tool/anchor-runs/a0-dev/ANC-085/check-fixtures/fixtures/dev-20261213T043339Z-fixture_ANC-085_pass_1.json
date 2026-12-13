@@ -1,0 +1,144 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T043339Z-fixture_ANC-085_pass_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T04:33:39+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-085/fixture-anchor.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-085:pass:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 291
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-085",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "The [provider] settings (the GitHub commands) must be set once per repository, not in each phase file.",
+      "quote": "arch-ai (question): \"The phase file's [provider] block (GitHub commands) is probably per repo, not per phase.\" / Rand 13:35: \"yes [provider] is per repo\"",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 13:35 PT (settings)",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "satisfied",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "f65f4ba3f1d0bf628d52a4209103da5a18d379d9dec7f6c18f2df341394c6313",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "It describes work unrelated to those topics.",
+            "unclear": "The report does not identify the affected concern.",
+            "yes": "It describes work on any one of those topics."
+          },
+          "instructions": "Is the delivered change about storing, scoping or layering atm-bd settings or about configuring the environment for hooks, cron, or agents?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "It gives no account of provider settings scope or says the phase files still supply those settings.",
+            "unclear": "It discusses provider loading but leaves one or both aspects of the required scope unresolved.",
+            "yes": "It describes the required repository source and phase exclusion, even if the description is a bare delivery claim."
+          },
+          "instructions": "Does item.text assert or demonstrate that phases take [provider] GitHub command settings from one repo config, with no phase file setting them?",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "No such example appears. Omitting details about provider scope is not itself a contradiction.",
+            "unclear": "A stated mode could write provider settings in phases, but its effect is uncertain.",
+            "yes": "The report says one or more phases set their own [provider] GitHub command values in their phase files."
+          },
+          "instructions": "Is there an explicit example of delivering separate provider settings in phase files?",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "There is no concrete evidence for that behavior, or it is not claimed.",
+            "unclear": "Evidence is mentioned but does not clearly connect to the required configuration placement.",
+            "yes": "The report cites concrete configuration, code, or observed behavior showing the shared definition without phase file definitions."
+          },
+          "instructions": "Is there a specific artifact supporting shared per-repository [provider] settings with no separate phase settings?",
+          "type": "choice"
+        }
+      },
+      "verdict": "satisfied",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.96,
+          "probabilities": {
+            "no": 0.03,
+            "unclear": 0.0,
+            "yes": 0.97
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.02,
+            "unclear": 0.0,
+            "yes": 0.98
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.99,
+            "unclear": 0.0,
+            "yes": 0.01
+          }
+        }
+      },
+      "min_confidence": 0.97,
+      "explanation": "The directive was followed and evidenced.",
+      "usage": {
+        "input_tokens": 916,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 291
+    }
+  ],
+  "summary": {
+    "counts": {
+      "satisfied": 1
+    },
+    "failing": [],
+    "leaning_counts": {
+      "satisfied": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": true
+  }
+}

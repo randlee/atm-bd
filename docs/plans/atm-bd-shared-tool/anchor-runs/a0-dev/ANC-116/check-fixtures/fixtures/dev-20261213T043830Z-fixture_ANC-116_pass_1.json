@@ -1,0 +1,144 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T043830Z-fixture_ANC-116_pass_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T04:38:30+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-116/fixture-anchor.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-116:pass:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 233
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-116",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "A profile that has a profile-base must declare it with base = \"<profile-base>\" in its profile.toml.",
+      "quote": "Rand 14:09 on arch-ai's profile-base proposal (Declaring: profile.toml gets base = \"hexide-bd\"; Install: writes the base to .atm-bd/hexide-bd/ once; Uninstall: keeps the base while any installed profile still names it; Lint: a file in both base and profile is a conflict): '* Declaring: `profile.toml` gets `base = \"hexide-bd\"`. ... * Install: writes the base when install OR upgrade.  all profiles using a shared base are upgraded together (i.e. you can not upgrade hexide-bd-lite and hexide-bd-swarm separately on computer or on repo.  You can install one on repo OR both.) * Uninstall:  agree * Lint:  agree'",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 14:09 PT",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "satisfied",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "15ed4eb3d95ccfbae6df0255cf0e249c86716d03d00d6d0c58d98cf55cc27752",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "It concerns a separate part of the system.",
+            "unclear": "The report leaves the surface unclear.",
+            "yes": "The item concerns one of those operations even if no declaration details are given."
+          },
+          "instructions": "Check overlap with profile and profile-base management in atm-bd, including declaration, install, upgrade, uninstall, and lint.",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "It gives no account of the declaration or explicitly describes using a base without it.",
+            "unclear": "It discusses how profiles identify a base but the location or key is unresolved.",
+            "yes": "The delivery claims or demonstrates the named base string in that profile’s manifest."
+          },
+          "instructions": "Does a reported base-using profile explicitly name its profile-base with a base string in profile.toml?",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "No inconsistent rule is reported. A standalone profile can omit this declaration.",
+            "unclear": "The stated rule could bypass the declaration but has an uncertain result.",
+            "yes": "The report explicitly leaves the manifest unset for a profile that has a base or declares that base only outside this manifest."
+          },
+          "instructions": "Find a stated rule that gives a profile a base while bypassing the base declaration in its own profile.toml.",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "No specific artifact supports this claim or there is no such claim.",
+            "unclear": "The report identifies possible support but it is unclear whether it establishes the required declaration.",
+            "yes": "The report points to a named test, particular manifest or other observable result that checks the declaration."
+          },
+          "instructions": "Could a reviewer inspect a concrete artifact cited in the report to confirm a base-using profile’s manifest sets base to the profile-base name?",
+          "type": "choice"
+        }
+      },
+      "verdict": "satisfied",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.02,
+            "unclear": 0.0,
+            "yes": 0.98
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.01,
+            "unclear": 0.0,
+            "yes": 0.99
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.96,
+          "probabilities": {
+            "no": 0.97,
+            "unclear": 0.01,
+            "yes": 0.02
+          }
+        }
+      },
+      "min_confidence": 0.96,
+      "explanation": "The directive was followed and evidenced.",
+      "usage": {
+        "input_tokens": 910,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 233
+    }
+  ],
+  "summary": {
+    "counts": {
+      "satisfied": 1
+    },
+    "failing": [],
+    "leaning_counts": {
+      "satisfied": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": true
+  }
+}

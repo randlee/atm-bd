@@ -1,0 +1,1 @@
+atm-bd warns that quality-policy.md is missing when a repository using a quality-mgr workflow has no such file. Test test_quality_mgr_warns_missing_quality_policy selects that workflow, omits the file, and asserts the CLI warning output includes the literal filename quality-policy.md.

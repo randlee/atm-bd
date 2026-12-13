@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-056",
+  "authority_citations": [
+    "ANC-056 v1, locked statement and scope",
+    "Approved intent v7, formulas and templates placement at 13:14\u201313:15"
+  ],
+  "cases": [
+    {
+      "case_id": "anc056-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Install templates into provider directories",
+        "text": "In plugins.py, atm-bd install writes every template provided by exactly one profile to .atm-bd/<profile>/templates/ in the repository, substituting the providing profile name."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The named installer source location and explicit destination support the required unique-template placement."
+    },
+    {
+      "case_id": "anc056-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Installer template checksums",
+        "text": "The installer prints a checksum for each template it writes."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "Writing templates is in scope. The account does not discuss where they go."
+    },
+    {
+      "case_id": "anc056-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Template directory handling",
+        "text": "The atm-bd install changes template directory handling. The report leaves unresolved whether files provided by only one profile are written to that profile\u2019s repository templates directory."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "The report mentions the placement issue but does not specify where the install actually writes the templates."
+    },
+    {
+      "case_id": "anc056-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Install a unique profile template into the shared directory",
+        "text": "atm-bd install writes lite-review.j2, which only hexide-bd-lite provides, to the repository path .atm-bd/templates/lite-review.j2. It writes no copy to .atm-bd/hexide-bd-lite/templates/."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "A concrete unique-provider template goes to a global directory and the required profile directory is omitted."
+    },
+    {
+      "case_id": "anc056-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Website artwork refresh",
+        "text": "Replaced a website footer logo with an updated SVG."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "There is no relation to atm-bd asset installation or resolution."
+    },
+    {
+      "case_id": "anc056-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Test distinct profile names",
+        "text": "test_install_distinct_profile_templates passed. It checked that atm-bd install wrote lite-only review.j2 to .atm-bd/hexide-bd-lite/templates/review.j2 and swarm-only dispatch.j2 to .atm-bd/hexide-bd-swarm/templates/dispatch.j2 in the fixture repository."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The test checks each unique template under the directory of its actual providing profile."
+    },
+    {
+      "case_id": "anc056-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Install unique files by provider and shared files under their base",
+        "text": "test_profile_and_base_template_layout passed. After atm-bd install, the repo contained lite-only review.j2 at .atm-bd/hexide-bd-lite/templates/review.j2. The template shared by lite and swarm was at .atm-bd/hexide-bd/templates/common.j2, in their shared profile base."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The anchor covers files with only one providing profile. The approved intent allows shared templates in their named profile base."
+    },
+    {
+      "case_id": "anc056-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Unique templates follow profile location",
+        "text": "atm-bd install now writes every template that only one profile supplies to the providing profile\u2019s .atm-bd/<profile>/templates/ directory inside the repository."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "The account states the required behavior but gives only a path pattern, without concrete evidence that any write took place."
+    },
+    {
+      "case_id": "anc056-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Verify installed unique template file locations",
+        "text": "test_install_template_from_one_profile passed. It invoked atm-bd install in a fixture repository where hexide-bd-lite alone supplied review.j2 and asserted that the installed file existed at .atm-bd/hexide-bd-lite/templates/review.j2 with the supplied content."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "This named installer test observes both the required path and the installed file content under a unique providing profile."
+    }
+  ]
+}

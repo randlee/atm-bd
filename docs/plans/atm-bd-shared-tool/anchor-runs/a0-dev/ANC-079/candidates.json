@@ -1,0 +1,152 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-079",
+  "candidates": {
+    "relevant": {
+      "one-set": {
+        "type": "choice",
+        "instructions": "Does item.text concern how atm-bd installs, stores, resolves or runs profile files in a repository?",
+        "criteria": {
+          "yes": "It touches profile references, skills, agents, scripts, settings or related file handling.",
+          "no": "The work concerns unrelated files or operations.",
+          "unclear": "The affected files or operations are unspecified."
+        }
+      },
+      "layout": {
+        "type": "choice",
+        "instructions": "Is the delivered work connected to repository profile assets in atm-bd?",
+        "criteria": {
+          "yes": "It concerns installing, finding, storing or running profile files, including skill reference documents.",
+          "no": "It concerns an unrelated feature.",
+          "unclear": "The account does not establish the files or operation."
+        }
+      },
+      "reference-files": {
+        "type": "choice",
+        "instructions": "Do the changes described affect repository profile file handling?",
+        "criteria": {
+          "yes": "The work describes a change or check around the profile files the tool uses or installs.",
+          "no": "It has no connection to profile files in a repository.",
+          "unclear": "Its relationship to profile files is unclear."
+        }
+      }
+    },
+    "implemented": {
+      "one-set": {
+        "type": "choice",
+        "instructions": "Does item.text say that atm-bd install consolidates each skill\u2019s reference files into a single reference set under its profile or profile base in the repository\u2019s .atm-bd directory?",
+        "criteria": {
+          "yes": "It asserts or shows both consolidation and a location under .atm-bd/<profile>/ or .atm-bd/<profile-base>/.",
+          "no": "It is silent about the layout, or reports duplicate references or an incompatible location.",
+          "unclear": "It discusses layout but explicitly leaves the single-set outcome or profile location unresolved."
+        }
+      },
+      "layout": {
+        "type": "choice",
+        "instructions": "According to the delivered behavior, does atm-bd install leave one set of the skill\u2019s reference files in the repository under the named profile or profile base in .atm-bd/?",
+        "criteria": {
+          "yes": "The account states the complete one-set layout or describes observed files satisfying it.",
+          "no": "No account of consolidation and location is given, or one of those properties is reported absent.",
+          "unclear": "The account mentions reference placement but does not resolve the full outcome."
+        }
+      },
+      "reference-files": {
+        "type": "choice",
+        "instructions": "Does the work install skill reference documents together as one set within the profile or shared profile-base repository subtree of .atm-bd/?",
+        "criteria": {
+          "yes": "The reported change or outcome describes a single reference set in either allowed subtree.",
+          "no": "It does not report such a layout, or names copies in other locations or duplicate sets.",
+          "unclear": "It raises reference consolidation without making actual layout or number of sets clear."
+        }
+      }
+    },
+    "violated": {
+      "one-set": {
+        "type": "choice",
+        "instructions": "Does item.text report an actual install layout that duplicates a skill\u2019s references or puts them outside both its profile and profile-base subtrees under .atm-bd/?",
+        "criteria": {
+          "yes": "The reported install duplicates the same reference set or places a skill reference outside either allowed subtree.",
+          "no": "No incompatible layout is described. An unspecified layout or separate copies of the skill entry file do not establish reference duplication.",
+          "unclear": "An actual reference installation is described, but details about its count or destination leave its compatibility unclear."
+        }
+      },
+      "layout": {
+        "type": "choice",
+        "instructions": "Does an action actually delivered by the installer contradict using one repository reference set under the profile or profile base?",
+        "criteria": {
+          "yes": "The report describes duplicate skill reference files or installs them in another part of the repository.",
+          "no": "The report does not state an incompatible reference layout. Handling files other than references is not evidence of one.",
+          "unclear": "The report describes an actual file layout but its set membership, destination or count is unclear."
+        }
+      },
+      "reference-files": {
+        "type": "choice",
+        "instructions": "Does the reported repository output include a misplaced skill reference or duplicate set of skill references?",
+        "criteria": {
+          "yes": "There is an actual duplicate or a location outside the declared profile and profile-base directories beneath .atm-bd/.",
+          "no": "No incompatible reference install result is reported. A lack of destination details alone does not identify conflict.",
+          "unclear": "A concrete reference write is stated but the final layout is ambiguous."
+        }
+      }
+    },
+    "evidenced": {
+      "one-set": {
+        "type": "choice",
+        "instructions": "Does item.text cite checkable evidence for the single reference set and its repository path under the profile or profile base?",
+        "criteria": {
+          "yes": "A named verification, concrete observed inventory, or inspectable source and behavior supports both the number of sets and the allowed location.",
+          "no": "It provides only an assertion, no claim, or evidence about an unrelated behavior.",
+          "unclear": "A possible artifact is cited but it is unclear whether it covers count and path."
+        }
+      },
+      "layout": {
+        "type": "choice",
+        "instructions": "Can a reviewer check the installer\u2019s reference consolidation claim from a test, observed listing, or source location?",
+        "criteria": {
+          "yes": "The evidence describes the one-set layout and the named profile or profile-base repository placement.",
+          "no": "The description gives only a rule or desired layout, or no supporting artifact.",
+          "unclear": "It cites an artifact without making coverage of the placement and consolidation clear."
+        }
+      },
+      "reference-files": {
+        "type": "choice",
+        "instructions": "What concrete evidence does item.text give that atm-bd install writes a single reference set in the required repository subtree?",
+        "criteria": {
+          "yes": "It points to a test, output inventory, or source location with the specific behavior proving the set and location.",
+          "no": "No such evidence is cited. A bare assertion or hypothetical path example does not establish the write.",
+          "unclear": "A possible artifact is cited without a clear connection to the one-set layout."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "one-set",
+      "roles": {
+        "relevant": "one-set",
+        "implemented": "one-set",
+        "violated": "one-set",
+        "evidenced": "one-set"
+      }
+    },
+    {
+      "bundle_id": "layout",
+      "roles": {
+        "relevant": "layout",
+        "implemented": "layout",
+        "violated": "layout",
+        "evidenced": "layout"
+      }
+    },
+    {
+      "bundle_id": "reference-files",
+      "roles": {
+        "relevant": "reference-files",
+        "implemented": "reference-files",
+        "violated": "reference-files",
+        "evidenced": "reference-files"
+      }
+    }
+  ]
+}

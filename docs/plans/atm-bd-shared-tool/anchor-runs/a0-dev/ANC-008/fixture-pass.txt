@@ -1,0 +1,1 @@
+The shipped atm-bd-lite cron script is within the 100-line cap. The size check ran wc -l scripts/lite-cron.py and recorded 96 scripts/lite-cron.py.

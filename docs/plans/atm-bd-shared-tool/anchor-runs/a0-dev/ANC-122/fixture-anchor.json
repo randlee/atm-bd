@@ -1,0 +1,86 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "atm-bd-shared-tool",
+  "intent_ref": "docs/plans/atm-bd-shared-tool/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-122",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "A profile's skill or agent files must call sc-compose with a template path relative to the repository root that names a template file in the repository.",
+      "quote": "Rand 13:12: \"so regardless, we need to reduce the # of templates to a single set on repo at a minimum.\" / Rand 13:14: \"we need to call sc-compose from skills/agents w/ a template\" / accepted proposal (arch-ai, 13:14 PT): Templates go in the repo as one set, and skills and agents call them by a path relative to the repo. / Rand 13:15: \"yes, anchor these decisions.\" / Rand 14:21: 'lock anchors' (Rand locked this anchor directly)",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 13:14 PT (formulas/templates); re-recorded with fuller verbatim quote ; locked by Rand 2026-12-12 14:21 PT",
+      "summary": "templates: callable from skills/agents",
+      "scope": "changes how atm-bd installs, stores or resolves formula or template files (atm-bd install, registry, HARNESS_DIRS, sc-compose pour paths)",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "test_profile_agent_uses_repo_template passed. It exercised the installed reviewer agent’s sc-compose command, verified that the template argument was .atm-bd/demo/templates/review.j2 relative to the repository root, confirmed the actual template was present in that repository, and rendered it successfully."
+        ],
+        "fail": [
+          "The profile’s reviewer agent calls sc-compose with the absolute template path /opt/demo-wheel/templates/review.j2. That template is in the installed wheel outside the repository and the agent does not name a repository file."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "There is no specific artifact supporting the claim. A general assertion or discussion with unresolved result does not provide evidence.",
+                "unclear": "A concrete artifact is cited but whether it covers the relative argument and repo target file is unclear.",
+                "yes": "A named test, known call site and concrete path, or observed command output directly supports the required invocation and file."
+              },
+              "instructions": "Does item.text cite checkable evidence linking a profile’s skill or agent sc-compose call, its repository-root-relative argument, and an existing template in that repository?",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "It gives no relevant template argument or describes an absolute path or a path relative to a different base or naming a file outside the repository.",
+                "unclear": "It addresses that argument but explicitly leaves the path base or repository file unresolved.",
+                "yes": "It asserts or describes a profile call using a repository-root-relative path to an actual repository template."
+              },
+              "instructions": "Does item.text report that a profile skill or agent calls sc-compose with a path relative to the repository root naming a template file present in that repository?",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "The work concerns unrelated files or operations.",
+                "unclear": "The affected file type or operation is unclear.",
+                "yes": "The work concerns formula or template handling or resolution, including sc-compose call arguments and diagnostics."
+              },
+              "instructions": "Does item.text touch how atm-bd installs, stores, or resolves formula or template files, including sc-compose template calls in profile files?",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "No incompatible actual profile call is presented. Unresolved reporting or an unrelated non-profile script does not establish conflict.",
+                "unclear": "A concrete caller and path are reported, but their relationship to the repository root or target file is ambiguous.",
+                "yes": "A reported profile call uses an absolute path or another relative base, or names a template outside the repository or missing from it."
+              },
+              "instructions": "Does item.text report an actual sc-compose call by a profile skill or agent using a template argument that is not relative to the repository root or does not name a template file in that repository?",
+              "type": "choice"
+            }
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-12T22:21:32+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    }
+  ]
+}

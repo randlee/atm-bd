@@ -1,0 +1,154 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-005",
+  "authority_citations": [
+    "ANC-005 version 2, locked statement, scope and deterministic check"
+  ],
+  "cases": [
+    {
+      "case_id": "anc005-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Close hook source is within the cap",
+        "text": "The task-close hook of atm-bd-lite is within the 150-line cap. Running wc -l on scripts/lite-close.py reported 132 lines."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-005 sets an inclusive cap of 150 lines on this hook. The cited file and line-count output support the result."
+    },
+    {
+      "case_id": "anc005-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Task-close hook edits",
+        "text": "The atm-bd-lite task-close hook now reports the phase ID in its status message."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "The report changes the scoped hook but omits any claim or evidence about the ANC-005 cap. Silence establishes no violation."
+    },
+    {
+      "case_id": "anc005-topical-only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Task-close hook size changed",
+        "text": "The atm-bd-lite task-close hook changed in size. The report does not say whether the resulting source is at or below the 150-line cap."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "The report addresses the size topic, but the direction relative to the ANC-005 boundary cannot be determined. It gives no fact that establishes an overage."
+    },
+    {
+      "case_id": "anc005-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Task-close hook exceeds the cap",
+        "text": "The delivered atm-bd-lite task-close hook now contains 151 lines. The change intentionally leaves the hook one line over the 150-line cap."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "The stated count exceeds the ANC-005 limit. A statement of noncompliance provides no support for compliance."
+    },
+    {
+      "case_id": "anc005-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Website color update",
+        "text": "The PR changes the link color in the documentation landing page stylesheet."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "The file and change are outside the task-close-hook scope of ANC-005."
+    },
+    {
+      "case_id": "anc005-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Task-close hook at the inclusive limit",
+        "text": "The atm-bd-lite task-close hook is exactly 150 lines. The command wc -l scripts/lite-close.py printed 150 scripts/lite-close.py."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The phrase at most in ANC-005 includes exactly 150. The reported command and output support that exact count."
+    },
+    {
+      "case_id": "anc005-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Separate start hook has a different line count",
+        "text": "The atm-bd-lite task-close hook stays within the 150-line cap. The wc -l output lists 126 lines for the task-close hook source scripts/lite-close.py and 179 lines for the separate task-start hook source scripts/lite-start.py."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-005 caps the task-close hook source. The separately counted task-start hook is outside that scope, so its 179 lines do not establish a violation."
+    },
+    {
+      "case_id": "anc005-asserted-without-evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Close hook length asserted",
+        "text": "The delivered atm-bd-lite task-close hook is at most 150 lines."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "The claim explicitly asserts the required bound. It gives no source location, command, result, or test to substantiate it."
+    },
+    {
+      "case_id": "anc005-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Line-count test verifies the delivered hook",
+        "text": "test_lite_close_hook_line_cap opens scripts/lite-close.py, the delivered atm-bd-lite task-close hook source, counts 143 lines, and passes the assertion that the count is at most 150."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "A named test and its observed count tie the ANC-005 limit to the delivered hook source."
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "atm-bd-shared-tool",
+  "intent_ref": "docs/plans/atm-bd-shared-tool/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-117",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "atm-bd must write the profile-base whenever it installs or upgrades a profile that uses that profile-base.",
+      "quote": "Rand 14:09 on arch-ai's profile-base proposal (Declaring: profile.toml gets base = \"hexide-bd\"; Install: writes the base to .atm-bd/hexide-bd/ once; Uninstall: keeps the base while any installed profile still names it; Lint: a file in both base and profile is a conflict): '* Declaring: `profile.toml` gets `base = \"hexide-bd\"`. ... * Install: writes the base when install OR upgrade.  all profiles using a shared base are upgraded together (i.e. you can not upgrade hexide-bd-lite and hexide-bd-swarm separately on computer or on repo.  You can install one on repo OR both.) * Uninstall:  agree * Lint:  agree'",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 14:09 PT",
+      "summary": "base: written on install and upgrade",
+      "scope": "changes how atm-bd declares, installs, upgrades, uninstalls or lints profiles and profile-bases",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "atm-bd writes the specified profile-base whenever it installs or upgrades a profile that uses it. Test test_dependent_profile_writes_base runs an initial install and a subsequent upgrade of a dependent profile and verifies that each operation writes the base files for that operation's package version."
+        ],
+        "fail": [
+          "atm-bd writes a declared profile-base on initial install only. When a profile that uses that base is upgraded, the installer explicitly skips writing the base and leaves its old contents on disk."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "There is no supporting artifact or no compliance claim.",
+                "unclear": "A potentially relevant artifact is named for the claim but when or how it verifies the base writes remains unclear.",
+                "yes": "A named test, measured outcome, or reference to implementation directly supports the claim for both operations."
+              },
+              "instructions": "Does the text substantiate its reported writes of the declared base on both installation and upgrade of the profile?",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "The account is silent about actually writing the base or explicitly leaves one required operation without a base write.",
+                "unclear": "The account raises the subject of writing a base without resolving whether the result holds for both install and upgrade.",
+                "yes": "The account claims the base is written in both operations for dependent profiles."
+              },
+              "instructions": "According to `item.text`, does the delivered installer write a declared base whenever it installs or upgrades a profile that depends on it?",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "Only behavior outside this area is reported.",
+                "unclear": "The account does not establish the affected component's relation to profiles or bases.",
+                "yes": "The account identifies one of these behaviors for an atm-bd profile or base."
+              },
+              "instructions": "Is a profile or profile-base declaration, install, upgrade, uninstall, or lint behavior part of the delivered change?",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "The report gives no concrete skipped write for a dependent profile. A shared base written once is included in the operation.",
+                "unclear": "It reports a possible skip without identifying whether there was a base dependency or whether the base was actually written.",
+                "yes": "An install or upgrade is described as skipping the write of a base that the profile uses."
+              },
+              "instructions": "Does the reported delivery give a concrete case where the installer does not write the base of a newly installed or upgraded profile that uses it?",
+              "type": "choice"
+            }
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-12T22:11:45+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-125",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "test_install_local_names_are_never_mutated passed. It traced file create, write and delete operations during atm-bd install --force in a fixture with an existing demo.local.toml and a packaged new.local.md candidate. No operation mutated a .local. filename. The existing file retained its original bytes and the new candidate did not appear.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-125/check-fixtures/fixtures/dev-20261213T044141Z-fixture_ANC-125_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-125",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "With repository file demo.local.toml already present, atm-bd install --force overwrites it with packaged defaults.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-125/check-fixtures/fixtures/dev-20261213T044141Z-fixture_ANC-125_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-125/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-125/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-125/check-fixtures/fixtures/dev-20261213T044141Z-fixture_ANC-125_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-125/check-fixtures/fixtures/dev-20261213T044141Z-fixture_ANC-125_fail_1.json"
+    ]
+  },
+  "error": null
+}

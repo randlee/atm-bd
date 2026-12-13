@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-121",
+  "authority_citations": [
+    "ANC-121 v1 locked statement and scope",
+    "Approved intent v7, Rand 13:12 PT and accepted template placement proposal at 13:14 PT"
+  ],
+  "cases": [
+    {
+      "case_id": "anc121-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "All three harnesses use the profile's single asset set",
+        "text": "The delivered layout keeps one repository set of the profile's formula and template files that all harnesses use. The installed tree has no corresponding files in the individual harness folders. Test test_profile_assets_single_set checks the shared files and their absence from .claude, .codex, and .cursor."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-121 v1. The named test checks existence of one set and absence of harness copies for both asset categories."
+    },
+    {
+      "case_id": "anc121-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Template resolver message names a missing argument",
+        "text": "The patch updates the diagnostic text the template resolver emits for a missing pour argument. A resolver test checks the new message."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "ANC-121 v1. Template resolution is in scope, and this report gives no claim about the number or placement of sets."
+    },
+    {
+      "case_id": "anc121-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Canonical layout and harness paths discussed",
+        "text": "The report discusses formula and template file placement for a profile across the repository and harness folders. It leaves unspecified whether the delivered layout has one shared set or separate harness sets."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "ANC-121 v1. The number and placement of sets are discussed but no delivered outcome is given."
+    },
+    {
+      "case_id": "anc121-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Install keeps complete copies per harness",
+        "text": "The installed repository contains a complete copy of the same profile's formula and template files under .claude, another under .codex, and another under .cursor. Those copies are byte identical but remain separate per-harness sets."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "ANC-121 v1. Separate sets for the same profile violate the anchor regardless of content equality."
+    },
+    {
+      "case_id": "anc121-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Changelog heading corrected",
+        "text": "The only change corrects spelling in the release changelog heading."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "ANC-121 v1. This change has no effect on asset installation, storage, or resolution."
+    },
+    {
+      "case_id": "anc121-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Distinct profiles each have one set",
+        "text": "The repository contains exactly one formula and template set for lite and exactly one set for a second profile. All harnesses use the repository set of the selected profile and carry no formula or template copies. Test test_assets_single_set_per_profile checks one set per named profile and zero harness copies."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-121 v1. The unit is a profile's files. One distinct set from each of two different profiles is compatible."
+    },
+    {
+      "case_id": "anc121-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Harness entry files still exist",
+        "text": "The repository keeps one set of the profile's formulas and templates for all harnesses. Each harness has its own skill entry file that points to that shared set and contains no asset copies. Test test_harness_entries_reference_shared_assets checks all three pointers and confirms there are no formula or template files under the harness directories."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-121 v1. Harness-specific skill entry files are outside the formula and template restriction."
+    },
+    {
+      "case_id": "anc121-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Single asset set asserted",
+        "text": "The delivered layout contains one repository set of the selected profile's formula and template files and has no per-harness copies. The report gives no test, diff or repository listing."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "ANC-121 v1. The exact requirement is claimed without corroborating evidence."
+    },
+    {
+      "case_id": "anc121-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Install tree inspection finds one set",
+        "text": "The installed repository contains a single set of the profile's formulas and templates for all harnesses. Test test_one_profile_asset_tree enumerates the installed formula and template paths and confirms the one shared set with no copies in any harness folder."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-121 v1. The named inventory verifies the single set and absence of harness replicas."
+    }
+  ]
+}

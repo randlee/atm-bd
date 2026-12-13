@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-123",
+  "authority_citations": [
+    "ANC-123 v1, locked statement, scope and provenance",
+    "Approved intent v7, FORMULAS AND TEMPLATES, Rand 13:14–13:15"
+  ],
+  "cases": [
+    {
+      "case_id": "anc123-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Use a repository-root-relative assignment template path",
+        "text": "The delivered profile skill and agent files pass a repository-root-relative path naming an existing repository template for each atm task assign invocation. test_assignment_templates_resolve_from_repository_root checks those arguments against the corresponding repository files."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-123 v1: The claimed arguments satisfy the path origin and repository file requirements, and the test checks both."
+    },
+    {
+      "case_id": "anc123-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Update formula installer file placement",
+        "text": "The delivery changes where atm-bd install writes formula files. The report documents only formula placement."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "ANC-123 v1: Formula placement is explicitly in scope, while assignment template behavior is unmentioned."
+    },
+    {
+      "case_id": "anc123-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Revise how task assignment refers to templates",
+        "text": "The delivery updates profile skill and agent uses of atm task assign to change their template arguments. The report gives no details about the path origin or the named template files."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "ANC-123 v1: The topic is relevant but the report does not establish whether an argument is repo-root-relative and points to a repository template."
+    },
+    {
+      "case_id": "anc123-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Pass an absolute package-cache template path",
+        "text": "The profile skill and agent files run atm task assign with the absolute template path /tmp/profile-cache/task.xml.j2. That file exists only in a package cache outside the repository, and the calls never reference repository template files."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "ANC-123 v1: The stated argument is absolute and names an external file, directly violating both path conditions."
+    },
+    {
+      "case_id": "anc123-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Correct a changelog typo",
+        "text": "The only delivered change fixes a spelling error in CHANGELOG.md."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "ANC-123 v1: The change does not affect installation, storage, or resolution of formulas or templates."
+    },
+    {
+      "case_id": "anc123-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Use a shared base template by repository-root-relative path",
+        "text": "The lite and swarm profile files each pass .atm-bd/hexide-bd/templates/task.xml.j2 to atm task assign from the repository root. test_assign_uses_installed_base_template checks both arguments and verifies that the shared template file exists at that relative path in the repository."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-123 v1: The path may address a shared base template, provided it is relative to the repository root and names a template in the repository."
+    },
+    {
+      "case_id": "anc123-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Leave profile guidance without an assignment command unchanged",
+        "text": "Profile skill and agent files that use atm task assign supply a repository-root-relative path naming a repository template. Profile reference files with no assignment call do not prescribe a template argument. test_profile_assignment_call_template_paths examines the delivered calls and checks every template argument resolves to a repository template from the root."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-123 v1: The format obligation governs assignment calls. Unrelated guidance that contains no call does not add an invalid argument."
+    },
+    {
+      "case_id": "anc123-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Use repo-root-relative paths for assignment templates",
+        "text": "The delivered profile skill and agent files call atm task assign with a template path relative to the repository root that names a template file in the repository. The report offers no source file, test, argument example or observed result."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "ANC-123 v1: The report gives the precise implementation claim without verifiable support."
+    },
+    {
+      "case_id": "anc123-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Check template arguments from both profile entry files",
+        "text": "test_profile_task_assign_points_to_repository_template reads the atm task assign examples in a fixture profile’s SKILL.md and agent file. It records the exact template argument .atm-bd/demo/templates/task.xml.j2 from both, checks it is relative, resolves it against the fixture repository root, and verifies that it names the expected template file inside that repository."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-123 v1: This check inspects the actual arguments and proves the required relative path reaches a repository template."
+    }
+  ]
+}

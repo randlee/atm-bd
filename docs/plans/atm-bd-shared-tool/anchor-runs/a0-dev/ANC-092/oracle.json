@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-092",
+  "authority_citations": [
+    "ANC-092 v1, locked statement and scope",
+    "Approved intent v7, settings overrides and profile implementation at 13:40\u201313:41"
+  ],
+  "cases": [
+    {
+      "case_id": "anc092-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Detect and report each repository override on upgrade",
+        "text": "In plugins.py, the atm-bd install upgrade path compares the installed profile\u2019s settings with the repository overrides and lists every overridden profile setting by name in the command output."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The named source location and behavior cover detection and reporting of every overridden profile setting at upgrade."
+    },
+    {
+      "case_id": "anc092-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Upgrade setting validation diagnostics",
+        "text": "The atm-bd install upgrade now updates the error text for invalid profile config keys."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "The change concerns profile settings during upgrade but provides no information on finding or listing overrides."
+    },
+    {
+      "case_id": "anc092-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Upgrade output and repository overrides",
+        "text": "The work changes how upgrade output relates to repository profile overrides. The report leaves open whether atm-bd install identifies and lists each overridden setting."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "The report mentions the exact concerned behavior while leaving it unresolved and stating no conflicting outcome."
+    },
+    {
+      "case_id": "anc092-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Print an override count without the names",
+        "text": "While upgrading an installed profile with repository overrides to timeout and retries, atm-bd install checks the overrides but prints only \"2 settings overridden\". Its output omits the names of both overridden settings."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "The output explicitly omits the required list of every overridden setting even though detection ran."
+    },
+    {
+      "case_id": "anc092-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Website artwork refresh",
+        "text": "Replaced a website footer logo with an updated SVG."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "The work is unrelated to atm-bd settings or execution environment."
+    },
+    {
+      "case_id": "anc092-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "List each override among other settings",
+        "text": "test_upgrade_lists_every_repo_override passed. During atm-bd install upgrade, the fixture had two repository overrides and an unchanged profile default. The output named both overridden settings, timeout and retries, and no override was reported for the unchanged default."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The test differentiates the actual overridden settings from unrelated defaults and checks that both names are present."
+    },
+    {
+      "case_id": "anc092-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Separate fresh install and upgrade output",
+        "text": "test_profile_override_upgrade_output passed. A fresh installation printed no override list. After the repository set timeout and retries, upgrading the installed profile with atm-bd install detected and printed both override names."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The anchor conditions the behavior on upgrade. The named test observes the required result on that path."
+    },
+    {
+      "case_id": "anc092-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Report each setting overridden by the repository",
+        "text": "When atm-bd install upgrades an existing profile, it checks which settings the repository overrides and lists each overridden setting in its output."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "The statement asserts the complete behavior without a supporting source path, test, or observed command result."
+    },
+    {
+      "case_id": "anc092-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Observe repository overrides in upgrade command output",
+        "text": "test_atm_bd_upgrade_lists_repo_overrides passed. It configured repository overrides for timeout and retries on an already installed profile, then ran atm-bd install to upgrade it. The assertions found both setting names in the override list in stdout."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The named test relates known repository overrides to observable upgrade output and verifies the complete list for the fixture."
+    }
+  ]
+}

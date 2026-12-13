@@ -1,0 +1,86 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "atm-bd-shared-tool",
+  "intent_ref": "docs/plans/atm-bd-shared-tool/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-075",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "atm-bd install must write each profile skill's SKILL.md into the skills folder of every supported harness (.claude/skills/, .codex/skills/, .cursor/skills/).",
+      "quote": "1. yes must duplicate  (Q: does each harness need its own SKILL.md in its own folder: .claude/skills/, .codex/skills/, .cursor/skills/?)",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 13:27 PT (file types)",
+      "summary": "skills: SKILL.md per harness",
+      "scope": "changes how atm-bd installs, stores, resolves or runs profile files (skills, agents, references, hook and cron scripts, settings) in a repository",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "test_install_skill_markdown_for_all_harnesses builds a profile with train and verify skills and invokes atm-bd install in an empty test repository. For each of train and verify, it asserts that SKILL.md exists below that skill’s directory within .claude/skills/, .codex/skills/ and .cursor/skills/."
+        ],
+        "fail": [
+          "atm-bd install writes each profile skill’s SKILL.md to .claude/skills/ and .codex/skills/ only. It deliberately leaves every Cursor skill folder without the profile’s SKILL.md."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "The compliance claim is asserted without anything checkable, or no compliance claim is made.",
+                "unclear": "Something that might be evidence is mentioned, but it is not clear that it supports the compliance claim.",
+                "yes": "The description points to at least one checkable artifact (path, diff, command, test, comparison) that supports the compliance claim."
+              },
+              "instructions": "Where `item.text` claims the directive in `anchor.statement` was followed, does it cite concrete, checkable evidence for that claim: file paths, commit or diff references, commands that were run, test names or output, or a comparison against the required source? A bare assertion such as 'we followed the anchor' or 'based on X' with nothing checkable does not count. If the description does not claim the directive was followed at all, answer no.",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "It gives no implementation account about writing profile skill entries or explicitly says only a subset is written.",
+                "unclear": "It discusses installing skill entries but leaves coverage across skills or harnesses unspecified.",
+                "yes": "It claims or shows the entry file for every profile skill in each of the three harness folders."
+              },
+              "instructions": "Does the report say or demonstrate that installing a profile writes each skill’s SKILL.md in .claude/skills/, .codex/skills/ and .cursor/skills/? Judge stated delivery behavior independently of how it is supported.",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "The work is outside profile file handling, such as updating a changelog.",
+                "unclear": "The affected operation cannot be determined.",
+                "yes": "A described change touches any of those scoped profile file operations."
+              },
+              "instructions": "Does the delivered work change how atm-bd installs, stores, resolves or runs profile files in a repository, including skills, agents, references, hook or cron scripts, or profile settings?",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "Nothing stated conflicts with installing all skill entries in all three destinations. Sharing references or leaving a path unspecified does not establish an omitted entry.",
+                "unclear": "A reported install condition might skip an entry file but its effect is unclear.",
+                "yes": "A stated install rule leaves a required entry file absent, such as skipping Cursor."
+              },
+              "instructions": "Does the report say that an actual profile skill’s SKILL.md is omitted from at least one supported skills folder during installation?",
+              "type": "choice"
+            }
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-12T21:29:49+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    }
+  ]
+}

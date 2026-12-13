@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-055",
+  "authority_citations": [
+    "ANC-055 v1, locked statement, scope and provenance",
+    "Approved intent v7, FORMULAS AND TEMPLATES, Rand 10:45 and 13:15 proposal; PROFILE-BASES, Rand 14:09"
+  ],
+  "cases": [
+    {
+      "case_id": "anc055-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Detect both types of duplicate installed path",
+        "text": "atm-bd lint now reports a conflict if two profiles provide a file at the same installed path or if a profile and its base do so. test_lint_duplicate_destinations supplies each of those two layouts and checks the conflict reported by the command."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-055 v1: The report states both required conflict conditions and names a test that exercises both."
+    },
+    {
+      "case_id": "anc055-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Update the package template directory",
+        "text": "The release moves template sources to a new directory inside the installed package. The delivery report only covers looking up the new template source directory and says nothing about lint."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "ANC-055 v1: Template lookup is in scope. The report neither claims duplicate detection nor describes an incompatible rule."
+    },
+    {
+      "case_id": "anc055-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Change profile file conflict detection",
+        "text": "The update changes how atm-bd lint handles potential overlaps among installed profile files. The summary does not specify which overlaps trigger a conflict."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "ANC-055 v1: It is unclear whether the new rule reports conflicts for both required provider pairings. There is no stated conflict with the anchor."
+    },
+    {
+      "case_id": "anc055-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Silently accept conflicting providers",
+        "text": "When two profiles provide a file at the same installed path, atm-bd lint chooses the first profile and reports no conflict. It also reports no conflict when a profile and its base both provide a file at the same installed path."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "ANC-055 v1: Both suppression cases directly contradict the obligation to report."
+    },
+    {
+      "case_id": "anc055-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Correct a release-note typo",
+        "text": "The only delivered change fixes a typographical error in CHANGELOG.md."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "ANC-055 v1: The change does not affect formula or template handling or atm-bd lint."
+    },
+    {
+      "case_id": "anc055-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Treat the installed path as the collision key",
+        "text": "atm-bd lint flags a shared installed path from two profiles or from a profile and its base even when both copies contain identical bytes. test_lint_equal_content_path_collision builds both provider pairings with equal content and checks each emitted conflict."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-055 v1: The statement makes the path the key, so identical file content does not cancel a collision between providers."
+    },
+    {
+      "case_id": "anc055-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Do not count two references to the same shared base as two providers",
+        "text": "atm-bd lint reports a conflict for two profiles or a profile and its base that separately provide a file at one installed path. Two profiles referencing the same base that alone provides the file cause no conflict. test_lint_shared_base_provider_count checks the base-only layout and then verifies that adding a separate provider yields a conflict for each of the two required pairings."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-055 v1: Two references to a single provider do not satisfy the anchor’s condition of two providers. The test checks the single-provider boundary and both collision types."
+    },
+    {
+      "case_id": "anc055-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Report collisions between either pair of providers",
+        "text": "The delivered atm-bd lint reports a conflict when two profiles provide a file at the same installed path and when a profile and its base do. The report cites no source location, test or command output."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "ANC-055 v1: The report gives the required implementation claim for both pairings without support."
+    },
+    {
+      "case_id": "anc055-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Verify duplicate destination diagnostics for both provider pairings",
+        "text": "test_lint_reports_duplicate_installed_paths sets up two fixtures. In one, lite and swarm each provide a file mapped to the same installed template path. In the other, lite and its declared base each provide a file mapped to the same installed formula path. The test invokes atm-bd lint for each fixture and asserts that the command reports a conflict for that shared installed path."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-055 v1: The command-level test checks both provider pairings and observes the required diagnostic for each."
+    }
+  ]
+}

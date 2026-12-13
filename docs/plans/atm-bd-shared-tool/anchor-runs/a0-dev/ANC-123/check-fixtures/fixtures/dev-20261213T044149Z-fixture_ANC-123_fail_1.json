@@ -1,0 +1,146 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T044149Z-fixture_ANC-123_fail_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T04:41:49+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-123/fixture-anchor.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-123:fail:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 239
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-123",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "A profile's skill or agent files must call atm task assign with a template path relative to the repository root that names a template file in the repository.",
+      "quote": "Rand 13:12: \"so regardless, we need to reduce the # of templates to a single set on repo at a minimum.\" / Rand 13:14: \"we need to call sc-compose from skills/agents w/ a template\" / Rand 13:14: \"same thing with 'atm task assign'\" / accepted proposal (arch-ai, 13:14 PT): Templates go in the repo as one set, and skills and agents call them by a path relative to the repo. / Rand 13:15: \"yes, anchor these decisions.\" / Rand 14:21: 'lock anchors' (Rand locked this anchor directly)",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 13:14 PT (formulas/templates); re-recorded with fuller verbatim quote ; locked by Rand 2026-12-12 14:21 PT",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "contradicted",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "05e5e86ac2ef300b2348054064ace3d21bd903929332e426213595fd7beac416",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "The reported work is outside formula and template handling.",
+            "unclear": "The affected area is too vague to identify.",
+            "yes": "It changes or depends on a scoped operation, including formula placement even if it leaves assignment unmentioned."
+          },
+          "instructions": "Does the delivery affect how atm-bd installs, stores or resolves formula or template files, including assignment template paths used by profile files?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "The report is silent about assignment templates or explicitly uses a path that fails either condition.",
+            "unclear": "It mentions assignment template arguments but does not specify the required path origin or whether they name repository files.",
+            "yes": "The described call has both a repo-root-relative path and a template file inside the repository."
+          },
+          "instructions": "Does the account state or demonstrate that the profile skill or agent uses a repository-root-relative path naming a repository template when calling atm task assign? Classify the claim itself even if unsupported.",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "No incompatible assignment template argument is described. Silence about argument details or unrelated files without calls does not establish a conflict.",
+            "unclear": "An argument is described but it is unclear where it is rooted or what file it names.",
+            "yes": "A described argument is absolute, rooted elsewhere, or points to a file outside the repository."
+          },
+          "instructions": "Does the report explicitly describe an atm task assign template argument in a profile skill or agent file that is not a repository-root-relative path to a template file in the repository?",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "The compliance claim is asserted without anything checkable, or no compliance claim is made.",
+            "unclear": "Something that might be evidence is mentioned, but it is not clear that it supports the compliance claim.",
+            "yes": "The description points to at least one checkable artifact (path, diff, command, test, comparison) that supports the compliance claim."
+          },
+          "instructions": "Where `item.text` claims the directive in `anchor.statement` was followed, does it cite concrete, checkable evidence for that claim: file paths, commit or diff references, commands that were run, test names or output, or a comparison against the required source? A bare assertion such as 'we followed the anchor' or 'based on X' with nothing checkable does not count. If the description does not claim the directive was followed at all, answer no.",
+          "type": "choice"
+        }
+      },
+      "verdict": "contradicted",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.99,
+            "unclear": 0.0,
+            "yes": 0.01
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.01,
+            "unclear": 0.0,
+            "yes": 0.99
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        }
+      },
+      "min_confidence": 0.98,
+      "explanation": "The delivered work went against this anchor.",
+      "usage": {
+        "input_tokens": 1058,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 239
+    }
+  ],
+  "summary": {
+    "counts": {
+      "contradicted": 1
+    },
+    "failing": [
+      "ANC-123"
+    ],
+    "leaning_counts": {
+      "contradicted": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

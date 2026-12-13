@@ -1,0 +1,144 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T042534Z-fixture_ANC-056_pass_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T04:25:34+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-056/fixture-anchor.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-056:pass:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 260
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-056",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "atm-bd install must write each template file that only one profile provides to .atm-bd/<profile>/templates/ in the repository.",
+      "quote": "ok, so if they land in a single folder, how is that folder resolved? / 13:15 'yes, anchor these decisions.' (accepting arch-ai's proposal)",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 PT (formulas/templates)",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "satisfied",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "4a60f8cfdfe270fb1ca843b78480e72b5be5c7d4a94fcfd28bb2877baa4caa8e",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "The work concerns unrelated files or operations.",
+            "unclear": "The affected files or operations are unspecified.",
+            "yes": "The work affects how the installer or a related tool handles these files, including install diagnostics."
+          },
+          "instructions": "Does item.text touch how atm-bd installs, stores, or resolves profile template or formula files?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "It omits the destination for those files, or describes writing them elsewhere.",
+            "unclear": "It says template destinations are involved but expressly leaves the placement of unique-provider files unresolved.",
+            "yes": "The account asserts or demonstrates that unique-provider templates are written to their providing profiles’ repo templates directories."
+          },
+          "instructions": "According to item.text, does atm-bd install write templates provided by exactly one profile to .atm-bd/<profile>/templates/ in the repository, using the providing profile’s name?",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "No such incompatible action is described. An open question about the destination is silence about conflict. Shared templates may be stored in the shared profile base.",
+            "unclear": "The account reports a concrete write but does not establish whether the actual location is incompatible for an identified sole provider.",
+            "yes": "The account reports a known one-provider template sent to an incompatible location or explicitly left unwritten at the required location."
+          },
+          "instructions": "Does item.text report an actual action that installs a template provided by exactly one profile somewhere other than that profile’s .atm-bd/<profile>/templates/ repository directory?",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "The account gives only the claim or an abstract path pattern, cites unrelated evidence, or gives no compliance claim.",
+            "unclear": "There is a potential artifact, but whether it supports the one-provider path claim is unclear.",
+            "yes": "It gives an observed concrete installed path tied to the provider, a named verifying test, observed command output, or source location with the specific path behavior."
+          },
+          "instructions": "Does item.text cite a checkable artifact supporting that atm-bd install writes a uniquely provided template under that provider’s repository templates directory?",
+          "type": "choice"
+        }
+      },
+      "verdict": "satisfied",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        }
+      },
+      "min_confidence": 1.0,
+      "explanation": "The directive was followed and evidenced.",
+      "usage": {
+        "input_tokens": 1011,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 260
+    }
+  ],
+  "summary": {
+    "counts": {
+      "satisfied": 1
+    },
+    "failing": [],
+    "leaning_counts": {
+      "satisfied": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": true
+  }
+}

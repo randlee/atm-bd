@@ -1,0 +1,146 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T052518Z-fixture_ANC-124_fail_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T05:25:18+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchors.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-124:fail:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 209
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-124",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "Formula and template files that atm-bd install writes under .atm-bd/ must be tracked by git in the repository so they can be committed.",
+      "quote": "Rand 13:14: \"ok, so if they land in a single folder, how is that folder resolved?\" / accepted proposal (arch-ai, 13:14 PT): Commit the installed files under .atm-bd/<profile>/, and have tools resolve from the repo root. / Rand 13:15: \"yes, anchor these decisions.\" / Rand 14:21: 'lock anchors' (Rand locked this anchor directly)",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 PT (formulas/templates); re-recorded with fuller verbatim quote ; locked by Rand 2026-12-12 14:21 PT",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "contradicted",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "a720802d801a283a5d964919c18bcb781f117f3c1dc2da7c6ccba6d32ade25f7",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "Work concerns components outside formula and template file handling.",
+            "unclear": "The role of the named component in handling these files is indeterminate.",
+            "yes": "Work changes or checks where those files are written, how they are stored, or how they are found."
+          },
+          "instructions": "Identify whether the delivered change touches an atm-bd formula or template installer, store, resolver, registry, or lint check.",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "The report says nothing about tracking or describes at least one applicable installer-written file as untracked.",
+            "unclear": "Git handling is discussed, but the report does not say whether git actually tracks all the applicable files.",
+            "yes": "The report says all applicable installed files are tracked, including files newly staged and not yet committed."
+          },
+          "instructions": "What does `item.text` claim git actually does with the files that atm-bd install writes as formulas or templates under .atm-bd/?",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "It reports no such absence. An already staged file or an ignored unrelated artifact does not count.",
+            "unclear": "An apparently untracked file is mentioned but the installer origin or relevant file type is not established.",
+            "yes": "The report specifically describes an applicable file missing from tracking."
+          },
+          "instructions": "Look for an explicit absence from git tracking for a formula or template installed by atm-bd under .atm-bd/.",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "No checkable artifact supports that claim, including when the report makes no claim about tracking.",
+            "unclear": "The report names an artifact for the claim, but whether it covers the applicable installed paths is unclear.",
+            "yes": "A concrete check shows those installed paths in the git index or committed tree."
+          },
+          "instructions": "Can a reviewer verify the claimed git tracking of formulas and templates written by atm-bd install from evidence in `item.text`?",
+          "type": "choice"
+        }
+      },
+      "verdict": "contradicted",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.94,
+          "probabilities": {
+            "no": 0.96,
+            "unclear": 0.02,
+            "yes": 0.02
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.94,
+          "probabilities": {
+            "no": 0.03,
+            "unclear": 0.01,
+            "yes": 0.96
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.96,
+          "probabilities": {
+            "no": 0.02,
+            "unclear": 0.01,
+            "yes": 0.97
+          }
+        }
+      },
+      "min_confidence": 0.94,
+      "explanation": "The delivered work went against this anchor.",
+      "usage": {
+        "input_tokens": 965,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 209
+    }
+  ],
+  "summary": {
+    "counts": {
+      "contradicted": 1
+    },
+    "failing": [
+      "ANC-124"
+    ],
+    "leaning_counts": {
+      "contradicted": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

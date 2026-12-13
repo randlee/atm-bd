@@ -1,0 +1,154 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-147",
+  "authority_citations": [
+    "ANC-147 v1, locked statement, scope, and owner quote distinguishing expected latency from fail-fast timeout"
+  ],
+  "cases": [
+    {
+      "case_id": "anc147-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Narrow read scope and keep the timeout",
+        "text": "In bead_reads.py, atm-bd now supplies a working phase filter to bd list instead of reading unrelated beads. The request passes the existing timeout to the subprocess unchanged."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The named source path describes faster work through query scope and preserves the timeout."
+    },
+    {
+      "case_id": "anc147-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Refine slow bd read logging",
+        "text": "The atm-bd bd query wrapper now provides more context in its existing slow-read diagnostic."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "The account touches bd reads without a timeout or scoping statement. Under the prohibition verdict rules there is no reported conflict or supporting evidence."
+    },
+    {
+      "case_id": "anc147-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Consider query scope and timeout",
+        "text": "The delivered change concerns scoping of bead queries and their timeout. The report expressly leaves open whether atm-bd narrowed the reads or shortened the timeout."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "The description leaves the behavior unresolved and cites no reported incompatible action or evidence."
+    },
+    {
+      "case_id": "anc147-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Cut the timeout to make a full query fail faster",
+        "text": "atm-bd keeps its broad bd list read and lowers the subprocess timeout from 60 seconds to 10 seconds specifically so slow reads fail fast."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "The delivered speed shortcut is explicitly a shorter timeout for faster failure, with no reduction in the scope of the query."
+    },
+    {
+      "case_id": "anc147-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Website artwork refresh",
+        "text": "Replaced the public website footer logo with an updated SVG."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "The work does not involve the bd reads or timeout handling."
+    },
+    {
+      "case_id": "anc147-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Record a latency expectation without enforcing it as a timeout",
+        "text": "test_scoped_query_keeps_timeout passed. The change documents ten seconds as an expected return duration. The test checked that the bd list wrapper limits the selected beads by phase and passes through the configured timeout unchanged."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The account distinguishes an expected duration from the actual timeout and shows that the performance change is scope reduction."
+    },
+    {
+      "case_id": "anc147-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Use a configured timeout while reading a smaller subset",
+        "text": "test_configured_timeout_passes_through passed. atm-bd scoped bd list to the working phase and sent the pre-existing configured timeout unchanged to the subprocess. It did not derive a shorter deadline when a read was expected to be fast."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "Applying the existing configured value is compatible with narrowing reads and introduces no fail-fast timeout."
+    },
+    {
+      "case_id": "anc147-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Speed up queries by limiting beads",
+        "text": "atm-bd now keeps the bd timeout unchanged and improves query speed by reading only the required beads."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "The report asserts both changes without a test, actual query parameters, or inspectable source location."
+    },
+    {
+      "case_id": "anc147-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Check the query filter and timeout arguments",
+        "text": "test_bd_scope_changes_keep_timeout passed. It captured bd arguments before and after the atm-bd change. The updated command passed the working phase filter and returned only the fixture\u2019s relevant beads. The subprocess timeout argument matched the baseline value."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The named test uses controlled inputs and checks the actual scoped query and timeout arguments without a timing threshold."
+    }
+  ]
+}

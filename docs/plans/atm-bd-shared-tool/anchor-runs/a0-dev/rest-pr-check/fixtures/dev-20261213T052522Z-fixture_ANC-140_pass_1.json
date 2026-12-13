@@ -1,0 +1,144 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T052522Z-fixture_ANC-140_pass_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T05:25:22+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchors.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-140:pass:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 284
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-140",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "atm-bd install must keep writing repository copies of formula and template files until sc-compose's drop-in support has been tested after its release.",
+      "quote": "anything that sc-compose cli or wheel uses can move.  Don't remove anything from repo until sc-compose is tested post release.  you can add drop-in and the ANC-138 override logic now. (answering arch-ai: do formulas move to the package the same way, and do atm task assign templates stay in the repo, since drop-ins don't reach ATM?)",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 15:14 PT (sc-compose drop-ins); Rand locks per 14:21",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "satisfied",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "92eb3f9a351db14c2309856576f5872c8976fa2f58283089a5c954575cb1568b",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "It concerns unrelated files or behavior.",
+            "unclear": "The relevant file type or workflow is unspecified.",
+            "yes": "It touches repository copies, installed package assets, install writes, sc-compose drop-ins, or their lookup and diagnostics."
+          },
+          "instructions": "Does item.text concern where profile formulas or templates live or how sc-compose discovers them?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "It is silent about this behavior, or describes disabling repository writes before those tests.",
+            "unclear": "It discusses the required timing but expressly leaves the observed writes or test status unresolved.",
+            "yes": "The account states or demonstrates continued writes of both types while post-release tests are pending, or shows that any change stopping writes occurred only after such testing."
+          },
+          "instructions": "Does item.text say or show that atm-bd install keeps writing repository copies of both formulas and templates until the sc-compose drop-in support is tested after release?",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "No premature stop is reported. A question about timing or a stop only after post-release testing does not establish conflict.",
+            "unclear": "An actual stop is reported but whether it preceded post-release testing cannot be determined.",
+            "yes": "An actual reported installer change stops either copy type before testing the released support, including testing only an unreleased build."
+          },
+          "instructions": "Does item.text affirmatively report the installer stopping repository writes of formula or template copies before sc-compose drop-in support was tested after release?",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "There is no supporting artifact. A general assertion, unresolved discussion, or merely listing drop-in paths does not prove copy timing.",
+            "unclear": "An artifact is present but it does not clearly cover the required write behavior or release-test order.",
+            "yes": "A named check with observed outputs, source path and behavior, or concrete release and test artifacts support the relevant transition behavior for formulas and templates."
+          },
+          "instructions": "Does item.text present concrete evidence of continued repository copy writes while post-release testing is pending, or of post-release testing occurring before those writes stop?",
+          "type": "choice"
+        }
+      },
+      "verdict": "satisfied",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.86,
+          "probabilities": {
+            "no": 0.05,
+            "unclear": 0.04,
+            "yes": 0.91
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        }
+      },
+      "min_confidence": 1.0,
+      "explanation": "The directive was followed and evidenced.",
+      "usage": {
+        "input_tokens": 991,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 284
+    }
+  ],
+  "summary": {
+    "counts": {
+      "satisfied": 1
+    },
+    "failing": [],
+    "leaning_counts": {
+      "satisfied": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": true
+  }
+}

@@ -1,0 +1,1 @@
+atm-bd writes the specified profile-base whenever it installs or upgrades a profile that uses it. Test test_dependent_profile_writes_base runs an initial install and a subsequent upgrade of a dependent profile and verifies that each operation writes the base files for that operation's package version.

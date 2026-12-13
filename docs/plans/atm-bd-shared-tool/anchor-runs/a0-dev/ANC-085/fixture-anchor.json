@@ -1,0 +1,86 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "atm-bd-shared-tool",
+  "intent_ref": "docs/plans/atm-bd-shared-tool/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-085",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "The [provider] settings (the GitHub commands) must be set once per repository, not in each phase file.",
+      "quote": "arch-ai (question): \"The phase file's [provider] block (GitHub commands) is probably per repo, not per phase.\" / Rand 13:35: \"yes [provider] is per repo\"",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 13:35 PT (settings)",
+      "summary": "settings: [provider] per repo",
+      "scope": "changes where atm-bd settings are stored, how they are scoped or layered, or how hook, cron and agent environments are set",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "test_two_phases_use_one_repository_provider_block configures a fixture repository with one [provider] block defining a distinctive GitHub command. It asserts both phase files lack that block, runs provider command resolution for each phase, and checks both select the one repository command."
+        ],
+        "fail": [
+          "The delivered config requires a [provider] GitHub command block in every phase file. Each phase supplies its own GitHub commands and the repository has no shared provider settings."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "There is no concrete evidence for that behavior, or it is not claimed.",
+                "unclear": "Evidence is mentioned but does not clearly connect to the required configuration placement.",
+                "yes": "The report cites concrete configuration, code, or observed behavior showing the shared definition without phase file definitions."
+              },
+              "instructions": "Is there a specific artifact supporting shared per-repository [provider] settings with no separate phase settings?",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "It gives no account of provider settings scope or says the phase files still supply those settings.",
+                "unclear": "It discusses provider loading but leaves one or both aspects of the required scope unresolved.",
+                "yes": "It describes the required repository source and phase exclusion, even if the description is a bare delivery claim."
+              },
+              "instructions": "Does item.text assert or demonstrate that phases take [provider] GitHub command settings from one repo config, with no phase file setting them?",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "It describes work unrelated to those topics.",
+                "unclear": "The report does not identify the affected concern.",
+                "yes": "It describes work on any one of those topics."
+              },
+              "instructions": "Is the delivered change about storing, scoping or layering atm-bd settings or about configuring the environment for hooks, cron, or agents?",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "No such example appears. Omitting details about provider scope is not itself a contradiction.",
+                "unclear": "A stated mode could write provider settings in phases, but its effect is uncertain.",
+                "yes": "The report says one or more phases set their own [provider] GitHub command values in their phase files."
+              },
+              "instructions": "Is there an explicit example of delivering separate provider settings in phase files?",
+              "type": "choice"
+            }
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-12T21:37:16+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    }
+  ]
+}

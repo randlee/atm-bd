@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-134",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "The phase cron uses a schedule setting with a global default and does not force a fixed schedule. Test test_configurable_phase_cron_schedule captures the schedule passed to the scheduler for a supplied value and for an empty settings input, and checks the supplied schedule and global default respectively.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-134/check-fixtures/fixtures/dev-20261213T044749Z-fixture_ANC-134_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-134",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "The delivered phase cron always uses a schedule fixed in code. It ignores any configured phase cron schedule, and the settings layer has no global default for that schedule.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-134/check-fixtures/fixtures/dev-20261213T044749Z-fixture_ANC-134_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-134/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-134/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-134/check-fixtures/fixtures/dev-20261213T044749Z-fixture_ANC-134_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-134/check-fixtures/fixtures/dev-20261213T044749Z-fixture_ANC-134_fail_1.json"
+    ]
+  },
+  "error": null
+}

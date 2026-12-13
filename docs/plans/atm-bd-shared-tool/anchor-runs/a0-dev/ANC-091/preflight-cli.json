@@ -1,0 +1,17 @@
+{
+  "success": true,
+  "error": null,
+  "data": {
+    "dry_run": true,
+    "requests": 72,
+    "results": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-091/preflight/requests.dry-run.jsonl",
+    "oracle_sha256": "15ffcf4b05a847c1ece7dfb1f0743eab51dee2a269106ae15909ba0b35ad9839",
+    "bundles": [
+      "baseline",
+      "merge",
+      "mechanism",
+      "claim"
+    ],
+    "cases": 9
+  }
+}

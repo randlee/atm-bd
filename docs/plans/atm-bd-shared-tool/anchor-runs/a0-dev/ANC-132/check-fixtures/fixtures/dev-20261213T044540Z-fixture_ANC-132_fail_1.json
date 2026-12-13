@@ -1,0 +1,146 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T044540Z-fixture_ANC-132_fail_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T04:45:40+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-132/fixture-anchor.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-132:fail:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 186
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-132",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "atm-bd must read team settings (default_team, identity, welcome message, roster max_tasks) from .atm.toml and the ATM roster and must not store them in its own files.",
+      "quote": "Rand 14:25 answering arch-ai's settings table: '1. committed 2. committed 3. yes 4. yes 5. yes ATM_TEAM is actual variable.  I don't know about TMPDIR,not something I pay attention to 6. cron absolutely should be a setting.  global (default). ... 7. yes' (rows: 1 phase file .atm-bd/phase-<p>.toml committed or local?; 2 install record .atm-bd/installed.toml committed?; 3 profile definition settings all package defaults overridable through .atm-bd/<profile>/<profile>.toml?; 4 team settings .atm.toml and ATM roster left with ATM?; 5 environment variables (ATM_IDENTITY, ATM_TEAM, task scratch/worktree paths) left as environment only?; 6 hard-coded values to become settings, cron schedule every minute; 7 interpreter .atm-bd/python gitignored, keep per machine?)",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 14:25 PT (settings groups); Rand locks via 14:21 'lock anchors'",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "contradicted",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "0664ba94054389e5773682df39ab02f2d28d711be59131a8b8584d8f383486cd",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "It has no connection to how the tool handles settings.",
+            "unclear": "The named area does not make its connection to settings clear.",
+            "yes": "It concerns a settings operation or its diagnostics, including errors from the team settings loader."
+          },
+          "instructions": "Does the work in item.text involve settings read or managed by atm-bd, including reading, writing, scoping, tracking, defaulting, or validating them?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "It is silent about that behavior, states incompatible sourcing, or stores the values in an atm-bd file.",
+            "unclear": "It discusses sources or ownership but explicitly leaves the full read-and-no-storage behavior unresolved.",
+            "yes": "The account states or demonstrates use of the required ATM sources for default_team, identity, welcome message and roster max_tasks, and excludes those values from atm-bd files."
+          },
+          "instructions": "Does item.text say or show that atm-bd reads the specified team settings from .atm.toml and the ATM roster without storing those settings in files of its own?",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "No incompatible action is reported. Holding read values in memory, storing unrelated settings, or leaving the account open does not establish conflict.",
+            "unclear": "A concrete source or write is described but it is unclear whether it concerns a protected team setting.",
+            "yes": "It identifies an actual use of another source instead of the required ATM configuration or roster, or a durable copy in an atm-bd-owned file."
+          },
+          "instructions": "Does item.text report actual atm-bd behavior that reads any of the four named team settings from an incompatible source or stores one of those values in a file of its own?",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "No supporting artifact is given. A general assertion or unresolved discussion is not evidence.",
+            "unclear": "A concrete artifact is cited but whether it supports both sources and non-persistence is unclear.",
+            "yes": "A named verification, observed source and output inspection, or identifiable source location with specific read and persistence behavior supports both required properties."
+          },
+          "instructions": "Does item.text cite a concrete artifact supporting both reads from the ATM configuration and roster, and the absence of their team values from atm-bd files?",
+          "type": "choice"
+        }
+      },
+      "verdict": "contradicted",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.74,
+          "probabilities": {
+            "no": 0.83,
+            "unclear": 0.12,
+            "yes": 0.05
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        }
+      },
+      "min_confidence": 1.0,
+      "explanation": "The delivered work went against this anchor.",
+      "usage": {
+        "input_tokens": 1040,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 186
+    }
+  ],
+  "summary": {
+    "counts": {
+      "contradicted": 1
+    },
+    "failing": [
+      "ANC-132"
+    ],
+    "leaning_counts": {
+      "contradicted": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

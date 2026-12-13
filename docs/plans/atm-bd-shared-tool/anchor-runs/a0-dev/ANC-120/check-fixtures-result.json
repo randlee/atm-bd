@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-120",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "test_uninstall_keeps_base_files_for_remaining_profile installs lite and swarm in one fixture repository with profile.toml declarations of the same hexide-bd base. It snapshots all installed base files, uninstalls lite via atm-bd, checks swarm remains installed, and asserts that every base file from the snapshot remains with its original contents.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-120/check-fixtures/fixtures/dev-20261213T044011Z-fixture_ANC-120_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-120",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "Uninstalling lite removes the shared hexide-bd base files even when swarm remains installed in the same repository and explicitly declares hexide-bd as its base.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-120/check-fixtures/fixtures/dev-20261213T044012Z-fixture_ANC-120_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-120/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-120/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-120/check-fixtures/fixtures/dev-20261213T044011Z-fixture_ANC-120_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-120/check-fixtures/fixtures/dev-20261213T044012Z-fixture_ANC-120_fail_1.json"
+    ]
+  },
+  "error": null
+}

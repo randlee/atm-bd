@@ -1,0 +1,152 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-054",
+  "candidates": {
+    "relevant": {
+      "ownership": {
+        "type": "choice",
+        "instructions": "Does `item.text` describe work on the installation, storage, or resolution of atm-bd formulas or templates?",
+        "criteria": {
+          "yes": "The changed or verified work affects handling of a formula or template, including installer, registry, lint, or lookup behavior.",
+          "no": "The described work does not affect formula or template handling.",
+          "unclear": "The report names a possibly related component but leaves its connection to formula or template handling unresolved."
+        }
+      },
+      "path": {
+        "type": "choice",
+        "instructions": "Which part of formula or template handling is in the delivery described in `item.text`?",
+        "criteria": {
+          "yes": "The change or a verification touches an installer, store, resolver, registry, or lint check for formulas or templates.",
+          "no": "The delivered work has no identified formula or template install, storage, or resolution behavior.",
+          "unclear": "The affected component could handle these files but the report does not identify that connection."
+        }
+      },
+      "install": {
+        "type": "choice",
+        "instructions": "Decide whether `item.text` puts an atm-bd formula or template file's installation, storage, or lookup in the delivered scope.",
+        "criteria": {
+          "yes": "Work changes or verifies how atm-bd handles those files, even when the report does not address a declared base or placement.",
+          "no": "The described work is outside the handling of formula and template files.",
+          "unclear": "The report mentions a related feature without saying whether the feature handles formulas or templates."
+        }
+      }
+    },
+    "implemented": {
+      "ownership": {
+        "type": "choice",
+        "instructions": "Does the report claim that atm-bd install places formulas and templates supplied by a declared profile-base exclusively under .atm-bd/<profile-base>/?",
+        "criteria": {
+          "yes": "It claims base-provided files of both kinds go to the base directory only, including an unsupported explicit assertion.",
+          "no": "It gives no placement information for base assets, or says base-provided files are written under the consuming profile even if they also go to the base.",
+          "unclear": "It discusses where a declared base's files go without identifying an exclusive base destination, and gives no explicit contrary destination."
+        }
+      },
+      "path": {
+        "type": "choice",
+        "instructions": "Identify the delivered destination for files that a declared base supplies. Does the report specify that atm-bd install puts those formulas and templates under .atm-bd/<profile-base>/ alone?",
+        "criteria": {
+          "yes": "Both kinds of base file are described as installed only in the base directory. Profile-owned content may separately go in its own directory.",
+          "no": "No delivered placement of base files is addressed, or the stated destination of a base file includes the consumer directory or excludes the base directory.",
+          "unclear": "Base placement is discussed, but the claim leaves whether both categories go exclusively into the base directory open."
+        }
+      },
+      "install": {
+        "type": "choice",
+        "instructions": "What does the report claim atm-bd install does with the formula and template files originating from a profile's declared base?",
+        "criteria": {
+          "yes": "It claims these base assets are written to .atm-bd/<profile-base>/ and never to .atm-bd/<profile>/.",
+          "no": "It makes no claim about where base assets are installed or explicitly places base-provided files outside the base directory, as a copy or a substitute.",
+          "unclear": "It discusses install destinations for base assets without reaching a conclusion about exclusive placement."
+        }
+      }
+    },
+    "violated": {
+      "ownership": {
+        "type": "choice",
+        "instructions": "Does `item.text` describe installation that puts a declared base's formula or template under the consuming profile or explicitly routes it away from the base directory?",
+        "criteria": {
+          "yes": "It describes an installed base-provided file in .atm-bd/<profile>/, including a duplicate, or explicitly installs it elsewhere instead of under .atm-bd/<profile-base>/.",
+          "no": "It states no such misplaced base file. Silence, destination discussion with no resolved outcome, and correctly placed profile-owned files do not show a violation.",
+          "unclear": "It states an apparently conflicting placement but leaves whether the file comes from the declared base or where the installer wrote it unresolved."
+        }
+      },
+      "path": {
+        "type": "choice",
+        "instructions": "Look for a reported install result inconsistent with base files belonging under .atm-bd/<profile-base>/ alone.",
+        "criteria": {
+          "yes": "The report puts at least one base-provided formula or template outside the base directory, including duplicating it under the consuming profile.",
+          "no": "The report describes no concrete misplaced base-provided file. Omitting the destination entirely or discussing it without deciding is insufficient.",
+          "unclear": "It gives an apparently incompatible result whose file origin or actual destination is uncertain."
+        }
+      },
+      "install": {
+        "type": "choice",
+        "instructions": "Identify any explicit deviation from the required install path for formulas and templates originating from a declared base.",
+        "criteria": {
+          "yes": "At least one base asset is reported outside .atm-bd/<profile-base>/, whether or not a copy also remains inside it.",
+          "no": "No concrete misplaced base asset is reported. Profile-owned assets under the profile directory are allowed.",
+          "unclear": "A possible misplaced asset is mentioned but its provenance or installed location remains uncertain."
+        }
+      }
+    },
+    "evidenced": {
+      "ownership": {
+        "type": "choice",
+        "instructions": "Can a reviewer verify the reported exclusive base destination for base-provided formulas and templates from an artifact cited in `item.text`?",
+        "criteria": {
+          "yes": "A named test, inspectable install tree, or equivalent artifact checks the base destination and supports the absence of consuming-profile copies for both kinds.",
+          "no": "The placement claim is unsupported, absent, contradicted, or paired only with artifacts checking unrelated behavior.",
+          "unclear": "A potentially relevant artifact is named but its link to exclusive base placement cannot be established."
+        }
+      },
+      "path": {
+        "type": "choice",
+        "instructions": "Does the evidence described in `item.text` let the reader check the claim that atm-bd install leaves formulas and templates from a declared base only in its base directory?",
+        "criteria": {
+          "yes": "The report identifies a test or measured install result that shows the base locations and rules out copies in the consuming profile.",
+          "no": "No artifact supports the compliant install outcome, including artifacts about different properties and assertions without verification.",
+          "unclear": "A possibly relevant artifact is present but its coverage of the base-only placement is uncertain."
+        }
+      },
+      "install": {
+        "type": "choice",
+        "instructions": "Find a verifiable check of the installed locations of formulas and templates provided by a declared base. Does it substantiate an exclusive base destination?",
+        "criteria": {
+          "yes": "A named artifact confirms the delivered base files in their base directory and verifies no corresponding copies under the consuming profile.",
+          "no": "The report has no artifact that supports the compliant placement claim.",
+          "unclear": "The report names an apparent placement check without showing its relation to exclusive delivery into the base directory."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "ownership",
+      "roles": {
+        "relevant": "ownership",
+        "implemented": "ownership",
+        "violated": "ownership",
+        "evidenced": "ownership"
+      }
+    },
+    {
+      "bundle_id": "path",
+      "roles": {
+        "relevant": "path",
+        "implemented": "path",
+        "violated": "path",
+        "evidenced": "path"
+      }
+    },
+    {
+      "bundle_id": "install",
+      "roles": {
+        "relevant": "install",
+        "implemented": "install",
+        "violated": "install",
+        "evidenced": "install"
+      }
+    }
+  ]
+}

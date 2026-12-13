@@ -1,0 +1,152 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-129",
+  "candidates": {
+    "relevant": {
+      "git-tracking": {
+        "type": "choice",
+        "instructions": "Does item.text concern how atm-bd settings are stored, tracked, scoped or defaulted?",
+        "criteria": {
+          "yes": "The work touches phase files or other atm-bd configuration, its storage, Git tracking, scope or defaults.",
+          "no": "The work concerns an unrelated feature.",
+          "unclear": "The affected settings area is unspecified."
+        }
+      },
+      "phase-files": {
+        "type": "choice",
+        "instructions": "Is repository tracking, layout, scope, or defaults for atm-bd settings involved in the delivered work?",
+        "criteria": {
+          "yes": "The account concerns phase settings, profile or installation config, environment or another in-scope configuration surface.",
+          "no": "The change is unrelated to atm-bd settings.",
+          "unclear": "The affected files or operation are unclear."
+        }
+      },
+      "repo-record": {
+        "type": "choice",
+        "instructions": "Does the described work concern atm-bd configuration or how it is managed?",
+        "criteria": {
+          "yes": "It involves phase configuration or other settings and their repository placement, tracking, scoping or defaults.",
+          "no": "It concerns unrelated work.",
+          "unclear": "The report does not identify what area is affected."
+        }
+      }
+    },
+    "implemented": {
+      "git-tracking": {
+        "type": "choice",
+        "instructions": "Does item.text say or show that the repository tracks its .atm-bd/phase-<p>.toml phase files in Git?",
+        "criteria": {
+          "yes": "The account asserts or demonstrates that those phase files are Git-tracked in the repository.",
+          "no": "It is silent about tracking or reports the phase files as untracked.",
+          "unclear": "It discusses the phase files and leaves their Git tracking expressly unresolved."
+        }
+      },
+      "phase-files": {
+        "type": "choice",
+        "instructions": "According to the delivered work, are the phase definition files under .atm-bd/ kept in Git as .atm-bd/phase-<p>.toml?",
+        "criteria": {
+          "yes": "The report states or demonstrates repository tracking of the relevant phase definitions at the specified paths.",
+          "no": "No tracking behavior for those files is stated or it reports untracked phase files.",
+          "unclear": "The files are discussed, but whether they are tracked is unclear."
+        }
+      },
+      "repo-record": {
+        "type": "choice",
+        "instructions": "Does the repository include its .atm-bd/phase-<p>.toml files among the paths tracked by Git?",
+        "criteria": {
+          "yes": "The report says or shows that Git tracks those phase files in the repository.",
+          "no": "It does not address their tracked state or reports that those files are only untracked local copies.",
+          "unclear": "It raises tracking but does not resolve its status for the phase files."
+        }
+      }
+    },
+    "violated": {
+      "git-tracking": {
+        "type": "choice",
+        "instructions": "Does item.text affirmatively report that the repository\u2019s .atm-bd/phase-<p>.toml phase files are left untracked by Git?",
+        "criteria": {
+          "yes": "It describes actual deletion from tracking or local-only untracked treatment of repository phase files.",
+          "no": "No untracked outcome is reported. An open status question or ignoring a non-phase scratch file does not establish a violation.",
+          "unclear": "A concrete tracking action is reported but its effect on actual phase files is ambiguous."
+        }
+      },
+      "phase-files": {
+        "type": "choice",
+        "instructions": "Is there an actual outcome in the described work where an .atm-bd phase definition that should be tracked remains outside Git tracking?",
+        "criteria": {
+          "yes": "The report says a repository phase file is untracked, removed from tracking, or intentionally kept local-only.",
+          "no": "The report does not describe a phase file outside Git tracking. Unrelated ignored files do not conflict.",
+          "unclear": "It mentions an actual tracking change but it is unclear whether it left a phase file untracked."
+        }
+      },
+      "repo-record": {
+        "type": "choice",
+        "instructions": "Do the stated repository actions contradict keeping .atm-bd/phase-<p>.toml files in Git?",
+        "criteria": {
+          "yes": "The account reports removing those files from tracking or retaining them only as untracked files.",
+          "no": "The work does not report untracked phase files. A lack of detailed tracking status is not an incompatible action.",
+          "unclear": "A concrete file or ignore action is reported but its effect on tracked phase definitions is ambiguous."
+        }
+      }
+    },
+    "evidenced": {
+      "git-tracking": {
+        "type": "choice",
+        "instructions": "Does item.text cite concrete evidence that the repository tracks its .atm-bd/phase-<p>.toml files in Git?",
+        "criteria": {
+          "yes": "A named test with outcome, an actual committed phase path, an observed Git path listing, or another checkable tracking artifact confirms the tracked state.",
+          "no": "No supporting artifact is cited. A general assurance, abstract path pattern, or unresolved tracking discussion is not evidence.",
+          "unclear": "A concrete artifact is cited but it does not clearly show the tracked state of the phase files."
+        }
+      },
+      "phase-files": {
+        "type": "choice",
+        "instructions": "Can the reported tracking of the phase files be checked from an artifact identified in item.text?",
+        "criteria": {
+          "yes": "A committed concrete path, named check, or observed Git output establishes actual tracking.",
+          "no": "The description only states the outcome or gives no artifact for the actual tracked files.",
+          "unclear": "A possible artifact is given but its bearing on Git tracking is uncertain."
+        }
+      },
+      "repo-record": {
+        "type": "choice",
+        "instructions": "What concrete evidence supports Git tracking for the repository phase definitions?",
+        "criteria": {
+          "yes": "The report names actual files in a commit, an observed tracked-files listing, or a named verification that confirms those files are tracked.",
+          "no": "It offers only an assertion, an expected pattern, or no support.",
+          "unclear": "It names an artifact that may demonstrate the tracking state but without clear linkage."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "git-tracking",
+      "roles": {
+        "relevant": "git-tracking",
+        "implemented": "git-tracking",
+        "violated": "git-tracking",
+        "evidenced": "git-tracking"
+      }
+    },
+    {
+      "bundle_id": "phase-files",
+      "roles": {
+        "relevant": "phase-files",
+        "implemented": "phase-files",
+        "violated": "phase-files",
+        "evidenced": "phase-files"
+      }
+    },
+    {
+      "bundle_id": "repo-record",
+      "roles": {
+        "relevant": "repo-record",
+        "implemented": "repo-record",
+        "violated": "repo-record",
+        "evidenced": "repo-record"
+      }
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-092",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "test_atm_bd_upgrade_lists_repo_overrides passed. It configured repository overrides for timeout and retries on an already installed profile, then ran atm-bd install to upgrade it. The assertions found both setting names in the override list in stdout.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-092/check-fixtures/fixtures/dev-20261213T043509Z-fixture_ANC-092_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-092",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "While upgrading an installed profile with repository overrides to timeout and retries, atm-bd install checks the overrides but prints only \"2 settings overridden\". Its output omits the names of both overridden settings.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-092/check-fixtures/fixtures/dev-20261213T043509Z-fixture_ANC-092_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-092/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-092/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-092/check-fixtures/fixtures/dev-20261213T043509Z-fixture_ANC-092_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-092/check-fixtures/fixtures/dev-20261213T043509Z-fixture_ANC-092_fail_1.json"
+    ]
+  },
+  "error": null
+}

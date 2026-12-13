@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-122",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "test_profile_agent_uses_repo_template passed. It exercised the installed reviewer agent’s sc-compose command, verified that the template argument was .atm-bd/demo/templates/review.j2 relative to the repository root, confirmed the actual template was present in that repository, and rendered it successfully.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-122/check-fixtures/fixtures/dev-20261213T044034Z-fixture_ANC-122_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-122",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "The profile’s reviewer agent calls sc-compose with the absolute template path /opt/demo-wheel/templates/review.j2. That template is in the installed wheel outside the repository and the agent does not name a repository file.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-122/check-fixtures/fixtures/dev-20261213T044035Z-fixture_ANC-122_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-122/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-122/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-122/check-fixtures/fixtures/dev-20261213T044034Z-fixture_ANC-122_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-122/check-fixtures/fixtures/dev-20261213T044035Z-fixture_ANC-122_fail_1.json"
+    ]
+  },
+  "error": null
+}
