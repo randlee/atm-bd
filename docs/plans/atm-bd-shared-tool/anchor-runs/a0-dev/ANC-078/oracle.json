@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-078",
+  "authority_citations": [
+    "ANC-078 v1 locked statement and scope",
+    "Approved intent v7, Rand's file-type decision for hook and cron environments at 13:27 PT"
+  ],
+  "cases": [
+    {
+      "case_id": "anc078-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Both entry points build a fresh environment",
+        "text": "The delivered hook and cron entry points construct their invocation environments from the repository and team settings current at each call. Test test_hook_and_cron_refresh_env invokes both entry points twice, replaces values from each settings source between calls, and checks that the second calls receive the new values."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-078 v1. The behavior and controlled test cover both sources and fresh per-call environment setup for hooks and cron."
+    },
+    {
+      "case_id": "anc078-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Profile references moved under the repository",
+        "text": "The patch changes where atm-bd install puts a profile's reference files in the repository, and adds a fixture checking the reference paths."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "ANC-078 v1. Profile reference install is inside the locked scope. The report makes no claim about invocation environments."
+    },
+    {
+      "case_id": "anc078-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Invocation settings discussed",
+        "text": "The release report discusses repository and team settings for hook and cron environments. It leaves unspecified when they are read and how they reach the invocation."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "ANC-078 v1. The precise subject is mentioned without a clear fresh setup claim or an asserted shortcut."
+    },
+    {
+      "case_id": "anc078-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Environments captured during installation",
+        "text": "The delivered installer captures repository and team settings once in an environment file. Later hook and cron invocations use that unchanged install snapshot, even when repository and team settings change before the call."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "ANC-078 v1. An install snapshot expressly reused after settings change fails the requirement for current invocation-time values."
+    },
+    {
+      "case_id": "anc078-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Changelog credit corrected",
+        "text": "The only change corrects the spelling of a contributor name in the release changelog."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "ANC-078 v1. A changelog credit is outside profile file installation, storage, resolution, or execution."
+    },
+    {
+      "case_id": "anc078-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Settings change between immediate calls",
+        "text": "Hook and cron resolve the current repository and team settings and build a fresh environment for each call. Test test_settings_changed_between_calls replaces both inputs between consecutive calls without waiting and asserts the second hook and cron calls use the replacement values."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-078 v1. No minimum time gap applies. Controlled consecutive calls show that each invocation uses the then-current settings."
+    },
+    {
+      "case_id": "anc078-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Settings key definitions cached while values refresh",
+        "text": "The code caches definitions of valid settings keys. Hook and cron still set their environments at each call from the current repository and team values. Test test_cached_schema_fresh_env changes both inputs with the key definitions already cached and confirms the next hook and cron calls use the new values."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-078 v1. Caching key definitions does not stale the environment when the values from both sources are obtained for each call."
+    },
+    {
+      "case_id": "anc078-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Fresh environment asserted",
+        "text": "The delivered hook and cron both set the environment from the repository and team settings that are current at each call. The report cites no test, comparison, or code location."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "ANC-078 v1. The behavior claim is explicit and unsupported by an artifact."
+    },
+    {
+      "case_id": "anc078-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Test verifies both sources in each invocation",
+        "text": "Every hook and cron invocation sets its environment from current repository and team settings. The integration test test_effective_env_per_invocation supplies distinct controlled values from each source, changes both settings between calls, and checks the environment presented to the hook and cron after each call."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-078 v1. The verification controls source values and confirms that each call receives the latest value from both inputs."
+    }
+  ]
+}

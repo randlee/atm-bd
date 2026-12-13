@@ -242,7 +242,7 @@ def test_profile_overrides_named_plan_checks_and_container_stage(tmp_path, monke
     )
     loaded = cli._Loaded(config, CustomProfile(), SimpleNamespace(beads_repo=tmp_path))
     monkeypatch.setattr(cli.phase, "_raw", lambda _: {"plugin": {}, "root": "r", "plan": "plan.jsonl"})
-    monkeypatch.setattr(cli, "_plan_beads", lambda *_: [])
+    monkeypatch.setattr(cli, "_plan_beads", lambda *_, **_kwargs: [])
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
     monkeypatch.setattr(cli.atm, "_members", lambda *_: [])
     monkeypatch.setattr(cli, "_check_installed_version", lambda *_args, **_kwargs: None)
@@ -320,7 +320,19 @@ def test_phase_bead_snapshot_excludes_unrelated_database(monkeypatch, tmp_path):
 
     def fake_bd(args, **_kwargs):
         calls.append(args)
-        assert args == ["bd", "--readonly", "list", "-l", "phase-p", "--exclude-label", "anchor", "-n", "0", "--json"]
+        assert args == [
+            "bd",
+            "--readonly",
+            "list",
+            "-l",
+            "phase-p",
+            "--exclude-label",
+            "anchor",
+            "--all",
+            "-n",
+            "0",
+            "--json",
+        ]
         result = [
             row for row in database if "phase-p" in row.get("labels", []) and "anchor" not in row.get("labels", [])
         ]
@@ -404,7 +416,7 @@ def test_plan_export_requires_top_level_bead_root(tmp_path, monkeypatch):
     monkeypatch.setattr(cli, "_load_profile", lambda *_: SimpleNamespace(profile=SimpleNamespace()))
     phase = {"plugin": {"root": "/worktrees/phase-y"}, "plan": "plan.jsonl"}
     monkeypatch.setattr(cli.phase, "_raw", lambda _: phase)
-    monkeypatch.setattr(cli, "_plan_beads", lambda *_: [])
+    monkeypatch.setattr(cli, "_plan_beads", lambda *_, **_kwargs: [])
     roots = []
     monkeypatch.setattr(cli, "build_graph", lambda root, *_: roots.append(root) or {})
     monkeypatch.setattr(cli, "export_graph", lambda *_: ("index", "dag"))
@@ -414,3 +426,59 @@ def test_plan_export_requires_top_level_bead_root(tmp_path, monkeypatch):
     phase["root"] = "root-bead"
     cli.plan_export("y", cwd=tmp_path)
     assert roots == ["root-bead"]
+
+
+def test_verify_reads_closed_phase_beads_and_unlabelled_stack(tmp_path, monkeypatch):
+    import subprocess
+    from types import SimpleNamespace
+
+    from atm_bd import cli
+
+    config = SimpleNamespace(
+        phase="p", team="team", phase_lead="lead", integration_branch="main", plugin=SimpleNamespace(profile="test")
+    )
+    loaded = cli._Loaded(config, SimpleNamespace(validate=lambda _: []), SimpleNamespace(beads_repo=tmp_path))
+    root = {"id": "root", "metadata": {"phase": "p", "integration_branch": "main"}}
+    dev = {"id": "dev", "status": "closed", "labels": ["phase-p"]}
+    qa = {
+        "id": "qa",
+        "status": "open",
+        "labels": ["phase-p", "stage:qa"],
+        "dependencies": [{"dependency_type": "blocks", "id": "dev"}],
+    }
+    stack = {"id": "root.stack", "parent": "root", "metadata": {"trunk": "main", "stack_number": None, "layers": []}}
+    calls = []
+
+    def run(self, args, **kwargs):
+        calls.append(args)
+        if "--readonly" in args:
+            assert args == [
+                "--readonly",
+                "list",
+                "-l",
+                "phase-p",
+                "--exclude-label",
+                "anchor",
+                "--all",
+                "-n",
+                "0",
+                "--json",
+            ]
+            return [root, dev, qa]
+        if args[:2] == ["list", "--id"]:
+            assert args[2] == "root.stack"
+            return [stack]
+        assert args == ["doctor", "--json"]
+        return {"checks": []}
+
+    monkeypatch.setattr(cli.Bd, "run", run)
+    monkeypatch.setattr(cli.phase, "_raw", lambda _: {"root": "root", "plugin": {}, "plan": "plan.jsonl"})
+    monkeypatch.setattr(cli, "read_index", lambda *_: ([], []))
+    monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
+    monkeypatch.setattr(cli.atm, "_members", lambda *_: [])
+    monkeypatch.setattr(cli, "_check_installed_version", lambda *_a, **_k: None)
+    monkeypatch.setattr(cli, "_config", lambda *_: (config, tmp_path))
+    monkeypatch.setattr(cli, "_load_profile", lambda *_: loaded)
+    monkeypatch.setattr(subprocess, "run", lambda *args, **kwargs: subprocess.CompletedProcess(args, 0, "", ""))
+    cli.verify("p", cwd=tmp_path)
+    assert sum("list" in args for args in calls) == 2

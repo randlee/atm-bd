@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-118",
+  "authority_citations": [
+    "ANC-118 v1, locked statement and scope",
+    "Approved intent v7, Rand 14:09 shared-base upgrade proposal"
+  ],
+  "cases": [
+    {
+      "case_id": "anc118-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Upgrade the complete shared-base group",
+        "text": "In plugins.py, both computer and repository upgrades resolve the profiles sharing an installed profile base into one upgrade group. atm-bd upgrades the entire group together and rejects one-profile upgrades within that group."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The implementation location and group behavior cover both required upgrade locations and prevent a split upgrade."
+    },
+    {
+      "case_id": "anc118-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Improve profile upgrade diagnostics",
+        "text": "atm-bd upgrade output now prints the profile base name beside the profile currently being upgraded."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "The report touches upgrade and bases but does not identify whether the related profiles upgrade together."
+    },
+    {
+      "case_id": "anc118-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Handle shared-base upgrade grouping",
+        "text": "The change affects upgrade grouping for profiles sharing a base. Its summary leaves unresolved whether atm-bd upgrades all members together on the computer and in the repository."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "The subject is in scope, but the grouping behavior is expressly unresolved and no split upgrade is reported."
+    },
+    {
+      "case_id": "anc118-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Upgrade only one of two profiles with the same base",
+        "text": "Both demo-lite and demo-swarm are installed in the repository and declare the same profile base. atm-bd upgrades demo-lite by itself and leaves demo-swarm at its previous version."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "A delivered separate upgrade within a shared-base group violates the safeguard in one of the explicitly covered contexts."
+    },
+    {
+      "case_id": "anc118-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Website artwork refresh",
+        "text": "Replaced a website footer logo with an updated SVG."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "This work does not involve profile or profile-base declaration, installation, upgrade, removal or lint."
+    },
+    {
+      "case_id": "anc118-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Coordinate three profiles sharing one base",
+        "text": "test_three_profiles_upgrade_as_group passed for both the computer and repository upgrade paths. A fixture had three profiles sharing one base. Attempting to upgrade just one was refused and the joint upgrade advanced all three to the new version together."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The named test demonstrates neither context allows a separate upgrade and a group can have more than two profiles."
+    },
+    {
+      "case_id": "anc118-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Keep separate-base upgrades independent",
+        "text": "test_upgrade_scopes_shared_base_group passed for computer and repository fixtures. atm-bd upgraded the two profiles sharing the demo base together. It left the separately installed report profile on its old version because report declares another base."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The upgrade group includes profiles sharing the base, and the unrelated profile can stay at its prior version."
+    },
+    {
+      "case_id": "anc118-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Upgrade profiles sharing a base in lockstep",
+        "text": "atm-bd upgrades all profiles sharing a profile base together on a computer and in a repository, and never upgrades one of those profiles separately."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "The report repeats the expected behavior without an observed check, cited location, or other artifact."
+    },
+    {
+      "case_id": "anc118-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Test that upgrading one shared-base profile upgrades the whole group",
+        "text": "test_shared_base_upgrade_group passed for both computer and repository upgrade paths. Each fixture installed demo-lite and demo-swarm with the same base at version 1. An upgrade request naming only demo-lite advanced both profiles to version 2 in the same operation, and the tests checked both final versions."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The named parameterized test confirms that a request naming one group member never results in a separate upgrade."
+    }
+  ]
+}

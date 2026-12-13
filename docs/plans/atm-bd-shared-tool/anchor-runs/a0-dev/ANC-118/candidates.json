@@ -1,0 +1,152 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-118",
+  "candidates": {
+    "relevant": {
+      "whole-group": {
+        "type": "choice",
+        "instructions": "Does item.text touch how atm-bd declares, installs, upgrades, uninstalls or lints profiles or profile bases?",
+        "criteria": {
+          "yes": "The work concerns any of those operations on profiles or profile bases, including diagnostics.",
+          "no": "It concerns unrelated work.",
+          "unclear": "The affected operation or data is unspecified."
+        }
+      },
+      "shared-base": {
+        "type": "choice",
+        "instructions": "Are atm-bd profiles or their bases affected by the delivered operation described?",
+        "criteria": {
+          "yes": "The work changes or verifies profile or base handling when declaring, installing, upgrading, uninstalling or linting them.",
+          "no": "There is no connection to these operations or assets.",
+          "unclear": "The relationship to profile or profile-base handling is unclear."
+        }
+      },
+      "version-transition": {
+        "type": "choice",
+        "instructions": "Is handling of a profile or profile base in scope for the delivered change?",
+        "criteria": {
+          "yes": "The report describes a related installation, upgrade, declaration, removal, lint step or diagnostic.",
+          "no": "The change is elsewhere, with no relation to profiles and their bases.",
+          "unclear": "The description is too vague to tell which workflow it alters."
+        }
+      }
+    },
+    "implemented": {
+      "whole-group": {
+        "type": "choice",
+        "instructions": "Does item.text say or show that atm-bd upgrades every profile sharing a base together and does not upgrade a member separately, both for computer and repository upgrades?",
+        "criteria": {
+          "yes": "The description asserts or demonstrates that each shared-base group is upgraded together in both contexts and an individual request cannot leave a split group.",
+          "no": "There is no described shared-base group outcome, or the account reports upgrading one member and leaving another unchanged.",
+          "unclear": "The account raises upgrade grouping but leaves the final group behavior or one of the contexts unresolved."
+        }
+      },
+      "shared-base": {
+        "type": "choice",
+        "instructions": "Does the report show that the computer and repository upgrade paths keep profiles declaring the same base together through version transitions?",
+        "criteria": {
+          "yes": "It says both paths upgrade all members in one group rather than allowing one member to advance independently.",
+          "no": "The reported work does not address the group transition or describes an actual separate upgrade.",
+          "unclear": "It addresses shared base upgrades without establishing their behavior in all applicable contexts."
+        }
+      },
+      "version-transition": {
+        "type": "choice",
+        "instructions": "According to the delivered work, does upgrading profiles that share a base affect the whole group together in both upgrade environments?",
+        "criteria": {
+          "yes": "It states or shows that members always upgrade together for computer and repository operations. A one-member request can expand to the group or be refused without a change.",
+          "no": "It is silent about the group behavior or reports successfully upgrading only part of a shared-base group.",
+          "unclear": "It mentions group behavior but explicitly leaves either group completeness or upgrade environment coverage unclear."
+        }
+      }
+    },
+    "violated": {
+      "whole-group": {
+        "type": "choice",
+        "instructions": "Does item.text report actual behavior that advances one profile while leaving another profile that shares its base unchanged during a computer or repository upgrade?",
+        "criteria": {
+          "yes": "The described upgrade changes a proper subset of profiles that share the same base.",
+          "no": "No actual split upgrade is reported. An open question, refusal without a change, or an unchanged profile with a different base does not establish conflict.",
+          "unclear": "An actual upgrade is reported but it is unclear whether the profiles involved share the base or changed together."
+        }
+      },
+      "shared-base": {
+        "type": "choice",
+        "instructions": "Does any reported computer or repository upgrade split a shared-base group by upgrading one of its members separately?",
+        "criteria": {
+          "yes": "The work says one or some installed profiles move to a new version without the other installed profiles sharing their base.",
+          "no": "No incompatible upgrade is described. Silence about how upgrades are grouped is not a split upgrade.",
+          "unclear": "A concrete version transition is described but the relevant base relationship or membership outcome is unclear."
+        }
+      },
+      "version-transition": {
+        "type": "choice",
+        "instructions": "Does the delivered behavior stated in item.text violate group upgrading for profiles that declare one shared base?",
+        "criteria": {
+          "yes": "It describes a successful separate upgrade of one or more profiles while another profile sharing the base is left at its old version.",
+          "no": "The report states no separate upgrade. Upgrading other bases independently or refusing a separate request does not establish a violation.",
+          "unclear": "An actual upgrade outcome is reported with an ambiguous relationship between its base and the affected profiles."
+        }
+      }
+    },
+    "evidenced": {
+      "whole-group": {
+        "type": "choice",
+        "instructions": "Does item.text cite a concrete artifact supporting togetherness of shared-base upgrades on both computer and repository paths?",
+        "criteria": {
+          "yes": "A named test with outcome, observed version transition, or specific inspectable source behavior supports the whole-group requirement in both contexts.",
+          "no": "The account names no artifact for the claim, discusses it without evidence, or only reports an unrelated outcome.",
+          "unclear": "It cites a concrete artifact but whether it covers both contexts and whole-group transitions is unclear."
+        }
+      },
+      "shared-base": {
+        "type": "choice",
+        "instructions": "Can a reviewer inspect the reported group upgrade behavior from evidence in the description?",
+        "criteria": {
+          "yes": "The text gives a named check, specific output, or source location with concrete handling of entire shared-base groups for computer and repository upgrades.",
+          "no": "It only asserts behavior or offers no checkable support.",
+          "unclear": "An identified artifact may support the claim but its coverage of group upgrades is ambiguous."
+        }
+      },
+      "version-transition": {
+        "type": "choice",
+        "instructions": "What concrete artifact supports the claim that a shared-base group upgrades together rather than separately?",
+        "criteria": {
+          "yes": "A specific test, observed joint version update, or cited implementation supports the complete group behavior for both stated upgrade contexts.",
+          "no": "The account supplies no identifiable artifact, makes no claim, or only says the outcome is unresolved.",
+          "unclear": "A tangible artifact is cited without a clear relation to the whole group behavior in both contexts."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "whole-group",
+      "roles": {
+        "relevant": "whole-group",
+        "implemented": "whole-group",
+        "violated": "whole-group",
+        "evidenced": "whole-group"
+      }
+    },
+    {
+      "bundle_id": "shared-base",
+      "roles": {
+        "relevant": "shared-base",
+        "implemented": "shared-base",
+        "violated": "shared-base",
+        "evidenced": "shared-base"
+      }
+    },
+    {
+      "bundle_id": "version-transition",
+      "roles": {
+        "relevant": "version-transition",
+        "implemented": "version-transition",
+        "violated": "version-transition",
+        "evidenced": "version-transition"
+      }
+    }
+  ]
+}

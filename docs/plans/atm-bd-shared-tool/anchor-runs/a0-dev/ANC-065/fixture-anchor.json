@@ -1,0 +1,86 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "atm-bd-shared-tool",
+  "intent_ref": "docs/plans/atm-bd-shared-tool/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-065",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "atm-bd install must write each formula file that only one profile provides to .atm-bd/<profile>/formulas/ in the repository.",
+      "quote": "Rand 13:12: \"so regardless, we need to reduce the # of templates to a single set on repo at a minimum.\" / Rand 12:11: \"we do not want any formulas, roles, outside of a directory structure that includes <profile> in path.\" / accepted proposal (arch-ai, 13:14 PT): The one set lives in .atm-bd/<profile>/formulas/ and .atm-bd/<profile>/templates/, written by atm-bd install with checksums. / Rand 13:15: \"yes, anchor these decisions.\"",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 PT (formulas/templates); re-recorded with fuller verbatim quote",
+      "summary": "templates: formula folder per profile",
+      "scope": "changes how atm-bd installs, stores or resolves formula or template files (atm-bd install, registry, HARNESS_DIRS, sc-compose pour paths, atm task assign template paths, atm-bd lint)",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "test_install_writes_single_provider_formula passed. The fixture ran atm-bd install in a repository where only hexide-bd-swarm supplied dispatch.toml and verified that .atm-bd/hexide-bd-swarm/formulas/dispatch.toml existed afterward with the supplied contents."
+        ],
+        "fail": [
+          "Only profile hexide-bd-lite provides review.toml. atm-bd install writes it to .atm-bd/formulas/review.toml and never writes it to .atm-bd/hexide-bd-lite/formulas/ in the repository."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "It provides only an assertion or abstract path pattern, no claim, or unrelated evidence.",
+                "unclear": "A possible artifact is mentioned without making its connection to the one-provider formula destination clear.",
+                "yes": "A named test, concrete observed destination, command output, or named source location and behavior supports the expected installer write."
+              },
+              "instructions": "Does item.text cite checkable evidence that the installer writes a formula with exactly one provider to that profile’s repository formulas directory?",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "It omits the actual destination for such files or reports writing them elsewhere.",
+                "unclear": "It discusses the directory choice but explicitly leaves the placement of single-provider files unresolved.",
+                "yes": "It directly states or demonstrates that the installer sends single-provider formulas to their provider’s repository formulas directory."
+              },
+              "instructions": "Does item.text show or say that atm-bd install writes each formula provided by only one profile to that provider’s .atm-bd/<profile>/formulas/ directory in the repository?",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "The work concerns unrelated files or operations.",
+                "unclear": "The file type or operation is unspecified.",
+                "yes": "The work touches those files during installation, storage or lookup, including written-file diagnostics."
+              },
+              "instructions": "Does item.text describe work on how atm-bd installs, stores, or resolves formula or template files?",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "No reported action contradicts the path rule. Missing placement details and shared formulas installed under their base do not establish a conflicting action.",
+                "unclear": "The account reports an actual write but whether the file has one provider or the destination is incompatible is unclear.",
+                "yes": "The reported install sends a known single-provider formula to an incompatible path or explicitly omits the required write."
+              },
+              "instructions": "Does item.text report an actual action that places a formula provided by only one profile outside that provider’s .atm-bd/<profile>/formulas/ directory in the repository?",
+              "type": "choice"
+            }
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-12T21:24:13+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    }
+  ]
+}

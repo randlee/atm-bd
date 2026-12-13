@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-131",
+  "authority_citations": [
+    "ANC-131 v1 locked statement and scope",
+    "Rand's 14:25 PT settings row 3 answer in the locked anchor quote"
+  ],
+  "cases": [
+    {
+      "case_id": "anc131-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Packaged defaults take repository profile overrides",
+        "text": "The delivered loader uses the profile package as the default source for profile definition settings, and overlays values from the repository's .atm-bd/<profile>/<profile>.toml. Test test_profile_definition_layers loads different default and override values and verifies the repository file wins for the overridden settings."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-131 v1. The report includes the packaged default source and designated repository override layer, with a test proving precedence."
+    },
+    {
+      "case_id": "anc131-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Phase settings file moved",
+        "text": "The patch changes where the repository's phase state TOML is stored. The phase state test checks the new path."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "ANC-131 v1. Phase settings placement is in scope. The outline gives no profile definition defaults or override behavior."
+    },
+    {
+      "case_id": "anc131-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Profile default and override sources discussed",
+        "text": "The report discusses package defaults and repository profile definition settings. It leaves unspecified which source supplies the defaults or whether .atm-bd/<profile>/<profile>.toml overrides them in the delivered loader."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "ANC-131 v1. The relevant layer scheme is discussed without a definite implementation or a contradictory layer."
+    },
+    {
+      "case_id": "anc131-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Package definitions cannot be overridden by the repository profile file",
+        "text": "The delivered loader always takes profile definition settings from a shipped package. It explicitly ignores .atm-bd/<profile>/<profile>.toml even if that file supplies overrides, so the repository cannot override packaged defaults there."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "ANC-131 v1. Package defaults are present but the required repository override mechanism is explicitly disabled."
+    },
+    {
+      "case_id": "anc131-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Changelog heading spelling corrected",
+        "text": "The only change fixes the spelling of a heading in the project changelog."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "ANC-131 v1. A changelog spelling edit is outside settings storage, scope and defaulting."
+    },
+    {
+      "case_id": "anc131-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Partial repository override leaves other settings on the package values",
+        "text": "Profile definition settings default to the package and take overrides from .atm-bd/<profile>/<profile>.toml. Test test_partial_profile_override supplies a different cron value in the repository profile TOML and verifies that the overridden cron uses the repository value and unmentioned hooks keep the package defaults."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-131 v1. A partial repository override is valid and the test checks preservation of package defaults for keys left unset."
+    },
+    {
+      "case_id": "anc131-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Machine interpreter choice stays outside profile definitions",
+        "text": "The loader takes profile definition defaults from the package and overlays .atm-bd/<profile>/<profile>.toml. The machine interpreter setting remains separate. Test test_profile_settings_source_precedence checks package defaults and repository profile file overrides while the interpreter is configured independently."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-131 v1. The approved intent treats interpreter placement separately. It does not change the required layer order for profile definition settings."
+    },
+    {
+      "case_id": "anc131-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Repository profile settings precedence asserted",
+        "text": "The delivered settings loader uses the profile package for defaults and permits the repository to override them through .atm-bd/<profile>/<profile>.toml. The report gives no test, code location, or output comparison."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "ANC-131 v1. It explicitly states the required layer order without a checkable artifact."
+    },
+    {
+      "case_id": "anc131-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Layer test verifies defaults and precedence",
+        "text": "The profile definitions default to the profile package and can be overridden by the repository's .atm-bd/<profile>/<profile>.toml. Test test_package_defaults_and_repo_profile_toml loads the listed definition categories with package values, then supplies different settings in the repository profile TOML and verifies the repository values take effect."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-131 v1. The named check exercises both the base settings source and overriding behavior in the exact repository layer."
+    }
+  ]
+}

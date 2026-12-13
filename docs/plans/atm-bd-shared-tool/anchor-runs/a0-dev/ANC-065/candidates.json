@@ -1,0 +1,152 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-065",
+  "candidates": {
+    "relevant": {
+      "destination": {
+        "type": "choice",
+        "instructions": "Does item.text describe work on how atm-bd installs, stores, or resolves formula or template files?",
+        "criteria": {
+          "yes": "The work touches those files during installation, storage or lookup, including written-file diagnostics.",
+          "no": "The work concerns unrelated files or operations.",
+          "unclear": "The file type or operation is unspecified."
+        }
+      },
+      "sole-provider": {
+        "type": "choice",
+        "instructions": "Is formula or template file handling involved in the delivered atm-bd work?",
+        "criteria": {
+          "yes": "The account changes or checks how those files are installed, stored, or looked up.",
+          "no": "The account concerns an area without a connection to those files.",
+          "unclear": "The summary is too vague to determine the affected assets."
+        }
+      },
+      "installation": {
+        "type": "choice",
+        "instructions": "Does the installer or a related tool handle profile formulas or templates in the change described?",
+        "criteria": {
+          "yes": "The work affects installing or finding these files, or reports on those operations.",
+          "no": "It describes unrelated functionality.",
+          "unclear": "The description does not establish whether formula or template handling is involved."
+        }
+      }
+    },
+    "implemented": {
+      "destination": {
+        "type": "choice",
+        "instructions": "Does item.text show or say that atm-bd install writes each formula provided by only one profile to that provider\u2019s .atm-bd/<profile>/formulas/ directory in the repository?",
+        "criteria": {
+          "yes": "It directly states or demonstrates that the installer sends single-provider formulas to their provider\u2019s repository formulas directory.",
+          "no": "It omits the actual destination for such files or reports writing them elsewhere.",
+          "unclear": "It discusses the directory choice but explicitly leaves the placement of single-provider files unresolved."
+        }
+      },
+      "sole-provider": {
+        "type": "choice",
+        "instructions": "According to the described behavior, is a formula file supplied by exactly one profile installed into the formulas folder under that profile in the repository\u2019s .atm-bd directory?",
+        "criteria": {
+          "yes": "The account asserts or demonstrates that destination for the affected single-provider formula files.",
+          "no": "No relevant destination is described, or the report gives an incompatible destination.",
+          "unclear": "The work discusses formula file placement without making clear where the single-provider files land."
+        }
+      },
+      "installation": {
+        "type": "choice",
+        "instructions": "Does the delivered install write formula files with one providing profile inside .atm-bd/<profile>/formulas/ in the repo?",
+        "criteria": {
+          "yes": "The account states the specific path using the providing profile, or reports correct concrete paths for the relevant files.",
+          "no": "It does not address the destination or describes a different destination.",
+          "unclear": "It raises the destination of these files expressly without reporting where they were actually written."
+        }
+      }
+    },
+    "violated": {
+      "destination": {
+        "type": "choice",
+        "instructions": "Does item.text report an actual action that places a formula provided by only one profile outside that provider\u2019s .atm-bd/<profile>/formulas/ directory in the repository?",
+        "criteria": {
+          "yes": "The reported install sends a known single-provider formula to an incompatible path or explicitly omits the required write.",
+          "no": "No reported action contradicts the path rule. Missing placement details and shared formulas installed under their base do not establish a conflicting action.",
+          "unclear": "The account reports an actual write but whether the file has one provider or the destination is incompatible is unclear."
+        }
+      },
+      "sole-provider": {
+        "type": "choice",
+        "instructions": "Does the work described report an incompatible install location for a formula with exactly one providing profile?",
+        "criteria": {
+          "yes": "A known single-provider formula is installed without satisfying its required repository path.",
+          "no": "There is no stated incompatible placement. A shared formula placed under its base is outside the single-provider condition.",
+          "unclear": "An actual placement is reported but the sole provider or correct directory connection is ambiguous."
+        }
+      },
+      "installation": {
+        "type": "choice",
+        "instructions": "Does the actual installation behavior contradict the required repository formulas directory for a file supplied by one profile?",
+        "criteria": {
+          "yes": "The reported installer action writes a single-provider formula to the wrong location or explicitly fails to write it to the required location.",
+          "no": "No incompatible installer action is reported. Leaving the path open in the summary does not identify a conflict.",
+          "unclear": "An actual write is reported with unclear provider or path details, so conflict cannot be determined."
+        }
+      }
+    },
+    "evidenced": {
+      "destination": {
+        "type": "choice",
+        "instructions": "Does item.text cite checkable evidence that the installer writes a formula with exactly one provider to that profile\u2019s repository formulas directory?",
+        "criteria": {
+          "yes": "A named test, concrete observed destination, command output, or named source location and behavior supports the expected installer write.",
+          "no": "It provides only an assertion or abstract path pattern, no claim, or unrelated evidence.",
+          "unclear": "A possible artifact is mentioned without making its connection to the one-provider formula destination clear."
+        }
+      },
+      "sole-provider": {
+        "type": "choice",
+        "instructions": "Can the installer\u2019s behavior be verified from evidence in item.text for the repository placement of files with a single formula provider?",
+        "criteria": {
+          "yes": "A concrete observed path, named check, or inspectable implementation supports the reported formula destination.",
+          "no": "Only the placement assertion or an expected pattern is given, or the evidence does not concern the rule.",
+          "unclear": "The text names an artifact without explaining whether it covers the single-provider path requirement."
+        }
+      },
+      "installation": {
+        "type": "choice",
+        "instructions": "Is there a checkable artifact for the claimed formula installation path?",
+        "criteria": {
+          "yes": "The report gives output, a named test, or named source with specific logic tying an installed formula to the required provider folder in the repository.",
+          "no": "No such evidence is cited. Giving only the desired directory pattern is a claim.",
+          "unclear": "The artifact might cover this rule but its connection to an actual install is uncertain."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "destination",
+      "roles": {
+        "relevant": "destination",
+        "implemented": "destination",
+        "violated": "destination",
+        "evidenced": "destination"
+      }
+    },
+    {
+      "bundle_id": "sole-provider",
+      "roles": {
+        "relevant": "sole-provider",
+        "implemented": "sole-provider",
+        "violated": "sole-provider",
+        "evidenced": "sole-provider"
+      }
+    },
+    {
+      "bundle_id": "installation",
+      "roles": {
+        "relevant": "installation",
+        "implemented": "installation",
+        "violated": "installation",
+        "evidenced": "installation"
+      }
+    }
+  ]
+}

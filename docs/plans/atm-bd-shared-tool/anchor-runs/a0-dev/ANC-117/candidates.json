@@ -1,0 +1,152 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-117",
+  "candidates": {
+    "relevant": {
+      "lifecycle": {
+        "type": "choice",
+        "instructions": "Does the delivery described in `item.text` affect how atm-bd declares, installs, upgrades, uninstalls, or lints profiles or profile-bases?",
+        "criteria": {
+          "yes": "The report identifies a change or check in at least one of those operations, including lint or declaration work with no installer change.",
+          "no": "The report describes work outside profile and profile-base handling.",
+          "unclear": "The report names a possibly related object without identifying its link to those operations."
+        }
+      },
+      "operations": {
+        "type": "choice",
+        "instructions": "Identify the lifecycle component affected by the delivered work. Does it involve an atm-bd profile or its base declaration, installation, upgrade, removal, or lint check?",
+        "criteria": {
+          "yes": "At least one of those profile or base behaviors is changed or verified.",
+          "no": "The work is separate from those profile and base behaviors.",
+          "unclear": "The report names a possible component but its effect on those behaviors is uncertain."
+        }
+      },
+      "dependency": {
+        "type": "choice",
+        "instructions": "Is a profile or profile-base declaration, install, upgrade, uninstall, or lint behavior part of the delivered change?",
+        "criteria": {
+          "yes": "The account identifies one of these behaviors for an atm-bd profile or base.",
+          "no": "Only behavior outside this area is reported.",
+          "unclear": "The account does not establish the affected component's relation to profiles or bases."
+        }
+      }
+    },
+    "implemented": {
+      "lifecycle": {
+        "type": "choice",
+        "instructions": "Read only the delivered behavior claimed in `item.text`. Does it state that atm-bd writes the profile-base on both installation and upgrade whenever the affected profile uses that base?",
+        "criteria": {
+          "yes": "The account claims the base is written in each install and in each upgrade of a dependent profile.",
+          "no": "It gives no claim about writing the base, or explicitly reports skipping the base write in an applicable operation.",
+          "unclear": "Base handling is discussed but it is unclear whether both install and upgrade write the base."
+        }
+      },
+      "operations": {
+        "type": "choice",
+        "instructions": "What result does the delivery account expressly give for writing a profile-base during install and during upgrade of a dependent profile?",
+        "criteria": {
+          "yes": "It says the profile-base is written for each applicable install and upgrade.",
+          "no": "It does not address a base write or says an applicable operation skips the base.",
+          "unclear": "It mentions base installation or upgrading but does not specify the write outcome across both operations."
+        }
+      },
+      "dependency": {
+        "type": "choice",
+        "instructions": "According to `item.text`, does the delivered installer write a declared base whenever it installs or upgrades a profile that depends on it?",
+        "criteria": {
+          "yes": "The account claims the base is written in both operations for dependent profiles.",
+          "no": "The account is silent about actually writing the base or explicitly leaves one required operation without a base write.",
+          "unclear": "The account raises the subject of writing a base without resolving whether the result holds for both install and upgrade."
+        }
+      }
+    },
+    "violated": {
+      "lifecycle": {
+        "type": "choice",
+        "instructions": "Does `item.text` describe a concrete install or upgrade of a profile that uses a base for which atm-bd skips writing the base?",
+        "criteria": {
+          "yes": "It reports that at least one applicable install or upgrade omits the base write, even if the other operation does write it.",
+          "no": "No specific omission is stated. Silence, standalone profiles without a base, and one write per operation for a shared base are compatible with the rule.",
+          "unclear": "The report identifies a possible omission but it is unclear whether the profile uses a base or whether the write occurs."
+        }
+      },
+      "operations": {
+        "type": "choice",
+        "instructions": "Look for an implemented flow that performs an install or upgrade of a profile with a base while leaving the base unwritten.",
+        "criteria": {
+          "yes": "The report directly states an applicable operation can complete without writing the base.",
+          "no": "No such flow is reported. A missing base declaration is outside the condition, and a shared base written once within the operation is still written.",
+          "unclear": "A potentially contrary case is mentioned but its base dependency or behavior cannot be determined."
+        }
+      },
+      "dependency": {
+        "type": "choice",
+        "instructions": "Does the reported delivery give a concrete case where the installer does not write the base of a newly installed or upgraded profile that uses it?",
+        "criteria": {
+          "yes": "An install or upgrade is described as skipping the write of a base that the profile uses.",
+          "no": "The report gives no concrete skipped write for a dependent profile. A shared base written once is included in the operation.",
+          "unclear": "It reports a possible skip without identifying whether there was a base dependency or whether the base was actually written."
+        }
+      }
+    },
+    "evidenced": {
+      "lifecycle": {
+        "type": "choice",
+        "instructions": "Where the report claims atm-bd writes a dependent profile's base in both install and upgrade, does it cite a checkable artifact supporting that claim?",
+        "criteria": {
+          "yes": "A test, output, or inspectable code supports base writes in both operations.",
+          "no": "The report makes no compliance claim or cites nothing that substantiates the base writes.",
+          "unclear": "A claimed implementation and a possible artifact are present, but the artifact's coverage of both operations is unclear."
+        }
+      },
+      "operations": {
+        "type": "choice",
+        "instructions": "Can the reader verify the claimed base write behavior in both install and upgrade using evidence named in the report?",
+        "criteria": {
+          "yes": "An identifiable artifact substantiates writes of the base for installed and upgraded profiles that use it.",
+          "no": "No claim about these writes is stated or there is no supporting evidence. Evidence that only verifies another profile behavior does not count.",
+          "unclear": "An artifact is named for a claim, but its connection to verifying the two write operations is uncertain."
+        }
+      },
+      "dependency": {
+        "type": "choice",
+        "instructions": "Does the text substantiate its reported writes of the declared base on both installation and upgrade of the profile?",
+        "criteria": {
+          "yes": "A named test, measured outcome, or reference to implementation directly supports the claim for both operations.",
+          "no": "There is no supporting artifact or no compliance claim.",
+          "unclear": "A potentially relevant artifact is named for the claim but when or how it verifies the base writes remains unclear."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "lifecycle",
+      "roles": {
+        "relevant": "lifecycle",
+        "implemented": "lifecycle",
+        "violated": "lifecycle",
+        "evidenced": "lifecycle"
+      }
+    },
+    {
+      "bundle_id": "operations",
+      "roles": {
+        "relevant": "operations",
+        "implemented": "operations",
+        "violated": "operations",
+        "evidenced": "operations"
+      }
+    },
+    {
+      "bundle_id": "dependency",
+      "roles": {
+        "relevant": "dependency",
+        "implemented": "dependency",
+        "violated": "dependency",
+        "evidenced": "dependency"
+      }
+    }
+  ]
+}

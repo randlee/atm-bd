@@ -1,0 +1,86 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "atm-bd-shared-tool",
+  "intent_ref": "docs/plans/atm-bd-shared-tool/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-144",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "A bd query for a phase's beads must select the beads labeled with that phase and exclude beads labeled anchor.",
+      "quote": "I can tell you it must filter on phase plus filter out anchors.  well known query that was most likely in the common call that got replaced by direct sc-compose call",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 16:08 PT (abd-ho4y)",
+      "summary": "bd: phase filter excludes anchors",
+      "scope": "changes how atm-bd or a profile reads beads from bd (bd show, bd list, start, verify, cron, queues, console, phase collect)",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "The bd query for a phase's beads returns only beads labeled for the requested phase, excluding any labeled anchor. Test test_phase_query_excludes_anchors feeds a requested-phase task, a requested-phase anchor, an unrelated-phase task, and an unlabelled task and verifies that only the requested-phase task appears."
+        ],
+        "fail": [
+          "The delivered bd query for phase beads filters on the requested phase label but explicitly returns every matching bead even when it also carries the anchor label. The query has no anchor exclusion."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "The claim is unsupported or is absent.",
+                "unclear": "The report refers to possible evidence without connecting it to both label conditions.",
+                "yes": "A named test, result, or inspectable code demonstrates the pair of filters."
+              },
+              "instructions": "Is there a concrete artifact backing the reported requirement for the requested phase label and exclusion of anchor labels in the same query?",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "The description is silent about the directive, or says it was deferred, skipped, or left for later.",
+                "unclear": "The description mentions the directive's topic but it is not possible to tell whether the directive was followed.",
+                "yes": "The description states that the work did what the directive requires, with the directive's specific content present."
+              },
+              "instructions": "According to `item.text`, was the directive in `anchor.statement` followed in what was actually built? Look for the directive's specific content in the account of the work: the required starting point was used, the required method was applied, the constraint was kept. A statement of intent or a plan to do it later does not count as followed. Judge whether the account says the directive was followed, not whether the account proves it.",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "The described delivery does not concern retrieving beads from bd.",
+                "unclear": "The account names a possibly related component without establishing whether it retrieves beads from bd.",
+                "yes": "The account concerns a bd read, its diagnostic, or a caller's retrieval results, including a phase-label query."
+              },
+              "instructions": "Is retrieval of beads from bd part of the work described in `item.text`? Focus on the component involved, even when the report does not specify its filtering decisions.",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "No such phase-query result is stated. An anchor returned by a separate individual lookup is compatible.",
+                "unclear": "A possibly incompatible result is mentioned without identifying its phase query or labels.",
+                "yes": "It details a phase-query result or rule that includes either forbidden class."
+              },
+              "instructions": "Does the declared behavior specifically let the phase query collect a bead from outside the requested phase label or one labeled anchor?",
+              "type": "choice"
+            }
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-13T00:09:04+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    }
+  ]
+}

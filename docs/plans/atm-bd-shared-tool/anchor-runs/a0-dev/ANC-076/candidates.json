@@ -1,0 +1,152 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-076",
+  "candidates": {
+    "relevant": {
+      "destinations": {
+        "type": "choice",
+        "instructions": "Does item.text touch how atm-bd installs, stores, resolves, or runs profile files in a repository?",
+        "criteria": {
+          "yes": "The description concerns repository profile files such as agent definitions, including installer or path diagnostics.",
+          "no": "The work concerns unrelated files or operations.",
+          "unclear": "The affected files or operations are unspecified."
+        }
+      },
+      "every-file": {
+        "type": "choice",
+        "instructions": "Is the installation or runtime handling of repository profile files involved in the delivered work?",
+        "criteria": {
+          "yes": "The work concerns atm-bd handling assets such as profile agents, skills, references, scripts or settings in a repository.",
+          "no": "The account concerns an area with no connection to those files.",
+          "unclear": "It is unclear if any repository profile file is involved."
+        }
+      },
+      "harness": {
+        "type": "choice",
+        "instructions": "Does the account describe work on the repository profile files that atm-bd installs or uses?",
+        "criteria": {
+          "yes": "The work touches installation, storage, resolution or runtime use of those files.",
+          "no": "It describes unrelated functionality.",
+          "unclear": "The description does not establish what file handling is involved."
+        }
+      }
+    },
+    "implemented": {
+      "destinations": {
+        "type": "choice",
+        "instructions": "Does item.text say that atm-bd install writes a copy of every profile agent file under .claude/agents/, .codex/agents/, and .cursor/agents/?",
+        "criteria": {
+          "yes": "The account asserts or demonstrates that each profile agent file is written under the agents directory in all three listed harnesses.",
+          "no": "No required agents destinations are stated, or the account reports an omission or incompatible destination.",
+          "unclear": "It discusses the agents destination choice while explicitly leaving full harness coverage unresolved."
+        }
+      },
+      "every-file": {
+        "type": "choice",
+        "instructions": "According to the delivered behavior, is a copy of each profile agent written by atm-bd install to the agents folder of each supported harness?",
+        "criteria": {
+          "yes": "The description reports copies for every profile agent in all three harness agents directories, as a rule or observed result.",
+          "no": "It gives no account of the set of destinations for copies or reports a missing or misplaced copy.",
+          "unclear": "It raises destinations but does not make clear whether every agent is copied into all required agents folders."
+        }
+      },
+      "harness": {
+        "type": "choice",
+        "instructions": "Does the install place every profile agent file in the repository at the required Claude, Codex, and Cursor agents paths?",
+        "criteria": {
+          "yes": "It states this placement or describes installer writes covering all affected profiles\u2019 agent files in the three agents directories.",
+          "no": "It is silent about these writes or claims a destination set that leaves any required copy absent.",
+          "unclear": "It addresses harness paths without resolving whether the full set of required agent copies is written."
+        }
+      }
+    },
+    "violated": {
+      "destinations": {
+        "type": "choice",
+        "instructions": "Does item.text report any actual installer output where a profile agent file is missing from .claude/agents/, .codex/agents/, or .cursor/agents/?",
+        "criteria": {
+          "yes": "The report specifies a profile agent omitted or written to an incompatible location for any required harness.",
+          "no": "No actual incompatible output is reported. An open question about placement and the location of non-agent files are not reported omissions.",
+          "unclear": "A concrete installer result is reported but agent identity or applicable destination is ambiguous."
+        }
+      },
+      "every-file": {
+        "type": "choice",
+        "instructions": "Does the work describe a delivered install that fails to copy a profile agent file to the agents directory of a supported harness?",
+        "criteria": {
+          "yes": "An identified agent file is omitted from or misplaced for at least one of Claude, Codex, and Cursor.",
+          "no": "The report describes no incompatible action for those agent files. Silence about destinations does not conflict.",
+          "unclear": "An actual install behavior is reported, but it is unclear whether a required agent copy was omitted."
+        }
+      },
+      "harness": {
+        "type": "choice",
+        "instructions": "Do the actual installer actions leave any required harness without its agents-folder copy of a profile agent?",
+        "criteria": {
+          "yes": "The report states the agent is missing from the proper agents folder under one of the three required harnesses.",
+          "no": "No incompatible omission or misplacement is described. An unrelated file type is outside this rule.",
+          "unclear": "A delivered file inventory is described but may or may not show an omitted agent."
+        }
+      }
+    },
+    "evidenced": {
+      "destinations": {
+        "type": "choice",
+        "instructions": "Does item.text provide checkable evidence that atm-bd install placed every profile agent file in the agents folders of all three required harnesses?",
+        "criteria": {
+          "yes": "The account names a verifying test, observed file inventory, or inspectable source location and behavior that covers copying the agents to all three.",
+          "no": "It gives only an assurance, no compliance claim, or evidence unrelated to the copy and destination behavior.",
+          "unclear": "It names an artifact but leaves unclear whether it supports placement in all three folders."
+        }
+      },
+      "every-file": {
+        "type": "choice",
+        "instructions": "Can a reviewer check the agent copy claim from a test, file listing, or source location cited in item.text?",
+        "criteria": {
+          "yes": "The evidence covers the installer\u2019s writes of the relevant profile agents under .claude/agents/, .codex/agents/, and .cursor/agents/.",
+          "no": "The account states only the desired directory pattern, cites unrelated evidence, or makes no compliance claim.",
+          "unclear": "An artifact is cited without establishing the coverage of all required agent paths."
+        }
+      },
+      "harness": {
+        "type": "choice",
+        "instructions": "Is there a checkable artifact showing that the required set of agent files was written to each harness agents directory?",
+        "criteria": {
+          "yes": "A named test, specific observed paths, or cited source and exact copy behavior establish the reported destinations.",
+          "no": "There is only a general claim or no support for the specific writes.",
+          "unclear": "A possible artifact is named, but its relation to the complete agent path set is unclear."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "destinations",
+      "roles": {
+        "relevant": "destinations",
+        "implemented": "destinations",
+        "violated": "destinations",
+        "evidenced": "destinations"
+      }
+    },
+    {
+      "bundle_id": "every-file",
+      "roles": {
+        "relevant": "every-file",
+        "implemented": "every-file",
+        "violated": "every-file",
+        "evidenced": "every-file"
+      }
+    },
+    {
+      "bundle_id": "harness",
+      "roles": {
+        "relevant": "harness",
+        "implemented": "harness",
+        "violated": "harness",
+        "evidenced": "harness"
+      }
+    }
+  ]
+}

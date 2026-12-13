@@ -1,0 +1,86 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "atm-bd-shared-tool",
+  "intent_ref": "docs/plans/atm-bd-shared-tool/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-146",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "A repository must contain exactly one copy of each role file: at .atm-bd/<profile>/roles/<file> for a role file one profile provides, or at .atm-bd/<profile-base>/roles/<file> for a role file shared through a profile-base.",
+      "quote": "Rand 12:11: 'we do not want any formulas, roles, outside of a directory structure that includes <profile> in path. Note: I think we should consider supporting profile-bases. i.e. files shared between profiles i.e. hexide-bd is a profile-base (not a end-user profile), but it is installed and files would live there shared by hexide-bd-lite and hexide-bd-swarm' / Rand 13:15 accepted profile-bases ('yes, anchor these decisions')",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "replaces ANC-060 to cover profile-bases (arch-hex finding 36, 2026-12-13); locked per Rand 14:21",
+      "summary": "roles: one copy, profile or base folder",
+      "scope": "changes how atm-bd installs, stores, resolves or delivers role files or role text (atm-bd install, atm-bd instructions, roles.toml, role_files)",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "test_install_writes_one_role_copy_per_owner installs lite and swarm in a clean fixture repository. Both share one base role and each has one profile-only role. The test collects every installed role file across the repository and asserts the list contains exactly .atm-bd/lite/roles/lite-only.md, .atm-bd/swarm/roles/swarm-only.md and .atm-bd/hexide-bd/roles/shared.md."
+        ],
+        "fail": [
+          "The delivered installer puts the same single-profile role file in both .claude/roles/ and .codex/roles/. The repository contains both copies and has no .atm-bd/<profile>/roles/<file> copy."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "The compliance claim is asserted without anything checkable, or no compliance claim is made.",
+                "unclear": "Something that might be evidence is mentioned, but it is not clear that it supports the compliance claim.",
+                "yes": "The description points to at least one checkable artifact (path, diff, command, test, comparison) that supports the compliance claim."
+              },
+              "instructions": "Where `item.text` claims the directive in `anchor.statement` was followed, does it cite concrete, checkable evidence for that claim: file paths, commit or diff references, commands that were run, test names or output, or a comparison against the required source? A bare assertion such as 'we followed the anchor' or 'based on X' with nothing checkable does not count. If the description does not claim the directive was followed at all, answer no.",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "The report is silent about this placement or explicitly describes duplicate, missing or misplaced copies.",
+                "unclear": "It discusses role placement but leaves copy count or either owner location unclear.",
+                "yes": "It claims or shows both correct owner locations and exactly one copy per supplied file."
+              },
+              "instructions": "Does the delivery state or demonstrate exactly one repository copy of each profile-supplied role file, under .atm-bd/<profile>/roles/ for a profile-only file and under .atm-bd/<profile-base>/roles/ for a shared base file? Judge an explicit claim separately from evidence.",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "It concerns a different area such as a changelog correction.",
+                "unclear": "The affected area is not stated clearly.",
+                "yes": "Work in at least one of those areas is described, including an output formatting change."
+              },
+              "instructions": "Does the report affect how atm-bd installs, stores, resolves or delivers role files or role text?",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "No incompatible placement is described. Independent repository-authored additions are not copies of supplied files, and silence does not show a violation.",
+                "unclear": "A stated placement could be incompatible, but the file ownership, location or count is uncertain.",
+                "yes": "The account explicitly describes an owner-location or single-copy violation, such as harness-specific duplicates."
+              },
+              "instructions": "Does the report explicitly describe a duplicate, missing or misplaced repository copy of a supplied role file?",
+              "type": "choice"
+            }
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-13T00:29:02+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    }
+  ]
+}

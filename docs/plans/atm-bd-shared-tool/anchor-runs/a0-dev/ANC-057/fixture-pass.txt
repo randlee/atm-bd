@@ -1,0 +1,1 @@
+atm-bd install now records a checksum for every formula and template file it writes under .atm-bd/. The integration test test_asset_checksum_inventory enumerates all such written files and asserts that the installer records each file's own computed checksum under its installed path.

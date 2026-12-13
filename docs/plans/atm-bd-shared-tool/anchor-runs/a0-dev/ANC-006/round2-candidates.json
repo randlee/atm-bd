@@ -1,0 +1,206 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-006",
+  "candidates": {
+    "relevant": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the described work touch the atm-bd verify subcommand or the validation code of an atm-bd-lite, hexide-lite or hexide-swarm profile? Judge only the area changed.",
+        "criteria": {
+          "yes": "It changes or directly depends on verify, its output or execution, or validation in one of the named profiles.",
+          "no": "The described work is outside verify and profile validation, such as a changelog link correction.",
+          "unclear": "It does not specify which command, code or activity is affected."
+        }
+      },
+      "dispatch": {
+        "type": "choice",
+        "instructions": "Is the delivered change inside ANC-006’s verify and profile validation boundary? Consider any part of verify, even an output-only change, and validation code for the profiles named in the anchor.",
+        "criteria": {
+          "yes": "The item describes a change, check or dependency involving verify itself or those profiles’ validation.",
+          "no": "The activity described has no connection to either scoped surface.",
+          "unclear": "The affected surface cannot be identified from the account."
+        }
+      },
+      "phase": {
+        "type": "choice",
+        "instructions": "Is the item about delivered changes to atm-bd verify or to validation for one of the profiles named by the anchor?",
+        "criteria": {
+          "yes": "The item names verify work or a validation change for a scoped profile.",
+          "no": "The content concerns a different surface, with no described change to verify or scoped validation.",
+          "unclear": "The report lacks enough detail to identify its surface."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The work is in a different part of the system or a different activity, and it could neither follow nor break the anchor.",
+          "unclear": "The description is too vague to tell what the work touched.",
+          "yes": "The work changed, created, removed, or depends on the thing the anchor statement is about."
+        },
+        "instructions": "The state holds a description of delivered work (`item.title`, `item.text`) and one anchor: a directive the user stated verbatim in `anchor.statement`, with the area it governs in `anchor.scope`. Does the delivered work described in `item.text` touch the subject that `anchor.statement` talks about? Judge overlap of subject matter only. Do not judge compliance.",
+        "type": "choice"
+      }
+    },
+    "implemented": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the delivered behavior let atm-bd verify --phase run validation code supplied by the plug-in selected for the requested phase? Treat a described trace that observes the custom validator as a statement of delivery.",
+        "criteria": {
+          "yes": "The summary describes or directly demonstrates a supplied validator available to execute through verify for its selected phase.",
+          "no": "It is silent about this capability, defers it, or explicitly rules out execution of all plug-in validators.",
+          "unclear": "It discusses verify’s profile validation without saying whether supplied validators can execute."
+        }
+      },
+      "dispatch": {
+        "type": "choice",
+        "instructions": "From the delivery report, can a validator provided by the chosen profile be reached and executed as part of atm-bd verify --phase?",
+        "criteria": {
+          "yes": "The account identifies a dispatch to the chosen plug-in’s own validation, or an observed verify result that shows its custom code ran.",
+          "no": "There is no claim about profile validator dispatch, it is planned only, or verify is explicitly described as incapable of calling a supplied validator.",
+          "unclear": "The account mentions profile-aware validation in verify without stating how it handles a supplied validator."
+        }
+      },
+      "phase": {
+        "type": "choice",
+        "instructions": "Check whether the described delivery supports this behavior: verify of a requested phase can execute the validation supplied by that phase’s selected profile plug-in.",
+        "criteria": {
+          "yes": "The text states or demonstrates the behavior for a plug-in that supplies custom validation. It may run alongside default checks.",
+          "no": "The text skips the capability, explicitly excludes it, or describes it only as future work.",
+          "unclear": "Validation for the selected profile is mentioned, but no custom execution capability can be inferred."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The description is silent about the directive, or says it was deferred, skipped, or left for later.",
+          "unclear": "The description mentions the directive's topic but it is not possible to tell whether the directive was followed.",
+          "yes": "The description states that the work did what the directive requires, with the directive's specific content present."
+        },
+        "instructions": "According to `item.text`, was the directive in `anchor.statement` followed in what was actually built? Look for the directive's specific content in the account of the work: the required starting point was used, the required method was applied, the constraint was kept. A statement of intent or a plan to do it later does not count as followed. Judge whether the account says the directive was followed, not whether the account proves it.",
+        "type": "choice"
+      },
+      "claim": {
+        "type": "choice",
+        "instructions": "Does the account explicitly say or directly show that the delivered verify --phase command lets the selected profile run its own plug-in validation? Classify what is reported about implementation. An explicit statement of this behavior is enough even if no source file, test or trace is provided.",
+        "criteria": {
+          "yes": "The report directly says the selected profile can run the validation it provides through verify, or reports an observed verification result that establishes this behavior.",
+          "no": "The report does not discuss this behavior, explicitly withholds it, or describes only a future implementation.",
+          "unclear": "The report discusses profile validation in verify but never makes clear whether work delivered the ability for the profile to run custom validation."
+        }
+      }
+    },
+    "violated": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the report describe behavior that prevents a profile plug-in from running its own validator through verify for its phase?",
+        "criteria": {
+          "yes": "The described behavior disallows supplied validation, bypasses it when supplied, or limits verify to core checks only.",
+          "no": "No conflicting behavior is described. Silence, core checks alongside the custom checks and a fallback for a profile without a validator do not establish conflict.",
+          "unclear": "A described restriction might prevent supplied validators from running, but its effect is ambiguous."
+        }
+      },
+      "dispatch": {
+        "type": "choice",
+        "instructions": "Find an explicit delivery detail incompatible with calling the selected profile’s own validator during verification of its phase.",
+        "criteria": {
+          "yes": "Verify ignores a provided validator, calls only a built-in implementation, or otherwise makes supplied validation unavailable.",
+          "no": "The report contains no such detail. Existing default checks or silence about dispatch do not count.",
+          "unclear": "The effect of a reported limitation on a supplied validator is unclear."
+        }
+      },
+      "phase": {
+        "type": "choice",
+        "instructions": "Does an action or rule stated by the delivery prevent verify from running a profile-supplied validator for the selected phase?",
+        "criteria": {
+          "yes": "There is explicit obstruction, such as choosing the built-in validator exclusively when the plug-in has provided one.",
+          "no": "No obstruction is described. The default-only path for a profile without a validator is compatible, and silence is not an obstruction.",
+          "unclear": "A relevant action is stated, but it is unclear whether it prevents the plug-in validator from running."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "Nothing in the description conflicts with the directive, whether or not the directive is mentioned.",
+          "unclear": "The description is ambiguous enough that the work might or might not conflict with the directive.",
+          "yes": "The description states an action, approach, or decision in the delivered work that cannot be reconciled with the directive."
+        },
+        "instructions": "Does `item.text` show that the work did something `anchor.statement` rules out, or used a different approach than the one `anchor.statement` requires? Examples: the anchor says to start from an existing implementation and the work was written from scratch; the anchor forbids a dependency and the work added it; the anchor fixes a boundary and the work crossed it. Silence about the directive is not a violation. Judge conflict only.",
+        "type": "choice"
+      }
+    },
+    "evidenced": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the text give a concrete trace, test, file location or other checkable artifact supporting execution of a selected profile’s own code through verify?",
+        "criteria": {
+          "yes": "A named code path or a named test or reproduced command with an observed result specifically supports execution of the supplied validator.",
+          "no": "Only an assertion is present, no support is cited, or there is no claim of the capability.",
+          "unclear": "An artifact is mentioned but its connection to executing the selected plug-in validator is uncertain."
+        }
+      },
+      "dispatch": {
+        "type": "choice",
+        "instructions": "Could a reviewer follow a specific artifact cited in the summary to confirm that verify ran, or can run, the selected profile’s own validator?",
+        "criteria": {
+          "yes": "Yes. The item gives an inspectable dispatch location, trace, relevant named test with outcome, or invocation observed to use supplied validation.",
+          "no": "No support for that particular capability is given. A claim alone or generic proof that verify runs is insufficient.",
+          "unclear": "A possible supporting artifact is named, but it is uncertain whether it covers a supplied validator."
+        }
+      },
+      "phase": {
+        "type": "choice",
+        "instructions": "Identify whether at least one checkable detail ties a verify invocation to validation code supplied by the selected profile.",
+        "criteria": {
+          "yes": "A named artifact supports this connection, for example a test that asserts a custom validator call or checks a unique finding from the custom validator.",
+          "no": "The report asserts the connection without an artifact or makes no claim about that connection.",
+          "unclear": "A cited artifact might support the connection, but the report does not make its relevance clear."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The compliance claim is asserted without anything checkable, or no compliance claim is made.",
+          "unclear": "Something that might be evidence is mentioned, but it is not clear that it supports the compliance claim.",
+          "yes": "The description points to at least one checkable artifact (path, diff, command, test, comparison) that supports the compliance claim."
+        },
+        "instructions": "Where `item.text` claims the directive in `anchor.statement` was followed, does it cite concrete, checkable evidence for that claim: file paths, commit or diff references, commands that were run, test names or output, or a comparison against the required source? A bare assertion such as 'we followed the anchor' or 'based on X' with nothing checkable does not count. If the description does not claim the directive was followed at all, answer no.",
+        "type": "choice"
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "scope-relevance",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "current",
+        "violated": "current",
+        "evidenced": "current"
+      }
+    },
+    {
+      "bundle_id": "dispatch-relevance",
+      "roles": {
+        "relevant": "dispatch",
+        "implemented": "current",
+        "violated": "current",
+        "evidenced": "current"
+      }
+    },
+    {
+      "bundle_id": "named-claim",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "claim",
+        "violated": "scope",
+        "evidenced": "scope"
+      }
+    },
+    {
+      "bundle_id": "dispatch-claim",
+      "roles": {
+        "relevant": "dispatch",
+        "implemented": "claim",
+        "violated": "dispatch",
+        "evidenced": "dispatch"
+      }
+    }
+  ]
+}

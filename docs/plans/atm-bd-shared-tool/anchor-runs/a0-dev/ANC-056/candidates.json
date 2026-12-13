@@ -1,0 +1,152 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-056",
+  "candidates": {
+    "relevant": {
+      "destination": {
+        "type": "choice",
+        "instructions": "Does item.text touch how atm-bd installs, stores, or resolves profile template or formula files?",
+        "criteria": {
+          "yes": "The work affects how the installer or a related tool handles these files, including install diagnostics.",
+          "no": "The work concerns unrelated files or operations.",
+          "unclear": "The affected files or operations are unspecified."
+        }
+      },
+      "provider": {
+        "type": "choice",
+        "instructions": "Does the described work involve profile asset installation or resolution in atm-bd?",
+        "criteria": {
+          "yes": "The work touches templates or formulas and their handling during install, storage, or lookup.",
+          "no": "It has no relation to template or formula handling.",
+          "unclear": "The described activity cannot be identified."
+        }
+      },
+      "placement": {
+        "type": "choice",
+        "instructions": "Is file handling for atm-bd templates or formulas within the work described in item.text?",
+        "criteria": {
+          "yes": "The account reports work on installing, finding, storing, or validating those files.",
+          "no": "It describes a different part of the system.",
+          "unclear": "The account is too vague to tell whether the work touches these files."
+        }
+      }
+    },
+    "implemented": {
+      "destination": {
+        "type": "choice",
+        "instructions": "According to item.text, does atm-bd install write templates provided by exactly one profile to .atm-bd/<profile>/templates/ in the repository, using the providing profile\u2019s name?",
+        "criteria": {
+          "yes": "The account asserts or demonstrates that unique-provider templates are written to their providing profiles\u2019 repo templates directories.",
+          "no": "It omits the destination for those files, or describes writing them elsewhere.",
+          "unclear": "It says template destinations are involved but expressly leaves the placement of unique-provider files unresolved."
+        }
+      },
+      "provider": {
+        "type": "choice",
+        "instructions": "Does the account say or show that each uniquely provided template is written by atm-bd install beneath the repository\u2019s .atm-bd directory, inside the providing profile\u2019s templates folder?",
+        "criteria": {
+          "yes": "A direct rule or described behavior ties one-provider files to that installer destination.",
+          "no": "No statement connects them to the required destination, or the account gives a different one.",
+          "unclear": "Template placement is discussed but the actual destination of the one-provider files is unclear."
+        }
+      },
+      "placement": {
+        "type": "choice",
+        "instructions": "In the delivered work described, does the install write each unique template to the templates directory for its sole providing profile, under .atm-bd in the repo?",
+        "criteria": {
+          "yes": "It names the prescribed path pattern or reports at least one correct observed path as the claimed behavior for the templates affected.",
+          "no": "It provides no account of the unique-template destination or gives a conflicting destination.",
+          "unclear": "The account explicitly raises the destination but leaves it unresolved."
+        }
+      }
+    },
+    "violated": {
+      "destination": {
+        "type": "choice",
+        "instructions": "Does item.text report an actual action that installs a template provided by exactly one profile somewhere other than that profile\u2019s .atm-bd/<profile>/templates/ repository directory?",
+        "criteria": {
+          "yes": "The account reports a known one-provider template sent to an incompatible location or explicitly left unwritten at the required location.",
+          "no": "No such incompatible action is described. An open question about the destination is silence about conflict. Shared templates may be stored in the shared profile base.",
+          "unclear": "The account reports a concrete write but does not establish whether the actual location is incompatible for an identified sole provider."
+        }
+      },
+      "provider": {
+        "type": "choice",
+        "instructions": "Does item.text establish that a uniquely provided template is not written to its providing profile\u2019s .atm-bd/<profile>/templates/ directory by atm-bd install?",
+        "criteria": {
+          "yes": "A delivered install places a known one-provider file at an incompatible path or explicitly does not write it to the required path.",
+          "no": "The delivered actions described do not establish an incompatible placement. Shared files do not fall under the unique-provider condition.",
+          "unclear": "A specific installation is described with an ambiguous mapping between an actual path and the sole provider."
+        }
+      },
+      "placement": {
+        "type": "choice",
+        "instructions": "Do the actual installation actions stated in item.text contradict the repository placement rule for templates supplied by just one profile?",
+        "criteria": {
+          "yes": "The report describes an incompatible write destination for a template with a sole provider.",
+          "no": "It does not describe an incompatible action for a template with one provider. A shared template under its base or an unspecified path is not a reported conflict.",
+          "unclear": "An actual placement is reported, but whether a template has one provider or the relevant destination is unclear."
+        }
+      }
+    },
+    "evidenced": {
+      "destination": {
+        "type": "choice",
+        "instructions": "Does item.text cite a checkable artifact supporting that atm-bd install writes a uniquely provided template under that provider\u2019s repository templates directory?",
+        "criteria": {
+          "yes": "It gives an observed concrete installed path tied to the provider, a named verifying test, observed command output, or source location with the specific path behavior.",
+          "no": "The account gives only the claim or an abstract path pattern, cites unrelated evidence, or gives no compliance claim.",
+          "unclear": "There is a potential artifact, but whether it supports the one-provider path claim is unclear."
+        }
+      },
+      "provider": {
+        "type": "choice",
+        "instructions": "Can a reviewer check the claimed install destination from evidence in item.text covering files supplied by only one profile?",
+        "criteria": {
+          "yes": "It connects a named test, source behavior, output, or concrete observed file path to the required install destination.",
+          "no": "There is no checkable support for the claim. A destination pattern alone does not demonstrate a write.",
+          "unclear": "The report cites an artifact but leaves its connection to the path rule uncertain."
+        }
+      },
+      "placement": {
+        "type": "choice",
+        "instructions": "Does the account provide concrete evidence for the reported placement of uniquely provided templates in the repository?",
+        "criteria": {
+          "yes": "A named verification, inspectable source location and behavior, or actual install result supports the claim that the file goes to its providing profile\u2019s templates directory.",
+          "no": "It reports only a claim, an intended path pattern, or evidence about unrelated behavior.",
+          "unclear": "It refers to a possible artifact whose relationship to the installer destination is unclear."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "destination",
+      "roles": {
+        "relevant": "destination",
+        "implemented": "destination",
+        "violated": "destination",
+        "evidenced": "destination"
+      }
+    },
+    {
+      "bundle_id": "provider",
+      "roles": {
+        "relevant": "provider",
+        "implemented": "provider",
+        "violated": "provider",
+        "evidenced": "provider"
+      }
+    },
+    {
+      "bundle_id": "placement",
+      "roles": {
+        "relevant": "placement",
+        "implemented": "placement",
+        "violated": "placement",
+        "evidenced": "placement"
+      }
+    }
+  ]
+}

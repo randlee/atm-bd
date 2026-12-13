@@ -1,0 +1,152 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-107",
+  "candidates": {
+    "relevant": {
+      "force-write": {
+        "type": "choice",
+        "instructions": "Does item.text concern how atm-bd install writes, overwrites or reports repository files or settings?",
+        "criteria": {
+          "yes": "The change touches installer writes or reporting, including installer-owned files, local changes, or use of a force option.",
+          "no": "It concerns unrelated files or activity.",
+          "unclear": "The affected work is unspecified."
+        }
+      },
+      "edited-file": {
+        "type": "choice",
+        "instructions": "Is the work about atm-bd install handling file writes, overwrites, or reporting in a repository?",
+        "criteria": {
+          "yes": "It changes or checks the installer\u2019s repository file or settings behavior.",
+          "no": "The described work is unrelated to repository install handling.",
+          "unclear": "The account does not make the relationship clear."
+        }
+      },
+      "installer-owned": {
+        "type": "choice",
+        "instructions": "Does the described work involve installer writes or reports for repository files and settings?",
+        "criteria": {
+          "yes": "It touches an installation write, overwrite, or reporting path, including an explicit force option.",
+          "no": "It describes an unrelated operation.",
+          "unclear": "The affected installer behavior is not identified."
+        }
+      }
+    },
+    "implemented": {
+      "force-write": {
+        "type": "choice",
+        "instructions": "According to item.text, does atm-bd install with an explicit force option replace files that it previously installed and that were edited after installation?",
+        "criteria": {
+          "yes": "The account states or demonstrates actual replacement of edited installer-written files under --force or a stated equivalent flag.",
+          "no": "The report is silent about replacement under force or reports that edited installer-written files remain under that option.",
+          "unclear": "It addresses force and edited installed output but explicitly leaves the replacement behavior unresolved."
+        }
+      },
+      "edited-file": {
+        "type": "choice",
+        "instructions": "Does the reported forced install restore or replace the previously installed file after it was edited locally?",
+        "criteria": {
+          "yes": "The description asserts or shows that an explicit opt-in force run replaces the locally edited install output.",
+          "no": "It provides no account of forced replacement or describes a forced run leaving the edited installed file in place.",
+          "unclear": "The work mentions both force and edits without resolving what happens to the relevant file."
+        }
+      },
+      "installer-owned": {
+        "type": "choice",
+        "instructions": "Does the delivered force branch write replacement content to edited files that were previously created by atm-bd install?",
+        "criteria": {
+          "yes": "The file was previously installer-written and the explicit override flag permits replacing the edited content.",
+          "no": "No replacement under the relevant condition is described, or the account describes the edited file as skipped.",
+          "unclear": "It mentions the condition without making the replacement decision clear."
+        }
+      }
+    },
+    "violated": {
+      "force-write": {
+        "type": "choice",
+        "instructions": "Does item.text report actual forced install behavior that leaves an edited installer-written file in place instead of replacing it?",
+        "criteria": {
+          "yes": "An explicit force run is reported to skip, refuse or otherwise leave a file that was installed and then edited.",
+          "no": "No such incompatible behavior is reported. An open question, preservation of a repository-authored file, or behavior without force does not establish a violation.",
+          "unclear": "An actual forced run is described but whether the preserved file was installed then edited is ambiguous."
+        }
+      },
+      "edited-file": {
+        "type": "choice",
+        "instructions": "Is a known locally edited installed file reported as not replaced despite an explicit force invocation?",
+        "criteria": {
+          "yes": "The delivered behavior retains the edited contents of a file previously written by the installer when the force option is active.",
+          "no": "There is no stated incompatible outcome under the required flag and file history.",
+          "unclear": "An actual invocation is described but its force status or the file\u2019s ownership is unclear."
+        }
+      },
+      "installer-owned": {
+        "type": "choice",
+        "instructions": "Does a reported action contradict replacement under the installer\u2019s explicit force option?",
+        "criteria": {
+          "yes": "An affected file was written by atm-bd install, edited afterward, and is explicitly left unreplaced by an invocation using the force option.",
+          "no": "No actual action leaves such a file unreplaced under the force option. Silence does not conflict.",
+          "unclear": "An actual outcome is given but it is unclear whether it occurred under both relevant conditions."
+        }
+      }
+    },
+    "evidenced": {
+      "force-write": {
+        "type": "choice",
+        "instructions": "Does item.text cite a checkable artifact showing an edited installer-written file was replaced on a forced install?",
+        "criteria": {
+          "yes": "A named test with an outcome, observed replacement, or inspectable source location and specific write logic support replacement after both edit and force.",
+          "no": "No supporting artifact is cited. A general assurance, topic mention or unresolved outcome provides no evidence.",
+          "unclear": "A concrete artifact is cited but it is unclear whether it covers the file\u2019s prior installation and the forced replacement."
+        }
+      },
+      "edited-file": {
+        "type": "choice",
+        "instructions": "Can a reviewer verify replacement of edited install output under force from evidence cited in item.text?",
+        "criteria": {
+          "yes": "It supplies an observed content change, named test, or specific source location and behavior tied to a forced install and locally edited file.",
+          "no": "It provides only a claim, no concrete artifact, or evidence that is unrelated to the forced replacement.",
+          "unclear": "An artifact is named without making its support for the complete condition clear."
+        }
+      },
+      "installer-owned": {
+        "type": "choice",
+        "instructions": "What evidence supports the reported forced overwrite of installer-owned output?",
+        "criteria": {
+          "yes": "A specific test, observed result, or checkable source location confirms replacement of prior install output after editing.",
+          "no": "The account does not name any concrete evidence for that result, or does not report the result.",
+          "unclear": "An identified artifact is present but whether it demonstrates the conditional overwrite is ambiguous."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "force-write",
+      "roles": {
+        "relevant": "force-write",
+        "implemented": "force-write",
+        "violated": "force-write",
+        "evidenced": "force-write"
+      }
+    },
+    {
+      "bundle_id": "edited-file",
+      "roles": {
+        "relevant": "edited-file",
+        "implemented": "edited-file",
+        "violated": "edited-file",
+        "evidenced": "edited-file"
+      }
+    },
+    {
+      "bundle_id": "installer-owned",
+      "roles": {
+        "relevant": "installer-owned",
+        "implemented": "installer-owned",
+        "violated": "installer-owned",
+        "evidenced": "installer-owned"
+      }
+    }
+  ]
+}

@@ -1,0 +1,152 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-095",
+  "candidates": {
+    "relevant": {
+      "reported-override": {
+        "type": "choice",
+        "instructions": "Does item.text touch class selection in atm-bd profiles or the repository implementation setting, including its handling during upgrades?",
+        "criteria": {
+          "yes": "The change concerns implementation classes, profile entry points, repository implementation configuration or reporting that setting.",
+          "no": "The work concerns unrelated behavior.",
+          "unclear": "The affected profile behavior is unspecified."
+        }
+      },
+      "upgrade": {
+        "type": "choice",
+        "instructions": "Is the change about how atm-bd chooses, configures, or reports the class implementing a profile?",
+        "criteria": {
+          "yes": "The work touches the repository implementation setting, package entry point selection, or a related upgrade report.",
+          "no": "The work is unrelated to profile implementation selection or its settings.",
+          "unclear": "The connection to selecting or reporting an implementation cannot be determined."
+        }
+      },
+      "class-setting": {
+        "type": "choice",
+        "instructions": "Does the account concern atm-bd profile implementation selection or its configuration?",
+        "criteria": {
+          "yes": "It describes class selection, plugin entry points, or repository settings that select or report a class.",
+          "no": "The work concerns another part of the repository.",
+          "unclear": "The described work does not identify what profile setting or surface is touched."
+        }
+      }
+    },
+    "implemented": {
+      "reported-override": {
+        "type": "choice",
+        "instructions": "Does item.text say that atm-bd install reports the repository implementation setting as an override when it upgrades the profile for which that setting is defined?",
+        "criteria": {
+          "yes": "The account asserts or demonstrates reporting the configured implementation as an override in the profile\u2019s upgrade output.",
+          "no": "It says nothing about upgrade reporting, or describes an upgrade omitting the override report.",
+          "unclear": "It discusses the reporting path but explicitly leaves the classification or output unresolved."
+        }
+      },
+      "upgrade": {
+        "type": "choice",
+        "instructions": "When the repository configures implementation and atm-bd install upgrades that profile, does the described upgrade output identify the setting as an override?",
+        "criteria": {
+          "yes": "The reported behavior or rule names the implementation setting as an override during upgrade.",
+          "no": "It reports only class selection or other output, is silent about upgrade reporting, or describes an omitted override.",
+          "unclear": "It raises the override reporting behavior without resolving whether the upgrade output identifies it."
+        }
+      },
+      "class-setting": {
+        "type": "choice",
+        "instructions": "Does the work describe upgrade output that distinguishes the repository implementation setting as an override for its profile?",
+        "criteria": {
+          "yes": "It states or demonstrates that the configured setting is classified as an override by atm-bd install during profile upgrade.",
+          "no": "The report omits that output behavior or states that it does not occur.",
+          "unclear": "The actual classification or reporting during upgrade is ambiguous."
+        }
+      }
+    },
+    "violated": {
+      "reported-override": {
+        "type": "choice",
+        "instructions": "Does item.text report actual behavior where atm-bd install upgrades a profile with a repository implementation setting and omits reporting that setting as an override?",
+        "criteria": {
+          "yes": "The account describes such an upgrade and explicitly reports omission or an output classification incompatible with an override.",
+          "no": "No incompatible upgrade output is reported. An open reporting question or mere class selection does not establish a conflict.",
+          "unclear": "A concrete upgrade result is given but its repository setting or reported classification is unclear."
+        }
+      },
+      "upgrade": {
+        "type": "choice",
+        "instructions": "Is there a reported profile upgrade with implementation set where atm-bd install fails to identify that setting as an override?",
+        "criteria": {
+          "yes": "The upgrade is reported to omit or misclassify the configured implementation setting.",
+          "no": "No such incompatible action is described. Startup or resolver behavior alone does not conflict.",
+          "unclear": "An actual upgrade is described, but it is ambiguous whether the condition applied and reporting was omitted."
+        }
+      },
+      "class-setting": {
+        "type": "choice",
+        "instructions": "Does the delivered upgrade behavior stated in item.text suppress or mislabel the configured repository implementation override?",
+        "criteria": {
+          "yes": "The account states omission or misclassification of the setting in the output when upgrading a profile where the repository defines it.",
+          "no": "The description does not report an incompatible output for the required condition. Silence and hypothetical outcomes are not reported conflicts.",
+          "unclear": "The account gives a concrete outcome that might omit or mislabel the setting, but its actual classification is unclear."
+        }
+      }
+    },
+    "evidenced": {
+      "reported-override": {
+        "type": "choice",
+        "instructions": "Does item.text cite a checkable artifact supporting that atm-bd install reports the configured repository implementation as an override at upgrade?",
+        "criteria": {
+          "yes": "A named check with outcome, observed upgrade output, or cited source location with the specific reporting behavior supports the classification.",
+          "no": "There is no concrete supporting artifact. A general claim, discussion of output, or unresolved report does not provide evidence.",
+          "unclear": "A concrete artifact is cited but whether it substantiates reporting as an override on upgrade is unclear."
+        }
+      },
+      "upgrade": {
+        "type": "choice",
+        "instructions": "Can the upgrade reporting claim be verified from concrete evidence in item.text?",
+        "criteria": {
+          "yes": "The report names a verifying test, shows output, or points to inspectable code behavior identifying the repository setting as an override during upgrade.",
+          "no": "Only a claim, topic mention, other behavior, or no support is given.",
+          "unclear": "It gives a specific artifact but does not show whether it covers that upgrade reporting."
+        }
+      },
+      "class-setting": {
+        "type": "choice",
+        "instructions": "What checkable evidence does the account give that implementation was output as an override for the upgraded profile?",
+        "criteria": {
+          "yes": "It supplies a specific inspected implementation location, named test, or actual output covering the condition and identification.",
+          "no": "It describes no identifiable artifact supporting this behavior. An unresolved reporting question does not count as evidence.",
+          "unclear": "An identified artifact is present, but it is unclear whether it shows reporting as an override."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "reported-override",
+      "roles": {
+        "relevant": "reported-override",
+        "implemented": "reported-override",
+        "violated": "reported-override",
+        "evidenced": "reported-override"
+      }
+    },
+    {
+      "bundle_id": "upgrade",
+      "roles": {
+        "relevant": "upgrade",
+        "implemented": "upgrade",
+        "violated": "upgrade",
+        "evidenced": "upgrade"
+      }
+    },
+    {
+      "bundle_id": "class-setting",
+      "roles": {
+        "relevant": "class-setting",
+        "implemented": "class-setting",
+        "violated": "class-setting",
+        "evidenced": "class-setting"
+      }
+    }
+  ]
+}

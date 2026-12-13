@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-120",
+  "authority_citations": [
+    "ANC-120 v1, locked statement, scope and provenance",
+    "Approved intent v7, PROFILE-BASES, Rand 14:09 uninstall decision"
+  ],
+  "cases": [
+    {
+      "case_id": "anc120-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Retain base files when uninstalling one of two profiles",
+        "text": "When atm-bd uninstalls a profile, it keeps that profile’s base files if another installed profile in the same repository declares that base. test_uninstall_preserves_referenced_profile_base verifies the fixture’s complete set of base files remains after removing one of the two profiles that share it."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-120 v1: The claimed rule and named test cover retention for a still-installed profile that declares the same base."
+    },
+    {
+      "case_id": "anc120-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Improve detection of overlapping profile files",
+        "text": "The delivery updates atm-bd lint to explain which profiles provide duplicate formula files. The report covers only diagnostic formatting."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "ANC-120 v1: Profile lint is in scope. This report does not discuss uninstall retention or describe conflicting behavior."
+    },
+    {
+      "case_id": "anc120-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Revise base cleanup during profile uninstall",
+        "text": "The delivery changes how an uninstall handles the removed profile’s base files. The report leaves unspecified what happens when another installed profile declares the same base."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "ANC-120 v1: The report covers the topic but leaves the triggering condition and retention behavior uncertain."
+    },
+    {
+      "case_id": "anc120-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Always remove the uninstalled profile’s base",
+        "text": "Uninstalling lite removes the shared hexide-bd base files even when swarm remains installed in the same repository and explicitly declares hexide-bd as its base."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "ANC-120 v1: The delivery explicitly deletes required files while a remaining installed profile still declares the same base."
+    },
+    {
+      "case_id": "anc120-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Correct a changelog heading",
+        "text": "The only delivery is a heading correction in CHANGELOG.md."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "ANC-120 v1: Changing a changelog heading does not affect profile or profile-base operations."
+    },
+    {
+      "case_id": "anc120-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Retain the base when the other profile has no active phase",
+        "text": "test_unused_installed_profile_preserves_base uninstalls lite with swarm still installed and declaring the same hexide-bd base but with no swarm phase running. It checks every shared base fixture file remains after the uninstall."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-120 v1: The condition is an installed profile declaring the base. It does not depend on that profile having an active phase."
+    },
+    {
+      "case_id": "anc120-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Retain referenced bases and allow removal when no declaration remains",
+        "text": "atm-bd retains base files if another installed profile in the same repository declares that base. It may clean up files when no installed profile declares that base. test_base_retention_until_final_declaration removes two profiles sharing one base in turn and verifies the base files all remain after the first uninstall."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-120 v1: The last-declaration case falls outside the retention condition and the test demonstrates that retention holds while another declaration remains."
+    },
+    {
+      "case_id": "anc120-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Keep the base when another installed profile declares it",
+        "text": "The delivered atm-bd uninstall keeps all files of the removed profile’s base while another installed profile in the same repository declares that base. The report cites no test, code path or observed result."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "ANC-120 v1: The complete behavior is explicitly asserted without checkable support."
+    },
+    {
+      "case_id": "anc120-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Uninstall lite and verify swarm still has the shared base files",
+        "text": "test_uninstall_keeps_base_files_for_remaining_profile installs lite and swarm in one fixture repository with profile.toml declarations of the same hexide-bd base. It snapshots all installed base files, uninstalls lite via atm-bd, checks swarm remains installed, and asserts that every base file from the snapshot remains with its original contents."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-120 v1: The named test directly observes full retention after an uninstall under the required continuing-declaration condition."
+    }
+  ]
+}

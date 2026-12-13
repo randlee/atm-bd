@@ -1,0 +1,146 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T043655Z-fixture_ANC-106_fail_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T04:36:55+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-106/fixture-anchor.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-106:fail:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 191
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-106",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "Before atm-bd install replaces an installed file that was edited after atm-bd install wrote it, atm-bd install must print a warning that names that file.",
+      "quote": "Rand 14:01: \"installer never touches '.local.'.  .local overrides should be listed  Installer will warn before overwriting and overwrite w/ --force (or equivalent)\" (answering arch-ai 13:47: who owns what in .atm-bd/<profile>/ (install-written files vs the team's <profile>.toml, .local.toml, implementation module), and what install does at upgrade when an installed file's checksum no longer matches because it was hand-edited; today install replaces it and prints '<file> was edited locally; replaced.')",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 14:01 PT (design review item 5)",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "contradicted",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "58aff906ccf2e2afcdb6a4a11420687e74a75d31f0c9b50faf2775626f629ac6",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "It concerns work outside installation or reporting installed files and settings.",
+            "unclear": "The affected operation is not clear.",
+            "yes": "The described change affects one of those scoped installation operations, even if it concerns directory reporting."
+          },
+          "instructions": "Does the reported work touch how atm-bd install writes, overwrites or reports files or settings in a repository?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "The report does not address this behavior, or it explicitly omits, delays or fails to name the required warning.",
+            "unclear": "The report discusses replacement warnings but leaves their file identification or timing unspecified.",
+            "yes": "Both order and file identification are stated or shown."
+          },
+          "instructions": "Does the delivery say or show that before atm-bd install replaces a locally edited file it previously installed, it prints a warning naming that file? Judge the specific behavior claimed, even without an artifact.",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "There is no such conflicting replacement behavior. Nothing stated about when a warning prints is not the same as an explicitly late warning. Updates to files with no local edits are outside the condition.",
+            "unclear": "A concrete stated rule might bypass a required warning but its effect is unclear.",
+            "yes": "At least one described edited replacement goes ahead without a named warning first, for example printing one only after writing."
+          },
+          "instructions": "Does the report explicitly describe replacing an edited previously installed file without a warning that names it before replacement?",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "The assertion has no checkable support for that behavior or is not made.",
+            "unclear": "An artifact is named but it is unclear whether it checks both warning order and the matching file name.",
+            "yes": "An inspectable code sequence, test with ordered calls, or other specific observation substantiates both ordering and file naming."
+          },
+          "instructions": "Does the report cite a concrete artifact or observation that verifies a named warning occurs before the edited installed file is replaced?",
+          "type": "choice"
+        }
+      },
+      "verdict": "contradicted",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.99,
+            "unclear": 0.0,
+            "yes": 0.01
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.89,
+          "probabilities": {
+            "no": 0.93,
+            "unclear": 0.0,
+            "yes": 0.07
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        }
+      },
+      "min_confidence": 0.89,
+      "explanation": "The delivered work went against this anchor.",
+      "usage": {
+        "input_tokens": 958,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 191
+    }
+  ],
+  "summary": {
+    "counts": {
+      "contradicted": 1
+    },
+    "failing": [
+      "ANC-106"
+    ],
+    "leaning_counts": {
+      "contradicted": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

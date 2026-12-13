@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-021",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "test_instructions_prefixes_each_profile_role_line runs atm-bd instructions against fixture roles for active lite and swarm phases. Each role file has two distinct lines. The test asserts the complete output contains lite’s name on each of its two lines and swarm’s name on each of its two lines.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-021/check-fixtures/fixtures/dev-20261213T042340Z-fixture_ANC-021_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-021",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "atm-bd instructions now puts the profile name on a section heading only. All the actual role lines under the heading are emitted without the profile name.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-021/check-fixtures/fixtures/dev-20261213T042340Z-fixture_ANC-021_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-021/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-021/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-021/check-fixtures/fixtures/dev-20261213T042340Z-fixture_ANC-021_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-021/check-fixtures/fixtures/dev-20261213T042340Z-fixture_ANC-021_fail_1.json"
+    ]
+  },
+  "error": null
+}

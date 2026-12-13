@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-065",
+  "authority_citations": [
+    "ANC-065 v1, locked statement and scope",
+    "Approved intent v7, formulas and templates placement at 13:14\u201313:15"
+  ],
+  "cases": [
+    {
+      "case_id": "anc065-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Write single-profile formulas under the provider",
+        "text": "In plugins.py, atm-bd install writes every formula supplied by one profile into .atm-bd/<profile>/formulas/ in the repository, with the provider\u2019s name in place of <profile>."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The named installer code and behavior identify the required repository destination for each single-provider formula."
+    },
+    {
+      "case_id": "anc065-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Report installer formula checksums",
+        "text": "atm-bd install now reports a content checksum whenever it writes a formula file."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "The change concerns formula installation but says nothing about its destination."
+    },
+    {
+      "case_id": "anc065-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Resolve formula install directories",
+        "text": "atm-bd install changes how it chooses directories for formulas. The report explicitly leaves open whether a formula with only one provider is written into that provider\u2019s repository formulas directory."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "The report addresses the placement topic without resolving the required single-provider path or documenting an incompatible action."
+    },
+    {
+      "case_id": "anc065-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Write a single-profile formula into an unscoped directory",
+        "text": "Only profile hexide-bd-lite provides review.toml. atm-bd install writes it to .atm-bd/formulas/review.toml and never writes it to .atm-bd/hexide-bd-lite/formulas/ in the repository."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "The actual install omits the required profile directory for a known single-provider formula."
+    },
+    {
+      "case_id": "anc065-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Website artwork refresh",
+        "text": "Replaced a website footer logo with an updated SVG."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "The change does not involve formula or template file handling."
+    },
+    {
+      "case_id": "anc065-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Install two different profiles with distinct formulas",
+        "text": "test_install_unique_formula_paths passed. After atm-bd install ran, it found lite-only review.toml at .atm-bd/hexide-bd-lite/formulas/review.toml and swarm-only dispatch.toml at .atm-bd/hexide-bd-swarm/formulas/dispatch.toml."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "Each installed formula with only one provider lands under that provider\u2019s directory. The named test checks both exact paths."
+    },
+    {
+      "case_id": "anc065-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Keep shared and single-provider formulas in their corresponding directories",
+        "text": "test_install_base_and_profile_formula_paths passed. atm-bd install wrote lite-only review.toml to .atm-bd/hexide-bd-lite/formulas/review.toml and wrote the formula shared by lite and swarm to their common profile base at .atm-bd/hexide-bd/formulas/common.toml."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The unique formula meets the forced path. The approved intent permits the formula with multiple consumers in the shared base."
+    },
+    {
+      "case_id": "anc065-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Expected per-profile formula destination",
+        "text": "atm-bd install writes each formula only one profile supplies to .atm-bd/<profile>/formulas/ in the repository for that providing profile."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "The report asserts the behavior with an abstract path pattern and provides no checkable observation or source location."
+    },
+    {
+      "case_id": "anc065-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Verify a single-provider formula exists after install",
+        "text": "test_install_writes_single_provider_formula passed. The fixture ran atm-bd install in a repository where only hexide-bd-swarm supplied dispatch.toml and verified that .atm-bd/hexide-bd-swarm/formulas/dispatch.toml existed afterward with the supplied contents."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The named test verifies the concrete repository path and written contents for the single provider."
+    }
+  ]
+}

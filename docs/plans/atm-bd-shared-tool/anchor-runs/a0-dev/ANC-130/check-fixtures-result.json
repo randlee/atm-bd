@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-130",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "git ls-tree -r --name-only HEAD -- .atm-bd/installed.toml prints .atm-bd/installed.toml in the fixture repository. The output shows that the install record is present at that exact path in the delivered commit.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-130/check-fixtures/fixtures/dev-20261213T044501Z-fixture_ANC-130_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-130",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "The delivered repository explicitly ignores .atm-bd/installed.toml. The file is kept only in the working tree and is never tracked by Git.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-130/check-fixtures/fixtures/dev-20261213T044501Z-fixture_ANC-130_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-130/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-130/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-130/check-fixtures/fixtures/dev-20261213T044501Z-fixture_ANC-130_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-130/check-fixtures/fixtures/dev-20261213T044501Z-fixture_ANC-130_fail_1.json"
+    ]
+  },
+  "error": null
+}

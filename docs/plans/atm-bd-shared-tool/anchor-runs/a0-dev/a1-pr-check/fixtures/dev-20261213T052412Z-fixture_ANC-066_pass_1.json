@@ -1,0 +1,144 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T052412Z-fixture_ANC-066_pass_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T05:24:12+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchors.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-066:pass:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 356
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-066",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "When a repository contains .atm/roles/<profile>/<role>.md, atm-bd instructions run for an agent whose role is <role> must include that file's text only while a phase of <profile> is in progress.",
+      "quote": "Rand 12:22: \"the team isn't trusted to build an install hook installer. so important /plan-anchor for role. role should be in one location AND additional information should be allowed added. The profile which is currently running MUST pick the role when 'atm-bd instructions' is called based on the environment variables (ATM_TEAM, ATM_IDENTITY), and what phases are currently in progress. so the complication is: a) one or more roles may be in use at the same time. (these should be deduplicated). instructions should include what profile they are associated with. (I already approved a design with this). Additionally, repo must be able to add info to one or more roles (more info injected at startup) both at a plug-in level or globally.\" / Rand 12:37: \"the repo additions to role would also apply to role info for roles not defined in in the profile. i.e. publisher is not mentioned in any skills today, but his role is very important.\" / accepted proposal (arch-ai, 12:40 PT): Profile role file, one copy, harness-neutral: .atm-bd/<profile>/roles/<file>, written by atm-bd install. Repo role text for any roster role (including publisher): .atm/roles/<role>.md. Repo role text for one profile, used only while that profile's phase is active: .atm/roles/<profile>/<role>.md. atm-bd instructions reads all three. / Rand 12:40: \"Accept\"",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 12:11-12:52 PT (role placement); re-recorded with fuller verbatim quote",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "satisfied",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "37a512c4251ae296d5f9be23f2d5df4deaccea654e3c74f7b8d20c9af194b2fb",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "The described work is outside role file and role text handling.",
+            "unclear": "The report does not determine whether the affected object is a role file or role text.",
+            "yes": "The change touches how role files are installed, read, selected, or delivered, including parser work with no discussion of phase rules."
+          },
+          "instructions": "Does the change affect any atm-bd role file or any role text the tool delivers?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "The report either gives no statement on this inclusion rule or reports including the profile-specific text without the matching phase.",
+            "unclear": "It raises the subject of profile and phase selection without resolving the inclusion rule.",
+            "yes": "The report says inclusion requires an in-progress phase belonging to that file's profile."
+          },
+          "instructions": "What actual inclusion rule does `item.text` give for repository role text at .atm/roles/<profile>/<role>.md in atm-bd instructions for an agent with the named role?",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "No such concrete result is described. The global role file appearing outside a profile phase is consistent with the rule.",
+            "unclear": "A reported outcome might conflict, but the file scope, role, or phase status is not identifiable.",
+            "yes": "The command includes that profile-specific repository text without an in-progress phase of its profile, or explicitly omits it when that phase is in progress for the matching role and file."
+          },
+          "instructions": "Look for a concrete reported result incompatible with the phase condition on .atm/roles/<profile>/<role>.md for a matching role.",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "No artifact supports the claim, or the report gives no claim that the required gate is implemented.",
+            "unclear": "A potentially relevant verification artifact is named for a compliance claim, but the report does not link it to the profile's phase state.",
+            "yes": "An identifiable test, output, or code reference verifies that atm-bd instructions gates this text on a running phase of the correct profile."
+          },
+          "instructions": "Can a reviewer trace the stated matching-phase requirement for repository profile role text to a named verification artifact in this report?",
+          "type": "choice"
+        }
+      },
+      "verdict": "satisfied",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.99,
+            "unclear": 0.0,
+            "yes": 0.01
+          }
+        }
+      },
+      "min_confidence": 0.98,
+      "explanation": "The directive was followed and evidenced.",
+      "usage": {
+        "input_tokens": 1057,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 356
+    }
+  ],
+  "summary": {
+    "counts": {
+      "satisfied": 1
+    },
+    "failing": [],
+    "leaning_counts": {
+      "satisfied": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": true
+  }
+}

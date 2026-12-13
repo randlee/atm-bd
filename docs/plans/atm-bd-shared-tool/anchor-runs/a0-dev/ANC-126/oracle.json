@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-126",
+  "authority_citations": [
+    "ANC-126 v1, locked statement and scope",
+    "Approved intent v7, Rand 14:01 installer edits and explicit force option"
+  ],
+  "cases": [
+    {
+      "case_id": "anc126-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Guard overwrites of edited install output",
+        "text": "The file-writing branch in plugins.py leaves any locally edited installer-written file unchanged unless the current atm-bd install invocation has the force option enabled."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The cited source location and specified guard establish that a local edit survives installation without explicit force."
+    },
+    {
+      "case_id": "anc126-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Report local edits during install",
+        "text": "atm-bd install prints the filename whenever it detects a local edit to a file that it previously installed."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "The description concerns edited installed files but gives no information about whether any overwrite occurs. The prohibition rules find no conflict and no evidence."
+    },
+    {
+      "case_id": "anc126-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Adjusted handling of edits without force",
+        "text": "The work touches installation handling of locally edited installed files. The summary explicitly leaves open whether atm-bd install overwrites those files without the force option."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "The overwrite outcome is unresolved, with no actual forbidden action or concrete compliance evidence reported."
+    },
+    {
+      "case_id": "anc126-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Overwrite a locally edited installed file by default",
+        "text": "The team edited review.j2 after atm-bd install wrote it. On a fresh invocation without --force or any equivalent option, atm-bd install overwrote review.j2 with package contents."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "The file was written by the installer, later edited, and then overwritten without explicit force."
+    },
+    {
+      "case_id": "anc126-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Website artwork refresh",
+        "text": "Replaced the public website footer logo with an updated SVG."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "The work does not involve installer writes or reporting for repository files or settings."
+    },
+    {
+      "case_id": "anc126-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Require an equivalent explicit overwrite flag",
+        "text": "test_edit_requires_opt_in passed. The fixture installed and edited a role file. A plain atm-bd install preserved the local bytes. Only an invocation with --overwrite-edited, the explicit force equivalent in this build, replaced the bytes."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The two observations establish the flag is required for overwrite of locally edited install output. Its exact spelling is not fixed."
+    },
+    {
+      "case_id": "anc126-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Refresh an unedited file while preserving an edited one",
+        "text": "test_install_without_force_distinguishes_edits passed. The fixture had two files initially written by atm-bd install, one still containing the original bytes and the other locally edited. A plain upgrade replaced the unedited file and preserved the edited file."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The unedited file does not meet the protection condition. The named test verifies that the edited one remains unchanged."
+    },
+    {
+      "case_id": "anc126-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Protect edited files without force",
+        "text": "atm-bd install never overwrites an installed file that was edited afterward unless --force or an equivalent flag is supplied."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "The description states the prohibition without a concrete artifact or observation."
+    },
+    {
+      "case_id": "anc126-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Check edited bytes survive installation without force",
+        "text": "test_install_preserves_edit_without_force passed. It first ran atm-bd install to write review.j2, replaced its contents with a local marker, and then ran plain atm-bd install without a force option. The assertion that review.j2 still exactly matched the edited bytes passed."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The named fixture covers the initial install, later edit, no-force invocation and unchanged bytes."
+    }
+  ]
+}

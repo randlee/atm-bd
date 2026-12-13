@@ -1,0 +1,148 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T044842Z-fixture_ANC-138_fail_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T04:48:42+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-138/fixture-anchor.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-138:fail:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 193
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-138",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "When a repository contains a template with the same name as a template in the installed package, sc-compose must use the repository's template.",
+      "quote": "if we add drop-in (which we could do now), we could add the wheel when it was installed so templates could be removed from repo.  we should probably allow an on-template repo to 'override the wheel' so teams wouldn't get stranded w/ broken code.",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 15:13 PT (sc-compose drop-ins); Rand locks per 14:21",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "contradicted",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "5cf37e9a8e4516ef1a2b56cafc3787060bbf96020f93a87dceb2cfa8e34f9feb",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "It describes only unrelated work.",
+            "unclear": "The item does not establish what changes.",
+            "yes": "It describes a relevant template location or discovery change such as a drop-in or path update."
+          },
+          "instructions": "Check overlap with where profile templates are stored and how sc-compose discovers them. Does the item touch either?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "The report gives no account of the precedence or says that the exact lookup chooses a different source.",
+            "unclear": "The collision is discussed without specifying its outcome.",
+            "yes": "The report asserts or demonstrates that exact lookup outcome."
+          },
+          "instructions": "In the delivered sc-compose behavior, is a repository template used for a name also provided by the installed package?",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "No such outcome is stated. Silence and using a package template without a repository match are compatible.",
+            "unclear": "A stated condition may rule out a repository match, but its effect is uncertain.",
+            "yes": "The reported resolution chooses another source or rejects use of the matching repository template."
+          },
+          "instructions": "Is there explicit behavior where sc-compose ignores a repository template even though the package also exposes a template of that name?",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "The item gives no checkable support for the precedence claim.",
+            "unclear": "Support is referenced but does not clearly check that situation or result.",
+            "yes": "The cited artifact supports the repository result with both templates available."
+          },
+          "instructions": "Is there a checkable test, render result or code path supporting repository priority in an actual same-name lookup?",
+          "type": "choice"
+        }
+      },
+      "near_threshold": true,
+      "confirmed": true,
+      "verdict": "contradicted",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.8,
+          "probabilities": {
+            "no": 0.87,
+            "unclear": 0.03,
+            "yes": 0.1
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.55,
+          "probabilities": {
+            "no": 0.7,
+            "unclear": 0.01,
+            "yes": 0.29
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.01,
+            "unclear": 0.0,
+            "yes": 0.99
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.91,
+          "probabilities": {
+            "no": 0.06,
+            "unclear": 0.0,
+            "yes": 0.94
+          }
+        }
+      },
+      "min_confidence": 0.55,
+      "explanation": "The delivered work went against this anchor.",
+      "usage": {
+        "input_tokens": 868,
+        "output_tokens": 152
+      },
+      "attempts": 2,
+      "item_chars_sent": 193
+    }
+  ],
+  "summary": {
+    "counts": {
+      "contradicted": 1
+    },
+    "failing": [
+      "ANC-138"
+    ],
+    "leaning_counts": {
+      "contradicted": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

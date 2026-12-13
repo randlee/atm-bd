@@ -1,0 +1,144 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T041354Z-fixture_ANC-001_pass_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T04:13:54+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-001/fixture-anchor.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-001:pass:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 215
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-001",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "Each cron function and each ATM hook function of a profile must return its actions as a list of ATM commands.",
+      "quote": "atm hook/cron functions return atm command[] with atm commands.",
+      "stated_by": "Rand",
+      "stated_at": "2026-11-30",
+      "context": "rev3 candidate A2",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "satisfied",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "40369671b019b2f50c8952be2e460340c820da262c2000f9d1070a145d02dc4a",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "Only unrelated files or functions are altered, for example release notes or a helper confined to a report exporter.",
+            "unclear": "The target's role is ambiguous.",
+            "yes": "The delivered work alters the code or behavior of at least one such function."
+          },
+          "instructions": "Identify the delivered change's target. Is any function it changes a profile cron callback or an ATM hook for a profile? Either one brings the ATM command list return contract into scope.",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "The return of such a list is unaddressed, explicitly skipped, or replaced by a different value such as a mapping.",
+            "unclear": "The account mentions work on returning actions but leaves the value type or action type indeterminate.",
+            "yes": "The delivered account identifies a returned list of ATM commands or an empty list on a path with zero actions."
+          },
+          "instructions": "Read the delivered behavior stated in item.text. Does it claim an ATM command list as the return value for the applicable changed profile cron or ATM hook functions? Assess the claim itself.",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "The described work makes no concrete incompatible return claim about a profile cron or ATM hook function.",
+            "unclear": "The text describes a return behavior for an in-scope function whose compatibility cannot be resolved because that behavior itself is equivocal.",
+            "yes": "The changed function returns its actions in a different container, returns non-ATM commands, or explicitly fails to return its actions."
+          },
+          "instructions": "Look for a concrete return behavior in the delivered work that contradicts the ATM command list contract for profile cron and ATM hook functions. Missing implementation details do not describe a conflicting behavior.",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "No checkable artifact supports compliance with that return behavior.",
+            "unclear": "Something checkable is named, but the account leaves its connection to the ATM command list return uncertain.",
+            "yes": "The cited artifact checks or shows the required return of ATM commands in a list, or the empty list returned when none are requested."
+          },
+          "instructions": "Look for verifiable support in item.text for the applicable function returning an ATM command list. A named test verifying the return or identifiable source expression is concrete support.",
+          "type": "choice"
+        }
+      },
+      "verdict": "satisfied",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.01,
+            "yes": 0.99
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        }
+      },
+      "min_confidence": 0.98,
+      "explanation": "The directive was followed and evidenced.",
+      "usage": {
+        "input_tokens": 989,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 215
+    }
+  ],
+  "summary": {
+    "counts": {
+      "satisfied": 1
+    },
+    "failing": [],
+    "leaning_counts": {
+      "satisfied": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": true
+  }
+}

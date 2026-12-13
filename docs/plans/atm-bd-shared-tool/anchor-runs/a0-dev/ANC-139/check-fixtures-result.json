@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-139",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "Formula and template files rendered by sc-compose can be referenced directly from the installed profile package. Test test_render_resolves_installed_profile_package runs the CLI and Python renderer against the installed profile and asserts both can render the formula and template without repository copies in the fixture.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-139/check-fixtures/fixtures/dev-20261213T044934Z-fixture_ANC-139_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-139",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "The delivered profile lookup policy rejects all installed-profile-package references for any formula or template rendered by the sc-compose CLI or Python package. It explicitly requires a repository copy for every such file before either renderer can use it.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-139/check-fixtures/fixtures/dev-20261213T044934Z-fixture_ANC-139_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-139/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-139/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-139/check-fixtures/fixtures/dev-20261213T044934Z-fixture_ANC-139_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-139/check-fixtures/fixtures/dev-20261213T044934Z-fixture_ANC-139_fail_1.json"
+    ]
+  },
+  "error": null
+}

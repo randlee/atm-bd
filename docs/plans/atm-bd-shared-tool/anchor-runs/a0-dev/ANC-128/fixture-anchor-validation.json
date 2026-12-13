@@ -1,0 +1,11 @@
+{
+  "success": true,
+  "data": {
+    "valid": true,
+    "anchors": 1,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-128/fixture-anchor.json",
+    "problems": [],
+    "warnings": []
+  },
+  "error": null
+}

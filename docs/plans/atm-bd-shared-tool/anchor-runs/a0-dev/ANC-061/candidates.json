@@ -1,0 +1,206 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-061",
+  "candidates": {
+    "relevant": {
+      "role-file": {
+        "type": "choice",
+        "instructions": "Does the work touch how atm-bd installs, stores, resolves or delivers role files or role text? Consider the full scope, including role file checksums during installation.",
+        "criteria": {
+          "yes": "The delivery touches one of the scoped role-file or role-text operations.",
+          "no": "It only concerns an unrelated area, such as a changelog correction.",
+          "unclear": "The description is too vague to determine the affected area."
+        }
+      },
+      "selection": {
+        "type": "choice",
+        "instructions": "Is the reported delivery within the lifecycle of role files or role text for atm-bd, from installation through lookup and delivery?",
+        "criteria": {
+          "yes": "The item describes work in a scoped surface, such as changing metadata for installed role files or returning role text.",
+          "no": "The work affects an unrelated part of the system.",
+          "unclear": "The work does not identify a clear surface."
+        }
+      },
+      "output": {
+        "type": "choice",
+        "instructions": "Does item.text affect installation, storage, resolution or output of atm-bd role files or role text?",
+        "criteria": {
+          "yes": "A described operation touches this area, even if instruction formatting or output is unmentioned.",
+          "no": "The described activity has no connection to role files or text.",
+          "unclear": "There is insufficient detail about which surface changed."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The work is in a different part of the system or a different activity, and it could neither follow nor break the anchor.",
+          "unclear": "The description is too vague to tell what the work touched.",
+          "yes": "The work changed, created, removed, or depends on the thing the anchor statement is about."
+        },
+        "instructions": "The state holds a description of delivered work (`item.title`, `item.text`) and one anchor: a directive the user stated verbatim in `anchor.statement`, with the area it governs in `anchor.scope`. Does the delivered work described in `item.text` touch the subject that `anchor.statement` talks about? Judge overlap of subject matter only. Do not judge compliance.",
+        "type": "choice"
+      }
+    },
+    "implemented": {
+      "role-file": {
+        "type": "choice",
+        "instructions": "Does the report claim or demonstrate that atm-bd instructions includes text from an existing .atm/roles/<role>.md file when run for an agent with the matching role? Classify explicit delivery claims even when unsubstantiated.",
+        "criteria": {
+          "yes": "The report says or shows the existing matching file contributes its text to the command result.",
+          "no": "It does not discuss returning text from the matching repository file, or describes skipping that existing file.",
+          "unclear": "It discusses the matching repository file without making clear whether its text is returned."
+        }
+      },
+      "selection": {
+        "type": "choice",
+        "instructions": "According to the delivery account, does an agent calling atm-bd instructions get the contents of a repository-wide .atm/roles/<role>.md that exists for its role?",
+        "criteria": {
+          "yes": "The account explicitly claims or shows that role-file text is included. It still counts as a claim when unsupported.",
+          "no": "The account gives no discussion of the inclusion behavior or says that the matching file’s text is omitted.",
+          "unclear": "The account mentions the matching repository role file but does not say whether its contents are included."
+        }
+      },
+      "output": {
+        "type": "choice",
+        "instructions": "Does the delivered implementation include text from the global repository role file .atm/roles/<role>.md in instructions returned for the corresponding role when that file exists?",
+        "criteria": {
+          "yes": "The behavior is directly asserted or demonstrated, including for a repository-only role.",
+          "no": "The item is silent about this behavior, defers it, or explicitly states the command omits the text.",
+          "unclear": "It mentions repository role handling without specifying whether the text of a matching file appears in the output."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The description is silent about the directive, or says it was deferred, skipped, or left for later.",
+          "unclear": "The description mentions the directive's topic but it is not possible to tell whether the directive was followed.",
+          "yes": "The description states that the work did what the directive requires, with the directive's specific content present."
+        },
+        "instructions": "According to `item.text`, was the directive in `anchor.statement` followed in what was actually built? Look for the directive's specific content in the account of the work: the required starting point was used, the required method was applied, the constraint was kept. A statement of intent or a plan to do it later does not count as followed. Judge whether the account says the directive was followed, not whether the account proves it.",
+        "type": "choice"
+      }
+    },
+    "violated": {
+      "role-file": {
+        "type": "choice",
+        "instructions": "Does the item explicitly describe atm-bd instructions omitting text from an existing matching .atm/roles/<role>.md file?",
+        "criteria": {
+          "yes": "It states that the command drops, ignores, or withholds that file’s text when the caller’s role matches.",
+          "no": "No incompatible behavior is stated. Silence is not omission, and a file that does not exist contributes no text.",
+          "unclear": "It describes an output rule that might suppress the existing matching file’s text, but its effect is unclear."
+        }
+      },
+      "selection": {
+        "type": "choice",
+        "instructions": "Identify explicit delivery behavior that prevents the command’s result from including text from an existing repository-wide role file that matches the caller.",
+        "criteria": {
+          "yes": "It reports ignoring or excluding the matching .atm/roles/<role>.md contents for an agent with that role.",
+          "no": "No explicit conflict is present. An absent file is outside the stated condition.",
+          "unclear": "A reported rule may prevent inclusion, but the report leaves the effect unclear."
+        }
+      },
+      "output": {
+        "type": "choice",
+        "instructions": "Does the account state a case in which an existing matching repository role file’s text is withheld from atm-bd instructions output?",
+        "criteria": {
+          "yes": "It describes such an omission with a matching file present, for example by ignoring repository role files.",
+          "no": "No such omission is described. Returning no text from a nonexistent file is compatible.",
+          "unclear": "A stated behavior might lead to that omission, but the item is unclear about the effect."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "Nothing in the description conflicts with the directive, whether or not the directive is mentioned.",
+          "unclear": "The description is ambiguous enough that the work might or might not conflict with the directive.",
+          "yes": "The description states an action, approach, or decision in the delivered work that cannot be reconciled with the directive."
+        },
+        "instructions": "Does `item.text` show that the work did something `anchor.statement` rules out, or used a different approach than the one `anchor.statement` requires? Examples: the anchor says to start from an existing implementation and the work was written from scratch; the anchor forbids a dependency and the work added it; the anchor fixes a boundary and the work crossed it. Silence about the directive is not a violation. Judge conflict only.",
+        "type": "choice"
+      }
+    },
+    "evidenced": {
+      "role-file": {
+        "type": "choice",
+        "instructions": "Does the report cite a checkable artifact supporting inclusion of the matching repository role file’s text in the command output?",
+        "criteria": {
+          "yes": "A concrete code reference, named test, or observed command result supports returning text from .atm/roles/<role>.md for the matching agent.",
+          "no": "There is no checkable support for that behavior, or no claim of the behavior.",
+          "unclear": "A possible artifact is given, but it is unclear whether it checks inclusion of text from the matching file."
+        }
+      },
+      "selection": {
+        "type": "choice",
+        "instructions": "Could a reviewer check the matching repository role text appears through atm-bd instructions using an artifact cited in the report?",
+        "criteria": {
+          "yes": "The report identifies an output check, the code that reads and includes the matching text, or a named test with a relevant outcome.",
+          "no": "No cited artifact or observation checks this inclusion, including where the report only asserts it.",
+          "unclear": "An artifact is named but its evidence for the matching file text is uncertain."
+        }
+      },
+      "output": {
+        "type": "choice",
+        "instructions": "Identify a specific test, code path or observed result that can substantiate the reported inclusion of matching repository role text. Is one present?",
+        "criteria": {
+          "yes": "There is a concrete artifact about text from the existing matching .atm/roles/<role>.md appearing in command output.",
+          "no": "There is no such support, only a claim, or no compliance claim at all.",
+          "unclear": "Some possible evidence is cited but it is unclear whether the returned text came from the matching repository role file."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The compliance claim is asserted without anything checkable, or no compliance claim is made.",
+          "unclear": "Something that might be evidence is mentioned, but it is not clear that it supports the compliance claim.",
+          "yes": "The description points to at least one checkable artifact (path, diff, command, test, comparison) that supports the compliance claim."
+        },
+        "instructions": "Where `item.text` claims the directive in `anchor.statement` was followed, does it cite concrete, checkable evidence for that claim: file paths, commit or diff references, commands that were run, test names or output, or a comparison against the required source? A bare assertion such as 'we followed the anchor' or 'based on X' with nothing checkable does not count. If the description does not claim the directive was followed at all, answer no.",
+        "type": "choice"
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "role-file",
+      "roles": {
+        "relevant": "role-file",
+        "implemented": "role-file",
+        "violated": "role-file",
+        "evidenced": "role-file"
+      }
+    },
+    {
+      "bundle_id": "selection",
+      "roles": {
+        "relevant": "selection",
+        "implemented": "selection",
+        "violated": "selection",
+        "evidenced": "selection"
+      }
+    },
+    {
+      "bundle_id": "output",
+      "roles": {
+        "relevant": "output",
+        "implemented": "output",
+        "violated": "output",
+        "evidenced": "output"
+      }
+    },
+    {
+      "bundle_id": "scope-relevance",
+      "roles": {
+        "relevant": "role-file",
+        "implemented": "current",
+        "violated": "current",
+        "evidenced": "current"
+      }
+    },
+    {
+      "bundle_id": "explicit-inclusion",
+      "roles": {
+        "relevant": "role-file",
+        "implemented": "role-file",
+        "violated": "role-file",
+        "evidenced": "current"
+      }
+    }
+  ]
+}

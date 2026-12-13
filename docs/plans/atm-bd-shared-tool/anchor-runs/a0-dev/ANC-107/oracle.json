@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-107",
+  "authority_citations": [
+    "ANC-107 v1, locked statement and scope",
+    "Approved intent v7, installer design review at 14:01 and equivalent opt-in flag"
+  ],
+  "cases": [
+    {
+      "case_id": "anc107-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Replace edited installed files under force",
+        "text": "In plugins.py, the installer\u2019s forced write branch replaces each file previously written by atm-bd install whose contents changed locally since that write."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The named source location and write behavior establish that a forced run replaces prior install output when locally edited."
+    },
+    {
+      "case_id": "anc107-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Improve checksum diagnostics",
+        "text": "atm-bd install now prints the path and checksum when it finds that a file it previously installed was edited locally."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "Detecting edited files is in scope, but the report is silent about replacement under force."
+    },
+    {
+      "case_id": "anc107-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Force flag handling for edited files",
+        "text": "The change concerns --force and locally edited installer-written files. The summary explicitly leaves open whether atm-bd install replaces such files when the flag is given."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "The text raises the operative condition but leaves actual replacement unresolved without reporting conflict."
+    },
+    {
+      "case_id": "anc107-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Force leaves edited installed content unchanged",
+        "text": "The repository edited a template that atm-bd install had written. Running atm-bd install --force skips the edited file and leaves the repository\u2019s local edits intact."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "The affected file was previously installed and edited, yet an actual forced invocation does not replace it."
+    },
+    {
+      "case_id": "anc107-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Website artwork refresh",
+        "text": "Replaced a website footer logo with an updated SVG."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "The work does not affect installer writes or repository settings."
+    },
+    {
+      "case_id": "anc107-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Use an equivalent explicit force option",
+        "text": "test_overwrite_edited_option passed. The fixture first installed a role file and then edited its contents. An explicitly requested atm-bd install --overwrite-edited run, which is the force option in this build, replaced the edited bytes with the package contents."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The approved source permits an equivalent opt-in flag. The named test confirms replacement of an edited install-owned file under that flag."
+    },
+    {
+      "case_id": "anc107-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Replace the installed template and preserve the repository-authored override",
+        "text": "test_force_replaces_only_installed_file passed. After atm-bd install wrote the template, the team edited it and created an independent repo-owned demo.local.toml. The --force invocation replaced the edited installed template with package contents and left the repository-authored file intact."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The locally authored file is outside the files previously written by atm-bd install. Its preservation is compatible with replacing the edited installed file."
+    },
+    {
+      "case_id": "anc107-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Force replaces edited files written by installer",
+        "text": "Once an installer-written file has been edited, atm-bd install --force replaces it."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "The report asserts the required overwrite without an artifact or observation."
+    },
+    {
+      "case_id": "anc107-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Observe original installed content restored on a forced run",
+        "text": "test_force_replaces_modified_install_output passed. It ran atm-bd install to create review.j2, edited that file to contain a local marker, then ran atm-bd install --force. The resulting file contained the supplied package contents and the local marker was gone."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The named test observes the initial installer write, edit, force invocation and concrete replacement."
+    }
+  ]
+}

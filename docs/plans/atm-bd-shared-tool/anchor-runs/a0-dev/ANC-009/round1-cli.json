@@ -1,0 +1,10 @@
+{
+  "success": false,
+  "data": null,
+  "error": {
+    "code": "TOURNAMENT.ORACLE_INCONSISTENT",
+    "message": "oracle case anc009-silent: expected roles derive 'asserted_only' under the role-to-verdict mapping, not 'not_addressed'",
+    "recoverable": false,
+    "suggested_action": "Correct the expected labels from authority; the verdict follows from the roles."
+  }
+}

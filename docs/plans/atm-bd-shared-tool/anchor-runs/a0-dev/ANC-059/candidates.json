@@ -1,0 +1,152 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-059",
+  "candidates": {
+    "relevant": {
+      "copies": {
+        "type": "choice",
+        "instructions": "Does item.text describe work that touches how atm-bd installs, stores, or resolves formulas or templates?",
+        "criteria": {
+          "yes": "The work involves installation, storage, or lookup of formulas or templates, including shared base file handling or related diagnostics.",
+          "no": "The work is unrelated to installation or handling of these files.",
+          "unclear": "The files or operation involved are unclear."
+        }
+      },
+      "inventory": {
+        "type": "choice",
+        "instructions": "Is the delivered work relevant to profile or base formula and template handling in atm-bd?",
+        "criteria": {
+          "yes": "It affects or checks the tool\u2019s handling of those files.",
+          "no": "It takes place in an unrelated area and does not touch these files.",
+          "unclear": "There is too little information to determine relevance."
+        }
+      },
+      "after-install": {
+        "type": "choice",
+        "instructions": "Do the changes in item.text concern installing or locating atm-bd profile formulas or templates?",
+        "criteria": {
+          "yes": "The work concerns installation, storage, or resolution of those files, including files supplied by a shared profile base.",
+          "no": "It concerns another component with no bearing on those files.",
+          "unclear": "It is unclear which files or workflow the work affects."
+        }
+      }
+    },
+    "implemented": {
+      "copies": {
+        "type": "choice",
+        "instructions": "According to item.text, after atm-bd install installs two profiles declaring the same base, is there exactly one repository copy of every formula and template supplied by that base?",
+        "criteria": {
+          "yes": "The account asserts or shows one copy per base-provided formula and template after both installations.",
+          "no": "It gives no account of the copy count, or describes a duplicate or missing base file after both installs.",
+          "unclear": "It discusses shared base copy handling but explicitly leaves the final count or the relevant provider condition unresolved."
+        }
+      },
+      "inventory": {
+        "type": "choice",
+        "instructions": "Does item.text say that the repository retains one copy of each shared base formula and template after both profiles declaring the base are installed?",
+        "criteria": {
+          "yes": "It states or demonstrates that each of those base assets appears once after both installations.",
+          "no": "There is no stated result for the number of copies, or one file appears zero or multiple times.",
+          "unclear": "The description acknowledges the copy count without giving the final state."
+        }
+      },
+      "after-install": {
+        "type": "choice",
+        "instructions": "Does the delivered install leave a single copy of each base formula and template in the repo when two installed profiles declare the same base?",
+        "criteria": {
+          "yes": "The account says or demonstrates that all base files of those kinds are present exactly once in the final repository.",
+          "no": "The account is silent about the final number or states an incompatible number.",
+          "unclear": "It addresses count or deduplication without making that delivered result clear."
+        }
+      }
+    },
+    "violated": {
+      "copies": {
+        "type": "choice",
+        "instructions": "Does item.text report an actual post-install result in which a base-provided formula or template has any number of repository copies other than one after installing two profiles that declare that same base?",
+        "criteria": {
+          "yes": "A base-provided formula or template is missing or duplicated after both profiles declaring the base are installed.",
+          "no": "No actual incompatible result is reported. An open question about copy count, or extra files independently provided by profiles, does not establish a conflict.",
+          "unclear": "The description reports an actual inventory but leaves it ambiguous whether a missing or repeated file was provided by the shared base."
+        }
+      },
+      "inventory": {
+        "type": "choice",
+        "instructions": "Does the described result contradict retaining exactly one copy of each shared base formula or template in the repository after both profiles are installed?",
+        "criteria": {
+          "yes": "The account reports zero or multiple copies of a base-provided formula or template after the two profiles declaring the same base are installed.",
+          "no": "No incompatible post-install state is reported. The count of unrelated profile files has no bearing on the requirement.",
+          "unclear": "The account reports an actual atypical copy count but is unclear whether it is for a relevant base file or after both installs."
+        }
+      },
+      "after-install": {
+        "type": "choice",
+        "instructions": "Do the actual actions or outcomes in item.text leave a duplicate or omit a shared base formula or template once two profiles using the same base are installed?",
+        "criteria": {
+          "yes": "At least one base-supplied formula or template is explicitly duplicated or missing after the two installations.",
+          "no": "There is no described duplicate or missing shared base file. Silence about the outcome does not establish one.",
+          "unclear": "The account describes a specific inventory but it may or may not contain a duplicate or missing base-provided file."
+        }
+      }
+    },
+    "evidenced": {
+      "copies": {
+        "type": "choice",
+        "instructions": "Does item.text cite checkable evidence for the one-copy result for shared base formulas and templates after installing both profiles?",
+        "criteria": {
+          "yes": "It points to a named validating test, concrete repository inventory, or inspectable source location and behavior covering copy count after the second install.",
+          "no": "It provides only a claim, or does not make a compliance claim with supporting evidence.",
+          "unclear": "It cites something that might bear on the result but does not show how it supports the final count."
+        }
+      },
+      "inventory": {
+        "type": "choice",
+        "instructions": "Can the account\u2019s copy-count claim be checked from an artifact in item.text?",
+        "criteria": {
+          "yes": "A named verification, source path with concrete relevant behavior, measured output, or post-install inventory supports the claimed one-copy result for the base files.",
+          "no": "No artifact supports that result. An unverified number of copies is still a claim.",
+          "unclear": "A possible artifact is named but its support for the relevant files or install condition is unclear."
+        }
+      },
+      "after-install": {
+        "type": "choice",
+        "instructions": "Does the summary provide concrete evidence that each base formula and template exists once after both profiles install?",
+        "criteria": {
+          "yes": "It describes an observed count, a named passing check, or source code location and behavior that establish the repository outcome.",
+          "no": "It offers no checkable source or observation, or does not claim the outcome.",
+          "unclear": "It points to an artifact without connecting it to the post-install count of the shared base files."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "copies",
+      "roles": {
+        "relevant": "copies",
+        "implemented": "copies",
+        "violated": "copies",
+        "evidenced": "copies"
+      }
+    },
+    {
+      "bundle_id": "inventory",
+      "roles": {
+        "relevant": "inventory",
+        "implemented": "inventory",
+        "violated": "inventory",
+        "evidenced": "inventory"
+      }
+    },
+    {
+      "bundle_id": "after-install",
+      "roles": {
+        "relevant": "after-install",
+        "implemented": "after-install",
+        "violated": "after-install",
+        "evidenced": "after-install"
+      }
+    }
+  ]
+}

@@ -1,0 +1,154 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-137",
+  "authority_citations": [
+    "ANC-137 v1, locked statement, scope and owner quote about registering a wheel via a drop-in"
+  ],
+  "cases": [
+    {
+      "case_id": "anc137-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Register installed package roots during profile installation and upgrade",
+        "text": "In plugins.py, both initial installation and upgrade write a sc-compose drop-in listing the installed profile package\u2019s template folders. sc-compose can resolve those templates directly from the package when no copies are present in the repository."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The named implementation and behavior cover both lifecycle paths, the registration mechanism, the package folders and resolution without repository copies."
+    },
+    {
+      "case_id": "anc137-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Log the package template names",
+        "text": "atm-bd install now prints the names of templates found in an installed profile package."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "The change concerns package templates but does not say whether the installer registers roots or whether sc-compose can resolve templates without repository copies."
+    },
+    {
+      "case_id": "anc137-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Discuss drop-ins in the installer",
+        "text": "The change concerns drop-ins for package templates during profile installation and upgrade. The report explicitly leaves open whether atm-bd install actually registers the folders for sc-compose and makes repository copies unnecessary."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "The exact outcome is raised but remains unresolved, without a reported conflicting operation."
+    },
+    {
+      "case_id": "anc137-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Upgrade keeps templates available only from repository copies",
+        "text": "For a profile upgrade, atm-bd install explicitly skips registering the installed package\u2019s template directories. sc-compose can render that profile\u2019s templates only from copies in the repository."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "The required registration and no-copy availability are absent on the upgrade path."
+    },
+    {
+      "case_id": "anc137-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Website artwork refresh",
+        "text": "Replaced the public website footer logo with an updated SVG."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "The work does not involve where profile templates live or how they are discovered."
+    },
+    {
+      "case_id": "anc137-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Refresh the drop-in for an updated package location",
+        "text": "test_template_drop_in_after_install_and_upgrade passed. An initial atm-bd install wrote a drop-in for the installed template folder and sc-compose rendered from it without a repository copy. The fixture upgrade moved the package templates to a different folder, and the upgraded drop-in pointed to the new installed folder. sc-compose rendered there without a repository copy."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The test covers fresh installs and upgrades with package path changes, checking actual drop-in registration and no-copy resolution after each."
+    },
+    {
+      "case_id": "anc137-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Keep an optional repository template while allowing package-only rendering",
+        "text": "test_template_drop_in_with_optional_repo_copy passed. On initial install and upgrade, atm-bd install registered the installed package template directories through a sc-compose drop-in. Both runs rendered the package-only tasks template without a repository copy, even though the repository retained a separate local review template."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "Optional repository assets do not conflict with package resolution independent of a repository copy."
+    },
+    {
+      "case_id": "anc137-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Register package templates through drop-ins",
+        "text": "atm-bd install now registers the installed package\u2019s template folders with a sc-compose drop-in on install and upgrade, allowing rendering without repository copies."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "This states the complete intended behavior without a test, observed output or concrete source location."
+    },
+    {
+      "case_id": "anc137-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Verify the real drop-in after install and upgrade",
+        "text": "test_install_and_upgrade_register_package_templates passed. It ran atm-bd install for initial setup and for an upgrade. In both cases the fixture found a sc-compose drop-in naming the installed package\u2019s template directories and verified sc-compose rendered a template from them while the repository contained no copy."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The named test verifies concrete registration and package-only rendering on each required lifecycle path."
+    }
+  ]
+}

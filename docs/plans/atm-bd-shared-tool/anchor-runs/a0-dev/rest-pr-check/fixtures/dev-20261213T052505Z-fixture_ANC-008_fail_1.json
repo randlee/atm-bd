@@ -1,0 +1,146 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T052505Z-fixture_ANC-008_fail_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T05:25:05+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchors.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-008:fail:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 109
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-008",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "The cron of an atm-bd profile must not exceed 100 lines.",
+      "quote": "start w/ 100 for cron, 100 for close hook.",
+      "stated_by": "Rand",
+      "stated_at": "2026-11-30",
+      "context": "owner-approved 2026-11-30 21:00 PT; rubric pending randlee/plan-anchor#177",
+      "anchor_version": 1,
+      "deterministic_check": "Count lines in the atm-bd-lite cron script; the count must be <= 100. Path: TBD by migration.",
+      "kind": "structural",
+      "leaning": "contradicted",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "7b15b2908f18a99ec49c124575ceb4c28f2aab5fe1ac91c0a3f795fa679e748b",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "Work is confined to other objects, including changes solely to prose documentation.",
+            "unclear": "The report describes a cron task without identifying whether the affected object is that source.",
+            "yes": "Delivery or verification affects the atm-bd-lite cron source."
+          },
+          "instructions": "Identify the changed or verified object named in `item.text`. Is the atm-bd-lite cron source one of those objects?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "The report provides no information on its length or states that it ships above the ceiling.",
+            "unclear": "Length is discussed, yet the report leaves compliance with the ceiling open.",
+            "yes": "The report says the resulting source stays at or below the ceiling, including exactly at the boundary."
+          },
+          "instructions": "What claim does the report make about the shipped length of the atm-bd-lite cron source against the 100-line ceiling?",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "No shipped overage of the scoped source is stated, including silence about length.",
+            "unclear": "A possible overage is mentioned but the report cannot establish which source version or file it describes.",
+            "yes": "The delivered cron source is explicitly over the ceiling."
+          },
+          "instructions": "Look for a concrete incompatibility with the 100-line ceiling in what `item.text` says was shipped for the atm-bd-lite cron source.",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "The report supplies no such supporting artifact, including a claim on its own or a reference for another file or property.",
+            "unclear": "An artifact is named but the link from it to the claimed compliant source length is unresolved.",
+            "yes": "An identified source count or cited check supports the claim that the shipped cron is within the 100-line maximum."
+          },
+          "instructions": "Can a reviewer trace a compliant length claim for the shipped atm-bd-lite cron source to a measurement or verification artifact named in the report?",
+          "type": "choice"
+        }
+      },
+      "verdict": "contradicted",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.91,
+          "probabilities": {
+            "no": 0.94,
+            "unclear": 0.04,
+            "yes": 0.02
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        }
+      },
+      "min_confidence": 1.0,
+      "explanation": "The delivered work went against this anchor.",
+      "usage": {
+        "input_tokens": 912,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 109
+    }
+  ],
+  "summary": {
+    "counts": {
+      "contradicted": 1
+    },
+    "failing": [
+      "ANC-008"
+    ],
+    "leaning_counts": {
+      "contradicted": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

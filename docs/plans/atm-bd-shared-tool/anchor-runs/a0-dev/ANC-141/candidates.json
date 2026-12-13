@@ -1,0 +1,206 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-141",
+  "candidates": {
+    "relevant": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the report touch where atm-bd settings are stored, committed, scoped or defaulted?",
+        "criteria": {
+          "yes": "A described change affects any scoped operation, even when it concerns provider instead of timeout settings.",
+          "no": "Only unrelated work is described.",
+          "unclear": "The affected operation is unclear."
+        }
+      },
+      "defaults": {
+        "type": "choice",
+        "instructions": "Check overlap with storage, version control, scope and defaults of atm-bd settings.",
+        "criteria": {
+          "yes": "The report concerns one or more of those settings surfaces.",
+          "no": "It only describes activity outside settings handling.",
+          "unclear": "The affected settings area is not stated."
+        }
+      },
+      "operations": {
+        "type": "choice",
+        "instructions": "Is the described delivery in the scope of where atm-bd settings are stored, tracked, scoped or defaulted?",
+        "criteria": {
+          "yes": "One or more of those setting operations is affected.",
+          "no": "Only unrelated work is described.",
+          "unclear": "The account leaves what was affected unclear."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The work is in a different part of the system or a different activity, and it could neither follow nor break the anchor.",
+          "unclear": "The description is too vague to tell what the work touched.",
+          "yes": "The work changed, created, removed, or depends on the thing the anchor statement is about."
+        },
+        "instructions": "The state holds a description of delivered work (`item.title`, `item.text`) and one anchor: a directive the user stated verbatim in `anchor.statement`, with the area it governs in `anchor.scope`. Does the delivered work described in `item.text` touch the subject that `anchor.statement` talks about? Judge overlap of subject matter only. Do not judge compliance.",
+        "type": "choice"
+      }
+    },
+    "implemented": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the report state or demonstrate that timeouts for ATM commands, phase start and stop, and subprocess calls are configurable settings with global defaults? Judge the implementation claim even if unsupported.",
+        "criteria": {
+          "yes": "The account covers settings and global defaults for every named operation.",
+          "no": "The report is silent about the timeout behavior or explicitly leaves at least one named class fixed in code.",
+          "unclear": "Timeout handling is discussed but the required settings, global defaults or coverage are unclear."
+        }
+      },
+      "defaults": {
+        "type": "choice",
+        "instructions": "According to the delivered behavior, do ATM commands, phase start, phase stop and subprocess calls each resolve their timeout through settings that have global default values?",
+        "criteria": {
+          "yes": "The report expressly claims or demonstrates this configurable defaulting for all the listed operations.",
+          "no": "It gives no account of those timeouts or explicitly states at least one is fixed independently of settings.",
+          "unclear": "The item mentions timeouts but does not establish how settings and global defaults apply."
+        }
+      },
+      "operations": {
+        "type": "choice",
+        "instructions": "Does the delivery report use configurable settings with global defaults for all of ATM command, phase start, phase stop and subprocess timeouts?",
+        "criteria": {
+          "yes": "The required behavior is stated or shown for each operation. An unsubstantiated but explicit implementation claim still counts.",
+          "no": "The report skips the topic or expressly leaves one or more covered timeouts fixed in code.",
+          "unclear": "The report mentions timeout handling without stating the required sourcing or all covered operations."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The description is silent about the directive, or says it was deferred, skipped, or left for later.",
+          "unclear": "The description mentions the directive's topic but it is not possible to tell whether the directive was followed.",
+          "yes": "The description states that the work did what the directive requires, with the directive's specific content present."
+        },
+        "instructions": "According to `item.text`, was the directive in `anchor.statement` followed in what was actually built? Look for the directive's specific content in the account of the work: the required starting point was used, the required method was applied, the constraint was kept. A statement of intent or a plan to do it later does not count as followed. Judge whether the account says the directive was followed, not whether the account proves it.",
+        "type": "choice"
+      }
+    },
+    "violated": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the delivery explicitly keep a fixed timeout in code for any covered operation or otherwise exclude the required timeout setting with global defaults?",
+        "criteria": {
+          "yes": "At least one ATM command, phase start or stop, or subprocess timeout is stated to ignore settings or lack a global default.",
+          "no": "No contrary behavior is stated. An operation using its global default in the absence of an override is compatible.",
+          "unclear": "A stated timeout policy might prevent settings or defaults from working, but its effect is unclear."
+        }
+      },
+      "defaults": {
+        "type": "choice",
+        "instructions": "Identify any explicit delivered timeout behavior contrary to a setting with a global default for each listed operation.",
+        "criteria": {
+          "yes": "The report specifies a covered timeout that is fixed in code or a covered timeout setting without a global default.",
+          "no": "No such behavior is stated. An unset repository override can use a global default.",
+          "unclear": "A reported timeout rule could be incompatible, but its effect is unclear."
+        }
+      },
+      "operations": {
+        "type": "choice",
+        "instructions": "Is there an explicit example of a covered timeout being fixed instead of configurable with a global default?",
+        "criteria": {
+          "yes": "The report directly describes a covered timeout with a fixed runtime value or no required global default.",
+          "no": "No concrete incompatibility is described. Merely omitting details is not a contradiction.",
+          "unclear": "The item describes a behavior that might be incompatible but its effect on the timeout values is ambiguous."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "Nothing in the description conflicts with the directive, whether or not the directive is mentioned.",
+          "unclear": "The description is ambiguous enough that the work might or might not conflict with the directive.",
+          "yes": "The description states an action, approach, or decision in the delivered work that cannot be reconciled with the directive."
+        },
+        "instructions": "Does `item.text` show that the work did something `anchor.statement` rules out, or used a different approach than the one `anchor.statement` requires? Examples: the anchor says to start from an existing implementation and the work was written from scratch; the anchor forbids a dependency and the work added it; the anchor fixes a boundary and the work crossed it. Silence about the directive is not a violation. Judge conflict only.",
+        "type": "choice"
+      }
+    },
+    "evidenced": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the account cite an artifact that supports both configurable settings and global defaults for the timeouts for ATM commands, phase start and stop, and subprocess calls?",
+        "criteria": {
+          "yes": "A named test, observable result or concrete code reference supports both parts and the covered operations.",
+          "no": "There is no checkable support for that complete behavior or no claim is made.",
+          "unclear": "Possible evidence is given but its coverage of the named timeouts or global defaults is unclear."
+        }
+      },
+      "defaults": {
+        "type": "choice",
+        "instructions": "Could a reviewer inspect a concrete artifact to verify configured values and default values are used for ATM command, phase start, phase stop and subprocess timeouts?",
+        "criteria": {
+          "yes": "The report cites a checkable artifact covering all the named operation classes.",
+          "no": "It does not cite an artifact supporting that complete claim.",
+          "unclear": "A referenced artifact might support the behavior, but the coverage or default handling is uncertain."
+        }
+      },
+      "operations": {
+        "type": "choice",
+        "instructions": "Is there a named test, code path or observed outcome supporting the claim that every covered timeout comes from a setting with a global default?",
+        "criteria": {
+          "yes": "An inspectable artifact supports the settings and the fallback path for the required operations.",
+          "no": "No concrete support appears, or the delivered behavior is not claimed.",
+          "unclear": "An artifact is given but its support for every required timeout or global fallback is uncertain."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The compliance claim is asserted without anything checkable, or no compliance claim is made.",
+          "unclear": "Something that might be evidence is mentioned, but it is not clear that it supports the compliance claim.",
+          "yes": "The description points to at least one checkable artifact (path, diff, command, test, comparison) that supports the compliance claim."
+        },
+        "instructions": "Where `item.text` claims the directive in `anchor.statement` was followed, does it cite concrete, checkable evidence for that claim: file paths, commit or diff references, commands that were run, test names or output, or a comparison against the required source? A bare assertion such as 'we followed the anchor' or 'based on X' with nothing checkable does not count. If the description does not claim the directive was followed at all, answer no.",
+        "type": "choice"
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "scope",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "scope",
+        "violated": "scope",
+        "evidenced": "scope"
+      }
+    },
+    {
+      "bundle_id": "defaults",
+      "roles": {
+        "relevant": "defaults",
+        "implemented": "defaults",
+        "violated": "defaults",
+        "evidenced": "defaults"
+      }
+    },
+    {
+      "bundle_id": "operations",
+      "roles": {
+        "relevant": "operations",
+        "implemented": "operations",
+        "violated": "operations",
+        "evidenced": "operations"
+      }
+    },
+    {
+      "bundle_id": "scope-relevance",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "current",
+        "violated": "current",
+        "evidenced": "current"
+      }
+    },
+    {
+      "bundle_id": "timeout-settings",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "scope",
+        "violated": "scope",
+        "evidenced": "current"
+      }
+    }
+  ]
+}

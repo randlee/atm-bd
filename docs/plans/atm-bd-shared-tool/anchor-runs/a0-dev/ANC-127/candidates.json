@@ -1,0 +1,206 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-127",
+  "candidates": {
+    "relevant": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the item concern how atm-bd install handles quality-policy.md or how quality manager workflows use that repository file?",
+        "criteria": {
+          "yes": "The account changes installer handling of the policy or how the workflow uses it, including how the workflow cites it.",
+          "no": "The described work is outside installer policy handling and quality workflow use.",
+          "unclear": "The affected file or activity is unclear."
+        }
+      },
+      "write-exclusion": {
+        "type": "choice",
+        "instructions": "Check scope overlap with repository quality-policy.md treatment by atm-bd install and use by quality manager workflows.",
+        "criteria": {
+          "yes": "Delivery concerns handling or use of that policy file in either of these areas.",
+          "no": "The delivery concerns an unrelated part of the system.",
+          "unclear": "The account does not identify what it affects."
+        }
+      },
+      "policy": {
+        "type": "choice",
+        "instructions": "Is the delivery within how atm-bd install treats quality-policy.md or how the quality manager uses it?",
+        "criteria": {
+          "yes": "A described change affects a named surface.",
+          "no": "Only unrelated work is described.",
+          "unclear": "The affected surface is unclear."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The work is in a different part of the system or a different activity, and it could neither follow nor break the anchor.",
+          "unclear": "The description is too vague to tell what the work touched.",
+          "yes": "The work changed, created, removed, or depends on the thing the anchor statement is about."
+        },
+        "instructions": "The state holds a description of delivered work (`item.title`, `item.text`) and one anchor: a directive the user stated verbatim in `anchor.statement`, with the area it governs in `anchor.scope`. Does the delivered work described in `item.text` touch the subject that `anchor.statement` talks about? Judge overlap of subject matter only. Do not judge compliance.",
+        "type": "choice"
+      }
+    },
+    "implemented": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the report explicitly claim or demonstrate that atm-bd install does not write the repository quality-policy.md? Judge what it says was implemented independently of proof.",
+        "criteria": {
+          "yes": "It states or shows that the installer excludes writes to the policy file.",
+          "no": "The report is silent about install writes to the policy, or explicitly states that the installer writes it.",
+          "unclear": "It mentions installer handling of the policy without establishing whether writes are excluded."
+        }
+      },
+      "write-exclusion": {
+        "type": "choice",
+        "instructions": "According to the delivery, is the repository-owned quality-policy.md kept outside the files written by atm-bd install?",
+        "criteria": {
+          "yes": "The delivery asserts or demonstrates the no-write behavior, even when a particular case uses an existing file or a forced install.",
+          "no": "It does not cover installer writes to the policy or says the installer writes the file in at least one case.",
+          "unclear": "It addresses how install handles the policy, but the effect on writes is uncertain."
+        }
+      },
+      "policy": {
+        "type": "choice",
+        "instructions": "Does the delivered behavior explicitly avoid creating, overwriting or modifying the repository quality-policy.md during atm-bd install?",
+        "criteria": {
+          "yes": "The account clearly asserts or demonstrates that there are no installer writes of the policy in the relevant scenario.",
+          "no": "The item gives no account of installer policy writes or explicitly describes an installer write.",
+          "unclear": "The item mentions handling the file without saying whether install writes it."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The description is silent about the directive, or says it was deferred, skipped, or left for later.",
+          "unclear": "The description mentions the directive's topic but it is not possible to tell whether the directive was followed.",
+          "yes": "The description states that the work did what the directive requires, with the directive's specific content present."
+        },
+        "instructions": "According to `item.text`, was the directive in `anchor.statement` followed in what was actually built? Look for the directive's specific content in the account of the work: the required starting point was used, the required method was applied, the constraint was kept. A statement of intent or a plan to do it later does not count as followed. Judge whether the account says the directive was followed, not whether the account proves it.",
+        "type": "choice"
+      }
+    },
+    "violated": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the report explicitly say atm-bd install writes the repository quality-policy.md?",
+        "criteria": {
+          "yes": "The installer is stated to create, replace, append to, or otherwise write that policy file.",
+          "no": "No such write is described. Reading or checking existence does not write the policy, and silence is not an installer write.",
+          "unclear": "It describes an action that may write the policy file but the effect is unclear."
+        }
+      },
+      "write-exclusion": {
+        "type": "choice",
+        "instructions": "Identify a stated write by the installer to the repository’s policy file.",
+        "criteria": {
+          "yes": "The delivered installer writes quality-policy.md, including creating it only when absent.",
+          "no": "There is no stated installer write to that file. Read-only access and instructions to the repository team are compatible.",
+          "unclear": "A stated installer action may write the file, but it is unclear whether a write occurs."
+        }
+      },
+      "policy": {
+        "type": "choice",
+        "instructions": "Does the account give an explicit example of atm-bd install writing quality-policy.md in the repository?",
+        "criteria": {
+          "yes": "It states that install writes the policy in at least one situation, including initial creation.",
+          "no": "No specific installer write is stated. Discussion of checking, reading or using the file is compatible.",
+          "unclear": "The report describes an operation that could write the policy, but does not make its effect clear."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "Nothing in the description conflicts with the directive, whether or not the directive is mentioned.",
+          "unclear": "The description is ambiguous enough that the work might or might not conflict with the directive.",
+          "yes": "The description states an action, approach, or decision in the delivered work that cannot be reconciled with the directive."
+        },
+        "instructions": "Does `item.text` show that the work did something `anchor.statement` rules out, or used a different approach than the one `anchor.statement` requires? Examples: the anchor says to start from an existing implementation and the work was written from scratch; the anchor forbids a dependency and the work added it; the anchor fixes a boundary and the work crossed it. Silence about the directive is not a violation. Judge conflict only.",
+        "type": "choice"
+      }
+    },
+    "evidenced": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the report offer a concrete artifact supporting that atm-bd install does not write quality-policy.md?",
+        "criteria": {
+          "yes": "A named test, checkable code path or recorded output directly supports exclusion of the policy from installer writes.",
+          "no": "There is no concrete support for installer write exclusion or no compliance claim is made.",
+          "unclear": "An artifact is cited but it does not clearly establish whether writes to the policy are excluded."
+        }
+      },
+      "write-exclusion": {
+        "type": "choice",
+        "instructions": "Can a reviewer check from an artifact that the installer leaves quality-policy.md outside its write targets?",
+        "criteria": {
+          "yes": "The account identifies concrete support for the no-write behavior, such as a test of absent and existing file cases or traced write destinations.",
+          "no": "The report only asserts the behavior or offers no relevant support.",
+          "unclear": "The item offers a possible artifact but whether it checks excluded writes is uncertain."
+        }
+      },
+      "policy": {
+        "type": "choice",
+        "instructions": "Is a specific test, observation or code reference given for the claim that install does not write quality-policy.md?",
+        "criteria": {
+          "yes": "The report cites a checkable artifact that supports the no-write behavior.",
+          "no": "The claim is unsubstantiated or absent.",
+          "unclear": "An artifact is given, but its connection to the no-write behavior is uncertain."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The compliance claim is asserted without anything checkable, or no compliance claim is made.",
+          "unclear": "Something that might be evidence is mentioned, but it is not clear that it supports the compliance claim.",
+          "yes": "The description points to at least one checkable artifact (path, diff, command, test, comparison) that supports the compliance claim."
+        },
+        "instructions": "Where `item.text` claims the directive in `anchor.statement` was followed, does it cite concrete, checkable evidence for that claim: file paths, commit or diff references, commands that were run, test names or output, or a comparison against the required source? A bare assertion such as 'we followed the anchor' or 'based on X' with nothing checkable does not count. If the description does not claim the directive was followed at all, answer no.",
+        "type": "choice"
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "scope",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "scope",
+        "violated": "scope",
+        "evidenced": "scope"
+      }
+    },
+    {
+      "bundle_id": "write-exclusion",
+      "roles": {
+        "relevant": "write-exclusion",
+        "implemented": "write-exclusion",
+        "violated": "write-exclusion",
+        "evidenced": "write-exclusion"
+      }
+    },
+    {
+      "bundle_id": "policy",
+      "roles": {
+        "relevant": "policy",
+        "implemented": "policy",
+        "violated": "policy",
+        "evidenced": "policy"
+      }
+    },
+    {
+      "bundle_id": "scope-relevance",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "current",
+        "violated": "current",
+        "evidenced": "current"
+      }
+    },
+    {
+      "bundle_id": "no-policy-write",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "scope",
+        "violated": "scope",
+        "evidenced": "current"
+      }
+    }
+  ]
+}

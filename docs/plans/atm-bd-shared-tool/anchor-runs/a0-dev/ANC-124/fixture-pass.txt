@@ -1,0 +1,1 @@
+All formula and template files written by atm-bd install under .atm-bd/ are tracked by git. Test test_installed_files_are_git_tracked compares every installed formula and template path reported by the installer to git ls-files and verifies that all of those paths are tracked.

@@ -1,0 +1,206 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-064",
+  "candidates": {
+    "relevant": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the item touch how atm-bd installs, stores, resolves or delivers role files or role text, including installation metadata?",
+        "criteria": {
+          "yes": "There is a described change in at least one of these areas.",
+          "no": "Only work outside role files and role text is described.",
+          "unclear": "The affected area is not given."
+        }
+      },
+      "phase": {
+        "type": "choice",
+        "instructions": "Does the reported change involve the lifecycle of atm-bd role files or role text, from installation to output?",
+        "criteria": {
+          "yes": "The described change affects a step in that lifecycle, even if it only adds checksums.",
+          "no": "The work described belongs to a different part of the project.",
+          "unclear": "The affected surface is ambiguous."
+        }
+      },
+      "global-file": {
+        "type": "choice",
+        "instructions": "Check for overlap with the role-file and role-text scope. Does the item change installation, storage, resolution or output of role files or role instructions in atm-bd?",
+        "criteria": {
+          "yes": "The item works on one of the listed operations.",
+          "no": "The described delivery concerns an unrelated activity such as updating a changelog.",
+          "unclear": "The description does not identify the changed area."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The work is in a different part of the system or a different activity, and it could neither follow nor break the anchor.",
+          "unclear": "The description is too vague to tell what the work touched.",
+          "yes": "The work changed, created, removed, or depends on the thing the anchor statement is about."
+        },
+        "instructions": "The state holds a description of delivered work (`item.title`, `item.text`) and one anchor: a directive the user stated verbatim in `anchor.statement`, with the area it governs in `anchor.scope`. Does the delivered work described in `item.text` touch the subject that `anchor.statement` talks about? Judge overlap of subject matter only. Do not judge compliance.",
+        "type": "choice"
+      }
+    },
+    "implemented": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the report claim or demonstrate that atm-bd instructions includes text from an existing matching repository-wide .atm/roles/<role>.md both with and without an in-progress phase? Judge the explicit delivery claim even if it is unsupported.",
+        "criteria": {
+          "yes": "Both phase states are covered by the stated or demonstrated behavior.",
+          "no": "The report is silent about matching repository role text, defers inclusion, or explicitly describes excluding the text in one of the two states.",
+          "unclear": "The topic of matching repository role text is addressed but the effect of phase state on its inclusion is unspecified."
+        }
+      },
+      "phase": {
+        "type": "choice",
+        "instructions": "When the role matches a repository-wide role file, is the delivered instructions output described as retaining that file’s text regardless of whether any phase is active?",
+        "criteria": {
+          "yes": "The report makes that behavior explicit, or describes output in both conditions. A claim can stand without an artifact for this judgment.",
+          "no": "The reported work does not discuss including matching global role text, or explicitly says at least one phase condition omits it.",
+          "unclear": "The summary discusses matching global role text but does not establish how active or inactive phase status affects it."
+        }
+      },
+      "global-file": {
+        "type": "choice",
+        "instructions": "For atm-bd instructions, does the delivered account say that an existing .atm/roles/<role>.md for the caller contributes text even when no phase is in progress, as well as when one is in progress?",
+        "criteria": {
+          "yes": "The account directly states or demonstrates inclusion in either state.",
+          "no": "It omits any discussion of matching global role text or explicitly excludes it in at least one phase state.",
+          "unclear": "It discusses the global role file without making the effect of phase state clear."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The description is silent about the directive, or says it was deferred, skipped, or left for later.",
+          "unclear": "The description mentions the directive's topic but it is not possible to tell whether the directive was followed.",
+          "yes": "The description states that the work did what the directive requires, with the directive's specific content present."
+        },
+        "instructions": "According to `item.text`, was the directive in `anchor.statement` followed in what was actually built? Look for the directive's specific content in the account of the work: the required starting point was used, the required method was applied, the constraint was kept. A statement of intent or a plan to do it later does not count as followed. Judge whether the account says the directive was followed, not whether the account proves it.",
+        "type": "choice"
+      }
+    },
+    "violated": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the report explicitly describe excluding the text of an existing matching repository-wide .atm/roles/<role>.md in either phase state?",
+        "criteria": {
+          "yes": "It states at least one incompatible case, such as suppressing matching global role text when no phase is active.",
+          "no": "No explicit exclusion is described. Silence about phase state and phase gating of only separate profile-specific files are compatible.",
+          "unclear": "A stated condition possibly excludes matching global role text, but its effect is unclear."
+        }
+      },
+      "phase": {
+        "type": "choice",
+        "instructions": "Identify a stated delivery behavior that makes the contents of an existing matching global role file absent from output based on active phase status.",
+        "criteria": {
+          "yes": "For at least one stated phase state the report says that the existing matching file text is dropped.",
+          "no": "No contrary behavior is stated. A rule about only the profile-specific role file does not affect the global role file.",
+          "unclear": "It reports an ambiguous phase rule whose effect on the global file’s contents cannot be determined."
+        }
+      },
+      "global-file": {
+        "type": "choice",
+        "instructions": "Does the report say that an existing matching repository-wide role file’s text is withheld in at least one of the allowed phase states?",
+        "criteria": {
+          "yes": "A concrete omission is described for an agent with a matching existing file when there is or is not an active phase.",
+          "no": "The report states no such omission. Missing details and restrictions on a different, profile-specific file do not show a conflict.",
+          "unclear": "A stated rule might have that effect but there is insufficient information about the result."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "Nothing in the description conflicts with the directive, whether or not the directive is mentioned.",
+          "unclear": "The description is ambiguous enough that the work might or might not conflict with the directive.",
+          "yes": "The description states an action, approach, or decision in the delivered work that cannot be reconciled with the directive."
+        },
+        "instructions": "Does `item.text` show that the work did something `anchor.statement` rules out, or used a different approach than the one `anchor.statement` requires? Examples: the anchor says to start from an existing implementation and the work was written from scratch; the anchor forbids a dependency and the work added it; the anchor fixes a boundary and the work crossed it. Silence about the directive is not a violation. Judge conflict only.",
+        "type": "choice"
+      }
+    },
+    "evidenced": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Is there a concrete artifact that links inclusion of the matching global role file’s text to behavior both with and without a phase in progress?",
+        "criteria": {
+          "yes": "A named test, code path or observed command results support inclusion in both states.",
+          "no": "There is no checkable support for phase-independent inclusion.",
+          "unclear": "An artifact is mentioned but whether it supports the two phase states is unclear."
+        }
+      },
+      "phase": {
+        "type": "choice",
+        "instructions": "Could a reviewer verify phase-independent inclusion of matching repository role text using an artifact cited in the report?",
+        "criteria": {
+          "yes": "An inspectable selector, test with an outcome, or pair of invocations shows that both phase states retain the matching global role text.",
+          "no": "The report only claims the behavior, or does not offer any artifact supporting it.",
+          "unclear": "There is a possible artifact but it is uncertain whether the scope covers the two phase states."
+        }
+      },
+      "global-file": {
+        "type": "choice",
+        "instructions": "Does the report cite an artifact that demonstrates the matching global role file still contributes text independently of the presence of an in-progress phase?",
+        "criteria": {
+          "yes": "The account identifies an artifact or observation specific to including the text both with and without an in-progress phase.",
+          "no": "No artifact supports the assertion, or no compliance claim is present.",
+          "unclear": "It names an artifact that could support inclusion but does not show whether it covers phase independence."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The compliance claim is asserted without anything checkable, or no compliance claim is made.",
+          "unclear": "Something that might be evidence is mentioned, but it is not clear that it supports the compliance claim.",
+          "yes": "The description points to at least one checkable artifact (path, diff, command, test, comparison) that supports the compliance claim."
+        },
+        "instructions": "Where `item.text` claims the directive in `anchor.statement` was followed, does it cite concrete, checkable evidence for that claim: file paths, commit or diff references, commands that were run, test names or output, or a comparison against the required source? A bare assertion such as 'we followed the anchor' or 'based on X' with nothing checkable does not count. If the description does not claim the directive was followed at all, answer no.",
+        "type": "choice"
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "scope",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "scope",
+        "violated": "scope",
+        "evidenced": "scope"
+      }
+    },
+    {
+      "bundle_id": "phase",
+      "roles": {
+        "relevant": "phase",
+        "implemented": "phase",
+        "violated": "phase",
+        "evidenced": "phase"
+      }
+    },
+    {
+      "bundle_id": "global-file",
+      "roles": {
+        "relevant": "global-file",
+        "implemented": "global-file",
+        "violated": "global-file",
+        "evidenced": "global-file"
+      }
+    },
+    {
+      "bundle_id": "scope-relevance",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "current",
+        "violated": "current",
+        "evidenced": "current"
+      }
+    },
+    {
+      "bundle_id": "phase-independent",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "scope",
+        "violated": "scope",
+        "evidenced": "current"
+      }
+    }
+  ]
+}

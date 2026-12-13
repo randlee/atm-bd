@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-141",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "test_atm_bd_timeouts_use_settings_and_global_defaults drives ATM commands, phase start, phase stop and subprocess calls through a controlled adapter that records timeout arguments. For each operation it checks the argument equals the global default when no setting is supplied and equals the supplied setting in a second run.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-141/check-fixtures/fixtures/dev-20261213T045017Z-fixture_ANC-141_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-141",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "ATM command and phase-start timeouts use configurable settings, but the delivered phase-stop code and subprocess calls still use fixed numeric timeout constants and ignore settings.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-141/check-fixtures/fixtures/dev-20261213T045017Z-fixture_ANC-141_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-141/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-141/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-141/check-fixtures/fixtures/dev-20261213T045017Z-fixture_ANC-141_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-141/check-fixtures/fixtures/dev-20261213T045017Z-fixture_ANC-141_fail_1.json"
+    ]
+  },
+  "error": null
+}

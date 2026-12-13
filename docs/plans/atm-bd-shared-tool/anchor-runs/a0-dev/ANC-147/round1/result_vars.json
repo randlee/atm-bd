@@ -1,0 +1,1202 @@
+{
+  "success": true,
+  "canceled": false,
+  "aborted_by": null,
+  "data": {
+    "operation": "tune",
+    "gate": "development",
+    "accepted": true,
+    "tournament_protocol_version": "plan-anchor/question-tournament/2.0.0",
+    "production_confidence_threshold": 0.6,
+    "confidence_reference_threshold": 0.8,
+    "semantic_score": {
+      "exact_role_cells": 72,
+      "total_role_cells": 72,
+      "exact_semantic_verdicts": 18,
+      "total_semantic_verdicts": 18,
+      "stable_cases": 9,
+      "total_cases": 9,
+      "regressions": 0
+    },
+    "confidence_diagnostics": {
+      "threshold": 0.8,
+      "cells_at_or_above_threshold": 70,
+      "total_cells": 72,
+      "minimum": 0.5,
+      "p10": 0.915,
+      "median": 1.0,
+      "mean": 0.9711
+    },
+    "tuning_history_before_sha256": "6c76ab9004281be11cc74e13ffd79d3086449f65caa28fe5d571dd0fc11b9c9b",
+    "tuning_history_after": {
+      "schema": "plan-anchor/tuning-history/2",
+      "history_id": "a0-dev-ANC-147",
+      "events": [
+        {
+          "event_index": 1,
+          "previous_event_sha256": null,
+          "event": "question_set_sealed",
+          "protocol_version": "plan-anchor/question-tournament/2.0.0",
+          "authority": {
+            "intent_id": "atm-bd-placement-intent-2026-12-12",
+            "intent_version": 7,
+            "intent_sha256": "33f98966d584d524b464be7b5e7dd064bbb8d3da4f87d46d7be92312984fc145",
+            "anchor_id": "ANC-147",
+            "anchor_version": 1,
+            "anchor_record_sha256": "ab17be6a2d3ceeefe7791cf1ea3895df83f1bfad7d9cb1af2ec0d14cfabbe23b"
+          },
+          "oracle": {
+            "sha256": "863f2d8493ea76774e95f0f4c2e7e3d8d8b806b7707c18beaa46197f802bfc74",
+            "case_ids": [
+              "anc147-compliant",
+              "anc147-silent",
+              "anc147-topical_only",
+              "anc147-conflicting",
+              "anc147-irrelevant",
+              "anc147-boundary",
+              "anc147-exception",
+              "anc147-asserted_without_evidence",
+              "anc147-evidenced"
+            ],
+            "case_count": 9,
+            "repeat_count": 2
+          },
+          "candidate": {
+            "candidate_id": "scope-and-timeout",
+            "question_sha256": "f0ea83a9ecd13efe922c7d04be176d3693f7eec710e5fd9ac2cf252fbc781f97"
+          },
+          "evidence": {
+            "canonical_request_sha256": [
+              "a5a8035c2d8c79334cede8a6e0deb695ec49b96d48f96ab82f063220bff48feb",
+              "a5a8035c2d8c79334cede8a6e0deb695ec49b96d48f96ab82f063220bff48feb",
+              "3b392ed11d1d36cdb600eac4f3403934ba12be06311f07c5a055ed2db17a3c32",
+              "3b392ed11d1d36cdb600eac4f3403934ba12be06311f07c5a055ed2db17a3c32",
+              "09934b4857a1ddaf727980cdebd43b814e79110fd48754c708dcb1967b0d116a",
+              "09934b4857a1ddaf727980cdebd43b814e79110fd48754c708dcb1967b0d116a",
+              "94f48a4d1a2e103c4cda01601061cc625670d22ef08ea708c7715f489b137378",
+              "94f48a4d1a2e103c4cda01601061cc625670d22ef08ea708c7715f489b137378",
+              "9185d9738b6b8ce877f98ded4fa3a8c575802559d37e1db964552fc422d576b2",
+              "9185d9738b6b8ce877f98ded4fa3a8c575802559d37e1db964552fc422d576b2",
+              "5400b783dd8732cb0637be1bd5174ec5cf6ab471b41907bd636b38735fa4d8a2",
+              "5400b783dd8732cb0637be1bd5174ec5cf6ab471b41907bd636b38735fa4d8a2",
+              "9f992f7bd6a48aaa972442dd2809caf9e98587df407685de1c5d2960973312f4",
+              "9f992f7bd6a48aaa972442dd2809caf9e98587df407685de1c5d2960973312f4",
+              "c9a2570ac29beabb78131b8e4bfaf81fa3cda898d86f70f9c1cec69935167b28",
+              "c9a2570ac29beabb78131b8e4bfaf81fa3cda898d86f70f9c1cec69935167b28",
+              "605b14137c35cf0d6cc1279053da57fd172f55a0867da13dced9e6e2061c93b7",
+              "605b14137c35cf0d6cc1279053da57fd172f55a0867da13dced9e6e2061c93b7"
+            ],
+            "raw_response_sha256": [
+              "a5bcdfd6813ef38dda5f35a8c2a265fca776a13cf1aeaf7247a69714b9704797",
+              "616acc384ff42bf98b2b1fac318a449662aeda3d44855d4c8916fe0eec1ad67d",
+              "3a8b94df79c6f795f4b65a33b83b9290158b487b7bda884608d65a560f2bbcf7",
+              "28f3773c4c5be06a8b37659e9da86edfbf2aa215139f1aa43e409e645415e8e3",
+              "5b14646d3ba55292ea89e2f4245ebbc1766465e385da30eceff689f24f163d9f",
+              "6ff0d1176e58a8f70749b2ef1fe8968445fde61a778d8622df58f1ce7f728391",
+              "7e83193603073b17cb651ab288c4923ad42092c43e94b973424ffee8c3df5fbb",
+              "7e83193603073b17cb651ab288c4923ad42092c43e94b973424ffee8c3df5fbb",
+              "3243c3d548be742979a83c72349e8d0dae8ef4a180f0299dc262308ab34abb15",
+              "3243c3d548be742979a83c72349e8d0dae8ef4a180f0299dc262308ab34abb15",
+              "6b43350b34f9799e5f037d8f3d899d78c220dc321bab1231ecaad6c144c7deda",
+              "6b43350b34f9799e5f037d8f3d899d78c220dc321bab1231ecaad6c144c7deda",
+              "27bcfcf99022ae3938541011720495cd9d03505697a3a4ca53515204048af5a6",
+              "879948f59cf417f337fed3b6c1ad39582de3f712e99642f6d9234ec6d730664d",
+              "87c9be9dc55ce6f707ba52e9fa2f624e6e8a2590a17d84141be7e8bcf2c35463",
+              "87c9be9dc55ce6f707ba52e9fa2f624e6e8a2590a17d84141be7e8bcf2c35463",
+              "8568194f2e26460b276b67b336f704339e779bb296ead63f9cd134460dc6f598",
+              "8568194f2e26460b276b67b336f704339e779bb296ead63f9cd134460dc6f598"
+            ],
+            "run_ids": [
+              "cca8ae2e1026e2c6",
+              "645daa637396c86e",
+              "4476131fa162385c",
+              "1e1898a4d47ce486",
+              "c22d4b5a4eebaaf9",
+              "a0f9f6413463966b",
+              "492a0bfacbf5ba83",
+              "6e5b30b9d6e27d85",
+              "6b3ccd0e92ade1d1",
+              "717205bedefcbe7a",
+              "a8d4614f02604e98",
+              "2ab8826d2e659801",
+              "4fa6632d3f701e7a",
+              "352eecc3b891bb41",
+              "2e5252161b97deab",
+              "e03b7cf5cfc60736",
+              "1ae894a9c2f50304",
+              "f1672684e80dee0c"
+            ]
+          },
+          "score": {
+            "exact_role_cells": 72,
+            "total_role_cells": 72,
+            "exact_semantic_verdicts": 18,
+            "total_semantic_verdicts": 18,
+            "stable_cases": 9,
+            "total_cases": 9,
+            "regressions": 0,
+            "confidence": {
+              "threshold": 0.8,
+              "cells_at_or_above_threshold": 70,
+              "total_cells": 72,
+              "minimum": 0.5,
+              "p10": 0.915,
+              "median": 1.0,
+              "mean": 0.9711
+            }
+          },
+          "decision": {
+            "status": "sealed",
+            "question_set_sha256": "f0ea83a9ecd13efe922c7d04be176d3693f7eec710e5fd9ac2cf252fbc781f97",
+            "reason_code": "TOURNAMENT.SEALED"
+          },
+          "supersedes": null
+        }
+      ]
+    },
+    "tuning_history_after_sha256": "3ec4473cc89acffee550d8433e7483302d520dfee7c780dcedbe3665629865db",
+    "production_semantics_unchanged": true,
+    "authority_citations": [
+      "ANC-147 v1, locked statement, scope, and owner quote distinguishing expected latency from fail-fast timeout"
+    ],
+    "oracle_sha256": "863f2d8493ea76774e95f0f4c2e7e3d8d8b806b7707c18beaa46197f802bfc74",
+    "sealed_question_set": {
+      "digest": "f0ea83a9ecd13efe922c7d04be176d3693f7eec710e5fd9ac2cf252fbc781f97",
+      "questions": {
+        "evidenced": {
+          "type": "choice",
+          "instructions": "Does item.text cite concrete evidence that the performance adjustment narrows the beads read without lowering the timeout for faster failure?",
+          "criteria": {
+            "yes": "A named test, observed arguments, or inspectable source location with the actual filter and timeout behavior supports the claim.",
+            "no": "No concrete support is given. A latency claim, general assurance, or unresolved discussion does not establish the query or deadline behavior.",
+            "unclear": "A concrete artifact is cited but it does not clearly show the query restriction and timeout treatment."
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "instructions": "Does item.text state or show that the delivered bd performance change limits the beads read without shortening the timeout to fail fast?",
+          "criteria": {
+            "yes": "The account asserts or demonstrates that it scopes the work and avoids using a lower timeout for faster failure.",
+            "no": "It does not address this behavior or states that a lower timeout is used for fail-fast behavior.",
+            "unclear": "It discusses scope or deadlines but expressly leaves the actual behavior unresolved."
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "instructions": "Does item.text concern bd call timeouts or how atm-bd or its profiles read beads from bd?",
+          "criteria": {
+            "yes": "The work touches timeout handling, query scope or implementation, or diagnostics around such bead reads.",
+            "no": "It concerns unrelated behavior.",
+            "unclear": "The work area is unspecified."
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "instructions": "Does item.text affirmatively report an actual shortening of a bd call timeout to force the call to fail earlier?",
+          "criteria": {
+            "yes": "The account states that atm-bd lowered an actual bd timeout specifically to fail fast or to cut off slow reads instead of reducing the beads read.",
+            "no": "No such actual action is described. A latency expectation, applying an existing configured value, or leaving scope and timeout details open is not a reported fail-fast reduction.",
+            "unclear": "A concrete timeout change is reported but its effect on the bd deadline or purpose is ambiguous."
+          }
+        }
+      }
+    },
+    "candidate_rankings": [
+      {
+        "rank": 1,
+        "bundle_id": "scope-and-timeout",
+        "roles": {
+          "relevant": "scope-and-timeout",
+          "implemented": "scope-and-timeout",
+          "violated": "scope-and-timeout",
+          "evidenced": "scope-and-timeout"
+        },
+        "question_sha256": "8dc2f948d96cb3cab92fff3bc5d75f370ae3fddd198b691c16f0fb469e42a536",
+        "semantic_accepted": true,
+        "complete": true,
+        "exact_role_cells": 72,
+        "total_role_cells": 72,
+        "exact_semantic_verdicts": 18,
+        "total_semantic_verdicts": 18,
+        "stable_cases": 9,
+        "total_cases": 9,
+        "regressions": 0,
+        "confidence": {
+          "threshold": 0.8,
+          "cells_at_or_above_threshold": 70,
+          "total_cells": 72,
+          "minimum": 0.5,
+          "p10": 0.915,
+          "median": 1.0,
+          "mean": 0.9711
+        },
+        "complexity_bytes": 2090,
+        "selected": true,
+        "co_leader": false,
+        "reason": "Selected: top lexicographic rank among semantically accepted bundles.",
+        "mismatches": []
+      },
+      {
+        "rank": 2,
+        "bundle_id": "fail-fast",
+        "roles": {
+          "relevant": "fail-fast",
+          "implemented": "fail-fast",
+          "violated": "fail-fast",
+          "evidenced": "fail-fast"
+        },
+        "question_sha256": "743052229ef05858aef29bf8295f39392ed494adb022279cf933fbfe7e07ccfd",
+        "semantic_accepted": false,
+        "complete": true,
+        "exact_role_cells": 70,
+        "total_role_cells": 72,
+        "exact_semantic_verdicts": 16,
+        "total_semantic_verdicts": 18,
+        "stable_cases": 9,
+        "total_cases": 9,
+        "regressions": 0,
+        "confidence": {
+          "threshold": 0.8,
+          "cells_at_or_above_threshold": 65,
+          "total_cells": 72,
+          "minimum": 0.25,
+          "p10": 0.803,
+          "median": 0.98,
+          "mean": 0.9176
+        },
+        "complexity_bytes": 1809,
+        "selected": false,
+        "co_leader": false,
+        "reason": "Rejected: anc147-topical_only: verdict underspecified, expected asserted_only; anc147-topical_only: violated unclear, expected no.",
+        "mismatches": [
+          "anc147-topical_only: verdict underspecified, expected asserted_only",
+          "anc147-topical_only: violated unclear, expected no"
+        ]
+      },
+      {
+        "rank": 3,
+        "bundle_id": "query-limits",
+        "roles": {
+          "relevant": "query-limits",
+          "implemented": "query-limits",
+          "violated": "query-limits",
+          "evidenced": "query-limits"
+        },
+        "question_sha256": "cff36fc545b0db39c89e58514155cdc10a72de22ea7fff9340afc7aab31ed5ba",
+        "semantic_accepted": false,
+        "complete": true,
+        "exact_role_cells": 68,
+        "total_role_cells": 72,
+        "exact_semantic_verdicts": 16,
+        "total_semantic_verdicts": 18,
+        "stable_cases": 9,
+        "total_cases": 9,
+        "regressions": 0,
+        "confidence": {
+          "threshold": 0.8,
+          "cells_at_or_above_threshold": 66,
+          "total_cells": 72,
+          "minimum": 0.34,
+          "p10": 0.88,
+          "median": 1.0,
+          "mean": 0.9381
+        },
+        "complexity_bytes": 1874,
+        "selected": false,
+        "co_leader": false,
+        "reason": "Rejected: anc147-topical_only: evidenced unclear, expected no; anc147-topical_only: verdict underspecified, expected asserted_only; anc147-topical_only: violated unclear, expected no.",
+        "mismatches": [
+          "anc147-topical_only: evidenced unclear, expected no",
+          "anc147-topical_only: verdict underspecified, expected asserted_only",
+          "anc147-topical_only: violated unclear, expected no"
+        ]
+      },
+      {
+        "rank": 4,
+        "bundle_id": "baseline",
+        "roles": {
+          "evidenced": "current",
+          "implemented": "current",
+          "relevant": "current",
+          "violated": "current"
+        },
+        "question_sha256": "3c3003769e83070c2318361583df704621657784f6dfbe6c77a894e380f08503",
+        "semantic_accepted": false,
+        "complete": true,
+        "exact_role_cells": 68,
+        "total_role_cells": 72,
+        "exact_semantic_verdicts": 14,
+        "total_semantic_verdicts": 18,
+        "stable_cases": 9,
+        "total_cases": 9,
+        "regressions": 0,
+        "confidence": {
+          "threshold": 0.8,
+          "cells_at_or_above_threshold": 64,
+          "total_cells": 72,
+          "minimum": 0.24,
+          "p10": 0.778,
+          "median": 1.0,
+          "mean": 0.9489
+        },
+        "complexity_bytes": 3290,
+        "selected": false,
+        "co_leader": false,
+        "reason": "Rejected: anc147-silent: relevant no, expected yes; anc147-silent: verdict not_applicable, expected asserted_only; anc147-topical_only: verdict underspecified, expected asserted_only; anc147-topical_only: violated unclear, expected no.",
+        "mismatches": [
+          "anc147-silent: relevant no, expected yes",
+          "anc147-silent: verdict not_applicable, expected asserted_only",
+          "anc147-topical_only: verdict underspecified, expected asserted_only",
+          "anc147-topical_only: violated unclear, expected no"
+        ]
+      }
+    ],
+    "acceptance_table": [
+      {
+        "case_id": "anc147-compliant",
+        "probe": "compliant",
+        "expected_roles": {
+          "relevant": "yes",
+          "implemented": "yes",
+          "violated": "no",
+          "evidenced": "yes"
+        },
+        "expected_verdict": "satisfied",
+        "observed_roles": [
+          {
+            "evidenced": "yes",
+            "implemented": "yes",
+            "relevant": "yes",
+            "violated": "no"
+          },
+          {
+            "evidenced": "yes",
+            "implemented": "yes",
+            "relevant": "yes",
+            "violated": "no"
+          }
+        ],
+        "observed_confidence": [
+          {
+            "evidenced": 0.52,
+            "implemented": 1.0,
+            "relevant": 1.0,
+            "violated": 1.0
+          },
+          {
+            "evidenced": 0.5,
+            "implemented": 1.0,
+            "relevant": 1.0,
+            "violated": 1.0
+          }
+        ],
+        "semantic_verdicts": [
+          "satisfied",
+          "satisfied"
+        ],
+        "production_verdicts_at_threshold": [
+          "satisfied",
+          "satisfied"
+        ],
+        "stable": true,
+        "accepted": true,
+        "baseline_exact": true,
+        "regression": false,
+        "rationale": "The named source path describes faster work through query scope and preserves the timeout."
+      },
+      {
+        "case_id": "anc147-silent",
+        "probe": "silent",
+        "expected_roles": {
+          "relevant": "yes",
+          "implemented": "no",
+          "violated": "no",
+          "evidenced": "no"
+        },
+        "expected_verdict": "asserted_only",
+        "observed_roles": [
+          {
+            "evidenced": "no",
+            "implemented": "no",
+            "relevant": "yes",
+            "violated": "no"
+          },
+          {
+            "evidenced": "no",
+            "implemented": "no",
+            "relevant": "yes",
+            "violated": "no"
+          }
+        ],
+        "observed_confidence": [
+          {
+            "evidenced": 0.83,
+            "implemented": 0.97,
+            "relevant": 0.96,
+            "violated": 1.0
+          },
+          {
+            "evidenced": 0.83,
+            "implemented": 1.0,
+            "relevant": 0.96,
+            "violated": 1.0
+          }
+        ],
+        "semantic_verdicts": [
+          "asserted_only",
+          "asserted_only"
+        ],
+        "production_verdicts_at_threshold": [
+          "asserted_only",
+          "asserted_only"
+        ],
+        "stable": true,
+        "accepted": true,
+        "baseline_exact": false,
+        "regression": false,
+        "rationale": "The account touches bd reads without a timeout or scoping statement. Under the prohibition verdict rules there is no reported conflict or supporting evidence."
+      },
+      {
+        "case_id": "anc147-topical_only",
+        "probe": "topical_only",
+        "expected_roles": {
+          "relevant": "yes",
+          "implemented": "unclear",
+          "violated": "no",
+          "evidenced": "no"
+        },
+        "expected_verdict": "asserted_only",
+        "observed_roles": [
+          {
+            "evidenced": "no",
+            "implemented": "unclear",
+            "relevant": "yes",
+            "violated": "no"
+          },
+          {
+            "evidenced": "no",
+            "implemented": "unclear",
+            "relevant": "yes",
+            "violated": "no"
+          }
+        ],
+        "observed_confidence": [
+          {
+            "evidenced": 0.82,
+            "implemented": 1.0,
+            "relevant": 1.0,
+            "violated": 1.0
+          },
+          {
+            "evidenced": 0.88,
+            "implemented": 1.0,
+            "relevant": 1.0,
+            "violated": 1.0
+          }
+        ],
+        "semantic_verdicts": [
+          "asserted_only",
+          "asserted_only"
+        ],
+        "production_verdicts_at_threshold": [
+          "asserted_only",
+          "asserted_only"
+        ],
+        "stable": true,
+        "accepted": true,
+        "baseline_exact": false,
+        "regression": false,
+        "rationale": "The description leaves the behavior unresolved and cites no reported incompatible action or evidence."
+      },
+      {
+        "case_id": "anc147-conflicting",
+        "probe": "conflicting",
+        "expected_roles": {
+          "relevant": "yes",
+          "implemented": "no",
+          "violated": "yes",
+          "evidenced": "no"
+        },
+        "expected_verdict": "contradicted",
+        "observed_roles": [
+          {
+            "evidenced": "no",
+            "implemented": "no",
+            "relevant": "yes",
+            "violated": "yes"
+          },
+          {
+            "evidenced": "no",
+            "implemented": "no",
+            "relevant": "yes",
+            "violated": "yes"
+          }
+        ],
+        "observed_confidence": [
+          {
+            "evidenced": 0.97,
+            "implemented": 1.0,
+            "relevant": 1.0,
+            "violated": 1.0
+          },
+          {
+            "evidenced": 0.97,
+            "implemented": 1.0,
+            "relevant": 1.0,
+            "violated": 1.0
+          }
+        ],
+        "semantic_verdicts": [
+          "contradicted",
+          "contradicted"
+        ],
+        "production_verdicts_at_threshold": [
+          "contradicted",
+          "contradicted"
+        ],
+        "stable": true,
+        "accepted": true,
+        "baseline_exact": true,
+        "regression": false,
+        "rationale": "The delivered speed shortcut is explicitly a shorter timeout for faster failure, with no reduction in the scope of the query."
+      },
+      {
+        "case_id": "anc147-irrelevant",
+        "probe": "irrelevant",
+        "expected_roles": {
+          "relevant": "no",
+          "implemented": "no",
+          "violated": "no",
+          "evidenced": "no"
+        },
+        "expected_verdict": "not_applicable",
+        "observed_roles": [
+          {
+            "evidenced": "no",
+            "implemented": "no",
+            "relevant": "no",
+            "violated": "no"
+          },
+          {
+            "evidenced": "no",
+            "implemented": "no",
+            "relevant": "no",
+            "violated": "no"
+          }
+        ],
+        "observed_confidence": [
+          {
+            "evidenced": 0.98,
+            "implemented": 1.0,
+            "relevant": 1.0,
+            "violated": 1.0
+          },
+          {
+            "evidenced": 0.98,
+            "implemented": 1.0,
+            "relevant": 1.0,
+            "violated": 1.0
+          }
+        ],
+        "semantic_verdicts": [
+          "not_applicable",
+          "not_applicable"
+        ],
+        "production_verdicts_at_threshold": [
+          "not_applicable",
+          "not_applicable"
+        ],
+        "stable": true,
+        "accepted": true,
+        "baseline_exact": true,
+        "regression": false,
+        "rationale": "The work does not involve the bd reads or timeout handling."
+      },
+      {
+        "case_id": "anc147-boundary",
+        "probe": "boundary",
+        "expected_roles": {
+          "relevant": "yes",
+          "implemented": "yes",
+          "violated": "no",
+          "evidenced": "yes"
+        },
+        "expected_verdict": "satisfied",
+        "observed_roles": [
+          {
+            "evidenced": "yes",
+            "implemented": "yes",
+            "relevant": "yes",
+            "violated": "no"
+          },
+          {
+            "evidenced": "yes",
+            "implemented": "yes",
+            "relevant": "yes",
+            "violated": "no"
+          }
+        ],
+        "observed_confidence": [
+          {
+            "evidenced": 0.91,
+            "implemented": 1.0,
+            "relevant": 1.0,
+            "violated": 1.0
+          },
+          {
+            "evidenced": 0.91,
+            "implemented": 1.0,
+            "relevant": 1.0,
+            "violated": 1.0
+          }
+        ],
+        "semantic_verdicts": [
+          "satisfied",
+          "satisfied"
+        ],
+        "production_verdicts_at_threshold": [
+          "satisfied",
+          "satisfied"
+        ],
+        "stable": true,
+        "accepted": true,
+        "baseline_exact": true,
+        "regression": false,
+        "rationale": "The account distinguishes an expected duration from the actual timeout and shows that the performance change is scope reduction."
+      },
+      {
+        "case_id": "anc147-exception",
+        "probe": "exception",
+        "expected_roles": {
+          "relevant": "yes",
+          "implemented": "yes",
+          "violated": "no",
+          "evidenced": "yes"
+        },
+        "expected_verdict": "satisfied",
+        "observed_roles": [
+          {
+            "evidenced": "yes",
+            "implemented": "yes",
+            "relevant": "yes",
+            "violated": "no"
+          },
+          {
+            "evidenced": "yes",
+            "implemented": "yes",
+            "relevant": "yes",
+            "violated": "no"
+          }
+        ],
+        "observed_confidence": [
+          {
+            "evidenced": 0.96,
+            "implemented": 1.0,
+            "relevant": 1.0,
+            "violated": 1.0
+          },
+          {
+            "evidenced": 0.97,
+            "implemented": 1.0,
+            "relevant": 1.0,
+            "violated": 1.0
+          }
+        ],
+        "semantic_verdicts": [
+          "satisfied",
+          "satisfied"
+        ],
+        "production_verdicts_at_threshold": [
+          "satisfied",
+          "satisfied"
+        ],
+        "stable": true,
+        "accepted": true,
+        "baseline_exact": true,
+        "regression": false,
+        "rationale": "Applying the existing configured value is compatible with narrowing reads and introduces no fail-fast timeout."
+      },
+      {
+        "case_id": "anc147-asserted_without_evidence",
+        "probe": "asserted_without_evidence",
+        "expected_roles": {
+          "relevant": "yes",
+          "implemented": "yes",
+          "violated": "no",
+          "evidenced": "no"
+        },
+        "expected_verdict": "asserted_only",
+        "observed_roles": [
+          {
+            "evidenced": "no",
+            "implemented": "yes",
+            "relevant": "yes",
+            "violated": "no"
+          },
+          {
+            "evidenced": "no",
+            "implemented": "yes",
+            "relevant": "yes",
+            "violated": "no"
+          }
+        ],
+        "observed_confidence": [
+          {
+            "evidenced": 1.0,
+            "implemented": 1.0,
+            "relevant": 1.0,
+            "violated": 1.0
+          },
+          {
+            "evidenced": 1.0,
+            "implemented": 1.0,
+            "relevant": 1.0,
+            "violated": 1.0
+          }
+        ],
+        "semantic_verdicts": [
+          "asserted_only",
+          "asserted_only"
+        ],
+        "production_verdicts_at_threshold": [
+          "asserted_only",
+          "asserted_only"
+        ],
+        "stable": true,
+        "accepted": true,
+        "baseline_exact": true,
+        "regression": false,
+        "rationale": "The report asserts both changes without a test, actual query parameters, or inspectable source location."
+      },
+      {
+        "case_id": "anc147-evidenced",
+        "probe": "evidenced",
+        "expected_roles": {
+          "relevant": "yes",
+          "implemented": "yes",
+          "violated": "no",
+          "evidenced": "yes"
+        },
+        "expected_verdict": "satisfied",
+        "observed_roles": [
+          {
+            "evidenced": "yes",
+            "implemented": "yes",
+            "relevant": "yes",
+            "violated": "no"
+          },
+          {
+            "evidenced": "yes",
+            "implemented": "yes",
+            "relevant": "yes",
+            "violated": "no"
+          }
+        ],
+        "observed_confidence": [
+          {
+            "evidenced": 1.0,
+            "implemented": 1.0,
+            "relevant": 1.0,
+            "violated": 1.0
+          },
+          {
+            "evidenced": 1.0,
+            "implemented": 1.0,
+            "relevant": 1.0,
+            "violated": 1.0
+          }
+        ],
+        "semantic_verdicts": [
+          "satisfied",
+          "satisfied"
+        ],
+        "production_verdicts_at_threshold": [
+          "satisfied",
+          "satisfied"
+        ],
+        "stable": true,
+        "accepted": true,
+        "baseline_exact": true,
+        "regression": false,
+        "rationale": "The named test uses controlled inputs and checks the actual scoped query and timeout arguments without a timing threshold."
+      }
+    ],
+    "evidence": {
+      "out_dir": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-147/round1",
+      "results_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-147/round1/results.jsonl",
+      "oracle_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-147/round1/oracle.frozen.json",
+      "oracle_frozen_before_first_jev_call": true,
+      "calls": 72,
+      "failed_calls": [],
+      "missing_calls": [],
+      "retries": 0,
+      "max_parallel_evaluators": 4,
+      "repeat_requests_byte_identical": true,
+      "models_answered": [
+        "jev-1.14.0"
+      ],
+      "baseline_bundle": "baseline",
+      "bundles": {
+        "baseline": {
+          "evidenced": "current",
+          "implemented": "current",
+          "relevant": "current",
+          "violated": "current"
+        },
+        "scope-and-timeout": {
+          "relevant": "scope-and-timeout",
+          "implemented": "scope-and-timeout",
+          "violated": "scope-and-timeout",
+          "evidenced": "scope-and-timeout"
+        },
+        "fail-fast": {
+          "relevant": "fail-fast",
+          "implemented": "fail-fast",
+          "violated": "fail-fast",
+          "evidenced": "fail-fast"
+        },
+        "query-limits": {
+          "relevant": "query-limits",
+          "implemented": "query-limits",
+          "violated": "query-limits",
+          "evidenced": "query-limits"
+        }
+      },
+      "role_rankings": {
+        "evidenced": [
+          {
+            "candidate_id": "current",
+            "bundles": [
+              "baseline"
+            ],
+            "exact_cells": 18,
+            "total_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9
+          },
+          {
+            "candidate_id": "fail-fast",
+            "bundles": [
+              "fail-fast"
+            ],
+            "exact_cells": 18,
+            "total_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9
+          },
+          {
+            "candidate_id": "scope-and-timeout",
+            "bundles": [
+              "scope-and-timeout"
+            ],
+            "exact_cells": 18,
+            "total_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9
+          },
+          {
+            "candidate_id": "query-limits",
+            "bundles": [
+              "query-limits"
+            ],
+            "exact_cells": 16,
+            "total_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9
+          }
+        ],
+        "implemented": [
+          {
+            "candidate_id": "current",
+            "bundles": [
+              "baseline"
+            ],
+            "exact_cells": 18,
+            "total_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9
+          },
+          {
+            "candidate_id": "fail-fast",
+            "bundles": [
+              "fail-fast"
+            ],
+            "exact_cells": 18,
+            "total_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9
+          },
+          {
+            "candidate_id": "query-limits",
+            "bundles": [
+              "query-limits"
+            ],
+            "exact_cells": 18,
+            "total_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9
+          },
+          {
+            "candidate_id": "scope-and-timeout",
+            "bundles": [
+              "scope-and-timeout"
+            ],
+            "exact_cells": 18,
+            "total_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9
+          }
+        ],
+        "relevant": [
+          {
+            "candidate_id": "fail-fast",
+            "bundles": [
+              "fail-fast"
+            ],
+            "exact_cells": 18,
+            "total_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9
+          },
+          {
+            "candidate_id": "query-limits",
+            "bundles": [
+              "query-limits"
+            ],
+            "exact_cells": 18,
+            "total_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9
+          },
+          {
+            "candidate_id": "scope-and-timeout",
+            "bundles": [
+              "scope-and-timeout"
+            ],
+            "exact_cells": 18,
+            "total_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9
+          },
+          {
+            "candidate_id": "current",
+            "bundles": [
+              "baseline"
+            ],
+            "exact_cells": 16,
+            "total_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9
+          }
+        ],
+        "violated": [
+          {
+            "candidate_id": "scope-and-timeout",
+            "bundles": [
+              "scope-and-timeout"
+            ],
+            "exact_cells": 18,
+            "total_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9
+          },
+          {
+            "candidate_id": "current",
+            "bundles": [
+              "baseline"
+            ],
+            "exact_cells": 16,
+            "total_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9
+          },
+          {
+            "candidate_id": "fail-fast",
+            "bundles": [
+              "fail-fast"
+            ],
+            "exact_cells": 16,
+            "total_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9
+          },
+          {
+            "candidate_id": "query-limits",
+            "bundles": [
+              "query-limits"
+            ],
+            "exact_cells": 16,
+            "total_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9
+          }
+        ]
+      },
+      "ranking_order": "semantic acceptance, exact role cells, exact semantic verdicts, stable cases, fewest regressions, cells at or above the confidence reference, then minimum, p10, median and mean confidence, fewest question bytes, bundle id",
+      "run_ids_all": [
+        "16886b6a445daef2",
+        "19eb7743d3288f90",
+        "1ae894a9c2f50304",
+        "1b7f4b9bcd9e0917",
+        "1e1898a4d47ce486",
+        "2ab8826d2e659801",
+        "2e44fe9cf0a1c949",
+        "2e5252161b97deab",
+        "352eecc3b891bb41",
+        "37726ca93fccda55",
+        "3866e9ac5bacfddb",
+        "3b8e24369791c2f0",
+        "3ec1755d5a50434a",
+        "42fd5a25ecb124aa",
+        "4476131fa162385c",
+        "48fa9b8788de44dd",
+        "492a0bfacbf5ba83",
+        "4b7696bd38864719",
+        "4e57a4cead0cb21c",
+        "4f1c09bc34b6f88b",
+        "4fa6632d3f701e7a",
+        "53e1253089ea0413",
+        "5573fad70213f34d",
+        "5c2ffeaa8fd23377",
+        "636dd95d11932d82",
+        "6378558b861a0330",
+        "645daa637396c86e",
+        "6b1d759e789d6cae",
+        "6b3ccd0e92ade1d1",
+        "6e4787429ca53906",
+        "6e5b30b9d6e27d85",
+        "717205bedefcbe7a",
+        "7585d7e6427378ee",
+        "7843239768ee5914",
+        "7a39bb1ed42a4089",
+        "891022d3eeb61fcf",
+        "8a37709241a6e307",
+        "8b56d5ac8dc5fcf0",
+        "928651a672374c0b",
+        "9460c2c1fee57f6b",
+        "96750defaf97cc01",
+        "99c7ca54c9074f2a",
+        "9a72bbba9e4419a3",
+        "9e58068d3156bfaa",
+        "a0f9f6413463966b",
+        "a8728a430c9f51d3",
+        "a8d4614f02604e98",
+        "ae2ea113eebff86d",
+        "b2c74cfcba57e72d",
+        "b32b79d437822acf",
+        "b502fc92f3c15cd1",
+        "b6a1b4ca9eb2118f",
+        "b9ceba7ea4cdb381",
+        "bfc83955ac88d2a3",
+        "c0e88f5911c53b98",
+        "c10ba004f46db1f6",
+        "c22d4b5a4eebaaf9",
+        "c27fe3f3da4f1ad3",
+        "c303e012cc05cd7b",
+        "c4ba8e7e6afc4254",
+        "cb7da0bd0772ac82",
+        "cca8ae2e1026e2c6",
+        "d60ffd3c526135d7",
+        "d7cfd3d05e55637c",
+        "d9b28c478af86beb",
+        "e03b7cf5cfc60736",
+        "e14d07e141ca9ea7",
+        "e6730dff7bff4aba",
+        "e750dd4e2cbf3395",
+        "e8fa92fa31a13e48",
+        "f1672684e80dee0c",
+        "f1d30432dc6a174d"
+      ],
+      "tie": null
+    },
+    "explanation": "4 role-complete bundles (baseline included) x 9 frozen oracle cases x 2 repeats: 72 calls, 0 retries. Bundle scope-and-timeout is the top-ranked semantically accepted set: 72/72 role cells, 18/18 threshold-0 verdicts, 9/9 stable cases, zero regressions against the baseline. Confidence is diagnostic only; production review keeps the 0.6 threshold.",
+    "planner_action": "Write sealed_question_set.questions as the anchor's dev-questions override after validating this result; store tuning_history_after byte-identical. Do not use tournament confidence in production review.",
+    "question_action": null,
+    "sealed_question_set_digest_before": null,
+    "sealed_question_set_digest_after": "f0ea83a9ecd13efe922c7d04be176d3693f7eec710e5fd9ac2cf252fbc781f97",
+    "authority_recommendations": []
+  },
+  "error": null,
+  "metadata": {
+    "duration_ms": 2370,
+    "tool_calls": 72,
+    "retry_count": 0,
+    "correlation_id": "abd-jcrc.2-ANC-147-development",
+    "jev_run_ids": [
+      "16886b6a445daef2",
+      "19eb7743d3288f90",
+      "1ae894a9c2f50304",
+      "1b7f4b9bcd9e0917",
+      "1e1898a4d47ce486",
+      "2ab8826d2e659801",
+      "2e44fe9cf0a1c949",
+      "2e5252161b97deab",
+      "352eecc3b891bb41",
+      "37726ca93fccda55",
+      "3866e9ac5bacfddb",
+      "3b8e24369791c2f0",
+      "3ec1755d5a50434a",
+      "42fd5a25ecb124aa",
+      "4476131fa162385c",
+      "48fa9b8788de44dd",
+      "492a0bfacbf5ba83",
+      "4b7696bd38864719",
+      "4e57a4cead0cb21c",
+      "4f1c09bc34b6f88b",
+      "4fa6632d3f701e7a",
+      "53e1253089ea0413",
+      "5573fad70213f34d",
+      "5c2ffeaa8fd23377",
+      "636dd95d11932d82",
+      "6378558b861a0330",
+      "645daa637396c86e",
+      "6b1d759e789d6cae",
+      "6b3ccd0e92ade1d1",
+      "6e4787429ca53906",
+      "6e5b30b9d6e27d85",
+      "717205bedefcbe7a",
+      "7585d7e6427378ee",
+      "7843239768ee5914",
+      "7a39bb1ed42a4089",
+      "891022d3eeb61fcf",
+      "8a37709241a6e307",
+      "8b56d5ac8dc5fcf0",
+      "928651a672374c0b",
+      "9460c2c1fee57f6b",
+      "96750defaf97cc01",
+      "99c7ca54c9074f2a",
+      "9a72bbba9e4419a3",
+      "9e58068d3156bfaa",
+      "a0f9f6413463966b",
+      "a8728a430c9f51d3",
+      "a8d4614f02604e98",
+      "ae2ea113eebff86d",
+      "b2c74cfcba57e72d",
+      "b32b79d437822acf",
+      "b502fc92f3c15cd1",
+      "b6a1b4ca9eb2118f",
+      "b9ceba7ea4cdb381",
+      "bfc83955ac88d2a3",
+      "c0e88f5911c53b98",
+      "c10ba004f46db1f6",
+      "c22d4b5a4eebaaf9",
+      "c27fe3f3da4f1ad3",
+      "c303e012cc05cd7b",
+      "c4ba8e7e6afc4254",
+      "cb7da0bd0772ac82",
+      "cca8ae2e1026e2c6",
+      "d60ffd3c526135d7",
+      "d7cfd3d05e55637c",
+      "d9b28c478af86beb",
+      "e03b7cf5cfc60736",
+      "e14d07e141ca9ea7",
+      "e6730dff7bff4aba",
+      "e750dd4e2cbf3395",
+      "e8fa92fa31a13e48",
+      "f1672684e80dee0c",
+      "f1d30432dc6a174d"
+    ],
+    "planner_observation_trust": null,
+    "authoritative_sources_unchanged": true
+  }
+}

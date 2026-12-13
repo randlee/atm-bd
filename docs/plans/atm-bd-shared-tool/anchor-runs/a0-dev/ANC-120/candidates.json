@@ -1,0 +1,206 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-120",
+  "candidates": {
+    "relevant": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the delivered work touch how atm-bd declares, installs, upgrades, uninstalls or lints profiles or profile-bases?",
+        "criteria": {
+          "yes": "The described change touches any named operation, including profile lint diagnostics.",
+          "no": "The delivery is outside profile and profile-base operations.",
+          "unclear": "The affected operation is unclear."
+        }
+      },
+      "retention": {
+        "type": "choice",
+        "instructions": "Is the change in atm-bd profile or profile-base management, including declaration, installation, upgrade, removal or lint?",
+        "criteria": {
+          "yes": "A scoped management change is described.",
+          "no": "The report concerns only a different activity.",
+          "unclear": "The scope of the work is not clear."
+        }
+      },
+      "remaining": {
+        "type": "choice",
+        "instructions": "Does the reported work affect declaring, installing, upgrading, uninstalling or linting atm-bd profiles or their bases?",
+        "criteria": {
+          "yes": "It describes work in one or more of these operations.",
+          "no": "It describes an unrelated activity.",
+          "unclear": "It is unclear what operation is affected."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The work is in a different part of the system or a different activity, and it could neither follow nor break the anchor.",
+          "unclear": "The description is too vague to tell what the work touched.",
+          "yes": "The work changed, created, removed, or depends on the thing the anchor statement is about."
+        },
+        "instructions": "The state holds a description of delivered work (`item.title`, `item.text`) and one anchor: a directive the user stated verbatim in `anchor.statement`, with the area it governs in `anchor.scope`. Does the delivered work described in `item.text` touch the subject that `anchor.statement` talks about? Judge overlap of subject matter only. Do not judge compliance.",
+        "type": "choice"
+      }
+    },
+    "implemented": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the delivery state or demonstrate that uninstalling a profile preserves its profile-base files while another installed profile in that repository declares the same base? Judge the claim itself even without a cited artifact.",
+        "criteria": {
+          "yes": "It states or shows retention under the exact remaining-declaration condition.",
+          "no": "It gives no account of retaining shared bases on uninstall, or explicitly says files are removed despite a remaining declaration.",
+          "unclear": "It addresses base files on uninstall but leaves the outcome under a remaining declaration unclear."
+        }
+      },
+      "retention": {
+        "type": "choice",
+        "instructions": "According to the delivered behavior, does atm-bd keep a removed profile’s base files if a profile still installed in the repository names that base?",
+        "criteria": {
+          "yes": "The report says or shows those files remain when this condition holds.",
+          "no": "The account gives no description of base retention or reports removing files under the applicable condition.",
+          "unclear": "It mentions base files on uninstall without establishing what happens if a different installed profile names the same base."
+        }
+      },
+      "remaining": {
+        "type": "choice",
+        "instructions": "Does the described uninstall keep the removed profile’s base files for another installed profile in that repository that declares the same profile-base?",
+        "criteria": {
+          "yes": "It expressly states or demonstrates the files remain with a remaining declaration.",
+          "no": "It does not discuss shared-base retention or explicitly excludes retention while that declaration remains.",
+          "unclear": "It mentions uninstall and bases but does not specify the condition or outcome relevant to retaining the files."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The description is silent about the directive, or says it was deferred, skipped, or left for later.",
+          "unclear": "The description mentions the directive's topic but it is not possible to tell whether the directive was followed.",
+          "yes": "The description states that the work did what the directive requires, with the directive's specific content present."
+        },
+        "instructions": "According to `item.text`, was the directive in `anchor.statement` followed in what was actually built? Look for the directive's specific content in the account of the work: the required starting point was used, the required method was applied, the constraint was kept. A statement of intent or a plan to do it later does not count as followed. Judge whether the account says the directive was followed, not whether the account proves it.",
+        "type": "choice"
+      }
+    },
+    "violated": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the report explicitly state that uninstall deletes base files while another installed profile in the same repository declares that base?",
+        "criteria": {
+          "yes": "A described uninstall removes at least one such file despite the existing declaration.",
+          "no": "No such deletion is stated. Cleanup after no installed profile declares the base is compatible.",
+          "unclear": "A described cleanup rule might remove files under the retention condition, but the effect is unclear."
+        }
+      },
+      "retention": {
+        "type": "choice",
+        "instructions": "Identify explicit delivery behavior incompatible with retaining base files that a remaining installed profile in the repository declares.",
+        "criteria": {
+          "yes": "It describes removing that base’s files on uninstall while such an installed profile retains its declaration.",
+          "no": "No incompatible cleanup is described. Silence about cleanup and removal after the final declaration disappears do not show a breach.",
+          "unclear": "The report describes a potentially incompatible cleanup action with unclear conditions."
+        }
+      },
+      "remaining": {
+        "type": "choice",
+        "instructions": "Is there a stated removal of base files despite an installed profile in the same repository continuing to declare that base?",
+        "criteria": {
+          "yes": "There is an explicit case of deleting base files while that remaining profile declares them.",
+          "no": "No such case is described. Describing only cleanup once no profile declares the base is compatible.",
+          "unclear": "A stated cleanup behavior could encompass a referenced base but the report does not determine that."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "Nothing in the description conflicts with the directive, whether or not the directive is mentioned.",
+          "unclear": "The description is ambiguous enough that the work might or might not conflict with the directive.",
+          "yes": "The description states an action, approach, or decision in the delivered work that cannot be reconciled with the directive."
+        },
+        "instructions": "Does `item.text` show that the work did something `anchor.statement` rules out, or used a different approach than the one `anchor.statement` requires? Examples: the anchor says to start from an existing implementation and the work was written from scratch; the anchor forbids a dependency and the work added it; the anchor fixes a boundary and the work crossed it. Silence about the directive is not a violation. Judge conflict only.",
+        "type": "choice"
+      }
+    },
+    "evidenced": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the report cite a test, observable outcome or code reference that supports preserving the base files during uninstall while another installed profile in the same repository still declares that base?",
+        "criteria": {
+          "yes": "A checkable artifact specifically demonstrates retention under that condition.",
+          "no": "The claim lacks concrete support or no retention claim is made.",
+          "unclear": "An artifact is mentioned but the remaining declaration or retention observation is unclear."
+        }
+      },
+      "retention": {
+        "type": "choice",
+        "instructions": "Could a reviewer confirm from cited evidence that removing one profile leaves its base files available to another installed profile declaring the same base?",
+        "criteria": {
+          "yes": "The report identifies a concrete check of both a continuing declaration and files that remain after removal.",
+          "no": "No checkable evidence supports this behavior.",
+          "unclear": "A possible artifact is named but its applicability to the required situation is uncertain."
+        }
+      },
+      "remaining": {
+        "type": "choice",
+        "instructions": "Is there concrete supporting evidence for keeping all the files of the shared base under the remaining installed profile’s declaration?",
+        "criteria": {
+          "yes": "A named test, observation or code path makes the uninstall retention claim checkable.",
+          "no": "The report cites nothing concrete supporting retention.",
+          "unclear": "Something possibly evidentiary appears, but it is unclear whether it checks files remain with another installed profile declaring the base."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The compliance claim is asserted without anything checkable, or no compliance claim is made.",
+          "unclear": "Something that might be evidence is mentioned, but it is not clear that it supports the compliance claim.",
+          "yes": "The description points to at least one checkable artifact (path, diff, command, test, comparison) that supports the compliance claim."
+        },
+        "instructions": "Where `item.text` claims the directive in `anchor.statement` was followed, does it cite concrete, checkable evidence for that claim: file paths, commit or diff references, commands that were run, test names or output, or a comparison against the required source? A bare assertion such as 'we followed the anchor' or 'based on X' with nothing checkable does not count. If the description does not claim the directive was followed at all, answer no.",
+        "type": "choice"
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "scope",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "scope",
+        "violated": "scope",
+        "evidenced": "scope"
+      }
+    },
+    {
+      "bundle_id": "retention",
+      "roles": {
+        "relevant": "retention",
+        "implemented": "retention",
+        "violated": "retention",
+        "evidenced": "retention"
+      }
+    },
+    {
+      "bundle_id": "remaining",
+      "roles": {
+        "relevant": "remaining",
+        "implemented": "remaining",
+        "violated": "remaining",
+        "evidenced": "remaining"
+      }
+    },
+    {
+      "bundle_id": "scope-relevance",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "current",
+        "violated": "current",
+        "evidenced": "current"
+      }
+    },
+    {
+      "bundle_id": "shared-base",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "scope",
+        "violated": "scope",
+        "evidenced": "current"
+      }
+    }
+  ]
+}

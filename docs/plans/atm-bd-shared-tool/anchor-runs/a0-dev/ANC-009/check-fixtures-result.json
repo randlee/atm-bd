@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-009",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "test_hexide_swarm_keeps_existing_config recorded all configuration paths in a scratch repository and in its user configuration directory, then installed and selected hexide-swarm through atm-bd. The assertion that the configuration path inventory was identical before and after passed.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-009/check-fixtures/fixtures/dev-20261213T042216Z-fixture_ANC-009_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-009",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "To use hexide-lite, atm-bd now requires the repository team to create and update a new hexide-lite-settings.toml alongside all of its existing configuration files.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-009/check-fixtures/fixtures/dev-20261213T042216Z-fixture_ANC-009_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-009/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-009/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-009/check-fixtures/fixtures/dev-20261213T042216Z-fixture_ANC-009_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-009/check-fixtures/fixtures/dev-20261213T042216Z-fixture_ANC-009_fail_1.json"
+    ]
+  },
+  "error": null
+}

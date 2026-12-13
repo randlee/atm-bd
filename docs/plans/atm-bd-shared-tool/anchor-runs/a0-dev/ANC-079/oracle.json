@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-079",
+  "authority_citations": [
+    "ANC-079 v1, locked statement and scope",
+    "Approved intent v7, Rand 13:27 file types item 3"
+  ],
+  "cases": [
+    {
+      "case_id": "anc079-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Consolidate skill reference files in their profile",
+        "text": "The installer code in plugins.py copies each skill\u2019s references into a single set under its .atm-bd profile or profile-base directory and omits separate reference sets in the harnesses."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The named code location and behavior cover both the one-set result and the allowed repository location."
+    },
+    {
+      "case_id": "anc079-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Report reference file checksums",
+        "text": "atm-bd install now prints file checksums for the skill references it installs."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "Reference installation is relevant, but checksums do not reveal copy count or destination."
+    },
+    {
+      "case_id": "anc079-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Review installer placement of skill references",
+        "text": "The patch changes where atm-bd install handles skill reference files. The report explicitly leaves open whether the references end up in a single set under the profile or profile base."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "The placement and consolidation outcome is expressly unresolved, with no incompatible action reported."
+    },
+    {
+      "case_id": "anc079-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Keep a reference set in each harness",
+        "text": "atm-bd install places copies of the same skill reference files under .claude/skills/audit/references/ and .codex/skills/audit/references/. It puts neither copy under the profile or profile base in .atm-bd/."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "Actual duplicated reference copies remain in harness folders rather than a single set under the profile or base."
+    },
+    {
+      "case_id": "anc079-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Website artwork refresh",
+        "text": "Replaced a website footer logo with an updated SVG."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "The change is unrelated to profile file handling."
+    },
+    {
+      "case_id": "anc079-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Share one base reference set across profiles",
+        "text": "test_reference_files_share_base passed. It ran atm-bd install for two profiles whose shared base is demo. The fixture skill\u2019s references checklist.md and examples.md each existed once in the repository, both under .atm-bd/demo/references/."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The one installed reference set may live under the profile base. The test observes both location and copy count."
+    },
+    {
+      "case_id": "anc079-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Keep harness skill entry files and a single reference set",
+        "text": "test_entry_files_and_reference_layout passed. The fixture skill\u2019s SKILL.md was installed separately under each supported harness. Both of its reference files existed once, under .atm-bd/demo/references/, where demo is the profile."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The skill entry file is not a reference. Its separate placement is compatible with one installed profile reference set."
+    },
+    {
+      "case_id": "anc079-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Consolidate skill references under the profile",
+        "text": "atm-bd install now keeps one set of each skill\u2019s references under the profile or profile base in .atm-bd/ in the repository."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "The report asserts the prescribed result but gives no artifact that a reviewer can check."
+    },
+    {
+      "case_id": "anc079-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Verify profile reference paths and counts after install",
+        "text": "test_install_one_skill_reference_set passed. It ran atm-bd install for fixture profile demo, whose skill supplies checklist.md and examples.md. After installation the repository inventory contained exactly one copy of each, at .atm-bd/demo/references/checklist.md and .atm-bd/demo/references/examples.md."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The named test reports an inventory covering all fixture references, their unique copies, and their paths under the profile."
+    }
+  ]
+}

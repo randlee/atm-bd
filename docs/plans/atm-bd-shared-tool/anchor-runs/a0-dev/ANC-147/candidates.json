@@ -1,0 +1,152 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-147",
+  "candidates": {
+    "relevant": {
+      "scope-and-timeout": {
+        "type": "choice",
+        "instructions": "Does item.text concern bd call timeouts or how atm-bd or its profiles read beads from bd?",
+        "criteria": {
+          "yes": "The work touches timeout handling, query scope or implementation, or diagnostics around such bead reads.",
+          "no": "It concerns unrelated behavior.",
+          "unclear": "The work area is unspecified."
+        }
+      },
+      "fail-fast": {
+        "type": "choice",
+        "instructions": "Is bd query behavior or timeout configuration involved in the delivered work?",
+        "criteria": {
+          "yes": "It affects or examines a bead read made by atm-bd or a profile or its timeout handling.",
+          "no": "It has no connection to bd reading or deadlines.",
+          "unclear": "The affected read or setting is unclear."
+        }
+      },
+      "query-limits": {
+        "type": "choice",
+        "instructions": "Does the work involve how atm-bd or a profile reads beads or sets deadlines for those reads?",
+        "criteria": {
+          "yes": "It describes bd read behavior, scope, timeout settings, or related diagnostics.",
+          "no": "The change is unrelated to reading beads or their timeouts.",
+          "unclear": "It is unclear whether the described behavior affects bd reads."
+        }
+      }
+    },
+    "implemented": {
+      "scope-and-timeout": {
+        "type": "choice",
+        "instructions": "Does item.text state or show that the delivered bd performance change limits the beads read without shortening the timeout to fail fast?",
+        "criteria": {
+          "yes": "The account asserts or demonstrates that it scopes the work and avoids using a lower timeout for faster failure.",
+          "no": "It does not address this behavior or states that a lower timeout is used for fail-fast behavior.",
+          "unclear": "It discusses scope or deadlines but expressly leaves the actual behavior unresolved."
+        }
+      },
+      "fail-fast": {
+        "type": "choice",
+        "instructions": "Does the reported work make bd reads faster by narrowing the query while leaving the effective timeout intact for that purpose?",
+        "criteria": {
+          "yes": "It states or demonstrates scope reduction and unchanged timeout, or specifically says no timeout was tightened to force faster failure.",
+          "no": "The report does not address the rule or describes lowering the timeout as a performance or fail-fast shortcut.",
+          "unclear": "It raises both possibilities but does not resolve what was done."
+        }
+      },
+      "query-limits": {
+        "type": "choice",
+        "instructions": "According to item.text, does atm-bd use limited bead reads for speed without imposing a shorter fail-fast deadline?",
+        "criteria": {
+          "yes": "The account describes a narrower read and avoids shortening the timeout to make it return or fail earlier.",
+          "no": "No such behavior is stated or the account reports choosing a shorter fail-fast deadline instead.",
+          "unclear": "The report mentions timeouts and speed but leaves the actual scope or deadline behavior unresolved."
+        }
+      }
+    },
+    "violated": {
+      "scope-and-timeout": {
+        "type": "choice",
+        "instructions": "Does item.text affirmatively report an actual shortening of a bd call timeout to force the call to fail earlier?",
+        "criteria": {
+          "yes": "The account states that atm-bd lowered an actual bd timeout specifically to fail fast or to cut off slow reads instead of reducing the beads read.",
+          "no": "No such actual action is described. A latency expectation, applying an existing configured value, or leaving scope and timeout details open is not a reported fail-fast reduction.",
+          "unclear": "A concrete timeout change is reported but its effect on the bd deadline or purpose is ambiguous."
+        }
+      },
+      "fail-fast": {
+        "type": "choice",
+        "instructions": "Does the described work report a shorter actual bd timeout imposed for faster failure?",
+        "criteria": {
+          "yes": "It describes a lower enforced deadline intended to terminate slow reads sooner.",
+          "no": "The report describes no such timeout reduction. Observing expected latency or narrowing query scope does not conflict.",
+          "unclear": "An actual timeout change is described but whether it shortens the deadline to fail fast is unclear."
+        }
+      },
+      "query-limits": {
+        "type": "choice",
+        "instructions": "Do the reported bd read actions use a shorter timeout to make slow calls fail sooner?",
+        "criteria": {
+          "yes": "A reduction of the actual timeout is reported as a speed or fail-fast shortcut for the reads.",
+          "no": "There is no stated reduction for that purpose. Keeping or applying an existing timeout is compatible.",
+          "unclear": "A specific timeout action is reported but whether it causes earlier failure is unresolved."
+        }
+      }
+    },
+    "evidenced": {
+      "scope-and-timeout": {
+        "type": "choice",
+        "instructions": "Does item.text cite concrete evidence that the performance adjustment narrows the beads read without lowering the timeout for faster failure?",
+        "criteria": {
+          "yes": "A named test, observed arguments, or inspectable source location with the actual filter and timeout behavior supports the claim.",
+          "no": "No concrete support is given. A latency claim, general assurance, or unresolved discussion does not establish the query or deadline behavior.",
+          "unclear": "A concrete artifact is cited but it does not clearly show the query restriction and timeout treatment."
+        }
+      },
+      "fail-fast": {
+        "type": "choice",
+        "instructions": "Can a reviewer verify the scope and timeout behavior from evidence in item.text?",
+        "criteria": {
+          "yes": "It names a test, captured query and subprocess configuration, or specific source behavior establishing narrowed reads rather than a reduced fail-fast deadline.",
+          "no": "It gives only a claim or no supporting artifact.",
+          "unclear": "A concrete artifact is given with unclear bearing on the actual timeout or queried set."
+        }
+      },
+      "query-limits": {
+        "type": "choice",
+        "instructions": "What evidence shows that the reported performance change limits reads without a fail-fast timeout?",
+        "criteria": {
+          "yes": "The account points to named verification, observed configuration or call arguments, or concrete named code showing the query limits and timeout behavior.",
+          "no": "The report supplies no evidence of the relevant actions or gives an unrelated observation.",
+          "unclear": "It identifies a possible artifact but does not establish its coverage of the actual change."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "scope-and-timeout",
+      "roles": {
+        "relevant": "scope-and-timeout",
+        "implemented": "scope-and-timeout",
+        "violated": "scope-and-timeout",
+        "evidenced": "scope-and-timeout"
+      }
+    },
+    {
+      "bundle_id": "fail-fast",
+      "roles": {
+        "relevant": "fail-fast",
+        "implemented": "fail-fast",
+        "violated": "fail-fast",
+        "evidenced": "fail-fast"
+      }
+    },
+    {
+      "bundle_id": "query-limits",
+      "roles": {
+        "relevant": "query-limits",
+        "implemented": "query-limits",
+        "violated": "query-limits",
+        "evidenced": "query-limits"
+      }
+    }
+  ]
+}

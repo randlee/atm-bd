@@ -1,0 +1,86 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "atm-bd-shared-tool",
+  "intent_ref": "docs/plans/atm-bd-shared-tool/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-132",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "atm-bd must read team settings (default_team, identity, welcome message, roster max_tasks) from .atm.toml and the ATM roster and must not store them in its own files.",
+      "quote": "Rand 14:25 answering arch-ai's settings table: '1. committed 2. committed 3. yes 4. yes 5. yes ATM_TEAM is actual variable.  I don't know about TMPDIR,not something I pay attention to 6. cron absolutely should be a setting.  global (default). ... 7. yes' (rows: 1 phase file .atm-bd/phase-<p>.toml committed or local?; 2 install record .atm-bd/installed.toml committed?; 3 profile definition settings all package defaults overridable through .atm-bd/<profile>/<profile>.toml?; 4 team settings .atm.toml and ATM roster left with ATM?; 5 environment variables (ATM_IDENTITY, ATM_TEAM, task scratch/worktree paths) left as environment only?; 6 hard-coded values to become settings, cron schedule every minute; 7 interpreter .atm-bd/python gitignored, keep per machine?)",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 14:25 PT (settings groups); Rand locks via 14:21 'lock anchors'",
+      "summary": "settings: team settings stay with ATM",
+      "scope": "changes where atm-bd settings are stored, committed, scoped or defaulted (phase files, installed.toml, profile.toml, .atm.toml, environment, cron schedule, .atm-bd/python)",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "test_team_settings_source_and_no_persistence passed. The fixture set default_team, identity, and welcome message in .atm.toml and max_tasks in the ATM roster. It verified atm-bd read those four fixture values and scanned its output file inventory to confirm no atm-bd file stored any of them."
+        ],
+        "fail": [
+          "The delivered code reads .atm.toml and the ATM roster, then stores copies of default_team, identity, welcome message and roster max_tasks in the new atm-bd-owned .atm-bd/team-cache.toml."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "No supporting artifact is given. A general assertion or unresolved discussion is not evidence.",
+                "unclear": "A concrete artifact is cited but whether it supports both sources and non-persistence is unclear.",
+                "yes": "A named verification, observed source and output inspection, or identifiable source location with specific read and persistence behavior supports both required properties."
+              },
+              "instructions": "Does item.text cite a concrete artifact supporting both reads from the ATM configuration and roster, and the absence of their team values from atm-bd files?",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "It is silent about that behavior, states incompatible sourcing, or stores the values in an atm-bd file.",
+                "unclear": "It discusses sources or ownership but explicitly leaves the full read-and-no-storage behavior unresolved.",
+                "yes": "The account states or demonstrates use of the required ATM sources for default_team, identity, welcome message and roster max_tasks, and excludes those values from atm-bd files."
+              },
+              "instructions": "Does item.text say or show that atm-bd reads the specified team settings from .atm.toml and the ATM roster without storing those settings in files of its own?",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "It has no connection to how the tool handles settings.",
+                "unclear": "The named area does not make its connection to settings clear.",
+                "yes": "It concerns a settings operation or its diagnostics, including errors from the team settings loader."
+              },
+              "instructions": "Does the work in item.text involve settings read or managed by atm-bd, including reading, writing, scoping, tracking, defaulting, or validating them?",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "No incompatible action is reported. Holding read values in memory, storing unrelated settings, or leaving the account open does not establish conflict.",
+                "unclear": "A concrete source or write is described but it is unclear whether it concerns a protected team setting.",
+                "yes": "It identifies an actual use of another source instead of the required ATM configuration or roster, or a durable copy in an atm-bd-owned file."
+              },
+              "instructions": "Does item.text report actual atm-bd behavior that reads any of the four named team settings from an incompatible source or stores one of those values in a file of its own?",
+              "type": "choice"
+            }
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-12T22:25:25+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    }
+  ]
+}

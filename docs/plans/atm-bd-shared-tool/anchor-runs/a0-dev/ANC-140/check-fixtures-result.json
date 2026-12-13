@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-140",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "test_install_keeps_repo_copies_until_release_test passed. The fixture held sc-compose drop-in support in a released but post-release-untested state, ran atm-bd install in a scratch repository, and verified the profile’s formula and template copies were both written to the repository.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-140/check-fixtures/fixtures/dev-20261213T044904Z-fixture_ANC-140_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-140",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "The work disables atm-bd install’s repository writes of formulas and templates. It tested the new drop-in resolver on an unreleased sc-compose build, and the release had not occurred when those copy writes were disabled.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-140/check-fixtures/fixtures/dev-20261213T044904Z-fixture_ANC-140_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-140/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-140/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-140/check-fixtures/fixtures/dev-20261213T044904Z-fixture_ANC-140_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-140/check-fixtures/fixtures/dev-20261213T044904Z-fixture_ANC-140_fail_1.json"
+    ]
+  },
+  "error": null
+}

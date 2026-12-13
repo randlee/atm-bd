@@ -1,0 +1,10 @@
+{
+  "success": false,
+  "data": null,
+  "error": {
+    "code": "INPUT.MALFORMED",
+    "message": "tune request is not valid JSON: Expecting value: line 1 column 1 (char 0)",
+    "recoverable": false,
+    "suggested_action": "Fix the JSON in docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-003/request.md."
+  }
+}

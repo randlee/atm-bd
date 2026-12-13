@@ -1,0 +1,146 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T052155Z-fixture_ANC-143_fail_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T05:21:55+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchors.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-143:fail:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 174
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-143",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "No atm-bd or profile command may read every bead in the beads database; each bd query must be limited to the beads of the phase or bead it is working on.",
+      "quote": "you don't fucking query all beads in the database, we learned that months ago (re abd-ho4y: atm-bd 0.25.14 start ran one bd show over all 1,609 beads in the shared Dolt database and timed out)",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 16:06 PT (abd-ho4y)",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "prohibition",
+      "leaning": "contradicted",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "88e61510901969345e82a00e5a5e1e01d0fd358fdeac6107db4a0e0d5efea1af",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "The work concerns unrelated files or functions.",
+            "unclear": "The connection to a bd read is unclear.",
+            "yes": "The work touches bead query paths or diagnostics about those reads, such as bd show, bd list or bd query."
+          },
+          "instructions": "Does item.text concern how an atm-bd or profile command reads beads from bd?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "The report does not address restriction of reads, or states an incompatible broad query.",
+            "unclear": "The report mentions query scope but expressly leaves whether it is restricted to working phases or beads unresolved.",
+            "yes": "It describes or demonstrates query restrictions to that work scope without reading all beads."
+          },
+          "instructions": "Does item.text state or show that every relevant bd read is limited to the beads of the phase or specific bead being worked on?",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "No incompatible read is stated. Silence or leaving scope open does not establish a conflict. Effective phase filtering and targeted working bead IDs are compatible.",
+            "unclear": "An actual query is described but whether it reads outside the working scope is unclear.",
+            "yes": "A reported query retrieves every bead or beads outside its working scope, even if the caller filters the results afterward."
+          },
+          "instructions": "Does item.text affirmatively describe an actual bd query reading the full database or retrieving beads beyond the phase or bead a command is working on?",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "There is no identified supporting artifact. A general assurance, count only, or unresolved scope discussion does not prove a scoped read.",
+            "unclear": "A concrete artifact is cited but it does not clearly show the limits of the bd reads.",
+            "yes": "A named test, captured queries or results, or an inspectable source location and concrete filter or explicit bead IDs support scoped retrieval."
+          },
+          "instructions": "Does item.text cite concrete evidence of scoping the bd reads to the working phase or bead?",
+          "type": "choice"
+        }
+      },
+      "verdict": "contradicted",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.96,
+          "probabilities": {
+            "no": 0.97,
+            "unclear": 0.02,
+            "yes": 0.01
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        }
+      },
+      "min_confidence": 1.0,
+      "explanation": "The delivered work went against this anchor.",
+      "usage": {
+        "input_tokens": 954,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 174
+    }
+  ],
+  "summary": {
+    "counts": {
+      "contradicted": 1
+    },
+    "failing": [
+      "ANC-143"
+    ],
+    "leaning_counts": {
+      "contradicted": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

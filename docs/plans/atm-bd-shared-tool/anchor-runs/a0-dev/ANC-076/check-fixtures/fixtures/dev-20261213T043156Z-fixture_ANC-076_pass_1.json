@@ -1,0 +1,144 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T043156Z-fixture_ANC-076_pass_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T04:31:56+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-076/fixture-anchor.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-076:pass:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 280
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-076",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "atm-bd install must write a copy of each profile agent file into an agents/ folder inside every supported harness folder (.claude/, .codex/ and .cursor/).",
+      "quote": "2. yes must duplicate  (Q: agent files .claude/agents/*.md, same question, the harness loads them)",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 13:27 PT (file types)",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "satisfied",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "619bccf799ead40f92fa26246468f315816ab0a7144e418984997747b96fb701",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "The work concerns unrelated files or operations.",
+            "unclear": "The affected files or operations are unspecified.",
+            "yes": "The description concerns repository profile files such as agent definitions, including installer or path diagnostics."
+          },
+          "instructions": "Does item.text touch how atm-bd installs, stores, resolves, or runs profile files in a repository?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "No required agents destinations are stated, or the account reports an omission or incompatible destination.",
+            "unclear": "It discusses the agents destination choice while explicitly leaving full harness coverage unresolved.",
+            "yes": "The account asserts or demonstrates that each profile agent file is written under the agents directory in all three listed harnesses."
+          },
+          "instructions": "Does item.text say that atm-bd install writes a copy of every profile agent file under .claude/agents/, .codex/agents/, and .cursor/agents/?",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "No actual incompatible output is reported. An open question about placement and the location of non-agent files are not reported omissions.",
+            "unclear": "A concrete installer result is reported but agent identity or applicable destination is ambiguous.",
+            "yes": "The report specifies a profile agent omitted or written to an incompatible location for any required harness."
+          },
+          "instructions": "Does item.text report any actual installer output where a profile agent file is missing from .claude/agents/, .codex/agents/, or .cursor/agents/?",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "It gives only an assurance, no compliance claim, or evidence unrelated to the copy and destination behavior.",
+            "unclear": "It names an artifact but leaves unclear whether it supports placement in all three folders.",
+            "yes": "The account names a verifying test, observed file inventory, or inspectable source location and behavior that covers copying the agents to all three."
+          },
+          "instructions": "Does item.text provide checkable evidence that atm-bd install placed every profile agent file in the agents folders of all three required harnesses?",
+          "type": "choice"
+        }
+      },
+      "verdict": "satisfied",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        }
+      },
+      "min_confidence": 1.0,
+      "explanation": "The directive was followed and evidenced.",
+      "usage": {
+        "input_tokens": 1001,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 280
+    }
+  ],
+  "summary": {
+    "counts": {
+      "satisfied": 1
+    },
+    "failing": [],
+    "leaning_counts": {
+      "satisfied": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": true
+  }
+}

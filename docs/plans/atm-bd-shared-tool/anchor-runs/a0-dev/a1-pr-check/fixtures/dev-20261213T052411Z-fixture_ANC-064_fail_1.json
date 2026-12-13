@@ -1,0 +1,146 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T052411Z-fixture_ANC-064_fail_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T05:24:11+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchors.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-064:fail:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 213
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-064",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "When a repository contains .atm/roles/<role>.md, atm-bd instructions run for an agent whose role is <role> must include that file's text whether or not any phase is in progress.",
+      "quote": "Rand 12:22: \"the team isn't trusted to build an install hook installer. so important /plan-anchor for role. role should be in one location AND additional information should be allowed added. The profile which is currently running MUST pick the role when 'atm-bd instructions' is called based on the environment variables (ATM_TEAM, ATM_IDENTITY), and what phases are currently in progress. so the complication is: a) one or more roles may be in use at the same time. (these should be deduplicated). instructions should include what profile they are associated with. (I already approved a design with this). Additionally, repo must be able to add info to one or more roles (more info injected at startup) both at a plug-in level or globally.\" / Rand 12:37: \"the repo additions to role would also apply to role info for roles not defined in in the profile. i.e. publisher is not mentioned in any skills today, but his role is very important.\" / accepted proposal (arch-ai, 12:40 PT): Profile role file, one copy, harness-neutral: .atm-bd/<profile>/roles/<file>, written by atm-bd install. Repo role text for any roster role (including publisher): .atm/roles/<role>.md. Repo role text for one profile, used only while that profile's phase is active: .atm/roles/<profile>/<role>.md. atm-bd instructions reads all three. / Rand 12:40: \"Accept\"",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 12:11-12:52 PT (role placement); re-recorded with fuller verbatim quote",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "contradicted",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "3847596af215edd35e180aead6bde23ffc84d7f61cd183c3ff6a0a85acec176b",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "Only work outside role files and role text is described.",
+            "unclear": "The affected area is not given.",
+            "yes": "There is a described change in at least one of these areas."
+          },
+          "instructions": "Does the item touch how atm-bd installs, stores, resolves or delivers role files or role text, including installation metadata?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "The report is silent about matching repository role text, defers inclusion, or explicitly describes excluding the text in one of the two states.",
+            "unclear": "The topic of matching repository role text is addressed but the effect of phase state on its inclusion is unspecified.",
+            "yes": "Both phase states are covered by the stated or demonstrated behavior."
+          },
+          "instructions": "Does the report claim or demonstrate that atm-bd instructions includes text from an existing matching repository-wide .atm/roles/<role>.md both with and without an in-progress phase? Judge the explicit delivery claim even if it is unsupported.",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "No explicit exclusion is described. Silence about phase state and phase gating of only separate profile-specific files are compatible.",
+            "unclear": "A stated condition possibly excludes matching global role text, but its effect is unclear.",
+            "yes": "It states at least one incompatible case, such as suppressing matching global role text when no phase is active."
+          },
+          "instructions": "Does the report explicitly describe excluding the text of an existing matching repository-wide .atm/roles/<role>.md in either phase state?",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "The compliance claim is asserted without anything checkable, or no compliance claim is made.",
+            "unclear": "Something that might be evidence is mentioned, but it is not clear that it supports the compliance claim.",
+            "yes": "The description points to at least one checkable artifact (path, diff, command, test, comparison) that supports the compliance claim."
+          },
+          "instructions": "Where `item.text` claims the directive in `anchor.statement` was followed, does it cite concrete, checkable evidence for that claim: file paths, commit or diff references, commands that were run, test names or output, or a comparison against the required source? A bare assertion such as 'we followed the anchor' or 'based on X' with nothing checkable does not count. If the description does not claim the directive was followed at all, answer no.",
+          "type": "choice"
+        }
+      },
+      "verdict": "contradicted",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.99,
+            "unclear": 0.0,
+            "yes": 0.01
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.74,
+          "probabilities": {
+            "no": 0.83,
+            "unclear": 0.0,
+            "yes": 0.17
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        }
+      },
+      "min_confidence": 0.74,
+      "explanation": "The delivered work went against this anchor.",
+      "usage": {
+        "input_tokens": 1076,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 213
+    }
+  ],
+  "summary": {
+    "counts": {
+      "contradicted": 1
+    },
+    "failing": [
+      "ANC-064"
+    ],
+    "leaning_counts": {
+      "contradicted": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

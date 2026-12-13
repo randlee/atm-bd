@@ -1,0 +1,146 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T043022Z-fixture_ANC-065_fail_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T04:30:22+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-065/fixture-anchor.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-065:fail:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 181
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-065",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "atm-bd install must write each formula file that only one profile provides to .atm-bd/<profile>/formulas/ in the repository.",
+      "quote": "Rand 13:12: \"so regardless, we need to reduce the # of templates to a single set on repo at a minimum.\" / Rand 12:11: \"we do not want any formulas, roles, outside of a directory structure that includes <profile> in path.\" / accepted proposal (arch-ai, 13:14 PT): The one set lives in .atm-bd/<profile>/formulas/ and .atm-bd/<profile>/templates/, written by atm-bd install with checksums. / Rand 13:15: \"yes, anchor these decisions.\"",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 PT (formulas/templates); re-recorded with fuller verbatim quote",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "contradicted",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "e9b95f87a30d578a19bb6d14361eea49787ff56816fa6fa9d6cd2d925b3e343b",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "The work concerns unrelated files or operations.",
+            "unclear": "The file type or operation is unspecified.",
+            "yes": "The work touches those files during installation, storage or lookup, including written-file diagnostics."
+          },
+          "instructions": "Does item.text describe work on how atm-bd installs, stores, or resolves formula or template files?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "It omits the actual destination for such files or reports writing them elsewhere.",
+            "unclear": "It discusses the directory choice but explicitly leaves the placement of single-provider files unresolved.",
+            "yes": "It directly states or demonstrates that the installer sends single-provider formulas to their provider’s repository formulas directory."
+          },
+          "instructions": "Does item.text show or say that atm-bd install writes each formula provided by only one profile to that provider’s .atm-bd/<profile>/formulas/ directory in the repository?",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "No reported action contradicts the path rule. Missing placement details and shared formulas installed under their base do not establish a conflicting action.",
+            "unclear": "The account reports an actual write but whether the file has one provider or the destination is incompatible is unclear.",
+            "yes": "The reported install sends a known single-provider formula to an incompatible path or explicitly omits the required write."
+          },
+          "instructions": "Does item.text report an actual action that places a formula provided by only one profile outside that provider’s .atm-bd/<profile>/formulas/ directory in the repository?",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "It provides only an assertion or abstract path pattern, no claim, or unrelated evidence.",
+            "unclear": "A possible artifact is mentioned without making its connection to the one-provider formula destination clear.",
+            "yes": "A named test, concrete observed destination, command output, or named source location and behavior supports the expected installer write."
+          },
+          "instructions": "Does item.text cite checkable evidence that the installer writes a formula with exactly one provider to that profile’s repository formulas directory?",
+          "type": "choice"
+        }
+      },
+      "verdict": "contradicted",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.92,
+          "probabilities": {
+            "no": 0.95,
+            "unclear": 0.01,
+            "yes": 0.04
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        }
+      },
+      "min_confidence": 1.0,
+      "explanation": "The delivered work went against this anchor.",
+      "usage": {
+        "input_tokens": 988,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 181
+    }
+  ],
+  "summary": {
+    "counts": {
+      "contradicted": 1
+    },
+    "failing": [
+      "ANC-065"
+    ],
+    "leaning_counts": {
+      "contradicted": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

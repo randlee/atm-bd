@@ -1,0 +1,152 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-091",
+  "candidates": {
+    "relevant": {
+      "merge": {
+        "type": "choice",
+        "instructions": "What behavior does the delivered work in `item.text` change or verify? Decide whether it concerns atm-bd settings placement, scope, layering, or how hook, cron, or agent environments get set.",
+        "criteria": {
+          "yes": "The delivery affects an identified settings storage or layer behavior, or the way a hook, cron, or agent environment is set.",
+          "no": "The delivery is outside both atm-bd settings handling and its hook, cron, or agent environment setup.",
+          "unclear": "The reported component may affect one of those areas but that connection remains unclear."
+        }
+      },
+      "mechanism": {
+        "type": "choice",
+        "instructions": "Does `item.text` put settings handling or environment configuration in the delivered scope for atm-bd?",
+        "criteria": {
+          "yes": "The work affects placement or layering of settings or setting the environment for a hook, cron script, or agent.",
+          "no": "Only unrelated objects or behaviors are affected.",
+          "unclear": "The report does not establish whether the named component controls settings or those environments."
+        }
+      },
+      "claim": {
+        "type": "choice",
+        "instructions": "Identify whether the reported change affects where atm-bd settings live, how their layers work, or how environments are set for hooks, cron, or agents.",
+        "criteria": {
+          "yes": "The report names changes or checks in any of those areas.",
+          "no": "The report names only work outside those areas.",
+          "unclear": "It is unclear how the described component relates to either settings or these environments."
+        }
+      }
+    },
+    "implemented": {
+      "merge": {
+        "type": "choice",
+        "instructions": "Read the behavior actually claimed in `item.text`. Does it state that atm-bd reinstall refreshes an installed profile settings file without merging prior hand edits back into that file as repository overrides?",
+        "criteria": {
+          "yes": "The account expressly says the reinstall does not carry local edits into the refreshed installed profile settings file. Separate overrides or a backup do not change that outcome.",
+          "no": "The account is silent about reinstall's handling of hand edits or expressly describes merging them back into the installed file.",
+          "unclear": "It discusses reinstall and profile hand edits but leaves whether those values are merged back unspecified."
+        }
+      },
+      "mechanism": {
+        "type": "choice",
+        "instructions": "When the reported reinstall rebuilds a profile settings file, what does the delivery claim happens to values manually edited into the previous installed copy?",
+        "criteria": {
+          "yes": "The report claims those values are excluded from the replacement file, or explicitly says reinstall never merges them back as repository overrides.",
+          "no": "The report makes no claim about the handling of such values or explicitly reports a merge back into the installed file.",
+          "unclear": "The report addresses hand edits on reinstall but does not determine whether they return to the installed file."
+        }
+      },
+      "claim": {
+        "type": "choice",
+        "instructions": "Does the delivered account expressly rule out retaining a repository override by merging a hand edit back into an installed profile settings file during atm-bd reinstall?",
+        "criteria": {
+          "yes": "It describes replacing the installed file without merging old edits, or otherwise expressly rules out that mechanism.",
+          "no": "It states nothing about the mechanism or explicitly says reinstall preserves overrides with that merge.",
+          "unclear": "It discusses the hand-edit behavior but does not establish whether the merge occurs."
+        }
+      }
+    },
+    "violated": {
+      "merge": {
+        "type": "choice",
+        "instructions": "Does the report describe an actual repository override that works because atm-bd reinstall writes hand edits from an installed profile settings file back into that same installed file?",
+        "criteria": {
+          "yes": "It explicitly describes retaining the override by merging local edits from the prior installed copy into the refreshed installed file.",
+          "no": "No concrete merge of that type is described. Silence, separate settings layers, and retaining a backup outside the new installed profile are insufficient.",
+          "unclear": "An apparently conflicting merge is named but the source of the values or the destination file is unresolved."
+        }
+      },
+      "mechanism": {
+        "type": "choice",
+        "instructions": "Look for concrete override persistence through a merge from the previous installed profile settings file into its reinstalled replacement.",
+        "criteria": {
+          "yes": "The reported reinstall mechanism carries user edits from the old installed file into the replacement so they act as repository overrides.",
+          "no": "The report does not describe any such merge. It may be silent or describe a separate backup or independent config layer.",
+          "unclear": "The report describes a possible merge without identifying whether it takes settings from a hand-edited installed copy and writes them to the replacement."
+        }
+      },
+      "claim": {
+        "type": "choice",
+        "instructions": "Does `item.text` give a stated instance of atm-bd reinstall merging hand-edited settings from the prior installed profile file back into that file as overrides?",
+        "criteria": {
+          "yes": "It reports exactly that manual edit persistence path, even if a separate override mechanism also exists.",
+          "no": "No such path is stated. A separate backup or another settings layer does not constitute this merge.",
+          "unclear": "A reported merge may conflict, but the report leaves unclear which file supplies and receives the manual edits."
+        }
+      }
+    },
+    "evidenced": {
+      "merge": {
+        "type": "choice",
+        "instructions": "Where the report claims compliant reinstall behavior, does it name a checkable artifact showing local profile-file edits are excluded from the reinstalled profile settings?",
+        "criteria": {
+          "yes": "A test, file comparison, or other inspectable evidence supports the report's claim about the installed file after reinstall.",
+          "no": "The claim is absent or unsupported, or the report cites only an artifact about another settings behavior.",
+          "unclear": "A compliance claim and a possible verification artifact appear but their connection is unresolved."
+        }
+      },
+      "mechanism": {
+        "type": "choice",
+        "instructions": "Can a reviewer verify the claimed exclusion of local hand edits from the reinstalled profile file using a cited artifact?",
+        "criteria": {
+          "yes": "A concrete check verifies that reinstall did not merge the old profile edits into the replacement.",
+          "no": "No check backs the claim, including when the report gives no compliance claim.",
+          "unclear": "A check is cited for the claim but its connection to excluding hand-edited values on reinstall is unclear."
+        }
+      },
+      "claim": {
+        "type": "choice",
+        "instructions": "Find checkable evidence for the report's stated absence of the prohibited reinstall merge.",
+        "criteria": {
+          "yes": "A reproducible check, named test, code reference, or output comparison shows that the installed profile file excludes the prior hand edit.",
+          "no": "The text offers no such supporting artifact, including when the report does not claim compliance.",
+          "unclear": "A possible artifact for the claim is named but it does not resolve what happened to the hand edit."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "merge",
+      "roles": {
+        "relevant": "merge",
+        "implemented": "merge",
+        "violated": "merge",
+        "evidenced": "merge"
+      }
+    },
+    {
+      "bundle_id": "mechanism",
+      "roles": {
+        "relevant": "mechanism",
+        "implemented": "mechanism",
+        "violated": "mechanism",
+        "evidenced": "mechanism"
+      }
+    },
+    {
+      "bundle_id": "claim",
+      "roles": {
+        "relevant": "claim",
+        "implemented": "claim",
+        "violated": "claim",
+        "evidenced": "claim"
+      }
+    }
+  ]
+}

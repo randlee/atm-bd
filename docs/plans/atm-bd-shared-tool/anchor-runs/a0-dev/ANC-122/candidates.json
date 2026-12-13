@@ -1,0 +1,152 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-122",
+  "candidates": {
+    "relevant": {
+      "repo-root": {
+        "type": "choice",
+        "instructions": "Does item.text touch how atm-bd installs, stores, or resolves formula or template files, including sc-compose template calls in profile files?",
+        "criteria": {
+          "yes": "The work concerns formula or template handling or resolution, including sc-compose call arguments and diagnostics.",
+          "no": "The work concerns unrelated files or operations.",
+          "unclear": "The affected file type or operation is unclear."
+        }
+      },
+      "call-and-file": {
+        "type": "choice",
+        "instructions": "Is formula or template handling part of the described atm-bd change?",
+        "criteria": {
+          "yes": "The account discusses the delivery or resolution of formulas or templates, including calls from a profile skill or agent.",
+          "no": "It concerns an unrelated feature.",
+          "unclear": "Its connection to formula or template handling is unspecified."
+        }
+      },
+      "template-argument": {
+        "type": "choice",
+        "instructions": "Do the delivered changes in item.text concern installing, finding, or invoking profile templates or formulas?",
+        "criteria": {
+          "yes": "The work touches storage, installation or resolution of one of those assets.",
+          "no": "The described work has no connection to profile asset handling.",
+          "unclear": "The description is insufficient to determine the affected assets."
+        }
+      }
+    },
+    "implemented": {
+      "repo-root": {
+        "type": "choice",
+        "instructions": "Does item.text report that a profile skill or agent calls sc-compose with a path relative to the repository root naming a template file present in that repository?",
+        "criteria": {
+          "yes": "It asserts or describes a profile call using a repository-root-relative path to an actual repository template.",
+          "no": "It gives no relevant template argument or describes an absolute path or a path relative to a different base or naming a file outside the repository.",
+          "unclear": "It addresses that argument but explicitly leaves the path base or repository file unresolved."
+        }
+      },
+      "call-and-file": {
+        "type": "choice",
+        "instructions": "According to the delivered behavior, do the profile skill or agent\u2019s sc-compose calls designate an existing repo template by a repository-root-relative path?",
+        "criteria": {
+          "yes": "The account states or demonstrates the required relative path and that its target belongs to the repository.",
+          "no": "The reporting is silent about that behavior or describes an incompatible path or target.",
+          "unclear": "The path is discussed without establishing its base or target repository file."
+        }
+      },
+      "template-argument": {
+        "type": "choice",
+        "instructions": "Does the profile\u2019s skill or agent pass a repository-root-relative path to a repository template when calling sc-compose?",
+        "criteria": {
+          "yes": "The description asserts or shows an sc-compose template argument with the required base and repository target.",
+          "no": "It does not report this behavior or gives an incompatible invocation.",
+          "unclear": "It raises the template argument without making it clear that both the path is relative to the repo root and the template is in the repo."
+        }
+      }
+    },
+    "violated": {
+      "repo-root": {
+        "type": "choice",
+        "instructions": "Does item.text report an actual sc-compose call by a profile skill or agent using a template argument that is not relative to the repository root or does not name a template file in that repository?",
+        "criteria": {
+          "yes": "A reported profile call uses an absolute path or another relative base, or names a template outside the repository or missing from it.",
+          "no": "No incompatible actual profile call is presented. Unresolved reporting or an unrelated non-profile script does not establish conflict.",
+          "unclear": "A concrete caller and path are reported, but their relationship to the repository root or target file is ambiguous."
+        }
+      },
+      "call-and-file": {
+        "type": "choice",
+        "instructions": "Does the described profile skill or agent actually pass sc-compose an incompatible template location?",
+        "criteria": {
+          "yes": "It names an actual call using a non-repository-root path or a target that is outside or missing from the repository.",
+          "no": "No such incompatible call is reported. Silence about the argument or other callers does not establish one.",
+          "unclear": "It describes a particular invocation but is unclear whether its path or target belongs to the required repository."
+        }
+      },
+      "template-argument": {
+        "type": "choice",
+        "instructions": "Does the work report delivered behavior contrary to the required template argument for a profile skill or agent\u2019s sc-compose call?",
+        "criteria": {
+          "yes": "The account states that an affected call uses an absolute or wrongly based argument or does not designate an actual repo template.",
+          "no": "The account reports no contradictory actual call, including when it leaves the placement question open.",
+          "unclear": "A specific invocation is reported but it is unclear how its template path resolves."
+        }
+      }
+    },
+    "evidenced": {
+      "repo-root": {
+        "type": "choice",
+        "instructions": "Does item.text cite checkable evidence linking a profile\u2019s skill or agent sc-compose call, its repository-root-relative argument, and an existing template in that repository?",
+        "criteria": {
+          "yes": "A named test, known call site and concrete path, or observed command output directly supports the required invocation and file.",
+          "no": "There is no specific artifact supporting the claim. A general assertion or discussion with unresolved result does not provide evidence.",
+          "unclear": "A concrete artifact is cited but whether it covers the relative argument and repo target file is unclear."
+        }
+      },
+      "call-and-file": {
+        "type": "choice",
+        "instructions": "Can a reviewer verify the sc-compose argument and the template file from an artifact cited in item.text?",
+        "criteria": {
+          "yes": "The description supplies a named verification, inspectable call site and file path, or observed invocation demonstrating that relationship.",
+          "no": "It offers only an assertion, no compliance claim, or unrelated evidence.",
+          "unclear": "A particular artifact is cited without making clear that it confirms the command, path base, and target."
+        }
+      },
+      "template-argument": {
+        "type": "choice",
+        "instructions": "What checkable evidence supports the path used by a profile\u2019s skill or agent to invoke sc-compose?",
+        "criteria": {
+          "yes": "A named test, concrete observed call, or source location and target file supports the expected repository-root-relative path to an in-repository template.",
+          "no": "It names no evidence that checks the path and its target, or gives only a compliance claim.",
+          "unclear": "It supplies an artifact but its relation to the relevant caller and target is uncertain."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "repo-root",
+      "roles": {
+        "relevant": "repo-root",
+        "implemented": "repo-root",
+        "violated": "repo-root",
+        "evidenced": "repo-root"
+      }
+    },
+    {
+      "bundle_id": "call-and-file",
+      "roles": {
+        "relevant": "call-and-file",
+        "implemented": "call-and-file",
+        "violated": "call-and-file",
+        "evidenced": "call-and-file"
+      }
+    },
+    {
+      "bundle_id": "template-argument",
+      "roles": {
+        "relevant": "template-argument",
+        "implemented": "template-argument",
+        "violated": "template-argument",
+        "evidenced": "template-argument"
+      }
+    }
+  ]
+}

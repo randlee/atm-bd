@@ -1,0 +1,86 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "atm-bd-shared-tool",
+  "intent_ref": "docs/plans/atm-bd-shared-tool/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-062",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "When two or more in-progress phases select the same role file, atm-bd instructions must include that role file's text only once in its output.",
+      "quote": "Rand 12:22: \"the team isn't trusted to build an install hook installer. so important /plan-anchor for role. role should be in one location AND additional information should be allowed added. The profile which is currently running MUST pick the role when 'atm-bd instructions' is called based on the environment variables (ATM_TEAM, ATM_IDENTITY), and what phases are currently in progress. so the complication is: a) one or more roles may be in use at the same time. (these should be deduplicated). instructions should include what profile they are associated with. (I already approved a design with this). Additionally, repo must be able to add info to one or more roles (more info injected at startup) both at a plug-in level or globally.\"",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 12:11-12:52 PT (role placement); re-recorded with fuller verbatim quote",
+      "summary": "role: When several in-progress phases select the same role file, a",
+      "scope": "changes how atm-bd installs, stores, resolves or delivers role files or role text (atm-bd install, atm-bd instructions, session start, roles.toml, role_files)",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "test_instructions_same_role_once passed. In a fixture, two in-progress phases both selected the same developer role file. The test ran atm-bd instructions and verified that the unique text marker embedded in that file appeared exactly once in stdout."
+        ],
+        "fail": [
+          "With phase alpha and phase beta in progress and both selecting the same .atm-bd/demo/roles/dev.md file, atm-bd instructions emits that file’s full text twice, once for each phase."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "The account gives only a claim, makes no compliance claim, or provides evidence only for selecting or locating the file.",
+                "unclear": "A possible artifact is cited but does not clearly support the count under repeated selection.",
+                "yes": "A named verification, observed output count, or inspectable source location and output guard supports the single emission."
+              },
+              "instructions": "Does item.text give concrete evidence that the output contains the text of a role file selected by multiple in-progress phases exactly once?",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "It does not discuss output occurrence, or reports repeated text for the same selected file.",
+                "unclear": "It discusses deduplicating role text while explicitly leaving output behavior for the same file unresolved.",
+                "yes": "The account asserts or shows a single output occurrence of the shared file’s text under that condition."
+              },
+              "instructions": "Does item.text say that when at least two in-progress phases select the same role file, atm-bd instructions includes that file’s text in the output exactly once?",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "The work concerns unrelated files or operations.",
+                "unclear": "The affected files or operations are unspecified.",
+                "yes": "The work changes or checks role file installation, storage, selection, or delivery, including output or diagnostics from atm-bd instructions."
+              },
+              "instructions": "Does item.text touch how atm-bd selects or delivers role files or text?",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "There is no reported incompatible output. An open question about emission count or the inclusion of text from a distinct file is not a violation.",
+                "unclear": "Actual output and file selection are reported but it is unclear whether the same selected file’s text had an incompatible count.",
+                "yes": "The command is reported to repeat the same file’s text or omit it when at least two such phases select it."
+              },
+              "instructions": "Does item.text report actual output from atm-bd instructions that repeats or omits the text of a role file selected by multiple in-progress phases?",
+              "type": "choice"
+            }
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-12T21:24:12+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    }
+  ]
+}

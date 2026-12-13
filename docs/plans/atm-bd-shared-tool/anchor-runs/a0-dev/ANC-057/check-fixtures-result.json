@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-057",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "atm-bd install now records a checksum for every formula and template file it writes under .atm-bd/. The integration test test_asset_checksum_inventory enumerates all such written files and asserts that the installer records each file's own computed checksum under its installed path.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-057/check-fixtures/fixtures/dev-20261213T042732Z-fixture_ANC-057_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-057",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "The shipped atm-bd install writes formulas and templates under .atm-bd/. It saves only one checksum for the profile bundle and explicitly saves no checksum associated with each installed formula or template file.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-057/check-fixtures/fixtures/dev-20261213T042732Z-fixture_ANC-057_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-057/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-057/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-057/check-fixtures/fixtures/dev-20261213T042732Z-fixture_ANC-057_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-057/check-fixtures/fixtures/dev-20261213T042732Z-fixture_ANC-057_fail_1.json"
+    ]
+  },
+  "error": null
+}

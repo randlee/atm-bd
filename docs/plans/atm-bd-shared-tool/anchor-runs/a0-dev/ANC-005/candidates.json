@@ -1,0 +1,152 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-005",
+  "candidates": {
+    "relevant": {
+      "source": {
+        "type": "choice",
+        "instructions": "Decide whether item.text describes delivered work on the source of the atm-bd-lite task-close hook, whose maximum length is 150 lines. Judge the scope only.",
+        "criteria": {
+          "yes": "The report changes or checks the atm-bd-lite task-close hook or its source length.",
+          "no": "The report concerns a separate component and says nothing about this hook.",
+          "unclear": "The touched hook or component cannot be determined."
+        }
+      },
+      "hook": {
+        "type": "choice",
+        "instructions": "Does the delivered change touch, preserve, or verify the atm-bd-lite task-close hook? Its 150-line cap is the constraint being scoped. Do not decide whether the cap was met.",
+        "criteria": {
+          "yes": "The report concerns the hook, its source, or a verification focused on it.",
+          "no": "The report clearly concerns something else, such as website styling or a separate hook alone.",
+          "unclear": "The description could concern the task-close hook but does not identify it."
+        }
+      },
+      "measurement": {
+        "type": "choice",
+        "instructions": "Read the description of the delivered change. Is the atm-bd-lite task-close hook in scope for applying its cap of 150 source lines? Leave the line-count decision aside.",
+        "criteria": {
+          "yes": "This work edits the scoped hook or describes validating it.",
+          "no": "Only unrelated sources or activities are described.",
+          "unclear": "The named work cannot be resolved to the task-close hook or any other specific area."
+        }
+      }
+    },
+    "implemented": {
+      "source": {
+        "type": "choice",
+        "instructions": "According to item.text, does the delivered atm-bd-lite task-close hook contain at most 150 source lines? Judge the account of the result without evaluating the quality of its proof.",
+        "criteria": {
+          "yes": "The report asserts a ceiling of 150 lines was met, or gives a count of 150 or fewer for the hook.",
+          "no": "It gives a count over 150, says the ceiling was not met, or says nothing about the resulting hook's source length.",
+          "unclear": "It discusses the hook's resulting source size without resolving whether it is at or below 150."
+        }
+      },
+      "hook": {
+        "type": "choice",
+        "instructions": "Identify any statement about the resulting atm-bd-lite task-close hook length. Does that statement establish the claim of at most 150 lines? A bare but explicit claim counts for this judgment.",
+        "criteria": {
+          "yes": "The described hook is claimed to be within the cap, including a reported count equal to 150.",
+          "no": "The account records an overage or leaves out any length information for this hook.",
+          "unclear": "The account discusses length but leaves which side of the ceiling the hook falls on open."
+        }
+      },
+      "measurement": {
+        "type": "choice",
+        "instructions": "What does the delivery report claim about the scoped close hook's source length relative to the inclusive 150-line limit? Consider only the atm-bd-lite task-close hook.",
+        "criteria": {
+          "yes": "The report claims a compliant result, whether as a bound or as a count no greater than 150.",
+          "no": "The claim says the limit was exceeded, or there is no discussion of the close hook's source size.",
+          "unclear": "The source size is discussed but the count or its relation to the limit is undetermined."
+        }
+      }
+    },
+    "violated": {
+      "source": {
+        "type": "choice",
+        "instructions": "Does item.text state that the delivered atm-bd-lite task-close hook exceeds 150 source lines? A count of exactly 150 is allowed. Silence about the count does not establish a violation.",
+        "criteria": {
+          "yes": "It reports more than 150 lines in this task-close hook or explicitly admits an overage.",
+          "no": "It reports 150 or fewer lines, or contains no fact putting the task-close hook over the limit.",
+          "unclear": "It reports conflicting facts about the task-close hook overage that cannot be resolved."
+        }
+      },
+      "hook": {
+        "type": "choice",
+        "instructions": "Look solely for a conflict with the 150-line maximum for the atm-bd-lite task-close hook. Disregard line counts reported for distinct hooks.",
+        "criteria": {
+          "yes": "The delivered task-close hook is stated to be longer than 150 lines.",
+          "no": "Nothing reported establishes that this hook exceeded 150 lines, including when the result is unstated.",
+          "unclear": "Specific statements about the hook length disagree and the overage itself is uncertain."
+        }
+      },
+      "measurement": {
+        "type": "choice",
+        "instructions": "Look for a stated source-length violation of the atm-bd-lite task-close hook's inclusive cap of 150 lines. A report of resizing without a count or an overage statement does not by itself show a breach.",
+        "criteria": {
+          "yes": "The account describes a breach of the cap on the delivered close hook.",
+          "no": "The account gives a compliant count or no statement showing that the scoped hook is above the limit.",
+          "unclear": "The account offers incompatible evidence about whether the scoped hook exceeded the cap."
+        }
+      }
+    },
+    "evidenced": {
+      "source": {
+        "type": "choice",
+        "instructions": "Does the delivery report cite checkable support for the claim that the atm-bd-lite task-close hook has no more than 150 source lines?",
+        "criteria": {
+          "yes": "It names an inspection, line-count command and output, or a test supporting at most 150 lines for the task-close hook.",
+          "no": "It gives only a claim, supplies evidence of an overage only, or makes no claim of compliance.",
+          "unclear": "It cites a potentially relevant artifact but the link to compliance by this hook cannot be determined."
+        }
+      },
+      "hook": {
+        "type": "choice",
+        "instructions": "Find the record or artifact supporting an at-most-150 line result for the atm-bd-lite task-close hook. Judge whether the report provides this support.",
+        "criteria": {
+          "yes": "The report connects an identifiable hook file, count check or test to the compliant result.",
+          "no": "No compliance claim is made, or there is no checkable support for the claim.",
+          "unclear": "The evidence might support compliance, but it cannot be tied clearly to the hook or its source size."
+        }
+      },
+      "measurement": {
+        "type": "choice",
+        "instructions": "Can a reviewer verify compliance with the 150-line maximum from the specific file measurement or test cited for the atm-bd-lite task-close hook?",
+        "criteria": {
+          "yes": "An identifiable counted source or named check corroborates the result of 150 lines or fewer.",
+          "no": "Only an unsupported assertion, no compliance claim, or evidence unrelated to compliance appears.",
+          "unclear": "A check is mentioned but its object or its support for the compliant count is unclear."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "source",
+      "roles": {
+        "relevant": "source",
+        "implemented": "source",
+        "violated": "source",
+        "evidenced": "source"
+      }
+    },
+    {
+      "bundle_id": "hook",
+      "roles": {
+        "relevant": "hook",
+        "implemented": "hook",
+        "violated": "hook",
+        "evidenced": "hook"
+      }
+    },
+    {
+      "bundle_id": "measurement",
+      "roles": {
+        "relevant": "measurement",
+        "implemented": "measurement",
+        "violated": "measurement",
+        "evidenced": "measurement"
+      }
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "atm-bd-shared-tool",
+  "intent_ref": "docs/plans/atm-bd-shared-tool/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-094",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "The module named by a repository implementation setting may be a file committed in the repository under .atm-bd/<profile>/, and atm-bd must be able to import it from there.",
+      "quote": "yes, add this repo-level implementation setting. (accepting arch-ai 13:44: the repo's .atm-bd/<profile>/<profile>.toml names implementation = \"<module>:<Class>\"; the module may be a file the repo commits, e.g. under .atm-bd/<profile>/, holding a subclass of the profile; the upgrade reports it as an override (ANC-087); delete the setting and file once the fixed package is published)",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 13:46 PT (profile implementation)",
+      "summary": "implementation: repo module importable",
+      "scope": "changes how atm-bd selects the class that implements a profile (plugins.specs/resolve, atm_bd.plugins entry points, repo profile settings)",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "test_repo_implementation_imports_committed_module creates a fixture repository, commits .atm-bd/demo/override.py with RepoProfile, and puts implementation = \"override:RepoProfile\" in demo’s repository profile settings. After invoking the profile resolver, it asserts RepoProfile was loaded and the imported module’s file is the committed .atm-bd/demo/override.py."
+        ],
+        "fail": [
+          "atm-bd cannot import a module from .atm-bd/<profile>/ even if that module is committed and named in the repository implementation setting. The resolver accepts only modules from installed packages."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "The compliance claim is asserted without anything checkable, or no compliance claim is made.",
+                "unclear": "Something that might be evidence is mentioned, but it is not clear that it supports the compliance claim.",
+                "yes": "The description points to at least one checkable artifact (path, diff, command, test, comparison) that supports the compliance claim."
+              },
+              "instructions": "Where `item.text` claims the directive in `anchor.statement` was followed, does it cite concrete, checkable evidence for that claim: file paths, commit or diff references, commands that were run, test names or output, or a comparison against the required source? A bare assertion such as 'we followed the anchor' or 'based on X' with nothing checkable does not count. If the description does not claim the directive was followed at all, answer no.",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "It gives no account of the repository import capability or directly says a module there cannot be imported.",
+                "unclear": "It discusses repository implementation lookup but leaves the accessible source locations unspecified.",
+                "yes": "The account states or demonstrates that the named module can be imported from that repository path."
+              },
+              "instructions": "Does the delivered behavior allow atm-bd to import a module selected by the repository implementation setting from its committed file under .atm-bd/<profile>/? Judge what the account claims without requiring an artifact for this answer.",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "The described work is unrelated to profile selection and resolution.",
+                "unclear": "The affected surface is not specified clearly.",
+                "yes": "Delivery in one of those areas is described, including a change to entry point resolution diagnostics."
+              },
+              "instructions": "Does the reported work touch how atm-bd selects or resolves the class implementing a profile, including entry points, plugin resolution or repository implementation settings?",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "No such exclusion is described. Silence about import sources is not a violation, and using the default entry point without a repository setting is compatible.",
+                "unclear": "A stated policy might exclude the committed module, but the report does not establish that.",
+                "yes": "The described resolution excludes such a repository module, for example by requiring all configured modules to come from installed packages."
+              },
+              "instructions": "Does the report explicitly describe atm-bd refusing or bypassing the required import of a configured module from a committed file under .atm-bd/<profile>/?",
+              "type": "choice"
+            }
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-12T21:48:00+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    }
+  ]
+}

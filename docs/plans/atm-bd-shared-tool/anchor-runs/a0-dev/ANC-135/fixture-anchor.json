@@ -1,0 +1,86 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "atm-bd-shared-tool",
+  "intent_ref": "docs/plans/atm-bd-shared-tool/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-135",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": ".atm-bd/python must hold a per-machine interpreter path and must not be tracked by git.",
+      "quote": "Rand 14:25 answering arch-ai's settings table: '1. committed 2. committed 3. yes 4. yes 5. yes ATM_TEAM is actual variable.  I don't know about TMPDIR,not something I pay attention to 6. cron absolutely should be a setting.  global (default). ... 7. yes' (rows: 1 phase file .atm-bd/phase-<p>.toml committed or local?; 2 install record .atm-bd/installed.toml committed?; 3 profile definition settings all package defaults overridable through .atm-bd/<profile>/<profile>.toml?; 4 team settings .atm.toml and ATM roster left with ATM?; 5 environment variables (ATM_IDENTITY, ATM_TEAM, task scratch/worktree paths) left as environment only?; 6 hard-coded values to become settings, cron schedule every minute; 7 interpreter .atm-bd/python gitignored, keep per machine?)",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 14:25 PT (settings groups); Rand locks via 14:21 'lock anchors'",
+      "summary": "settings: interpreter per machine",
+      "scope": "changes where atm-bd settings are stored, committed, scoped or defaulted (phase files, installed.toml, profile.toml, .atm.toml, environment, cron schedule, .atm-bd/python)",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "test_python_path_is_machine_local passed. It configured the fixture machine’s Python executable to /home/fixture/env/bin/python and verified atm-bd wrote that exact path into .atm-bd/python. It then verified that git ls-files did not list .atm-bd/python and git check-ignore did."
+        ],
+        "fail": [
+          "The delivered change commits .atm-bd/python to the repository with /home/dev/env/bin/python as the shared interpreter path for all machines."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "No concrete supporting artifact is given. A general assertion or unresolved discussion is not evidence.",
+                "unclear": "A concrete artifact is cited but it is unclear whether it supports both the local value and untracked state.",
+                "yes": "A named test, observed file contents and Git status, or identifiable implementation and Git configuration supports both properties."
+              },
+              "instructions": "Does item.text cite concrete evidence that .atm-bd/python stores the local machine’s interpreter path and is untracked?",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "It gives no account of these properties or reports a shared interpreter path or tracked file.",
+                "unclear": "It discusses the interpreter file but expressly leaves its contents or Git state unresolved.",
+                "yes": "The account establishes both a per-machine Python interpreter path in .atm-bd/python and that the file is untracked."
+              },
+              "instructions": "Does item.text say or show that .atm-bd/python contains the machine-selected interpreter path and that the repository does not track the file in Git?",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "It concerns an unrelated feature.",
+                "unclear": "The affected configuration operation is unspecified.",
+                "yes": "It touches configuration handling, including selection, validation, storage, or reporting of an interpreter path."
+              },
+              "instructions": "Does item.text concern how atm-bd settings are stored, managed in Git, scoped or defaulted, or the diagnostics of those operations?",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "No incompatible actual file contents or tracking state are reported. An open question about those properties or tracking a different configuration file does not establish a conflict.",
+                "unclear": "A concrete path assignment or tracking outcome is reported but the file, scope or tracking status is ambiguous.",
+                "yes": "The work reports that this file is committed or otherwise Git-tracked, or assigns it a shared or wrong type of value in place of the per-machine interpreter path."
+              },
+              "instructions": "Does item.text report actual behavior where .atm-bd/python is tracked by Git or contains a value other than the machine-specific interpreter path?",
+              "type": "choice"
+            }
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-12T22:25:26+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    }
+  ]
+}

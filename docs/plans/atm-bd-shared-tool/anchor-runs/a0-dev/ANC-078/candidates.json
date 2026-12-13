@@ -1,0 +1,152 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-078",
+  "candidates": {
+    "relevant": {
+      "fresh": {
+        "type": "choice",
+        "instructions": "Identify what changed in `item.text`. Does it include how atm-bd installs, stores, resolves, or runs a profile file in a repository?",
+        "criteria": {
+          "yes": "Work affects profile skills, agents, references, settings, hooks, or cron, including file handling without environment changes.",
+          "no": "The work described does not touch how atm-bd handles repository profile files.",
+          "unclear": "The changed object is named but its relation to repository profile files is unresolved."
+        }
+      },
+      "invocation": {
+        "type": "choice",
+        "instructions": "Is the delivered change to installing, retaining, locating, or executing atm-bd profile files in a repository?",
+        "criteria": {
+          "yes": "Any profile skill, agent, reference, settings file, hook, or cron script's install, storage, resolution, or execution is touched or checked.",
+          "no": "The named work is outside these profile assets.",
+          "unclear": "It could affect a profile file but the report does not establish that."
+        }
+      },
+      "setup": {
+        "type": "choice",
+        "instructions": "Does the report concern an atm-bd repository profile file's install, store, resolution, or execution behavior?",
+        "criteria": {
+          "yes": "A profile reference, skill, agent, settings file, hook, or cron is part of the delivered work.",
+          "no": "The affected work is unrelated to profile file handling.",
+          "unclear": "The report does not say whether the affected file is used by the repository profile."
+        }
+      }
+    },
+    "implemented": {
+      "fresh": {
+        "type": "choice",
+        "instructions": "Read the actual delivered behavior claimed in `item.text`. Does it say each hook or cron call sets its environment from the repository and team settings current at that call?",
+        "criteria": {
+          "yes": "The report states per-invocation setup using contemporary values from both sources for the hook or cron calls it describes.",
+          "no": "The report does not describe invocation environment setup or explicitly relies on previous or incomplete source values.",
+          "unclear": "It discusses hook or cron settings but leaves which sources are used or when they determine the environment unspecified."
+        }
+      },
+      "invocation": {
+        "type": "choice",
+        "instructions": "What environment does the report say an actual invocation of a hook or cron receives? Look for a claim of values taken from repository and team settings at that call.",
+        "criteria": {
+          "yes": "The report describes each call building its environment from both settings sources at invocation time.",
+          "no": "It says nothing about the environment's sources and timing or expressly describes a setup that omits a source or is stale.",
+          "unclear": "It raises the subject of how the invocation gets settings but leaves timing or one or both sources open."
+        }
+      },
+      "setup": {
+        "type": "choice",
+        "instructions": "Does the delivered account state that hook and cron invocation setup uses the repository and team settings in effect for the individual call?",
+        "criteria": {
+          "yes": "The claimed setup uses both settings sources as they stand at each relevant invocation.",
+          "no": "The delivered account is silent about setup or reports a static, cached-at-install or incomplete settings environment.",
+          "unclear": "The setup is mentioned but it is unclear whether the call uses current values from both required sources."
+        }
+      }
+    },
+    "violated": {
+      "fresh": {
+        "type": "choice",
+        "instructions": "Does the report give a concrete instance of a hook or cron using an environment other than one set from current repository and team settings at the time of that call?",
+        "criteria": {
+          "yes": "The report says an invocation reuses stale values, or explicitly omits an applicable repository or team source.",
+          "no": "No explicit contrary setup is described. Silence and caching only definitions while using current values do not show a violation.",
+          "unclear": "A potential violation is described but it is unclear whether the invocation's values are stale or a required source is skipped."
+        }
+      },
+      "invocation": {
+        "type": "choice",
+        "instructions": "Find any reported environment that is reused across calls independently of current repository or team settings, or otherwise explicitly fails to use one source.",
+        "criteria": {
+          "yes": "The delivered hook or cron uses a prior snapshot in place of current values or explicitly ignores one required settings source.",
+          "no": "The report identifies no concrete instance of that behavior. A cached settings schema alone does not replace source values.",
+          "unclear": "A concrete environment behavior is reported but the value freshness or material source cannot be determined."
+        }
+      },
+      "setup": {
+        "type": "choice",
+        "instructions": "Does the reported hook or cron environment explicitly disregard current repository or team settings for a call?",
+        "criteria": {
+          "yes": "A call is said to ignore a required source or to consume a persisted snapshot regardless of subsequent changes.",
+          "no": "No explicit disregard is described, including when only unrelated behavior or a cache of definitions is stated.",
+          "unclear": "The report gives a possible disregard but does not establish how the invocation gets the actual values."
+        }
+      }
+    },
+    "evidenced": {
+      "fresh": {
+        "type": "choice",
+        "instructions": "When `item.text` claims per-call environment setup from current repository and team settings, does it name a checkable artifact supporting that claim?",
+        "criteria": {
+          "yes": "A named test, code point, or output checks or substantiates both input sources with invocation-time setup.",
+          "no": "There is no compliance claim, no supporting artifact, or only a check unrelated to environment setup at the time of each call.",
+          "unclear": "A compliance claim and a concrete possible artifact appear, but the link to both sources or current values remains unclear."
+        }
+      },
+      "invocation": {
+        "type": "choice",
+        "instructions": "Can a reviewer verify the reported environment refresh for each relevant hook or cron invocation from an artifact in `item.text`?",
+        "criteria": {
+          "yes": "A named check or artifact supports using values from both repository and team at the time of the call.",
+          "no": "The actual refresh is unsupported, absent, or accompanied only by evidence about unrelated behavior.",
+          "unclear": "A possible artifact is named for the claimed refresh but its link to current values from both sources is unclear."
+        }
+      },
+      "setup": {
+        "type": "choice",
+        "instructions": "Find a checkable artifact that backs the report's claim of current repository and team values setting the environment for each hook or cron call.",
+        "criteria": {
+          "yes": "A test, referenced runtime logic, or captured environment demonstrates both current settings sources at invocation time.",
+          "no": "There is no such supporting artifact, including when the report only discusses settings or offers a bare assertion.",
+          "unclear": "An artifact is named for the claim but it is uncertain whether it verifies both freshness and the two settings sources."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "fresh",
+      "roles": {
+        "relevant": "fresh",
+        "implemented": "fresh",
+        "violated": "fresh",
+        "evidenced": "fresh"
+      }
+    },
+    {
+      "bundle_id": "invocation",
+      "roles": {
+        "relevant": "invocation",
+        "implemented": "invocation",
+        "violated": "invocation",
+        "evidenced": "invocation"
+      }
+    },
+    {
+      "bundle_id": "setup",
+      "roles": {
+        "relevant": "setup",
+        "implemented": "setup",
+        "violated": "setup",
+        "evidenced": "setup"
+      }
+    }
+  ]
+}

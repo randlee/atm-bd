@@ -1,0 +1,86 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "atm-bd-shared-tool",
+  "intent_ref": "docs/plans/atm-bd-shared-tool/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-079",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "atm-bd install must consolidate each skill's reference files in the repository under .atm-bd/<profile>/ or .atm-bd/<profile-base>/.",
+      "quote": "arch-ai 13:24 (question): \"References: the extra docs a skill points to. These likely follow the template rule: one set in .atm-bd/<profile>/, named by path from SKILL.md.\" / Rand 13:27: \"3. yes, consolidate in profile or profile-base\"",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 13:27 PT (file types)",
+      "summary": "references: one set in profile or base",
+      "scope": "changes how atm-bd installs, stores, resolves or runs profile files (skills, agents, references, hook and cron scripts, settings) in a repository",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "test_install_one_skill_reference_set passed. It ran atm-bd install for fixture profile demo, whose skill supplies checklist.md and examples.md. After installation the repository inventory contained exactly one copy of each, at .atm-bd/demo/references/checklist.md and .atm-bd/demo/references/examples.md."
+        ],
+        "fail": [
+          "atm-bd install places copies of the same skill reference files under .claude/skills/audit/references/ and .codex/skills/audit/references/. It puts neither copy under the profile or profile base in .atm-bd/."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "It provides only an assertion, no claim, or evidence about an unrelated behavior.",
+                "unclear": "A possible artifact is cited but it is unclear whether it covers count and path.",
+                "yes": "A named verification, concrete observed inventory, or inspectable source and behavior supports both the number of sets and the allowed location."
+              },
+              "instructions": "Does item.text cite checkable evidence for the single reference set and its repository path under the profile or profile base?",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "It is silent about the layout, or reports duplicate references or an incompatible location.",
+                "unclear": "It discusses layout but explicitly leaves the single-set outcome or profile location unresolved.",
+                "yes": "It asserts or shows both consolidation and a location under .atm-bd/<profile>/ or .atm-bd/<profile-base>/."
+              },
+              "instructions": "Does item.text say that atm-bd install consolidates each skill’s reference files into a single reference set under its profile or profile base in the repository’s .atm-bd directory?",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "The work concerns unrelated files or operations.",
+                "unclear": "The affected files or operations are unspecified.",
+                "yes": "It touches profile references, skills, agents, scripts, settings or related file handling."
+              },
+              "instructions": "Does item.text concern how atm-bd installs, stores, resolves or runs profile files in a repository?",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "No incompatible layout is described. An unspecified layout or separate copies of the skill entry file do not establish reference duplication.",
+                "unclear": "An actual reference installation is described, but details about its count or destination leave its compatibility unclear.",
+                "yes": "The reported install duplicates the same reference set or places a skill reference outside either allowed subtree."
+              },
+              "instructions": "Does item.text report an actual install layout that duplicates a skill’s references or puts them outside both its profile and profile-base subtrees under .atm-bd/?",
+              "type": "choice"
+            }
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-12T21:29:49+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    }
+  ]
+}

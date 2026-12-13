@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-058",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "test_install_declared_base_materializes_assets starts with an empty fixture repository and a profile whose profile.toml declares hexide-bd as its base. The fixture base contains one formula and one template. The test runs atm-bd install for that profile and asserts both files now exist with the fixture contents under the installed base folder.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-058/check-fixtures/fixtures/dev-20261213T042700Z-fixture_ANC-058_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-058",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "When atm-bd install installs a profile declaring a base with formula and template files, it writes that base’s formula files but deliberately skips its template files. Installing the profile never writes its base’s templates.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-058/check-fixtures/fixtures/dev-20261213T042700Z-fixture_ANC-058_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-058/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-058/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-058/check-fixtures/fixtures/dev-20261213T042700Z-fixture_ANC-058_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-058/check-fixtures/fixtures/dev-20261213T042700Z-fixture_ANC-058_fail_1.json"
+    ]
+  },
+  "error": null
+}

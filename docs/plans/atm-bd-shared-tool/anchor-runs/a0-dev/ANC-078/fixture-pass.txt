@@ -1,0 +1,1 @@
+Every hook and cron invocation sets its environment from current repository and team settings. The integration test test_effective_env_per_invocation supplies distinct controlled values from each source, changes both settings between calls, and checks the environment presented to the hook and cron after each call.

@@ -1,0 +1,152 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-057",
+  "candidates": {
+    "relevant": {
+      "claim": {
+        "type": "choice",
+        "instructions": "Does `item.text` describe work on how atm-bd installs, stores, or resolves formulas or templates?",
+        "criteria": {
+          "yes": "The work affects or verifies a formula or template installer, store, registry, lookup, or related lint behavior.",
+          "no": "The work has no identified effect on installing, storing, or resolving these assets.",
+          "unclear": "The named component may handle those assets but the report does not establish that link."
+        }
+      },
+      "inventory": {
+        "type": "choice",
+        "instructions": "Identify the delivered component in `item.text`. Is it involved in formula or template placement, retrieval, or validation for atm-bd?",
+        "criteria": {
+          "yes": "The installer, asset storage or registry, formula or template lookup, or an associated lint check is in scope.",
+          "no": "The stated work is separate from the formula and template file lifecycle.",
+          "unclear": "The report names an ambiguous component and its role in handling these assets cannot be established."
+        }
+      },
+      "operation": {
+        "type": "choice",
+        "instructions": "Does the work described involve atm-bd's handling of formula or template files during install, storage, or resolution?",
+        "criteria": {
+          "yes": "The work changes or verifies handling of at least one of the file types, even if it only addresses file lookup or diagnostics.",
+          "no": "Only unrelated components or content are part of the work.",
+          "unclear": "The report leaves the connection between the affected component and either file type unclear."
+        }
+      }
+    },
+    "implemented": {
+      "claim": {
+        "type": "choice",
+        "instructions": "Read the delivered behavior actually claimed in `item.text`. Does that description state that atm-bd install records each formula's and each template's own checksum whenever it writes the file under .atm-bd/?",
+        "criteria": {
+          "yes": "It explicitly claims checksum recording for every written formula and template file within that directory tree.",
+          "no": "It states no installer checksum behavior for those assets, or it describes omitted individual checksums. Registry diagnostics on their own are silent about checksum recording.",
+          "unclear": "The description discusses checksum recording for installed assets but leaves coverage of each formula and template unresolved."
+        }
+      },
+      "inventory": {
+        "type": "choice",
+        "instructions": "What does `item.text` say the delivered installer records for the individual formulas and templates it writes below .atm-bd/? Look for a stated per-file checksum outcome.",
+        "criteria": {
+          "yes": "The report says each written formula and each written template has its own recorded checksum.",
+          "no": "There is no statement about the required checksum recording or there is a stated omission of per-file recording.",
+          "unclear": "It mentions checksums for those installed assets but leaves per-file recording or category coverage uncertain."
+        }
+      },
+      "operation": {
+        "type": "choice",
+        "instructions": "According to `item.text`, is individual checksum recording part of the delivered write behavior of atm-bd install for formula and template files under .atm-bd/?",
+        "criteria": {
+          "yes": "The account says the installer records a checksum associated with each qualifying file.",
+          "no": "The account does not describe any such recording, or explicitly says per-file recording is omitted.",
+          "unclear": "The account discusses installer checksums for these files without saying whether recording covers every file in both kinds."
+        }
+      }
+    },
+    "violated": {
+      "claim": {
+        "type": "choice",
+        "instructions": "Does `item.text` state a concrete case where atm-bd install writes a formula or template under .atm-bd/ without recording that file's own checksum?",
+        "criteria": {
+          "yes": "The report states that an installed formula or template lacks an individual recorded checksum, including when only an aggregate digest is saved.",
+          "no": "No concrete omission of a checksum for a qualifying file is stated. Silence about checksums and untouched manual files do not establish an omission.",
+          "unclear": "An apparent omission is described but it is unclear whether it affects a file that the installer writes under .atm-bd/."
+        }
+      },
+      "inventory": {
+        "type": "choice",
+        "instructions": "Look for an explicit gap in the described installed checksum inventory for files atm-bd install writes.",
+        "criteria": {
+          "yes": "A written formula or template under .atm-bd/ is described as missing its own recorded checksum. A bundle-only checksum leaves individual entries missing.",
+          "no": "The report describes no missing entry for an applicable file. A possibly related topic without a stated gap does not establish a violation.",
+          "unclear": "A missing checksum is mentioned but the report does not determine whether the file was an applicable formula or template written under .atm-bd/."
+        }
+      },
+      "operation": {
+        "type": "choice",
+        "instructions": "Does the described write behavior explicitly allow an installed formula or template to lack its recorded checksum under the .atm-bd/ scope?",
+        "criteria": {
+          "yes": "The report explicitly omits an individual checksum for a formula or template that the installer writes there.",
+          "no": "There is no explicit omission for a qualifying file, including where the report is silent or discusses unchanged files.",
+          "unclear": "A possible omission is stated but whether a qualifying file was written without a recorded checksum is unclear."
+        }
+      }
+    },
+    "evidenced": {
+      "claim": {
+        "type": "choice",
+        "instructions": "Does `item.text` name a checkable artifact supporting the claim that the installer records each written formula or template's own checksum?",
+        "criteria": {
+          "yes": "A named test, inventory, or equivalent artifact checks that each processed formula or template written under .atm-bd/ has a checksum recorded for that file.",
+          "no": "The report is silent, merely asserts compliance, or cites only checks unrelated to recording a checksum for each file.",
+          "unclear": "A potential checksum artifact is named but its coverage of individual installed assets remains unclear."
+        }
+      },
+      "inventory": {
+        "type": "choice",
+        "instructions": "Can the reader verify the reported one-checksum-per-file coverage for formulas and templates written by atm-bd install?",
+        "criteria": {
+          "yes": "The text identifies a source of verification such as a per-path checksum inventory or a named test tied to that coverage.",
+          "no": "It provides no supporting artifact for the stated coverage. A checksum claim without a supporting reference does not suffice.",
+          "unclear": "The report mentions evidence but does not establish whether it verifies the required per-file coverage."
+        }
+      },
+      "operation": {
+        "type": "choice",
+        "instructions": "Find a measurement, test, or inspectable output that corroborates the claimed individual checksum recording for installed formulas and templates.",
+        "criteria": {
+          "yes": "A described check or recorded output supports the claim that each applicable file has its own recorded checksum.",
+          "no": "No corroboration for that claim appears, including checks limited to file discovery, lookup, or diagnostics.",
+          "unclear": "Evidence is named but it is uncertain whether it checks the installer records a checksum for each written file."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "claim",
+      "roles": {
+        "relevant": "claim",
+        "implemented": "claim",
+        "violated": "claim",
+        "evidenced": "claim"
+      }
+    },
+    {
+      "bundle_id": "inventory",
+      "roles": {
+        "relevant": "inventory",
+        "implemented": "inventory",
+        "violated": "inventory",
+        "evidenced": "inventory"
+      }
+    },
+    {
+      "bundle_id": "operation",
+      "roles": {
+        "relevant": "operation",
+        "implemented": "operation",
+        "violated": "operation",
+        "evidenced": "operation"
+      }
+    }
+  ]
+}

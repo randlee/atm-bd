@@ -1,0 +1,1 @@
+The phase cron uses a schedule setting with a global default and does not force a fixed schedule. Test test_configurable_phase_cron_schedule captures the schedule passed to the scheduler for a supplied value and for an empty settings input, and checks the supplied schedule and global default respectively.

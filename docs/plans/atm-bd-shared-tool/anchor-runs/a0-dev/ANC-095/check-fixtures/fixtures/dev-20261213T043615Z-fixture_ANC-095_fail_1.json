@@ -1,0 +1,148 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T043615Z-fixture_ANC-095_fail_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T04:36:15+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-095/fixture-anchor.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-095:fail:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 220
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-095",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "When atm-bd install upgrades a profile in a repository that sets implementation for that profile, it must report the implementation setting as an override.",
+      "quote": "yes, add this repo-level implementation setting. (accepting arch-ai 13:44: the repo's .atm-bd/<profile>/<profile>.toml names implementation = \"<module>:<Class>\"; the module may be a file the repo commits, e.g. under .atm-bd/<profile>/, holding a subclass of the profile; the upgrade reports it as an override (ANC-087); delete the setting and file once the fixed package is published)",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 13:46 PT (profile implementation)",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "contradicted",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "ffb172c8c5d807b7aa12bc8bd0b78158389b461fd9f5c96ac48716a9e67ceed6",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "The work concerns unrelated behavior.",
+            "unclear": "The affected profile behavior is unspecified.",
+            "yes": "The change concerns implementation classes, profile entry points, repository implementation configuration or reporting that setting."
+          },
+          "instructions": "Does item.text touch class selection in atm-bd profiles or the repository implementation setting, including its handling during upgrades?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "It says nothing about upgrade reporting, or describes an upgrade omitting the override report.",
+            "unclear": "It discusses the reporting path but explicitly leaves the classification or output unresolved.",
+            "yes": "The account asserts or demonstrates reporting the configured implementation as an override in the profile’s upgrade output."
+          },
+          "instructions": "Does item.text say that atm-bd install reports the repository implementation setting as an override when it upgrades the profile for which that setting is defined?",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "No incompatible upgrade output is reported. An open reporting question or mere class selection does not establish a conflict.",
+            "unclear": "A concrete upgrade result is given but its repository setting or reported classification is unclear.",
+            "yes": "The account describes such an upgrade and explicitly reports omission or an output classification incompatible with an override."
+          },
+          "instructions": "Does item.text report actual behavior where atm-bd install upgrades a profile with a repository implementation setting and omits reporting that setting as an override?",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "There is no concrete supporting artifact. A general claim, discussion of output, or unresolved report does not provide evidence.",
+            "unclear": "A concrete artifact is cited but whether it substantiates reporting as an override on upgrade is unclear.",
+            "yes": "A named check with outcome, observed upgrade output, or cited source location with the specific reporting behavior supports the classification."
+          },
+          "instructions": "Does item.text cite a checkable artifact supporting that atm-bd install reports the configured repository implementation as an override at upgrade?",
+          "type": "choice"
+        }
+      },
+      "near_threshold": true,
+      "confirmed": true,
+      "verdict": "contradicted",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.64,
+          "probabilities": {
+            "no": 0.76,
+            "unclear": 0.01,
+            "yes": 0.23
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.01,
+            "unclear": 0.0,
+            "yes": 0.99
+          }
+        }
+      },
+      "min_confidence": 0.98,
+      "explanation": "The delivered work went against this anchor.",
+      "usage": {
+        "input_tokens": 940,
+        "output_tokens": 152
+      },
+      "attempts": 2,
+      "item_chars_sent": 220
+    }
+  ],
+  "summary": {
+    "counts": {
+      "contradicted": 1
+    },
+    "failing": [
+      "ANC-095"
+    ],
+    "leaning_counts": {
+      "contradicted": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

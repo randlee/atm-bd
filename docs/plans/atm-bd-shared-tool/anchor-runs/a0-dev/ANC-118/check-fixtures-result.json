@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-118",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "test_shared_base_upgrade_group passed for both computer and repository upgrade paths. Each fixture installed demo-lite and demo-swarm with the same base at version 1. An upgrade request naming only demo-lite advanced both profiles to version 2 in the same operation, and the tests checked both final versions.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-118/check-fixtures/fixtures/dev-20261213T043824Z-fixture_ANC-118_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-118",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "Both demo-lite and demo-swarm are installed in the repository and declare the same profile base. atm-bd upgrades demo-lite by itself and leaves demo-swarm at its previous version.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-118/check-fixtures/fixtures/dev-20261213T043824Z-fixture_ANC-118_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-118/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-118/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-118/check-fixtures/fixtures/dev-20261213T043824Z-fixture_ANC-118_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-118/check-fixtures/fixtures/dev-20261213T043824Z-fixture_ANC-118_fail_1.json"
+    ]
+  },
+  "error": null
+}

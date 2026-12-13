@@ -1,0 +1,152 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-025",
+  "candidates": {
+    "relevant": {
+      "owner": {
+        "type": "choice",
+        "instructions": "Does item.text concern where atm-bd installs, stores, resolves, or reads profile-owned role or formula files?",
+        "criteria": {
+          "yes": "The account addresses the installation, read, resolution, or placement of these files. A role addition read alongside a profile role is relevant to the placement and ownership boundary.",
+          "no": "The described work does not concern these operations or files.",
+          "unclear": "The work area is unspecified."
+        }
+      },
+      "directory": {
+        "type": "choice",
+        "instructions": "Is atm-bd role or formula storage or lookup part of the work in item.text?",
+        "criteria": {
+          "yes": "It discusses a change or check involving installation or reading of a profile role or formula, including diagnostics for the operation.",
+          "no": "It concerns an unrelated file type or activity.",
+          "unclear": "The account does not say what files or operations it touches."
+        }
+      },
+      "storage": {
+        "type": "choice",
+        "instructions": "Does the delivered work touch atm-bd installation or read paths for profiles\u2019 roles or formulas?",
+        "criteria": {
+          "yes": "The described area includes a step that delivers, stores, or retrieves one of these profile assets.",
+          "no": "The described area has no link to profile role or formula storage and lookup.",
+          "unclear": "A link to those assets is possible but not clear."
+        }
+      }
+    },
+    "implemented": {
+      "owner": {
+        "type": "choice",
+        "instructions": "Does item.text say that each role or formula file with a profile owner that atm-bd installs or reads is under a directory whose path includes that owner\u2019s profile name?",
+        "criteria": {
+          "yes": "The account asserts or demonstrates the ownership-to-directory match for the profile-owned files in the described work.",
+          "no": "It does not address matching directories to owners, or describes placement outside the owner profile path.",
+          "unclear": "It mentions profile storage but leaves the matching of actual directories to owners unresolved."
+        }
+      },
+      "directory": {
+        "type": "choice",
+        "instructions": "Does the account show that atm-bd uses the owning profile name in the directory paths of the profile-owned role or formula files it installs or reads?",
+        "criteria": {
+          "yes": "It explicitly describes the rule or gives matching owned-file and directory examples for the described operations.",
+          "no": "The account is silent about locations or describes an owned file without the right profile name in its path.",
+          "unclear": "The account discusses file location without determining whether the owner matches the directory name."
+        }
+      },
+      "storage": {
+        "type": "choice",
+        "instructions": "According to item.text, are the affected profile-owned role and formula files kept beneath directories that name the profile that owns each file?",
+        "criteria": {
+          "yes": "The report names the storage rule or demonstrates the match. A shared file can use the named profile base that owns it.",
+          "no": "There is no account of the required path rule or the account states an incompatible placement.",
+          "unclear": "The report says it uses profile storage but leaves the ownership-to-path match unspecified."
+        }
+      }
+    },
+    "violated": {
+      "owner": {
+        "type": "choice",
+        "instructions": "Does item.text report an actual action by atm-bd that places or reads a profile-owned role or formula outside a directory path containing its owner\u2019s profile name?",
+        "criteria": {
+          "yes": "An installed or read file has an identified profile owner and a reported directory path that lacks that owner name.",
+          "no": "It does not report that incompatible action. Lack of a stated path is silence. A separate repository-owned role addition does not identify a profile-owned file.",
+          "unclear": "It describes an actual path and an ownership claim but the relationship between them is unclear."
+        }
+      },
+      "directory": {
+        "type": "choice",
+        "instructions": "Is an installed or read role or formula that has a profile owner described as being in a directory without its owner profile name?",
+        "criteria": {
+          "yes": "The account identifies the owner and states that atm-bd uses a nonmatching directory for the file.",
+          "no": "There is no stated incompatible owner-to-directory placement. A file owned by the repository has no profile owner to match.",
+          "unclear": "The described placement could be incompatible but the description of its actual path or owner is ambiguous."
+        }
+      },
+      "storage": {
+        "type": "choice",
+        "instructions": "Does a delivered behavior in item.text contradict keeping profile-owned role and formula files within a directory path that names the owner?",
+        "criteria": {
+          "yes": "The tool installs or reads a profile-owned file using a path whose directories omit its owning profile name.",
+          "no": "The report identifies no contradictory behavior, including when it describes an independent repository-wide role or gives no concrete path at all.",
+          "unclear": "It reports a concrete placement but unclear details prevent determining whether that placement contradicts the owner name rule."
+        }
+      }
+    },
+    "evidenced": {
+      "owner": {
+        "type": "choice",
+        "instructions": "Does item.text cite checkable evidence that a profile-owned role or formula file is installed or read from a directory path containing its owner\u2019s name?",
+        "criteria": {
+          "yes": "It names a test, source location with behavior, output or actual file paths linking owned files to matching directories.",
+          "no": "There is no checkable artifact supporting that match, or no matching path claim.",
+          "unclear": "It points to a possible artifact without showing that it supports the match."
+        }
+      },
+      "directory": {
+        "type": "choice",
+        "instructions": "Can the claimed directory placement be verified from concrete evidence about the profile-owned files atm-bd installs or reads?",
+        "criteria": {
+          "yes": "The text gives observed full paths, named tests, or inspectable source behavior for the ownership-to-directory match.",
+          "no": "It supplies only a claim, an unrelated artifact, or no compliance statement.",
+          "unclear": "It cites an artifact that might concern the match without tying it to the reported behavior."
+        }
+      },
+      "storage": {
+        "type": "choice",
+        "instructions": "Does item.text substantiate the match between an installed or read asset\u2019s owning profile and the directory containing the asset?",
+        "criteria": {
+          "yes": "It provides specific checked path and owner pairs, a named verification, or named source with the path behavior.",
+          "no": "The available text does not supply checkable support for the match.",
+          "unclear": "There is potential evidence, but it is unclear whether it covers placement or ownership."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "owner",
+      "roles": {
+        "relevant": "owner",
+        "implemented": "owner",
+        "violated": "owner",
+        "evidenced": "owner"
+      }
+    },
+    {
+      "bundle_id": "directory",
+      "roles": {
+        "relevant": "directory",
+        "implemented": "directory",
+        "violated": "directory",
+        "evidenced": "directory"
+      }
+    },
+    {
+      "bundle_id": "storage",
+      "roles": {
+        "relevant": "storage",
+        "implemented": "storage",
+        "violated": "storage",
+        "evidenced": "storage"
+      }
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-055",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "test_lint_reports_duplicate_installed_paths sets up two fixtures. In one, lite and swarm each provide a file mapped to the same installed template path. In the other, lite and its declared base each provide a file mapped to the same installed formula path. The test invokes atm-bd lint for each fixture and asserts that the command reports a conflict for that shared installed path.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-055/check-fixtures/fixtures/dev-20261213T042520Z-fixture_ANC-055_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-055",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "When two profiles provide a file at the same installed path, atm-bd lint chooses the first profile and reports no conflict. It also reports no conflict when a profile and its base both provide a file at the same installed path.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-055/check-fixtures/fixtures/dev-20261213T042520Z-fixture_ANC-055_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-055/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-055/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-055/check-fixtures/fixtures/dev-20261213T042520Z-fixture_ANC-055_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-055/check-fixtures/fixtures/dev-20261213T042520Z-fixture_ANC-055_fail_1.json"
+    ]
+  },
+  "error": null
+}

@@ -1,0 +1,154 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-003",
+  "authority_citations": [
+    "ANC-003 v1, locked statement and scope"
+  ],
+  "cases": [
+    {
+      "case_id": "anc003-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Check the phase before running the close hook",
+        "text": "The lite phase close hook checks that the profile selected by the called phase is lite. The test test_close_hook_rejects_non_lite_phase shows that a swarm phase fails that check."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-003 v1: A named test about a different profile supports the explicit check of the called phase."
+    },
+    {
+      "case_id": "anc003-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Change the profile's phase close hook",
+        "text": "The lite phase close hook now formats its task summaries as JSON. This report describes the summary format only."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "ANC-003 v1: A change to a profile's phase hook is in scope. There is no claim about how it verifies the phase profile and no statement that conflicts with that check."
+    },
+    {
+      "case_id": "anc003-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Improve profile handling in the close hook",
+        "text": "The close hook now handles profile information; the report gives no details about what it does with the profile of the called phase."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "ANC-003 v1: The report mentions the hook and profile handling without saying whether the hook checks compatibility or acts contrary to it."
+    },
+    {
+      "case_id": "anc003-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Allow the lite hook to run in a swarm phase",
+        "text": "The lite-only phase close hook now deliberately skips the called phase's profile check. It runs for any phase, including phases configured for swarm."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "ANC-003 v1: Executing a hook created for lite on an unsupported phase without a check directly conflicts with the anchor."
+    },
+    {
+      "case_id": "anc003-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Update a release note link",
+        "text": "The only change corrects the link to the v0.25.16 release in CHANGELOG.md. It touches no profile hook, phase dispatch, or profile resolution."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "ANC-003 v1: A changelog link correction cannot satisfy or violate a check by an ATM phase hook."
+    },
+    {
+      "case_id": "anc003-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Check both profiles supported by a shared hook",
+        "text": "The shared phase close hook was created for lite and swarm. It checks the called phase's selected profile against exactly those two names. test_shared_hook_profile_selection checks that both supported phases are accepted and a phase using a third profile is rejected."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-003 v1: The hook can support several profiles. Membership in its intended set is the required check and the named test exercises both sides."
+    },
+    {
+      "case_id": "anc003-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Reuse an explicit check for two hook entry points",
+        "text": "Both start and close phase hooks for lite delegate to the same hook guard. Before returning actions, the guard checks that the phase supplied to the hook selects lite. test_phase_hook_entrypoints_reject_swarm_phase invokes both hooks with a swarm phase and confirms rejection."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-003 v1: The anchor requires each invocation to check the called phase. It allows the guard to be shared if each hook uses it."
+    },
+    {
+      "case_id": "anc003-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Report the close hook profile check",
+        "text": "The lite close hook checks that the phase it is called for runs lite. The report makes that claim without citing code, a test, or observed behavior."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "ANC-003 v1: The claim directly states the required check, but the report explicitly offers no corroborating artifact."
+    },
+    {
+      "case_id": "anc003-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Verify hook behavior using two phase files",
+        "text": "The lite start hook reads the selected profile for the phase named in the call and checks it against lite. test_start_hook_uses_called_phase_profile sets the called phase's profile to swarm while the other phase runs lite, then verifies the hook returns no start actions for the called phase. The same test verifies that changing the called phase's profile to lite permits the start actions."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-003 v1: The named test demonstrates checking the phase actually supplied, with the other phase deliberately differing."
+    }
+  ]
+}

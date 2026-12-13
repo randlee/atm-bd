@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-062",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "test_instructions_same_role_once passed. In a fixture, two in-progress phases both selected the same developer role file. The test ran atm-bd instructions and verified that the unique text marker embedded in that file appeared exactly once in stdout.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-062/check-fixtures/fixtures/dev-20261213T042844Z-fixture_ANC-062_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-062",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "With phase alpha and phase beta in progress and both selecting the same .atm-bd/demo/roles/dev.md file, atm-bd instructions emits that file’s full text twice, once for each phase.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-062/check-fixtures/fixtures/dev-20261213T042844Z-fixture_ANC-062_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-062/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-062/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-062/check-fixtures/fixtures/dev-20261213T042844Z-fixture_ANC-062_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-062/check-fixtures/fixtures/dev-20261213T042844Z-fixture_ANC-062_fail_1.json"
+    ]
+  },
+  "error": null
+}

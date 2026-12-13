@@ -1,0 +1,144 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T052510Z-fixture_ANC-078_pass_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T05:25:10+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchors.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-078:pass:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 315
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-078",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "Each hook or cron invocation must set its environment from the repository and team settings at the time of that call.",
+      "quote": "4. can we run from wheel? environment must be set per call from repo/team settings, but code should stay in wheel",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 13:27 PT (file types)",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "satisfied",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "b98ce9ff25c9ea5033677bb4807735886655b34fe516ade1aef4651fe61273cc",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "The affected work is unrelated to profile file handling.",
+            "unclear": "The report does not say whether the affected file is used by the repository profile.",
+            "yes": "A profile reference, skill, agent, settings file, hook, or cron is part of the delivered work."
+          },
+          "instructions": "Does the report concern an atm-bd repository profile file's install, store, resolution, or execution behavior?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "The delivered account is silent about setup or reports a static, cached-at-install or incomplete settings environment.",
+            "unclear": "The setup is mentioned but it is unclear whether the call uses current values from both required sources.",
+            "yes": "The claimed setup uses both settings sources as they stand at each relevant invocation."
+          },
+          "instructions": "Does the delivered account state that hook and cron invocation setup uses the repository and team settings in effect for the individual call?",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "No explicit disregard is described, including when only unrelated behavior or a cache of definitions is stated.",
+            "unclear": "The report gives a possible disregard but does not establish how the invocation gets the actual values.",
+            "yes": "A call is said to ignore a required source or to consume a persisted snapshot regardless of subsequent changes."
+          },
+          "instructions": "Does the reported hook or cron environment explicitly disregard current repository or team settings for a call?",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "There is no such supporting artifact, including when the report only discusses settings or offers a bare assertion.",
+            "unclear": "An artifact is named for the claim but it is uncertain whether it verifies both freshness and the two settings sources.",
+            "yes": "A test, referenced runtime logic, or captured environment demonstrates both current settings sources at invocation time."
+          },
+          "instructions": "Find a checkable artifact that backs the report's claim of current repository and team values setting the environment for each hook or cron call.",
+          "type": "choice"
+        }
+      },
+      "verdict": "satisfied",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.01,
+            "unclear": 0.0,
+            "yes": 0.99
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.96,
+          "probabilities": {
+            "no": 0.02,
+            "unclear": 0.01,
+            "yes": 0.97
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        }
+      },
+      "min_confidence": 0.96,
+      "explanation": "The directive was followed and evidenced.",
+      "usage": {
+        "input_tokens": 953,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 315
+    }
+  ],
+  "summary": {
+    "counts": {
+      "satisfied": 1
+    },
+    "failing": [],
+    "leaning_counts": {
+      "satisfied": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": true
+  }
+}

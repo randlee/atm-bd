@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-144",
+  "authority_citations": [
+    "ANC-144 v1 locked statement and scope",
+    "Rand's phase-label and anchor-exclusion query direction in the locked quote"
+  ],
+  "cases": [
+    {
+      "case_id": "anc144-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Phase bead read applies two label conditions",
+        "text": "The delivered bd query for phase beads selects only records labeled for the requested phase and excludes any record labeled anchor. Test test_phase_query_filters_labels checks that the query returns a requested-phase task while omitting an anchor of that phase and a task of another phase."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-144 v1. The claimed query uses both conditions and the test differentiates the two exclusion reasons."
+    },
+    {
+      "case_id": "anc144-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Bead read improves a transport error",
+        "text": "The patch changes the error message atm-bd emits when the bd subprocess fails during a read. Test test_bd_read_error checks the new diagnostic text."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "ANC-144 v1. Bead read behavior is in scope but no phase or anchor filter is claimed."
+    },
+    {
+      "case_id": "anc144-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Phase and anchor labels discussed",
+        "text": "The report discusses target phase labels and the anchor label in the phase bead query. It leaves unspecified how either label affects selection in the delivered result."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "ANC-144 v1. The topic is explicit but the query's delivered behavior is undetermined."
+    },
+    {
+      "case_id": "anc144-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Phase query returns anchor-labeled rows",
+        "text": "The delivered bd query for phase beads filters on the requested phase label but explicitly returns every matching bead even when it also carries the anchor label. The query has no anchor exclusion."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "ANC-144 v1. The query has one required condition but explicitly violates the other."
+    },
+    {
+      "case_id": "anc144-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Changelog fixes a credit",
+        "text": "The only change corrects a contributor name in the project changelog."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "ANC-144 v1. No behavior that reads beads from bd is involved."
+    },
+    {
+      "case_id": "anc144-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "An anchor with the requested phase is excluded",
+        "text": "The bd phase query selects beads labeled for the requested phase and excludes any bead labeled anchor even if both labels are present. Test test_phase_label_does_not_include_anchor uses records with the requested phase alone, the phase plus anchor, and unrelated phase labels, and asserts only the first is selected."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-144 v1. The anchor label still excludes the record when the positive phase match also holds."
+    },
+    {
+      "case_id": "anc144-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Independent single-bead lookup can still open an anchor",
+        "text": "The bd query for a phase's beads selects the requested phase label and excludes anchor-labeled records. A separate bd show command looking up a specific ID can still show an anchor. Test test_phase_and_id_queries_are_distinct verifies both phase filters and independently checks the ID lookup."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-144 v1. A look-up by individual ID is distinct from querying a phase's beads and need not apply those two filters."
+    },
+    {
+      "case_id": "anc144-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Phase label filter asserted",
+        "text": "The delivered phase bead query selects the requested phase label and excludes all anchor-labeled beads. The report includes no test, query trace, or code reference."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "ANC-144 v1. Both conditions are claimed, with no checkable supporting artifact."
+    },
+    {
+      "case_id": "anc144-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Mixed-label query test proves both conditions",
+        "text": "The bd query for a phase's beads returns only beads labeled for the requested phase, excluding any labeled anchor. Test test_phase_query_excludes_anchors feeds a requested-phase task, a requested-phase anchor, an unrelated-phase task, and an unlabelled task and verifies that only the requested-phase task appears."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-144 v1. The fixed input distinguishes correct selection of the phase label and exclusion of the anchor label."
+    }
+  ]
+}

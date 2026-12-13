@@ -1,0 +1,206 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-092",
+  "candidates": {
+    "relevant": {
+      "upgrade-output": {
+        "type": "choice",
+        "instructions": "Does item.text concern how atm-bd stores, scopes, or layers settings, or sets the hook, cron, or agent environment?",
+        "criteria": {
+          "yes": "The work describes profile configuration or those settings or environments, including behavior and diagnostics during install upgrade.",
+          "no": "The work concerns unrelated files or operations.",
+          "unclear": "The affected configuration or operation is unclear."
+        }
+      },
+      "settings": {
+        "type": "choice",
+        "instructions": "Does the delivered work touch atm-bd settings or the runtime environments it derives from settings?",
+        "criteria": {
+          "yes": "It changes or checks settings storage, layering, overrides, or a hook, cron, or agent environment.",
+          "no": "It concerns an unrelated feature.",
+          "unclear": "Its connection to those settings or environments is unspecified."
+        }
+      },
+      "listing": {
+        "type": "choice",
+        "instructions": "Are atm-bd profile settings, their scope, or hook, cron, or agent environment handling part of the described work?",
+        "criteria": {
+          "yes": "The accounted change touches settings or one of those environments, including upgrade settings output.",
+          "no": "It has no connection to them.",
+          "unclear": "The relevant subsystem is not identified."
+        }
+      }
+    },
+    "implemented": {
+      "upgrade-output": {
+        "type": "choice",
+        "instructions": "According to item.text, when atm-bd install upgrades an installed profile, does it determine which settings the repository overrides and list each one in the output?",
+        "criteria": {
+          "yes": "The account asserts or demonstrates both finding the repository profile overrides and listing each overridden setting at upgrade.",
+          "no": "It is silent about detection and per-setting output, or describes an upgrade that omits detection or any override name.",
+          "unclear": "It discusses overrides and the upgrade output but explicitly leaves detection or completeness of the list unresolved."
+        }
+      },
+      "settings": {
+        "type": "choice",
+        "instructions": "Does the reported profile upgrade identify the settings overridden by the repository and report every one separately in the installer output?",
+        "criteria": {
+          "yes": "The account states or shows that actual repository override settings are identified and every override name is listed.",
+          "no": "It never describes the required behavior, or describes missing names, detection, or output.",
+          "unclear": "It raises the relationship between overrides and upgrade output without resolving what is identified and listed."
+        }
+      },
+      "listing": {
+        "type": "choice",
+        "instructions": "When the profile was upgraded through atm-bd install in the described work, did the tool check repository overrides and list all affected setting names?",
+        "criteria": {
+          "yes": "Repository override detection and a complete output list are asserted or demonstrated.",
+          "no": "No outcome is given for that behavior or some required behavior is reported absent.",
+          "unclear": "The report addresses override output without making the upgrade\u2019s actual detection or listing clear."
+        }
+      }
+    },
+    "violated": {
+      "upgrade-output": {
+        "type": "choice",
+        "instructions": "Does item.text report actual upgrade behavior that misses repository overrides or leaves an overridden profile setting out of the atm-bd install output?",
+        "criteria": {
+          "yes": "The report states that upgrading an existing profile fails to find overrides or omits any actual overridden setting from its output, including a summary count without names.",
+          "no": "No incompatible upgrade behavior is reported. An open question and fresh install behavior alone do not establish a conflict.",
+          "unclear": "Actual upgrade behavior is reported but it is unclear whether a known override was missed or omitted."
+        }
+      },
+      "settings": {
+        "type": "choice",
+        "instructions": "Is there a reported upgrade of an installed profile where the installer bypasses checking repository overrides or fails to name all of them in its output?",
+        "criteria": {
+          "yes": "The stated behavior is that detection does not run or some repository override name does not appear.",
+          "no": "There is no stated incompatible upgrade behavior. Unrelated settings behavior and fresh install output do not conflict.",
+          "unclear": "The account gives a concrete upgrade outcome without making whether it missed an override clear."
+        }
+      },
+      "listing": {
+        "type": "choice",
+        "instructions": "Do actual acts in the described work contradict detecting and listing each repository profile override at upgrade?",
+        "criteria": {
+          "yes": "The stated upgrade behavior misses overrides or fails to list each one.",
+          "no": "The account describes no such result. Silence about an upgrade does not show a conflict.",
+          "unclear": "It reports actual behavior that might omit a known override but does not clearly resolve it."
+        }
+      }
+    },
+    "evidenced": {
+      "upgrade-output": {
+        "type": "choice",
+        "instructions": "Does item.text provide checkable evidence that atm-bd install identifies and lists each repository profile override during upgrade?",
+        "criteria": {
+          "yes": "It cites an observed upgrade output, named validating test, or inspectable source with specific behavior covering both detection of repository overrides and their full listing.",
+          "no": "It gives only an assertion, no claim, or evidence about unrelated behavior.",
+          "unclear": "It cites an artifact but leaves whether it covers detection or complete listing unclear."
+        }
+      },
+      "settings": {
+        "type": "choice",
+        "instructions": "Can the claimed detection and full listing be verified from a concrete artifact named in item.text?",
+        "criteria": {
+          "yes": "The text ties named source behavior, a specific test, or observed output to all repository overrides of the upgraded profile.",
+          "no": "It states only the desired result or offers no checkable support.",
+          "unclear": "An artifact is identified without making clear that it covers the upgrade\u2019s required behavior."
+        }
+      },
+      "listing": {
+        "type": "choice",
+        "instructions": "Does the description give evidence for every overridden setting being listed by the profile upgrade?",
+        "criteria": {
+          "yes": "Named test coverage, inspected source behavior, or actual output connects known repository override settings to the installer\u2019s upgrade report.",
+          "no": "It merely asserts the result, remains silent, or gives unrelated evidence.",
+          "unclear": "A possible artifact is mentioned without a clear connection to the settings listed."
+        }
+      },
+      "artifact": {
+        "type": "choice",
+        "instructions": "Does item.text name an inspectable artifact that shows repository profile overrides were detected and each was listed by atm-bd install during an upgrade?",
+        "criteria": {
+          "yes": "A named test with an outcome, observed upgrade output, or specific source behavior tied to a code location supports the full outcome.",
+          "no": "No supporting artifact is cited. This includes a general statement about changing upgrade output or an account that leaves what was detected or listed open.",
+          "unclear": "A concrete artifact is cited but it is unclear whether it demonstrates both detection and complete listing."
+        }
+      },
+      "support": {
+        "type": "choice",
+        "instructions": "For a claim of finding and listing every repository override on upgrade, does the report give concrete supporting evidence?",
+        "criteria": {
+          "yes": "The account supplies a concrete upgrade observation, named and explained test, or identifiable implementation with the claimed behavior.",
+          "no": "There is no such concrete artifact in the report. Merely discussing the topic or saying the result is unspecified supplies no evidence.",
+          "unclear": "The report includes a tangible artifact whose relationship to detection or listing all overrides is genuinely unclear."
+        }
+      },
+      "checkable": {
+        "type": "choice",
+        "instructions": "Can a reviewer check from an identified artifact in item.text that all repository override names appeared in atm-bd install upgrade output after detection?",
+        "criteria": {
+          "yes": "A specific test, actual named output, or cited source location with detection and output behavior supports this result.",
+          "no": "The account provides no identifiable artifact, makes no claim about the result, or only says the result is unresolved.",
+          "unclear": "There is an identified artifact but what it verifies about the override list is ambiguous."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "upgrade-output",
+      "roles": {
+        "relevant": "upgrade-output",
+        "implemented": "upgrade-output",
+        "violated": "upgrade-output",
+        "evidenced": "upgrade-output"
+      }
+    },
+    {
+      "bundle_id": "settings",
+      "roles": {
+        "relevant": "settings",
+        "implemented": "settings",
+        "violated": "settings",
+        "evidenced": "settings"
+      }
+    },
+    {
+      "bundle_id": "listing",
+      "roles": {
+        "relevant": "listing",
+        "implemented": "listing",
+        "violated": "listing",
+        "evidenced": "listing"
+      }
+    },
+    {
+      "bundle_id": "artifact",
+      "roles": {
+        "relevant": "upgrade-output",
+        "implemented": "upgrade-output",
+        "violated": "upgrade-output",
+        "evidenced": "artifact"
+      }
+    },
+    {
+      "bundle_id": "support",
+      "roles": {
+        "relevant": "upgrade-output",
+        "implemented": "upgrade-output",
+        "violated": "upgrade-output",
+        "evidenced": "support"
+      }
+    },
+    {
+      "bundle_id": "checkable",
+      "roles": {
+        "relevant": "upgrade-output",
+        "implemented": "upgrade-output",
+        "violated": "upgrade-output",
+        "evidenced": "checkable"
+      }
+    }
+  ]
+}

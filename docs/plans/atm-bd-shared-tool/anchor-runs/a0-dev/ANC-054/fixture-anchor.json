@@ -1,0 +1,86 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "atm-bd-shared-tool",
+  "intent_ref": "docs/plans/atm-bd-shared-tool/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-054",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "When a profile declares a profile-base, atm-bd install must write the formula and template files that the profile-base provides to .atm-bd/<profile-base>/ and not to .atm-bd/<profile>/.",
+      "quote": "shared templates (shared between hexide-bd-lite and -swarm? / 13:15 'yes, anchor these decisions.' (accepting arch-ai's proposal) / 12:11 'we should consider supporting profile-bases ... hexide-bd is a profile-base (not a end-user profile)'",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 PT (formulas/templates)",
+      "summary": "templates: shared files in base folder",
+      "scope": "changes how atm-bd installs, stores or resolves formula or template files (atm-bd install, registry, HARNESS_DIRS, sc-compose pour paths, atm task assign template paths, atm-bd lint)",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "atm-bd install puts both base-provided formulas and base-provided templates only in the declared base's directory. For a hexide-bd-lite installation, test_install_base_layout checks .atm-bd/hexide-bd/formulas/shared.toml and .atm-bd/hexide-bd/templates/shared.j2 are present and checks neither file exists under .atm-bd/hexide-bd-lite/."
+        ],
+        "fail": [
+          "When hexide-bd-lite declares hexide-bd as its base, atm-bd install writes the base formulas and templates to both .atm-bd/hexide-bd/ and .atm-bd/hexide-bd-lite/. This delivers a copy of every base file in the consuming profile directory."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "No artifact supports the compliant install outcome, including artifacts about different properties and assertions without verification.",
+                "unclear": "A possibly relevant artifact is present but its coverage of the base-only placement is uncertain.",
+                "yes": "The report identifies a test or measured install result that shows the base locations and rules out copies in the consuming profile."
+              },
+              "instructions": "Does the evidence described in `item.text` let the reader check the claim that atm-bd install leaves formulas and templates from a declared base only in its base directory?",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "The description says nothing about these asset destinations or explicitly describes a behavior other than the required placement. Formula or template metadata or lookup work alone is silent about this behavior.",
+                "unclear": "The description addresses the base assets' install destinations but leaves whether they receive a base-only destination open.",
+                "yes": "The description positively states the base-only install destination for the base's formulas and templates."
+              },
+              "instructions": "Read only the delivered behavior actually claimed in `item.text`. Does that text itself state that atm-bd install puts both kinds of assets supplied by a declared base in the base directory alone?",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "The described work does not affect formula or template handling.",
+                "unclear": "The report names a possibly related component but leaves its connection to formula or template handling unresolved.",
+                "yes": "The changed or verified work affects handling of a formula or template, including installer, registry, lint, or lookup behavior."
+              },
+              "instructions": "Does `item.text` describe work on the installation, storage, or resolution of atm-bd formulas or templates?",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "The report describes no concrete misplaced base-provided file. Omitting the destination entirely or discussing it without deciding is insufficient.",
+                "unclear": "It gives an apparently incompatible result whose file origin or actual destination is uncertain.",
+                "yes": "The report puts at least one base-provided formula or template outside the base directory, including duplicating it under the consuming profile."
+              },
+              "instructions": "Look for a reported install result inconsistent with base files belonging under .atm-bd/<profile-base>/ alone.",
+              "type": "choice"
+            }
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-12T21:24:11+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    }
+  ]
+}

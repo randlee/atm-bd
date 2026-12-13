@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-075",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "test_install_skill_markdown_for_all_harnesses builds a profile with train and verify skills and invokes atm-bd install in an empty test repository. For each of train and verify, it asserts that SKILL.md exists below that skill’s directory within .claude/skills/, .codex/skills/ and .cursor/skills/.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-075/check-fixtures/fixtures/dev-20261213T043156Z-fixture_ANC-075_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-075",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "atm-bd install writes each profile skill’s SKILL.md to .claude/skills/ and .codex/skills/ only. It deliberately leaves every Cursor skill folder without the profile’s SKILL.md.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-075/check-fixtures/fixtures/dev-20261213T043156Z-fixture_ANC-075_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-075/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-075/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-075/check-fixtures/fixtures/dev-20261213T043156Z-fixture_ANC-075_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-075/check-fixtures/fixtures/dev-20261213T043156Z-fixture_ANC-075_fail_1.json"
+    ]
+  },
+  "error": null
+}

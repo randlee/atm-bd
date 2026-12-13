@@ -1,0 +1,1 @@
+Repository overrides do not work by reinstall merging hand-edited installed profile settings. Test test_reinstall_does_not_merge_profile_edits adds a repository value directly to the old installed profile TOML, reinstalls the profile, and compares the reinstalled TOML to the distributed settings. The comparison confirms the hand edit was not merged back.

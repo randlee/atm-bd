@@ -1,0 +1,152 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-004",
+  "candidates": {
+    "relevant": {
+      "route": {
+        "type": "choice",
+        "instructions": "Does the delivered change in item.text touch how atm-bd validates a phase plan, including the validation command or implementation?",
+        "criteria": {
+          "yes": "The description changes or examines the phase plan checker, its invocation, or its results.",
+          "no": "It changes an unrelated part of the repository such as website art.",
+          "unclear": "It is unclear whether phase plan validation is involved."
+        }
+      },
+      "phase": {
+        "type": "choice",
+        "instructions": "Is the subject of the work in item.text plan validation in atm-bd?",
+        "criteria": {
+          "yes": "The work involves checking the contents of a phase plan or changes the path from an atm-bd command to that check.",
+          "no": "The work has no connection to phase plan validation in atm-bd.",
+          "unclear": "There is insufficient detail to determine the subject."
+        }
+      },
+      "surface": {
+        "type": "choice",
+        "instructions": "Does item.text describe delivered work that affects atm-bd plan validation or the atm-bd verify command that invokes it?",
+        "criteria": {
+          "yes": "The change affects validation logic, its diagnostics, or the verify route.",
+          "no": "The change concerns an unrelated feature or artifact.",
+          "unclear": "The described surface is too vague to identify."
+        }
+      }
+    },
+    "implemented": {
+      "route": {
+        "type": "choice",
+        "instructions": "Does invoking atm-bd verify --phase with a phase name run validation for that phase plan, according to item.text? A delegated call counts.",
+        "criteria": {
+          "yes": "The description states or demonstrates that verify validates the selected phase plan.",
+          "no": "The description omits the verify-to-plan-validation route or explicitly says verify does not validate.",
+          "unclear": "Verify and plan validation are both mentioned, but their connection is specifically left unresolved."
+        }
+      },
+      "phase": {
+        "type": "choice",
+        "instructions": "Does the account say that the selected phase plan is validated through the atm-bd verify --phase subcommand?",
+        "criteria": {
+          "yes": "Running verify for a phase executes validation for that plan, directly or through a helper.",
+          "no": "It never asserts this route or assigns all validation to another command.",
+          "unclear": "It discusses the command and validation together without resolving whether the route runs validation."
+        }
+      },
+      "surface": {
+        "type": "choice",
+        "instructions": "In the work described, does atm-bd verify --phase trigger a check of the named phase plan?",
+        "criteria": {
+          "yes": "The account says the invocation triggers the check, or describes an invocation that produced a plan validation result.",
+          "no": "It is silent about an invocation path or says verify performs no plan check.",
+          "unclear": "It acknowledges the invocation path without making clear whether the check follows."
+        }
+      }
+    },
+    "violated": {
+      "route": {
+        "type": "choice",
+        "instructions": "Does item.text explicitly report delivered behavior that rules out plan validation through atm-bd verify --phase?",
+        "criteria": {
+          "yes": "It says verify does not validate the named plan or all plan validation runs only through another command.",
+          "no": "Nothing reported rules out that route. Omission of the route alone is not a conflict.",
+          "unclear": "An action may rule it out, but the actual behavior is ambiguous."
+        }
+      },
+      "phase": {
+        "type": "choice",
+        "instructions": "Does the described work prevent the atm-bd verify --phase subcommand from checking the selected plan?",
+        "criteria": {
+          "yes": "The description explicitly removes or bypasses plan validation from verify for a named phase.",
+          "no": "It does not describe removal or bypass. Delegation and unrelated preflight checks do not conflict.",
+          "unclear": "A possible bypass is described but its effect on the route cannot be determined."
+        }
+      },
+      "surface": {
+        "type": "choice",
+        "instructions": "Does item.text show an incompatible alternative to running plan validation through atm-bd verify --phase?",
+        "criteria": {
+          "yes": "A different command is the exclusive route or verify is explicitly a no-op for validation.",
+          "no": "There is no reported incompatible behavior. Silence about the route does not count.",
+          "unclear": "The account reports a competing route without making exclusivity or bypass clear."
+        }
+      }
+    },
+    "evidenced": {
+      "route": {
+        "type": "choice",
+        "instructions": "Does item.text cite a checkable artifact showing that a named phase plan is validated by atm-bd verify --phase?",
+        "criteria": {
+          "yes": "It identifies the handler and validation call in a source file, or a named test or captured execution demonstrating validation through verify.",
+          "no": "There is no checkable artifact for this route, only a general claim, or evidence for unrelated behavior.",
+          "unclear": "It cites a possible artifact but does not make clear how it supports the route."
+        }
+      },
+      "phase": {
+        "type": "choice",
+        "instructions": "Is there concrete evidence in item.text that running atm-bd verify --phase invokes the selected plan validator?",
+        "criteria": {
+          "yes": "The text gives an inspectable file and command-to-validator call path, or a named test or observed outcome demonstrating it.",
+          "no": "There is only an assertion or no compliance claim to support.",
+          "unclear": "There is an artifact but whether it demonstrates the specific invocation is unclear."
+        }
+      },
+      "surface": {
+        "type": "choice",
+        "instructions": "Can a reviewer verify from the cited evidence that atm-bd verify --phase performed a plan check for the requested phase?",
+        "criteria": {
+          "yes": "The account points to inspectable source wiring, a test with an observed result, or command output showing the check.",
+          "no": "It supplies only the claim, an artifact unrelated to the route, or no claim about compliance.",
+          "unclear": "It points to an artifact that might cover the route without describing how."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "route",
+      "roles": {
+        "relevant": "route",
+        "implemented": "route",
+        "violated": "route",
+        "evidenced": "route"
+      }
+    },
+    {
+      "bundle_id": "phase",
+      "roles": {
+        "relevant": "phase",
+        "implemented": "phase",
+        "violated": "phase",
+        "evidenced": "phase"
+      }
+    },
+    {
+      "bundle_id": "surface",
+      "roles": {
+        "relevant": "surface",
+        "implemented": "surface",
+        "violated": "surface",
+        "evidenced": "surface"
+      }
+    }
+  ]
+}

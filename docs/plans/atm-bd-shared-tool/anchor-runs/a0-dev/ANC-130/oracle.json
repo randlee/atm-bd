@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-130",
+  "authority_citations": [
+    "ANC-130 v1, locked statement, scope and provenance",
+    "Rand 14:25 settings table response, row 2 (locked quote)"
+  ],
+  "cases": [
+    {
+      "case_id": "anc130-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Track the repository install record",
+        "text": "The delivery tracks .atm-bd/installed.toml in Git. Running git ls-files --error-unmatch -- .atm-bd/installed.toml prints that exact path and exits successfully in the delivered repository."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-130 v1: The report asserts Git tracking and provides a check that observes it directly."
+    },
+    {
+      "case_id": "anc130-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Change the default cron schedule",
+        "text": "The default cron schedule is now an atm-bd setting loaded from repository defaults. The report discusses only the schedule and its default."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "ANC-130 v1: Cron defaults are explicitly in scope. No Git tracking behavior for the install record is described."
+    },
+    {
+      "case_id": "anc130-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Change how the install record is stored",
+        "text": "The delivery changes how .atm-bd/installed.toml is stored. The report omits any details about whether Git tracks the file."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "ANC-130 v1: The report names the specific file without establishing its Git status or describing contrary behavior."
+    },
+    {
+      "case_id": "anc130-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Keep the install record as an ignored local artifact",
+        "text": "The delivered repository explicitly ignores .atm-bd/installed.toml. The file is kept only in the working tree and is never tracked by Git."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "ANC-130 v1: An ignored, untracked install record explicitly violates the tracking requirement."
+    },
+    {
+      "case_id": "anc130-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Correct a changelog typo",
+        "text": "The only delivered change fixes a spelling error in CHANGELOG.md."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "ANC-130 v1: The wording edit does not affect storage, version control, scope or defaults for atm-bd settings."
+    },
+    {
+      "case_id": "anc130-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Keep the file tracked when the installer updates it",
+        "text": "The upgrade updated the contents of .atm-bd/installed.toml and left it tracked. git ls-files --error-unmatch -- .atm-bd/installed.toml succeeds, and git status reports the same path as modified."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-130 v1: A tracked file can have modified working-tree contents. The cited Git commands establish the relevant state."
+    },
+    {
+      "case_id": "anc130-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Track the install record and leave interpreter selection local",
+        "text": "The delivered repository tracks .atm-bd/installed.toml while ignoring the separate machine-specific .atm-bd/python. git ls-files -- .atm-bd/installed.toml lists the required install record."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-130 v1: The tracking requirement names the install record. Treating a different machine-local file separately is compatible."
+    },
+    {
+      "case_id": "anc130-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Track the exact install record path",
+        "text": "The delivered repository tracks .atm-bd/installed.toml in Git. This report only asserts that claim and cites no commit, command result or other evidence."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "ANC-130 v1: The precise tracking assertion is present without any supporting artifact."
+    },
+    {
+      "case_id": "anc130-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Inspect the tree of a delivered commit for the install record",
+        "text": "git ls-tree -r --name-only HEAD -- .atm-bd/installed.toml prints .atm-bd/installed.toml in the fixture repository. The output shows that the install record is present at that exact path in the delivered commit."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-130 v1: A Git commit tree entry directly demonstrates that the exact required file is tracked."
+    }
+  ]
+}

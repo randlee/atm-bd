@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-106",
+  "authority_citations": [
+    "ANC-106 v1, locked statement, scope and provenance",
+    "Approved intent v7, SETTINGS OVERRIDES AND PROFILE IMPLEMENTATION, Rand 14:01"
+  ],
+  "cases": [
+    {
+      "case_id": "anc106-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Warn with the file name before replacing an edited installed file",
+        "text": "During forced reinstall, atm-bd install prints a warning naming each installed file it is about to replace after a local edit. test_install_warns_before_replacing_edited_file records warning and write events in call order and asserts the named warning comes first."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-106 v1: The report and test cover both the identifying file name and the required order."
+    },
+    {
+      "case_id": "anc106-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Record installer-created directories",
+        "text": "atm-bd install now records the paths of harness folders it creates in its installation report. This report describes directory creation and reporting only."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "ANC-106 v1: Writing and reporting files during installation is in scope. No behavior concerning replacement of edited installed files is stated."
+    },
+    {
+      "case_id": "anc106-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Revise warnings for edited installed files",
+        "text": "The delivery changes the warning associated with replacing a locally edited installed file. The report leaves the warning contents and when it is printed unspecified."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "ANC-106 v1: It discusses the warning but does not establish naming or order and states no conflicting rule."
+    },
+    {
+      "case_id": "anc106-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Print the warning after replacing the edited file",
+        "text": "On a forced reinstall atm-bd install first replaces the locally edited installed file. It prints a warning naming that file only after writing the replacement and emits no warning beforehand."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "ANC-106 v1: The reported warning identifies the right file but is explicitly printed too late."
+    },
+    {
+      "case_id": "anc106-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Fix a changelog date",
+        "text": "The only change corrects the release date in CHANGELOG.md."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "ANC-106 v1: A changelog edit does not affect writing, replacing or reporting installed files or settings."
+    },
+    {
+      "case_id": "anc106-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Name every edited file before its replacement",
+        "text": "test_install_warns_for_each_edited_path edits two installed files with different names, then runs forced reinstall and captures ordered output and write calls. For each replaced file it asserts that a warning naming that file occurs before its replacement write."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-106 v1: The ordering and named warning apply separately to both replaced files."
+    },
+    {
+      "case_id": "anc106-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Leave unedited files outside the edited-file warning condition",
+        "text": "During forced reinstall atm-bd install prints a warning naming each locally edited installed file before replacing it. It need not issue this edited-file warning when updating unchanged installed files. test_install_warns_only_for_edited_files uses both file types and confirms the warning naming the edited file comes before that file’s write."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-106 v1: An unchanged file is outside the requirement, and the changed-file branch still names the file before replacement."
+    },
+    {
+      "case_id": "anc106-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Warn by name before every replacement of an edited file",
+        "text": "The delivered atm-bd install prints a warning naming each file it previously installed and that a user edited, before replacing that file. No test, source location or observed execution is cited."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "ANC-106 v1: The delivery claim states the entire obligation without checkable support."
+    },
+    {
+      "case_id": "anc106-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Capture warning and replacement order with controlled calls",
+        "text": "test_force_install_prints_named_warning_before_replacement first installs flow.toml, then changes its contents. The test runs atm-bd install --force with controlled warning and replacement sinks that record calls in a shared list. It asserts that the warning naming flow.toml is recorded before the replacement write for flow.toml."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-106 v1: The named test demonstrates both the file identity and the order using controlled call observations."
+    }
+  ]
+}

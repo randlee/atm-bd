@@ -1,0 +1,86 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "atm-bd-shared-tool",
+  "intent_ref": "docs/plans/atm-bd-shared-tool/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-055",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "atm-bd lint must report a conflict when two profiles, or a profile and its profile-base, both provide a file at the same installed path.",
+      "quote": "10:45 'if plugins/hexide-bd-lite and plugins/hexide-bd-swarm both defined the same file, this would be a conflict that atm-bd lint must pick-up. if plugins/hexide-bd-lite and plugins/hexide-bd defined the same file, this would be a conflict that atm-bd lint must pick up.' / 13:15 'yes, anchor these decisions.' (accepting arch-ai's proposal)",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 PT (formulas/templates)",
+      "summary": "templates: lint conflict on duplicate",
+      "scope": "changes how atm-bd installs, stores or resolves formula or template files (atm-bd install, registry, HARNESS_DIRS, sc-compose pour paths, atm task assign template paths, atm-bd lint)",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "test_lint_reports_duplicate_installed_paths sets up two fixtures. In one, lite and swarm each provide a file mapped to the same installed template path. In the other, lite and its declared base each provide a file mapped to the same installed formula path. The test invokes atm-bd lint for each fixture and asserts that the command reports a conflict for that shared installed path."
+        ],
+        "fail": [
+          "When two profiles provide a file at the same installed path, atm-bd lint chooses the first profile and reports no conflict. It also reports no conflict when a profile and its base both provide a file at the same installed path."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "The implementation is only asserted, or no supporting artifact covers the conflict behavior.",
+                "unclear": "A possible artifact is named, but whether it supports both pairings is unclear.",
+                "yes": "A cited test, command output, or inspectable code location demonstrates both pairs are handled, directly or through a common rule covering both."
+              },
+              "instructions": "Does the report give a checkable artifact that supports atm-bd lint reporting shared-installed-path conflicts for both required provider pairings?",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "There is no account of detecting such overlaps, or the text explicitly denies reporting for one or both required pairings.",
+                "unclear": "The item discusses handling such overlaps but leaves which provider pairings trigger reports unclear.",
+                "yes": "Both pairings are covered by the stated or demonstrated conflict reporting."
+              },
+              "instructions": "Does the report state or demonstrate that atm-bd lint reports a conflict at a shared installed path for each required provider pairing: two profiles, and a profile and its base? Count an explicit account of delivered behavior even without an artifact.",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "The work concerns something outside all these operations.",
+                "unclear": "The report is too vague to identify the affected operation.",
+                "yes": "It changes or relies on one of the scoped operations, including a template source lookup change with no lint details."
+              },
+              "instructions": "Does the work touch how atm-bd installs, stores or resolves formula or template files, or how atm-bd lint handles installed files?",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "No suppression is described. A base referenced by two profiles remains one provider if the files only come from the base.",
+                "unclear": "A stated rule might suppress a required conflict but its effect is ambiguous.",
+                "yes": "It states duplicate paths from two profiles or from a profile and its base can pass without a conflict report."
+              },
+              "instructions": "Does the item explicitly describe behavior that suppresses a lint conflict when two separate providers in either required pairing provide a file at the same installed path?",
+              "type": "choice"
+            }
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-12T21:24:11+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "atm-bd-shared-tool",
+  "intent_ref": "docs/plans/atm-bd-shared-tool/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-141",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "The atm-bd timeouts for ATM commands, phase start and stop, and subprocess calls must be settings with global default values, not values fixed in code.",
+      "quote": "Rand 14:25: 'can we make the timeouts settings?' / Rand 15:19 asked arch-ai to stop sending him decisions ('why are there endless decisions for me pending...'); arch-ai decided 'Timeouts become settings with global defaults, the same as the cron schedule'",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai decision 2026-12-12 15:19 PT at Rand's direction; locked per Rand 14:21 'lock anchors'",
+      "summary": "settings: timeouts are settings",
+      "scope": "changes where atm-bd settings are stored, committed, scoped or defaulted",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "test_atm_bd_timeouts_use_settings_and_global_defaults drives ATM commands, phase start, phase stop and subprocess calls through a controlled adapter that records timeout arguments. For each operation it checks the argument equals the global default when no setting is supplied and equals the supplied setting in a second run."
+        ],
+        "fail": [
+          "ATM command and phase-start timeouts use configurable settings, but the delivered phase-stop code and subprocess calls still use fixed numeric timeout constants and ignore settings."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "There is no checkable support for that complete behavior or no claim is made.",
+                "unclear": "Possible evidence is given but its coverage of the named timeouts or global defaults is unclear.",
+                "yes": "A named test, observable result or concrete code reference supports both parts and the covered operations."
+              },
+              "instructions": "Does the account cite an artifact that supports both configurable settings and global defaults for the timeouts for ATM commands, phase start and stop, and subprocess calls?",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "The report is silent about the timeout behavior or explicitly leaves at least one named class fixed in code.",
+                "unclear": "Timeout handling is discussed but the required settings, global defaults or coverage are unclear.",
+                "yes": "The account covers settings and global defaults for every named operation."
+              },
+              "instructions": "Does the report state or demonstrate that timeouts for ATM commands, phase start and stop, and subprocess calls are configurable settings with global defaults? Judge the implementation claim even if unsupported.",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "Only unrelated work is described.",
+                "unclear": "The affected operation is unclear.",
+                "yes": "A described change affects any scoped operation, even when it concerns provider instead of timeout settings."
+              },
+              "instructions": "Does the report touch where atm-bd settings are stored, committed, scoped or defaulted?",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "No contrary behavior is stated. An operation using its global default in the absence of an override is compatible.",
+                "unclear": "A stated timeout policy might prevent settings or defaults from working, but its effect is unclear.",
+                "yes": "At least one ATM command, phase start or stop, or subprocess timeout is stated to ignore settings or lack a global default."
+              },
+              "instructions": "Does the delivery explicitly keep a fixed timeout in code for any covered operation or otherwise exclude the required timeout setting with global defaults?",
+              "type": "choice"
+            }
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-12T23:26:49+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    }
+  ]
+}

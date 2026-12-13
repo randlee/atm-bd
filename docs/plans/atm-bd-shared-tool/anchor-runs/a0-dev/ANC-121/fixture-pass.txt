@@ -1,0 +1,1 @@
+The installed repository contains a single set of the profile's formulas and templates for all harnesses. Test test_one_profile_asset_tree enumerates the installed formula and template paths and confirms the one shared set with no copies in any harness folder.

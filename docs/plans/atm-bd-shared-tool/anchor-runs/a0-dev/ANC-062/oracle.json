@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-062",
+  "authority_citations": [
+    "ANC-062 v1, locked statement and scope",
+    "Approved intent v7, role delivery at 12:22 and accepted 12:40 proposal"
+  ],
+  "cases": [
+    {
+      "case_id": "anc062-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Emit each selected role file once",
+        "text": "In instructions.py, atm-bd instructions tracks the role files already emitted during a single invocation. If two or more in-progress phases select the same file, only the first contributes that file\u2019s text to the output."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The cited implementation describes a specific output guard for repeated selection of one file across active phases."
+    },
+    {
+      "case_id": "anc062-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Role selection diagnostics",
+        "text": "The atm-bd instructions command logs the path of each role file that the active phases select."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "Selection and delivery of role files are relevant, but logging selected paths says nothing about how often their text appears in the command output."
+    },
+    {
+      "case_id": "anc062-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Role deduplication in instructions",
+        "text": "The change touches role file deduplication across in-progress phases in atm-bd instructions. The report leaves open whether the command emits the text once when the same file is selected twice."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "The controlling output behavior is explicitly unresolved. Nothing states that the command duplicates role text."
+    },
+    {
+      "case_id": "anc062-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Output role text separately for each phase",
+        "text": "With phase alpha and phase beta in progress and both selecting the same .atm-bd/demo/roles/dev.md file, atm-bd instructions emits that file\u2019s full text twice, once for each phase."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "The two in-progress phases select one file, and the command repeats its text in output."
+    },
+    {
+      "case_id": "anc062-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Website artwork refresh",
+        "text": "Replaced a website footer logo with an updated SVG."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "The change does not involve role configuration, selection or delivery."
+    },
+    {
+      "case_id": "anc062-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Three active phases select one role file",
+        "text": "test_three_phase_shared_role passed. It made three in-progress phases select the same role file and asserted that atm-bd instructions printed its unique text marker exactly once."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The named test checks the required behavior for more than the minimum two in-progress phases."
+    },
+    {
+      "case_id": "anc062-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Keep separately selected role files",
+        "text": "test_distinct_role_files passed. Alpha and beta were both in progress and selected the same developer role file, while in-progress gamma selected a separate developer role file. The atm-bd instructions output contained each distinct file\u2019s marker exactly once."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "Including a different role file is compatible with deduplicating the repeated selection of the same file, even if both files are for the same role name."
+    },
+    {
+      "case_id": "anc062-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Deduplicate role file text across phases",
+        "text": "When two or more in-progress phases select the same role file, atm-bd instructions now emits that file\u2019s text exactly once."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "A direct assertion of behavior is not evidence without a source artifact or observed result."
+    },
+    {
+      "case_id": "anc062-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Count output occurrences for one file selected by two phases",
+        "text": "test_instructions_same_role_once passed. In a fixture, two in-progress phases both selected the same developer role file. The test ran atm-bd instructions and verified that the unique text marker embedded in that file appeared exactly once in stdout."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The named test exercised two selections of one file and measured the command\u2019s actual output."
+    }
+  ]
+}

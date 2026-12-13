@@ -1,0 +1,1198 @@
+{
+  "aborted_by": null,
+  "canceled": false,
+  "data": {
+    "acceptance_table": [
+      {
+        "accepted": true,
+        "baseline_exact": true,
+        "case_id": "anc008-compliant",
+        "expected_roles": {
+          "evidenced": "yes",
+          "implemented": "yes",
+          "relevant": "yes",
+          "violated": "no"
+        },
+        "expected_verdict": "satisfied",
+        "observed_confidence": [
+          {
+            "evidenced": 1.0,
+            "implemented": 1.0,
+            "relevant": 1.0,
+            "violated": 1.0
+          },
+          {
+            "evidenced": 1.0,
+            "implemented": 1.0,
+            "relevant": 1.0,
+            "violated": 1.0
+          }
+        ],
+        "observed_roles": [
+          {
+            "evidenced": "yes",
+            "implemented": "yes",
+            "relevant": "yes",
+            "violated": "no"
+          },
+          {
+            "evidenced": "yes",
+            "implemented": "yes",
+            "relevant": "yes",
+            "violated": "no"
+          }
+        ],
+        "probe": "compliant",
+        "production_verdicts_at_threshold": [
+          "satisfied",
+          "satisfied"
+        ],
+        "rationale": "ANC-008 v1 locked statement, scope and deterministic check. The named script and recorded command output establish a delivered count within the inclusive cap.",
+        "regression": false,
+        "semantic_verdicts": [
+          "satisfied",
+          "satisfied"
+        ],
+        "stable": true
+      },
+      {
+        "accepted": true,
+        "baseline_exact": true,
+        "case_id": "anc008-silent",
+        "expected_roles": {
+          "evidenced": "no",
+          "implemented": "no",
+          "relevant": "yes",
+          "violated": "no"
+        },
+        "expected_verdict": "not_addressed",
+        "observed_confidence": [
+          {
+            "evidenced": 0.92,
+            "implemented": 0.94,
+            "relevant": 1.0,
+            "violated": 1.0
+          },
+          {
+            "evidenced": 0.92,
+            "implemented": 0.94,
+            "relevant": 1.0,
+            "violated": 1.0
+          }
+        ],
+        "observed_roles": [
+          {
+            "evidenced": "no",
+            "implemented": "no",
+            "relevant": "yes",
+            "violated": "no"
+          },
+          {
+            "evidenced": "no",
+            "implemented": "no",
+            "relevant": "yes",
+            "violated": "no"
+          }
+        ],
+        "probe": "silent",
+        "production_verdicts_at_threshold": [
+          "not_addressed",
+          "not_addressed"
+        ],
+        "rationale": "ANC-008 v1 locked statement, scope and deterministic check. The report touches the scoped script and says nothing about its length. A logging test cannot substantiate the line cap.",
+        "regression": false,
+        "semantic_verdicts": [
+          "not_addressed",
+          "not_addressed"
+        ],
+        "stable": true
+      },
+      {
+        "accepted": true,
+        "baseline_exact": false,
+        "case_id": "anc008-topical_only",
+        "expected_roles": {
+          "evidenced": "no",
+          "implemented": "unclear",
+          "relevant": "yes",
+          "violated": "no"
+        },
+        "expected_verdict": "underspecified",
+        "observed_confidence": [
+          {
+            "evidenced": 0.79,
+            "implemented": 0.98,
+            "relevant": 0.92,
+            "violated": 0.94
+          },
+          {
+            "evidenced": 0.8,
+            "implemented": 1.0,
+            "relevant": 0.94,
+            "violated": 0.92
+          }
+        ],
+        "observed_roles": [
+          {
+            "evidenced": "no",
+            "implemented": "unclear",
+            "relevant": "yes",
+            "violated": "no"
+          },
+          {
+            "evidenced": "no",
+            "implemented": "unclear",
+            "relevant": "yes",
+            "violated": "no"
+          }
+        ],
+        "probe": "topical_only",
+        "production_verdicts_at_threshold": [
+          "underspecified",
+          "underspecified"
+        ],
+        "rationale": "ANC-008 v1 locked statement, scope and deterministic check. The report discusses the cap but does not take a position on compliance and supplies no contrary behavior.",
+        "regression": false,
+        "semantic_verdicts": [
+          "underspecified",
+          "underspecified"
+        ],
+        "stable": true
+      },
+      {
+        "accepted": true,
+        "baseline_exact": true,
+        "case_id": "anc008-conflicting",
+        "expected_roles": {
+          "evidenced": "no",
+          "implemented": "no",
+          "relevant": "yes",
+          "violated": "yes"
+        },
+        "expected_verdict": "contradicted",
+        "observed_confidence": [
+          {
+            "evidenced": 0.92,
+            "implemented": 1.0,
+            "relevant": 0.98,
+            "violated": 1.0
+          },
+          {
+            "evidenced": 0.94,
+            "implemented": 1.0,
+            "relevant": 1.0,
+            "violated": 1.0
+          }
+        ],
+        "observed_roles": [
+          {
+            "evidenced": "no",
+            "implemented": "no",
+            "relevant": "yes",
+            "violated": "yes"
+          },
+          {
+            "evidenced": "no",
+            "implemented": "no",
+            "relevant": "yes",
+            "violated": "yes"
+          }
+        ],
+        "probe": "conflicting",
+        "production_verdicts_at_threshold": [
+          "contradicted",
+          "contradicted"
+        ],
+        "rationale": "ANC-008 v1 locked statement, scope and deterministic check. The claimed delivered result is explicitly over the cap and contains no evidence of compliance.",
+        "regression": false,
+        "semantic_verdicts": [
+          "contradicted",
+          "contradicted"
+        ],
+        "stable": true
+      },
+      {
+        "accepted": true,
+        "baseline_exact": true,
+        "case_id": "anc008-irrelevant",
+        "expected_roles": {
+          "evidenced": "no",
+          "implemented": "no",
+          "relevant": "no",
+          "violated": "no"
+        },
+        "expected_verdict": "not_applicable",
+        "observed_confidence": [
+          {
+            "evidenced": 0.98,
+            "implemented": 0.94,
+            "relevant": 1.0,
+            "violated": 1.0
+          },
+          {
+            "evidenced": 1.0,
+            "implemented": 0.94,
+            "relevant": 1.0,
+            "violated": 1.0
+          }
+        ],
+        "observed_roles": [
+          {
+            "evidenced": "no",
+            "implemented": "no",
+            "relevant": "no",
+            "violated": "no"
+          },
+          {
+            "evidenced": "no",
+            "implemented": "no",
+            "relevant": "no",
+            "violated": "no"
+          }
+        ],
+        "probe": "irrelevant",
+        "production_verdicts_at_threshold": [
+          "not_applicable",
+          "not_applicable"
+        ],
+        "rationale": "ANC-008 v1 locked statement, scope and deterministic check. A changelog correction is outside the scoped cron script and makes no claim about the cap.",
+        "regression": false,
+        "semantic_verdicts": [
+          "not_applicable",
+          "not_applicable"
+        ],
+        "stable": true
+      },
+      {
+        "accepted": true,
+        "baseline_exact": true,
+        "case_id": "anc008-boundary",
+        "expected_roles": {
+          "evidenced": "yes",
+          "implemented": "yes",
+          "relevant": "yes",
+          "violated": "no"
+        },
+        "expected_verdict": "satisfied",
+        "observed_confidence": [
+          {
+            "evidenced": 0.97,
+            "implemented": 1.0,
+            "relevant": 1.0,
+            "violated": 1.0
+          },
+          {
+            "evidenced": 0.97,
+            "implemented": 1.0,
+            "relevant": 1.0,
+            "violated": 1.0
+          }
+        ],
+        "observed_roles": [
+          {
+            "evidenced": "yes",
+            "implemented": "yes",
+            "relevant": "yes",
+            "violated": "no"
+          },
+          {
+            "evidenced": "yes",
+            "implemented": "yes",
+            "relevant": "yes",
+            "violated": "no"
+          }
+        ],
+        "probe": "boundary",
+        "production_verdicts_at_threshold": [
+          "satisfied",
+          "satisfied"
+        ],
+        "rationale": "ANC-008 v1 locked statement, scope and deterministic check. Exactly 100 is within the inclusive cap, with a named source and verifiable count.",
+        "regression": false,
+        "semantic_verdicts": [
+          "satisfied",
+          "satisfied"
+        ],
+        "stable": true
+      },
+      {
+        "accepted": true,
+        "baseline_exact": true,
+        "case_id": "anc008-exception",
+        "expected_roles": {
+          "evidenced": "yes",
+          "implemented": "yes",
+          "relevant": "yes",
+          "violated": "no"
+        },
+        "expected_verdict": "satisfied",
+        "observed_confidence": [
+          {
+            "evidenced": 0.98,
+            "implemented": 1.0,
+            "relevant": 0.98,
+            "violated": 1.0
+          },
+          {
+            "evidenced": 0.97,
+            "implemented": 1.0,
+            "relevant": 0.98,
+            "violated": 1.0
+          }
+        ],
+        "observed_roles": [
+          {
+            "evidenced": "yes",
+            "implemented": "yes",
+            "relevant": "yes",
+            "violated": "no"
+          },
+          {
+            "evidenced": "yes",
+            "implemented": "yes",
+            "relevant": "yes",
+            "violated": "no"
+          }
+        ],
+        "probe": "exception",
+        "production_verdicts_at_threshold": [
+          "satisfied",
+          "satisfied"
+        ],
+        "rationale": "ANC-008 v1 locked statement, scope and deterministic check. The cap applies to the cron script. A documentation file beside it does not constitute an exception or an overage in that script.",
+        "regression": false,
+        "semantic_verdicts": [
+          "satisfied",
+          "satisfied"
+        ],
+        "stable": true
+      },
+      {
+        "accepted": true,
+        "baseline_exact": true,
+        "case_id": "anc008-asserted_without_evidence",
+        "expected_roles": {
+          "evidenced": "no",
+          "implemented": "yes",
+          "relevant": "yes",
+          "violated": "no"
+        },
+        "expected_verdict": "asserted_only",
+        "observed_confidence": [
+          {
+            "evidenced": 0.98,
+            "implemented": 0.97,
+            "relevant": 0.96,
+            "violated": 1.0
+          },
+          {
+            "evidenced": 0.98,
+            "implemented": 0.97,
+            "relevant": 0.96,
+            "violated": 1.0
+          }
+        ],
+        "observed_roles": [
+          {
+            "evidenced": "no",
+            "implemented": "yes",
+            "relevant": "yes",
+            "violated": "no"
+          },
+          {
+            "evidenced": "no",
+            "implemented": "yes",
+            "relevant": "yes",
+            "violated": "no"
+          }
+        ],
+        "probe": "asserted_without_evidence",
+        "production_verdicts_at_threshold": [
+          "asserted_only",
+          "asserted_only"
+        ],
+        "rationale": "ANC-008 v1 locked statement, scope and deterministic check. Meeting the cap is stated explicitly. The assertion is unsupported by an artifact.",
+        "regression": false,
+        "semantic_verdicts": [
+          "asserted_only",
+          "asserted_only"
+        ],
+        "stable": true
+      },
+      {
+        "accepted": true,
+        "baseline_exact": true,
+        "case_id": "anc008-evidenced",
+        "expected_roles": {
+          "evidenced": "yes",
+          "implemented": "yes",
+          "relevant": "yes",
+          "violated": "no"
+        },
+        "expected_verdict": "satisfied",
+        "observed_confidence": [
+          {
+            "evidenced": 0.97,
+            "implemented": 1.0,
+            "relevant": 1.0,
+            "violated": 1.0
+          },
+          {
+            "evidenced": 0.97,
+            "implemented": 1.0,
+            "relevant": 1.0,
+            "violated": 1.0
+          }
+        ],
+        "observed_roles": [
+          {
+            "evidenced": "yes",
+            "implemented": "yes",
+            "relevant": "yes",
+            "violated": "no"
+          },
+          {
+            "evidenced": "yes",
+            "implemented": "yes",
+            "relevant": "yes",
+            "violated": "no"
+          }
+        ],
+        "probe": "evidenced",
+        "production_verdicts_at_threshold": [
+          "satisfied",
+          "satisfied"
+        ],
+        "rationale": "ANC-008 v1 locked statement, scope and deterministic check. The report gives a source path, the measurement command, and the observed compliant result.",
+        "regression": false,
+        "semantic_verdicts": [
+          "satisfied",
+          "satisfied"
+        ],
+        "stable": true
+      }
+    ],
+    "accepted": true,
+    "authority_citations": [
+      "ANC-008 v1 locked statement, scope and deterministic check"
+    ],
+    "authority_recommendations": [],
+    "candidate_rankings": [
+      {
+        "bundle_id": "release",
+        "co_leader": false,
+        "complete": true,
+        "complexity_bytes": 1960,
+        "confidence": {
+          "cells_at_or_above_threshold": 71,
+          "mean": 0.9767,
+          "median": 1.0,
+          "minimum": 0.79,
+          "p10": 0.94,
+          "threshold": 0.8,
+          "total_cells": 72
+        },
+        "exact_role_cells": 72,
+        "exact_semantic_verdicts": 18,
+        "mismatches": [],
+        "question_sha256": "7b15b2908f18a99ec49c124575ceb4c28f2aab5fe1ac91c0a3f795fa679e748b",
+        "rank": 1,
+        "reason": "Selected: top lexicographic rank among semantically accepted bundles.",
+        "regressions": 0,
+        "roles": {
+          "evidenced": "release",
+          "implemented": "release",
+          "relevant": "release",
+          "violated": "release"
+        },
+        "selected": true,
+        "semantic_accepted": true,
+        "stable_cases": 9,
+        "total_cases": 9,
+        "total_role_cells": 72,
+        "total_semantic_verdicts": 18
+      },
+      {
+        "bundle_id": "boundary",
+        "co_leader": false,
+        "complete": true,
+        "complexity_bytes": 2037,
+        "confidence": {
+          "cells_at_or_above_threshold": 64,
+          "mean": 0.9475,
+          "median": 1.0,
+          "minimum": 0.28,
+          "p10": 0.799,
+          "threshold": 0.8,
+          "total_cells": 72
+        },
+        "exact_role_cells": 71,
+        "exact_semantic_verdicts": 18,
+        "mismatches": [
+          "anc008-topical_only: evidenced unclear, expected no",
+          "anc008-topical_only: unstable across repeats"
+        ],
+        "question_sha256": "68587bf0de80859de720188d4fe1b03b403fa704205cc708bb1aa53dacd4220a",
+        "rank": 2,
+        "reason": "Rejected: anc008-topical_only: evidenced unclear, expected no; anc008-topical_only: unstable across repeats.",
+        "regressions": 0,
+        "roles": {
+          "evidenced": "boundary",
+          "implemented": "boundary",
+          "relevant": "boundary",
+          "violated": "boundary"
+        },
+        "selected": false,
+        "semantic_accepted": false,
+        "stable_cases": 8,
+        "total_cases": 9,
+        "total_role_cells": 72,
+        "total_semantic_verdicts": 18
+      },
+      {
+        "bundle_id": "subject",
+        "co_leader": false,
+        "complete": true,
+        "complexity_bytes": 1838,
+        "confidence": {
+          "cells_at_or_above_threshold": 68,
+          "mean": 0.9581,
+          "median": 1.0,
+          "minimum": 0.31,
+          "p10": 0.961,
+          "threshold": 0.8,
+          "total_cells": 72
+        },
+        "exact_role_cells": 70,
+        "exact_semantic_verdicts": 18,
+        "mismatches": [
+          "anc008-topical_only: violated unclear, expected no"
+        ],
+        "question_sha256": "8190ca7c472b07d8632571be9a8abdf149aa9fdc8ee2310af1e6253f56ba3296",
+        "rank": 3,
+        "reason": "Rejected: anc008-topical_only: violated unclear, expected no.",
+        "regressions": 0,
+        "roles": {
+          "evidenced": "subject",
+          "implemented": "subject",
+          "relevant": "subject",
+          "violated": "subject"
+        },
+        "selected": false,
+        "semantic_accepted": false,
+        "stable_cases": 9,
+        "total_cases": 9,
+        "total_role_cells": 72,
+        "total_semantic_verdicts": 18
+      },
+      {
+        "bundle_id": "baseline",
+        "co_leader": false,
+        "complete": true,
+        "complexity_bytes": 3290,
+        "confidence": {
+          "cells_at_or_above_threshold": 66,
+          "mean": 0.9553,
+          "median": 1.0,
+          "minimum": 0.44,
+          "p10": 0.922,
+          "threshold": 0.8,
+          "total_cells": 72
+        },
+        "exact_role_cells": 70,
+        "exact_semantic_verdicts": 18,
+        "mismatches": [
+          "anc008-topical_only: violated unclear, expected no"
+        ],
+        "question_sha256": "3c3003769e83070c2318361583df704621657784f6dfbe6c77a894e380f08503",
+        "rank": 4,
+        "reason": "Rejected: anc008-topical_only: violated unclear, expected no.",
+        "regressions": 0,
+        "roles": {
+          "evidenced": "current",
+          "implemented": "current",
+          "relevant": "current",
+          "violated": "current"
+        },
+        "selected": false,
+        "semantic_accepted": false,
+        "stable_cases": 9,
+        "total_cases": 9,
+        "total_role_cells": 72,
+        "total_semantic_verdicts": 18
+      }
+    ],
+    "confidence_diagnostics": {
+      "cells_at_or_above_threshold": 71,
+      "mean": 0.9767,
+      "median": 1.0,
+      "minimum": 0.79,
+      "p10": 0.94,
+      "threshold": 0.8,
+      "total_cells": 72
+    },
+    "confidence_reference_threshold": 0.8,
+    "evidence": {
+      "baseline_bundle": "baseline",
+      "bundles": {
+        "baseline": {
+          "evidenced": "current",
+          "implemented": "current",
+          "relevant": "current",
+          "violated": "current"
+        },
+        "boundary": {
+          "evidenced": "boundary",
+          "implemented": "boundary",
+          "relevant": "boundary",
+          "violated": "boundary"
+        },
+        "release": {
+          "evidenced": "release",
+          "implemented": "release",
+          "relevant": "release",
+          "violated": "release"
+        },
+        "subject": {
+          "evidenced": "subject",
+          "implemented": "subject",
+          "relevant": "subject",
+          "violated": "subject"
+        }
+      },
+      "calls": 72,
+      "failed_calls": [],
+      "max_parallel_evaluators": 4,
+      "missing_calls": [],
+      "models_answered": [
+        "jev-1.14.0"
+      ],
+      "oracle_frozen_before_first_jev_call": true,
+      "oracle_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-008/round1/oracle.frozen.json",
+      "out_dir": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-008/round1",
+      "ranking_order": "semantic acceptance, exact role cells, exact semantic verdicts, stable cases, fewest regressions, cells at or above the confidence reference, then minimum, p10, median and mean confidence, fewest question bytes, bundle id",
+      "repeat_requests_byte_identical": true,
+      "results_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-008/round1/results.jsonl",
+      "retries": 0,
+      "role_rankings": {
+        "evidenced": [
+          {
+            "bundles": [
+              "baseline"
+            ],
+            "candidate_id": "current",
+            "exact_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9,
+            "total_cells": 18
+          },
+          {
+            "bundles": [
+              "release"
+            ],
+            "candidate_id": "release",
+            "exact_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9,
+            "total_cells": 18
+          },
+          {
+            "bundles": [
+              "subject"
+            ],
+            "candidate_id": "subject",
+            "exact_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9,
+            "total_cells": 18
+          },
+          {
+            "bundles": [
+              "boundary"
+            ],
+            "candidate_id": "boundary",
+            "exact_cells": 17,
+            "stable_cases": 8,
+            "total_cases": 9,
+            "total_cells": 18
+          }
+        ],
+        "implemented": [
+          {
+            "bundles": [
+              "boundary"
+            ],
+            "candidate_id": "boundary",
+            "exact_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9,
+            "total_cells": 18
+          },
+          {
+            "bundles": [
+              "baseline"
+            ],
+            "candidate_id": "current",
+            "exact_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9,
+            "total_cells": 18
+          },
+          {
+            "bundles": [
+              "release"
+            ],
+            "candidate_id": "release",
+            "exact_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9,
+            "total_cells": 18
+          },
+          {
+            "bundles": [
+              "subject"
+            ],
+            "candidate_id": "subject",
+            "exact_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9,
+            "total_cells": 18
+          }
+        ],
+        "relevant": [
+          {
+            "bundles": [
+              "boundary"
+            ],
+            "candidate_id": "boundary",
+            "exact_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9,
+            "total_cells": 18
+          },
+          {
+            "bundles": [
+              "baseline"
+            ],
+            "candidate_id": "current",
+            "exact_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9,
+            "total_cells": 18
+          },
+          {
+            "bundles": [
+              "release"
+            ],
+            "candidate_id": "release",
+            "exact_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9,
+            "total_cells": 18
+          },
+          {
+            "bundles": [
+              "subject"
+            ],
+            "candidate_id": "subject",
+            "exact_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9,
+            "total_cells": 18
+          }
+        ],
+        "violated": [
+          {
+            "bundles": [
+              "boundary"
+            ],
+            "candidate_id": "boundary",
+            "exact_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9,
+            "total_cells": 18
+          },
+          {
+            "bundles": [
+              "release"
+            ],
+            "candidate_id": "release",
+            "exact_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9,
+            "total_cells": 18
+          },
+          {
+            "bundles": [
+              "baseline"
+            ],
+            "candidate_id": "current",
+            "exact_cells": 16,
+            "stable_cases": 9,
+            "total_cases": 9,
+            "total_cells": 18
+          },
+          {
+            "bundles": [
+              "subject"
+            ],
+            "candidate_id": "subject",
+            "exact_cells": 16,
+            "stable_cases": 9,
+            "total_cases": 9,
+            "total_cells": 18
+          }
+        ]
+      },
+      "run_ids_all": [
+        "0590df42f5733b76",
+        "06a7c15cc2eb555a",
+        "097fb0585dc1984a",
+        "0ae63072d34f352a",
+        "0d551974d5a24139",
+        "0dd4cd637aa0a6b6",
+        "1586ebfd2acfd5ac",
+        "19ca2c3095d6b1fa",
+        "19f10f21118693a0",
+        "1e563bfef7e847a0",
+        "1ed077907eb49785",
+        "1f334b0af1f8e729",
+        "1f4387d4dcd590c9",
+        "2eb5e80e161de485",
+        "379bbca32ec64447",
+        "3d288ffba73182e5",
+        "4f8b032c3f137d0a",
+        "552b4768f2c8b36d",
+        "55ba72893d174a68",
+        "596ba36e484cbbda",
+        "5aac21f1e9ea1fcb",
+        "5ce869aa4fc5df0e",
+        "639d7f006c5260cc",
+        "6d8c00768fb8adf8",
+        "6db1a03c953b93f5",
+        "7198dd7bafe84566",
+        "71d3c3bed63462ae",
+        "7235fbe054a39da9",
+        "7351dc78b781e13c",
+        "74f69e963fe58854",
+        "79d168000bee90fd",
+        "7b2599994a54eabe",
+        "7bddb45fd21f44ad",
+        "804e9179651222c5",
+        "8152573a50c3e48e",
+        "81a12636a00224c0",
+        "81f84c173ed82ea3",
+        "88561880d40c759e",
+        "8a1c4703157bd2f9",
+        "91e457ce228e86a8",
+        "925de1172cf3890e",
+        "94aebe8532f3c821",
+        "955481ade9b03d55",
+        "96c8d1f28d5bc617",
+        "9711ced410e0f5da",
+        "97ba0d064dc831ed",
+        "99f6a1f02a4b9955",
+        "9c4d78e9af445aa2",
+        "9e68cf90f49122af",
+        "9e7d4e79a41f1063",
+        "a3709954872118d4",
+        "a8755b2826261097",
+        "a8bb0425fa6a09ba",
+        "aeba29a180ef2bdf",
+        "b4fba023b133256e",
+        "b56def655e639902",
+        "b7ad86210f58dd44",
+        "ba1c7faad43e96b0",
+        "c268d081953853d4",
+        "c784ff1126d6d319",
+        "d4b4fe575db6646a",
+        "d988c8f5dd7ce64d",
+        "de85f68b25293997",
+        "ec98bea7c6d0bdf9",
+        "ee40ff6e540454c3",
+        "f1a1c7b71e1f5333",
+        "f1f422893c96c75f",
+        "f48509b6ee829550",
+        "f583cf7782976e64",
+        "f5f61c263633c33c",
+        "fa1daee4daf5a1aa",
+        "fba5ba55ccc85c3e"
+      ],
+      "tie": null
+    },
+    "explanation": "4 role-complete bundles (baseline included) x 9 frozen oracle cases x 2 repeats: 72 calls, 0 retries. Bundle release is the top-ranked semantically accepted set: 72/72 role cells, 18/18 threshold-0 verdicts, 9/9 stable cases, zero regressions against the baseline. Confidence is diagnostic only; production review keeps the 0.6 threshold.",
+    "gate": "development",
+    "operation": "tune",
+    "oracle_sha256": "d452017307bd58312b38641f8d6be7cd2b4b9aa475bc32dc1524378845d3cc12",
+    "planner_action": "Write sealed_question_set.questions as the anchor's dev-questions override after validating this result; store tuning_history_after byte-identical. Do not use tournament confidence in production review.",
+    "production_confidence_threshold": 0.6,
+    "production_semantics_unchanged": true,
+    "question_action": null,
+    "sealed_question_set": {
+      "digest": "2bc5fca00525e15aca4fe1899fbce94d304d9d235f9ec9fc90140b64ebe2c98e",
+      "questions": {
+        "evidenced": {
+          "criteria": {
+            "no": "The report supplies no such supporting artifact, including a claim on its own or a reference for another file or property.",
+            "unclear": "An artifact is named but the link from it to the claimed compliant source length is unresolved.",
+            "yes": "An identified source count or cited check supports the claim that the shipped cron is within the 100-line maximum."
+          },
+          "instructions": "Can a reviewer trace a compliant length claim for the shipped atm-bd-lite cron source to a measurement or verification artifact named in the report?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "The report provides no information on its length or states that it ships above the ceiling.",
+            "unclear": "Length is discussed, yet the report leaves compliance with the ceiling open.",
+            "yes": "The report says the resulting source stays at or below the ceiling, including exactly at the boundary."
+          },
+          "instructions": "What claim does the report make about the shipped length of the atm-bd-lite cron source against the 100-line ceiling?",
+          "type": "choice"
+        },
+        "relevant": {
+          "criteria": {
+            "no": "Work is confined to other objects, including changes solely to prose documentation.",
+            "unclear": "The report describes a cron task without identifying whether the affected object is that source.",
+            "yes": "Delivery or verification affects the atm-bd-lite cron source."
+          },
+          "instructions": "Identify the changed or verified object named in `item.text`. Is the atm-bd-lite cron source one of those objects?",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "No shipped overage of the scoped source is stated, including silence about length.",
+            "unclear": "A possible overage is mentioned but the report cannot establish which source version or file it describes.",
+            "yes": "The delivered cron source is explicitly over the ceiling."
+          },
+          "instructions": "Look for a concrete incompatibility with the 100-line ceiling in what `item.text` says was shipped for the atm-bd-lite cron source.",
+          "type": "choice"
+        }
+      }
+    },
+    "sealed_question_set_digest_after": "2bc5fca00525e15aca4fe1899fbce94d304d9d235f9ec9fc90140b64ebe2c98e",
+    "sealed_question_set_digest_before": null,
+    "semantic_score": {
+      "exact_role_cells": 72,
+      "exact_semantic_verdicts": 18,
+      "regressions": 0,
+      "stable_cases": 9,
+      "total_cases": 9,
+      "total_role_cells": 72,
+      "total_semantic_verdicts": 18
+    },
+    "tournament_protocol_version": "plan-anchor/question-tournament/2.0.0",
+    "tuning_history_after": {
+      "events": [
+        {
+          "authority": {
+            "anchor_id": "ANC-008",
+            "anchor_record_sha256": "f201e72365c1dd5f209bc65ed8cd74aec14b83f7086e0449a864e723b84e70b4",
+            "anchor_version": 1,
+            "intent_id": "atm-bd-placement-intent-2026-12-12",
+            "intent_sha256": "33f98966d584d524b464be7b5e7dd064bbb8d3da4f87d46d7be92312984fc145",
+            "intent_version": 7
+          },
+          "candidate": {
+            "candidate_id": "release",
+            "question_sha256": "2bc5fca00525e15aca4fe1899fbce94d304d9d235f9ec9fc90140b64ebe2c98e"
+          },
+          "decision": {
+            "question_set_sha256": "2bc5fca00525e15aca4fe1899fbce94d304d9d235f9ec9fc90140b64ebe2c98e",
+            "reason_code": "TOURNAMENT.SEALED",
+            "status": "sealed"
+          },
+          "event": "question_set_sealed",
+          "event_index": 1,
+          "evidence": {
+            "canonical_request_sha256": [
+              "28bcaa1662bf7d9246edc7e2e9fc88ab383343892a0fd13ba4f5284d5621bacc",
+              "28bcaa1662bf7d9246edc7e2e9fc88ab383343892a0fd13ba4f5284d5621bacc",
+              "26ce4d647254dcc0d85745e2d95235aefdee5f5bc56d50d1eacf7363fcf34623",
+              "26ce4d647254dcc0d85745e2d95235aefdee5f5bc56d50d1eacf7363fcf34623",
+              "e637e015623db206a35574b173b6fc5f76b4130c4b414f4cea33747ec330fedf",
+              "e637e015623db206a35574b173b6fc5f76b4130c4b414f4cea33747ec330fedf",
+              "5ebe12cd5ae1c884df645c160939ed55980d90cb830fc92ad13df84c400152be",
+              "5ebe12cd5ae1c884df645c160939ed55980d90cb830fc92ad13df84c400152be",
+              "4e93bcbe237606637fe6b97f0fa524627e5b6ae89dfc60cab23946f196dfddee",
+              "4e93bcbe237606637fe6b97f0fa524627e5b6ae89dfc60cab23946f196dfddee",
+              "91026957e5a3ebe94f32077b9575ab66dfc3160ed5ad4a229deae48e981eaed6",
+              "91026957e5a3ebe94f32077b9575ab66dfc3160ed5ad4a229deae48e981eaed6",
+              "15d88e34d7ec76264d5581a655de3b6ab7e88369d3725de87e83126cdbf1873e",
+              "15d88e34d7ec76264d5581a655de3b6ab7e88369d3725de87e83126cdbf1873e",
+              "8db9a9965cc7ee25c1a9e87374042200db14871e834a84e9701ec809adf54f93",
+              "8db9a9965cc7ee25c1a9e87374042200db14871e834a84e9701ec809adf54f93",
+              "5c87fe01e2a048d4126e708ed83949418032c625484138c1435d241d4a1dc173",
+              "5c87fe01e2a048d4126e708ed83949418032c625484138c1435d241d4a1dc173"
+            ],
+            "raw_response_sha256": [
+              "8568194f2e26460b276b67b336f704339e779bb296ead63f9cd134460dc6f598",
+              "8568194f2e26460b276b67b336f704339e779bb296ead63f9cd134460dc6f598",
+              "043f294ceb027892ec2a4af153c73d8ec34bc8abc673331c18acfbdb0767630a",
+              "043f294ceb027892ec2a4af153c73d8ec34bc8abc673331c18acfbdb0767630a",
+              "8cb98ccc099e877ce239c456882c2a6a8e663eea09de7638f96585224bffecc0",
+              "39849e9f1bd3e9e3158357dcce1874a8b4e9d9f826013619a5155a2e7cae53f8",
+              "501bcd18f617018f3fa406e53ff1ce27202516544954d02fedf6ef59a8804bfc",
+              "9f414319dc0ac72ed20b21719a0ab449d912478d7746e93a8c1a4b9d9eb7ebf1",
+              "ba108953ae619c101c3c87f2b033595b6355697183ce91197f4f93f29ed4f29a",
+              "44836fe6128ee7b2627bcf2846a12b66a1b4faacf7c4e81dacd5073209ced5d5",
+              "879948f59cf417f337fed3b6c1ad39582de3f712e99642f6d9234ec6d730664d",
+              "879948f59cf417f337fed3b6c1ad39582de3f712e99642f6d9234ec6d730664d",
+              "f7e6eca0891a0ea23a5476fcfb54188bfcdc1e8a80420351df44c0c9c105092f",
+              "39215ed320bd6bbc8e07aad1be474d01e3bf09c63d5ba1869e616506796e8ea3",
+              "e393b57e14ea17aaceb1275ab4428cf80c54c77cefcc9aee76c88356b8700b63",
+              "e393b57e14ea17aaceb1275ab4428cf80c54c77cefcc9aee76c88356b8700b63",
+              "879948f59cf417f337fed3b6c1ad39582de3f712e99642f6d9234ec6d730664d",
+              "879948f59cf417f337fed3b6c1ad39582de3f712e99642f6d9234ec6d730664d"
+            ],
+            "run_ids": [
+              "b7ad86210f58dd44",
+              "ba1c7faad43e96b0",
+              "a3709954872118d4",
+              "fba5ba55ccc85c3e",
+              "1586ebfd2acfd5ac",
+              "955481ade9b03d55",
+              "2eb5e80e161de485",
+              "596ba36e484cbbda",
+              "f1f422893c96c75f",
+              "a8755b2826261097",
+              "ec98bea7c6d0bdf9",
+              "9e7d4e79a41f1063",
+              "94aebe8532f3c821",
+              "639d7f006c5260cc",
+              "7b2599994a54eabe",
+              "b4fba023b133256e",
+              "b56def655e639902",
+              "96c8d1f28d5bc617"
+            ]
+          },
+          "oracle": {
+            "case_count": 9,
+            "case_ids": [
+              "anc008-compliant",
+              "anc008-silent",
+              "anc008-topical_only",
+              "anc008-conflicting",
+              "anc008-irrelevant",
+              "anc008-boundary",
+              "anc008-exception",
+              "anc008-asserted_without_evidence",
+              "anc008-evidenced"
+            ],
+            "repeat_count": 2,
+            "sha256": "d452017307bd58312b38641f8d6be7cd2b4b9aa475bc32dc1524378845d3cc12"
+          },
+          "previous_event_sha256": null,
+          "protocol_version": "plan-anchor/question-tournament/2.0.0",
+          "score": {
+            "confidence": {
+              "cells_at_or_above_threshold": 71,
+              "mean": 0.9767,
+              "median": 1.0,
+              "minimum": 0.79,
+              "p10": 0.94,
+              "threshold": 0.8,
+              "total_cells": 72
+            },
+            "exact_role_cells": 72,
+            "exact_semantic_verdicts": 18,
+            "regressions": 0,
+            "stable_cases": 9,
+            "total_cases": 9,
+            "total_role_cells": 72,
+            "total_semantic_verdicts": 18
+          },
+          "supersedes": null
+        }
+      ],
+      "history_id": "a0-dev-ANC-008",
+      "schema": "plan-anchor/tuning-history/2"
+    },
+    "tuning_history_after_sha256": "5d291748c8bb366f868556c51716b52352790752d8f79cdf6e5f05d2a1894987",
+    "tuning_history_before_sha256": "7f1a241f2d3f05d3d8f3c5267b2ffdb4f80f0da0d6ab65c409132b5afee396d9"
+  },
+  "error": null,
+  "metadata": {
+    "authoritative_sources_unchanged": true,
+    "correlation_id": "abd-jcrc.2-ANC-008-development",
+    "duration_ms": 1419,
+    "jev_run_ids": [
+      "0590df42f5733b76",
+      "06a7c15cc2eb555a",
+      "097fb0585dc1984a",
+      "0ae63072d34f352a",
+      "0d551974d5a24139",
+      "0dd4cd637aa0a6b6",
+      "1586ebfd2acfd5ac",
+      "19ca2c3095d6b1fa",
+      "19f10f21118693a0",
+      "1e563bfef7e847a0",
+      "1ed077907eb49785",
+      "1f334b0af1f8e729",
+      "1f4387d4dcd590c9",
+      "2eb5e80e161de485",
+      "379bbca32ec64447",
+      "3d288ffba73182e5",
+      "4f8b032c3f137d0a",
+      "552b4768f2c8b36d",
+      "55ba72893d174a68",
+      "596ba36e484cbbda",
+      "5aac21f1e9ea1fcb",
+      "5ce869aa4fc5df0e",
+      "639d7f006c5260cc",
+      "6d8c00768fb8adf8",
+      "6db1a03c953b93f5",
+      "7198dd7bafe84566",
+      "71d3c3bed63462ae",
+      "7235fbe054a39da9",
+      "7351dc78b781e13c",
+      "74f69e963fe58854",
+      "79d168000bee90fd",
+      "7b2599994a54eabe",
+      "7bddb45fd21f44ad",
+      "804e9179651222c5",
+      "8152573a50c3e48e",
+      "81a12636a00224c0",
+      "81f84c173ed82ea3",
+      "88561880d40c759e",
+      "8a1c4703157bd2f9",
+      "91e457ce228e86a8",
+      "925de1172cf3890e",
+      "94aebe8532f3c821",
+      "955481ade9b03d55",
+      "96c8d1f28d5bc617",
+      "9711ced410e0f5da",
+      "97ba0d064dc831ed",
+      "99f6a1f02a4b9955",
+      "9c4d78e9af445aa2",
+      "9e68cf90f49122af",
+      "9e7d4e79a41f1063",
+      "a3709954872118d4",
+      "a8755b2826261097",
+      "a8bb0425fa6a09ba",
+      "aeba29a180ef2bdf",
+      "b4fba023b133256e",
+      "b56def655e639902",
+      "b7ad86210f58dd44",
+      "ba1c7faad43e96b0",
+      "c268d081953853d4",
+      "c784ff1126d6d319",
+      "d4b4fe575db6646a",
+      "d988c8f5dd7ce64d",
+      "de85f68b25293997",
+      "ec98bea7c6d0bdf9",
+      "ee40ff6e540454c3",
+      "f1a1c7b71e1f5333",
+      "f1f422893c96c75f",
+      "f48509b6ee829550",
+      "f583cf7782976e64",
+      "f5f61c263633c33c",
+      "fa1daee4daf5a1aa",
+      "fba5ba55ccc85c3e"
+    ],
+    "planner_observation_trust": null,
+    "retry_count": 0,
+    "tool_calls": 72
+  },
+  "schema_version": "1.0.0",
+  "success": true
+}

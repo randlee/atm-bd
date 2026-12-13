@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-079",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "test_install_one_skill_reference_set passed. It ran atm-bd install for fixture profile demo, whose skill supplies checklist.md and examples.md. After installation the repository inventory contained exactly one copy of each, at .atm-bd/demo/references/checklist.md and .atm-bd/demo/references/examples.md.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-079/check-fixtures/fixtures/dev-20261213T043331Z-fixture_ANC-079_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-079",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "atm-bd install places copies of the same skill reference files under .claude/skills/audit/references/ and .codex/skills/audit/references/. It puts neither copy under the profile or profile base in .atm-bd/.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-079/check-fixtures/fixtures/dev-20261213T043331Z-fixture_ANC-079_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-079/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-079/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-079/check-fixtures/fixtures/dev-20261213T043331Z-fixture_ANC-079_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-079/check-fixtures/fixtures/dev-20261213T043331Z-fixture_ANC-079_fail_1.json"
+    ]
+  },
+  "error": null
+}

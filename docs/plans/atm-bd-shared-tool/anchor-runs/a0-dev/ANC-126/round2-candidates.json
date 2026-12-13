@@ -1,0 +1,215 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-126",
+  "candidates": {
+    "relevant": {
+      "opt-in": {
+        "type": "choice",
+        "instructions": "Does item.text concern how atm-bd install writes, overwrites or reports repository files or settings?",
+        "criteria": {
+          "yes": "The work touches installer file handling or settings reports, including local edits or force options.",
+          "no": "The work concerns unrelated behavior.",
+          "unclear": "Which part of the installer or repository is touched is unclear."
+        }
+      },
+      "overwrite-guard": {
+        "type": "choice",
+        "instructions": "Do the reported actions involve an atm-bd install write, edit check, or related repository report?",
+        "criteria": {
+          "yes": "The work concerns installer behavior involving repository files or settings.",
+          "no": "It has no such connection.",
+          "unclear": "The report does not identify the affected operation."
+        }
+      },
+      "edited-files": {
+        "type": "choice",
+        "instructions": "Is installation file or settings handling in a repository part of the work described?",
+        "criteria": {
+          "yes": "The work affects the repository writes, overwrites, or reporting performed by atm-bd install.",
+          "no": "It describes an unrelated activity.",
+          "unclear": "The scope is too vague to tell."
+        }
+      }
+    },
+    "implemented": {
+      "opt-in": {
+        "type": "choice",
+        "instructions": "Does item.text say or show that atm-bd install protects an edited installer-written file from being overwritten when it runs without an explicit force option?",
+        "criteria": {
+          "yes": "The account establishes that prior installer output edited locally is preserved without force or that overwrite is gated on explicit force.",
+          "no": "It does not report the protection, or it reports an overwrite under this condition without force.",
+          "unclear": "It discusses this condition but explicitly leaves preservation or the force guard unresolved."
+        }
+      },
+      "overwrite-guard": {
+        "type": "choice",
+        "instructions": "Does the described behavior permit overwrite of a file edited after installation only with --force or an explicitly equivalent option?",
+        "criteria": {
+          "yes": "The account states the guard or shows that edited install output remains unchanged in a no-force run.",
+          "no": "It gives no account of the guard or describes a default overwrite of edited install output.",
+          "unclear": "The operation involves local edits but it is unclear whether the explicit option is a precondition."
+        }
+      },
+      "edited-files": {
+        "type": "choice",
+        "instructions": "According to item.text, are later edits to installer-written files kept unless the installer is explicitly forced?",
+        "criteria": {
+          "yes": "The description asserts or demonstrates that default installation preserves such files or enforces an explicit force gate before replacing them.",
+          "no": "It is silent about this behavior or describes a replacement without the necessary flag.",
+          "unclear": "It raises edited-file handling without making the default outcome clear."
+        }
+      }
+    },
+    "violated": {
+      "opt-in": {
+        "type": "choice",
+        "instructions": "Does item.text report an actual overwrite by atm-bd install without an explicit force option of a file that was written by the installer and edited afterward?",
+        "criteria": {
+          "yes": "The report affirmatively describes that combination of a known edited installed file, overwrite, and no explicit force.",
+          "no": "No such action is reported. An open question, overwriting an unedited file, or an actual explicitly forced overwrite does not establish a conflict.",
+          "unclear": "An actual overwrite is stated but the file history or presence of the force option is ambiguous."
+        }
+      },
+      "overwrite-guard": {
+        "type": "choice",
+        "instructions": "Did the described installer actually overwrite locally edited install output without --force or an equivalent opt-in?",
+        "criteria": {
+          "yes": "It reports an overwrite of a previously installed file after a local edit while no force-equivalent option was supplied.",
+          "no": "It does not report that incompatible combination. Nonmatching file history and explicit force are outside the prohibited case.",
+          "unclear": "It gives a concrete overwrite but is unclear about the local edit or option."
+        }
+      },
+      "edited-files": {
+        "type": "choice",
+        "instructions": "Does the work report a delivered action that bypasses explicit force for an overwrite of edited install output?",
+        "criteria": {
+          "yes": "An actual invocation overwrites a file written by install and later edited, without force or an equivalent flag.",
+          "no": "No actual bypass is reported. An unresolved outcome does not show that the installer did overwrite.",
+          "unclear": "An operation is reported but whether it satisfies the prohibited conditions is ambiguous."
+        }
+      }
+    },
+    "evidenced": {
+      "opt-in": {
+        "type": "choice",
+        "instructions": "Does item.text cite concrete evidence for the installer preserving edited installed files without force or applying an explicit overwrite guard?",
+        "criteria": {
+          "yes": "A named verifying test, observed content preservation, or inspectable source location with specific guard behavior supports the claim.",
+          "no": "There is no concrete supporting artifact. A general claim, open question, or unrelated observation is not evidence of the guard.",
+          "unclear": "A concrete artifact is cited but its coverage of the edited install file and no-force condition is unclear."
+        }
+      },
+      "overwrite-guard": {
+        "type": "choice",
+        "instructions": "Can a reviewer check that the installer guards overwrites of edited install output using evidence identified in item.text?",
+        "criteria": {
+          "yes": "The text names a check, observation, or source location and describes how it confirms the no-force protection.",
+          "no": "It names no artifact for that behavior, or makes only a general claim.",
+          "unclear": "An identifiable artifact is given without making it clear whether it verifies the relevant condition."
+        }
+      },
+      "edited-files": {
+        "type": "choice",
+        "instructions": "What checkable evidence supports the claim that edited install output is not overwritten without explicit force?",
+        "criteria": {
+          "yes": "The report gives a specific test, before-and-after file observation, or inspectable implementation with the guard.",
+          "no": "It cites no supporting artifact or merely acknowledges the topic.",
+          "unclear": "It cites a concrete artifact but does not explain its relationship to file history or the force condition."
+        }
+      },
+      "source-guard": {
+        "type": "choice",
+        "instructions": "Does the report identify an artifact that lets a reviewer verify edited installer-owned files are kept unless explicit force is selected?",
+        "criteria": {
+          "yes": "It cites an actual observation or named test, or identifies a source file and a specific guarded write branch that skips edited output without force.",
+          "no": "It provides no checkable artifact. General assurances, topic mentions and unresolved descriptions provide none.",
+          "unclear": "A concrete artifact is cited but its coverage of the no-force guard for edited files cannot be determined."
+        }
+      },
+      "observed-protection": {
+        "type": "choice",
+        "instructions": "Does item.text give a named test, file observation, or specific source implementation that verifies the explicit-force requirement for replacing edited install output?",
+        "criteria": {
+          "yes": "A documented test or observation verifies preserved edited bytes, or a named source location describes exactly how the overwrite guard checks explicit force.",
+          "no": "No identifiable artifact supports that protection. A plain assertion or unrelated log is not sufficient.",
+          "unclear": "A specific artifact is named but whether it checks protection for an edited file is uncertain."
+        }
+      },
+      "inspectable-branch": {
+        "type": "choice",
+        "instructions": "Can the preservation behavior be checked using a concrete artifact in item.text?",
+        "criteria": {
+          "yes": "The text gives a named regression test, observed file content, or inspectable source location with a concrete branch preventing the default write of an edited installed file.",
+          "no": "It states a result or discusses the topic without any checkable artifact supporting this behavior.",
+          "unclear": "A named artifact could check the guard but the report does not make its relationship to protection clear."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "opt-in",
+      "roles": {
+        "relevant": "opt-in",
+        "implemented": "opt-in",
+        "violated": "opt-in",
+        "evidenced": "opt-in"
+      }
+    },
+    {
+      "bundle_id": "overwrite-guard",
+      "roles": {
+        "relevant": "overwrite-guard",
+        "implemented": "overwrite-guard",
+        "violated": "overwrite-guard",
+        "evidenced": "overwrite-guard"
+      }
+    },
+    {
+      "bundle_id": "edited-files",
+      "roles": {
+        "relevant": "edited-files",
+        "implemented": "edited-files",
+        "violated": "edited-files",
+        "evidenced": "edited-files"
+      }
+    },
+    {
+      "bundle_id": "mixed-guard",
+      "roles": {
+        "relevant": "opt-in",
+        "implemented": "opt-in",
+        "violated": "opt-in",
+        "evidenced": "edited-files"
+      }
+    },
+    {
+      "bundle_id": "source-guard",
+      "roles": {
+        "relevant": "opt-in",
+        "implemented": "opt-in",
+        "violated": "opt-in",
+        "evidenced": "source-guard"
+      }
+    },
+    {
+      "bundle_id": "observed-protection",
+      "roles": {
+        "relevant": "opt-in",
+        "implemented": "opt-in",
+        "violated": "opt-in",
+        "evidenced": "observed-protection"
+      }
+    },
+    {
+      "bundle_id": "inspectable-branch",
+      "roles": {
+        "relevant": "opt-in",
+        "implemented": "opt-in",
+        "violated": "opt-in",
+        "evidenced": "inspectable-branch"
+      }
+    }
+  ]
+}

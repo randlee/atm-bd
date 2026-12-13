@@ -1,0 +1,144 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T043701Z-fixture_ANC-105_pass_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T04:37:01+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-105/fixture-anchor.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-105:pass:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 263
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-105",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "atm-bd install must list the settings that '.local.' files in the repository override.",
+      "quote": "Rand 14:01: \"installer never touches '.local.'.  .local overrides should be listed  Installer will warn before overwriting and overwrite w/ --force (or equivalent)\" (answering arch-ai 13:47: who owns what in .atm-bd/<profile>/ (install-written files vs the team's <profile>.toml, .local.toml, implementation module), and what install does at upgrade when an installed file's checksum no longer matches because it was hand-edited; today install replaces it and prints '<file> was edited locally; replaced.')",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 14:01 PT (design review item 5)",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "satisfied",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "e40a89812f2928f4a0b68b58530c107368e48751fa48f53dc93781675a680385",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "The described work does not affect installer writes, overwrites, or reports.",
+            "unclear": "Its link to installer writes, overwrites, or reporting is unresolved.",
+            "yes": "The change or check touches installer file or setting writes, replacement, or reporting, including asset destination work."
+          },
+          "instructions": "Does `item.text` describe delivered work on the files or settings that atm-bd install writes, overwrites, or reports in a repository?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "The account does not discuss local override reporting or expressly says the affected settings are omitted, such as a path-only report.",
+            "unclear": "The account mentions local override reporting but leaves whether individual settings are identified unresolved.",
+            "yes": "The account says the installer lists each overridden setting. It may list setting names without printing values."
+          },
+          "instructions": "Read the reported delivery in `item.text`. Does it state that atm-bd install identifies each setting that repository .local. files override?",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "No such omission is reported. Silence about the feature or omitting values while listing names does not demonstrate a violation.",
+            "unclear": "A possible omission is described, but it is uncertain whether a repository .local. file overrides the affected setting or whether the setting is listed.",
+            "yes": "It explicitly leaves an affected setting out of the listing, such as when output is deliberately limited to paths or a count despite overridden settings."
+          },
+          "instructions": "Does `item.text` state that atm-bd install omits identification of a setting known to be overridden by a repository .local. file?",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "The claim is absent, unsupported, or has only evidence about a different installer property.",
+            "unclear": "A compliance claim and a possibly relevant artifact appear but its connection to listing the settings is unresolved.",
+            "yes": "A test, captured report, or equivalent artifact checks identification of the overridden settings."
+          },
+          "instructions": "Where `item.text` claims the installer lists settings overridden by repository .local. files, does it name a checkable artifact supporting that claim?",
+          "type": "choice"
+        }
+      },
+      "verdict": "satisfied",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        }
+      },
+      "min_confidence": 1.0,
+      "explanation": "The directive was followed and evidenced.",
+      "usage": {
+        "input_tokens": 990,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 263
+    }
+  ],
+  "summary": {
+    "counts": {
+      "satisfied": 1
+    },
+    "failing": [],
+    "leaning_counts": {
+      "satisfied": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": true
+  }
+}

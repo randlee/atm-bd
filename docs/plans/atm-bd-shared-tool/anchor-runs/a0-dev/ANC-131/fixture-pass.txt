@@ -1,0 +1,1 @@
+The profile definitions default to the profile package and can be overridden by the repository's .atm-bd/<profile>/<profile>.toml. Test test_package_defaults_and_repo_profile_toml loads the listed definition categories with package values, then supplies different settings in the repository profile TOML and verifies the repository values take effect.

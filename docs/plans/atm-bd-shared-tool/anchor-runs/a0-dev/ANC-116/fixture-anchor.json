@@ -1,0 +1,86 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "atm-bd-shared-tool",
+  "intent_ref": "docs/plans/atm-bd-shared-tool/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-116",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "A profile that has a profile-base must declare it with base = \"<profile-base>\" in its profile.toml.",
+      "quote": "Rand 14:09 on arch-ai's profile-base proposal (Declaring: profile.toml gets base = \"hexide-bd\"; Install: writes the base to .atm-bd/hexide-bd/ once; Uninstall: keeps the base while any installed profile still names it; Lint: a file in both base and profile is a conflict): '* Declaring: `profile.toml` gets `base = \"hexide-bd\"`. ... * Install: writes the base when install OR upgrade.  all profiles using a shared base are upgraded together (i.e. you can not upgrade hexide-bd-lite and hexide-bd-swarm separately on computer or on repo.  You can install one on repo OR both.) * Uninstall:  agree * Lint:  agree'",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 14:09 PT",
+      "summary": "base: declared in profile.toml",
+      "scope": "changes how atm-bd declares, installs, upgrades, uninstalls or lints profiles and profile-bases",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "test_declared_profile_base_name_in_profile_toml inspects the fixture profile .atm-bd/hexide-bd-lite/profile.toml for a profile that uses the hexide-bd base. It parses the file and asserts the top-level base string equals \"hexide-bd\"."
+        ],
+        "fail": [
+          "The delivered profiles use a profile-base inferred solely from the package folder name. Their profile.toml files deliberately omit the base key."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "No specific artifact supports this claim or there is no such claim.",
+                "unclear": "The report identifies possible support but it is unclear whether it establishes the required declaration.",
+                "yes": "The report points to a named test, particular manifest or other observable result that checks the declaration."
+              },
+              "instructions": "Could a reviewer inspect a concrete artifact cited in the report to confirm a base-using profile’s manifest sets base to the profile-base name?",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "It gives no account of the declaration or explicitly describes using a base without it.",
+                "unclear": "It discusses how profiles identify a base but the location or key is unresolved.",
+                "yes": "The delivery claims or demonstrates the named base string in that profile’s manifest."
+              },
+              "instructions": "Does a reported base-using profile explicitly name its profile-base with a base string in profile.toml?",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "It concerns a separate part of the system.",
+                "unclear": "The report leaves the surface unclear.",
+                "yes": "The item concerns one of those operations even if no declaration details are given."
+              },
+              "instructions": "Check overlap with profile and profile-base management in atm-bd, including declaration, install, upgrade, uninstall, and lint.",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "No inconsistent rule is reported. A standalone profile can omit this declaration.",
+                "unclear": "The stated rule could bypass the declaration but has an uncertain result.",
+                "yes": "The report explicitly leaves the manifest unset for a profile that has a base or declares that base only outside this manifest."
+              },
+              "instructions": "Find a stated rule that gives a profile a base while bypassing the base declaration in its own profile.toml.",
+              "type": "choice"
+            }
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-12T22:11:45+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    }
+  ]
+}

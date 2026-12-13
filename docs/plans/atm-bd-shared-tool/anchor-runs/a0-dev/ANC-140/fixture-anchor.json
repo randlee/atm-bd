@@ -1,0 +1,86 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "atm-bd-shared-tool",
+  "intent_ref": "docs/plans/atm-bd-shared-tool/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-140",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "atm-bd install must keep writing repository copies of formula and template files until sc-compose's drop-in support has been tested after its release.",
+      "quote": "anything that sc-compose cli or wheel uses can move.  Don't remove anything from repo until sc-compose is tested post release.  you can add drop-in and the ANC-138 override logic now. (answering arch-ai: do formulas move to the package the same way, and do atm task assign templates stay in the repo, since drop-ins don't reach ATM?)",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 15:14 PT (sc-compose drop-ins); Rand locks per 14:21",
+      "summary": "templates: keep repo copies until tested",
+      "scope": "changes where profile templates and formulas live and how sc-compose finds them (atm-bd install, sc-compose drop-ins, repo template overrides)",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "test_install_keeps_repo_copies_until_release_test passed. The fixture held sc-compose drop-in support in a released but post-release-untested state, ran atm-bd install in a scratch repository, and verified the profile’s formula and template copies were both written to the repository."
+        ],
+        "fail": [
+          "The work disables atm-bd install’s repository writes of formulas and templates. It tested the new drop-in resolver on an unreleased sc-compose build, and the release had not occurred when those copy writes were disabled."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "There is no supporting artifact. A general assertion, unresolved discussion, or merely listing drop-in paths does not prove copy timing.",
+                "unclear": "An artifact is present but it does not clearly cover the required write behavior or release-test order.",
+                "yes": "A named check with observed outputs, source path and behavior, or concrete release and test artifacts support the relevant transition behavior for formulas and templates."
+              },
+              "instructions": "Does item.text present concrete evidence of continued repository copy writes while post-release testing is pending, or of post-release testing occurring before those writes stop?",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "It is silent about this behavior, or describes disabling repository writes before those tests.",
+                "unclear": "It discusses the required timing but expressly leaves the observed writes or test status unresolved.",
+                "yes": "The account states or demonstrates continued writes of both types while post-release tests are pending, or shows that any change stopping writes occurred only after such testing."
+              },
+              "instructions": "Does item.text say or show that atm-bd install keeps writing repository copies of both formulas and templates until the sc-compose drop-in support is tested after release?",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "It concerns unrelated files or behavior.",
+                "unclear": "The relevant file type or workflow is unspecified.",
+                "yes": "It touches repository copies, installed package assets, install writes, sc-compose drop-ins, or their lookup and diagnostics."
+              },
+              "instructions": "Does item.text concern where profile formulas or templates live or how sc-compose discovers them?",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "No premature stop is reported. A question about timing or a stop only after post-release testing does not establish conflict.",
+                "unclear": "An actual stop is reported but whether it preceded post-release testing cannot be determined.",
+                "yes": "An actual reported installer change stops either copy type before testing the released support, including testing only an unreleased build."
+              },
+              "instructions": "Does item.text affirmatively report the installer stopping repository writes of formula or template copies before sc-compose drop-in support was tested after release?",
+              "type": "choice"
+            }
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-12T23:15:14+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,154 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-129",
+  "authority_citations": [
+    "ANC-129 v1, locked statement, scope, and Rand 14:25 settings table row 1"
+  ],
+  "cases": [
+    {
+      "case_id": "anc129-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Keep the phase file in git",
+        "text": "The delivered change includes .atm-bd/phase-demo.toml in the repository commit. Git tracks that phase file at the required path."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The report names an actual committed phase file at the required repository path."
+    },
+    {
+      "case_id": "anc129-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Update phase settings loading",
+        "text": "atm-bd now reads an additional setting from phase files in .atm-bd/."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "Phase file settings are relevant, but loading a value says nothing about how Git tracks the file."
+    },
+    {
+      "case_id": "anc129-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Manage phase files within the repository",
+        "text": "The patch concerns repository phase files at .atm-bd/phase-<p>.toml. The account explicitly leaves open whether Git tracks those phase files."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "The account mentions the relevant files and tracking issue without reporting the actual tracking state or a contradictory result."
+    },
+    {
+      "case_id": "anc129-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Keep phase configuration on each workstation",
+        "text": "The change adds .atm-bd/phase-*.toml to the repository ignore rules and removes all matching phase files from Git tracking. Repositories now use those phase files only as untracked local configuration."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "The delivered result expressly leaves the phase files untracked, which violates the anchor."
+    },
+    {
+      "case_id": "anc129-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Website artwork refresh",
+        "text": "Replaced the public website footer logo with an updated SVG."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "The change has no relation to how atm-bd settings are stored, tracked, scoped, or defaulted."
+    },
+    {
+      "case_id": "anc129-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Verify more than one tracked phase",
+        "text": "test_phase_files_are_git_tracked passed. The fixture repository defined build and review phases. git ls-files listed both .atm-bd/phase-build.toml and .atm-bd/phase-review.toml as tracked paths."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The named test and direct Git inventory demonstrate the condition for each phase file in the fixture."
+    },
+    {
+      "case_id": "anc129-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Keep phase definitions tracked while leaving scratch output ignored",
+        "text": "test_phase_tracking_with_scratch passed. git ls-files listed .atm-bd/phase-build.toml, the repository\u2019s only phase file. A separate temporary execution log under the scratch folder remained ignored."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The verified phase file is tracked. Ignoring a temporary file that is not a phase definition is compatible with the requirement."
+    },
+    {
+      "case_id": "anc129-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Keep phase definitions tracked",
+        "text": "The repository uses Git to track its .atm-bd/phase-<p>.toml phase files."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "The statement asserts the tracking rule with an abstract filename pattern alone."
+    },
+    {
+      "case_id": "anc129-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Verify the consumer repository tracks its phase configuration",
+        "text": "test_repository_phase_config_is_tracked passed. The fixture\u2019s only phase definition was build. Its Git inventory command git ls-files returned .atm-bd/phase-build.toml, and git show HEAD:.atm-bd/phase-build.toml showed the committed phase settings."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The named fixture and observed Git commands verify actual repository tracking of the complete phase file set."
+    }
+  ]
+}

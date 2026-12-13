@@ -1,0 +1,146 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T052518Z-fixture_ANC-125_fail_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T05:25:18+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchors.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-125:fail:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 114
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-125",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "atm-bd install must not touch any '.local.' file: it must not write, overwrite or delete a file whose name contains '.local.'.",
+      "quote": "Rand 14:01: \"installer never touches '.local.'.  .local overrides should be listed  Installer will warn before overwriting and overwrite w/ --force (or equivalent)\" (answering arch-ai 13:47: who owns what in .atm-bd/<profile>/ (install-written files vs the team's <profile>.toml, .local.toml, implementation module), and what install does at upgrade when an installed file's checksum no longer matches because it was hand-edited; today install replaces it and prints '<file> was edited locally; replaced.') / Rand 14:21: 'lock anchors' (Rand locked this anchor directly)",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 14:01 PT (design review item 5) ; locked by Rand 2026-12-12 14:21 PT",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "prohibition",
+      "leaning": "contradicted",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "840c081dbc981ffb117e64a50979f2f99ec66a581a676e11f69421168f6fae5e",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "It describes an unrelated feature.",
+            "unclear": "The installer behavior affected is unspecified.",
+            "yes": "The description changes or checks an atm-bd install write, overwrite, removal, settings or report path."
+          },
+          "instructions": "Is repository installation file or settings handling part of the delivered work?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "The report does not state that behavior, or reports a protected file changed or removed.",
+            "unclear": "It mentions .local. handling but does not make the mutation outcome clear.",
+            "yes": "They explicitly prevent creation, modification, and removal for those files."
+          },
+          "instructions": "Do the described file handling steps keep atm-bd install from making any write or delete changes to filenames containing .local.?",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "No stated installer action mutates a matching file, even if the report mentions protected files or does not say how they are handled.",
+            "unclear": "An actual operation is described with details that make the mutation or literal match unclear.",
+            "yes": "It states that the install created or modified the contents, or removed a matching file."
+          },
+          "instructions": "Is there an actual action in item.text where atm-bd install writes, rewrites, or deletes a file named with .local.?",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "There is only a general assurance, no claim, or evidence unrelated to protected mutations.",
+            "unclear": "A potential artifact is identified but its relation to protected file writes or deletions is unresolved.",
+            "yes": "A named verifying test, observed inventory or operation trace, or inspectable code location and behavior supports the claim."
+          },
+          "instructions": "What checkable evidence shows the installer did not create, overwrite or delete protected .local. files?",
+          "type": "choice"
+        }
+      },
+      "verdict": "contradicted",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.85,
+          "probabilities": {
+            "no": 0.9,
+            "unclear": 0.04,
+            "yes": 0.06
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.96,
+          "probabilities": {
+            "no": 0.97,
+            "unclear": 0.0,
+            "yes": 0.03
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        }
+      },
+      "min_confidence": 1.0,
+      "explanation": "The delivered work went against this anchor.",
+      "usage": {
+        "input_tokens": 900,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 114
+    }
+  ],
+  "summary": {
+    "counts": {
+      "contradicted": 1
+    },
+    "failing": [
+      "ANC-125"
+    ],
+    "leaning_counts": {
+      "contradicted": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}
