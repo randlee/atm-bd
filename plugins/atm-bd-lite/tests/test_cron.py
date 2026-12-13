@@ -37,6 +37,7 @@ def setup_template(tmp_path, monkeypatch):
     directory.mkdir()
     (directory / "work.xml.j2").write_text("{{ task_id }}")
     (tmp_path / "profile.toml").write_text('close_types = ["molecule", "task"]\n')
+    monkeypatch.setattr(cron_collect, "_check_template", lambda *_: None)
     monkeypatch.setattr(cron, "ROOT", tmp_path)
     monkeypatch.setattr(cron, "close_parents", lambda *_args, **_kwargs: [])
     monkeypatch.setattr(
@@ -156,7 +157,7 @@ def test_tick_shares_twenty_eight_second_deadline_with_every_pass(
         deadlines.append(("close", deadline))
         return []
 
-    def assign(envelope, beads, root, assigned_by, *, deadline=None):
+    def assign(envelope, beads, root, assigned_by, *, extra_values=None, deadline=None):
         deadlines.append(("assign", deadline))
         return [], []
 
@@ -411,3 +412,19 @@ def test_real_bd_ready_scope_and_failure(tmp_path, monkeypatch):
     fail_ready = True
     result = cron.run(envelope())
     assert result["result"] == "refused" and "bd" in result["message"]
+
+
+def test_all_skips_use_valid_pass_through_with_output(tmp_path, monkeypatch):
+    setup_template(tmp_path, monkeypatch)
+    item = bead("broken", assignee="dev")
+    monkeypatch.setattr(cron.Bd, "ready", lambda *_args, **_kwargs: [item])
+
+    def fail(*_args):
+        raise ValueError(
+            "TEMPLATE_RENDER_FAILED: missing repo; fix bead metadata and retry"
+        )
+
+    monkeypatch.setattr(cron_collect, "_check_template", fail)
+    result = cron.run(envelope())
+    assert result["result"] == "pass-through" and "atm-action" not in result
+    assert "TEMPLATE_RENDER_FAILED" in result["cron-output"][0]["body"]

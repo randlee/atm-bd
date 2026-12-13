@@ -377,6 +377,7 @@ def queues(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()
     """The phase's status report: `must_fix` (the verify check's errors) first, then the queues and idle agents."""
     checked: list[tuple[str, bool]] = []  # the check prints these to stderr itself
     failures: list[str] = []
+    dispatch_warnings: list[str] = []
     missing: list[str] | None = None  # None: the registrations could not be read
     names = ("ready", "assigned", "in_flight", "blocked", "next_actions")
     report: dict[str, list | None] = {key: [] for key in names} | {"idle_agents": None}
@@ -398,6 +399,11 @@ def queues(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()
         value = loaded.profile.queues(loaded.context)
         report |= {name: getattr(value, name) for name in names}
         try:
+            if warning_reader := getattr(loaded.profile, "queue_warnings", None):
+                dispatch_warnings = warning_reader(loaded.context)
+        except (CommandFailure, CronFailure, BdError) as error:
+            failures.append(_addressed(str(error), loaded.config, "queues"))
+        try:
             report["idle_agents"] = _idle_agents(loaded)
         except (CommandFailure, CronFailure) as error:
             failures.append(_addressed(str(error), loaded.config, "queues"))
@@ -405,7 +411,7 @@ def queues(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()
     stopped = [NOT_RUNNING.format(phase=phase_name, missing=" and ".join(missing))] if missing else []
     for line in [*stopped, *failures, *([INCOMPLETE] if must_fix else [])]:
         print(line, file=sys.stderr)
-    warnings = [text for text, blocking in checked if not blocking]
+    warnings = [text for text, blocking in checked if not blocking] + dispatch_warnings
     running = None if missing is None else not missing
     status = INCOMPLETE if must_fix else "complete"
     return json.dumps({"must_fix": must_fix, "report": status, "running": running, "warnings": warnings, **report})

@@ -365,3 +365,9 @@ def test_close_error_ids_are_available() -> None:
         HookReply.refused(Refusal(ErrorId.BEAD_NOT_CLOSED, bead="bo-3")).to_json(Hook.TASK_CLOSE).find("not closed") > 0
     )
     assert HookReply.refused(Refusal(ErrorId.INBOX_NOT_CLEAR)).to_json(Hook.TASK_CLOSE).find("acknowledge") > 0
+
+
+def test_assign_wrong_assignee_refusal_identifies_fix():
+    message = Refusal(ErrorId.TASK_NOT_ASSIGNEE, bead="dog-qa", agent="qa").message(Hook.TASK_ASSIGN)
+    assert "TASK_NOT_ASSIGNEE" in message and "dog-qa" in message
+    assert "Update the bead assignee" in message and "retry" in message

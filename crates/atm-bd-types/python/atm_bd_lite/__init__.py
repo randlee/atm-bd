@@ -5,7 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 
 from atm_bd import atm
+from atm_bd.bd import Bd
 from atm_bd.cli import CommandFailure
+from atm_bd.cron_collect import assign_actions
 from atm_bd.profile import CoreProfile, PhaseContext
 from atm_bd_types import AtmCommand, ErrorId, Finding, Refusal
 
@@ -42,6 +44,14 @@ class PhaseProfile(CoreProfile):
     def validate(self, ctx: PhaseContext) -> list[Finding]:
         require_skills(ctx.beads_repo)
         return super().validate(ctx)
+
+    def queue_warnings(self, ctx: PhaseContext) -> list[str]:
+        assert ctx.config is not None
+        repo, phase = ctx.beads_repo, ctx.config.phase
+        envelope = {"team": ctx.team, "caller": {"identity": ctx.identity}}
+        templates = repo / ".claude" / "skills" / ctx.profile
+        _, skips = assign_actions(envelope, Bd(repo).ready(phase), templates, "atm-bd-lite.cron")
+        return [skip["body"] for skip in skips]
 
     def start(self, ctx: PhaseContext) -> list[AtmCommand]:
         assert ctx.config is not None

@@ -847,3 +847,17 @@ def test_queues_says_prominently_when_the_phase_is_not_running(tmp_path, monkeyp
     assert captured.err.splitlines() == [
         "PHASE NOT RUNNING: phase sample has no active atm cron; run atm-bd start to run it."
     ]
+
+
+def test_queues_exposes_dispatch_warnings_without_changing_next_actions(tmp_path, monkeypatch, capsys):
+    class Profile(StubProfile):
+        def queue_warnings(self, ctx):
+            return ["CAPACITY_EXCEEDED: dev 2/2, stale task done; Close stale ATM tasks"]
+
+    wire(monkeypatch, tmp_path, Profile())
+    monkeypatch.setattr(cli.atm, "_rows", lambda *_a, **_k: [RUNNING_ROW])
+    monkeypatch.setattr(cli, "_idle_agents", lambda _loaded: [])
+    assert cli.main(["queues", "--phase", "sample"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert "CAPACITY_EXCEEDED" in report["warnings"][0]
+    assert report["next_actions"] == [["atm", "send", "dev", "work"]]
