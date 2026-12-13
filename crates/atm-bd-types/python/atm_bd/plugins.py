@@ -8,12 +8,14 @@ import importlib.util
 import re
 import shutil
 import sys
+from importlib import resources
 from importlib.metadata import distribution, entry_points
 from pathlib import Path, PurePosixPath
 
 import tomlkit
 import yaml
 from atm_bd_types import ErrorId, PhaseProfile, Refusal
+from packaging.version import Version
 
 from . import __version__, marketplace
 
@@ -145,6 +147,83 @@ class ProfileUnavailable(ValueError):
             f"interpreter ({sys.executable}), then run `atm-bd install {name}`. "
             f"Installed profiles: {', '.join(sorted(specs())) or 'none'}."
         )
+
+
+def _installed_bases(name: str, entry: dict) -> set[str]:
+    return {
+        parts[1]
+        for path in _recorded_paths(entry.get("files"))
+        if len(parts := PurePosixPath(path).parts) > 2 and parts[0] == ".atm-bd" and parts[1] != name
+    }
+
+
+def _check_shared_upgrade(name: str, base: str | None, version: str | None, manifests: dict) -> None:
+    """Refuse a single-profile upgrade while another installed profile shares its base."""
+    previous = manifests.get(name, {})
+    if not isinstance(previous, dict) or not previous:
+        return
+    old_bases, old_version = _installed_bases(name, previous), previous.get("version")
+    if not old_bases or not old_version or not version:
+        return
+    if base in old_bases and Version(version) <= Version(old_version):
+        return
+    peers = sorted(
+        n
+        for n, entry in manifests.items()
+        if n != name and isinstance(entry, dict) and _installed_bases(n, entry) & old_bases
+    )
+    if peers:
+        raise ValueError(
+            f"Cannot upgrade {name} alone: {', '.join(peers)} share profile base {', '.join(sorted(old_bases))}."
+        )
+
+
+class BaseSourceConflict(ValueError):
+    """Two installed profile packages supply different bytes for a shared base."""
+
+    code = "BASE_SOURCE_CONFLICT"
+
+
+def _base_files(package: str, base: str) -> dict:
+    root = resources.files(package).joinpath("bases", base)
+    if not root.is_dir():
+        raise ValueError(f"{package}: missing profile base {base} at bases/{base}")
+    files = {}
+
+    def collect(directory, prefix=""):
+        for child in directory.iterdir():
+            relative = f"{prefix}/{child.name}" if prefix else child.name
+            if _excluded(PurePosixPath(relative)):
+                continue
+            if child.is_dir():
+                collect(child, relative)
+            elif child.is_file():
+                files[relative] = child
+
+    collect(root)
+    return files
+
+
+def _base_source(name: str, base: str, manifests: dict) -> tuple[str, dict]:
+    available = specs()
+    package = available[name].partition(":")[0]
+    files = _base_files(package, base)
+    for peer, entry in manifests.items():
+        if peer == name or not isinstance(entry, dict) or base not in _installed_bases(peer, entry):
+            continue
+        other = available.get(peer, "").partition(":")[0]
+        if not other:
+            raise ValueError(f"Cannot check base {base}: installed profile {peer} package is unavailable")
+        if other == package:
+            continue
+        prior = _base_files(other, base)
+        for path in sorted(files.keys() | prior.keys()):
+            if path not in files or path not in prior or files[path].read_bytes() != prior[path].read_bytes():
+                raise BaseSourceConflict(
+                    f"BASE_SOURCE_CONFLICT: {package} and {other} differ at {base}/{path}. "
+                    "Install matching profile packages and retry."
+                )
+    return package, files
 
 
 def specs() -> dict[str, str]:
@@ -645,6 +724,7 @@ def _apply_install(
     packages: list[marketplace.Package],
     records: list[dict],
     force: bool = False,
+    base_source: tuple[str, str, dict] | None = None,
 ) -> None:
     section = document["atm-bd"]
     manifests = section["plugins"]
@@ -657,6 +737,11 @@ def _apply_install(
     for prior in [previous, *(languages.get(package.language, {}) for package in packages)]:
         if isinstance(prior, dict) and isinstance(prior.get("sha256"), dict):
             hashes.update(prior["sha256"])
+    if base_source:
+        prefix = f".atm-bd/{base_source[0]}/"
+        for prior in manifests.values():
+            if isinstance(prior, dict) and isinstance(prior.get("sha256"), dict):
+                hashes.update({path: digest for path, digest in prior["sha256"].items() if path.startswith(prefix)})
     shared = section.get("shared", {})
     if isinstance(shared, dict) and isinstance(shared.get("sha256"), dict):
         hashes.update(shared["sha256"])
@@ -688,6 +773,14 @@ def _apply_install(
             plugin_paths.update(_recorded_paths(manifest.get("files")))
     other_paths = _language_paths(languages) | plugin_paths
     current = _copy_assets(root, repo, roles, records, name, copy_guard)
+    if base_source:
+        base, package, files = base_source
+        for relative, resource in sorted(files.items()):
+            destination = repo / ".atm-bd" / base / relative
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            with resources.as_file(resource) as source:
+                copy_guard(source, destination, repo, records, package, source.parent, name, "profile-base")
+            current.add(destination.relative_to(repo).as_posix())
     for package in packages:
         prior = languages.get(package.language, {})
         old = _recorded_paths(prior.get("files")) if isinstance(prior, dict) else set()
@@ -826,12 +919,21 @@ def install(name: str, repo: Path, *, rust: bool = False, ref: str | None = None
         document["languages"] = tomlkit.table()
     if not isinstance(section["plugins"], dict) or not isinstance(document["languages"], dict):
         raise TypeError(f"{record} must contain plugin and language manifest tables")
+    profile_path = root / "profile.toml"
+    profile = tomlkit.parse(profile_path.read_text(encoding="utf-8")) if profile_path.is_file() else {}
+    base, version = profile.get("base"), profile.get("version")
+    if base is not None and (not isinstance(base, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", base)):
+        raise ValueError(f"{profile_path}: invalid profile base name")
+    if base == name:
+        raise ValueError(f"{profile_path}: a profile base must have a different name from its profile")
+    _check_shared_upgrade(name, base, version, section["plugins"])
+    base_source = (base, *_base_source(name, base, section["plugins"])) if base else None
     languages = document["languages"]
     packages = [marketplace.fetch(language, ref, languages.get(language, {})) for language in sorted(selected)]
     _preflight_agent_registries(repo, root, packages, name)
     copies: list[dict] = []
     try:
-        _apply_install(repo, root, name, roles, document, packages, copies, force)
+        _apply_install(repo, root, name, roles, document, packages, copies, force, base_source)
         record.parent.mkdir(parents=True, exist_ok=True)
         record.write_text(tomlkit.dumps(document), encoding="utf-8")
         _record_interpreter(record.parent)
