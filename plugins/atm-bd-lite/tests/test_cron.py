@@ -34,7 +34,7 @@ def setup_template(tmp_path, monkeypatch):
     home.mkdir(exist_ok=True)
     monkeypatch.setenv("HOME", str(home))
     monkeypatch.chdir(tmp_path)
-    directory = tmp_path / ".atm-bd/atm-bd-lite/templates"
+    directory = tmp_path / "templates"
     directory.mkdir(parents=True)
     (directory / "work.xml.j2").write_text("{{ task_id }}")
     (tmp_path / "profile.toml").write_text('close_types = ["molecule", "task"]\n')
@@ -44,7 +44,7 @@ def setup_template(tmp_path, monkeypatch):
     monkeypatch.setattr(
         cron_collect,
         "_command",
-        lambda args, repo, *, timeout=None: json.dumps(
+        lambda args, repo, *, timeout=None, env=None: json.dumps(
             [] if args[1] == "task" else {"members": [{"name": "dev"}, {"name": "qa"}]}
         ),
     )
@@ -130,7 +130,7 @@ def test_ready_and_parent_queries_are_exactly_phase_scoped(tmp_path, monkeypatch
 
 def test_dev_assignment_does_not_read_phase_provider(tmp_path, monkeypatch):
     setup_template(tmp_path, monkeypatch)
-    (tmp_path / ".atm-bd/atm-bd-lite/templates/dev.xml.j2").write_text("{{ task_id }}")
+    (tmp_path / "templates/dev.xml.j2").write_text("{{ task_id }}")
     (tmp_path / ".atm-bd").mkdir(exist_ok=True)
     (tmp_path / ".atm-bd/phase-p1.toml").write_text(
         '[provider]\ncreate = "invalid config"\n'
@@ -224,7 +224,7 @@ def test_bd_read_failure_is_refused(tmp_path, monkeypatch):
 
 def test_failed_assignment_does_not_block_next_bead(tmp_path, monkeypatch):
     setup_template(tmp_path, monkeypatch)
-    broken_path = tmp_path / ".atm-bd/atm-bd-lite/templates/broken.xml.j2"
+    broken_path = tmp_path / "templates/broken.xml.j2"
     broken_path.write_text("{{ task_id }}")
     broken = bead(
         "broken", assignee="dev", metadata={"template": "templates/broken.xml.j2"}
@@ -443,7 +443,7 @@ def test_all_skips_use_valid_pass_through_with_output(tmp_path, monkeypatch):
 def test_open_tasks_are_batched_across_phases_for_nags(tmp_path, monkeypatch):
     setup_template(tmp_path, monkeypatch)
     monkeypatch.chdir(tmp_path)
-    (tmp_path / ".atm-bd").mkdir()
+    (tmp_path / ".atm-bd").mkdir(exist_ok=True)
     (tmp_path / ".atm-bd/phase-p1.toml").write_text('phase-lead = "lead"\n')
     tasks = [
         {"task_id": "qa-task", "assignee": "qa", "state": "active"},

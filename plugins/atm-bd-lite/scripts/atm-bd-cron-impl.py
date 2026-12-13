@@ -31,12 +31,13 @@ def run(envelope):
         ]
         ids = sorted({t.get("bead_id") or t["task_id"] for t in opened})
         closed = Bd(Path.cwd(), deadline=deadline).ids(ids) if ids else []
-        lead = _raw(Path.cwd() / ".atm-bd" / f"phase-{envelope['phase']}.toml").get(
-            "phase-lead"
-        )
-        skips = nag_closed_tasks(
-            opened, closed, lead, team, runner=lambda args: _atm(args, deadline)
-        )
+        config = _raw(Path.cwd() / ".atm-bd" / f"phase-{envelope['phase']}.toml")
+        lead = config.get("phase-lead") if isinstance(config, dict) else None
+
+        def run_atm(args, **context):
+            return _atm(args, deadline, **context)
+
+        skips = nag_closed_tasks(opened, closed, lead, team, runner=run_atm)
         actions, dispatch_skips = assign_actions(
             envelope, beads, ROOT, "atm-bd-lite.cron", deadline=deadline, tasks=tasks
         )

@@ -12,17 +12,28 @@ def nag(
     # Temporary bridge: https://github.com/randlee/atm-core/issues/2710
     now = (clock or (lambda: datetime.now(UTC)))()
     run = runner or (lambda args: _atm(args, None))
+
+    def send(args):
+        if runner:
+            return runner(args, identity=sender, team=team)
+        return _atm(args, None, identity=sender, team=team)
+
     started = datetime.fromisoformat(since) if isinstance(since, str) else since
     elapsed = now - started
     recent = (now - timedelta(seconds=min_interval)).isoformat().replace("+00:00", "Z")
     rows = run(["list", holder, "--all", "--task", task_id, "--contains", key, "--since", recent, "--json"])
-    sender = f"{lead}@{team}" if lead and "@" not in lead else lead
+    sender = lead.split("@", 1)[0] if lead else None
     lead_target = lead.split("@", 1)[0] if lead else None
     if not rows["rows"]:
-        if not sender:
-            raise ValueError("set phase-lead in the phase file")
         # Workaround for https://github.com/randlee/atm-core/issues/2713.
-        run(["send", holder, f"[{key}] {message}", "--as", sender, "--task-id", task_id, "--json"])
+        args = ["send", holder, f"[{key}] {message}"]
+        if sender:
+            args.extend(["--as", sender])
+        args.extend(["--task-id", task_id, "--json"])
+        if sender:
+            send(args)
+        else:
+            run(args)
     if not lead:
         raise ValueError("set phase-lead in the phase file")
     if elapsed >= timedelta(seconds=escalate_after):
@@ -30,9 +41,7 @@ def nag(
         rows = run(["list", lead_target, "--all", "--task", task_id, "--contains", marker, "--json"])
         if not rows["rows"]:
             # Workaround for https://github.com/randlee/atm-core/issues/2713.
-            run(
-                ["send", lead.split("@", 1)[0], f"[{marker}] {message}", "--as", sender, "--task-id", task_id, "--json"]
-            )
+            send(["send", lead_target, f"[{marker}] {message}", "--as", sender, "--task-id", task_id, "--json"])
 
 
 def nag_closed_tasks(tasks, beads, lead, team, *, clock=None, runner=None):
