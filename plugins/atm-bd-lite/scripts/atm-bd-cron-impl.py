@@ -27,7 +27,7 @@ def run(envelope):
         )
         reply = (
             {"result": "handled", "atm-action": actions}
-            if actions or skips
+            if actions
             else {"result": "pass-through"}
         )
         if skips:

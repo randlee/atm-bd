@@ -9,6 +9,7 @@ import time
 import tomllib
 from pathlib import Path
 
+import sc_compose
 from atm_bd_types import (
     ErrorId,
     Refusal,
@@ -16,7 +17,7 @@ from atm_bd_types import (
     TaskState,
 )
 
-from atm_bd.bd import Bd
+from atm_bd.bd import Bd, BdError
 from atm_bd.cron_errors import CronFailure, start_failure
 
 
@@ -107,6 +108,25 @@ def _roster(team: str, deadline: float | None = None):
     return _atm(["members", "--team", team, "--json"], deadline)["members"]
 
 
+def _check_template(raw: bytes, values: dict) -> None:
+    # ATM remains the render authority; later failures need https://github.com/randlee/atm-core/issues/2708
+    front = sc_compose.parse_template_document(raw.decode("utf-8")).frontmatter
+    missing = (
+        [str(name) for name in front.required_variables if str(name) not in values and str(name) not in front.defaults]
+        if front
+        else []
+    )
+    if missing:
+        source = (
+            "create_pr in land-assignment or the dev stack block"
+            if set(missing) <= {"repo", "pr_number", "branch", "commit"}
+            else "the producing step"
+        )
+        raise ValueError(
+            f"TEMPLATE_RENDER_FAILED missing {', '.join(sorted(missing))}; written by {source}. Remedy: run that step, or bd update {values['task_id']} --metadata ..."
+        )
+
+
 def assign_actions(envelope, beads, template_root, assigned_by, extra_values=None, deadline: float | None = None):
     team = envelope["team"]
 
@@ -125,6 +145,7 @@ def assign_actions(envelope, beads, template_root, assigned_by, extra_values=Non
                 aliases[alias] = name
                 caps[name] = 2 * limit
     actions, skips = [], []
+    stale = None
     root = Path(template_root).resolve()
     for bead in sorted(beads, key=lambda item: (item.get("priority", 0), item["id"])):
         try:
@@ -145,21 +166,40 @@ def assign_actions(envelope, beads, template_root, assigned_by, extra_values=Non
             if agent not in aliases:
                 skips.append({"kind": "error", "body": f"skipped {bead['id']}: {agent} is not on the ATM roster"})
                 continue
-            if (
-                any(task.get("task_id") == bead["id"] for task in opened)
-                or sum(aliases.get(task.get("assignee"), task.get("assignee")) == aliases[agent] for task in opened)
-                >= caps[aliases[agent]]
-            ):
+            if any(task.get("task_id") == bead["id"] for task in opened):
+                continue
+            active = [
+                task for task in opened if aliases.get(task.get("assignee"), task.get("assignee")) == aliases[agent]
+            ]
+            if len(active) >= caps[aliases[agent]]:
+                if stale is None:
+                    try:
+                        stale = {
+                            row["id"]
+                            for row in Bd(Path.cwd(), deadline=deadline).ids([t["task_id"] for t in opened])
+                            if row.get("status") == "closed"
+                        }
+                    except (BdError, KeyError, TypeError, ValueError):
+                        stale = set()
+                ids = [t["task_id"] for t in active if t.get("task_id") in stale]
+                skips.append(
+                    {
+                        "kind": "error",
+                        "body": f"CAPACITY_EXCEEDED: skipped {bead['id']}: {agent} has {len(active)}/{caps[aliases[agent]]} open tasks; stale task ids: {', '.join(ids) or 'none identified'}. Close stale ATM tasks, or finish an open task, then retry.",
+                    }
+                )
                 continue
             values = {**bead.get("metadata", {}), "task_id": bead["id"], "assigned_by": assigned_by}
             if extra_values:
                 values.update(extra_values(bead))
+            raw = path.read_bytes()
+            _check_template(raw, values)
             source = {
                 "canonical_template_path": str(path),
                 "input_defaults": {},
                 "canonical_template_root": str(root),
                 "var_file_values": {},
-                "raw_file_bytes": list(path.read_bytes()),
+                "raw_file_bytes": list(raw),
                 "environment_values": {},
                 "explicit_values": values,
             }
