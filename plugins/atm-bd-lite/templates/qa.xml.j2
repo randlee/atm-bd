@@ -23,6 +23,10 @@ metadata:
     the primary checkout may be a different repository. An unknown local catalog is not evidence of a defect:
     verify the supplied PR base and head against the phase stack bead and report the catalog limitation.
     Report concrete evidence for every criterion.
+    Run the plan-anchoring development gate for the reviewed PR using the installed plan-anchoring skill and the phase's
+    locked anchors. Run and record its deterministic checks. Any failing gate cell blocks QA PASS; include the gate run ID
+    and check outcomes in the QA report. If gate inputs or tuned questions are unavailable, report the blocker rather than
+    treating an empty or incomplete gate as a pass.
     Close the QA task with PASS only when all criteria pass and no blocking or important findings remain;
     otherwise file findings and close with FAIL.     Your only write to the QA bead is the final `bd close` below.
     For FINDINGS, write the shared QA findings JSON (atm_bd QA kit `findings.schema.json`): an object whose `findings`
