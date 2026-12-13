@@ -72,7 +72,7 @@ def wire(monkeypatch, tmp_path, profile, *, refuse=()):
     cfg, sent = config(tmp_path), []
     monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: cfg)
     monkeypatch.setattr(cli.phase, "load_identity_for_stop", lambda *_: ("sample", "test-team"))
-    monkeypatch.setattr(cli.plugins, "resolve", lambda _name: profile)
+    monkeypatch.setattr(cli.plugins, "resolve", lambda _name, _repo: profile)
     monkeypatch.setattr(cli, "_check_installed_version", lambda *_args, **_kwargs: profile.events.append("version"))
     monkeypatch.setattr(cli, "_record_installed_python", lambda *_: profile.events.append("record-python"))
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
@@ -523,7 +523,7 @@ def test_phase_loader_rejects_empty_team_and_unsafe_phase(tmp_path, monkeypatch)
 
 def test_phase_profile_context_resolves_main_repo_from_beads_repo(tmp_path, monkeypatch):
     cfg = config(tmp_path, external_repo="../main")
-    monkeypatch.setattr(cli.plugins, "resolve", lambda _name: StubProfile())
+    monkeypatch.setattr(cli.plugins, "resolve", lambda _name, _repo: StubProfile())
     loaded = cli._load_profile(cfg, tmp_path, ["--extra"])
     assert loaded.context.config is cfg and loaded.context.plugin == {"flag": True}
     assert loaded.context.profile == "stub" and loaded.context.argv == ["--extra"]
@@ -604,7 +604,7 @@ def test_phase_naming_an_uninstalled_profile_gets_one_error_with_the_install_com
 def test_default_console_says_not_implemented_and_fails(tmp_path, monkeypatch, capsys):
     cfg = config(tmp_path)
     monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: cfg)
-    monkeypatch.setattr(cli.plugins, "resolve", lambda _name: CoreProfile())
+    monkeypatch.setattr(cli.plugins, "resolve", lambda _name, _repo: CoreProfile())
     monkeypatch.setattr(cli, "_preflight", lambda *_args, **_kwargs: None)
     monkeypatch.setattr(cli, "_idle_agents", lambda _loaded: [])
     monkeypatch.setattr(cli.atm, "_rows", lambda *_a, **_k: [RUNNING_ROW])  # the phase is running
@@ -717,7 +717,7 @@ def test_start_refuses_non_lead_before_side_effects(tmp_path, monkeypatch, calle
 def test_start_accepts_qualified_lead(tmp_path, monkeypatch):
     monkeypatch.setenv("ATM_IDENTITY", "phase-lead@test-team")
     monkeypatch.setattr(cli.phase, "load", lambda *_: config(tmp_path))
-    monkeypatch.setattr(cli.plugins, "resolve", lambda _name: StubProfile())
+    monkeypatch.setattr(cli.plugins, "resolve", lambda _name, _repo: StubProfile())
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: Refusal(ErrorId.ATM_UNAVAILABLE, reason="stop"))
     with pytest.raises(cli.CommandFailure, match="ATM_UNAVAILABLE"):
         cli.start("sample", cwd=tmp_path)
@@ -743,7 +743,7 @@ def test_queues_reports_each_verify_finding_and_still_prints_the_queues(tmp_path
             return [Finding("blocked-1", True), Finding("info", False)]
 
     monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: cfg)
-    monkeypatch.setattr(cli.plugins, "resolve", lambda _name: Flagged())
+    monkeypatch.setattr(cli.plugins, "resolve", lambda _name, _repo: Flagged())
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
     monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
     monkeypatch.setattr(cli, "_check_installed_version", lambda *_args, **_kwargs: None)
@@ -764,7 +764,7 @@ def test_queues_reports_each_verify_finding_and_still_prints_the_queues(tmp_path
 
 
 def test_idle_agents_are_team_members_with_no_assigned_or_active_task(tmp_path, monkeypatch):
-    monkeypatch.setattr(cli.plugins, "resolve", lambda _name: StubProfile())
+    monkeypatch.setattr(cli.plugins, "resolve", lambda _name, _repo: StubProfile())
     loaded = cli._load_profile(config(tmp_path), tmp_path)
     members = [{"name": name} for name in ("alice", "bob", "carol", "dave")]
     monkeypatch.setattr(cli.atm, "_members", lambda *_: members)
@@ -783,7 +783,7 @@ def _queues_wired(tmp_path, monkeypatch, findings):
             return findings
 
     monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: config(tmp_path))
-    monkeypatch.setattr(cli.plugins, "resolve", lambda _name: Flagged())
+    monkeypatch.setattr(cli.plugins, "resolve", lambda _name, _repo: Flagged())
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
     monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
     monkeypatch.setattr(cli, "_check_installed_version", lambda *_args, **_kwargs: None)
@@ -861,3 +861,38 @@ def test_queues_exposes_dispatch_warnings_without_changing_next_actions(tmp_path
     report = json.loads(capsys.readouterr().out)
     assert "CAPACITY_EXCEEDED" in report["warnings"][0]
     assert report["next_actions"] == [["atm", "send", "dev", "work"]]
+
+
+def test_repo_profile_override_drives_start_and_verify(tmp_path, monkeypatch):
+    from atm_bd import plugins
+
+    real_resolve = plugins.resolve
+    wire(monkeypatch, tmp_path, StubProfile())
+    monkeypatch.setattr(plugins, "resolve", real_resolve)
+    monkeypatch.setattr(plugins, "specs", lambda: {"stub": "atm_bd.profile:CoreProfile"})
+    monkeypatch.setattr(cli, "_check_installed_version", lambda *_a, **_k: None)
+    monkeypatch.setattr(cli, "_record_installed_python", lambda *_: (b"", None))
+    monkeypatch.setattr(cli, "_plan_beads", lambda *_: pytest.fail("override must replace the plan read"))
+    folder = tmp_path / ".atm-bd" / "stub"
+    folder.mkdir(parents=True)
+    (folder / "stub.toml").write_text('implementation = "custom:Custom"\n')
+    (folder / "custom.py").write_text(
+        "from atm_bd.profile import CoreProfile\n"
+        "class Custom(CoreProfile):\n"
+        " def validate(self, ctx):\n"
+        '  with (ctx.beads_repo / "calls").open("a") as f: f.write("validate\\n")\n'
+        "  return []\n"
+        " def start(self, ctx):\n"
+        '  with (ctx.beads_repo / "calls").open("a") as f: f.write("start\\n")\n'
+        "  return []\n"
+    )
+    cli.start("sample", cwd=tmp_path)
+    cli.verify("sample", cwd=tmp_path)
+    assert (tmp_path / "calls").read_text().splitlines() == ["validate", "start", "validate"]
+
+
+def test_lite_validation_calls_core(monkeypatch, tmp_path):
+    sentinel = [Finding("core finding", False)]
+    monkeypatch.setattr(atm_bd_lite, "require_skills", lambda _repo: None)
+    monkeypatch.setattr(CoreProfile, "validate", lambda self, ctx: sentinel)
+    assert atm_bd_lite.PhaseProfile().validate(SimpleNamespace(beads_repo=tmp_path)) == sentinel

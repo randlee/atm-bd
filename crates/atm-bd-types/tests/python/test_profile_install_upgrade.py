@@ -42,7 +42,7 @@ def test_dispatch(tmp_path, monkeypatch, capsys, old, incoming, expected):
     if old:
         record.write_text(f'[atm-bd.plugins.demo]\nversion = "{old}"\n')
     profile = Profile()
-    monkeypatch.setattr(cli.plugins, "resolve", lambda _: profile)
+    monkeypatch.setattr(cli.plugins, "resolve", lambda _, _repo: profile)
     monkeypatch.setattr(cli.plugins, "registry", lambda: {"demo": root})
     cli.install("demo", repo, ["--example"])
     assert len(profile.calls) == 1 and profile.calls[0][0] == expected
@@ -68,7 +68,7 @@ def test_invalid_versions(tmp_path, monkeypatch, old, incoming, code):
     original = f'[atm-bd.plugins.demo]\nversion = "{old}"\n'
     record.write_text(original)
     profile = Profile()
-    monkeypatch.setattr(cli.plugins, "resolve", lambda _: profile)
+    monkeypatch.setattr(cli.plugins, "resolve", lambda _, _repo: profile)
     monkeypatch.setattr(cli.plugins, "registry", lambda: {"demo": root})
     with pytest.raises(cli.CommandFailure) as failure:
         cli.install("demo", tmp_path)
@@ -89,7 +89,7 @@ def test_unversioned_and_failed_upgrade(tmp_path, monkeypatch, capsys):
     record.parent.mkdir()
     record.write_text("[atm-bd.plugins.demo]\nfiles = []\n")
     profile = Profile()
-    monkeypatch.setattr(cli.plugins, "resolve", lambda _: profile)
+    monkeypatch.setattr(cli.plugins, "resolve", lambda _, _repo: profile)
     monkeypatch.setattr(cli.plugins, "registry", lambda: {"demo": root})
     cli.install("demo", tmp_path)
     assert profile.calls[0][0] == "install" and "unknown" in capsys.readouterr().out
@@ -115,8 +115,23 @@ def test_legacy_profile_falls_back_to_install_and_prints_no_instructions(tmp_pat
             calls.append(ctx.profile)
             return []
 
-    monkeypatch.setattr(cli.plugins, "resolve", lambda _: Legacy())
+    monkeypatch.setattr(cli.plugins, "resolve", lambda _, _repo: Legacy())
     monkeypatch.setattr(cli.plugins, "registry", lambda: {"demo": root})
     cli.install("demo", tmp_path)
     assert calls == ["demo"] and capsys.readouterr().out == ""
     assert tomllib.loads(record.read_text())["atm-bd"]["plugins"]["demo"]["version"] == "2.0"
+
+
+def test_upgrade_reports_repository_implementation_override(tmp_path, monkeypatch, capsys):
+    root = tmp_path / "profile"
+    root.mkdir()
+    (root / "profile.toml").write_text('version = "2.0"\n')
+    repo = tmp_path / "repo"
+    folder = repo / ".atm-bd" / "demo"
+    folder.mkdir(parents=True)
+    (folder / "demo.toml").write_text('implementation = "custom:Custom"\n')
+    (repo / ".atm-bd" / "installed.toml").write_text('[atm-bd.plugins.demo]\nversion = "1.0"\n')
+    monkeypatch.setattr(cli.plugins, "resolve", lambda _, _repo: Profile())
+    monkeypatch.setattr(cli.plugins, "registry", lambda: {"demo": root})
+    cli.install("demo", repo)
+    assert "override: custom:Custom" in capsys.readouterr().out

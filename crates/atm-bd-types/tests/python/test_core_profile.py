@@ -39,7 +39,7 @@ def scratch(tmp_path, monkeypatch):
     cfg, sent = config(tmp_path), []
     monkeypatch.setenv("ATM_IDENTITY", "lead")
     monkeypatch.chdir(repo)
-    monkeypatch.setattr(plugins, "resolve", lambda _name: Plain())
+    monkeypatch.setattr(plugins, "resolve", lambda _name, _repo: Plain())
     monkeypatch.setattr(plugins, "registry", lambda: {"plain": files})
     monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: cfg)
     monkeypatch.setattr(cli.phase, "load_identity_for_stop", lambda *_: ("sample", "test-team"))

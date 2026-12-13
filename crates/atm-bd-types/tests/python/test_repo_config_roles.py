@@ -18,7 +18,7 @@ def setup_profile(tmp_path, monkeypatch):
     repo = tmp_path / "repo"
     repo.mkdir()
     monkeypatch.setattr(cli.plugins, "registry", lambda: {"demo": profile})
-    monkeypatch.setattr(cli.plugins, "resolve", lambda _: Profile())
+    monkeypatch.setattr(cli.plugins, "resolve", lambda _, _repo: Profile())
     return repo
 
 
