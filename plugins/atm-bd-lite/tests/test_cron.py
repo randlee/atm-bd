@@ -363,28 +363,31 @@ def test_real_bd_ready_scope_and_failure(tmp_path, monkeypatch):
         return bd(*args[1:])
 
     def command(args, repo, *, timeout=None):
-        commands.append((args, repo))
-        if args[0] == "atm":
-            return json.dumps(read(*args, timeout=timeout))
-        if fail_ready and args[:2] == ["bd", "ready"]:
-            try:
-                bd("ready", "--definitely-invalid")
-            except subprocess.CalledProcessError as error:
-                raise ValueError(error.stderr.strip()) from error
-        result = subprocess.run(
-            [executable, *args[1:]],
-            cwd=repo,
-            env=env,
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=timeout,
-        )
-        if result.returncode:
-            raise ValueError(result.stderr.strip() or result.stdout.strip())
-        return result.stdout
+        assert args[0] == "atm"
+        return json.dumps(read(*args, timeout=timeout))
+
+    real_bd = cron.Bd
+
+    def create_bd(cwd, *, deadline=None):
+        def runner(args, **kwargs):
+            commands.append((args, cwd))
+            command_args = [executable, *args[1:]]
+            if fail_ready and args[:2] == ["bd", "ready"]:
+                command_args = [executable, "ready", "--definitely-invalid"]
+            return subprocess.run(
+                command_args,
+                cwd=cwd,
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=kwargs["timeout"],
+            )
+
+        return real_bd(cwd, deadline=deadline, runner=runner)
 
     monkeypatch.setattr(cron_collect, "_command", command)
+    monkeypatch.setattr(cron, "Bd", create_bd)
     monkeypatch.chdir(tmp_path)
     result = cron.run(envelope())
     ready_args = [

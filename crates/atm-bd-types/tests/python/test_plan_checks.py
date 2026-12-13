@@ -137,9 +137,11 @@ def test_preflight_reads_live_beads_and_reports_invalid_reviewer(tmp_path, monke
     monkeypatch.setattr(Bd, "run", lambda self, args, **kwargs: json.loads(command(["bd", *args]).stdout))
     with pytest.raises(cli.CommandFailure, match="reviewers_round1"):
         cli._preflight(loaded, override=False, command="verify")
+    assert sum("list" in args for args in calls) == 1  # verify makes one phase list
     qa["metadata"]["reviewers_round1"] = ["qa"]
+    calls.clear()
     cli._preflight(loaded, override=False, command="start")
-    assert sum("list" in args for args in calls) == 2  # one for verify and one for start
+    assert sum("list" in args for args in calls) == 1  # start makes one phase list
 
 
 def test_graph_export_is_reproducible_and_detects_drift(tmp_path):
