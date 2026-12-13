@@ -121,21 +121,6 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyParams>()?;
     m.add_class::<PyProfile>()?;
 
-    m.add_class::<PyActionKind>()?;
-    m.add_class::<PyOutcomeKind>()?;
-    m.add_class::<PyPolicy>()?;
-    m.add_class::<PyViewRow>()?;
-    m.add_class::<PyDecision>()?;
-    m.add_class::<PyViewStep>()?;
-    m.add_class::<PyViewSprint>()?;
-    m.add_class::<PyViewTask>()?;
-    m.add_class::<PyViewAction>()?;
-    m.add_class::<PyPhaseView>()?;
-    m.add_class::<PyActionOutcome>()?;
-    m.add_class::<PyTickResult>()?;
-    m.add_class::<PyCommandResult>()?;
-    m.add_class::<PyPorts>()?;
-
     m.add_function(wrap_pyfunction!(stack_of, m)?)?;
     m.add_function(wrap_pyfunction!(encode_evidence, m)?)?;
     m.add_function(wrap_pyfunction!(_layer, m)?)?;
