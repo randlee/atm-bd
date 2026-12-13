@@ -148,8 +148,25 @@ def _plan_beads(repo: Path, phase_name: str) -> list[dict]:
         return rows
 
     rows = list_phase_beads(phase_name, lambda args: read(["bd", *args]))
-    ids = [row["id"] for row in rows if isinstance(row.get("id"), str)]
-    return read(["bd", "show", "--json", "--", *ids]) if ids else []
+    known = {row["id"] for row in rows if isinstance(row.get("id"), str)}
+    referenced = {dep.get("depends_on_id") or dep.get("id") for row in rows for dep in row.get("dependencies", [])}
+    referenced.update(row.get("parent") for row in rows)
+    missing = sorted(value for value in referenced if isinstance(value, str) and value and value not in known)
+    if missing:
+        rows += read(
+            [
+                "bd",
+                "list",
+                "--id",
+                ",".join(missing),
+                "--status",
+                "open,in_progress,blocked,deferred,closed",
+                "-n",
+                "0",
+                "--json",
+            ]
+        )
+    return rows
 
 
 def plan_export(phase_name: str, *, cwd: Path | None = None) -> None:

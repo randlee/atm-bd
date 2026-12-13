@@ -475,12 +475,12 @@ def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeyp
     def bd_run(args, **_kwargs):
         assert args == [
             "bd",
+            "--readonly",
             "list",
             "-l",
             f"phase-{cfg.phase}",
             "--exclude-label",
             "anchor",
-            "--all",
             "-n",
             "0",
             "--json",

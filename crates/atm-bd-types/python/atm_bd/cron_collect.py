@@ -50,14 +50,16 @@ def run_bd(args: list[str], phase: str, deadline: float | None = None) -> list[d
 
 
 def list_phase_beads(phase, run):
-    return run(["list", "-l", f"phase-{phase}", "--exclude-label", "anchor", "--all", "-n", "0", "--json"])
+    return run(["--readonly", "list", "-l", f"phase-{phase}", "--exclude-label", "anchor", "-n", "0", "--json"])
 
 
 def close_parents(phase: str, profile_root: Path, deadline: float | None = None) -> list[str]:
     with (profile_root / "profile.toml").open("rb") as source:
         close_types = tomllib.load(source).get("close_types", [])
 
-    rows = list_phase_beads(phase, lambda args: run_bd(args, phase, deadline))
+    rows = run_bd(
+        ["list", "-l", f"phase-{phase}", "--exclude-label", "anchor", "--all", "-n", "0", "--json"], phase, deadline
+    )
     children: dict[str, list[dict]] = {}
     by_id = {row["id"]: row for row in rows}
     blocker_ids = {

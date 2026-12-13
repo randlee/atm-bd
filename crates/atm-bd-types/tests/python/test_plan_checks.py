@@ -311,24 +311,52 @@ def test_phase_bead_snapshot_excludes_unrelated_database(monkeypatch, tmp_path):
     )
     for row in phase:
         row.setdefault("labels", []).append("phase-p")
-    phase_ids = {row["id"] for row in phase}
     calls = []
 
     def fake_bd(args, **_kwargs):
         calls.append(args)
-        if args[1] == "list":
-            assert args == ["bd", "list", "-l", "phase-p", "--exclude-label", "anchor", "--all", "-n", "0", "--json"]
-            result = [
-                row for row in database if "phase-p" in row.get("labels", []) and "anchor" not in row.get("labels", [])
-            ]
-        else:
-            assert args[1] == "show"
-            ids = args[args.index("--") + 1 :]
-            assert set(ids) == phase_ids
-            result = [row for row in database if row["id"] in ids]
+        assert args == ["bd", "--readonly", "list", "-l", "phase-p", "--exclude-label", "anchor", "-n", "0", "--json"]
+        result = [
+            row for row in database if "phase-p" in row.get("labels", []) and "anchor" not in row.get("labels", [])
+        ]
         return subprocess.CompletedProcess(args, 0, json.dumps(result), "")
 
     monkeypatch.setattr(cli, "run_command", fake_bd)
     scoped = cli._plan_beads(tmp_path, "p")
     assert build_graph("phase", "sprint", scoped) == build_graph("phase", "sprint", database)
+    assert len(calls) == 1
+
+
+def test_phase_snapshot_fetches_only_referenced_closed_beads(monkeypatch, tmp_path):
+    import json
+    import subprocess
+
+    from atm_bd import cli
+
+    root = {"id": "root"}
+    task = {"id": "task", "parent": "root", "dependencies": [{"type": "blocks", "depends_on_id": "closed"}]}
+    closed = {"id": "closed", "status": "closed"}
+    calls = []
+
+    def fake_bd(args, **_kwargs):
+        calls.append(args)
+        if args[1] == "--readonly":
+            result = [root, task]
+        else:
+            assert args == [
+                "bd",
+                "list",
+                "--id",
+                "closed",
+                "--status",
+                "open,in_progress,blocked,deferred,closed",
+                "-n",
+                "0",
+                "--json",
+            ]
+            result = [closed]
+        return subprocess.CompletedProcess(args, 0, json.dumps(result), "")
+
+    monkeypatch.setattr(cli, "run_command", fake_bd)
+    assert cli._plan_beads(tmp_path, "p") == [root, task, closed]
     assert len(calls) == 2
