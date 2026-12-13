@@ -15,6 +15,7 @@ def setup(monkeypatch, tmp_path):
         "tasks": [],
         "members": [{"name": "dev", "alias": "alias", "extra": {"max_tasks": 1}}],
         "timeouts": [],
+        "beads": [],
     }
 
     def command(args, repo, *, timeout=None):
@@ -22,6 +23,8 @@ def setup(monkeypatch, tmp_path):
         return json.dumps(data["tasks"] if args[1] == "task" else {"members": data["members"]})
 
     monkeypatch.setattr(cron_collect, "_command", command)
+    monkeypatch.setattr(cron_collect, "_check_template", lambda *_: None)
+    monkeypatch.setattr(cron_collect.Bd, "ids", lambda self, ids: [b for b in data["beads"] if b["id"] in ids])
     envelope = {"team": "team", "caller": {"identity": "lead"}}
 
     def run(beads, deadline=None):
@@ -91,7 +94,8 @@ def test_busy(setup):
 def test_capacity_and_tick_dedup(setup):
     _, run = setup
     actions, skips = run([bead("c", priority=3), bead("a"), bead("b", priority=2)])
-    assert [action["request"]["task_id"] for action in actions] == ["a", "b"] and not skips
+    assert [action["request"]["task_id"] for action in actions] == ["a", "b"]
+    assert "CAPACITY_EXCEEDED" in skips[0]["body"]
 
 
 @pytest.mark.parametrize("extra", [{"max_tasks": 0}, {"max_tasks": True}, {"max_tasks": "2"}, {}])
@@ -100,7 +104,7 @@ def test_malformed_max_tasks_defaults_to_one(setup, extra):
     data["members"][0]["extra"] = extra
     actions, skips = run([bead("a"), bead("b"), bead("c")])
     assert [action["request"]["task_id"] for action in actions] == ["a", "b"]
-    assert not skips
+    assert "CAPACITY_EXCEEDED" in skips[0]["body"]
 
 
 def test_alias_counted(setup):
@@ -182,3 +186,72 @@ def test_extra_values_reach_the_rendered_assignment(setup, tmp_path, monkeypatch
         check=True,
     )
     assert "Task one uses /work/one" in result.stdout
+
+
+def test_capacity_names_closed_tasks_and_remedy(setup):
+    data, run = setup
+    data["tasks"] = [
+        {"task_id": "done", "assignee": "dev", "state": "active"},
+        {"task_id": "busy", "assignee": "dev", "state": "assigned"},
+    ]
+    data["beads"] = [{"id": "done", "status": "closed"}, {"id": "busy", "status": "open"}]
+    actions, skips = run([bead("next")])
+    assert not actions
+    message = skips[0]["body"]
+    assert all(part in message for part in ("CAPACITY_EXCEEDED", "next", "dev", "2/2", "done", "Close stale ATM tasks"))
+    assert "busy" not in message
+
+
+def test_lite_queue_warnings_use_dispatch_skips(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    from atm_bd_lite import PhaseProfile
+
+    monkeypatch.setattr("atm_bd_lite.Bd.ready", lambda self, phase: [{"id": "queued"}])
+    monkeypatch.setattr(
+        "atm_bd_lite.assign_actions",
+        lambda *args: ([], [{"body": "CAPACITY_EXCEEDED: queued dev 2/2; Close stale ATM tasks"}]),
+    )
+    ctx = SimpleNamespace(
+        config=SimpleNamespace(phase="p"), beads_repo=tmp_path, team="team", identity="lead", profile="atm-bd-lite"
+    )
+    assert "CAPACITY_EXCEEDED" in PhaseProfile().queue_warnings(ctx)[0]
+
+
+def test_missing_required_vars_skip_bad_bead_and_keep_good(setup, monkeypatch):
+    _, run = setup
+
+    def check(raw, values):
+        if values["task_id"] == "bad":
+            raise ValueError(
+                "TEMPLATE_RENDER_FAILED missing repo; written by create_pr. Remedy: bd update bad --metadata ..."
+            )
+
+    monkeypatch.setattr(cron_collect, "_check_template", check)
+    actions, skips = run([bead("bad", priority=1), bead("good", priority=2)])
+    assert [action["request"]["task_id"] for action in actions] == ["good"]
+    assert all(part in skips[0]["body"] for part in ("bad", "TEMPLATE_RENDER_FAILED", "repo", "create_pr", "bd update"))
+
+
+def test_frontmatter_reports_missing_metadata_in_one_line():
+    raw = b"---\nname: qa\nrequired_variables: [task_id, repo, commit]\n---\nhello"
+    with pytest.raises(ValueError) as caught:
+        cron_collect._check_template(raw, {"task_id": "dog-qa"})
+    message = str(caught.value)
+    assert all(
+        part in message
+        for part in (
+            "TEMPLATE_RENDER_FAILED",
+            "commit, repo",
+            "create_pr",
+            "land-assignment",
+            "bd update dog-qa --metadata",
+        )
+    )
+    assert "\n" not in message
+
+
+def test_required_nested_variables_accept_nested_values():
+    raw = b"---\nname: nested\nrequired_variables: [meta.repo]\n---\nhello"
+    cron_collect._check_template(raw, {"task_id": "dog-qa", "meta": {"repo": "owner/repo"}})
+    cron_collect._check_template(raw, {"task_id": "dog-qa", "meta": {}})
