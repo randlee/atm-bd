@@ -1,10 +1,10 @@
 """The repository configuration shared by profile implementations."""
 
-import subprocess
 from pathlib import Path
 
 from atm_bd_types import ErrorId, Refusal
 
+from .bd import Bd, BdError
 from .cron_errors import CronFailure
 
 
@@ -14,13 +14,11 @@ class RepoConfigFailure(CronFailure):
 
 def _prefix(repo: Path) -> str:
     try:
-        result = subprocess.run(
-            ["bd", "config", "get", "issue_prefix"], cwd=repo, capture_output=True, text=True, check=False, timeout=8
-        )
-        if result.returncode or not result.stdout.strip():
-            raise ValueError((result.stderr or "issue prefix is missing").strip())
-        return result.stdout.strip()
-    except (OSError, subprocess.SubprocessError, ValueError) as error:
+        value = Bd(repo, timeout=8).prefix()
+        if not value:
+            raise ValueError("issue prefix is missing")
+        return value
+    except (BdError, ValueError) as error:
         raise RepoConfigFailure(
             Refusal(ErrorId.PHASE_BEADS_INVALID),
             formatted=(

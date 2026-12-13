@@ -2,7 +2,7 @@ import subprocess
 import tomllib
 
 import pytest
-from atm_bd import cli, repo_config
+from atm_bd import bd, cli, repo_config
 from atm_bd_types import ErrorId
 
 
@@ -30,7 +30,7 @@ def test_install_records_bead_prefix(tmp_path, monkeypatch):
         calls.append((args, kwargs["cwd"]))
         return subprocess.CompletedProcess(args, 0, "sand\n", "")
 
-    monkeypatch.setattr(repo_config.subprocess, "run", command)
+    monkeypatch.setattr(bd.subprocess, "run", command)
     cli.install("demo", repo)
     assert calls == [(["bd", "config", "get", "issue_prefix"], repo)]
     record = tomllib.loads((repo / ".atm-bd" / "installed.toml").read_text())
@@ -43,7 +43,7 @@ def test_install_missing_prefix_refuses_before_profile_and_preserves_record(tmp_
     record.parent.mkdir()
     original = '[atm-bd]\nversion = "0.1"\n'
     record.write_text(original)
-    monkeypatch.setattr(repo_config.subprocess, "run", lambda args, **kw: subprocess.CompletedProcess(args, 0, "", ""))
+    monkeypatch.setattr(bd.subprocess, "run", lambda args, **kw: subprocess.CompletedProcess(args, 0, "", ""))
     with pytest.raises(repo_config.RepoConfigFailure) as caught:
         cli.install("demo", repo)
     assert caught.value.refusal.id == ErrorId.PHASE_BEADS_INVALID

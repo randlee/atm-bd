@@ -94,7 +94,24 @@ def test_ready_and_parent_queries_are_exactly_phase_scoped(tmp_path, monkeypatch
             if "phase-p1" in labels[row["id"]] and "anchor" not in labels[row["id"]]
         ]
 
-    monkeypatch.setattr(cron, "run_bd", run_bd)
+    monkeypatch.setattr(
+        cron.Bd,
+        "ready",
+        lambda self, phase: run_bd(
+            [
+                "ready",
+                "-l",
+                f"phase-{phase}",
+                "--exclude-label",
+                "anchor",
+                "-n",
+                "0",
+                "--json",
+            ],
+            phase,
+            self.deadline,
+        ),
+    )
     result = cron.run(envelope())
     assert [a["request"]["task_id"] for a in result["atm-action"]] == ["in"]
     assert [
@@ -118,7 +135,7 @@ def test_dev_assignment_does_not_read_phase_provider(tmp_path, monkeypatch):
     )
     monkeypatch.chdir(tmp_path)
     row = bead("dev", assignee="dev", metadata={"template": "templates/dev.xml.j2"})
-    monkeypatch.setattr(cron, "run_bd", lambda *_args, **_kwargs: [row])
+    monkeypatch.setattr(cron.Bd, "ready", lambda *_args, **_kwargs: [row])
     result = cron.run(envelope())
     values = result["atm-action"][0]["request"]["message_source"]["Template"][
         "explicit_values"
@@ -149,7 +166,24 @@ def test_tick_shares_twenty_eight_second_deadline_with_every_pass(
 
     monkeypatch.setattr(cron, "close_parents", close)
     monkeypatch.setattr(cron, "assign_actions", assign)
-    monkeypatch.setattr(cron, "run_bd", run_bd)
+    monkeypatch.setattr(
+        cron.Bd,
+        "ready",
+        lambda self, phase: run_bd(
+            [
+                "ready",
+                "-l",
+                f"phase-{phase}",
+                "--exclude-label",
+                "anchor",
+                "-n",
+                "0",
+                "--json",
+            ],
+            phase,
+            self.deadline,
+        ),
+    )
     result = cron.run(envelope())
     assert result == {"result": "pass-through"}
     assert deadlines == [("close", 128.0), ("assign", 128.0)]
@@ -159,13 +193,16 @@ def test_tick_shares_twenty_eight_second_deadline_with_every_pass(
 def test_bd_read_failure_is_refused(tmp_path, monkeypatch):
     setup_template(tmp_path, monkeypatch)
 
-    monkeypatch.setattr(
-        cron_collect,
-        "_command",
-        lambda *_args, **_kwargs: (_ for _ in ()).throw(
-            ValueError("controlled bd failure")
-        ),
-    )
+    from atm_bd.bd import BdError
+
+    command = "bd ready -l phase-p1 --exclude-label anchor -n 0 --json"
+
+    def fail(*args, **kwargs):
+        raise BdError(
+            f"bd command failed: {command}: controlled bd failure. Run `{command}` in the repo; check bd is on PATH and the phase beads db opens."
+        )
+
+    monkeypatch.setattr(cron.Bd, "ready", fail)
     result = cron.run(envelope())
     command = "bd ready -l phase-p1 --exclude-label anchor -n 0 --json"
     assert result["result"] == "refused"
@@ -190,7 +227,7 @@ def test_failed_assignment_does_not_block_next_bead(tmp_path, monkeypatch):
         return read_bytes(path)
 
     monkeypatch.setattr(Path, "read_bytes", controlled_read)
-    monkeypatch.setattr(cron, "run_bd", lambda *_args, **_kwargs: [broken, good])
+    monkeypatch.setattr(cron.Bd, "ready", lambda *_args, **_kwargs: [broken, good])
     result = cron.run(envelope())
     assert [a["request"]["task_id"] for a in result["atm-action"]] == ["good"]
     assert (
@@ -326,28 +363,31 @@ def test_real_bd_ready_scope_and_failure(tmp_path, monkeypatch):
         return bd(*args[1:])
 
     def command(args, repo, *, timeout=None):
-        commands.append((args, repo))
-        if args[0] == "atm":
-            return json.dumps(read(*args, timeout=timeout))
-        if fail_ready and args[:2] == ["bd", "ready"]:
-            try:
-                bd("ready", "--definitely-invalid")
-            except subprocess.CalledProcessError as error:
-                raise ValueError(error.stderr.strip()) from error
-        result = subprocess.run(
-            [executable, *args[1:]],
-            cwd=repo,
-            env=env,
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=timeout,
-        )
-        if result.returncode:
-            raise ValueError(result.stderr.strip() or result.stdout.strip())
-        return result.stdout
+        assert args[0] == "atm"
+        return json.dumps(read(*args, timeout=timeout))
+
+    real_bd = cron.Bd
+
+    def create_bd(cwd, *, deadline=None):
+        def runner(args, **kwargs):
+            commands.append((args, cwd))
+            command_args = [executable, *args[1:]]
+            if fail_ready and args[:2] == ["bd", "ready"]:
+                command_args = [executable, "ready", "--definitely-invalid"]
+            return subprocess.run(
+                command_args,
+                cwd=cwd,
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=kwargs["timeout"],
+            )
+
+        return real_bd(cwd, deadline=deadline, runner=runner)
 
     monkeypatch.setattr(cron_collect, "_command", command)
+    monkeypatch.setattr(cron, "Bd", create_bd)
     monkeypatch.chdir(tmp_path)
     result = cron.run(envelope())
     ready_args = [
