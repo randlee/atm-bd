@@ -120,7 +120,9 @@ def test_preflight_reads_live_beads_and_reports_invalid_reviewer(tmp_path, monke
     )
     loaded = cli._Loaded(config, SimpleNamespace(validate=lambda _: []), SimpleNamespace(beads_repo=tmp_path))
     (tmp_path / "plan.jsonl").write_text("")
-    monkeypatch.setattr(cli.phase, "_raw", lambda _: {"plugin": {"root": "r"}, "plan": "plan.jsonl"})
+    monkeypatch.setattr(
+        cli.phase, "_raw", lambda _: {"root": "r", "plugin": {"root": "/worktree"}, "plan": "plan.jsonl"}
+    )
     monkeypatch.setattr(cli, "build_graph", lambda *_: {"index": [], "nodes": [], "edges": []})
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
     monkeypatch.setattr(cli.atm, "_members", lambda *_: [{"name": "qa"}])
@@ -363,3 +365,52 @@ def test_phase_snapshot_fetches_only_referenced_closed_beads(monkeypatch, tmp_pa
     monkeypatch.setattr(cli.Bd, "run", lambda self, args, **kwargs: json.loads(fake_bd(["bd", *args]).stdout))
     assert cli._plan_beads(tmp_path, "p") == [root, task, closed]
     assert len(calls) == 2
+
+
+def test_preflight_skips_plan_checks_when_only_plugin_worktree_root_exists(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from atm_bd import cli
+
+    config = SimpleNamespace(
+        phase="y", team="team", phase_lead="lead", integration_branch="main", plugin=SimpleNamespace(profile="lite")
+    )
+    validated = []
+    profile = SimpleNamespace(validate=lambda ctx: validated.append(ctx) or [], start=lambda _: [])
+    loaded = cli._Loaded(config, profile, SimpleNamespace(beads_repo=tmp_path))
+    monkeypatch.setattr(cli.phase, "_raw", lambda _: {"plugin": {"root": "/worktrees/phase-y"}})
+    monkeypatch.setattr(cli, "_check_installed_version", lambda *_a, **_k: None)
+    monkeypatch.setattr(cli, "_validate_beads", lambda *_: [])
+    monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
+    monkeypatch.setattr(cli, "_plan_beads", lambda *_: (_ for _ in ()).throw(AssertionError("unexpected plan check")))
+    monkeypatch.setenv("ATM_IDENTITY", "lead")
+    monkeypatch.setattr(cli, "_config", lambda *_: (config, tmp_path))
+    monkeypatch.setattr(cli, "_load_profile", lambda *_: loaded)
+    monkeypatch.setattr(cli, "_load", lambda *_: loaded)
+    monkeypatch.setattr(cli, "_record_installed_python", lambda *_: (b"", None))
+    monkeypatch.setattr(cli, "_run", lambda *_: None)
+    cli.start("y", cwd=tmp_path)
+    cli.verify("y", cwd=tmp_path)
+    assert len(validated) == 2
+
+
+def test_plan_export_requires_top_level_bead_root(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    import pytest
+    from atm_bd import cli
+
+    monkeypatch.setattr(cli, "_config", lambda *_: (object(), tmp_path))
+    monkeypatch.setattr(cli, "_load_profile", lambda *_: SimpleNamespace(profile=SimpleNamespace()))
+    phase = {"plugin": {"root": "/worktrees/phase-y"}, "plan": "plan.jsonl"}
+    monkeypatch.setattr(cli.phase, "_raw", lambda _: phase)
+    monkeypatch.setattr(cli, "_plan_beads", lambda *_: [])
+    roots = []
+    monkeypatch.setattr(cli, "build_graph", lambda root, *_: roots.append(root) or {})
+    monkeypatch.setattr(cli, "export_graph", lambda *_: ("index", "dag"))
+    with pytest.raises(cli.CommandFailure, match="phase file needs root and plan"):
+        cli.plan_export("y", cwd=tmp_path)
+    assert not roots
+    phase["root"] = "root-bead"
+    cli.plan_export("y", cwd=tmp_path)
+    assert roots == ["root-bead"]
