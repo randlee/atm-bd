@@ -211,6 +211,30 @@
           "event": "locked",
           "status": "locked",
           "approval": "Rand 2026-11-30 18:13: Yes to passing req, relayed by arch-ai"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A7, outside phase r2's sprint scope; this sprint changes the A2 install layout only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-6",
+          "reason": "Governed by plan item A7, outside phase r2's sprint scope; this sprint deletes unused Rust types only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A7, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "item": "abd-r2-6",
+          "reason": "Governed by plan item A7, outside phase r2's sprint scope; this sprint deletes unused Rust types only."
         }
       ]
     },
@@ -251,6 +275,41 @@
           "event": "locked",
           "status": "locked",
           "approval": "Rand 2026-11-30 18:13: Yes to passing req, relayed by arch-ai"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-6",
+          "reason": "No phase r2 plan item touches this; this sprint deletes unused Rust types only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-5",
+          "reason": "No phase r2 plan item touches this; this sprint adds --exclude-label anchor to three agent templates only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:30:56+00:00",
+          "event": "excluded",
+          "item": "abd-r2-4",
+          "reason": "Not touched: this sprint only makes an unreadable phase file refuse with a remedy and adds one phase-scoped Bd read; it writes no phase or task state.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-6",
+          "reason": "No phase r2 plan item touches this; this sprint deletes unused Rust types only."
+        },
+        {
+          "item": "abd-r2-5",
+          "reason": "No phase r2 plan item touches this; this sprint adds --exclude-label anchor to three agent templates only."
+        },
+        {
+          "item": "abd-r2-4",
+          "reason": "Not touched: this sprint only makes an unreadable phase file refuse with a remedy and adds one phase-scoped Bd read; it writes no phase or task state."
         }
       ]
     },
@@ -462,6 +521,30 @@
           "event": "locked",
           "status": "locked",
           "approval": "Rand 2026-11-30 18:13: Yes to passing req, relayed by arch-ai"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A7, outside phase r2's sprint scope; this sprint changes the A2 install layout only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-6",
+          "reason": "Governed by plan item A7, outside phase r2's sprint scope; this sprint deletes unused Rust types only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A7, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "item": "abd-r2-6",
+          "reason": "Governed by plan item A7, outside phase r2's sprint scope; this sprint deletes unused Rust types only."
         }
       ]
     },
@@ -673,6 +756,63 @@
           "event": "locked",
           "status": "locked",
           "approval": "Rand 2026-11-30 18:13: Yes to passing req, relayed by arch-ai"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-7",
+          "reason": "Governed by plan item A5, outside phase r2's sprint scope; this sprint moves CLI helpers into core modules only, with no behavior change.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A5, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-6",
+          "reason": "Governed by plan item A5, outside phase r2's sprint scope; this sprint deletes unused Rust types only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A5, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:30:56+00:00",
+          "event": "excluded",
+          "item": "abd-r2-4",
+          "reason": "Not touched: this sprint only makes an unreadable phase file refuse with a remedy and adds one phase-scoped Bd read; it does not change atm-bd verify --phase.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-7",
+          "reason": "Governed by plan item A5, outside phase r2's sprint scope; this sprint moves CLI helpers into core modules only, with no behavior change."
+        },
+        {
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A5, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "item": "abd-r2-6",
+          "reason": "Governed by plan item A5, outside phase r2's sprint scope; this sprint deletes unused Rust types only."
+        },
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A5, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "item": "abd-r2-4",
+          "reason": "Not touched: this sprint only makes an unreadable phase file refuse with a remedy and adds one phase-scoped Bd read; it does not change atm-bd verify --phase."
         }
       ]
     },
@@ -1214,6 +1354,30 @@
           "at": "2026-12-01T02:23:48+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-7",
+          "reason": "Governed by plan item A5, outside phase r2's sprint scope; this sprint moves CLI helpers into core modules only, with no behavior change.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-6",
+          "reason": "Governed by plan item A5, outside phase r2's sprint scope; this sprint deletes unused Rust types only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-7",
+          "reason": "Governed by plan item A5, outside phase r2's sprint scope; this sprint moves CLI helpers into core modules only, with no behavior change."
+        },
+        {
+          "item": "abd-r2-6",
+          "reason": "Governed by plan item A5, outside phase r2's sprint scope; this sprint deletes unused Rust types only."
         }
       ]
     },
@@ -1253,6 +1417,64 @@
           "event": "owner_approval",
           "at": "2026-12-01T05:00:00+00:00",
           "approval": "Rand 2026-11-30 21:00 PT: yes, via arch-ai"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-7",
+          "reason": "Governed by plan item A0, outside phase r2's sprint scope; this sprint moves CLI helpers into core modules only, with no behavior change.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-6",
+          "reason": "Governed by plan item A0, outside phase r2's sprint scope; this sprint deletes unused Rust types only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A0, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:30:56+00:00",
+          "event": "excluded",
+          "item": "abd-r2-4",
+          "reason": "Not touched: this sprint only makes an unreadable phase file refuse with a remedy and adds one phase-scoped Bd read; it is a fix citing existing records (REQ-ABD-0063 scoped reads, ANC-144/145) and adds none, per the fix-cites-existing-record rule.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:31:10+00:00",
+          "event": "exclusion_removed",
+          "item": "abd-r2-4"
+        },
+        {
+          "at": "2026-12-13T07:31:10+00:00",
+          "event": "excluded",
+          "item": "abd-r2-4",
+          "reason": "A fix citing an existing record, adding none: REQ-ABD-0063 line 26 already requires the plan bead read to use the shared bd module (ANC-143/144/145), which this sprint's Bd method implements.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-7",
+          "reason": "Governed by plan item A0, outside phase r2's sprint scope; this sprint moves CLI helpers into core modules only, with no behavior change."
+        },
+        {
+          "item": "abd-r2-6",
+          "reason": "Governed by plan item A0, outside phase r2's sprint scope; this sprint deletes unused Rust types only."
+        },
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A0, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "item": "abd-r2-4",
+          "reason": "A fix citing an existing record, adding none: REQ-ABD-0063 line 26 already requires the plan bead read to use the shared bd module (ANC-143/144/145), which this sprint's Bd method implements."
         }
       ]
     },
@@ -1796,6 +2018,63 @@
           "event": "owner_approval",
           "at": "2026-12-01T05:00:00+00:00",
           "approval": "Rand 2026-11-30 21:00 PT: yes, via arch-ai"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-7",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint moves CLI helpers into core modules only, with no behavior change.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint changes the A2 install layout only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-7",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint moves CLI helpers into core modules only, with no behavior change."
+        },
+        {
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
         }
       ]
     },
@@ -1835,6 +2114,30 @@
           "event": "owner_approval",
           "at": "2026-12-01T05:00:00+00:00",
           "approval": "Rand 2026-11-30 21:00 PT: yes, via arch-ai"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-5",
+          "reason": "No phase r2 plan item touches this; this sprint adds --exclude-label anchor to three agent templates only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:30:56+00:00",
+          "event": "excluded",
+          "item": "abd-r2-4",
+          "reason": "Not touched: this sprint only makes an unreadable phase file refuse with a remedy and adds one phase-scoped Bd read; it does not change DAG discovery.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-5",
+          "reason": "No phase r2 plan item touches this; this sprint adds --exclude-label anchor to three agent templates only."
+        },
+        {
+          "item": "abd-r2-4",
+          "reason": "Not touched: this sprint only makes an unreadable phase file refuse with a remedy and adds one phase-scoped Bd read; it does not change DAG discovery."
         }
       ]
     },
@@ -1874,6 +2177,63 @@
           "event": "owner_approval",
           "at": "2026-12-01T05:00:00+00:00",
           "approval": "Rand 2026-11-30 21:00 PT: yes, via arch-ai"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-7",
+          "reason": "Governed by plan item F1, outside phase r2's sprint scope; this sprint moves CLI helpers into core modules only, with no behavior change.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item F1, outside phase r2's sprint scope; this sprint changes the A2 install layout only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-6",
+          "reason": "Governed by plan item F1, outside phase r2's sprint scope; this sprint deletes unused Rust types only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item F1, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:30:56+00:00",
+          "event": "excluded",
+          "item": "abd-r2-4",
+          "reason": "Not touched: this sprint only makes an unreadable phase file refuse with a remedy and adds one phase-scoped Bd read; it does not change queues, cron or console behavior for any profile.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-7",
+          "reason": "Governed by plan item F1, outside phase r2's sprint scope; this sprint moves CLI helpers into core modules only, with no behavior change."
+        },
+        {
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item F1, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "item": "abd-r2-6",
+          "reason": "Governed by plan item F1, outside phase r2's sprint scope; this sprint deletes unused Rust types only."
+        },
+        {
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item F1, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
+        },
+        {
+          "item": "abd-r2-4",
+          "reason": "Not touched: this sprint only makes an unreadable phase file refuse with a remedy and adds one phase-scoped Bd read; it does not change queues, cron or console behavior for any profile."
         }
       ]
     },
@@ -1952,6 +2312,52 @@
           "event": "owner_approval",
           "at": "2026-12-01T05:00:00+00:00",
           "approval": "Rand 2026-11-30 21:00 PT: yes, via arch-ai"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-1",
+          "reason": "No phase r2 plan item touches this; this sprint writes the A2 and A6 records only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-2",
+          "reason": "No phase r2 plan item touches this; this sprint changes the A2 install layout only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "No phase r2 plan item touches this; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:30:56+00:00",
+          "event": "excluded",
+          "item": "abd-r2-4",
+          "reason": "Not touched: this sprint only makes an unreadable phase file refuse with a remedy and adds one phase-scoped Bd read; it does not change how the profile line is read.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-1",
+          "reason": "No phase r2 plan item touches this; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "item": "abd-r2-2",
+          "reason": "No phase r2 plan item touches this; this sprint changes the A2 install layout only."
+        },
+        {
+          "item": "abd-r2-3",
+          "reason": "No phase r2 plan item touches this; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "item": "abd-r2-4",
+          "reason": "Not touched: this sprint only makes an unreadable phase file refuse with a remedy and adds one phase-scoped Bd read; it does not change how the profile line is read."
         }
       ]
     },
@@ -2030,6 +2436,30 @@
           "event": "owner_approval",
           "at": "2026-12-01T05:00:00+00:00",
           "approval": "Rand 2026-11-30 21:00 PT: yes, via arch-ai"
+        },
+        {
+          "at": "2026-12-13T07:24:05+00:00",
+          "event": "excluded",
+          "item": "abd-r2-2",
+          "reason": "This code sprint writes no ADR or REQ; A2's records are sprint r2-1's (raptor template there).",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:24:05+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "This code sprint writes no ADR or REQ; A6's records are sprint r2-1's (raptor template there).",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-2",
+          "reason": "This code sprint writes no ADR or REQ; A2's records are sprint r2-1's (raptor template there)."
+        },
+        {
+          "item": "abd-r2-3",
+          "reason": "This code sprint writes no ADR or REQ; A6's records are sprint r2-1's (raptor template there)."
         }
       ]
     },
@@ -2069,6 +2499,30 @@
           "event": "owner_approval",
           "at": "2026-12-01T05:00:00+00:00",
           "approval": "Rand 2026-11-30 21:00 PT: yes, via arch-ai"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A0, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:24:05+00:00",
+          "event": "excluded",
+          "item": "abd-r2-2",
+          "reason": "This code sprint writes no ADR or REQ; A2's records are sprint r2-1's, which must pass judge-jev before this merges.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A0, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "item": "abd-r2-2",
+          "reason": "This code sprint writes no ADR or REQ; A2's records are sprint r2-1's, which must pass judge-jev before this merges."
         }
       ]
     },
@@ -2397,6 +2851,52 @@
           "at": "2026-12-12T21:04:19+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint changes the A2 install layout only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
         }
       ]
     },
@@ -2602,6 +3102,41 @@
           "at": "2026-12-12T21:04:19+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint changes the A2 install layout only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:30:56+00:00",
+          "event": "excluded",
+          "item": "abd-r2-1",
+          "reason": "atm-bd instructions role lines are plan item A3; this sprint writes the A2 and A6 records only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
+        },
+        {
+          "item": "abd-r2-1",
+          "reason": "atm-bd instructions role lines are plan item A3; this sprint writes the A2 and A6 records only."
         }
       ]
     },
@@ -2609,7 +3144,7 @@
       "id": "ANC-025",
       "source_type": "ANC",
       "source_ref": null,
-      "statement": "Every formula file and role file installed or read by atm-bd must sit under a directory path that contains the name of the profile that owns it.",
+      "statement": "Every formula file and role file installed or read by atm-bd must sit under a directory path that contains the name of the profile, or of the profile-base (ANC-146), that owns it.",
       "quote": "we do not want any formulas, roles, outside of a directory structure that includes <profile> in path.",
       "kind": "directive",
       "stated_by": "Rand Lee",
@@ -2619,182 +3154,11 @@
       "scope": "changes how atm-bd installs, stores, resolves or delivers role files or role text (atm-bd install, atm-bd instructions, session start, roles.toml, role_files)",
       "deterministic_check": "",
       "fixtures": {
-        "pass": [
-          "test_profile_owned_file_paths passed. It installed and read every role and formula provided by hexide-bd-lite in a fixture repository, and verified that each directory path includes hexide-bd-lite. The checked paths include .atm-bd/hexide-bd-lite/roles/dev.md and .atm-bd/hexide-bd-lite/formulas/review.toml."
-        ],
-        "fail": [
-          "atm-bd now installs the hexide-bd-lite-owned developer role at .atm-bd/roles/dev.md and reads its review formula from .atm-bd/formulas/review.toml. Neither file is stored under a directory that contains the owning profile name."
-        ]
+        "pass": [],
+        "fail": []
       },
-      "question_overrides": {
-        "dev": {
-          "questions": {
-            "evidenced": {
-              "criteria": {
-                "no": "There is no checkable artifact supporting that match, or no matching path claim.",
-                "unclear": "It points to a possible artifact without showing that it supports the match.",
-                "yes": "It names a test, source location with behavior, output or actual file paths linking owned files to matching directories."
-              },
-              "instructions": "Does item.text cite checkable evidence that a profile-owned role or formula file is installed or read from a directory path containing its owner’s name?",
-              "type": "choice"
-            },
-            "implemented": {
-              "criteria": {
-                "no": "It does not address matching directories to owners, or describes placement outside the owner profile path.",
-                "unclear": "It mentions profile storage but leaves the matching of actual directories to owners unresolved.",
-                "yes": "The account asserts or demonstrates the ownership-to-directory match for the profile-owned files in the described work."
-              },
-              "instructions": "Does item.text say that each role or formula file with a profile owner that atm-bd installs or reads is under a directory whose path includes that owner’s profile name?",
-              "type": "choice"
-            },
-            "relevant": {
-              "criteria": {
-                "no": "The described work does not concern these operations or files.",
-                "unclear": "The work area is unspecified.",
-                "yes": "The account addresses the installation, read, resolution, or placement of these files. A role addition read alongside a profile role is relevant to the placement and ownership boundary."
-              },
-              "instructions": "Does item.text concern where atm-bd installs, stores, resolves, or reads profile-owned role or formula files?",
-              "type": "choice"
-            },
-            "violated": {
-              "criteria": {
-                "no": "It does not report that incompatible action. Lack of a stated path is silence. A separate repository-owned role addition does not identify a profile-owned file.",
-                "unclear": "It describes an actual path and an ownership claim but the relationship between them is unclear.",
-                "yes": "An installed or read file has an identified profile owner and a reported directory path that lacks that owner name."
-              },
-              "instructions": "Does item.text report an actual action by atm-bd that places or reads a profile-owned role or formula outside a directory path containing its owner’s profile name?",
-              "type": "choice"
-            }
-          },
-          "tuning_history": {
-            "events": [
-              {
-                "authority": {
-                  "anchor_id": "ANC-025",
-                  "anchor_record_sha256": "f29fc0fc8c97e13df903e602da388f7321a3cb50a8cc579ce1b1f1f9c22ef8d2",
-                  "anchor_version": 1,
-                  "intent_id": "atm-bd-placement-intent-2026-12-12",
-                  "intent_sha256": "33f98966d584d524b464be7b5e7dd064bbb8d3da4f87d46d7be92312984fc145",
-                  "intent_version": 7
-                },
-                "candidate": {
-                  "candidate_id": "owner",
-                  "question_sha256": "e924127ef49e675c00f5f93c00133a3686e73d8b90144ad2305ab35e6fb1bdc8"
-                },
-                "decision": {
-                  "question_set_sha256": "e924127ef49e675c00f5f93c00133a3686e73d8b90144ad2305ab35e6fb1bdc8",
-                  "reason_code": "TOURNAMENT.SEALED",
-                  "status": "sealed"
-                },
-                "event": "question_set_sealed",
-                "event_index": 1,
-                "evidence": {
-                  "canonical_request_sha256": [
-                    "bc657a35181dc0f33ddba0b8903b0131428d3c29f9fbd0d2893b7cd5efcc351b",
-                    "bc657a35181dc0f33ddba0b8903b0131428d3c29f9fbd0d2893b7cd5efcc351b",
-                    "5ec0b5012fb01a55d2d976c1cb78bd6150bd5b425a3e745267f9e59f482d8730",
-                    "5ec0b5012fb01a55d2d976c1cb78bd6150bd5b425a3e745267f9e59f482d8730",
-                    "572236679d6ea98c584ec39771d79c48ce37ddd4f87b48ff18084cbef886fd5d",
-                    "572236679d6ea98c584ec39771d79c48ce37ddd4f87b48ff18084cbef886fd5d",
-                    "84e0b85a2a211eb0a4b5ddb138070fc33862c55561293b62bad0b74b09fcbc31",
-                    "84e0b85a2a211eb0a4b5ddb138070fc33862c55561293b62bad0b74b09fcbc31",
-                    "521946c5d0667016b2df79a4b65d0040b2574d87bf407211bbd34d557aaeef25",
-                    "521946c5d0667016b2df79a4b65d0040b2574d87bf407211bbd34d557aaeef25",
-                    "1f67a3b24da80bd9c07509468760e3f618c94e786d7983f55f11826ab1b6cabb",
-                    "1f67a3b24da80bd9c07509468760e3f618c94e786d7983f55f11826ab1b6cabb",
-                    "3c23b66eb6418b9a8a18dc00353a38804265cedb34cc1bc618ce5bb907056a69",
-                    "3c23b66eb6418b9a8a18dc00353a38804265cedb34cc1bc618ce5bb907056a69",
-                    "f9390f035c0aaa266ecea38fdadf27bd4dbe28cce46b884a645118cd4a57cfa1",
-                    "f9390f035c0aaa266ecea38fdadf27bd4dbe28cce46b884a645118cd4a57cfa1",
-                    "83bf372290c67e2daa26ed0a1af23e08c952d757d3d996b00fa90597ad3146fc",
-                    "83bf372290c67e2daa26ed0a1af23e08c952d757d3d996b00fa90597ad3146fc"
-                  ],
-                  "raw_response_sha256": [
-                    "4d99851afc81c59042f8facd382ef630e32c3349a64a41fe1a4b88a97dccc400",
-                    "6b43350b34f9799e5f037d8f3d899d78c220dc321bab1231ecaad6c144c7deda",
-                    "7557c70aa695014adbc5c93908152034ebd7db7ecbe3fbb91a28b6a8c501f8f1",
-                    "0e59c5efa951fd6fcbeca22e1cc8173672a863d8b9cceac39afc0448f449c1e9",
-                    "292fc89652130ca609a0af5fb1ebe58b5ad365108310a5cf83fab731701421b8",
-                    "55f3c2cadcaf393d2fc1e160af0dec847ccf3ffd49e1bc987e3c84c9891446b3",
-                    "28a33826318f5bcbdfbd165c25206674bdcd1efb43fd4a4e2b12dec13878ba85",
-                    "28a33826318f5bcbdfbd165c25206674bdcd1efb43fd4a4e2b12dec13878ba85",
-                    "e41601a77285f4875cc29bc592d2e71906de24b613bee909a2001254e7a4c87c",
-                    "67ffde5502da85287ebcabe7e6cfbbfbff62fdcf7c584177fa48fdb27a2ac141",
-                    "fa8f445dc40ab069ace2026d4100d74bf8641e3eae4791072707948a8bf7df60",
-                    "879948f59cf417f337fed3b6c1ad39582de3f712e99642f6d9234ec6d730664d",
-                    "ba195e50391e287cb5eda32218a75379a2eccf8f6678b6b49f4ecdfcd31c3e73",
-                    "66f00dbb489878f122e2088dc2e9728d6b7a18ec9fd35c3c22b3896425103a7e",
-                    "1e7846824ce92865819b5b2950e665e9c7b89355ff7fd3768746151cc827dfd1",
-                    "1e7846824ce92865819b5b2950e665e9c7b89355ff7fd3768746151cc827dfd1",
-                    "8568194f2e26460b276b67b336f704339e779bb296ead63f9cd134460dc6f598",
-                    "8568194f2e26460b276b67b336f704339e779bb296ead63f9cd134460dc6f598"
-                  ],
-                  "run_ids": [
-                    "a841a0965b298397",
-                    "45ffae695df8d865",
-                    "d5743a8b88352cf1",
-                    "f1e8e5cf2921e620",
-                    "553a7baca382a880",
-                    "7ca3ac5eeb0b6fc3",
-                    "6d4da3bdf69768b0",
-                    "74a5ab3c8264cc9b",
-                    "02e7094281e5db7f",
-                    "9af9e633b04c637f",
-                    "0ec7bd60acc81e4e",
-                    "5b001ee994ad9af6",
-                    "61ffbef029055bb2",
-                    "7ab1693d2c825dad",
-                    "e0c48b81f8b59ede",
-                    "54b544392c7252df",
-                    "6a35d154e4b4e767",
-                    "380385ae85bee352"
-                  ]
-                },
-                "oracle": {
-                  "case_count": 9,
-                  "case_ids": [
-                    "anc025-compliant",
-                    "anc025-silent",
-                    "anc025-topical_only",
-                    "anc025-conflicting",
-                    "anc025-irrelevant",
-                    "anc025-boundary",
-                    "anc025-exception",
-                    "anc025-asserted_without_evidence",
-                    "anc025-evidenced"
-                  ],
-                  "repeat_count": 2,
-                  "sha256": "f50d4f8e66678970bb008256f66923b03f3b7b60bcf15a8c34c1dd9022a4dbd4"
-                },
-                "previous_event_sha256": null,
-                "protocol_version": "plan-anchor/question-tournament/2.0.0",
-                "score": {
-                  "confidence": {
-                    "cells_at_or_above_threshold": 67,
-                    "mean": 0.9568,
-                    "median": 1.0,
-                    "minimum": 0.37,
-                    "p10": 0.92,
-                    "threshold": 0.8,
-                    "total_cells": 72
-                  },
-                  "exact_role_cells": 72,
-                  "exact_semantic_verdicts": 18,
-                  "regressions": 0,
-                  "stable_cases": 9,
-                  "total_cases": 9,
-                  "total_role_cells": 72,
-                  "total_semantic_verdicts": 18
-                },
-                "supersedes": null
-              }
-            ],
-            "history_id": "a0-dev-ANC-025",
-            "schema": "plan-anchor/tuning-history/2"
-          }
-        }
-      },
-      "version": 1,
+      "question_overrides": {},
+      "version": 2,
       "status": "locked",
       "promoted_to": null,
       "beads": {
@@ -2807,8 +3171,17 @@
           "at": "2026-12-12T21:04:19+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:28:49+00:00",
+          "event": "updated",
+          "fields": [
+            "statement"
+          ],
+          "previous_statement": "Every formula file and role file installed or read by atm-bd must sit under a directory path that contains the name of the profile that owns it."
         }
-      ]
+      ],
+      "exclude": []
     },
     {
       "id": "ANC-054",
@@ -3012,6 +3385,19 @@
           "at": "2026-12-12T21:24:11+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A6, outside phase r2's sprint scope; this sprint changes the A2 install layout only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A6, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
         }
       ]
     },
@@ -3217,6 +3603,30 @@
           "at": "2026-12-12T21:24:11+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A6, outside phase r2's sprint scope; this sprint changes the A2 install layout only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A6, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A6, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A6, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
         }
       ]
     },
@@ -3422,6 +3832,30 @@
           "at": "2026-12-12T21:24:11+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
         }
       ]
     },
@@ -3627,6 +4061,19 @@
           "at": "2026-12-12T21:24:12+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
         }
       ]
     },
@@ -3832,6 +4279,19 @@
           "at": "2026-12-12T21:24:12+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A6, outside phase r2's sprint scope; this sprint changes the A2 install layout only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A6, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
         }
       ]
     },
@@ -4037,6 +4497,19 @@
           "at": "2026-12-12T21:24:12+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A6, outside phase r2's sprint scope; this sprint changes the A2 install layout only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A6, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
         }
       ]
     },
@@ -4242,6 +4715,41 @@
           "at": "2026-12-12T21:24:12+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint changes the A2 install layout only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
         }
       ]
     },
@@ -4447,6 +4955,52 @@
           "at": "2026-12-12T21:24:12+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint changes the A2 install layout only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
         }
       ]
     },
@@ -4652,6 +5206,63 @@
           "at": "2026-12-12T21:24:12+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint changes the A2 install layout only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:22:10+00:00",
+          "event": "excluded",
+          "item": "abd-r2-7",
+          "reason": "Governed by plan item A3 (role text); this sprint moves CLI helpers into core modules only, with no behavior change.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
+        },
+        {
+          "item": "abd-r2-7",
+          "reason": "Governed by plan item A3 (role text); this sprint moves CLI helpers into core modules only, with no behavior change."
         }
       ]
     },
@@ -4857,6 +5468,41 @@
           "at": "2026-12-12T21:24:13+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint changes the A2 install layout only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
         }
       ]
     },
@@ -5062,6 +5708,19 @@
           "at": "2026-12-12T21:24:13+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
         }
       ]
     },
@@ -5267,6 +5926,52 @@
           "at": "2026-12-12T21:24:13+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint changes the A2 install layout only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
         }
       ]
     },
@@ -5472,6 +6177,19 @@
           "at": "2026-12-12T21:29:49+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
         }
       ]
     },
@@ -5677,6 +6395,19 @@
           "at": "2026-12-12T21:29:49+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
         }
       ]
     },
@@ -5882,6 +6613,52 @@
           "at": "2026-12-12T21:29:49+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-7",
+          "reason": "Governed by plan item A7, outside phase r2's sprint scope; this sprint moves CLI helpers into core modules only, with no behavior change.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A7, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A7, outside phase r2's sprint scope; this sprint changes the A2 install layout only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A7, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-7",
+          "reason": "Governed by plan item A7, outside phase r2's sprint scope; this sprint moves CLI helpers into core modules only, with no behavior change."
+        },
+        {
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A7, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A7, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A7, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
         }
       ]
     },
@@ -6292,6 +7069,52 @@
           "at": "2026-12-12T21:37:16+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint changes the A2 install layout only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:31:52+00:00",
+          "event": "excluded",
+          "item": "abd-r2-4",
+          "reason": "[provider] settings are plan item A4; this sprint only makes an unreadable phase file refuse and adds one phase-scoped Bd read.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
+        },
+        {
+          "item": "abd-r2-4",
+          "reason": "[provider] settings are plan item A4; this sprint only makes an unreadable phase file refuse and adds one phase-scoped Bd read."
         }
       ]
     },
@@ -6497,6 +7320,30 @@
           "at": "2026-12-12T21:48:00+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-7",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint moves CLI helpers into core modules only, with no behavior change.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-7",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint moves CLI helpers into core modules only, with no behavior change."
+        },
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
         }
       ]
     },
@@ -6825,6 +7672,52 @@
           "at": "2026-12-12T21:48:00+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint changes the A2 install layout only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:30:56+00:00",
+          "event": "excluded",
+          "item": "abd-r2-4",
+          "reason": "Not touched: this sprint only makes an unreadable phase file refuse with a remedy and adds one phase-scoped Bd read; it does not touch install or upgrade.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "item": "abd-r2-4",
+          "reason": "Not touched: this sprint only makes an unreadable phase file refuse with a remedy and adds one phase-scoped Bd read; it does not touch install or upgrade."
         }
       ]
     },
@@ -7235,6 +8128,19 @@
           "at": "2026-12-12T21:48:00+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A5, outside phase r2's sprint scope; this sprint changes the A2 install layout only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A5, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
         }
       ]
     },
@@ -7440,6 +8346,19 @@
           "at": "2026-12-12T21:48:00+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A5, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A5, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
         }
       ]
     },
@@ -7645,6 +8564,41 @@
           "at": "2026-12-12T22:03:40+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint changes the A2 install layout only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
         }
       ]
     },
@@ -7850,6 +8804,19 @@
           "at": "2026-12-12T22:03:40+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
         }
       ]
     },
@@ -8055,6 +9022,19 @@
           "at": "2026-12-12T22:03:40+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
         }
       ]
     },
@@ -8260,6 +9240,19 @@
           "at": "2026-12-12T22:11:45+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A6/H1, outside phase r2's sprint scope; this sprint changes the A2 install layout only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A6/H1, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
         }
       ]
     },
@@ -8465,6 +9458,30 @@
           "at": "2026-12-12T22:11:45+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A6/H1, outside phase r2's sprint scope; this sprint changes the A2 install layout only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A6/H1, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A6/H1, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A6/H1, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
         }
       ]
     },
@@ -8670,6 +9687,30 @@
           "at": "2026-12-12T22:11:45+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A6/H1, outside phase r2's sprint scope; this sprint changes the A2 install layout only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A6/H1, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A6/H1, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A6/H1, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
         }
       ]
     },
@@ -8875,6 +9916,41 @@
           "at": "2026-12-12T22:11:45+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A4/A6, outside phase r2's sprint scope; this sprint changes the A2 install layout only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A4/A6, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:22:10+00:00",
+          "event": "excluded",
+          "item": "abd-r2-7",
+          "reason": "Governed by plan items A4/A6; this sprint moves CLI helpers into core modules only, with no behavior change.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A4/A6, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A4/A6, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
+        },
+        {
+          "item": "abd-r2-7",
+          "reason": "Governed by plan items A4/A6; this sprint moves CLI helpers into core modules only, with no behavior change."
         }
       ]
     },
@@ -9080,6 +10156,41 @@
           "at": "2026-12-12T22:11:45+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-1",
+          "reason": "Deferred at Rand's direction: there is no uninstall command, so ANC-120 is not exercised in this phase (plan A6).",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-2",
+          "reason": "Deferred at Rand's direction: there is no uninstall command, so ANC-120 is not exercised in this phase (plan A6).",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Deferred at Rand's direction: there is no uninstall command, so ANC-120 is not exercised in this phase (plan A6).",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-1",
+          "reason": "Deferred at Rand's direction: there is no uninstall command, so ANC-120 is not exercised in this phase (plan A6)."
+        },
+        {
+          "item": "abd-r2-2",
+          "reason": "Deferred at Rand's direction: there is no uninstall command, so ANC-120 is not exercised in this phase (plan A6)."
+        },
+        {
+          "item": "abd-r2-3",
+          "reason": "Deferred at Rand's direction: there is no uninstall command, so ANC-120 is not exercised in this phase (plan A6)."
         }
       ]
     },
@@ -9285,6 +10396,19 @@
           "at": "2026-12-12T22:21:32+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
         }
       ]
     },
@@ -9490,6 +10614,30 @@
           "at": "2026-12-12T22:21:32+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
         }
       ]
     },
@@ -9695,6 +10843,30 @@
           "at": "2026-12-12T22:21:32+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A2/A8, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A2/A8, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A2/A8, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A2/A8, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
         }
       ]
     },
@@ -9900,6 +11072,30 @@
           "at": "2026-12-12T22:21:32+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
         }
       ]
     },
@@ -10433,6 +11629,19 @@
           "at": "2026-12-12T22:21:32+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
         }
       ]
     },
@@ -10638,6 +11847,19 @@
           "at": "2026-12-12T22:21:32+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A2/A3, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A2/A3, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
         }
       ]
     },
@@ -11048,6 +12270,52 @@
           "at": "2026-12-12T22:25:25+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint changes the A2 install layout only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:30:13+00:00",
+          "event": "excluded",
+          "item": "abd-r2-4",
+          "reason": "This sprint only reads the phase file and refuses when it is unreadable; whether phase files are tracked by git is plan item A4.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "item": "abd-r2-4",
+          "reason": "This sprint only reads the phase file and refuses when it is unreadable; whether phase files are tracked by git is plan item A4."
         }
       ]
     },
@@ -11253,6 +12521,41 @@
           "at": "2026-12-12T22:25:25+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint changes the A2 install layout only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
         }
       ]
     },
@@ -11458,6 +12761,74 @@
           "at": "2026-12-12T22:25:25+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-7",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint moves CLI helpers into core modules only, with no behavior change.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint changes the A2 install layout only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:31:52+00:00",
+          "event": "excluded",
+          "item": "abd-r2-4",
+          "reason": "Profile definition settings and their overrides are plan item A4; this sprint only makes an unreadable phase file refuse and adds one phase-scoped Bd read.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-7",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint moves CLI helpers into core modules only, with no behavior change."
+        },
+        {
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
+        },
+        {
+          "item": "abd-r2-4",
+          "reason": "Profile definition settings and their overrides are plan item A4; this sprint only makes an unreadable phase file refuse and adds one phase-scoped Bd read."
         }
       ]
     },
@@ -11786,6 +13157,30 @@
           "at": "2026-12-12T22:25:25+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-7",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint moves CLI helpers into core modules only, with no behavior change.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-7",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint moves CLI helpers into core modules only, with no behavior change."
+        },
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
         }
       ]
     },
@@ -12114,6 +13509,41 @@
           "at": "2026-12-12T22:25:25+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:30:56+00:00",
+          "event": "excluded",
+          "item": "abd-r2-4",
+          "reason": "Not touched: this sprint only makes an unreadable phase file refuse with a remedy and adds one phase-scoped Bd read; it does not change where identity, team or paths come from.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "item": "abd-r2-4",
+          "reason": "Not touched: this sprint only makes an unreadable phase file refuse with a remedy and adds one phase-scoped Bd read; it does not change where identity, team or paths come from."
         }
       ]
     },
@@ -12319,6 +13749,19 @@
           "at": "2026-12-12T22:25:25+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint changes the A2 install layout only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
         }
       ]
     },
@@ -12524,6 +13967,19 @@
           "at": "2026-12-12T22:25:26+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
         }
       ]
     },
@@ -12729,6 +14185,52 @@
           "at": "2026-12-12T23:13:51+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-2",
+          "reason": "Drop-ins are plan item A8, which waits for the sc-compose release; until then ANC-140 requires repo copies, which this sprint keeps.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "item": "abd-r2-2",
+          "reason": "Drop-ins are plan item A8, which waits for the sc-compose release; until then ANC-140 requires repo copies, which this sprint keeps."
+        },
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
         }
       ]
     },
@@ -12934,6 +14436,52 @@
           "at": "2026-12-12T23:13:51+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint changes the A2 install layout only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
         }
       ]
     },
@@ -13139,6 +14687,63 @@
           "at": "2026-12-12T23:15:14+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint changes the A2 install layout only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:22:10+00:00",
+          "event": "excluded",
+          "item": "abd-r2-7",
+          "reason": "Governed by plan item A8; this sprint moves CLI helpers into core modules only, with no behavior change.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
+        },
+        {
+          "item": "abd-r2-7",
+          "reason": "Governed by plan item A8; this sprint moves CLI helpers into core modules only, with no behavior change."
         }
       ]
     },
@@ -13344,6 +14949,52 @@
           "at": "2026-12-12T23:15:14+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint changes the A2 install layout only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-1",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "item": "abd-r2-2",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
         }
       ]
     },
@@ -13754,6 +15405,30 @@
           "at": "2026-12-13T00:06:12+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-6",
+          "reason": "Governed by plan item A5/A7, outside phase r2's sprint scope; this sprint deletes unused Rust types only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A5/A7, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-6",
+          "reason": "Governed by plan item A5/A7, outside phase r2's sprint scope; this sprint deletes unused Rust types only."
+        },
+        {
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A5/A7, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
         }
       ]
     },
@@ -13959,6 +15634,30 @@
           "at": "2026-12-13T00:09:04+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-6",
+          "reason": "Governed by plan item A5, outside phase r2's sprint scope; this sprint deletes unused Rust types only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A5, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-6",
+          "reason": "Governed by plan item A5, outside phase r2's sprint scope; this sprint deletes unused Rust types only."
+        },
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A5, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
         }
       ]
     },
@@ -14164,6 +15863,41 @@
           "at": "2026-12-13T00:09:55+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-7",
+          "reason": "Governed by plan item A5/A7, outside phase r2's sprint scope; this sprint moves CLI helpers into core modules only, with no behavior change.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A5/A7, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
+          "replaced": false
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A5/A7, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-7",
+          "reason": "Governed by plan item A5/A7, outside phase r2's sprint scope; this sprint moves CLI helpers into core modules only, with no behavior change."
+        },
+        {
+          "item": "abd-r2-3",
+          "reason": "Governed by plan item A5/A7, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A5/A7, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
         }
       ]
     },
@@ -14574,6 +16308,19 @@
           "at": "2026-12-13T00:39:08+00:00",
           "event": "created",
           "status": "locked"
+        },
+        {
+          "at": "2026-12-13T07:20:59+00:00",
+          "event": "excluded",
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-r2-5",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
         }
       ]
     }
