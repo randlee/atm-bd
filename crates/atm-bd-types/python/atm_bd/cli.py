@@ -107,7 +107,7 @@ def _record_installed_python(beads_repo: Path) -> tuple[bytes, bytes | None]:
 
 def _validate_beads(beads_repo: Path, phase_name: str) -> Refusal | list[dict]:
     try:
-        rows = Bd(beads_repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS).phase(phase_name)
+        rows = Bd(beads_repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS).phase(phase_name, include_closed=True)
         if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
             raise ValueError("bd list did not return an array of beads")
         return rows
@@ -115,14 +115,15 @@ def _validate_beads(beads_repo: Path, phase_name: str) -> Refusal | list[dict]:
         return Refusal(ErrorId.PHASE_BEADS_INVALID, phase=phase_name)
 
 
-def _plan_beads(repo: Path, phase_name: str, initial: list[dict] | None = None) -> list[dict]:
+def _plan_beads(repo: Path, phase_name: str, initial: list[dict] | None = None, root: str = "") -> list[dict]:
     bd = Bd(repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS)
-    rows = list(initial) if initial is not None else bd.phase(phase_name)
+    rows = list(initial) if initial is not None else bd.phase(phase_name, include_closed=True)
     if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
         raise ValueError("bd list did not return an array of beads")
     known = {row["id"] for row in rows if isinstance(row.get("id"), str)}
     referenced = {dep.get("depends_on_id") or dep.get("id") for row in rows for dep in row.get("dependencies", [])}
     referenced.update(row.get("parent") for row in rows)
+    referenced.update((root, f"{root}.stack") if root else ())
     missing = sorted(value for value in referenced if isinstance(value, str) and value and value not in known)
     if missing:
         rows += bd.ids(missing)
@@ -135,13 +136,13 @@ def plan_export(phase_name: str, *, cwd: Path | None = None) -> None:
     profile = _load_profile(config, repo).profile
     raw = phase._raw(repo / ".atm-bd" / f"phase-{phase_name}.toml")
     settings = dict(raw.get("plugin") or {})
-    settings["root"] = raw.get("root")
+    root = settings["root"] = raw.get("root")
     plan = raw.get("plan")
-    if not isinstance(settings.get("root"), str) or not settings["root"] or not isinstance(plan, str):
+    if not isinstance(root, str) or not root or not isinstance(plan, str):
         raise CommandFailure("PHASE_CONFIG_INVALID: phase file needs root and plan")
     try:
         graph = build_graph(
-            cast(str, settings["root"]), getattr(profile, "container_stage", "sprint"), _plan_beads(repo, phase_name)
+            root, getattr(profile, "container_stage", "sprint"), _plan_beads(repo, phase_name, root=root)
         )
         index, dag = export_graph(repo, phase_name, plan, graph)
     except (OSError, TypeError, ValueError) as error:
@@ -214,7 +215,7 @@ def _preflight(loaded: _Loaded, *, override: bool, command: str, report: list | 
             settings = {**settings, "root": phase_data["root"]}
         if isinstance(settings, dict) and phase_data.get("root"):
             try:
-                rows = _plan_beads(beads_repo, config.phase, bead_rows)
+                rows = _plan_beads(beads_repo, config.phase, bead_rows, settings["root"])
                 members = atm._members(config.team, config.phase, beads_repo, None, None)
                 reviewer_error = "cannot read team roster for QA reviewers" if isinstance(members, Refusal) else ""
                 names = (
@@ -224,7 +225,6 @@ def _preflight(loaded: _Loaded, *, override: bool, command: str, report: list | 
                 )
                 stage = getattr(loaded.profile, "container_stage", "sprint")
                 graph = build_graph(settings["root"], stage, rows)
-                phase_data = phase._raw(beads_repo / ".atm-bd" / f"phase-{config.phase}.toml")
                 plan = phase_data.get("plan")
                 index, errors = (
                     read_index(beads_repo, plan, config.integration_branch)
