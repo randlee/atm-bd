@@ -49,12 +49,8 @@ class PhaseProfile(CoreProfile):
         assert ctx.config is not None
         repo, phase = ctx.beads_repo, ctx.config.phase
         envelope = {"team": ctx.team, "caller": {"identity": ctx.identity}}
-        _, skips = assign_actions(
-            envelope,
-            Bd(repo).ready(phase),
-            repo / ".claude" / "skills" / ctx.profile,
-            "atm-bd-lite.cron",
-        )
+        templates = repo / ".claude" / "skills" / ctx.profile
+        _, skips = assign_actions(envelope, Bd(repo).ready(phase), templates, "atm-bd-lite.cron")
         return [skip["body"] for skip in skips]
 
     def start(self, ctx: PhaseContext) -> list[AtmCommand]:

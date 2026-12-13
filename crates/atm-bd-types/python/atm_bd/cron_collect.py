@@ -180,12 +180,8 @@ def assign_actions(envelope, beads, template_root, assigned_by, extra_values=Non
                     except (BdError, KeyError, TypeError, ValueError):
                         stale = set()
                 ids = [t["task_id"] for t in active if t.get("task_id") in stale]
-                skips.append(
-                    {
-                        "kind": "error",
-                        "body": f"CAPACITY_EXCEEDED: skipped {bead['id']}: {agent} has {len(active)}/{caps[aliases[agent]]} open tasks; stale task ids: {', '.join(ids) or 'none identified'}. Close stale ATM tasks, or finish an open task, then retry.",
-                    }
-                )
+                message = f"CAPACITY_EXCEEDED: skipped {bead['id']}: {agent} has {len(active)}/{caps[aliases[agent]]} open tasks; stale task ids: {', '.join(ids) or 'none identified'}. Close stale ATM tasks, or finish an open task, then retry."
+                skips.append({"kind": "error", "body": message})
                 continue
             values = {**bead.get("metadata", {}), "task_id": bead["id"], "assigned_by": assigned_by}
             if extra_values:
