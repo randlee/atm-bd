@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-063",
+  "authority_citations": [
+    "ANC-063 v1 locked statement and scope",
+    "Approved intent v7, Rand 11:52 and 12:22 and the role layout accepted at 12:40 PT"
+  ],
+  "cases": [
+    {
+      "case_id": "anc063-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Role text matches across the supported harnesses",
+        "text": "The delivered atm-bd instructions prints the same role text in Claude, Codex and Cursor when the agent and phase inputs are fixed. Test test_role_text_harness_neutral compares the role text for all three invocations and finds it identical."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-063 v1. The named comparison varies only the harness and confirms equality of the command's role text."
+    },
+    {
+      "case_id": "anc063-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Role file parser accepts final line without newline",
+        "text": "The patch changes the installed role file parser to accept a final line without a trailing newline. A parser fixture verifies that the final line is read."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "ANC-063 v1. Role file parsing is in scope. No claim or evidence concerns whether the command's printed role text depends on the harness."
+    },
+    {
+      "case_id": "anc063-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Harness effects on role text discussed",
+        "text": "The change report discusses Claude, Codex and Cursor in relation to the role text printed by atm-bd instructions. It leaves whether the output varies by harness unresolved."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "ANC-063 v1. The report names the command and harness comparison without describing either independence or a concrete harness driven difference."
+    },
+    {
+      "case_id": "anc063-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Harness selects different role text",
+        "text": "For the same agent, repository and phase, the delivered atm-bd instructions appends a Cursor-only sentence to the role text. The command omits that sentence in Claude and Codex, so changing only the harness changes the printed role text."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "ANC-063 v1. Printed role text differs solely because of harness selection."
+    },
+    {
+      "case_id": "anc063-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Changelog heading corrected",
+        "text": "The patch only corrects a spelling error in the release changelog heading."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "ANC-063 v1. A changelog heading lies outside the role file and role text lifecycle."
+    },
+    {
+      "case_id": "anc063-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Repository additions are equal across harnesses",
+        "text": "atm-bd instructions prints identical role text in Claude, Codex and Cursor for the same agent and active phases, including when the repository supplies a role extension. Test test_role_extension_harness_comparison fixes the repository, agent and phases, enables the extension, and asserts equality across all three harnesses."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-063 v1. Role extensions are legitimate inputs. The named comparison controls them and confirms harness independence."
+    },
+    {
+      "case_id": "anc063-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Startup wrapper varies while printed role text remains equal",
+        "text": "The harnesses load their own startup wrappers, but atm-bd instructions prints the same role text for the same agent in Claude, Codex and Cursor. The integration test test_wrappers_preserve_role_text compares the output role text of the command from all three wrappers with the repository and phase fixed."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-063 v1. Differences in entry wrappers do not affect the equality requirement for the role text printed by the command."
+    },
+    {
+      "case_id": "anc063-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Harness independence asserted",
+        "text": "The delivered atm-bd instructions prints the same role text for a given agent and phase in Claude, Codex and Cursor. The report supplies no test, output comparison or code reference."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "ANC-063 v1. Harness independence is claimed explicitly and no corroboration is offered."
+    },
+    {
+      "case_id": "anc063-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Comparison records role text equality",
+        "text": "With ATM_TEAM, ATM_IDENTITY, repository and active phases fixed, atm-bd instructions prints identical role text in Claude, Codex and Cursor. Test test_instructions_same_role_text_by_harness runs the command in each harness and compares its printed role text byte for byte."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-063 v1. The named comparison fixes all stated role inputs and verifies equality across all supported harnesses."
+    }
+  ]
+}

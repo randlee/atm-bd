@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-063",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "With ATM_TEAM, ATM_IDENTITY, repository and active phases fixed, atm-bd instructions prints identical role text in Claude, Codex and Cursor. Test test_instructions_same_role_text_by_harness runs the command in each harness and compares its printed role text byte for byte.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-063/check-fixtures/fixtures/dev-20261213T042920Z-fixture_ANC-063_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-063",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "For the same agent, repository and phase, the delivered atm-bd instructions appends a Cursor-only sentence to the role text. The command omits that sentence in Claude and Codex, so changing only the harness changes the printed role text.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-063/check-fixtures/fixtures/dev-20261213T042920Z-fixture_ANC-063_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-063/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-063/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-063/check-fixtures/fixtures/dev-20261213T042920Z-fixture_ANC-063_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-063/check-fixtures/fixtures/dev-20261213T042920Z-fixture_ANC-063_fail_1.json"
+    ]
+  },
+  "error": null
+}

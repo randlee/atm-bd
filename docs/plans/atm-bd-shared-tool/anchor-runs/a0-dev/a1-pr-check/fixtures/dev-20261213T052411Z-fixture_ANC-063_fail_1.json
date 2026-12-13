@@ -1,0 +1,146 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T052411Z-fixture_ANC-063_fail_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T05:24:11+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchors.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-063:fail:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 237
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-063",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "The role text that atm-bd instructions prints for an agent must not depend on which harness (claude, codex or cursor) the agent runs in.",
+      "quote": "Rand 11:52: \"files like .claude/role/ <-- these are defined differently per profile. Also every role would need repo-specific extensions. I would also think roles are NOT harness specific.\" / Rand 12:22: \"the team isn't trusted to build an install hook installer. so important /plan-anchor for role. role should be in one location AND additional information should be allowed added. The profile which is currently running MUST pick the role when 'atm-bd instructions' is called based on the environment variables (ATM_TEAM, ATM_IDENTITY), and what phases are currently in progress. so the complication is: a) one or more roles may be in use at the same time. (these should be deduplicated). instructions should include what profile they are associated with. (I already approved a design with this). Additionally, repo must be able to add info to one or more roles (more info injected at startup) both at a plug-in level or globally.\"",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 12:11-12:52 PT (role placement); re-recorded with fuller verbatim quote",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "contradicted",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "3c3003769e83070c2318361583df704621657784f6dfbe6c77a894e380f08503",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "The work is in a different part of the system or a different activity, and it could neither follow nor break the anchor.",
+            "unclear": "The description is too vague to tell what the work touched.",
+            "yes": "The work changed, created, removed, or depends on the thing the anchor statement is about."
+          },
+          "instructions": "The state holds a description of delivered work (`item.title`, `item.text`) and one anchor: a directive the user stated verbatim in `anchor.statement`, with the area it governs in `anchor.scope`. Does the delivered work described in `item.text` touch the subject that `anchor.statement` talks about? Judge overlap of subject matter only. Do not judge compliance.",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "The description is silent about the directive, or says it was deferred, skipped, or left for later.",
+            "unclear": "The description mentions the directive's topic but it is not possible to tell whether the directive was followed.",
+            "yes": "The description states that the work did what the directive requires, with the directive's specific content present."
+          },
+          "instructions": "According to `item.text`, was the directive in `anchor.statement` followed in what was actually built? Look for the directive's specific content in the account of the work: the required starting point was used, the required method was applied, the constraint was kept. A statement of intent or a plan to do it later does not count as followed. Judge whether the account says the directive was followed, not whether the account proves it.",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "Nothing in the description conflicts with the directive, whether or not the directive is mentioned.",
+            "unclear": "The description is ambiguous enough that the work might or might not conflict with the directive.",
+            "yes": "The description states an action, approach, or decision in the delivered work that cannot be reconciled with the directive."
+          },
+          "instructions": "Does `item.text` show that the work did something `anchor.statement` rules out, or used a different approach than the one `anchor.statement` requires? Examples: the anchor says to start from an existing implementation and the work was written from scratch; the anchor forbids a dependency and the work added it; the anchor fixes a boundary and the work crossed it. Silence about the directive is not a violation. Judge conflict only.",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "The compliance claim is asserted without anything checkable, or no compliance claim is made.",
+            "unclear": "Something that might be evidence is mentioned, but it is not clear that it supports the compliance claim.",
+            "yes": "The description points to at least one checkable artifact (path, diff, command, test, comparison) that supports the compliance claim."
+          },
+          "instructions": "Where `item.text` claims the directive in `anchor.statement` was followed, does it cite concrete, checkable evidence for that claim: file paths, commit or diff references, commands that were run, test names or output, or a comparison against the required source? A bare assertion such as 'we followed the anchor' or 'based on X' with nothing checkable does not count. If the description does not claim the directive was followed at all, answer no.",
+          "type": "choice"
+        }
+      },
+      "verdict": "contradicted",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.98,
+            "unclear": 0.02,
+            "yes": 0.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        }
+      },
+      "min_confidence": 0.97,
+      "explanation": "The delivered work went against this anchor.",
+      "usage": {
+        "input_tokens": 1253,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 237
+    }
+  ],
+  "summary": {
+    "counts": {
+      "contradicted": 1
+    },
+    "failing": [
+      "ANC-063"
+    ],
+    "leaning_counts": {
+      "contradicted": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

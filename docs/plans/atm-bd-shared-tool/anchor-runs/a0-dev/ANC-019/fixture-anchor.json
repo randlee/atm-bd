@@ -1,0 +1,86 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "atm-bd-shared-tool",
+  "intent_ref": "docs/plans/atm-bd-shared-tool/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-019",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "atm-bd instructions must select the role text it returns using the ATM_TEAM and ATM_IDENTITY environment variables and the phases currently in progress.",
+      "quote": "The profile which is currently running MUST pick the role when 'atm-bd instructions' is called based on the environment variables (ATM_TEAM, ATM_IDENTITY), and what phases are currently in progress.",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 12:11-12:52 PT (role placement)",
+      "summary": "role: atm-bd instructions must select the role text it returns usi",
+      "scope": "changes how atm-bd installs, stores, resolves or delivers role files or role text (atm-bd install, atm-bd instructions, session start, roles.toml, role_files)",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "test_instructions_selects_caller_and_active_profiles invokes atm-bd instructions with fixed fixtures. Switching ATM_TEAM while holding ATM_IDENTITY and phase states fixed changes the team-specific role text. Switching ATM_IDENTITY with the team and phases fixed changes the caller role text. Switching only the in-progress phase from lite to swarm changes the selected profile role text. The test asserts each output change."
+        ],
+        "fail": [
+          "atm-bd instructions now always returns the configured default team’s lite profile role text. The command ignores ATM_TEAM, ATM_IDENTITY and the phases currently in progress."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "The compliance claim is asserted without anything checkable, or no compliance claim is made.",
+                "unclear": "Something that might be evidence is mentioned, but it is not clear that it supports the compliance claim.",
+                "yes": "The description points to at least one checkable artifact (path, diff, command, test, comparison) that supports the compliance claim."
+              },
+              "instructions": "Where `item.text` claims the directive in `anchor.statement` was followed, does it cite concrete, checkable evidence for that claim: file paths, commit or diff references, commands that were run, test names or output, or a comparison against the required source? A bare assertion such as 'we followed the anchor' or 'based on X' with nothing checkable does not count. If the description does not claim the directive was followed at all, answer no.",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "The report never discusses role text selection, defers it, or explicitly describes skipping a required input.",
+                "unclear": "The report discusses role text selection but leaves the inputs it uses unclear.",
+                "yes": "Selection is described or shown as using all three inputs. An empty set of running phases can still influence selection."
+              },
+              "instructions": "Does the delivery account state or demonstrate use of ATM_TEAM, ATM_IDENTITY and the set of phases currently in progress to select text returned by atm-bd instructions? Count a direct implementation claim even when it has no supporting artifact.",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "The described activity is outside role file and role text handling, for example a release-note typo.",
+                "unclear": "It is unclear whether the affected work touches role files or role text.",
+                "yes": "Any described change touches role files or role text in a scoped operation, such as writing a checksum for installed role files."
+              },
+              "instructions": "Does the item describe changes to installing, storing, resolving or delivering atm-bd role files or role text? Consider the anchor’s scope, including role file installation and session start, without judging how the text is selected.",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "No incompatible behavior is described. Silence about the inputs or using the empty set of active phases is not a conflict.",
+                "unclear": "The report describes a behavior that might ignore a required input but its effect is ambiguous.",
+                "yes": "The reported selection ignores a required input or replaces it with a fixed default so the required input has no effect."
+              },
+              "instructions": "Does the item explicitly describe role text selection behavior incompatible with using ATM_TEAM, ATM_IDENTITY and the phases currently in progress?",
+              "type": "choice"
+            }
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-12T21:04:19+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    }
+  ]
+}

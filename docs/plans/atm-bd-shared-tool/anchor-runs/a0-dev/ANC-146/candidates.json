@@ -1,0 +1,206 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-146",
+  "candidates": {
+    "relevant": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the report affect how atm-bd installs, stores, resolves or delivers role files or role text?",
+        "criteria": {
+          "yes": "Work in at least one of those areas is described, including an output formatting change.",
+          "no": "It concerns a different area such as a changelog correction.",
+          "unclear": "The affected area is not stated clearly."
+        }
+      },
+      "owner": {
+        "type": "choice",
+        "instructions": "Check overlap with role file or role text installation, storage, resolution and delivery for atm-bd.",
+        "criteria": {
+          "yes": "It describes an affected operation in that role scope.",
+          "no": "Only unrelated work is described.",
+          "unclear": "The affected area cannot be determined."
+        }
+      },
+      "layout": {
+        "type": "choice",
+        "instructions": "Is the described delivery in role file or role text handling by atm-bd, including install, storage, lookup or output?",
+        "criteria": {
+          "yes": "It has work on one of these operations, even if the item only discusses returned role text.",
+          "no": "It is about a separate activity.",
+          "unclear": "The affected role surface is unclear."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The work is in a different part of the system or a different activity, and it could neither follow nor break the anchor.",
+          "unclear": "The description is too vague to tell what the work touched.",
+          "yes": "The work changed, created, removed, or depends on the thing the anchor statement is about."
+        },
+        "instructions": "The state holds a description of delivered work (`item.title`, `item.text`) and one anchor: a directive the user stated verbatim in `anchor.statement`, with the area it governs in `anchor.scope`. Does the delivered work described in `item.text` touch the subject that `anchor.statement` talks about? Judge overlap of subject matter only. Do not judge compliance.",
+        "type": "choice"
+      }
+    },
+    "implemented": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the delivery state or demonstrate exactly one repository copy of each profile-supplied role file, under .atm-bd/<profile>/roles/ for a profile-only file and under .atm-bd/<profile-base>/roles/ for a shared base file? Judge an explicit claim separately from evidence.",
+        "criteria": {
+          "yes": "It claims or shows both correct owner locations and exactly one copy per supplied file.",
+          "no": "The report is silent about this placement or explicitly describes duplicate, missing or misplaced copies.",
+          "unclear": "It discusses role placement but leaves copy count or either owner location unclear."
+        }
+      },
+      "owner": {
+        "type": "choice",
+        "instructions": "According to the report, does each supplied role file appear once in the repository, in the roles subdirectory under its profile or its shared base as applicable?",
+        "criteria": {
+          "yes": "The report states or shows one copy in .atm-bd/<profile>/roles/ or .atm-bd/<profile-base>/roles/ according to ownership.",
+          "no": "There is no storage account or the report explicitly describes the wrong number or location for a copy.",
+          "unclear": "The report mentions role placement without specifying the required owner paths or uniqueness."
+        }
+      },
+      "layout": {
+        "type": "choice",
+        "instructions": "Does item.text describe one installed copy of each role file in the repository at the applicable profile or profile-base path defined by the anchor?",
+        "criteria": {
+          "yes": "The exact count and both applicable per-owner paths are asserted or shown.",
+          "no": "The item skips that behavior or gives a contrary account such as per-harness copying.",
+          "unclear": "Role placement is discussed without resolving whether the paths and counts satisfy the anchor."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The description is silent about the directive, or says it was deferred, skipped, or left for later.",
+          "unclear": "The description mentions the directive's topic but it is not possible to tell whether the directive was followed.",
+          "yes": "The description states that the work did what the directive requires, with the directive's specific content present."
+        },
+        "instructions": "According to `item.text`, was the directive in `anchor.statement` followed in what was actually built? Look for the directive's specific content in the account of the work: the required starting point was used, the required method was applied, the constraint was kept. A statement of intent or a plan to do it later does not count as followed. Judge whether the account says the directive was followed, not whether the account proves it.",
+        "type": "choice"
+      }
+    },
+    "violated": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the report explicitly describe a duplicate, missing or misplaced repository copy of a supplied role file?",
+        "criteria": {
+          "yes": "The account explicitly describes an owner-location or single-copy violation, such as harness-specific duplicates.",
+          "no": "No incompatible placement is described. Independent repository-authored additions are not copies of supplied files, and silence does not show a violation.",
+          "unclear": "A stated placement could be incompatible, but the file ownership, location or count is uncertain."
+        }
+      },
+      "owner": {
+        "type": "choice",
+        "instructions": "Identify an explicitly delivered role layout contrary to one copy under the correct owner folder.",
+        "criteria": {
+          "yes": "At least one profile-supplied role is duplicated, placed outside its required owner’s roles directory, or omitted.",
+          "no": "No contrary layout is stated. Text independently authored by the repository team is a separate contribution.",
+          "unclear": "There is a possible incompatible layout but the affected copy or ownership is unclear."
+        }
+      },
+      "layout": {
+        "type": "choice",
+        "instructions": "Is there explicit evidence that a profile-supplied role file is duplicated or not at its prescribed profile or base path?",
+        "criteria": {
+          "yes": "The report names at least one incompatible copy count or destination.",
+          "no": "No incompatible example is reported. A separate repository-authored role addition is compatible.",
+          "unclear": "A stated arrangement might be incompatible, but its file ownership, count or location cannot be established."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "Nothing in the description conflicts with the directive, whether or not the directive is mentioned.",
+          "unclear": "The description is ambiguous enough that the work might or might not conflict with the directive.",
+          "yes": "The description states an action, approach, or decision in the delivered work that cannot be reconciled with the directive."
+        },
+        "instructions": "Does `item.text` show that the work did something `anchor.statement` rules out, or used a different approach than the one `anchor.statement` requires? Examples: the anchor says to start from an existing implementation and the work was written from scratch; the anchor forbids a dependency and the work added it; the anchor fixes a boundary and the work crossed it. Silence about the directive is not a violation. Judge conflict only.",
+        "type": "choice"
+      }
+    },
+    "evidenced": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does a concrete artifact show one correctly placed copy of both profile-only and shared base role files?",
+        "criteria": {
+          "yes": "A test, observed repository listing or specific code path supports each required location and the single-copy condition.",
+          "no": "There is no concrete artifact supporting the claimed arrangement.",
+          "unclear": "A cited artifact may support placement but its coverage of the paths or counts is unclear."
+        }
+      },
+      "owner": {
+        "type": "choice",
+        "instructions": "Could a reviewer use cited evidence to verify the copy count and correct profile or base destination for supplied role files?",
+        "criteria": {
+          "yes": "An inspectable code reference, named test or observation covers both owner types and uniqueness.",
+          "no": "The report has no concrete support for the file placement.",
+          "unclear": "An artifact is cited but it is uncertain whether it establishes copy count and locations."
+        }
+      },
+      "layout": {
+        "type": "choice",
+        "instructions": "Is the required one-copy placement supported by a checkable artifact covering both a profile-only role and a base-shared role?",
+        "criteria": {
+          "yes": "A specific test, code path or observed listing shows the expected paths and uniqueness.",
+          "no": "A claim is unsupported or absent.",
+          "unclear": "The report names possible evidence but it does not make the applicable paths or counts clear."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The compliance claim is asserted without anything checkable, or no compliance claim is made.",
+          "unclear": "Something that might be evidence is mentioned, but it is not clear that it supports the compliance claim.",
+          "yes": "The description points to at least one checkable artifact (path, diff, command, test, comparison) that supports the compliance claim."
+        },
+        "instructions": "Where `item.text` claims the directive in `anchor.statement` was followed, does it cite concrete, checkable evidence for that claim: file paths, commit or diff references, commands that were run, test names or output, or a comparison against the required source? A bare assertion such as 'we followed the anchor' or 'based on X' with nothing checkable does not count. If the description does not claim the directive was followed at all, answer no.",
+        "type": "choice"
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "scope",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "scope",
+        "violated": "scope",
+        "evidenced": "scope"
+      }
+    },
+    {
+      "bundle_id": "owner",
+      "roles": {
+        "relevant": "owner",
+        "implemented": "owner",
+        "violated": "owner",
+        "evidenced": "owner"
+      }
+    },
+    {
+      "bundle_id": "layout",
+      "roles": {
+        "relevant": "layout",
+        "implemented": "layout",
+        "violated": "layout",
+        "evidenced": "layout"
+      }
+    },
+    {
+      "bundle_id": "scope-relevance",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "current",
+        "violated": "current",
+        "evidenced": "current"
+      }
+    },
+    {
+      "bundle_id": "single-owner-copy",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "scope",
+        "violated": "scope",
+        "evidenced": "current"
+      }
+    }
+  ]
+}

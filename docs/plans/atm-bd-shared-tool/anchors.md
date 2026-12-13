@@ -22,12 +22,21 @@ Intent: `docs/plans/atm-bd-shared-tool/intent.md`
 | ANC-014 | locked | A9 | 2026-11-30 |
 | ANC-015 | locked | A11a | 2026-11-30 |
 | ANC-016 | locked | A11b | 2026-11-30 |
+| ANC-019 | locked | role: atm-bd instructions must select the role text it returns usi | 2026-12-12 |
+| ANC-021 | locked | role: Every role line that atm-bd instructions returns must name t | 2026-12-12 |
+| ANC-025 | locked | role: Every formula file and role file installed or read by atm-bd | 2026-12-12 |
+| ANC-061 | locked | role: When a repository provides a role file for a role, atm-bd in | 2026-12-12 |
+| ANC-062 | locked | role: When several in-progress phases select the same role file, a | 2026-12-12 |
+| ANC-063 | locked | role: atm-bd instructions must print the same role text for the cl | 2026-12-12 |
+| ANC-064 | locked | role: repo text for all profiles | 2026-12-12 |
+| ANC-066 | locked | role: When a repository provides role text for one profile, atm-bd | 2026-12-12 |
 | ANC-093 | locked | implementation: repo setting selects class | 2026-12-12 |
 | ANC-094 | locked | implementation: repo module importable | 2026-12-12 |
 | ANC-095 | locked | implementation: reported at upgrade | 2026-12-12 |
 | ANC-143 | locked | bd: never query all beads | 2026-12-12 |
 | ANC-144 | locked | bd: phase filter excludes anchors | 2026-12-12 |
 | ANC-145 | locked | bd: single bd list call | 2026-12-12 |
+| ANC-146 | locked | roles: one copy, profile or base folder | 2026-12-12 |
 
 ## ANC-001
 
@@ -233,6 +242,134 @@ Summary: A11b
 
 Scope: the atm-bd repository, every ADR and REQ record file under `docs/`
 
+## ANC-019
+
+Anchor: atm-bd instructions must select the role text it returns using the ATM_TEAM and ATM_IDENTITY environment variables and the phases currently in progress.
+
+> The profile which is currently running MUST pick the role when 'atm-bd instructions' is called based on the environment variables (ATM_TEAM, ATM_IDENTITY), and what phases are currently in progress.
+
+Said by Rand Lee, arch-ai session 2026-12-12 12:11-12:52 PT (role placement), 2026-12-12. Status: locked. Version 1.
+
+Summary: role: atm-bd instructions must select the role text it returns usi
+
+Scope: changes how atm-bd installs, stores, resolves or delivers role files or role text (atm-bd install, atm-bd instructions, session start, roles.toml, role_files)
+
+Fixtures:
+- pass: test_instructions_selects_caller_and_active_profiles invokes atm-bd instructions with fixed fixtures. Switching ATM_TEAM while holding ATM_IDENTITY and phase states fixed changes the team-specific role text. Switching ATM_IDENTITY with the team and phases fixed changes the caller role text. Switching only the in-progress phase from lite to swarm changes the selected profile role text. The test asserts each output change.
+- fail: atm-bd instructions now always returns the configured default team’s lite profile role text. The command ignores ATM_TEAM, ATM_IDENTITY and the phases currently in progress.
+
+## ANC-021
+
+Anchor: Every role line that atm-bd instructions returns must name the profile the role belongs to.
+
+> a) one or more roles may be in use at the same time.  (these should be deduplicated).  instructions should include what profile they are associated with.
+
+Said by Rand Lee, arch-ai session 2026-12-12 12:11-12:52 PT (role placement), 2026-12-12. Status: locked. Version 1.
+
+Summary: role: Every role line that atm-bd instructions returns must name t
+
+Scope: changes how atm-bd installs, stores, resolves or delivers role files or role text (atm-bd install, atm-bd instructions, session start, roles.toml, role_files)
+
+Fixtures:
+- pass: test_instructions_prefixes_each_profile_role_line runs atm-bd instructions against fixture roles for active lite and swarm phases. Each role file has two distinct lines. The test asserts the complete output contains lite’s name on each of its two lines and swarm’s name on each of its two lines.
+- fail: atm-bd instructions now puts the profile name on a section heading only. All the actual role lines under the heading are emitted without the profile name.
+
+## ANC-025
+
+Anchor: Every formula file and role file installed or read by atm-bd must sit under a directory path that contains the name of the profile that owns it.
+
+> we do not want any formulas, roles, outside of a directory structure that includes <profile> in path.
+
+Said by Rand Lee, arch-ai session 2026-12-12 12:11-12:52 PT (role placement), 2026-12-12. Status: locked. Version 1.
+
+Summary: role: Every formula file and role file installed or read by atm-bd
+
+Scope: changes how atm-bd installs, stores, resolves or delivers role files or role text (atm-bd install, atm-bd instructions, session start, roles.toml, role_files)
+
+Fixtures:
+- pass: test_profile_owned_file_paths passed. It installed and read every role and formula provided by hexide-bd-lite in a fixture repository, and verified that each directory path includes hexide-bd-lite. The checked paths include .atm-bd/hexide-bd-lite/roles/dev.md and .atm-bd/hexide-bd-lite/formulas/review.toml.
+- fail: atm-bd now installs the hexide-bd-lite-owned developer role at .atm-bd/roles/dev.md and reads its review formula from .atm-bd/formulas/review.toml. Neither file is stored under a directory that contains the owning profile name.
+
+## ANC-061
+
+Anchor: When a repository contains .atm/roles/<role>.md, atm-bd instructions run for an agent whose role is <role> must include the text of that file.
+
+> Rand 12:22: "the team isn't trusted to build an install hook installer. so important /plan-anchor for role. role should be in one location AND additional information should be allowed added. The profile which is currently running MUST pick the role when 'atm-bd instructions' is called based on the environment variables (ATM_TEAM, ATM_IDENTITY), and what phases are currently in progress. so the complication is: a) one or more roles may be in use at the same time. (these should be deduplicated). instructions should include what profile they are associated with. (I already approved a design with this). Additionally, repo must be able to add info to one or more roles (more info injected at startup) both at a plug-in level or globally." / Rand 12:37: "the repo additions to role would also apply to role info for roles not defined in in the profile. i.e. publisher is not mentioned in any skills today, but his role is very important." / accepted proposal (arch-ai, 12:40 PT): Profile role file, one copy, harness-neutral: .atm-bd/<profile>/roles/<file>, written by atm-bd install. Repo role text for any roster role (including publisher): .atm/roles/<role>.md. Repo role text for one profile, used only while that profile's phase is active: .atm/roles/<profile>/<role>.md. atm-bd instructions reads all three. / Rand 12:40: "Accept"
+
+Said by Rand Lee, arch-ai session 2026-12-12 12:11-12:52 PT (role placement); re-recorded with fuller verbatim quote, 2026-12-12. Status: locked. Version 1.
+
+Summary: role: When a repository provides a role file for a role, atm-bd in
+
+Scope: changes how atm-bd installs, stores, resolves or delivers role files or role text (atm-bd install, atm-bd instructions, session start, roles.toml, role_files)
+
+Fixtures:
+- pass: test_instructions_includes_matching_repository_role configures a fixture agent with role publisher and writes the line Publish policy fixture to .atm/roles/publisher.md. It invokes atm-bd instructions for that agent and asserts that Publish policy fixture appears in the returned role text.
+- fail: When an agent has the developer role, atm-bd instructions intentionally ignores the existing .atm/roles/developer.md file and omits its text from the result.
+
+## ANC-062
+
+Anchor: When two or more in-progress phases select the same role file, atm-bd instructions must include that role file's text only once in its output.
+
+> Rand 12:22: "the team isn't trusted to build an install hook installer. so important /plan-anchor for role. role should be in one location AND additional information should be allowed added. The profile which is currently running MUST pick the role when 'atm-bd instructions' is called based on the environment variables (ATM_TEAM, ATM_IDENTITY), and what phases are currently in progress. so the complication is: a) one or more roles may be in use at the same time. (these should be deduplicated). instructions should include what profile they are associated with. (I already approved a design with this). Additionally, repo must be able to add info to one or more roles (more info injected at startup) both at a plug-in level or globally."
+
+Said by Rand Lee, arch-ai session 2026-12-12 12:11-12:52 PT (role placement); re-recorded with fuller verbatim quote, 2026-12-12. Status: locked. Version 1.
+
+Summary: role: When several in-progress phases select the same role file, a
+
+Scope: changes how atm-bd installs, stores, resolves or delivers role files or role text (atm-bd install, atm-bd instructions, session start, roles.toml, role_files)
+
+Fixtures:
+- pass: test_instructions_same_role_once passed. In a fixture, two in-progress phases both selected the same developer role file. The test ran atm-bd instructions and verified that the unique text marker embedded in that file appeared exactly once in stdout.
+- fail: With phase alpha and phase beta in progress and both selecting the same .atm-bd/demo/roles/dev.md file, atm-bd instructions emits that file’s full text twice, once for each phase.
+
+## ANC-063
+
+Anchor: The role text that atm-bd instructions prints for an agent must not depend on which harness (claude, codex or cursor) the agent runs in.
+
+> Rand 11:52: "files like .claude/role/ <-- these are defined differently per profile. Also every role would need repo-specific extensions. I would also think roles are NOT harness specific." / Rand 12:22: "the team isn't trusted to build an install hook installer. so important /plan-anchor for role. role should be in one location AND additional information should be allowed added. The profile which is currently running MUST pick the role when 'atm-bd instructions' is called based on the environment variables (ATM_TEAM, ATM_IDENTITY), and what phases are currently in progress. so the complication is: a) one or more roles may be in use at the same time. (these should be deduplicated). instructions should include what profile they are associated with. (I already approved a design with this). Additionally, repo must be able to add info to one or more roles (more info injected at startup) both at a plug-in level or globally."
+
+Said by Rand Lee, arch-ai session 2026-12-12 12:11-12:52 PT (role placement); re-recorded with fuller verbatim quote, 2026-12-12. Status: locked. Version 1.
+
+Summary: role: atm-bd instructions must print the same role text for the cl
+
+Scope: changes how atm-bd installs, stores, resolves or delivers role files or role text (atm-bd install, atm-bd instructions, session start, roles.toml, role_files)
+
+Fixtures:
+- pass: With ATM_TEAM, ATM_IDENTITY, repository and active phases fixed, atm-bd instructions prints identical role text in Claude, Codex and Cursor. Test test_instructions_same_role_text_by_harness runs the command in each harness and compares its printed role text byte for byte.
+- fail: For the same agent, repository and phase, the delivered atm-bd instructions appends a Cursor-only sentence to the role text. The command omits that sentence in Claude and Codex, so changing only the harness changes the printed role text.
+
+## ANC-064
+
+Anchor: When a repository contains .atm/roles/<role>.md, atm-bd instructions run for an agent whose role is <role> must include that file's text whether or not any phase is in progress.
+
+> Rand 12:22: "the team isn't trusted to build an install hook installer. so important /plan-anchor for role. role should be in one location AND additional information should be allowed added. The profile which is currently running MUST pick the role when 'atm-bd instructions' is called based on the environment variables (ATM_TEAM, ATM_IDENTITY), and what phases are currently in progress. so the complication is: a) one or more roles may be in use at the same time. (these should be deduplicated). instructions should include what profile they are associated with. (I already approved a design with this). Additionally, repo must be able to add info to one or more roles (more info injected at startup) both at a plug-in level or globally." / Rand 12:37: "the repo additions to role would also apply to role info for roles not defined in in the profile. i.e. publisher is not mentioned in any skills today, but his role is very important." / accepted proposal (arch-ai, 12:40 PT): Profile role file, one copy, harness-neutral: .atm-bd/<profile>/roles/<file>, written by atm-bd install. Repo role text for any roster role (including publisher): .atm/roles/<role>.md. Repo role text for one profile, used only while that profile's phase is active: .atm/roles/<profile>/<role>.md. atm-bd instructions reads all three. / Rand 12:40: "Accept"
+
+Said by Rand Lee, arch-ai session 2026-12-12 12:11-12:52 PT (role placement); re-recorded with fuller verbatim quote, 2026-12-12. Status: locked. Version 1.
+
+Summary: role: repo text for all profiles
+
+Scope: changes how atm-bd installs, stores, resolves or delivers role files or role text (atm-bd install, atm-bd instructions, session start, roles.toml, role_files)
+
+Fixtures:
+- pass: test_instructions_repo_role_is_independent_of_active_phase gives a fixture agent the publisher role and writes a unique line to .atm/roles/publisher.md. It runs atm-bd instructions once with a phase in progress and once with none in progress, holding all other inputs fixed. It asserts that the unique line appears in both outputs.
+- fail: When a matching agent calls atm-bd instructions with no phase in progress, the command omits the contents of the existing matching .atm/roles/<role>.md file. With an in-progress phase it includes that file’s text.
+
+## ANC-066
+
+Anchor: When a repository contains .atm/roles/<profile>/<role>.md, atm-bd instructions run for an agent whose role is <role> must include that file's text only while a phase of <profile> is in progress.
+
+> Rand 12:22: "the team isn't trusted to build an install hook installer. so important /plan-anchor for role. role should be in one location AND additional information should be allowed added. The profile which is currently running MUST pick the role when 'atm-bd instructions' is called based on the environment variables (ATM_TEAM, ATM_IDENTITY), and what phases are currently in progress. so the complication is: a) one or more roles may be in use at the same time. (these should be deduplicated). instructions should include what profile they are associated with. (I already approved a design with this). Additionally, repo must be able to add info to one or more roles (more info injected at startup) both at a plug-in level or globally." / Rand 12:37: "the repo additions to role would also apply to role info for roles not defined in in the profile. i.e. publisher is not mentioned in any skills today, but his role is very important." / accepted proposal (arch-ai, 12:40 PT): Profile role file, one copy, harness-neutral: .atm-bd/<profile>/roles/<file>, written by atm-bd install. Repo role text for any roster role (including publisher): .atm/roles/<role>.md. Repo role text for one profile, used only while that profile's phase is active: .atm/roles/<profile>/<role>.md. atm-bd instructions reads all three. / Rand 12:40: "Accept"
+
+Said by Rand Lee, arch-ai session 2026-12-12 12:11-12:52 PT (role placement); re-recorded with fuller verbatim quote, 2026-12-12. Status: locked. Version 1.
+
+Summary: role: When a repository provides role text for one profile, atm-bd
+
+Scope: changes how atm-bd installs, stores, resolves or delivers role files or role text (atm-bd install, atm-bd instructions, session start, roles.toml, role_files)
+
+Fixtures:
+- pass: For an agent with the publisher role, atm-bd instructions includes .atm/roles/lite/publisher.md during a lite phase and leaves it out when none is in progress. Test test_instructions_scopes_repo_role_by_profile compares command output with the same role and file present, first with the lite phase in progress and then with only an unrelated phase running.
+- fail: For a publisher, the delivered atm-bd instructions prints .atm/roles/lite/publisher.md whenever lite is installed. It still prints that repository file when a swarm phase is running and there is no lite phase in progress.
+
 ## ANC-093
 
 Anchor: atm-bd must construct a profile from the class named by the repository setting implementation = "<module>:<Class>" in .atm-bd/<profile>/<profile>.toml when that setting is present, instead of the class from the installed package's entry point.
@@ -328,3 +465,19 @@ Scope: changes how atm-bd or a profile reads beads from bd (bd list callers in a
 Fixtures:
 - pass: test_bd_list_single_shared_function passed. It inspected bd list call sites across atm-bd and all installed fixture profile packages, traced their calls to shared_list in bead_reads.py, and verified that shared_list is the only function that directly launches bd list.
 - fail: The delivered atm-bd code normally calls shared_list. The demo profile instead runs bd list as a subprocess directly from cron.py without calling shared_list.
+
+## ANC-146
+
+Anchor: A repository must contain exactly one copy of each role file: at .atm-bd/<profile>/roles/<file> for a role file one profile provides, or at .atm-bd/<profile-base>/roles/<file> for a role file shared through a profile-base.
+
+> Rand 12:11: 'we do not want any formulas, roles, outside of a directory structure that includes <profile> in path. Note: I think we should consider supporting profile-bases. i.e. files shared between profiles i.e. hexide-bd is a profile-base (not a end-user profile), but it is installed and files would live there shared by hexide-bd-lite and hexide-bd-swarm' / Rand 13:15 accepted profile-bases ('yes, anchor these decisions')
+
+Said by Rand Lee, replaces ANC-060 to cover profile-bases (arch-hex finding 36, 2026-12-13); locked per Rand 14:21, 2026-12-12. Status: locked. Version 1.
+
+Summary: roles: one copy, profile or base folder
+
+Scope: changes how atm-bd installs, stores, resolves or delivers role files or role text (atm-bd install, atm-bd instructions, roles.toml, role_files)
+
+Fixtures:
+- pass: test_install_writes_one_role_copy_per_owner installs lite and swarm in a clean fixture repository. Both share one base role and each has one profile-only role. The test collects every installed role file across the repository and asserts the list contains exactly .atm-bd/lite/roles/lite-only.md, .atm-bd/swarm/roles/swarm-only.md and .atm-bd/hexide-bd/roles/shared.md.
+- fail: The delivered installer puts the same single-profile role file in both .claude/roles/ and .codex/roles/. The repository contains both copies and has no .atm-bd/<profile>/roles/<file> copy.
