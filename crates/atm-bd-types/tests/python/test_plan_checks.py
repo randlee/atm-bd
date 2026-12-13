@@ -432,12 +432,12 @@ def test_verify_reads_closed_phase_beads_and_unlabelled_stack(tmp_path, monkeypa
     import subprocess
     from types import SimpleNamespace
 
-    from atm_bd import cli
+    from atm_bd import cli, plan_graph
 
     config = SimpleNamespace(
         phase="p", team="team", phase_lead="lead", integration_branch="main", plugin=SimpleNamespace(profile="test")
     )
-    loaded = cli._Loaded(config, SimpleNamespace(validate=lambda _: []), SimpleNamespace(beads_repo=tmp_path))
+    loaded = cli._Loaded(config, CoreProfile(), SimpleNamespace(beads_repo=tmp_path, config=config))
     root = {"id": "root", "metadata": {"phase": "p", "integration_branch": "main"}}
     dev = {"id": "dev", "status": "closed", "labels": ["phase-p"]}
     qa = {
@@ -473,7 +473,7 @@ def test_verify_reads_closed_phase_beads_and_unlabelled_stack(tmp_path, monkeypa
 
     monkeypatch.setattr(cli.Bd, "run", run)
     monkeypatch.setattr(cli.phase, "_raw", lambda _: {"root": "root", "plugin": {}, "plan": "plan.jsonl"})
-    monkeypatch.setattr(cli, "read_index", lambda *_: ([], []))
+    monkeypatch.setattr(plan_graph, "read_index", lambda *_: ([], []))
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
     monkeypatch.setattr(cli.atm, "_members", lambda *_: [])
     monkeypatch.setattr(cli, "_check_installed_version", lambda *_a, **_k: None)

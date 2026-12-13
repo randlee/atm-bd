@@ -132,8 +132,7 @@ class CoreProfile:
                 errors,
                 error,
             )
-            checkers = CoreProfile.plan_checks.copy()
-            checkers.update(self.plan_checks)
+            checkers = {**CoreProfile.plan_checks, **self.plan_checks}
             issues = [issue for checker in checkers.values() for issue in checker(checks)]
             warnings = [
                 Finding(f"PLAN WARNING: {warning}", False)
