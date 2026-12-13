@@ -1,0 +1,463 @@
+{
+  "phase": "dog1",
+  "team": "atm-bd",
+  "root": "abd-phase-dog1",
+  "generated_at": "2026-12-13T17:18:18.611105Z",
+  "sprints": [
+    {
+      "id": "abd-dog1-1",
+      "title": "dog1-1: hook probe",
+      "description": "## Goal\\nDrive task.assign/start/close and QA through the lite profile.\\n## Does Not Close\\n- product code",
+      "status": "closed",
+      "created_at": "2026-12-13T05:10:55Z",
+      "closed_at": "2026-12-13T05:56:13Z",
+      "children": [
+        "abd-dog1-1.group-dev",
+        "abd-dog1-1.group-qa",
+        "abd-dog1-1.group-triage"
+      ],
+      "blocked_hours": 0.0
+    }
+  ],
+  "tasks": [
+    {
+      "task_id": "abd-dog1-1.group-dev",
+      "bead_id": "abd-dog1-1.group-dev",
+      "sprint_id": "abd-dog1-1",
+      "type": "dev",
+      "agent": "ab-lead",
+      "role": "phase-lead",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-13T05:23:48.709412+00:00",
+      "started_at": "2026-12-13T05:23:59.588362+00:00",
+      "closed_at": "2026-12-13T05:24:26.517770+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-dog1-1.group-qa",
+      "bead_id": "abd-dog1-1.group-qa",
+      "sprint_id": "abd-dog1-1",
+      "type": "qa",
+      "agent": "ab-lead",
+      "role": "phase-lead",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-13T05:25:16.976915+00:00",
+      "started_at": "2026-12-13T05:25:30.000824+00:00",
+      "closed_at": "2026-12-13T05:25:31.345213+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-dog1-1.group-triage",
+      "bead_id": "abd-dog1-1.group-triage",
+      "sprint_id": "abd-dog1-1",
+      "type": "triage",
+      "agent": "ab-lead",
+      "role": "phase-lead",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-13T05:55:52.227150+00:00",
+      "started_at": "2026-12-13T05:56:11.783423+00:00",
+      "closed_at": "2026-12-13T05:56:12.364389+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-dog1.end-land_stack",
+      "bead_id": "abd-phase-dog1.end-land_stack",
+      "sprint_id": null,
+      "type": "land",
+      "agent": "ab-lead",
+      "role": "phase-lead",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-13T05:56:13.526730+00:00",
+      "started_at": "2026-12-13T05:56:37.666160+00:00",
+      "closed_at": "2026-12-13T05:56:39.580392+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-dog1.end-create_pr",
+      "bead_id": "abd-phase-dog1.end-create_pr",
+      "sprint_id": null,
+      "type": "land",
+      "agent": "ab-lead",
+      "role": "phase-lead",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-13T05:56:40.173155+00:00",
+      "started_at": "2026-12-13T05:56:43.337868+00:00",
+      "closed_at": "2026-12-13T05:56:45.114863+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-dog1.end-phase_review",
+      "bead_id": "abd-phase-dog1.end-phase_review",
+      "sprint_id": null,
+      "type": "review",
+      "agent": "ab-lead",
+      "role": "phase-lead",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-13T06:08:08.304913+00:00",
+      "started_at": null,
+      "closed_at": "2026-12-13T06:08:14.066536+00:00",
+      "outcome": "cancelled"
+    }
+  ],
+  "beads": {
+    "abd-dog1-1": {
+      "title": "dog1-1: hook probe",
+      "description": "## Goal\\nDrive task.assign/start/close and QA through the lite profile.\\n## Does Not Close\\n- product code",
+      "status": "closed",
+      "type": "task",
+      "labels": [
+        "phase-dog1",
+        "stack:phase-dog1",
+        "stage:sprint"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": "2026-12-13T05:56:13Z",
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-13T05:56:13.146Z",
+          "id": "abd-dog1-1",
+          "l": "2026-12-13T17:18:07.439Z",
+          "status": "closed"
+        },
+        {
+          "assignee": null,
+          "f": "2026-12-13T05:10:55.189Z",
+          "id": "abd-dog1-1",
+          "l": "2026-12-13T05:56:12.183Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-dog1-1.group-dev": {
+      "title": "dog1-1: dev",
+      "description": "Dev work for sprint dog1-1. The deliverables and acceptance criteria are on the sprint container abd-dog1-1.",
+      "status": "closed",
+      "type": "task",
+      "labels": [
+        "phase-dog1",
+        "stack:phase-dog1",
+        "stage:dev"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": "2026-12-13T05:23:59Z",
+      "closed_at": "2026-12-13T05:24:26Z",
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-13T05:24:26.289Z",
+          "id": "abd-dog1-1.group-dev",
+          "l": "2026-12-13T17:18:07.439Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-13T05:23:59.075Z",
+          "id": "abd-dog1-1.group-dev",
+          "l": "2026-12-13T05:23:59.075Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-13T05:11:02.019Z",
+          "id": "abd-dog1-1.group-dev",
+          "l": "2026-12-13T05:19:48.547Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-dog1-1.group-qa": {
+      "title": "dog1-1: QA round 1",
+      "description": "QA round 1 of abd-dog1-1.group-dev (sprint dog1-1), after its checked task closes.",
+      "status": "closed",
+      "type": "task",
+      "labels": [
+        "phase-dog1",
+        "stack:phase-dog1",
+        "stage:qa"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": "2026-12-13T05:25:30Z",
+      "closed_at": "2026-12-13T05:25:31Z",
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-13T05:25:31.035Z",
+          "id": "abd-dog1-1.group-qa",
+          "l": "2026-12-13T17:18:07.439Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-13T05:25:29.795Z",
+          "id": "abd-dog1-1.group-qa",
+          "l": "2026-12-13T05:25:29.795Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-13T05:11:02.019Z",
+          "id": "abd-dog1-1.group-qa",
+          "l": "2026-12-13T05:25:03.122Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-dog1-1.group-triage": {
+      "title": "dog1-1: triage",
+      "description": "Triage every finding filed by abd-dog1-1.group-qa into as few fixes as possible.",
+      "status": "closed",
+      "type": "task",
+      "labels": [
+        "phase-dog1",
+        "stack:phase-dog1",
+        "stage:triage"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": "2026-12-13T05:56:12Z",
+      "closed_at": "2026-12-13T05:56:12Z",
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-13T05:56:12.183Z",
+          "id": "abd-dog1-1.group-triage",
+          "l": "2026-12-13T17:18:07.439Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-13T05:56:11.592Z",
+          "id": "abd-dog1-1.group-triage",
+          "l": "2026-12-13T05:56:11.592Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-13T05:11:02.019Z",
+          "id": "abd-dog1-1.group-triage",
+          "l": "2026-12-13T05:55:22.9Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-dog1": {
+      "title": "phase-dog1: dogfood atm-bd-lite",
+      "description": "Dogfood atm-bd-lite on atm-bd (abd-t236).",
+      "status": "open",
+      "type": "epic",
+      "labels": [
+        "phase-dog1"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-13T05:10:52.79Z",
+          "id": "abd-phase-dog1",
+          "l": "2026-12-13T17:18:07.439Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-dog1.end-complete_pr": {
+      "title": "Complete phase PR",
+      "description": "",
+      "status": "open",
+      "type": "task",
+      "labels": [
+        "phase-dog1",
+        "stage:land"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-13T05:11:11.516Z",
+          "id": "abd-phase-dog1.end-complete_pr",
+          "l": "2026-12-13T17:18:07.439Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-dog1.end-create_pr": {
+      "title": "Open phase PR",
+      "description": "",
+      "status": "closed",
+      "type": "task",
+      "labels": [
+        "phase-dog1",
+        "stage:land"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": "2026-12-13T05:56:44Z",
+      "closed_at": "2026-12-13T05:56:45Z",
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-13T05:56:44.864Z",
+          "id": "abd-phase-dog1.end-create_pr",
+          "l": "2026-12-13T17:18:07.439Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-13T05:56:44.064Z",
+          "id": "abd-phase-dog1.end-create_pr",
+          "l": "2026-12-13T05:56:44.064Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-13T05:11:11.516Z",
+          "id": "abd-phase-dog1.end-create_pr",
+          "l": "2026-12-13T05:56:39.366Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-dog1.end-findings_audit": {
+      "title": "Findings audit",
+      "description": "",
+      "status": "open",
+      "type": "task",
+      "labels": [
+        "phase-dog1",
+        "stage:audit"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-13T05:11:11.516Z",
+          "id": "abd-phase-dog1.end-findings_audit",
+          "l": "2026-12-13T17:18:07.439Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-dog1.end-fixes": {
+      "title": "Triage and fix phase findings",
+      "description": "",
+      "status": "open",
+      "type": "task",
+      "labels": [
+        "phase-dog1",
+        "stage:triage"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-13T05:11:11.516Z",
+          "id": "abd-phase-dog1.end-fixes",
+          "l": "2026-12-13T17:18:07.439Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-dog1.end-land_stack": {
+      "title": "Land stack",
+      "description": "",
+      "status": "closed",
+      "type": "task",
+      "labels": [
+        "phase-dog1",
+        "stage:land"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": "2026-12-13T05:56:38Z",
+      "closed_at": "2026-12-13T05:56:39Z",
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-13T05:56:39.366Z",
+          "id": "abd-phase-dog1.end-land_stack",
+          "l": "2026-12-13T17:18:07.439Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-13T05:56:38.419Z",
+          "id": "abd-phase-dog1.end-land_stack",
+          "l": "2026-12-13T05:56:38.419Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-13T05:11:11.516Z",
+          "id": "abd-phase-dog1.end-land_stack",
+          "l": "2026-12-13T05:56:13.146Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-dog1.end-phase_report": {
+      "title": "Collect and publish phase report",
+      "description": "",
+      "status": "open",
+      "type": "task",
+      "labels": [
+        "phase-dog1",
+        "stage:land"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-13T05:11:11.516Z",
+          "id": "abd-phase-dog1.end-phase_report",
+          "l": "2026-12-13T17:18:07.439Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-dog1.end-phase_review": {
+      "title": "Phase-end review",
+      "description": "",
+      "status": "open",
+      "type": "task",
+      "labels": [
+        "phase-dog1",
+        "stage:review"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-13T05:11:11.516Z",
+          "id": "abd-phase-dog1.end-phase_review",
+          "l": "2026-12-13T17:18:07.439Z",
+          "status": "open"
+        }
+      ]
+    }
+  },
+  "discrepancies": [
+    {
+      "kind": "task-closed-bead-open",
+      "bead_id": "abd-phase-dog1.end-phase_review",
+      "task_id": "abd-phase-dog1.end-phase_review",
+      "detail": "open"
+    },
+    {
+      "kind": "task-never-started",
+      "bead_id": "abd-phase-dog1.end-phase_review",
+      "task_id": "abd-phase-dog1.end-phase_review",
+      "detail": "task has no start event"
+    }
+  ],
+  "warnings": []
+}
