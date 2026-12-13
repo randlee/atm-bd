@@ -6,8 +6,10 @@ import time
 from pathlib import Path
 
 from atm_bd.bd import Bd
-from atm_bd.cron_collect import assign_actions, close_parents
+from atm_bd.cron_collect import _atm, assign_actions, close_parents
 from atm_bd.cron_errors import CronFailure
+from atm_bd.nag import nag_closed_tasks
+from atm_bd.phase import _raw
 
 CRON_TICK_SECONDS = 28
 ROOT = Path(__file__).resolve().parent.parent
@@ -22,9 +24,23 @@ def run(envelope):
         close_parents(envelope["phase"], ROOT, deadline=deadline)
         beads = Bd(Path.cwd(), deadline=deadline).ready(envelope["phase"])
 
-        actions, skips = assign_actions(
-            envelope, beads, ROOT, "atm-bd-lite.cron", deadline=deadline
+        team = envelope["team"]
+        tasks = _atm(["task", "list", "--all", "--team", team, "--json"], deadline)
+        opened = [
+            t for t in tasks if t.get("state", "").lower() in ("assigned", "active")
+        ]
+        ids = sorted({t.get("bead_id") or t["task_id"] for t in opened})
+        closed = Bd(Path.cwd(), deadline=deadline).ids(ids) if ids else []
+        lead = _raw(Path.cwd() / ".atm-bd" / f"phase-{envelope['phase']}.toml").get(
+            "phase-lead"
         )
+        skips = nag_closed_tasks(
+            opened, closed, lead, team, runner=lambda args: _atm(args, deadline)
+        )
+        actions, dispatch_skips = assign_actions(
+            envelope, beads, ROOT, "atm-bd-lite.cron", deadline=deadline, tasks=tasks
+        )
+        skips.extend(dispatch_skips)
         reply = (
             {"result": "handled", "atm-action": actions}
             if actions
