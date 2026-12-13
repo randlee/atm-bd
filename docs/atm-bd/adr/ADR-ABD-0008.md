@@ -17,7 +17,9 @@
 
 **Requirements:**
 
+- REQ-ABD-0076 — Specifies profile-base declaration in `profile.toml`.
 - REQ-ABD-0077 — Specifies the install checks for profile-base placement and one-copy behavior.
+- REQ-ABD-0078 — Specifies upgrade-or-refusal behavior for profiles sharing a profile-base.
 
 ### Context
 
