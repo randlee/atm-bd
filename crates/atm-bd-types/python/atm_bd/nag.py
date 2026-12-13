@@ -39,8 +39,8 @@ def nag_closed_tasks(tasks, beads, lead, team, *, clock=None, runner=None):
             nag(
                 f"bead-closed:{bead_id}:{bead['closed_at']}",
                 task_id,
-                holder if "@" in holder else f"{holder}@{team}",
-                (lead if "@" in lead else f"{lead}@{team}") if lead else None,
+                holder.split("@", 1)[0],
+                lead.split("@", 1)[0] if lead else None,
                 f"bead {bead_id} is closed; close task {task_id} with atm task close",
                 since=bead["closed_at"],
                 clock=clock,
