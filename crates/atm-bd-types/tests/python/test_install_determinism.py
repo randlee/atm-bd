@@ -14,7 +14,7 @@ def configure(tmp_path, monkeypatch):
     (source / "profile.toml").write_text('version = "0.25.5"\n')
     (scripts / "hook.py").write_text('print("hook")\n')
     monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
-    monkeypatch.setattr(plugins, "resolve", lambda _: CoreProfile())
+    monkeypatch.setattr(plugins, "resolve", lambda _, _repo: CoreProfile())
     monkeypatch.setattr("atm_bd.repo_config._prefix", lambda _: "sand")
     dist = SimpleNamespace(metadata={"Name": "example-dist"}, version="0.25.5")
     monkeypatch.setattr(plugins, "entry_points", lambda **_: [SimpleNamespace(name="example", dist=dist)])

@@ -25,7 +25,7 @@ def check_model(c: PlanChecks) -> list[str]:
     root = settings.get("root")
     by_id = {b.get("id"): b for b in beads if isinstance(b, dict) and isinstance(b.get("id"), str)}
     if not isinstance(root, str) or root not in by_id:
-        return ["plugin.root must name an existing phase bead"]
+        return ["root must name an existing phase bead"]
     issues = []
     for bead in beads:
         if not isinstance(bead, dict) or not isinstance(bead.get("id"), str):

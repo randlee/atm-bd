@@ -58,7 +58,7 @@ def environment(tmp_path, monkeypatch):
     repo = tmp_path / "repo"
     repo.mkdir()
     monkeypatch.setattr(plugins, "registry", lambda: {"example": plugin})
-    monkeypatch.setattr(plugins, "resolve", lambda _name: CoreProfile())
+    monkeypatch.setattr(plugins, "resolve", lambda _name, _repo: CoreProfile())
     return {"home": home, "source": source, "bare": bare, "first": first, "plugin": plugin, "repo": repo}
 
 

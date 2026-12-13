@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib
+import importlib.util
 import re
 import shutil
 import sys
@@ -151,14 +152,42 @@ def specs() -> dict[str, str]:
     return {**{entry.name: entry.value for entry in entry_points(group="atm_bd.plugins")}, **BUILTIN_PROFILES}
 
 
-def resolve(name: str) -> PhaseProfile:
-    """Construct the installed profile `name`, the value of a phase file's `profile = "<name>"`."""
+def implementation(name: str, repo: Path | None) -> str | None:
+    path = repo / ".atm-bd" / name / f"{name}.toml" if repo is not None else None
+    if path is None or not path.is_file():
+        return None
+    try:
+        value = tomlkit.parse(path.read_text(encoding="utf-8")).get("implementation")
+        if value is None:
+            return None
+        if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*:[A-Za-z_]\w*", value):
+            raise ValueError("implementation must be <module>:<Class>")
+        return value
+    except (OSError, ValueError, TypeError) as error:
+        raise ProfileUnavailable(name, f"{path}: {error}") from error
+
+
+def resolve(name: str, repo: Path | None = None) -> PhaseProfile:
+    """Construct the selected profile, honoring a repository implementation override."""
     spec = specs().get(name)
     if spec is None:
         raise ProfileUnavailable(name, "no installed profile has this name")
+    override = implementation(name, repo)
+    spec = override or spec
     package, _, class_name = spec.partition(":")
     try:
-        profile = getattr(importlib.import_module(package), class_name)()
+        local = repo / ".atm-bd" / name / (package.replace(".", "/") + ".py") if override and repo else None
+        if local is not None and local.is_file():
+            key = "_atm_bd_override_" + hashlib.sha256(str(local.resolve()).encode()).hexdigest()
+            module_spec = importlib.util.spec_from_file_location(key, local)
+            if module_spec is None or module_spec.loader is None:
+                raise ImportError(f"cannot load {local}")
+            module = importlib.util.module_from_spec(module_spec)
+            sys.modules[key] = module
+            module_spec.loader.exec_module(module)
+        else:
+            module = importlib.import_module(package)
+        profile = getattr(module, class_name)()
     except Exception as error:
         raise ProfileUnavailable(name, f"{spec}: {type(error).__name__}: {error}") from error
     missing = [method for method in PROFILE_METHODS if not callable(getattr(profile, method, None))]

@@ -97,7 +97,7 @@ def resolve(repo: Path, harness: str, identity: str | None = None, session: str 
     for config in _active_phases(repo, identity):
         lead = agent == config.phase_lead and ("@" not in identity or identity == f"{agent}@{config.team}")
         try:
-            profile = plugins.resolve(config.plugin.profile)
+            profile = plugins.resolve(config.plugin.profile, repo)
         except plugins.ProfileUnavailable:
             continue
         ctx = context(config.plugin.profile, repo, config, identity=identity)
