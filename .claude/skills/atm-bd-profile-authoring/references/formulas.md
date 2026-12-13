@@ -1,6 +1,6 @@
 ---
 name: formulas
-anchors: [ANC-065, ANC-139, ANC-140]
+anchors: [ANC-025, ANC-065, ANC-139, ANC-140]
 author: "profile author"
 reader: "bd formula pour; sc-compose when a template requires rendering"
 extension: "add a formula to a profile or its declared base"
@@ -12,4 +12,4 @@ facts:
 
 # Formulas
 
-Profile formula files describe the work a profile can pour. The front matter is the authority for the placement, reader and extension facts for this class.
+Profile formula files describe the work a profile can pour. For installed or read file placement, follow `owned_file_placement` in the role reference; this front matter is the authority for formula-specific reader and extension facts.

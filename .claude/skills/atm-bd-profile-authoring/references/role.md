@@ -3,6 +3,8 @@ name: role
 purpose: Session-start guidance for a team job.
 requirements: [REQ-ABD-0043, REQ-ABD-0044, REQ-ABD-0045, REQ-ABD-0046, REQ-ABD-0058]
 anchors: [ANC-019, ANC-021, ANC-025, ANC-061, ANC-062, ANC-063, ANC-064, ANC-066, ANC-146]
+owned_file_placement: "Every installed or read role and formula file sits under a path naming its owning profile, or its profile-base for shared files (ANC-025, ANC-146)."
+repository_role_selection: ".atm/roles/<role>.md is included for an agent with that role whenever it exists, whether or not any phase is in progress (ANC-061, ANC-064); .atm/roles/<profile>/<role>.md only while a phase of that profile is in progress."
 identity:
   source: ATM roster
   selectors: [ATM_TEAM, ATM_IDENTITY]
@@ -19,7 +21,7 @@ layers:
     registration: "installed profile assets/roles.toml [roles]"
     source: [".atm-bd/<profile>/roles/<file>", ".atm-bd/<profile-base>/roles/<file> for shared roles"]
     writer: atm-bd install
-    storage: installer-managed, one harness-neutral copy per owning profile or shared base
+    storage: installer-managed; see owned_file_placement
     git: per repository policy for installed files
     selection: matching role registered by each in-progress phase's profile
     label: profile
@@ -29,14 +31,14 @@ layers:
     source: ".atm/roles/<profile>/<role>.md"
     writer: repository team
     git: committed
-    selection: matching phase role while that profile has an in-progress phase
+    selection: see repository_role_selection
     label: profile
     extension: repository team adds role text for the profile
   - id: repo-global
     source: ".atm/roles/<role>.md"
     writer: repository team
     git: committed
-    selection: roster role even if no installed profile defines it, including publisher
+    selection: see repository_role_selection
     label: repo
     extension: repository team adds role text for any roster role
 output:
@@ -54,5 +56,7 @@ output:
 A role is the guidance a person writing a profile provides for a team job. The front matter defines the sources, selection, placement, readers and output order; it is the authority for those facts.
 
 To add a role, follow the `profile-role` registration and extension entries. To supplement guidance in one repository, follow the applicable `repo-profile` or `repo-global` entry; these entries also cover roles that a profile does not define. The `output` entries describe what the session-start reader emits and how repeated selections are combined.
+
+For installed or read file placement, follow `owned_file_placement`. For repository role inclusion and phase selection, follow `repository_role_selection`.
 
 The requirements named in the front matter govern this class. Their acceptance tests remain in the respective records; when implementation differs from the superseding placement, use the front matter as the design authority for the follow-up work.
