@@ -158,7 +158,16 @@ def test_tick_shares_twenty_eight_second_deadline_with_every_pass(
         deadlines.append(("close", deadline))
         return []
 
-    def assign(envelope, beads, root, assigned_by, *, extra_values=None, deadline=None):
+    def assign(
+        envelope,
+        beads,
+        root,
+        assigned_by,
+        *,
+        extra_values=None,
+        deadline=None,
+        tasks=None,
+    ):
         deadlines.append(("assign", deadline))
         return [], []
 
@@ -429,3 +438,54 @@ def test_all_skips_use_valid_pass_through_with_output(tmp_path, monkeypatch):
     result = cron.run(envelope())
     assert result["result"] == "pass-through" and "atm-action" not in result
     assert "TEMPLATE_RENDER_FAILED" in result["cron-output"][0]["body"]
+
+
+def test_open_tasks_are_batched_across_phases_for_nags(tmp_path, monkeypatch):
+    setup_template(tmp_path, monkeypatch)
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".atm-bd").mkdir()
+    (tmp_path / ".atm-bd/phase-p1.toml").write_text('phase-lead = "lead"\n')
+    tasks = [
+        {"task_id": "qa-task", "assignee": "qa", "state": "active"},
+        {
+            "task_id": "other-task",
+            "bead_id": "other-bead",
+            "assignee": "dev",
+            "state": "assigned",
+        },
+        {"task_id": "finished", "assignee": "dev", "state": "complete"},
+    ]
+    monkeypatch.setattr(cron, "_atm", lambda args, deadline: tasks)
+    monkeypatch.setattr(cron.Bd, "ready", lambda self, phase: [])
+    batches = []
+
+    def ids(self, values):
+        batches.append(values)
+        return [
+            {
+                "id": "qa-task",
+                "status": "closed",
+                "closed_at": "2026-01-01T00:00:00Z",
+                "labels": ["stage:qa", "phase-p1"],
+            },
+            {
+                "id": "other-bead",
+                "status": "closed",
+                "closed_at": "2026-01-01T00:00:00Z",
+                "labels": ["phase-other"],
+            },
+        ]
+
+    monkeypatch.setattr(cron.Bd, "ids", ids)
+    seen = []
+    monkeypatch.setattr(
+        cron,
+        "nag_closed_tasks",
+        lambda rows, beads, lead, team, **kw: (
+            seen.append((rows, beads, lead, team)) or []
+        ),
+    )
+    assert cron.run(envelope()) == {"result": "pass-through"}
+    assert batches == [["other-bead", "qa-task"]]
+    assert [task["task_id"] for task in seen[0][0]] == ["qa-task", "other-task"]
+    assert seen[0][2:] == ("lead", "team")

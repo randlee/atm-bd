@@ -188,18 +188,15 @@ def test_extra_values_reach_the_rendered_assignment(setup, tmp_path, monkeypatch
     assert "Task one uses /work/one" in result.stdout
 
 
-def test_capacity_names_closed_tasks_and_remedy(setup):
+def test_capacity_skip_keeps_a_remedy(setup):
     data, run = setup
     data["tasks"] = [
         {"task_id": "done", "assignee": "dev", "state": "active"},
         {"task_id": "busy", "assignee": "dev", "state": "assigned"},
     ]
-    data["beads"] = [{"id": "done", "status": "closed"}, {"id": "busy", "status": "open"}]
     actions, skips = run([bead("next")])
     assert not actions
-    message = skips[0]["body"]
-    assert all(part in message for part in ("CAPACITY_EXCEEDED", "next", "dev", "2/2", "done", "Close stale ATM tasks"))
-    assert "busy" not in message
+    assert all(part in skips[0]["body"] for part in ("CAPACITY_EXCEEDED", "next", "dev", "2/2", "Finish an open task"))
 
 
 def test_lite_queue_warnings_use_dispatch_skips(monkeypatch, tmp_path):
