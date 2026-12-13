@@ -4,6 +4,7 @@ purpose: Session-start guidance for a team job.
 requirements: [REQ-ABD-0043, REQ-ABD-0044, REQ-ABD-0045, REQ-ABD-0046, REQ-ABD-0058]
 anchors: [ANC-019, ANC-021, ANC-025, ANC-061, ANC-062, ANC-063, ANC-064, ANC-066, ANC-146]
 owned_file_placement: "Every installed or read role and formula file sits under a path naming its owning profile, or its profile-base for shared files (ANC-025, ANC-146)."
+role_file_copies: "Exactly one copy of each role file exists, at .atm-bd/<profile>/roles/<file>, or .atm-bd/<profile-base>/roles/<file> for a shared role (ANC-146)."
 repository_role_selection: ".atm/roles/<role>.md is included for an agent with that role whenever it exists, whether or not any phase is in progress (ANC-061, ANC-064); .atm/roles/<profile>/<role>.md only while a phase of that profile is in progress."
 identity:
   source: ATM roster
@@ -46,6 +47,7 @@ output:
   session_line: "session=<session id> team=<ATM team> identity=<identity>"
   order: [session, base-directive, profile-role, repo-profile, repo-global]
   dedupe: a file selected by multiple in-progress phases is listed once with every selecting profile and phase
+  sample_deduplicated_output_line: "read <absolute path> once for <profile> on phase <phase> and <profile> on phase <phase>"
   role_content: include selected role files' text; identical across claude, codex, and cursor
   repo_additions: never overwritten by atm-bd install
   missing_roster_role: exactly one stderr line, no role instruction, and exit status 0
@@ -57,6 +59,6 @@ A role is the guidance a person writing a profile provides for a team job. The f
 
 To add a role, follow the `profile-role` registration and extension entries. To supplement guidance in one repository, follow the applicable `repo-profile` or `repo-global` entry; these entries also cover roles that a profile does not define. The `output` entries describe what the session-start reader emits and how repeated selections are combined.
 
-For installed or read file placement, follow `owned_file_placement`. For repository role inclusion and phase selection, follow `repository_role_selection`.
+For installed or read file placement, follow `owned_file_placement` and `role_file_copies`. For repository role inclusion and phase selection, follow `repository_role_selection`.
 
 The requirements named in the front matter govern this class. Their acceptance tests remain in the respective records; when implementation differs from the superseding placement, use the front matter as the design authority for the follow-up work.
