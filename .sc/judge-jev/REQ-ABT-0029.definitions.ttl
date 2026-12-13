@@ -1,5 +1,0 @@
-@prefix jj: <urn:judge-jev:ontology#> .
-
-<urn:judge-jev:attachment:abt-0029-profile> a jj:Attachment ;
-    jj:definition <urn:judge-jev:definition:profile> ;
-    jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0029> .

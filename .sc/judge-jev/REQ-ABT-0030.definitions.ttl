@@ -1,7 +1,0 @@
-@prefix jj: <urn:judge-jev:ontology#> .
-<urn:judge-jev:attachment:abt-0030-bead> a jj:Attachment ;
-    jj:definition <urn:judge-jev:definition:bead> ;
-    jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0030> .
-<urn:judge-jev:attachment:abt-0030-phase-file> a jj:Attachment ;
-    jj:definition <urn:judge-jev:definition:phase-file> ;
-    jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0030> .

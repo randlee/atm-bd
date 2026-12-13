@@ -23,7 +23,7 @@
 
 ### Rationale
 
-Keeping the plan read and checks in `CoreProfile.validate` lets an implementation override validation, including the plan read. The lite implementation retains the core checks by calling `super()` (ANC-004, ANC-006, ANC-093).
+Keeping the plan read and checks in `CoreProfile.validate` lets an implementation override validation, including the plan read. The lite implementation retains the core checks by calling `super()` (ANC-004, ANC-006, ANC-093). The plan bead read uses the shared bd module (ANC-143, ANC-144, ANC-145).
 
 ### Success Criteria
 
