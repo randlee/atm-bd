@@ -22,8 +22,10 @@ from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, Refusal, TaskState
 from packaging.version import InvalidVersion, Version
 
 from . import START_STOP_COMMAND_TIMEOUT_SECONDS, atm, instructions, phase, plugins, repo_config, transaction_compiler
+from .bd import doctor as bd_doctor
+from .bd import list_beads_by_id, list_phase_beads
 from .command import run as run_command
-from .cron_collect import collect_tasks, list_phase_beads
+from .cron_collect import collect_tasks
 from .cron_errors import CronFailure
 from .plan_checks import PlanChecks, graph_warnings
 from .plan_graph import build_graph, export_graph, read_index
@@ -153,19 +155,7 @@ def _plan_beads(repo: Path, phase_name: str) -> list[dict]:
     referenced.update(row.get("parent") for row in rows)
     missing = sorted(value for value in referenced if isinstance(value, str) and value and value not in known)
     if missing:
-        rows += read(
-            [
-                "bd",
-                "list",
-                "--id",
-                ",".join(missing),
-                "--status",
-                "open,in_progress,blocked,deferred,closed",
-                "-n",
-                "0",
-                "--json",
-            ]
-        )
+        rows += list_beads_by_id(missing, lambda args: read(["bd", *args]))
     return rows
 
 
@@ -293,12 +283,14 @@ def _preflight(loaded: _Loaded, *, override: bool, command: str, report: list | 
                     issues.extend(checker(checks))
                 for warning in graph_warnings(config.phase, settings, rows, stage):
                     lines.append((_addressed(f"PLAN WARNING: {warning}", config, command), False))
-                doctor = run_command(
-                    ["bd", "doctor", "--json"],
-                    cwd=beads_repo,
-                    phase=config.phase,
-                    error_id=ErrorId.PHASE_BEADS_INVALID,
-                    timeout=START_STOP_COMMAND_TIMEOUT_SECONDS,
+                doctor = bd_doctor(
+                    lambda args: run_command(
+                        ["bd", *args],
+                        cwd=beads_repo,
+                        phase=config.phase,
+                        error_id=ErrorId.PHASE_BEADS_INVALID,
+                        timeout=START_STOP_COMMAND_TIMEOUT_SECONDS,
+                    )
                 )
                 if isinstance(doctor, Refusal) or doctor.returncode:
                     lines.append((_addressed("PLAN WARNING: bd doctor could not complete", config, command), False))

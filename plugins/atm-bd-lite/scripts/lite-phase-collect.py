@@ -10,6 +10,8 @@ import re
 import subprocess
 from pathlib import Path
 
+from atm_bd.bd import list_phase_beads
+
 
 def read_json(*args):
     result = subprocess.run(args, capture_output=True, text=True, check=False)
@@ -28,23 +30,6 @@ def labels(bead):
 
 def stage(bead):
     return next((x[6:] for x in labels(bead) if x.startswith("stage:")), "other")
-
-
-def history(bead_id):
-    events = read_json("bd", "history", bead_id, "--events", "--json")
-    state, assignee, result = "open", None, []
-    for event in sorted(rows(events, "events"), key=lambda x: x.get("created_at", "")):
-        event_type = event.get("event_type")
-        try:
-            update = json.loads(event.get("new_value") or "{}")
-        except json.JSONDecodeError:
-            update = {}
-        before = state, assignee
-        state = "closed" if event_type == "closed" else update.get("status", state)
-        assignee = update.get("assignee", assignee)
-        if (state, assignee) != before:
-            result.append({"at": event.get("created_at"), "status": state, "assignee": assignee})
-    return result
 
 
 def role(agent, roster):
@@ -91,7 +76,7 @@ def main():
         parser.add_argument(f"--{key}", required=True)
     parser.add_argument("--out", default="phase.json")
     args = parser.parse_args()
-    beads = rows(read_json("bd", "list", "--all", "--flat", "--json", "--limit", "0"), "issues")
+    beads = rows(list_phase_beads(args.phase, lambda query: read_json("bd", *query), include_closed=True), "issues")
     by_id = {b["id"]: b for b in beads}
     if args.root not in by_id:
         raise SystemExit(f"phase root bead {args.root!r} was not returned by bd list")
@@ -121,11 +106,10 @@ def main():
          "closed_at": b.get("closed_at"), "children": children.get(b["id"], [])}
         for b in sorted((by_id[i] for i in sprint_ids), key=lambda x: x["id"])
     ]
-    histories = {i: history(i) for i in sorted(scoped)}
     out_beads = {
         i: {"title": b.get("title", ""), "description": b.get("description", ""),
             "status": b.get("status", ""), "type": b.get("issue_type", ""), "labels": labels(b),
-            "claimed_by": b.get("assignee"), "history": histories[i]}
+            "claimed_by": b.get("assignee"), "history": []}
         for i, b in sorted((i, by_id[i]) for i in scoped)
     }
     task_data = read_json("atm", "task", "history", "--team", args.team, "--events", "--json", "--limit", "10000")
@@ -202,7 +186,7 @@ def main():
         "phase": args.phase, "team": args.team, "root": args.root,
         "generated_at": generated.isoformat().replace("+00:00", "Z"),
         "sprints": sprints, "tasks": tasks, "beads": out_beads,
-        "discrepancies": discrepancies, "warnings": warnings(args.phase),
+        "discrepancies": discrepancies, "warnings": warnings(args.phase) + [{"at": generated.isoformat().replace("+00:00", "Z"), "code": "BEAD_HISTORY_UNAVAILABLE", "text": "Bead histories omitted: bd does not support batch history reads"}],
     }
     target = Path(args.out)
     target.parent.mkdir(parents=True, exist_ok=True)

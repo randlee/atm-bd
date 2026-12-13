@@ -16,6 +16,7 @@ from atm_bd_types import (
     TaskState,
 )
 
+from atm_bd.bd import close_bead, list_phase_beads, show_beads
 from atm_bd.cron_errors import CronFailure, start_failure
 
 
@@ -49,17 +50,11 @@ def run_bd(args: list[str], phase: str, deadline: float | None = None) -> list[d
         ) from error
 
 
-def list_phase_beads(phase, run):
-    return run(["--readonly", "list", "-l", f"phase-{phase}", "--exclude-label", "anchor", "-n", "0", "--json"])
-
-
 def close_parents(phase: str, profile_root: Path, deadline: float | None = None) -> list[str]:
     with (profile_root / "profile.toml").open("rb") as source:
         close_types = tomllib.load(source).get("close_types", [])
 
-    rows = run_bd(
-        ["list", "-l", f"phase-{phase}", "--exclude-label", "anchor", "--all", "-n", "0", "--json"], phase, deadline
-    )
+    rows = list_phase_beads(phase, lambda args: run_bd(args, phase, deadline), include_closed=True)
     children: dict[str, list[dict]] = {}
     by_id = {row["id"]: row for row in rows}
     blocker_ids = {
@@ -70,7 +65,7 @@ def close_parents(phase: str, profile_root: Path, deadline: float | None = None)
     }
     blocker_status = {}
     if blocker_ids:
-        shown = run_bd(["show", *sorted(blocker_ids), "--json"], phase, deadline)
+        shown = show_beads(sorted(blocker_ids), lambda args: run_bd(args, phase, deadline))
         blocker_status = {row["id"]: row["status"] for row in shown}
 
     def has_open_blocker(row: dict) -> bool:
@@ -103,7 +98,7 @@ def close_parents(phase: str, profile_root: Path, deadline: float | None = None)
         if not ready:
             return closed
         for row in sorted(ready, key=lambda item: item["id"]):
-            run_bd(["close", row["id"], "--reason", "children closed", "--json"], phase, deadline)
+            close_bead(row["id"], lambda args: run_bd(args, phase, deadline))
             row["status"] = "closed"
             closed.append(row["id"])
 

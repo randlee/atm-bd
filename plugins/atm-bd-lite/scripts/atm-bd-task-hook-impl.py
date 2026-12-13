@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 
 import atm_bd_types as types
+from atm_bd.bd import list_children, show_beads
 from atm_bd_types import ErrorId as E
 from atm_bd_types import HookReply as Reply
 from atm_bd_types import Refusal
@@ -37,7 +38,7 @@ def read(*args, cwd, run):
 
 
 def handle(req, envelope, cwd, run=subprocess.run):
-    rows = read("bd", "show", req.task_id, "--json", cwd=cwd, run=run)
+    rows = show_beads([req.task_id], lambda args: read("bd", *args, cwd=cwd, run=run))
     bead = rows[0] if rows else {}
     name = (bead.get("metadata") or {}).get("phase")
     if name != req.phase or not (cwd / ".atm-bd" / f"phase-{name}.toml").is_file():
@@ -78,19 +79,23 @@ def handle(req, envelope, cwd, run=subprocess.run):
             ):
                 return Refusal(E.FINDINGS_IDS_INVALID)
             sprint = (bead.get("metadata") or {}).get("sprint_bead")
-            deps = read("bd", "show", sprint, "--json", cwd=cwd, run=run)[0]
-            deps = deps.get("dependencies") or []
+            found = show_beads(
+                [sprint, *ids], lambda args: read("bd", *args, cwd=cwd, run=run)
+            )
+            by_id = {row["id"]: row for row in found}
+            deps = by_id.get(sprint, {}).get("dependencies") or []
             blockers = {
                 (d.get("depends_on_id") or d.get("id"))
                 for d in deps
                 if (d.get("dependency_type") or d.get("type")) == "blocks"
             }
-            missing = []
-            for ident in ids:
-                row = read("bd", "show", ident, "--json", cwd=cwd, run=run)
-                m = (row[0].get("metadata") or {}) if row else {}
-                if not row or m.get("severity") == "blocking" and ident not in blockers:
-                    missing.append(ident)
+            missing = [
+                ident
+                for ident in ids
+                if ident not in by_id
+                or (by_id[ident].get("metadata") or {}).get("severity") == "blocking"
+                and ident not in blockers
+            ]
             if missing:
                 return Refusal(E.FINDINGS_NOT_POURED, ids=missing, sprint=sprint)
     if (
@@ -99,17 +104,8 @@ def handle(req, envelope, cwd, run=subprocess.run):
         and bead.get("status") == "open"
         and not bead.get("assignee")
     ):
-        children = read(
-            "bd",
-            "list",
-            "--parent",
-            req.task_id,
-            "--all",
-            "-n",
-            "0",
-            "--json",
-            cwd=cwd,
-            run=run,
+        children = list_children(
+            req.task_id, lambda args: read("bd", *args, cwd=cwd, run=run)
         )
         if children:
             return Reply.handled(actions)

@@ -19,7 +19,7 @@ def test_collects_phase_tasks_history_discrepancies_and_warnings(tmp_path):
         "#!/usr/bin/env python3\n"
         "import json, os, pathlib, sys\n"
         "root = pathlib.Path(os.environ['PHASE_FIXTURE'])\n"
-        "if sys.argv[1] == 'list': print((root / 'beads.json').read_text())\n"
+        "if 'list' in sys.argv[1:3]: print((root / 'beads.json').read_text())\n"
         "elif sys.argv[1] == 'history': print((root / ('history-' + sys.argv[2] + '.json')).read_text())\n"
     )
     atm = bindir / "atm"
@@ -76,7 +76,7 @@ def test_collects_phase_tasks_history_discrepancies_and_warnings(tmp_path):
     assert any(
         item["kind"] == "task-closed-bead-open" for item in actual["discrepancies"]
     )
-    assert len(actual["warnings"]) == 1
+    assert {item["code"] for item in actual["warnings"]} == {"CRON_FAILED", "BEAD_HISTORY_UNAVAILABLE"}
     rendered = tmp_path / "rendered"
     page = subprocess.run(
         ["sh", str(RENDERER), str(output), str(rendered)],
@@ -132,7 +132,7 @@ def test_closed_containers_do_not_require_task_closes(tmp_path, monkeypatch):
     }
 
     def read_json(*args):
-        if args[:2] == ("bd", "list"):
+        if args[:3] == ("bd", "--readonly", "list"):
             return beads
         if args[:2] == ("bd", "history"):
             return []

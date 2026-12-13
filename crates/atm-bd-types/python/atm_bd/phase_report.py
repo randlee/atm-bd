@@ -27,6 +27,9 @@ class CollectError(RuntimeError):
         self.reason, self.remedy = reason, remedy
 
 
+from .bd import list_phase_beads
+
+
 def read_json(*args: str, cwd: Path | None = None) -> Any:
     result = subprocess.run(args, capture_output=True, text=True, check=False, cwd=cwd)
     if result.returncode:
@@ -48,28 +51,13 @@ def stage(bead: Row) -> str:
     return next((x[6:] for x in labels(bead) if x.startswith("stage:")), "other")
 
 
-def load_beads(beads_dir: Path) -> dict[str, Row]:
+def load_beads(beads_dir: Path, phase: str) -> dict[str, Row]:
     return {
         b["id"]: b
-        for b in rows(read_json("bd", "list", "--all", "--flat", "--json", "--limit", "0", cwd=beads_dir), "issues")
+        for b in rows(
+            list_phase_beads(phase, lambda args: read_json("bd", *args, cwd=beads_dir), include_closed=True), "issues"
+        )
     }
-
-
-def history(bead_id: str, beads_dir: Path | None = None) -> list[Row]:
-    events = read_json("bd", "history", bead_id, "--events", "--json", cwd=beads_dir)
-    state, assignee, result = "open", None, list[Row]()
-    for event in sorted(rows(events, "events"), key=lambda x: x.get("created_at", "")):
-        event_type = event.get("event_type")
-        try:
-            update: Row = json.loads(event.get("new_value") or "{}")
-        except json.JSONDecodeError:
-            update = {}
-        before = state, assignee
-        state = "closed" if event_type == "closed" else update.get("status", state)
-        assignee = update.get("assignee", assignee)
-        if (state, assignee) != before:
-            result.append({"at": event.get("created_at"), "status": state, "assignee": assignee})
-    return result
 
 
 def role(agent: str | None, roster: dict[str, Row]) -> str:
@@ -210,7 +198,7 @@ def discrepancies(
 
 def collect(beads_dir: Path, team: str, phase: str, root: str) -> Row:
     """Return the phase.json dict: phase, team, root, generated_at, sprints, tasks, beads, discrepancies, warnings."""
-    by_id = load_beads(beads_dir)
+    by_id = load_beads(beads_dir, phase)
     if root not in by_id:
         raise CollectError(
             f"phase root bead {root!r} was not returned by bd list", "pass the id of an existing phase root bead"
@@ -242,7 +230,6 @@ def collect(beads_dir: Path, team: str, phase: str, root: str) -> Row:
         }
         for b in sorted((by_id[i] for i in sprint_ids if i), key=lambda x: x["id"])
     ]
-    histories = {i: history(i, beads_dir) for i in sorted(scoped)}
     out_beads = {
         i: {
             "title": b.get("title", ""),
@@ -251,7 +238,7 @@ def collect(beads_dir: Path, team: str, phase: str, root: str) -> Row:
             "type": b.get("issue_type", ""),
             "labels": labels(b),
             "claimed_by": b.get("assignee"),
-            "history": histories[i],
+            "history": [],
         }
         for i, b in sorted((i, by_id[i]) for i in scoped)
     }
@@ -277,5 +264,12 @@ def collect(beads_dir: Path, team: str, phase: str, root: str) -> Row:
         "tasks": task_list,
         "beads": out_beads,
         "discrepancies": discrepancies(task_list, by_id, sprints, events, task_beads),
-        "warnings": warnings(phase),
+        "warnings": warnings(phase)
+        + [
+            {
+                "at": generated.isoformat().replace("+00:00", "Z"),
+                "code": "BEAD_HISTORY_UNAVAILABLE",
+                "text": "Bead histories omitted: bd does not support batch history reads",
+            }
+        ],
     }

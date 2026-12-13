@@ -67,13 +67,7 @@
         "phase-p7"
       ],
       "claimed_by": null,
-      "history": [
-        {
-          "at": "2026-06-02T12:00:00Z",
-          "status": "closed",
-          "assignee": null
-        }
-      ]
+      "history": []
     },
     "p7.sprint-1-dev": {
       "title": "Implement report",
@@ -85,18 +79,7 @@
         "stage:dev"
       ],
       "claimed_by": "dev-agent",
-      "history": [
-        {
-          "at": "2026-06-01T09:00:00Z",
-          "status": "open",
-          "assignee": "dev-agent"
-        },
-        {
-          "at": "2026-06-02T10:00:00Z",
-          "status": "closed",
-          "assignee": "dev-agent"
-        }
-      ]
+      "history": []
     },
     "p7.sprint-1-fix": {
       "title": "Fix report",
@@ -108,13 +91,7 @@
         "stage:fix"
       ],
       "claimed_by": null,
-      "history": [
-        {
-          "at": "2026-06-02T11:00:00Z",
-          "status": "closed",
-          "assignee": null
-        }
-      ]
+      "history": []
     },
     "p7.sprint-1-qa": {
       "title": "Review report",
@@ -126,13 +103,7 @@
         "stage:qa"
       ],
       "claimed_by": "bead-qa",
-      "history": [
-        {
-          "at": "2026-06-01T10:10:00Z",
-          "status": "open",
-          "assignee": "bead-qa"
-        }
-      ]
+      "history": []
     }
   },
   "discrepancies": [
@@ -178,6 +149,11 @@
       "at": "2026-06-02T10:25:00Z",
       "code": "CRON_FAILED",
       "text": "CRON_FAILED step=assign: timeout"
+    },
+    {
+      "at": "2026-06-02T10:00:00Z",
+      "code": "BEAD_HISTORY_UNAVAILABLE",
+      "text": "Bead histories omitted: bd does not support batch history reads"
     }
   ]
 }

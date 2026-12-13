@@ -18,7 +18,7 @@ def run_close(monkeypatch, tmp_path, rows):
 
     def command(args, repo, *, timeout=None):
         calls.append(args)
-        if args[1] == "list":
+        if "list" in args[:3]:
             return json.dumps(rows)
         if args[1] == "show":
             return json.dumps([{"id": name, "status": "open"} for name in args[2:-1]])
@@ -42,7 +42,19 @@ def test_parent_eligibility(monkeypatch, tmp_path, changes, child_status, expect
     rows = [parent("parent", **changes), parent("child", parent="parent", status=child_status)]
     result, calls = run_close(monkeypatch, tmp_path, rows)
     assert result == expected
-    assert calls[0] == ["bd", "list", "-l", "phase-p1", "--exclude-label", "anchor", "--all", "-n", "0", "--json"]
+    assert calls[0] == [
+        "bd",
+        "--readonly",
+        "list",
+        "-l",
+        "phase-p1",
+        "--exclude-label",
+        "anchor",
+        "--all",
+        "-n",
+        "0",
+        "--json",
+    ]
     assert [call[2] for call in calls[1:]] == expected
 
 
@@ -69,7 +81,7 @@ def test_parent_with_open_blocks_dependency_stays_open(monkeypatch, tmp_path):
 
     def command(args, repo, *, timeout=None):
         timeouts.append(timeout)
-        if args[1] == "list":
+        if "list" in args[:3]:
             return json.dumps(rows)
         return json.dumps([{"id": "blocker", "status": "open"}])
 
@@ -110,7 +122,7 @@ def test_closable_parent_command_gets_remaining_timeout(monkeypatch, tmp_path):
 
     def command(args, repo, *, timeout=None):
         timeouts.append(timeout)
-        return json.dumps(rows) if args[1] == "list" else "{}"
+        return json.dumps(rows) if "list" in args[:3] else "{}"
 
     monkeypatch.setattr(cron_collect.time, "monotonic", lambda: next(ticks))
     monkeypatch.setattr(cron_collect, "_command", command)
@@ -128,7 +140,7 @@ def test_expired_deadline_names_close_command(monkeypatch, tmp_path):
 
     def command(args, repo, *, timeout=None):
         timeouts.append(timeout)
-        return json.dumps(rows) if args[1] == "list" else "{}"
+        return json.dumps(rows) if "list" in args[:3] else "{}"
 
     monkeypatch.setattr(cron_collect.time, "monotonic", lambda: next(ticks))
     monkeypatch.setattr(cron_collect, "_command", command)
@@ -147,7 +159,7 @@ def test_bd_failure_raises_with_command_and_fix(monkeypatch, tmp_path, failure):
     monkeypatch.setenv("HOME", str(home))
 
     def command(args, repo, *, timeout=None):
-        if args[1] == failure:
+        if failure in args[:3]:
             raise ValueError("controlled failure")
         return json.dumps([parent("p"), parent("c", parent="p", status="closed")])
 
@@ -156,7 +168,7 @@ def test_bd_failure_raises_with_command_and_fix(monkeypatch, tmp_path, failure):
         cron_collect.close_parents("p1", tmp_path)
     message = caught.value.message()
     assert (
-        "bd list -l phase-p1 --exclude-label anchor --all -n 0 --json"
+        "bd --readonly list -l phase-p1 --exclude-label anchor --all -n 0 --json"
         if failure == "list"
         else "bd close p --reason 'children closed' --json"
     ) in message

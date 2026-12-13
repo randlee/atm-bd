@@ -28,7 +28,7 @@ def fixture_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     bindir.mkdir()
     _write_tool(
         bindir / "bd",
-        "if sys.argv[1] == 'list': print((root / 'beads.json').read_text())\n"
+        "if 'list' in sys.argv[1:3]: print((root / 'beads.json').read_text())\n"
         "elif sys.argv[1] == 'history': print((root / ('history-' + sys.argv[2] + '.json')).read_text())\n",
     )
     _write_tool(

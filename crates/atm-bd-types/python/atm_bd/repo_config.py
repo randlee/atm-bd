@@ -5,6 +5,7 @@ from pathlib import Path
 
 from atm_bd_types import ErrorId, Refusal
 
+from .bd import issue_prefix
 from .cron_errors import CronFailure
 
 
@@ -14,8 +15,8 @@ class RepoConfigFailure(CronFailure):
 
 def _prefix(repo: Path) -> str:
     try:
-        result = subprocess.run(
-            ["bd", "config", "get", "issue_prefix"], cwd=repo, capture_output=True, text=True, check=False, timeout=8
+        result = issue_prefix(
+            lambda args: subprocess.run(["bd", *args], cwd=repo, capture_output=True, text=True, check=False, timeout=8)
         )
         if result.returncode or not result.stdout.strip():
             raise ValueError((result.stderr or "issue prefix is missing").strip())
