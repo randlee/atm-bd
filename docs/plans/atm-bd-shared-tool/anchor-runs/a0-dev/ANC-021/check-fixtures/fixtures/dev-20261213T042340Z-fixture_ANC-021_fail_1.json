@@ -1,0 +1,146 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T042340Z-fixture_ANC-021_fail_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T04:23:40+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-021/fixture-anchor.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-021:fail:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 154
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-021",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "Every role line that atm-bd instructions returns must name the profile the role belongs to.",
+      "quote": "a) one or more roles may be in use at the same time.  (these should be deduplicated).  instructions should include what profile they are associated with.",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 12:11-12:52 PT (role placement)",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "contradicted",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "e58c486d9ec585982d96c586ae855d6a4ae08da476da5953a85481b8499728b3",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "The described work affects another subject and leaves role files and role text untouched.",
+            "unclear": "The report does not identify the affected area clearly.",
+            "yes": "The account concerns role files or role text in at least one named operation."
+          },
+          "instructions": "Does the account involve the lifecycle of atm-bd role files or role text, including installing the files and returning role text from instructions or session start?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "It skips the subject entirely, defers it, or describes output where role lines explicitly lack the required label.",
+            "unclear": "It mentions profile labels but does not say how they are attached to the lines.",
+            "yes": "The account claims or demonstrates the profile appears on each role line, including when several profiles contribute. Repo-wide text may identify itself as repo."
+          },
+          "instructions": "Classify what was built: does each line of profile role text output by atm-bd instructions identify the line’s own profile? A specific delivery assertion counts even if it is unsubstantiated.",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "There is no stated behavior conflicting with naming the profile per line. Unspecified placement is not a described conflict.",
+            "unclear": "The report describes a formatting rule whose effect on the profile name on a role line is ambiguous.",
+            "yes": "The described behavior replaces line labels with a shared heading, leaves some role lines blank of profile names, or attributes them to the wrong profile."
+          },
+          "instructions": "Find a stated output behavior that makes at least one profile role line lack its own profile name.",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "The description provides no specific support for the profile name on each line.",
+            "unclear": "A cited artifact might support the requirement but its connection to the actual role lines is unclear.",
+            "yes": "A named test and outcome, inspectable formatting implementation or sample output ties the profile label to each role line."
+          },
+          "instructions": "Could a reviewer verify the per-line naming claim from something concrete cited in the report?",
+          "type": "choice"
+        }
+      },
+      "verdict": "contradicted",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.33,
+          "probabilities": {
+            "no": 0.55,
+            "unclear": 0.07,
+            "yes": 0.38
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.98,
+            "unclear": 0.0,
+            "yes": 0.02
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        }
+      },
+      "min_confidence": 0.97,
+      "explanation": "The delivered work went against this anchor.",
+      "usage": {
+        "input_tokens": 957,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 154
+    }
+  ],
+  "summary": {
+    "counts": {
+      "contradicted": 1
+    },
+    "failing": [
+      "ANC-021"
+    ],
+    "leaning_counts": {
+      "contradicted": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

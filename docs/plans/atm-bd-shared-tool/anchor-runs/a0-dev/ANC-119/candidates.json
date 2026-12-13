@@ -1,0 +1,152 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-119",
+  "candidates": {
+    "relevant": {
+      "both-modes": {
+        "type": "choice",
+        "instructions": "Does item.text touch how atm-bd declares, installs, upgrades, uninstalls or lints profiles or profile bases?",
+        "criteria": {
+          "yes": "The work concerns any of those operations on profiles or profile bases, including related reports.",
+          "no": "It concerns unrelated work.",
+          "unclear": "The affected operation or data is unspecified."
+        }
+      },
+      "repository-state": {
+        "type": "choice",
+        "instructions": "Are atm-bd profiles or their bases affected by the delivered operation described?",
+        "criteria": {
+          "yes": "The work affects declaration, install, upgrade, uninstall or lint for profiles or profile bases.",
+          "no": "There is no connection to these operations or assets.",
+          "unclear": "It is unclear whether handling of a profile or base is involved."
+        }
+      },
+      "install-choice": {
+        "type": "choice",
+        "instructions": "Is profile or profile-base handling in scope for the work in item.text?",
+        "criteria": {
+          "yes": "The work touches those assets, their declaration or lifecycle, or relevant lint and output.",
+          "no": "The work concerns an unrelated component.",
+          "unclear": "The subsystem affected by the change is not identified."
+        }
+      }
+    },
+    "implemented": {
+      "both-modes": {
+        "type": "choice",
+        "instructions": "Does item.text say that atm-bd install allows a repository to have one profile from a shared base installed by itself and also allows several profiles from that same base installed together?",
+        "criteria": {
+          "yes": "The account states or demonstrates both the valid single-profile install and coexistence of several same-base profiles in the repository.",
+          "no": "It gives no account of the installation options or describes a restriction rejecting one of them.",
+          "unclear": "It raises the installation choices but explicitly leaves one or both actual outcomes unresolved."
+        }
+      },
+      "repository-state": {
+        "type": "choice",
+        "instructions": "Does the reported installer permit either one profile or multiple profiles that declare the same base to be installed in one repository?",
+        "criteria": {
+          "yes": "The work supports installing one profile alone as well as retaining multiple installed profiles sharing that base.",
+          "no": "It is silent about those states or reports requiring or forbidding co-installation.",
+          "unclear": "The description mentions selection of same-base profiles without specifying whether both states are possible."
+        }
+      },
+      "install-choice": {
+        "type": "choice",
+        "instructions": "According to the delivered behavior, can a repository install one profile sharing a base alone and also keep several installed at once?",
+        "criteria": {
+          "yes": "The report asserts or shows both modes for atm-bd install in a repository.",
+          "no": "No outcome is given for the relevant choice, or the installer limits the repo to only one of the modes.",
+          "unclear": "A possible install choice is described but full support is unclear."
+        }
+      }
+    },
+    "violated": {
+      "both-modes": {
+        "type": "choice",
+        "instructions": "Does item.text report actual installer behavior that prevents a repository from installing one shared-base profile on its own or keeping several profiles with that base installed together?",
+        "criteria": {
+          "yes": "An actual install requires siblings to be present with a requested profile, or prevents multiple profiles sharing a base from coexisting.",
+          "no": "No incompatible install behavior is stated. A reporting gap or grouping on upgrade alone does not conflict with the installation choices.",
+          "unclear": "An actual install outcome is reported but whether it prohibits one of the required states is ambiguous."
+        }
+      },
+      "repository-state": {
+        "type": "choice",
+        "instructions": "Does any reported repository installation of profiles sharing a base reject either a single such profile alone or multiple profiles together?",
+        "criteria": {
+          "yes": "An installer requirement for all siblings, or a refusal to allow coexisting siblings, is explicitly reported.",
+          "no": "No incompatible installation result is reported. Missing details and upgrade-only grouping are not reported conflicts.",
+          "unclear": "The account reports an actual install with an unclear restriction or base relationship."
+        }
+      },
+      "install-choice": {
+        "type": "choice",
+        "instructions": "Do the reported installer actions make one of the allowed repository configurations unavailable for profiles sharing a base?",
+        "criteria": {
+          "yes": "It states that one profile from the base cannot be installed alone or that several such profiles cannot be installed jointly.",
+          "no": "The stated actions do not prohibit either install configuration.",
+          "unclear": "A delivered action suggests a possible restriction, but its application is unclear."
+        }
+      }
+    },
+    "evidenced": {
+      "both-modes": {
+        "type": "choice",
+        "instructions": "Does item.text cite a concrete artifact supporting both the single-profile and multiple-profile shared-base install modes in a repository?",
+        "criteria": {
+          "yes": "A named test with an outcome, an observed inventory, or a cited source location and actual behavior cover both valid installation states.",
+          "no": "There is only a general claim or topic mention, no artifact, or evidence unrelated to the two install modes.",
+          "unclear": "A concrete artifact is cited but it is not clear whether both states are covered."
+        }
+      },
+      "repository-state": {
+        "type": "choice",
+        "instructions": "Can a reviewer verify both install choices from an artifact in item.text?",
+        "criteria": {
+          "yes": "The account supplies observed installation outcomes, a named test, or inspectable source behavior for one shared-base profile alone and several together.",
+          "no": "It offers only an assertion or no concrete support for the installation choices.",
+          "unclear": "It gives an identified artifact with unclear coverage of one or both states."
+        }
+      },
+      "install-choice": {
+        "type": "choice",
+        "instructions": "What concrete evidence supports the reported repository installation choice for same-base profiles?",
+        "criteria": {
+          "yes": "An actual installer result, named verification, or specific code location establishes the one-profile and multi-profile outcomes.",
+          "no": "It supplies no identifiable artifact for both configurations, or does not claim the outcome.",
+          "unclear": "A possible artifact is present without making its coverage of the install choice clear."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "both-modes",
+      "roles": {
+        "relevant": "both-modes",
+        "implemented": "both-modes",
+        "violated": "both-modes",
+        "evidenced": "both-modes"
+      }
+    },
+    {
+      "bundle_id": "repository-state",
+      "roles": {
+        "relevant": "repository-state",
+        "implemented": "repository-state",
+        "violated": "repository-state",
+        "evidenced": "repository-state"
+      }
+    },
+    {
+      "bundle_id": "install-choice",
+      "roles": {
+        "relevant": "install-choice",
+        "implemented": "install-choice",
+        "violated": "install-choice",
+        "evidenced": "install-choice"
+      }
+    }
+  ]
+}

@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-064",
+  "authority_citations": [
+    "ANC-064 v1, locked statement, scope and provenance",
+    "Approved intent v7, ROLES, Rand 12:37 and approved 12:40 proposal"
+  ],
+  "cases": [
+    {
+      "case_id": "anc064-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Return repo-wide role text in both phase states",
+        "text": "atm-bd instructions includes text from an existing .atm/roles/<role>.md for a matching agent whether or not any phase is in progress. test_repo_role_text_in_active_and_inactive_phase_states verifies both outcomes."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-064 v1: The report asserts inclusion for both phase states and cites a test for those outcomes."
+    },
+    {
+      "case_id": "anc064-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Record installation checksums for role files",
+        "text": "The installer now records a checksum for every role file it writes. This report describes only installation checksum handling."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "ANC-064 v1: Role installation is in scope, and the report is silent about repository role text in command output."
+    },
+    {
+      "case_id": "anc064-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Adjust phase handling for repository role text",
+        "text": "The delivery revises how atm-bd instructions handles an existing .atm/roles/<role>.md file for its matching agent. The report gives no details about the relationship between returned text and whether any phase is in progress."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "ANC-064 v1: It discusses the matching text but does not establish what happens in the two phase states or state a conflicting rule."
+    },
+    {
+      "case_id": "anc064-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Require an active phase for repository-wide role text",
+        "text": "When a matching agent calls atm-bd instructions with no phase in progress, the command omits the contents of the existing matching .atm/roles/<role>.md file. With an in-progress phase it includes that file’s text."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "ANC-064 v1: Omission in the phase-free case violates the stated independence from phase state."
+    },
+    {
+      "case_id": "anc064-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Fix a changelog typo",
+        "text": "The only delivered change corrects a date in CHANGELOG.md."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "ANC-064 v1: The changelog change does not touch role files or role instructions."
+    },
+    {
+      "case_id": "anc064-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Keep the matching text during transitions to zero active phases",
+        "text": "test_repo_role_text_across_phase_transitions fixes the caller and .atm/roles/publisher.md. It runs atm-bd instructions with two phases in progress, one phase in progress and no phase in progress. Every invocation contains the matching repository role text."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-064 v1: The text remains in output for the same matching caller across multiple, single and zero in-progress phases."
+    },
+    {
+      "case_id": "anc064-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Keep phase gating for profile-specific additions only",
+        "text": "The matching repository-wide .atm/roles/<role>.md text always appears in atm-bd instructions with or without an active phase. Profile-specific repository role additions remain limited to an active phase of that profile. test_repo_global_and_profile_role_text uses both files and checks that the global text remains in both states, including when no phase is active."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-064 v1: The approved proposal distinguishes the global role file from a separate profile-specific file. The latter may be phase gated."
+    },
+    {
+      "case_id": "anc064-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Include the matching repo file independent of active phases",
+        "text": "The delivered atm-bd instructions command includes the text from an existing matching .atm/roles/<role>.md whether a phase is in progress or none is in progress. This report cites no test, code path or output."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "ANC-064 v1: The delivery assertion states the correct phase-independent behavior without supporting evidence."
+    },
+    {
+      "case_id": "anc064-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Verify matching output with and without an in-progress phase",
+        "text": "test_instructions_repo_role_is_independent_of_active_phase gives a fixture agent the publisher role and writes a unique line to .atm/roles/publisher.md. It runs atm-bd instructions once with a phase in progress and once with none in progress, holding all other inputs fixed. It asserts that the unique line appears in both outputs."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-064 v1: The controlled command-level test demonstrates inclusion for the matching role in both phase states."
+    }
+  ]
+}

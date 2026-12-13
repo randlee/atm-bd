@@ -1,0 +1,170 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-144",
+  "candidates": {
+    "relevant": {
+      "labels": {
+        "type": "choice",
+        "instructions": "Does `item.text` describe delivered work affecting how atm-bd or a profile reads beads from bd?",
+        "criteria": {
+          "yes": "The work changes or verifies bead reads through bd, including show, list, queue or collection calls and read diagnostics.",
+          "no": "The work does not affect how the tool reads beads from bd.",
+          "unclear": "The report names a possibly relevant component without establishing that it affects bead reads."
+        }
+      },
+      "selection": {
+        "type": "choice",
+        "instructions": "Identify whether the described work touches a bd read used by atm-bd or a profile.",
+        "criteria": {
+          "yes": "The report affects or verifies any bead retrieval route via bd, including phase collection and query error handling.",
+          "no": "Only behavior outside reads from bd is described.",
+          "unclear": "The report does not establish whether the affected component reads beads through bd."
+        }
+      },
+      "query": {
+        "type": "choice",
+        "instructions": "Does this delivery concern how an atm-bd profile or the tool itself gets records from bd?",
+        "criteria": {
+          "yes": "The account changes or checks a bead read, query, collection route, or associated behavior.",
+          "no": "The report affects unrelated features outside reading beads from bd.",
+          "unclear": "The reported work might affect a bead read but its connection to bd is unclear."
+        }
+      },
+      "read-path": {
+        "type": "choice",
+        "instructions": "Is retrieval of beads from bd part of the work described in `item.text`? Focus on the component involved, even when the report does not specify its filtering decisions.",
+        "criteria": {
+          "yes": "The account concerns a bd read, its diagnostic, or a caller's retrieval results, including a phase-label query.",
+          "no": "The described delivery does not concern retrieving beads from bd.",
+          "unclear": "The account names a possibly related component without establishing whether it retrieves beads from bd."
+        }
+      }
+    },
+    "implemented": {
+      "labels": {
+        "type": "choice",
+        "instructions": "Read the delivered behavior actually claimed in `item.text`. Does the bd query for a phase's beads select the requested phase label and exclude the anchor label?",
+        "criteria": {
+          "yes": "The account states both label conditions for a phase bead query.",
+          "no": "It says nothing about those phase query conditions or specifies a selection that omits one of the required filters.",
+          "unclear": "It discusses labels for phase query results but leaves one or both conditions unsettled without an explicit contrary result."
+        }
+      },
+      "selection": {
+        "type": "choice",
+        "instructions": "What selection rule does the delivery explicitly give for the bd query that retrieves a phase's beads?",
+        "criteria": {
+          "yes": "It describes the query selecting beads for the target phase by label and omitting all anchor-labeled beads.",
+          "no": "It gives no statement on this selection rule or states the absence of a required label condition.",
+          "unclear": "The report mentions query labels without settling which are selected or excluded."
+        }
+      },
+      "query": {
+        "type": "choice",
+        "instructions": "According to the delivery description, does the phase bd read apply both a required target-phase label and an exclusion for the anchor label?",
+        "criteria": {
+          "yes": "The account states both filters are used for the query.",
+          "no": "The account is silent on those filters or gives a concrete outcome missing one.",
+          "unclear": "It addresses labels or filtering without establishing the pair of conditions."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The description is silent about the directive, or says it was deferred, skipped, or left for later.",
+          "unclear": "The description mentions the directive's topic but it is not possible to tell whether the directive was followed.",
+          "yes": "The description states that the work did what the directive requires, with the directive's specific content present."
+        },
+        "instructions": "According to `item.text`, was the directive in `anchor.statement` followed in what was actually built? Look for the directive's specific content in the account of the work: the required starting point was used, the required method was applied, the constraint was kept. A statement of intent or a plan to do it later does not count as followed. Judge whether the account says the directive was followed, not whether the account proves it.",
+        "type": "choice"
+      }
+    },
+    "violated": {
+      "labels": {
+        "type": "choice",
+        "instructions": "Does `item.text` state that a bd query for a phase's beads can include a bead without the requested phase label or any bead with the anchor label?",
+        "criteria": {
+          "yes": "The report gives a concrete phase-query behavior that omits either required restriction.",
+          "no": "It states no such behavior. Silence or a separate lookup of an individual bead is outside this incompatibility.",
+          "unclear": "A possible incompatible query result is stated but it is unclear if the query is for a phase's beads or if the labels actually match."
+        }
+      },
+      "selection": {
+        "type": "choice",
+        "instructions": "Look for a stated phase bead query that returns off-phase beads or anchor-labeled beads.",
+        "criteria": {
+          "yes": "The delivered query explicitly allows a bead without the requested phase label or with the anchor label.",
+          "no": "There is no stated counterexample for a phase query. An ID inspection or mere discussion of labels does not establish one.",
+          "unclear": "A potential counterexample is stated but its query scope or label status remains unclear."
+        }
+      },
+      "query": {
+        "type": "choice",
+        "instructions": "Does the declared behavior specifically let the phase query collect a bead from outside the requested phase label or one labeled anchor?",
+        "criteria": {
+          "yes": "It details a phase-query result or rule that includes either forbidden class.",
+          "no": "No such phase-query result is stated. An anchor returned by a separate individual lookup is compatible.",
+          "unclear": "A possibly incompatible result is mentioned without identifying its phase query or labels."
+        }
+      }
+    },
+    "evidenced": {
+      "labels": {
+        "type": "choice",
+        "instructions": "Where the report claims that the phase bead query requires the requested phase label and excludes the anchor label, does it cite checkable support?",
+        "criteria": {
+          "yes": "A test, traced query, or inspectable code reference supports both label conditions.",
+          "no": "No such claim is made, or there is no checkable evidence for it.",
+          "unclear": "A possible artifact is named for a claim, but the report leaves whether it verifies both conditions unclear."
+        }
+      },
+      "selection": {
+        "type": "choice",
+        "instructions": "Can a reviewer verify the reported two label conditions of the phase bead query from an artifact named in the report?",
+        "criteria": {
+          "yes": "A named artifact verifies both required filtering behaviors on the phase query.",
+          "no": "The report provides no claim or supporting artifact that shows both conditions.",
+          "unclear": "An artifact is named for the claim but it is uncertain which phase or anchor condition it verifies."
+        }
+      },
+      "query": {
+        "type": "choice",
+        "instructions": "Is there a concrete artifact backing the reported requirement for the requested phase label and exclusion of anchor labels in the same query?",
+        "criteria": {
+          "yes": "A named test, result, or inspectable code demonstrates the pair of filters.",
+          "no": "The claim is unsupported or is absent.",
+          "unclear": "The report refers to possible evidence without connecting it to both label conditions."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "query-labels",
+      "roles": {
+        "relevant": "query",
+        "implemented": "labels",
+        "violated": "labels",
+        "evidenced": "labels"
+      }
+    },
+    {
+      "bundle_id": "selection-labels",
+      "roles": {
+        "relevant": "selection",
+        "implemented": "labels",
+        "violated": "selection",
+        "evidenced": "selection"
+      }
+    },
+    {
+      "bundle_id": "read-path",
+      "roles": {
+        "relevant": "read-path",
+        "implemented": "current",
+        "violated": "query",
+        "evidenced": "query"
+      }
+    }
+  ]
+}

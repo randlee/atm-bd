@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-057",
+  "authority_citations": [
+    "ANC-057 v1 locked statement and scope",
+    "Approved intent v7, Rand's acceptance at 13:15 PT of the template and formula install proposal"
+  ],
+  "cases": [
+    {
+      "case_id": "anc057-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Installer records checksums for both asset categories",
+        "text": "The delivered atm-bd installer records a checksum for every formula and template file it writes beneath .atm-bd/. The integration test test_verify_installed_asset_checksums compares each installed formula and template against its individually recorded checksum."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-057 v1. The delivered behavior covers each file of both categories, and the named check compares recorded checksums to the installed files."
+    },
+    {
+      "case_id": "anc057-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Formula registry error wording",
+        "text": "The patch updates the formula registry's message when a formula name is missing. The registry test checks the new diagnostic text."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "ANC-057 v1. Formula lookup is in scope, while these diagnostics do not mention installer checksum recording."
+    },
+    {
+      "case_id": "anc057-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Installer checksum coverage discussed",
+        "text": "The release notes discuss checksums for formulas and templates that atm-bd install writes to .atm-bd/. The report leaves open whether any checksum is recorded per file."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "ANC-057 v1. The report discusses the exact checksum behavior but leaves the implementation outcome unresolved and asserts no violation."
+    },
+    {
+      "case_id": "anc057-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Installer stores a single bundle checksum",
+        "text": "The shipped atm-bd install writes formulas and templates under .atm-bd/. It saves only one checksum for the profile bundle and explicitly saves no checksum associated with each installed formula or template file."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "ANC-057 v1. A digest of the whole bundle does not yield a recorded checksum per installed formula and template file."
+    },
+    {
+      "case_id": "anc057-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Changelog credits rewritten",
+        "text": "The only change adjusts contributor names in the release changelog."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "ANC-057 v1. Changelog credits do not affect asset installation, storage, or resolution."
+    },
+    {
+      "case_id": "anc057-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Checksum recorded on a single-file install",
+        "text": "The installer records a checksum for each formula and template that it writes under .atm-bd/, even when the whole install writes one file. The named test test_single_formula_receives_checksum installs a profile with one formula and no templates, and verifies that the sole formula's checksum is recorded against its installed path."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-057 v1. The claim covers both file types and the corresponding edge case verifies that a single written file still gets its own checksum."
+    },
+    {
+      "case_id": "anc057-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Installer records delivered assets independently of manually added files",
+        "text": "atm-bd install records a checksum for every formula and template it writes under .atm-bd/. In test_installer_only_checksums_written_assets, each written formula and template has a corresponding recorded checksum. A handwritten template already present under .atm-bd/ was left untouched by the install and gets no new checksum."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-057 v1. The anchor applies to files the installer writes. An untouched manual template is outside that file set."
+    },
+    {
+      "case_id": "anc057-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Complete per-file checksumming asserted",
+        "text": "The updated atm-bd installer records an individual checksum for every formula and template file it writes below .atm-bd/. The report provides no example, install log, test, or checksum inventory."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "ANC-057 v1. A clear delivered claim is present, with its evidence expressly absent."
+    },
+    {
+      "case_id": "anc057-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Installation test checks all recorded digests",
+        "text": "atm-bd install now records a checksum for every formula and template file it writes under .atm-bd/. The integration test test_asset_checksum_inventory enumerates all such written files and asserts that the installer records each file's own computed checksum under its installed path."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-057 v1. The test compares the full set of installed asset paths with their individually recorded checksums."
+    }
+  ]
+}

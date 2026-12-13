@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-116",
+  "authority_citations": [
+    "ANC-116 v1, locked statement, scope and provenance",
+    "Approved intent v7, PROFILE-BASES, Rand 14:09 declaration"
+  ],
+  "cases": [
+    {
+      "case_id": "anc116-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Declare named bases in the profile manifest",
+        "text": "Each delivered profile that uses a profile-base declares it as base = \"<profile-base>\" in its own profile.toml. test_profile_base_is_declared_in_profile_manifest parses the fixture manifest and checks that its base value names the base used by that profile."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-116 v1: The manifest and base key both match the requirement, and an inspectable test checks the named value."
+    },
+    {
+      "case_id": "anc116-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Improve the profile uninstall report",
+        "text": "The delivery updates how atm-bd uninstall lists profile files it removes. This report describes only the uninstall report format."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "ANC-116 v1: Profile uninstall is within scope, but this item is silent about base declarations and gives no contrary rule."
+    },
+    {
+      "case_id": "anc116-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Change how profiles identify their bases",
+        "text": "The delivery revises declarations for profiles that have profile-bases. It does not specify the declaration file or key."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "ANC-116 v1: The report is on topic without identifying whether the required location and key are used."
+    },
+    {
+      "case_id": "anc116-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Infer the base from the folder name",
+        "text": "The delivered profiles use a profile-base inferred solely from the package folder name. Their profile.toml files deliberately omit the base key."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "ANC-116 v1: When a profile has a base, folder inference with no declaration explicitly omits the required manifest key."
+    },
+    {
+      "case_id": "anc116-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Correct a heading in the changelog",
+        "text": "The only delivered change corrects the heading in CHANGELOG.md."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "ANC-116 v1: A changelog heading correction cannot affect the profile or profile-base management scope."
+    },
+    {
+      "case_id": "anc116-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Declare a shared base in each profile using it",
+        "text": "The lite and swarm profiles share hexide-bd as their profile-base. test_profiles_each_declare_shared_base opens the two delivered profile.toml files independently and checks that each contains base = \"hexide-bd\"."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-116 v1: Each profile that has the shared base declares it in its own manifest."
+    },
+    {
+      "case_id": "anc116-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Leave standalone profiles outside the base declaration requirement",
+        "text": "A profile with no profile-base omits the base key. Profiles that use a base still declare it with base = \"<profile-base>\" in their own profile.toml. test_base_declaration_is_for_profiles_with_a_base inspects one standalone and one base-using profile and checks the explicit declaration on the base-using profile."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-116 v1: The requirement only applies to profiles that have a base, and the applicable profile still declares it expressly."
+    },
+    {
+      "case_id": "anc116-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Use the base key in profile.toml",
+        "text": "The delivered implementation declares the base name in each base-using profile’s profile.toml as base = \"<profile-base>\". The report cites no file location beyond the generic manifest name, no test and no observed result."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "ANC-116 v1: The report is a precise but unsubstantiated claim."
+    },
+    {
+      "case_id": "anc116-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Inspect the manifest of a profile that uses a base",
+        "text": "test_declared_profile_base_name_in_profile_toml inspects the fixture profile .atm-bd/hexide-bd-lite/profile.toml for a profile that uses the hexide-bd base. It parses the file and asserts the top-level base string equals \"hexide-bd\"."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-116 v1: The named test inspects a specific applicable manifest and asserts the named base under the required key."
+    }
+  ]
+}

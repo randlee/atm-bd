@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-085",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "test_two_phases_use_one_repository_provider_block configures a fixture repository with one [provider] block defining a distinctive GitHub command. It asserts both phase files lack that block, runs provider command resolution for each phase, and checks both select the one repository command.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-085/check-fixtures/fixtures/dev-20261213T043339Z-fixture_ANC-085_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-085",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "The delivered config requires a [provider] GitHub command block in every phase file. Each phase supplies its own GitHub commands and the repository has no shared provider settings.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-085/check-fixtures/fixtures/dev-20261213T043339Z-fixture_ANC-085_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-085/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-085/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-085/check-fixtures/fixtures/dev-20261213T043339Z-fixture_ANC-085_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-085/check-fixtures/fixtures/dev-20261213T043339Z-fixture_ANC-085_fail_1.json"
+    ]
+  },
+  "error": null
+}

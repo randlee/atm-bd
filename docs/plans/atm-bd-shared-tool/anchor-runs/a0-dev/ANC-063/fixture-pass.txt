@@ -1,0 +1,1 @@
+With ATM_TEAM, ATM_IDENTITY, repository and active phases fixed, atm-bd instructions prints identical role text in Claude, Codex and Cursor. Test test_instructions_same_role_text_by_harness runs the command in each harness and compares its printed role text byte for byte.

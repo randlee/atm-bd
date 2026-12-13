@@ -1,0 +1,146 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T044752Z-fixture_ANC-137_fail_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T04:47:52+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-137/fixture-anchor.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-137:fail:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 195
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-137",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "When atm-bd install installs or upgrades a profile, it must register the installed package's template folders with sc-compose through a drop-in, so those templates need no copy in the repository.",
+      "quote": "if we add drop-in (which we could do now), we could add the wheel when it was installed so templates could be removed from repo.  we should probably allow an on-template repo to 'override the wheel' so teams wouldn't get stranded w/ broken code.",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 15:13 PT (sc-compose drop-ins); Rand locks per 14:21",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "contradicted",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "12c18d1b75ba68f61e7b824adc9623e433c4e49429b514a9d93307c75c6ce183",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "It concerns unrelated operations.",
+            "unclear": "The connection to profile template resolution is unclear.",
+            "yes": "The work involves moving, installing, locating, overriding, or reporting the discovery of those templates."
+          },
+          "instructions": "Does the change concern profile templates and their repository or package resolution?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "It provides no account of this result, or names conflicting registration or copy requirements.",
+            "unclear": "It discusses package lookup or drop-ins without resolving whether the required paths and no-copy rendering work.",
+            "yes": "The report says both lifecycle paths register the appropriate package template folders and sc-compose can resolve them directly."
+          },
+          "instructions": "Does the installer’s reported fresh install and upgrade behavior make installed package templates discoverable without repository copies via sc-compose drop-in registration?",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "It does not report a conflicting action. Omission of details does not prove a conflict.",
+            "unclear": "It reports a concrete registration or lookup action with unclear consequences for package-only resolution.",
+            "yes": "The account states that an installation or upgrade omits or misconfigures the drop-in or that renders require a repository copy."
+          },
+          "instructions": "Do the actual installer or sc-compose actions described conflict with making installed package templates available through a drop-in without copying them into the repository?",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "There is no artifact supporting the required behavior, or only an expected design.",
+            "unclear": "An actual artifact is identified but what it verifies about registration and no-copy resolution is unclear.",
+            "yes": "It gives a specific test or observed results, or inspectable implementation covering initial install, upgrade, and resolution from package folders without repository copies."
+          },
+          "instructions": "What checkable artifact supports the reported package template access through sc-compose drop-ins?",
+          "type": "choice"
+        }
+      },
+      "verdict": "contradicted",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.85,
+          "probabilities": {
+            "no": 0.9,
+            "unclear": 0.03,
+            "yes": 0.07
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.98,
+            "unclear": 0.0,
+            "yes": 0.02
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        }
+      },
+      "min_confidence": 0.97,
+      "explanation": "The delivered work went against this anchor.",
+      "usage": {
+        "input_tokens": 926,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 195
+    }
+  ],
+  "summary": {
+    "counts": {
+      "contradicted": 1
+    },
+    "failing": [
+      "ANC-137"
+    ],
+    "leaning_counts": {
+      "contradicted": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

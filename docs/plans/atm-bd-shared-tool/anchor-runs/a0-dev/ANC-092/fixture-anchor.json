@@ -1,0 +1,86 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "atm-bd-shared-tool",
+  "intent_ref": "docs/plans/atm-bd-shared-tool/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-092",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "When atm-bd install upgrades a profile in a repository, it must check which of that profile's settings the repository overrides and list each overridden setting in its output.",
+      "quote": "I am not too concerned w/ repos overriding anything.  checks for what is overidden should be done at upgrade time. (answering arch-ai: should each profile declare an allow-list of keys repos may override via sc-config accepts?)",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 13:40 PT (settings)",
+      "summary": "settings: report overrides at upgrade",
+      "scope": "changes where atm-bd settings are stored, how they are scoped or layered, or how hook, cron and agent environments are set",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "test_atm_bd_upgrade_lists_repo_overrides passed. It configured repository overrides for timeout and retries on an already installed profile, then ran atm-bd install to upgrade it. The assertions found both setting names in the override list in stdout."
+        ],
+        "fail": [
+          "While upgrading an installed profile with repository overrides to timeout and retries, atm-bd install checks the overrides but prints only \"2 settings overridden\". Its output omits the names of both overridden settings."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "No supporting artifact is cited. This includes a general statement about changing upgrade output or an account that leaves what was detected or listed open.",
+                "unclear": "A concrete artifact is cited but it is unclear whether it demonstrates both detection and complete listing.",
+                "yes": "A named test with an outcome, observed upgrade output, or specific source behavior tied to a code location supports the full outcome."
+              },
+              "instructions": "Does item.text name an inspectable artifact that shows repository profile overrides were detected and each was listed by atm-bd install during an upgrade?",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "It is silent about detection and per-setting output, or describes an upgrade that omits detection or any override name.",
+                "unclear": "It discusses overrides and the upgrade output but explicitly leaves detection or completeness of the list unresolved.",
+                "yes": "The account asserts or demonstrates both finding the repository profile overrides and listing each overridden setting at upgrade."
+              },
+              "instructions": "According to item.text, when atm-bd install upgrades an installed profile, does it determine which settings the repository overrides and list each one in the output?",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "The work concerns unrelated files or operations.",
+                "unclear": "The affected configuration or operation is unclear.",
+                "yes": "The work describes profile configuration or those settings or environments, including behavior and diagnostics during install upgrade."
+              },
+              "instructions": "Does item.text concern how atm-bd stores, scopes, or layers settings, or sets the hook, cron, or agent environment?",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "No incompatible upgrade behavior is reported. An open question and fresh install behavior alone do not establish a conflict.",
+                "unclear": "Actual upgrade behavior is reported but it is unclear whether a known override was missed or omitted.",
+                "yes": "The report states that upgrading an existing profile fails to find overrides or omits any actual overridden setting from its output, including a summary count without names."
+              },
+              "instructions": "Does item.text report actual upgrade behavior that misses repository overrides or leaves an overridden profile setting out of the atm-bd install output?",
+              "type": "choice"
+            }
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-12T21:48:00+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    }
+  ]
+}

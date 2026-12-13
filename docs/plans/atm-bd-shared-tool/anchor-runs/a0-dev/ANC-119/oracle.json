@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-119",
+  "authority_citations": [
+    "ANC-119 v1, locked statement and scope",
+    "Approved intent v7, Rand 14:09 profile-base proposal"
+  ],
+  "cases": [
+    {
+      "case_id": "anc119-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Allow one profile or a shared-base group",
+        "text": "In plugins.py, atm-bd install allows a repository to install a single profile declaring a shared base without its siblings, and also allows multiple profiles declaring that base to coexist in the repository."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The cited source location and behavior cover both valid repository states."
+    },
+    {
+      "case_id": "anc119-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Report the installed profile\u2019s base name",
+        "text": "atm-bd install now prints the declared profile-base name during repository installation."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "Profile installation is in scope, but the report is silent about allowing one profile and multiple profiles."
+    },
+    {
+      "case_id": "anc119-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Shared-base profile installation choices",
+        "text": "The change concerns which profiles from one shared base atm-bd install permits in a repository. The report explicitly leaves open whether both single-profile and multiple-profile installations are supported."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "The installation conditions are discussed but their actual support is unresolved, with no incompatible behavior stated."
+    },
+    {
+      "case_id": "anc119-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Require all profiles for first install",
+        "text": "When a repository requests atm-bd install demo-lite, the installer refuses unless demo-swarm is also selected because both profiles declare the same base."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "An actual refusal of a single profile solely because it shares a base rules out one required configuration."
+    },
+    {
+      "case_id": "anc119-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Website artwork refresh",
+        "text": "Replaced a website footer logo with an updated SVG."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "The change does not touch profile or base lifecycle behavior."
+    },
+    {
+      "case_id": "anc119-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Install one and then three profiles in the same repository",
+        "text": "test_single_then_multiple_shared_base_profiles passed. In a clean repository containing no profiles, atm-bd install installed demo-lite by itself, leaving both same-base siblings absent. Later installs added those two siblings and the repository listed all three profiles as installed together."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The named test establishes single-profile installation and coexistence of more than two profiles sharing the base."
+    },
+    {
+      "case_id": "anc119-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Keep upgrade grouping separate from installation choice",
+        "text": "test_shared_base_installations_and_upgrades passed. It checked that atm-bd install can leave demo-lite installed alone or install demo-lite and demo-swarm together in a repository. A later upgrade grouped the installed same-base profiles."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The requirement covers valid install states, and grouped upgrading does not remove the installation choice."
+    },
+    {
+      "case_id": "anc119-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Permit single and multiple same-base profiles",
+        "text": "atm-bd install supports either one or several profiles that share a profile base in the same repository."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "The description states both installation options without a concrete artifact."
+    },
+    {
+      "case_id": "anc119-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Check single-profile and coexistence install modes",
+        "text": "test_install_one_or_both_shared_base_profiles passed. Its first fixture repository installed demo-lite alone and the installed-profile inventory listed only demo-lite. Its second fixture installed demo-lite and demo-swarm with atm-bd install and the inventory listed both profiles. Both profiles declare the same base."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The named test observes both supported states in separate repositories and verifies shared base membership."
+    }
+  ]
+}

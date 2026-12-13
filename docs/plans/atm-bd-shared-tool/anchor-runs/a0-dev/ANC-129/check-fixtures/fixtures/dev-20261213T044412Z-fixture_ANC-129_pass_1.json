@@ -1,0 +1,144 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T044412Z-fixture_ANC-129_pass_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T04:44:12+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-129/fixture-anchor.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-129:pass:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 248
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-129",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "Phase files .atm-bd/phase-<p>.toml must be tracked by git in the repository.",
+      "quote": "Rand 14:25 answering arch-ai's settings table: '1. committed 2. committed 3. yes 4. yes 5. yes ATM_TEAM is actual variable.  I don't know about TMPDIR,not something I pay attention to 6. cron absolutely should be a setting.  global (default). ... 7. yes' (rows: 1 phase file .atm-bd/phase-<p>.toml committed or local?; 2 install record .atm-bd/installed.toml committed?; 3 profile definition settings all package defaults overridable through .atm-bd/<profile>/<profile>.toml?; 4 team settings .atm.toml and ATM roster left with ATM?; 5 environment variables (ATM_IDENTITY, ATM_TEAM, task scratch/worktree paths) left as environment only?; 6 hard-coded values to become settings, cron schedule every minute; 7 interpreter .atm-bd/python gitignored, keep per machine?)",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 14:25 PT (settings groups); Rand locks via 14:21 'lock anchors'",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "satisfied",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "84f85e0b0c21bdf3ce0a215f3bdc9e46aa28734b33d155885314f69c0add9d36",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "The work concerns an unrelated feature.",
+            "unclear": "The affected settings area is unspecified.",
+            "yes": "The work touches phase files or other atm-bd configuration, its storage, Git tracking, scope or defaults."
+          },
+          "instructions": "Does item.text concern how atm-bd settings are stored, tracked, scoped or defaulted?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "It is silent about tracking or reports the phase files as untracked.",
+            "unclear": "It discusses the phase files and leaves their Git tracking expressly unresolved.",
+            "yes": "The account asserts or demonstrates that those phase files are Git-tracked in the repository."
+          },
+          "instructions": "Does item.text say or show that the repository tracks its .atm-bd/phase-<p>.toml phase files in Git?",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "No untracked outcome is reported. An open status question or ignoring a non-phase scratch file does not establish a violation.",
+            "unclear": "A concrete tracking action is reported but its effect on actual phase files is ambiguous.",
+            "yes": "It describes actual deletion from tracking or local-only untracked treatment of repository phase files."
+          },
+          "instructions": "Does item.text affirmatively report that the repository’s .atm-bd/phase-<p>.toml phase files are left untracked by Git?",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "No supporting artifact is cited. A general assurance, abstract path pattern, or unresolved tracking discussion is not evidence.",
+            "unclear": "A concrete artifact is cited but it does not clearly show the tracked state of the phase files.",
+            "yes": "A named test with outcome, an actual committed phase path, an observed Git path listing, or another checkable tracking artifact confirms the tracked state."
+          },
+          "instructions": "Does item.text cite concrete evidence that the repository tracks its .atm-bd/phase-<p>.toml files in Git?",
+          "type": "choice"
+        }
+      },
+      "verdict": "satisfied",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        }
+      },
+      "min_confidence": 1.0,
+      "explanation": "The directive was followed and evidenced.",
+      "usage": {
+        "input_tokens": 981,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 248
+    }
+  ],
+  "summary": {
+    "counts": {
+      "satisfied": 1
+    },
+    "failing": [],
+    "leaning_counts": {
+      "satisfied": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": true
+  }
+}

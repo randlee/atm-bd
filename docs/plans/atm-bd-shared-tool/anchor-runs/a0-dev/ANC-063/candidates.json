@@ -1,0 +1,152 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-063",
+  "candidates": {
+    "relevant": {
+      "output": {
+        "type": "choice",
+        "instructions": "Does `item.text` describe a change to how atm-bd installs, stores, resolves, or delivers role files or role text?",
+        "criteria": {
+          "yes": "The described work changes or checks the role file or role text lifecycle, including parser and delivery work that does not mention harnesses.",
+          "no": "The described work does not touch how atm-bd handles a role file or role text.",
+          "unclear": "A potentially related component is named but its connection to role files or role text is unresolved."
+        }
+      },
+      "comparison": {
+        "type": "choice",
+        "instructions": "Identify the behavior affected by the delivery in `item.text`. Does it include role file handling or role text served by atm-bd?",
+        "criteria": {
+          "yes": "The reported change or verification concerns installing, storing, parsing, selecting, or delivering role files or text.",
+          "no": "The affected behavior is outside role file handling and role text delivery.",
+          "unclear": "The named behavior may act on role files or text but the report leaves its role context unstated."
+        }
+      },
+      "role-input": {
+        "type": "choice",
+        "instructions": "Is an atm-bd role file or printed role text part of the delivered work described?",
+        "criteria": {
+          "yes": "The work changes or verifies role installation, storage, resolution, or delivery, including role source parsing.",
+          "no": "The work is outside processing or delivery of role files and role text.",
+          "unclear": "It mentions a possible role component without identifying any role file or text involved."
+        }
+      }
+    },
+    "implemented": {
+      "output": {
+        "type": "choice",
+        "instructions": "Read the claimed delivered behavior in `item.text`. Does it specify that the role text printed by atm-bd instructions stays the same when only the harness changes?",
+        "criteria": {
+          "yes": "The report claims the role text is independent of harness, or that it matches across Claude, Codex and Cursor with the agent and role inputs fixed.",
+          "no": "The report makes no claim about harness effects on printed role text, or says the role text changes with harness alone.",
+          "unclear": "It discusses harness and printed role text together but leaves whether that text changes by harness unresolved."
+        }
+      },
+      "comparison": {
+        "type": "choice",
+        "instructions": "Find the stated outcome for a harness-only change when an agent runs atm-bd instructions. Does the description claim the resulting role text matches?",
+        "criteria": {
+          "yes": "The described result preserves the same printed role text regardless of whether the agent uses Claude, Codex, or Cursor.",
+          "no": "The report leaves this comparison entirely unaddressed or states that the displayed role text depends on harness.",
+          "unclear": "Harness effects on role text are mentioned without specifying whether the result is the same."
+        }
+      },
+      "role-input": {
+        "type": "choice",
+        "instructions": "According to `item.text`, does the built atm-bd instructions determine an agent's printed role text independently of whether the harness is Claude, Codex, or Cursor?",
+        "criteria": {
+          "yes": "The account explicitly claims the harness alone does not affect the command's role text.",
+          "no": "The account omits how harness choice affects printed role text or reports that harness choice alters the text.",
+          "unclear": "The report addresses the harness role-text relation but leaves the implemented outcome open."
+        }
+      }
+    },
+    "violated": {
+      "output": {
+        "type": "choice",
+        "instructions": "Does the report explicitly describe a harness-dependent change in the role text that atm-bd instructions prints for an otherwise identical invocation?",
+        "criteria": {
+          "yes": "It says changing only the harness changes the command's role text, such as adding a harness-specific role sentence.",
+          "no": "No such concrete dependence is described. Silence, differences between startup wrappers, and differences caused by other role inputs do not show a violation.",
+          "unclear": "It reports a possible text difference but does not establish whether the command printed it or whether the harness caused it."
+        }
+      },
+      "comparison": {
+        "type": "choice",
+        "instructions": "Look for an explicit difference in atm-bd instructions role text attributed to switching harnesses while other role inputs stay the same.",
+        "criteria": {
+          "yes": "A supplied role sentence, section, or other text changes because the harness changed.",
+          "no": "The report states no role-text difference attributable to a harness change. Different wrapper files alone do not establish different command output.",
+          "unclear": "A possible difference is described but its relevant output or cause is unclear."
+        }
+      },
+      "role-input": {
+        "type": "choice",
+        "instructions": "Is a real dependency between harness selection and the printed role text of atm-bd instructions described in `item.text`?",
+        "criteria": {
+          "yes": "The account gives a concrete change to printed role text controlled by harness with the agent's other role inputs fixed.",
+          "no": "The account gives no concrete harness-driven text change. A legitimate change of agent or phase and a wrapper difference outside the role text do not contradict the anchor.",
+          "unclear": "The account mentions a possible harness dependent difference but does not identify the affected role text or controlling input."
+        }
+      }
+    },
+    "evidenced": {
+      "output": {
+        "type": "choice",
+        "instructions": "Does `item.text` cite a checkable artifact for the claim that atm-bd instructions prints the same role text across harnesses?",
+        "criteria": {
+          "yes": "The description names a test, output comparison, or inspectable code showing that the role text does not vary with the harness.",
+          "no": "No independence claim is made, the claim is bare, or the cited check is unrelated to equal role text across harnesses.",
+          "unclear": "The report claims independence and identifies a concrete possible artifact, but its link to the stated behavior is unresolved."
+        }
+      },
+      "comparison": {
+        "type": "choice",
+        "instructions": "Can a reviewer verify the claimed harness independence of the printed role text using an artifact named in `item.text`?",
+        "criteria": {
+          "yes": "A named comparison, test, or code location supports the claim about the actual role text delivered by atm-bd instructions.",
+          "no": "The report provides no corroborating artifact for the independence claim, or makes no such claim.",
+          "unclear": "An artifact is cited for the claim but there is uncertainty about whether it supports equality of the printed role text."
+        }
+      },
+      "role-input": {
+        "type": "choice",
+        "instructions": "Find support in `item.text` for a claim that the command prints one role result for the same agent under all supported harnesses.",
+        "criteria": {
+          "yes": "A concrete checkable artifact supports the reported harness-independent role text.",
+          "no": "There is no artifact tied to the claim, including when the report has no claim about harness independence.",
+          "unclear": "A concrete potential artifact is named for an independence claim but whether it establishes the reported behavior remains uncertain."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "output",
+      "roles": {
+        "relevant": "output",
+        "implemented": "output",
+        "violated": "output",
+        "evidenced": "output"
+      }
+    },
+    {
+      "bundle_id": "comparison",
+      "roles": {
+        "relevant": "comparison",
+        "implemented": "comparison",
+        "violated": "comparison",
+        "evidenced": "comparison"
+      }
+    },
+    {
+      "bundle_id": "role-input",
+      "roles": {
+        "relevant": "role-input",
+        "implemented": "role-input",
+        "violated": "role-input",
+        "evidenced": "role-input"
+      }
+    }
+  ]
+}

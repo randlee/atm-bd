@@ -1,0 +1,146 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T052407Z-fixture_ANC-019_fail_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T05:24:07+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchors.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-019:fail:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 173
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-019",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "atm-bd instructions must select the role text it returns using the ATM_TEAM and ATM_IDENTITY environment variables and the phases currently in progress.",
+      "quote": "The profile which is currently running MUST pick the role when 'atm-bd instructions' is called based on the environment variables (ATM_TEAM, ATM_IDENTITY), and what phases are currently in progress.",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 12:11-12:52 PT (role placement)",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "contradicted",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "d996c4accced908a5cf4e24ce093e813587645ba2e00b096aa12abc91fb3f802",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "The described activity is outside role file and role text handling, for example a release-note typo.",
+            "unclear": "It is unclear whether the affected work touches role files or role text.",
+            "yes": "Any described change touches role files or role text in a scoped operation, such as writing a checksum for installed role files."
+          },
+          "instructions": "Does the item describe changes to installing, storing, resolving or delivering atm-bd role files or role text? Consider the anchor’s scope, including role file installation and session start, without judging how the text is selected.",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "The report never discusses role text selection, defers it, or explicitly describes skipping a required input.",
+            "unclear": "The report discusses role text selection but leaves the inputs it uses unclear.",
+            "yes": "Selection is described or shown as using all three inputs. An empty set of running phases can still influence selection."
+          },
+          "instructions": "Does the delivery account state or demonstrate use of ATM_TEAM, ATM_IDENTITY and the set of phases currently in progress to select text returned by atm-bd instructions? Count a direct implementation claim even when it has no supporting artifact.",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "No incompatible behavior is described. Silence about the inputs or using the empty set of active phases is not a conflict.",
+            "unclear": "The report describes a behavior that might ignore a required input but its effect is ambiguous.",
+            "yes": "The reported selection ignores a required input or replaces it with a fixed default so the required input has no effect."
+          },
+          "instructions": "Does the item explicitly describe role text selection behavior incompatible with using ATM_TEAM, ATM_IDENTITY and the phases currently in progress?",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "The compliance claim is asserted without anything checkable, or no compliance claim is made.",
+            "unclear": "Something that might be evidence is mentioned, but it is not clear that it supports the compliance claim.",
+            "yes": "The description points to at least one checkable artifact (path, diff, command, test, comparison) that supports the compliance claim."
+          },
+          "instructions": "Where `item.text` claims the directive in `anchor.statement` was followed, does it cite concrete, checkable evidence for that claim: file paths, commit or diff references, commands that were run, test names or output, or a comparison against the required source? A bare assertion such as 'we followed the anchor' or 'based on X' with nothing checkable does not count. If the description does not claim the directive was followed at all, answer no.",
+          "type": "choice"
+        }
+      },
+      "verdict": "contradicted",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.98,
+            "unclear": 0.0,
+            "yes": 0.02
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        }
+      },
+      "min_confidence": 0.97,
+      "explanation": "The delivered work went against this anchor.",
+      "usage": {
+        "input_tokens": 1091,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 173
+    }
+  ],
+  "summary": {
+    "counts": {
+      "contradicted": 1
+    },
+    "failing": [
+      "ANC-019"
+    ],
+    "leaning_counts": {
+      "contradicted": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

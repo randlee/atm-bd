@@ -1,0 +1,206 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-085",
+  "candidates": {
+    "relevant": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the delivery change where atm-bd settings live, how they are scoped or layered, or how hook, cron or agent environments are set?",
+        "criteria": {
+          "yes": "The report changes one of those scoped surfaces, even when no provider setting is mentioned.",
+          "no": "It describes unrelated work such as a changelog correction.",
+          "unclear": "The affected surface is not clear."
+        }
+      },
+      "repo": {
+        "type": "choice",
+        "instructions": "Check whether the reported work touches atm-bd setting placement, layering, scope or hook, cron and agent environment setup.",
+        "criteria": {
+          "yes": "A described change or dependency is in one of these areas.",
+          "no": "The item concerns a different part of the project.",
+          "unclear": "There is too little context to identify the affected operation."
+        }
+      },
+      "phase": {
+        "type": "choice",
+        "instructions": "Is the delivered change about storing, scoping or layering atm-bd settings or about configuring the environment for hooks, cron, or agents?",
+        "criteria": {
+          "yes": "It describes work on any one of those topics.",
+          "no": "It describes work unrelated to those topics.",
+          "unclear": "The report does not identify the affected concern."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The work is in a different part of the system or a different activity, and it could neither follow nor break the anchor.",
+          "unclear": "The description is too vague to tell what the work touched.",
+          "yes": "The work changed, created, removed, or depends on the thing the anchor statement is about."
+        },
+        "instructions": "The state holds a description of delivered work (`item.title`, `item.text`) and one anchor: a directive the user stated verbatim in `anchor.statement`, with the area it governs in `anchor.scope`. Does the delivered work described in `item.text` touch the subject that `anchor.statement` talks about? Judge overlap of subject matter only. Do not judge compliance.",
+        "type": "choice"
+      }
+    },
+    "implemented": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the delivery report state or show that the [provider] GitHub command settings are set once at repository scope and are absent from phase files? Judge the delivery claim independently of evidence.",
+        "criteria": {
+          "yes": "Both the shared repository scope and absence of phase definitions are stated or demonstrated.",
+          "no": "The report says nothing about provider scope or explicitly says each phase configures its own provider commands.",
+          "unclear": "The report mentions provider settings but leaves their effective location or scope uncertain."
+        }
+      },
+      "repo": {
+        "type": "choice",
+        "instructions": "According to the delivered behavior, do the [provider] GitHub commands come from one shared definition for each repository, with no [provider] command definitions in individual phase files?",
+        "criteria": {
+          "yes": "The description asserts or shows that both aspects hold. An explicit assertion counts even without proof.",
+          "no": "No claim about provider placement is made, or the report explicitly leaves provider definitions in phase files.",
+          "unclear": "Provider configuration is discussed but the report does not establish whether the settings are shared once per repository with no phase definitions."
+        }
+      },
+      "phase": {
+        "type": "choice",
+        "instructions": "Does item.text assert or demonstrate that phases take [provider] GitHub command settings from one repo config, with no phase file setting them?",
+        "criteria": {
+          "yes": "It describes the required repository source and phase exclusion, even if the description is a bare delivery claim.",
+          "no": "It gives no account of provider settings scope or says the phase files still supply those settings.",
+          "unclear": "It discusses provider loading but leaves one or both aspects of the required scope unresolved."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The description is silent about the directive, or says it was deferred, skipped, or left for later.",
+          "unclear": "The description mentions the directive's topic but it is not possible to tell whether the directive was followed.",
+          "yes": "The description states that the work did what the directive requires, with the directive's specific content present."
+        },
+        "instructions": "According to `item.text`, was the directive in `anchor.statement` followed in what was actually built? Look for the directive's specific content in the account of the work: the required starting point was used, the required method was applied, the constraint was kept. A statement of intent or a plan to do it later does not count as followed. Judge whether the account says the directive was followed, not whether the account proves it.",
+        "type": "choice"
+      }
+    },
+    "violated": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the described delivery explicitly put [provider] GitHub command settings at phase scope instead of keeping them set once per repository?",
+        "criteria": {
+          "yes": "At least one phase file sets those commands separately from the repository configuration, even if its values match the repository values.",
+          "no": "No phase-scoped provider setting appears in the account. Unrelated phase settings and distinct provider settings in different repositories are compatible.",
+          "unclear": "The item describes an arrangement that might define provider commands per phase but is ambiguous about it."
+        }
+      },
+      "repo": {
+        "type": "choice",
+        "instructions": "Find a stated provider settings arrangement contrary to one repository-level GitHub command configuration and no provider command settings in phase files.",
+        "criteria": {
+          "yes": "The item explicitly defines those settings phase by phase or says that phases carry their own provider settings.",
+          "no": "No such arrangement is stated. Unrelated phase data or separate repositories with independent provider blocks do not conflict.",
+          "unclear": "A concrete described condition may allow phase definitions but the report does not establish that."
+        }
+      },
+      "phase": {
+        "type": "choice",
+        "instructions": "Is there an explicit example of delivering separate provider settings in phase files?",
+        "criteria": {
+          "yes": "The report says one or more phases set their own [provider] GitHub command values in their phase files.",
+          "no": "No such example appears. Omitting details about provider scope is not itself a contradiction.",
+          "unclear": "A stated mode could write provider settings in phases, but its effect is uncertain."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "Nothing in the description conflicts with the directive, whether or not the directive is mentioned.",
+          "unclear": "The description is ambiguous enough that the work might or might not conflict with the directive.",
+          "yes": "The description states an action, approach, or decision in the delivered work that cannot be reconciled with the directive."
+        },
+        "instructions": "Does `item.text` show that the work did something `anchor.statement` rules out, or used a different approach than the one `anchor.statement` requires? Examples: the anchor says to start from an existing implementation and the work was written from scratch; the anchor forbids a dependency and the work added it; the anchor fixes a boundary and the work crossed it. Silence about the directive is not a violation. Judge conflict only.",
+        "type": "choice"
+      }
+    },
+    "evidenced": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the report cite something concrete that a reviewer can use to verify the [provider] GitHub commands are set once in the repository and not independently in phase files?",
+        "criteria": {
+          "yes": "A specific test, observable result, or inspectable code or config supports the central setting and exclusion from phase files.",
+          "no": "The report asserts the setting scope without verifiable support, or gives no compliance claim.",
+          "unclear": "A possible artifact is cited but its support for repository-only provider settings is uncertain."
+        }
+      },
+      "repo": {
+        "type": "choice",
+        "instructions": "Could a reviewer check the shared repository-level provider config and phase exclusion using a cited test, source reference or configuration result?",
+        "criteria": {
+          "yes": "The item points to a concrete check of one shared [provider] definition and its absence from the phase files.",
+          "no": "No checkable support for this behavior is given.",
+          "unclear": "The item mentions possible support but it is uncertain whether it verifies both parts."
+        }
+      },
+      "phase": {
+        "type": "choice",
+        "instructions": "Is there a specific artifact supporting shared per-repository [provider] settings with no separate phase settings?",
+        "criteria": {
+          "yes": "The report cites concrete configuration, code, or observed behavior showing the shared definition without phase file definitions.",
+          "no": "There is no concrete evidence for that behavior, or it is not claimed.",
+          "unclear": "Evidence is mentioned but does not clearly connect to the required configuration placement."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The compliance claim is asserted without anything checkable, or no compliance claim is made.",
+          "unclear": "Something that might be evidence is mentioned, but it is not clear that it supports the compliance claim.",
+          "yes": "The description points to at least one checkable artifact (path, diff, command, test, comparison) that supports the compliance claim."
+        },
+        "instructions": "Where `item.text` claims the directive in `anchor.statement` was followed, does it cite concrete, checkable evidence for that claim: file paths, commit or diff references, commands that were run, test names or output, or a comparison against the required source? A bare assertion such as 'we followed the anchor' or 'based on X' with nothing checkable does not count. If the description does not claim the directive was followed at all, answer no.",
+        "type": "choice"
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "scope",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "scope",
+        "violated": "scope",
+        "evidenced": "scope"
+      }
+    },
+    {
+      "bundle_id": "repo",
+      "roles": {
+        "relevant": "repo",
+        "implemented": "repo",
+        "violated": "repo",
+        "evidenced": "repo"
+      }
+    },
+    {
+      "bundle_id": "phase",
+      "roles": {
+        "relevant": "phase",
+        "implemented": "phase",
+        "violated": "phase",
+        "evidenced": "phase"
+      }
+    },
+    {
+      "bundle_id": "scope-relevance",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "current",
+        "violated": "current",
+        "evidenced": "current"
+      }
+    },
+    {
+      "bundle_id": "shared-provider",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "repo",
+        "violated": "scope",
+        "evidenced": "current"
+      }
+    }
+  ]
+}

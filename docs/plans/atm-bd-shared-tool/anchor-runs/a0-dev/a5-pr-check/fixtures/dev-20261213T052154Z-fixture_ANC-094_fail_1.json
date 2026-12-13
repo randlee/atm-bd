@@ -1,0 +1,146 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T052154Z-fixture_ANC-094_fail_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T05:21:54+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchors.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-094:fail:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 197
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-094",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "The module named by a repository implementation setting may be a file committed in the repository under .atm-bd/<profile>/, and atm-bd must be able to import it from there.",
+      "quote": "yes, add this repo-level implementation setting. (accepting arch-ai 13:44: the repo's .atm-bd/<profile>/<profile>.toml names implementation = \"<module>:<Class>\"; the module may be a file the repo commits, e.g. under .atm-bd/<profile>/, holding a subclass of the profile; the upgrade reports it as an override (ANC-087); delete the setting and file once the fixed package is published)",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 13:46 PT (profile implementation)",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "contradicted",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "4bee970c0e0194c5a51927e10ede3b8acadd3a2f38dbf0b34cd3093defda316b",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "The described work is unrelated to profile selection and resolution.",
+            "unclear": "The affected surface is not specified clearly.",
+            "yes": "Delivery in one of those areas is described, including a change to entry point resolution diagnostics."
+          },
+          "instructions": "Does the reported work touch how atm-bd selects or resolves the class implementing a profile, including entry points, plugin resolution or repository implementation settings?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "It gives no account of the repository import capability or directly says a module there cannot be imported.",
+            "unclear": "It discusses repository implementation lookup but leaves the accessible source locations unspecified.",
+            "yes": "The account states or demonstrates that the named module can be imported from that repository path."
+          },
+          "instructions": "Does the delivered behavior allow atm-bd to import a module selected by the repository implementation setting from its committed file under .atm-bd/<profile>/? Judge what the account claims without requiring an artifact for this answer.",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "No such exclusion is described. Silence about import sources is not a violation, and using the default entry point without a repository setting is compatible.",
+            "unclear": "A stated policy might exclude the committed module, but the report does not establish that.",
+            "yes": "The described resolution excludes such a repository module, for example by requiring all configured modules to come from installed packages."
+          },
+          "instructions": "Does the report explicitly describe atm-bd refusing or bypassing the required import of a configured module from a committed file under .atm-bd/<profile>/?",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "The compliance claim is asserted without anything checkable, or no compliance claim is made.",
+            "unclear": "Something that might be evidence is mentioned, but it is not clear that it supports the compliance claim.",
+            "yes": "The description points to at least one checkable artifact (path, diff, command, test, comparison) that supports the compliance claim."
+          },
+          "instructions": "Where `item.text` claims the directive in `anchor.statement` was followed, does it cite concrete, checkable evidence for that claim: file paths, commit or diff references, commands that were run, test names or output, or a comparison against the required source? A bare assertion such as 'we followed the anchor' or 'based on X' with nothing checkable does not count. If the description does not claim the directive was followed at all, answer no.",
+          "type": "choice"
+        }
+      },
+      "verdict": "contradicted",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.44,
+          "probabilities": {
+            "no": 0.63,
+            "unclear": 0.01,
+            "yes": 0.36
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.01,
+            "unclear": 0.0,
+            "yes": 0.99
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        }
+      },
+      "min_confidence": 0.44,
+      "explanation": "The delivered work went against this anchor.",
+      "usage": {
+        "input_tokens": 1063,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 197
+    }
+  ],
+  "summary": {
+    "counts": {
+      "contradicted": 1
+    },
+    "failing": [
+      "ANC-094"
+    ],
+    "leaning_counts": {
+      "contradicted": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

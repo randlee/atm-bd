@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-059",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "test_install_two_profiles_one_base passed. It installed two profiles declaring base demo through atm-bd install, then recursively counted copies of every base-provided formula and template in the repository. The fixture base provided common.toml and common.j2. The counts were one and one, respectively.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-059/check-fixtures/fixtures/dev-20261213T042710Z-fixture_ANC-059_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-059",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "After atm-bd install installed hexide-bd-lite and hexide-bd-swarm, both declaring base hexide-bd, the base-provided common.j2 template remained in two repository copies, one under each profile.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-059/check-fixtures/fixtures/dev-20261213T042710Z-fixture_ANC-059_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-059/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-059/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-059/check-fixtures/fixtures/dev-20261213T042710Z-fixture_ANC-059_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-059/check-fixtures/fixtures/dev-20261213T042710Z-fixture_ANC-059_fail_1.json"
+    ]
+  },
+  "error": null
+}

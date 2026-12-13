@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-106",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "test_force_install_prints_named_warning_before_replacement first installs flow.toml, then changes its contents. The test runs atm-bd install --force with controlled warning and replacement sinks that record calls in a shared list. It asserts that the warning naming flow.toml is recorded before the replacement write for flow.toml.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-106/check-fixtures/fixtures/dev-20261213T043655Z-fixture_ANC-106_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-106",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "On a forced reinstall atm-bd install first replaces the locally edited installed file. It prints a warning naming that file only after writing the replacement and emits no warning beforehand.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-106/check-fixtures/fixtures/dev-20261213T043655Z-fixture_ANC-106_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-106/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-106/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-106/check-fixtures/fixtures/dev-20261213T043655Z-fixture_ANC-106_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-106/check-fixtures/fixtures/dev-20261213T043655Z-fixture_ANC-106_fail_1.json"
+    ]
+  },
+  "error": null
+}

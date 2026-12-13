@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-094",
+  "authority_citations": [
+    "ANC-094 v1, locked statement, scope and provenance",
+    "Approved intent v7, SETTINGS OVERRIDES AND PROFILE IMPLEMENTATION, accepted 13:44 proposal"
+  ],
+  "cases": [
+    {
+      "case_id": "anc094-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Import a profile implementation committed in the repository",
+        "text": "atm-bd now imports the module selected by a repository implementation setting when the module is committed under .atm-bd/<profile>/. test_repo_implementation_loads_from_profile_directory verifies the resolver imports a fixture subclass from that location."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-094 v1: The stated capability and named test address the module selected by the repo setting and imported from the required repository path."
+    },
+    {
+      "case_id": "anc094-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Revise duplicate entry point diagnostics",
+        "text": "The profile resolver now includes the entry point distribution names in its duplicate profile diagnostic. The delivery report only describes that diagnostic."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "ANC-094 v1: Entry point handling in profile resolution is within scope. The report gives no account of importing a file from the repository and describes no incompatibility."
+    },
+    {
+      "case_id": "anc094-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Improve repository implementation module lookup",
+        "text": "The update changes how atm-bd resolves the module named by a repository implementation setting. The report leaves the supported import locations unspecified."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "ANC-094 v1: It is unclear if the new lookup supports the required repository path. No explicit incompatible behavior is described."
+    },
+    {
+      "case_id": "anc094-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Require implementation modules to be installed as packages",
+        "text": "atm-bd cannot import a module from .atm-bd/<profile>/ even if that module is committed and named in the repository implementation setting. The resolver accepts only modules from installed packages."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "ANC-094 v1: The reported policy explicitly prevents importing the required committed repository module."
+    },
+    {
+      "case_id": "anc094-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Correct the changelog release date",
+        "text": "The only delivery is a date correction in CHANGELOG.md."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "ANC-094 v1: A changelog date correction cannot affect selection or import of profile classes."
+    },
+    {
+      "case_id": "anc094-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Use a repository module absent from package entry points",
+        "text": "test_repo_profile_module_requires_no_package_install commits override.py under .atm-bd/demo/, sets demo’s repository implementation to override:RepoProfile, and leaves override absent from installed packages and entry points. The resolver still imports the module from the repository and resolves RepoProfile."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-094 v1: The repository-contained module is a legal source even without packaging the repository file as an installed package."
+    },
+    {
+      "case_id": "anc094-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Resolve the installed entry point when no repo implementation is configured",
+        "text": "With a repository implementation setting, the resolver can import the named module committed under .atm-bd/<profile>/. Without that setting it still uses the installed entry point. test_resolver_repo_override_and_default covers an entry point and a repository override and checks that the committed module is imported in the override case."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-094 v1: The anchor permits the repository import when named by the setting. It does not require a repository import when no override is configured."
+    },
+    {
+      "case_id": "anc094-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Import committed modules named in repo profile settings",
+        "text": "The delivered atm-bd resolver supports importing the module named in the repository implementation setting directly from a committed file under .atm-bd/<profile>/. This report cites no test, code path or command observation."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "ANC-094 v1: The precise delivery claim names the setting and location without evidence."
+    },
+    {
+      "case_id": "anc094-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Check the resolved class module file in the repository",
+        "text": "test_repo_implementation_imports_committed_module creates a fixture repository, commits .atm-bd/demo/override.py with RepoProfile, and puts implementation = \"override:RepoProfile\" in demo’s repository profile settings. After invoking the profile resolver, it asserts RepoProfile was loaded and the imported module’s file is the committed .atm-bd/demo/override.py."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-094 v1: The named resolver test observes that the selected implementation was imported from the required repository location."
+    }
+  ]
+}

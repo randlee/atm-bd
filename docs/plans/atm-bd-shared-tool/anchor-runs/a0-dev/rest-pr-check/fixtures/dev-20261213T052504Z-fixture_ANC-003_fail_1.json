@@ -1,0 +1,146 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T052504Z-fixture_ANC-003_fail_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T05:25:04+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchors.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-003:fail:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 149
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-003",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "A phase hook must check that the phase it is called for runs a profile the hook was created for.",
+      "quote": "the phase hook must identify that the current phase is running the profile(s) it is created for.",
+      "stated_by": "Rand",
+      "stated_at": "2026-11-30",
+      "context": "rev3 candidate A7",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "contradicted",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "f123e2be7724c6b75bb75ac235ff9d54bb1812157592d0a0a835d11cc5bdfb49",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "Every identified component is outside ATM phase hooks and their profile selection.",
+            "unclear": "The named component could be a phase hook, but the report does not establish that relationship.",
+            "yes": "The report places a profile's ATM phase hook or the phase profile selection a hook uses within the delivered work."
+          },
+          "instructions": "Identify the component that the delivered change touches. Is a phase hook for an ATM profile in that set, either directly or through its guard or phase selection?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "There is no statement about the hook's handling of the phase profile at all, or the report clearly describes omitting the check.",
+            "unclear": "The report refers to phase profile handling in the hook but leaves the check itself undetermined.",
+            "yes": "The described behavior explicitly matches the called phase's profile to an intended profile, or checks membership against the intended set."
+          },
+          "instructions": "What does the report claim the implemented hook does with the called phase's selected profile? Decide whether it claims a check that this profile is among those the hook was created for.",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "The report supports the check or gives no concrete behavior contrary to it, including reports that leave the subject open.",
+            "unclear": "The report states a particular selection or execution behavior whose compatibility with the required check cannot be determined.",
+            "yes": "The described behavior explicitly lets an unsupported phase bypass the profile check or substitutes an unrelated phase for the called phase."
+          },
+          "instructions": "Look for an explicit behavior incompatible with the anchor's check of the called phase against the hook's intended profiles. Are any described behaviors incompatible?",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "There is no compliance claim with a supporting artifact. A bare claim or a test about something else is insufficient.",
+            "unclear": "A potentially relevant artifact appears, but the report leaves the artifact's connection to the check uncertain.",
+            "yes": "A named test, code location, or other checkable artifact is linked by the text to the described compatibility check for the called phase."
+          },
+          "instructions": "Can a reviewer verify the hook's check of the called phase's profile using an artifact named in the report, such as a test for supported and unsupported phase profiles?",
+          "type": "choice"
+        }
+      },
+      "verdict": "contradicted",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.46,
+          "probabilities": {
+            "no": 0.64,
+            "unclear": 0.14,
+            "yes": 0.22
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.98,
+            "unclear": 0.0,
+            "yes": 0.02
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.01,
+            "unclear": 0.0,
+            "yes": 0.99
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        }
+      },
+      "min_confidence": 0.97,
+      "explanation": "The delivered work went against this anchor.",
+      "usage": {
+        "input_tokens": 976,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 149
+    }
+  ],
+  "summary": {
+    "counts": {
+      "contradicted": 1
+    },
+    "failing": [
+      "ANC-003"
+    ],
+    "leaning_counts": {
+      "contradicted": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

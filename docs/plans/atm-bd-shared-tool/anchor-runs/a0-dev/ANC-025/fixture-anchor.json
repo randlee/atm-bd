@@ -1,0 +1,86 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "atm-bd-shared-tool",
+  "intent_ref": "docs/plans/atm-bd-shared-tool/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-025",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "Every formula file and role file installed or read by atm-bd must sit under a directory path that contains the name of the profile that owns it.",
+      "quote": "we do not want any formulas, roles, outside of a directory structure that includes <profile> in path.",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 12:11-12:52 PT (role placement)",
+      "summary": "role: Every formula file and role file installed or read by atm-bd",
+      "scope": "changes how atm-bd installs, stores, resolves or delivers role files or role text (atm-bd install, atm-bd instructions, session start, roles.toml, role_files)",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "test_profile_owned_file_paths passed. It installed and read every role and formula provided by hexide-bd-lite in a fixture repository, and verified that each directory path includes hexide-bd-lite. The checked paths include .atm-bd/hexide-bd-lite/roles/dev.md and .atm-bd/hexide-bd-lite/formulas/review.toml."
+        ],
+        "fail": [
+          "atm-bd now installs the hexide-bd-lite-owned developer role at .atm-bd/roles/dev.md and reads its review formula from .atm-bd/formulas/review.toml. Neither file is stored under a directory that contains the owning profile name."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "There is no checkable artifact supporting that match, or no matching path claim.",
+                "unclear": "It points to a possible artifact without showing that it supports the match.",
+                "yes": "It names a test, source location with behavior, output or actual file paths linking owned files to matching directories."
+              },
+              "instructions": "Does item.text cite checkable evidence that a profile-owned role or formula file is installed or read from a directory path containing its owner’s name?",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "It does not address matching directories to owners, or describes placement outside the owner profile path.",
+                "unclear": "It mentions profile storage but leaves the matching of actual directories to owners unresolved.",
+                "yes": "The account asserts or demonstrates the ownership-to-directory match for the profile-owned files in the described work."
+              },
+              "instructions": "Does item.text say that each role or formula file with a profile owner that atm-bd installs or reads is under a directory whose path includes that owner’s profile name?",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "The described work does not concern these operations or files.",
+                "unclear": "The work area is unspecified.",
+                "yes": "The account addresses the installation, read, resolution, or placement of these files. A role addition read alongside a profile role is relevant to the placement and ownership boundary."
+              },
+              "instructions": "Does item.text concern where atm-bd installs, stores, resolves, or reads profile-owned role or formula files?",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "It does not report that incompatible action. Lack of a stated path is silence. A separate repository-owned role addition does not identify a profile-owned file.",
+                "unclear": "It describes an actual path and an ownership claim but the relationship between them is unclear.",
+                "yes": "An installed or read file has an identified profile owner and a reported directory path that lacks that owner name."
+              },
+              "instructions": "Does item.text report an actual action by atm-bd that places or reads a profile-owned role or formula outside a directory path containing its owner’s profile name?",
+              "type": "choice"
+            }
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-12T21:04:19+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    }
+  ]
+}

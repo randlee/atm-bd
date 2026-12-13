@@ -1,0 +1,154 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-132",
+  "authority_citations": [
+    "ANC-132 v1, locked statement, scope, and Rand 14:25 settings table row 4"
+  ],
+  "cases": [
+    {
+      "case_id": "anc132-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Read team settings from ATM without copying them to atm-bd files",
+        "text": "In settings.py, atm-bd reads default_team, identity, and the welcome message from .atm.toml and max_tasks from the ATM roster. The persistence path in that file excludes all four team settings from files written by atm-bd."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The report identifies the sourcing and persistence behavior at a source location and includes all named settings."
+    },
+    {
+      "case_id": "anc132-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Improve team setting diagnostics",
+        "text": "The atm-bd settings loader now prints the invalid key when it rejects a malformed team setting."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "The work concerns team settings but does not identify their source or what gets persisted."
+    },
+    {
+      "case_id": "anc132-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Review sourcing and storage of team settings",
+        "text": "The change concerns which files atm-bd uses for team settings. Its report explicitly leaves unresolved whether it reads the settings from .atm.toml and the ATM roster or stores its own copy."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "The account directly addresses the relevant topic but gives no implementation outcome or reported conflict."
+    },
+    {
+      "case_id": "anc132-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Persist copies of ATM team settings",
+        "text": "The delivered code reads .atm.toml and the ATM roster, then stores copies of default_team, identity, welcome message and roster max_tasks in the new atm-bd-owned .atm-bd/team-cache.toml."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "Correct sourcing does not excuse persisting the four values in an atm-bd file, which is explicitly forbidden."
+    },
+    {
+      "case_id": "anc132-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Website artwork refresh",
+        "text": "Replaced the public website footer logo with an updated SVG."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "The work does not involve atm-bd settings storage or resolution."
+    },
+    {
+      "case_id": "anc132-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Keep ATM-owned team settings separate from phase configuration",
+        "text": "test_atm_team_settings_stay_with_atm passed. The code read default_team, identity and welcome message from .atm.toml and max_tasks from the ATM roster, then wrote phase-specific settings to an atm-bd phase file. Inspection of all files written by atm-bd confirmed none contained the four team settings."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The sourced team settings remain outside atm-bd files. Writing unrelated phase-specific data is compatible with this boundary."
+    },
+    {
+      "case_id": "anc132-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Use the ATM roster values during an invocation",
+        "text": "test_team_settings_read_without_disk_copy passed. atm-bd read default_team, identity and welcome message from .atm.toml and max_tasks from the ATM roster, and held them in process memory while preparing instructions. The test verified that no atm-bd file received those settings."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The prohibition covers saving the settings in atm-bd files. Reading and using the data in process is required or compatible."
+    },
+    {
+      "case_id": "anc132-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Keep team settings with ATM",
+        "text": "atm-bd reads default_team, identity, welcome message and roster max_tasks from .atm.toml and the ATM roster without storing them in its own files."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "The account asserts both obligations without an artifact showing the sourcing or absence of persistence."
+    },
+    {
+      "case_id": "anc132-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Verify team settings are read from ATM and excluded from persisted configuration",
+        "text": "test_team_settings_source_and_no_persistence passed. The fixture set default_team, identity, and welcome message in .atm.toml and max_tasks in the ATM roster. It verified atm-bd read those four fixture values and scanned its output file inventory to confirm no atm-bd file stored any of them."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The named test uses values at the required sources and checks that files owned by atm-bd carry no copied settings."
+    }
+  ]
+}

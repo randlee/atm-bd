@@ -1,0 +1,10 @@
+{
+  "success": false,
+  "data": null,
+  "error": {
+    "code": "VALIDATION.ANCHORS",
+    "message": "anchors.json has problems: ANC-001: question_overrides.dev must have a 'questions' object",
+    "recoverable": true,
+    "suggested_action": "Run `jev_judge.py validate` and fix the record first."
+  }
+}

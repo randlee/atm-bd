@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-129",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "test_repository_phase_config_is_tracked passed. The fixture’s only phase definition was build. Its Git inventory command git ls-files returned .atm-bd/phase-build.toml, and git show HEAD:.atm-bd/phase-build.toml showed the committed phase settings.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-129/check-fixtures/fixtures/dev-20261213T044412Z-fixture_ANC-129_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-129",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "The change adds .atm-bd/phase-*.toml to the repository ignore rules and removes all matching phase files from Git tracking. Repositories now use those phase files only as untracked local configuration.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-129/check-fixtures/fixtures/dev-20261213T044412Z-fixture_ANC-129_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-129/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-129/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-129/check-fixtures/fixtures/dev-20261213T044412Z-fixture_ANC-129_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-129/check-fixtures/fixtures/dev-20261213T044412Z-fixture_ANC-129_fail_1.json"
+    ]
+  },
+  "error": null
+}

@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-058",
+  "authority_citations": [
+    "ANC-058 v1, locked statement, scope and provenance",
+    "Approved intent v7, FORMULAS AND TEMPLATES, Rand 13:15 proposal"
+  ],
+  "cases": [
+    {
+      "case_id": "anc058-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Install both kinds of files provided by the declared base",
+        "text": "When atm-bd install installs a profile that declares a base, the installer writes that base’s formula and template files. test_install_declared_base_assets installs such a profile in an empty fixture repository and asserts that the expected base formula file and base template file both exist."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-058 v1: The distinct base formula and template files are shown to be installed by installing the profile that declares the base."
+    },
+    {
+      "case_id": "anc058-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Change template source directory discovery",
+        "text": "The release moves the package’s template source directory and updates the template lookup to the new path. The report covers only source directory lookup."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "ANC-058 v1: Template resolution is in scope. The report is silent about installation of the declared base and states no contradiction."
+    },
+    {
+      "case_id": "anc058-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Revise base asset installation",
+        "text": "The delivery changes how atm-bd install handles files owned by a profile’s declared base. The account gives no details about which files are installed or what triggers installation."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "ANC-058 v1: The account mentions base install handling but leaves the required behavior unclear. There is no explicit contrary action."
+    },
+    {
+      "case_id": "anc058-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Leave base templates uninstalled",
+        "text": "When atm-bd install installs a profile declaring a base with formula and template files, it writes that base’s formula files but deliberately skips its template files. Installing the profile never writes its base’s templates."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "ANC-058 v1: The requirement covers both kinds of files. Explicitly omitting one of them violates it."
+    },
+    {
+      "case_id": "anc058-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Repair a release-note hyperlink",
+        "text": "The only delivered change fixes a broken link in CHANGELOG.md."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "ANC-058 v1: This change does not touch installation, storage or resolution of formulas or templates."
+    },
+    {
+      "case_id": "anc058-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Install a single profile from a pair sharing a base",
+        "text": "test_install_swarm_alone_installs_shared_base sets a swarm profile’s declared base to hexide-bd. It invokes atm-bd install for swarm alone in an empty fixture repository, then verifies that both base formula files and base template files are present even though lite is absent."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-058 v1: Installing either declaring profile by itself triggers base file installation under the statement and accepted 13:15 proposal."
+    },
+    {
+      "case_id": "anc058-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Distinguish profiles without a base declaration",
+        "text": "atm-bd install writes a profile’s declared base formula and template files when a base is declared. A profile with no base declaration causes no base file writes. test_install_base_depends_on_declaration installs both profile layouts separately in empty fixture repositories and checks the base formulas and templates appear only with the declaration."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-058 v1: The locked requirement is conditional. No base files are required in the absence of a declaration."
+    },
+    {
+      "case_id": "anc058-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Install formulas and templates from the base",
+        "text": "The delivered atm-bd install installs a profile’s declared base formula and template files whenever it installs a profile declaring that base. The report gives no test, code reference or command output."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "ANC-058 v1: The exact conditional behavior is asserted without evidence."
+    },
+    {
+      "case_id": "anc058-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Observe the declared base assets after a clean installation",
+        "text": "test_install_declared_base_materializes_assets starts with an empty fixture repository and a profile whose profile.toml declares hexide-bd as its base. The fixture base contains one formula and one template. The test runs atm-bd install for that profile and asserts both files now exist with the fixture contents under the installed base folder."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-058 v1: A controlled clean install through the command demonstrates that both categories of files from the declared base are written."
+    }
+  ]
+}

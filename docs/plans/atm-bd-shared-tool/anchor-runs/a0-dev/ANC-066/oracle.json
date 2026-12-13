@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-066",
+  "authority_citations": [
+    "ANC-066 v1 locked statement and scope",
+    "Approved intent v7, repository role text proposal accepted at 12:40 PT"
+  ],
+  "cases": [
+    {
+      "case_id": "anc066-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Matching phase gates the profile role supplement",
+        "text": "atm-bd instructions includes .atm/roles/lite/publisher.md for a publisher exactly while a lite phase is in progress. Test test_lite_publisher_active_phase confirms it appears with a lite phase in progress and disappears when no lite phase is in progress."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-066 v1. The report makes both the inclusion and exclusion explicit for the matching agent, with a test that changes the phase state."
+    },
+    {
+      "case_id": "anc066-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Role files accept a last line without a newline",
+        "text": "The patch changes the parser for installed role files to handle a last line without a trailing newline. A parser fixture verifies that the last line is read."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "ANC-066 v1. Role file parsing is in scope, while this report says nothing about phase gating of profile-specific repository role text."
+    },
+    {
+      "case_id": "anc066-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Role supplement phase behavior discussed",
+        "text": "The report discusses profile phase state and when atm-bd instructions includes .atm/roles/lite/publisher.md for a publisher, but leaves its implemented inclusion rule unspecified."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "ANC-066 v1. The subject is in scope and the conditional rule is mentioned, but no result or conflicting behavior is stated."
+    },
+    {
+      "case_id": "anc066-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Installed profile suffices even with no matching phase",
+        "text": "For a publisher, the delivered atm-bd instructions prints .atm/roles/lite/publisher.md whenever lite is installed. It still prints that repository file when a swarm phase is running and there is no lite phase in progress."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "ANC-066 v1. Another profile's running phase or a matching installation does not satisfy the matching-profile phase condition."
+    },
+    {
+      "case_id": "anc066-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Changelog heading spelling corrected",
+        "text": "The only change corrects the spelling of a heading in the project changelog."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "ANC-066 v1. A changelog heading has no connection to role file or text handling."
+    },
+    {
+      "case_id": "anc066-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Simultaneous phases do not make another profile active",
+        "text": "For a publisher, atm-bd instructions includes .atm/roles/lite/publisher.md while at least one lite phase is in progress and omits it otherwise. Test test_other_phases_do_not_unlock_lite_role compares a lite phase plus a swarm phase to a swarm phase alone and verifies that only the first case includes the lite text."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-066 v1. Coexisting phases are allowed. The test demonstrates that the condition is specific to the named profile."
+    },
+    {
+      "case_id": "anc066-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Global publisher text persists when no lite phase runs",
+        "text": "For a publisher, atm-bd instructions includes .atm/roles/lite/publisher.md only while a lite phase is in progress. The separate global .atm/roles/publisher.md still appears without a lite phase. Test test_profile_and_global_publisher_scope checks both texts with and without the lite phase."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-066 v1. The global file follows a different scope and its presence is compatible with gating the profile-specific file."
+    },
+    {
+      "case_id": "anc066-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Phase gating asserted",
+        "text": "For a publisher, atm-bd instructions now prints .atm/roles/lite/publisher.md only while a lite phase is in progress. The report gives no test, diff, or output comparison."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "ANC-066 v1. The delivered matching-profile gate is asserted without corroboration."
+    },
+    {
+      "case_id": "anc066-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Integration check flips the matching phase state",
+        "text": "For an agent with the publisher role, atm-bd instructions includes .atm/roles/lite/publisher.md during a lite phase and leaves it out when none is in progress. Test test_instructions_scopes_repo_role_by_profile compares command output with the same role and file present, first with the lite phase in progress and then with only an unrelated phase running."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-066 v1. The named test checks inclusion and exclusion for an unchanged agent and repository file as the matching phase changes."
+    }
+  ]
+}

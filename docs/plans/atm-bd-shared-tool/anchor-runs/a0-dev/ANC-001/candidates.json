@@ -1,0 +1,152 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-001",
+  "candidates": {
+    "relevant": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the work in item.text change a profile cron function or a profile ATM hook function governed by ANC-001's ATM command list return contract? Judge which function is touched.",
+        "criteria": {
+          "yes": "The work changes a profile cron function or profile ATM hook function, whether its return format is discussed or not.",
+          "no": "The work is confined to something outside profile cron and profile ATM hook functions.",
+          "unclear": "The description does not establish whether a profile cron or ATM hook function changed."
+        }
+      },
+      "function": {
+        "type": "choice",
+        "instructions": "Identify the delivered change's target. Is any function it changes a profile cron callback or an ATM hook for a profile? Either one brings the ATM command list return contract into scope.",
+        "criteria": {
+          "yes": "The delivered work alters the code or behavior of at least one such function.",
+          "no": "Only unrelated files or functions are altered, for example release notes or a helper confined to a report exporter.",
+          "unclear": "The target's role is ambiguous."
+        }
+      },
+      "contract_surface": {
+        "type": "choice",
+        "instructions": "Decide whether the changed surfaces described in item.text include the profile cron or ATM hook functions whose actions must be returned as an ATM command list. A change to the internals of a qualifying function is in scope even when its output is unmentioned.",
+        "criteria": {
+          "yes": "At least one changed surface is the code or behavior of a profile cron or ATM hook function.",
+          "no": "The described surfaces cannot include a profile cron or ATM hook function.",
+          "unclear": "The text is too vague to tell whether any changed surface is a profile cron or ATM hook function."
+        }
+      }
+    },
+    "implemented": {
+      "return_contract": {
+        "type": "choice",
+        "instructions": "According to item.text, does the changed profile cron or ATM hook function return its actions as a list of ATM commands? Treat an empty list when there are no actions as an instance of this contract.",
+        "criteria": {
+          "yes": "The text states or shows that the changed function returns a list of ATM commands, including the explicit no-action empty-list case.",
+          "no": "There is no qualifying return claim, or the description says the changed function returns an incompatible value.",
+          "unclear": "The description specifically discusses action output, but its account establishes neither the required return form nor an incompatible form."
+        }
+      },
+      "positive_claim": {
+        "type": "choice",
+        "instructions": "Read the delivered behavior stated in item.text. Does it claim an ATM command list as the return value for the applicable changed profile cron or ATM hook functions? Assess the claim itself.",
+        "criteria": {
+          "yes": "The delivered account identifies a returned list of ATM commands or an empty list on a path with zero actions.",
+          "no": "The return of such a list is unaddressed, explicitly skipped, or replaced by a different value such as a mapping.",
+          "unclear": "The account mentions work on returning actions but leaves the value type or action type indeterminate."
+        }
+      },
+      "reported_output": {
+        "type": "choice",
+        "instructions": "Classify the reported action result of each profile cron or ATM hook function changed by item.text. The required result is a list whose elements are ATM commands, with no elements when there are no actions.",
+        "criteria": {
+          "yes": "The account identifies the required result for the changed function or concretely describes that return behavior.",
+          "no": "There is no reported action result for a qualifying function, or a reported result explicitly uses an incompatible container or element type.",
+          "unclear": "There is a report of action output work without enough detail to infer whether the result is an ATM command list."
+        }
+      }
+    },
+    "violated": {
+      "explicit_incompatibility": {
+        "type": "choice",
+        "instructions": "Does item.text state that a changed profile cron or ATM hook function returns actions in a form incompatible with an ATM command list? Infer no conflict merely from silence or missing detail.",
+        "criteria": {
+          "yes": "It explicitly describes an incompatible return such as a mapping or non-ATM actions for a qualifying function.",
+          "no": "There is no described incompatible return for a qualifying function. This includes a compatible return, an empty list for no actions, or unspecified action output.",
+          "unclear": "An explicit reported value has an interpretation that conflicts with the contract and one that does not."
+        }
+      },
+      "concrete_conflict": {
+        "type": "choice",
+        "instructions": "Look for a concrete return behavior in the delivered work that contradicts the ATM command list contract for profile cron and ATM hook functions. Missing implementation details do not describe a conflicting behavior.",
+        "criteria": {
+          "yes": "The changed function returns its actions in a different container, returns non-ATM commands, or explicitly fails to return its actions.",
+          "no": "The described work makes no concrete incompatible return claim about a profile cron or ATM hook function.",
+          "unclear": "The text describes a return behavior for an in-scope function whose compatibility cannot be resolved because that behavior itself is equivocal."
+        }
+      },
+      "counterexample": {
+        "type": "choice",
+        "instructions": "Can you point to an explicitly reported call of a profile cron or ATM hook function whose action result is something other than a list of ATM commands, or to a stated implementation that would produce such a result?",
+        "criteria": {
+          "yes": "A reported qualifying function produces a result that the list-of-ATM-commands contract forbids.",
+          "no": "No such counterexample is reported. Out-of-scope helper outputs and missing specifics are not counterexamples.",
+          "unclear": "A concrete return is described, but conflicting descriptions prevent deciding if it is a counterexample."
+        }
+      }
+    },
+    "evidenced": {
+      "checkable_support": {
+        "type": "choice",
+        "instructions": "Does item.text cite a checkable artifact that supports a claim that a changed profile cron or ATM hook function returns an ATM command list?",
+        "criteria": {
+          "yes": "A linked or identifiable code return, passing test, command output, or equivalent artifact demonstrates the required return behavior. An empty-list test can demonstrate the no-action case.",
+          "no": "There is no supported compliance claim, including when the text only asserts the return behavior or cites proof of an incompatible behavior.",
+          "unclear": "A potentially applicable artifact is identified, but its relation to the return contract is uncertain."
+        }
+      },
+      "artifact": {
+        "type": "choice",
+        "instructions": "Look for verifiable support in item.text for the applicable function returning an ATM command list. A named test verifying the return or identifiable source expression is concrete support.",
+        "criteria": {
+          "yes": "The cited artifact checks or shows the required return of ATM commands in a list, or the empty list returned when none are requested.",
+          "no": "No checkable artifact supports compliance with that return behavior.",
+          "unclear": "Something checkable is named, but the account leaves its connection to the ATM command list return uncertain."
+        }
+      },
+      "reproducible": {
+        "type": "choice",
+        "instructions": "Could a reviewer locate the evidence item.text gives for the changed profile function's return of its actions as an ATM command list? Check that the evidence pertains to that return.",
+        "criteria": {
+          "yes": "The account gives a specific locatable test, source path and expression, or reproducible output showing the contract was met.",
+          "no": "There is a bare claim, no compliance claim, or a cited artifact showing only unrelated or incompatible behavior.",
+          "unclear": "A locatable artifact is mentioned, but its support for compliance cannot be inferred from the account."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "scope-contract",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "return_contract",
+        "violated": "explicit_incompatibility",
+        "evidenced": "checkable_support"
+      }
+    },
+    {
+      "bundle_id": "function-artifact",
+      "roles": {
+        "relevant": "function",
+        "implemented": "positive_claim",
+        "violated": "concrete_conflict",
+        "evidenced": "artifact"
+      }
+    },
+    {
+      "bundle_id": "surface-output",
+      "roles": {
+        "relevant": "contract_surface",
+        "implemented": "reported_output",
+        "violated": "counterexample",
+        "evidenced": "reproducible"
+      }
+    }
+  ]
+}

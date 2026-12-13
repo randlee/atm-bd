@@ -1,0 +1,152 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-132",
+  "candidates": {
+    "relevant": {
+      "sources-and-storage": {
+        "type": "choice",
+        "instructions": "Does item.text concern how atm-bd settings are stored, tracked, scoped or defaulted?",
+        "criteria": {
+          "yes": "The work touches team settings or another atm-bd settings surface and its storage, source or scope.",
+          "no": "The work concerns an unrelated feature.",
+          "unclear": "The affected settings area is unspecified."
+        }
+      },
+      "atm-owned": {
+        "type": "choice",
+        "instructions": "Is handling of settings used by atm-bd part of the work described?",
+        "criteria": {
+          "yes": "It concerns repository or tool configuration, including ATM-owned team settings or how settings are scoped or persisted.",
+          "no": "It does not involve atm-bd settings.",
+          "unclear": "It is unclear whether configuration is involved."
+        }
+      },
+      "team-settings": {
+        "type": "choice",
+        "instructions": "Does the change involve the storage, ownership, defaults, or scope of settings used by atm-bd?",
+        "criteria": {
+          "yes": "It touches one of these settings concerns, such as reading team or roster values or storing tool configuration.",
+          "no": "It concerns unrelated behavior.",
+          "unclear": "The report does not establish the affected area."
+        }
+      }
+    },
+    "implemented": {
+      "sources-and-storage": {
+        "type": "choice",
+        "instructions": "Does item.text say or show that atm-bd reads the specified team settings from .atm.toml and the ATM roster without storing those settings in files of its own?",
+        "criteria": {
+          "yes": "The account states or demonstrates use of the required ATM sources for default_team, identity, welcome message and roster max_tasks, and excludes those values from atm-bd files.",
+          "no": "It is silent about that behavior, states incompatible sourcing, or stores the values in an atm-bd file.",
+          "unclear": "It discusses sources or ownership but explicitly leaves the full read-and-no-storage behavior unresolved."
+        }
+      },
+      "atm-owned": {
+        "type": "choice",
+        "instructions": "According to the reported behavior, does the tool get default_team, identity, welcome message and roster max_tasks from .atm.toml and ATM roster data and avoid persisting them in atm-bd files?",
+        "criteria": {
+          "yes": "The account states or shows both the ATM-owned sources and that the tool does not persist copies of those settings.",
+          "no": "No relevant outcome is given or the account reports a conflicting source or persisted copy.",
+          "unclear": "It raises sourcing or persistence without establishing the complete result."
+        }
+      },
+      "team-settings": {
+        "type": "choice",
+        "instructions": "Has the work left team settings with .atm.toml and the ATM roster while letting atm-bd read them without a file copy?",
+        "criteria": {
+          "yes": "The description claims or demonstrates reading the named team values from those sources without recording them in any file owned by atm-bd.",
+          "no": "It provides no account of this behavior or states that one of the required properties is absent.",
+          "unclear": "The description concerns these settings, but their actual source or whether the tool stores a copy is unclear."
+        }
+      }
+    },
+    "violated": {
+      "sources-and-storage": {
+        "type": "choice",
+        "instructions": "Does item.text report actual atm-bd behavior that reads any of the four named team settings from an incompatible source or stores one of those values in a file of its own?",
+        "criteria": {
+          "yes": "It identifies an actual use of another source instead of the required ATM configuration or roster, or a durable copy in an atm-bd-owned file.",
+          "no": "No incompatible action is reported. Holding read values in memory, storing unrelated settings, or leaving the account open does not establish conflict.",
+          "unclear": "A concrete source or write is described but it is unclear whether it concerns a protected team setting."
+        }
+      },
+      "atm-owned": {
+        "type": "choice",
+        "instructions": "Do the stated actions either take the required team data away from its ATM source or persist it in atm-bd files?",
+        "criteria": {
+          "yes": "The report describes actual incompatible sourcing or an actual atm-bd file containing any named team setting.",
+          "no": "No contrary action is reported. Reading the ATM values for an invocation is compatible.",
+          "unclear": "An actual file or read is stated but its ownership or contents are ambiguous."
+        }
+      },
+      "team-settings": {
+        "type": "choice",
+        "instructions": "Does the description give an actual conflicting source or persistence outcome for default_team, identity, welcome message, or roster max_tasks?",
+        "criteria": {
+          "yes": "It reports substituting an incompatible source or putting one or more of those settings into a file owned by atm-bd.",
+          "no": "It does not identify such an actual action. Storing unrelated phase settings or omitting details does not establish conflict.",
+          "unclear": "A specific action is reported but its source or whether it stores a named setting is unclear."
+        }
+      }
+    },
+    "evidenced": {
+      "sources-and-storage": {
+        "type": "choice",
+        "instructions": "Does item.text cite a concrete artifact supporting both reads from the ATM configuration and roster, and the absence of their team values from atm-bd files?",
+        "criteria": {
+          "yes": "A named verification, observed source and output inspection, or identifiable source location with specific read and persistence behavior supports both required properties.",
+          "no": "No supporting artifact is given. A general assertion or unresolved discussion is not evidence.",
+          "unclear": "A concrete artifact is cited but whether it supports both sources and non-persistence is unclear."
+        }
+      },
+      "atm-owned": {
+        "type": "choice",
+        "instructions": "Can a reviewer verify the reported team setting ownership from evidence identified in item.text?",
+        "criteria": {
+          "yes": "The description cites a named test, checked output, or specific implementation showing the required read sources and exclusion of all named team values from atm-bd files.",
+          "no": "It supplies only a claim or no checkable support.",
+          "unclear": "An actual artifact is named without clear coverage of source and storage behavior."
+        }
+      },
+      "team-settings": {
+        "type": "choice",
+        "instructions": "What checkable evidence supports the report that atm-bd reads the four team values from ATM while keeping them out of its own files?",
+        "criteria": {
+          "yes": "There is a named test or observed inventory, or inspectable source with concrete behavior covering both parts.",
+          "no": "The account has no supporting artifact, or only an abstract expected design.",
+          "unclear": "The report cites a concrete artifact with uncertain coverage of the relevant reads or exclusion from storage."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "sources-and-storage",
+      "roles": {
+        "relevant": "sources-and-storage",
+        "implemented": "sources-and-storage",
+        "violated": "sources-and-storage",
+        "evidenced": "sources-and-storage"
+      }
+    },
+    {
+      "bundle_id": "atm-owned",
+      "roles": {
+        "relevant": "atm-owned",
+        "implemented": "atm-owned",
+        "violated": "atm-owned",
+        "evidenced": "atm-owned"
+      }
+    },
+    {
+      "bundle_id": "team-settings",
+      "roles": {
+        "relevant": "team-settings",
+        "implemented": "team-settings",
+        "violated": "team-settings",
+        "evidenced": "team-settings"
+      }
+    }
+  ]
+}

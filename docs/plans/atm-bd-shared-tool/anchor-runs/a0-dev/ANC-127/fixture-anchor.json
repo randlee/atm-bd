@@ -1,0 +1,86 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "atm-bd-shared-tool",
+  "intent_ref": "docs/plans/atm-bd-shared-tool/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-127",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "atm-bd install must not write a repository's quality-policy.md.",
+      "quote": "quality-policy.md is a repo requirement maintained by the repo.  it is mandetory for quality-mgr based workflows. (context: atm-bd install prints '<file> was edited locally; replaced. Put repo-specific rules in quality-policy.md.', plugins.py:587) / Rand 14:21: 'lock anchors' (Rand locked this anchor directly)",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 14:09 PT ; locked by Rand 2026-12-12 14:21 PT",
+      "summary": "quality-policy: install never writes",
+      "scope": "changes how atm-bd install treats quality-policy.md or how quality-mgr based workflows use it",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "test_install_excludes_quality_policy_from_writes runs atm-bd install in two controlled repository fixtures, one with a repository-authored quality-policy.md and one without the file. It records installer write targets, asserts neither contains quality-policy.md, checks the existing file’s bytes remain the same, and checks the absent file was not created."
+        ],
+        "fail": [
+          "atm-bd install writes a default quality-policy.md into the repository whenever the file is absent, even though it leaves existing policies unchanged."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "The compliance claim is asserted without anything checkable, or no compliance claim is made.",
+                "unclear": "Something that might be evidence is mentioned, but it is not clear that it supports the compliance claim.",
+                "yes": "The description points to at least one checkable artifact (path, diff, command, test, comparison) that supports the compliance claim."
+              },
+              "instructions": "Where `item.text` claims the directive in `anchor.statement` was followed, does it cite concrete, checkable evidence for that claim: file paths, commit or diff references, commands that were run, test names or output, or a comparison against the required source? A bare assertion such as 'we followed the anchor' or 'based on X' with nothing checkable does not count. If the description does not claim the directive was followed at all, answer no.",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "The report is silent about install writes to the policy, or explicitly states that the installer writes it.",
+                "unclear": "It mentions installer handling of the policy without establishing whether writes are excluded.",
+                "yes": "It states or shows that the installer excludes writes to the policy file."
+              },
+              "instructions": "Does the report explicitly claim or demonstrate that atm-bd install does not write the repository quality-policy.md? Judge what it says was implemented independently of proof.",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "The described work is outside installer policy handling and quality workflow use.",
+                "unclear": "The affected file or activity is unclear.",
+                "yes": "The account changes installer handling of the policy or how the workflow uses it, including how the workflow cites it."
+              },
+              "instructions": "Does the item concern how atm-bd install handles quality-policy.md or how quality manager workflows use that repository file?",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "No such write is described. Reading or checking existence does not write the policy, and silence is not an installer write.",
+                "unclear": "It describes an action that may write the policy file but the effect is unclear.",
+                "yes": "The installer is stated to create, replace, append to, or otherwise write that policy file."
+              },
+              "instructions": "Does the report explicitly say atm-bd install writes the repository quality-policy.md?",
+              "type": "choice"
+            }
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-12T22:21:32+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    }
+  ]
+}

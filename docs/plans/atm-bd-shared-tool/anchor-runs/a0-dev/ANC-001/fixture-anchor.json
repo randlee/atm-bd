@@ -1,0 +1,92 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "atm-bd-shared-tool",
+  "intent_ref": "docs/plans/atm-bd-shared-tool/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-001",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "Each cron function and each ATM hook function of a profile must return its actions as a list of ATM commands.",
+      "quote": "atm hook/cron functions return atm command[] with atm commands.",
+      "kind": "directive",
+      "stated_by": "Rand",
+      "stated_at": "2026-11-30",
+      "context": "rev3 candidate A2",
+      "summary": "A2",
+      "scope": "the atm-bd repository, profile cron and hook functions",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "The updated profile ATM hook now returns its actions as an ATM command list. `tests/test_profile.py::test_hook_returns_command_list` passes and checks both the returned list and the ATM command type of each element."
+        ],
+        "fail": [
+          "Changed the profile ATM hook to return a mapping keyed by action ID. In `profile.py`, callers now consume `return {action.id: action}` instead of a list."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "No checkable artifact supports compliance with that return behavior.",
+                "unclear": "Something checkable is named, but the account leaves its connection to the ATM command list return uncertain.",
+                "yes": "The cited artifact checks or shows the required return of ATM commands in a list, or the empty list returned when none are requested."
+              },
+              "instructions": "Look for verifiable support in item.text for the applicable function returning an ATM command list. A named test verifying the return or identifiable source expression is concrete support.",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "The return of such a list is unaddressed, explicitly skipped, or replaced by a different value such as a mapping.",
+                "unclear": "The account mentions work on returning actions but leaves the value type or action type indeterminate.",
+                "yes": "The delivered account identifies a returned list of ATM commands or an empty list on a path with zero actions."
+              },
+              "instructions": "Read the delivered behavior stated in item.text. Does it claim an ATM command list as the return value for the applicable changed profile cron or ATM hook functions? Assess the claim itself.",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "Only unrelated files or functions are altered, for example release notes or a helper confined to a report exporter.",
+                "unclear": "The target's role is ambiguous.",
+                "yes": "The delivered work alters the code or behavior of at least one such function."
+              },
+              "instructions": "Identify the delivered change's target. Is any function it changes a profile cron callback or an ATM hook for a profile? Either one brings the ATM command list return contract into scope.",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "The described work makes no concrete incompatible return claim about a profile cron or ATM hook function.",
+                "unclear": "The text describes a return behavior for an in-scope function whose compatibility cannot be resolved because that behavior itself is equivocal.",
+                "yes": "The changed function returns its actions in a different container, returns non-ATM commands, or explicitly fails to return its actions."
+              },
+              "instructions": "Look for a concrete return behavior in the delivered work that contradicts the ATM command list contract for profile cron and ATM hook functions. Missing implementation details do not describe a conflicting behavior.",
+              "type": "choice"
+            }
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-01T02:09:29+00:00",
+          "event": "created",
+          "status": "proposed"
+        },
+        {
+          "at": "2026-12-01T02:14:45+00:00",
+          "event": "locked",
+          "status": "locked",
+          "approval": "Rand 2026-11-30 18:13: Yes to passing req, relayed by arch-ai"
+        }
+      ]
+    }
+  ]
+}

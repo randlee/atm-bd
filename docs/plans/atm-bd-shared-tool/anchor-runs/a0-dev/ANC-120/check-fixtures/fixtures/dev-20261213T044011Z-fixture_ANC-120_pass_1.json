@@ -1,0 +1,144 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T044011Z-fixture_ANC-120_pass_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T04:40:11+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-120/fixture-anchor.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-120:pass:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 348
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-120",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "When atm-bd uninstalls a profile, it must keep the files of that profile's profile-base while another installed profile in the repository declares the same profile-base.",
+      "quote": "Rand 14:09 on arch-ai's profile-base proposal (Declaring: profile.toml gets base = \"hexide-bd\"; Install: writes the base to .atm-bd/hexide-bd/ once; Uninstall: keeps the base while any installed profile still names it; Lint: a file in both base and profile is a conflict): '* Declaring: `profile.toml` gets `base = \"hexide-bd\"`. ... * Install: writes the base when install OR upgrade.  all profiles using a shared base are upgraded together (i.e. you can not upgrade hexide-bd-lite and hexide-bd-swarm separately on computer or on repo.  You can install one on repo OR both.) * Uninstall:  agree * Lint:  agree'",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 14:09 PT",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "satisfied",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "d541e86e99f43e8f66e2d3dae9952af538aa4fff5ae979ad9c158b8dd6232efa",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "The delivery is outside profile and profile-base operations.",
+            "unclear": "The affected operation is unclear.",
+            "yes": "The described change touches any named operation, including profile lint diagnostics."
+          },
+          "instructions": "Does the delivered work touch how atm-bd declares, installs, upgrades, uninstalls or lints profiles or profile-bases?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "It gives no account of retaining shared bases on uninstall, or explicitly says files are removed despite a remaining declaration.",
+            "unclear": "It addresses base files on uninstall but leaves the outcome under a remaining declaration unclear.",
+            "yes": "It states or shows retention under the exact remaining-declaration condition."
+          },
+          "instructions": "Does the delivery state or demonstrate that uninstalling a profile preserves its profile-base files while another installed profile in that repository declares the same base? Judge the claim itself even without a cited artifact.",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "No such deletion is stated. Cleanup after no installed profile declares the base is compatible.",
+            "unclear": "A described cleanup rule might remove files under the retention condition, but the effect is unclear.",
+            "yes": "A described uninstall removes at least one such file despite the existing declaration."
+          },
+          "instructions": "Does the report explicitly state that uninstall deletes base files while another installed profile in the same repository declares that base?",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "The claim lacks concrete support or no retention claim is made.",
+            "unclear": "An artifact is mentioned but the remaining declaration or retention observation is unclear.",
+            "yes": "A checkable artifact specifically demonstrates retention under that condition."
+          },
+          "instructions": "Does the report cite a test, observable outcome or code reference that supports preserving the base files during uninstall while another installed profile in the same repository still declares that base?",
+          "type": "choice"
+        }
+      },
+      "verdict": "satisfied",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.01,
+            "unclear": 0.0,
+            "yes": 0.99
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.01,
+            "unclear": 0.0,
+            "yes": 0.99
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        }
+      },
+      "min_confidence": 0.98,
+      "explanation": "The directive was followed and evidenced.",
+      "usage": {
+        "input_tokens": 948,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 348
+    }
+  ],
+  "summary": {
+    "counts": {
+      "satisfied": 1
+    },
+    "failing": [],
+    "leaning_counts": {
+      "satisfied": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": true
+  }
+}

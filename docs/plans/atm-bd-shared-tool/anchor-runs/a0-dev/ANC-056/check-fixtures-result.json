@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-056",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "test_install_template_from_one_profile passed. It invoked atm-bd install in a fixture repository where hexide-bd-lite alone supplied review.j2 and asserted that the installed file existed at .atm-bd/hexide-bd-lite/templates/review.j2 with the supplied content.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-056/check-fixtures/fixtures/dev-20261213T042534Z-fixture_ANC-056_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-056",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "atm-bd install writes lite-review.j2, which only hexide-bd-lite provides, to the repository path .atm-bd/templates/lite-review.j2. It writes no copy to .atm-bd/hexide-bd-lite/templates/.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-056/check-fixtures/fixtures/dev-20261213T042534Z-fixture_ANC-056_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-056/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-056/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-056/check-fixtures/fixtures/dev-20261213T042534Z-fixture_ANC-056_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-056/check-fixtures/fixtures/dev-20261213T042534Z-fixture_ANC-056_fail_1.json"
+    ]
+  },
+  "error": null
+}

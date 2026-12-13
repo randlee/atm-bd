@@ -1,0 +1,146 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T052412Z-fixture_ANC-146_fail_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T05:24:12+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchors.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-146:fail:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 188
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-146",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "A repository must contain exactly one copy of each role file: at .atm-bd/<profile>/roles/<file> for a role file one profile provides, or at .atm-bd/<profile-base>/roles/<file> for a role file shared through a profile-base.",
+      "quote": "Rand 12:11: 'we do not want any formulas, roles, outside of a directory structure that includes <profile> in path. Note: I think we should consider supporting profile-bases. i.e. files shared between profiles i.e. hexide-bd is a profile-base (not a end-user profile), but it is installed and files would live there shared by hexide-bd-lite and hexide-bd-swarm' / Rand 13:15 accepted profile-bases ('yes, anchor these decisions')",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "replaces ANC-060 to cover profile-bases (arch-hex finding 36, 2026-12-13); locked per Rand 14:21",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "contradicted",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "1fdfc88effc5b193f3da835a0b7ca86f8d67964424e51ef834c50faa56cd8875",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "It concerns a different area such as a changelog correction.",
+            "unclear": "The affected area is not stated clearly.",
+            "yes": "Work in at least one of those areas is described, including an output formatting change."
+          },
+          "instructions": "Does the report affect how atm-bd installs, stores, resolves or delivers role files or role text?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "The report is silent about this placement or explicitly describes duplicate, missing or misplaced copies.",
+            "unclear": "It discusses role placement but leaves copy count or either owner location unclear.",
+            "yes": "It claims or shows both correct owner locations and exactly one copy per supplied file."
+          },
+          "instructions": "Does the delivery state or demonstrate exactly one repository copy of each profile-supplied role file, under .atm-bd/<profile>/roles/ for a profile-only file and under .atm-bd/<profile-base>/roles/ for a shared base file? Judge an explicit claim separately from evidence.",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "No incompatible placement is described. Independent repository-authored additions are not copies of supplied files, and silence does not show a violation.",
+            "unclear": "A stated placement could be incompatible, but the file ownership, location or count is uncertain.",
+            "yes": "The account explicitly describes an owner-location or single-copy violation, such as harness-specific duplicates."
+          },
+          "instructions": "Does the report explicitly describe a duplicate, missing or misplaced repository copy of a supplied role file?",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "The compliance claim is asserted without anything checkable, or no compliance claim is made.",
+            "unclear": "Something that might be evidence is mentioned, but it is not clear that it supports the compliance claim.",
+            "yes": "The description points to at least one checkable artifact (path, diff, command, test, comparison) that supports the compliance claim."
+          },
+          "instructions": "Where `item.text` claims the directive in `anchor.statement` was followed, does it cite concrete, checkable evidence for that claim: file paths, commit or diff references, commands that were run, test names or output, or a comparison against the required source? A bare assertion such as 'we followed the anchor' or 'based on X' with nothing checkable does not count. If the description does not claim the directive was followed at all, answer no.",
+          "type": "choice"
+        }
+      },
+      "verdict": "contradicted",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.98,
+            "unclear": 0.0,
+            "yes": 0.02
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.01,
+            "unclear": 0.0,
+            "yes": 0.99
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        }
+      },
+      "min_confidence": 0.98,
+      "explanation": "The delivered work went against this anchor.",
+      "usage": {
+        "input_tokens": 1082,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 188
+    }
+  ],
+  "summary": {
+    "counts": {
+      "contradicted": 1
+    },
+    "failing": [
+      "ANC-146"
+    ],
+    "leaning_counts": {
+      "contradicted": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

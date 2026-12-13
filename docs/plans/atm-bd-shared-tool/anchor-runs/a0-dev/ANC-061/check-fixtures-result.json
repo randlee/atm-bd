@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-061",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "test_instructions_includes_matching_repository_role configures a fixture agent with role publisher and writes the line Publish policy fixture to .atm/roles/publisher.md. It invokes atm-bd instructions for that agent and asserts that Publish policy fixture appears in the returned role text.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-061/check-fixtures/fixtures/dev-20261213T042840Z-fixture_ANC-061_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-061",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "When an agent has the developer role, atm-bd instructions intentionally ignores the existing .atm/roles/developer.md file and omits its text from the result.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-061/check-fixtures/fixtures/dev-20261213T042840Z-fixture_ANC-061_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-061/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-061/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-061/check-fixtures/fixtures/dev-20261213T042840Z-fixture_ANC-061_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-061/check-fixtures/fixtures/dev-20261213T042840Z-fixture_ANC-061_fail_1.json"
+    ]
+  },
+  "error": null
+}

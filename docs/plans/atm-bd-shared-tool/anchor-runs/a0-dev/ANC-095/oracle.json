@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-095",
+  "authority_citations": [
+    "ANC-095 v1, locked statement and scope",
+    "Approved intent v7, repo implementation override proposal at 13:44 and acceptance at 13:46"
+  ],
+  "cases": [
+    {
+      "case_id": "anc095-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Report the repository implementation on upgrade",
+        "text": "In plugins.py, when atm-bd install upgrades an installed profile whose repository configuration sets implementation, the upgrade message lists that setting as an implementation override."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The cited code location and behavior explicitly cover the upgrade trigger and identification of the setting as an override."
+    },
+    {
+      "case_id": "anc095-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Select the configured implementation class",
+        "text": "The atm-bd profile resolver now imports the class named by the repository\u2019s implementation setting."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "Selecting the configured class is in scope, but selection itself says nothing about reporting the override on upgrade."
+    },
+    {
+      "case_id": "anc095-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Upgrade reporting for profile implementation",
+        "text": "The work updates how upgrade output concerns the repository implementation setting. The description explicitly leaves open whether atm-bd install reports it as an override."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "The report addresses the relevant topic but supplies no actual reporting behavior or conflicting action."
+    },
+    {
+      "case_id": "anc095-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Silently use the configured implementation on upgrade",
+        "text": "The repository sets implementation for profile demo. When atm-bd install upgrades demo, it selects the configured class but prints only the version upgrade and explicitly omits any mention of the implementation override."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "The repository implementation setting is present and the upgrade explicitly omits reporting it as an override."
+    },
+    {
+      "case_id": "anc095-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Website artwork refresh",
+        "text": "Replaced a website footer logo with an updated SVG."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "The change has no connection to class selection or repository profile settings."
+    },
+    {
+      "case_id": "anc095-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Distinguish package implementation from a repository override",
+        "text": "test_upgrade_prints_implementation_override passed. The upgraded profile had a package entry point and a repository implementation setting. The observed atm-bd install output listed the repository setting in its overrides section, while it described the package entry point separately."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The named test verifies that the repository implementation is identified as an override rather than a normal entry-point label."
+    },
+    {
+      "case_id": "anc095-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Report the upgrade override even when startup output is quiet",
+        "text": "test_upgrade_override_reporting passed. The profile startup path printed no override message. Later, atm-bd install upgraded the same profile while the repository implementation setting was still present and printed \"implementation override: repo:Custom\"."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The statement constrains reporting at profile upgrade. Quiet startup is compatible with a reported upgrade override."
+    },
+    {
+      "case_id": "anc095-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Report implementation as an override",
+        "text": "When atm-bd install upgrades a profile with a repository implementation setting, it now reports implementation as an override."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "The reporting behavior is asserted without a checkable artifact."
+    },
+    {
+      "case_id": "anc095-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Observe the configured implementation in the upgrade override output",
+        "text": "test_install_upgrade_shows_repo_implementation passed. It wrote implementation = \"repo:Custom\" to the repository profile configuration, upgraded the already installed demo profile with atm-bd install, and verified that stdout listed implementation under Overrides."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The named test observes the relevant condition, upgrade invocation and output classification."
+    }
+  ]
+}

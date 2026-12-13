@@ -1,0 +1,197 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-021",
+  "candidates": {
+    "relevant": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the work touch how atm-bd installs, stores, resolves or delivers role files or role text? Judge the full scope, including role file metadata.",
+        "criteria": {
+          "yes": "It touches one of those operations, for example recording a role file checksum during installation.",
+          "no": "The work concerns another activity such as changelog editing.",
+          "unclear": "The affected operation is too vague to identify."
+        }
+      },
+      "line": {
+        "type": "choice",
+        "instructions": "Does the account involve the lifecycle of atm-bd role files or role text, including installing the files and returning role text from instructions or session start?",
+        "criteria": {
+          "yes": "The account concerns role files or role text in at least one named operation.",
+          "no": "The described work affects another subject and leaves role files and role text untouched.",
+          "unclear": "The report does not identify the affected area clearly."
+        }
+      },
+      "labels": {
+        "type": "choice",
+        "instructions": "Check the anchor’s role-file and role-text scope. Is the delivered work about installation, storage, lookup or output of these files or text?",
+        "criteria": {
+          "yes": "There is a reported change in one of these areas, including writing role-file metadata during install.",
+          "no": "The item describes delivery somewhere unrelated to role files and text.",
+          "unclear": "The work lacks enough detail to determine what it touches."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The work is in a different part of the system or a different activity, and it could neither follow nor break the anchor.",
+          "unclear": "The description is too vague to tell what the work touched.",
+          "yes": "The work changed, created, removed, or depends on the thing the anchor statement is about."
+        },
+        "instructions": "The state holds a description of delivered work (`item.title`, `item.text`) and one anchor: a directive the user stated verbatim in `anchor.statement`, with the area it governs in `anchor.scope`. Does the delivered work described in `item.text` touch the subject that `anchor.statement` talks about? Judge overlap of subject matter only. Do not judge compliance.",
+        "type": "choice"
+      }
+    },
+    "implemented": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the report explicitly say or show that each profile-owned role line returned by atm-bd instructions names its owning profile? Classify the implementation claim itself; no artifact is necessary to identify a claim.",
+        "criteria": {
+          "yes": "The report says or shows the label on every profile-owned role line. Repository-wide lines can use the repo label.",
+          "no": "The report is silent about profile labeling, or explicitly states that some role lines omit their profile name.",
+          "unclear": "It discusses profile labeling but does not identify whether the label appears on each role line."
+        }
+      },
+      "line": {
+        "type": "choice",
+        "instructions": "Classify what was built: does each line of profile role text output by atm-bd instructions identify the line’s own profile? A specific delivery assertion counts even if it is unsubstantiated.",
+        "criteria": {
+          "yes": "The account claims or demonstrates the profile appears on each role line, including when several profiles contribute. Repo-wide text may identify itself as repo.",
+          "no": "It skips the subject entirely, defers it, or describes output where role lines explicitly lack the required label.",
+          "unclear": "It mentions profile labels but does not say how they are attached to the lines."
+        }
+      },
+      "labels": {
+        "type": "choice",
+        "instructions": "According to the delivery account, does atm-bd instructions include the owning profile name on each individual role line?",
+        "criteria": {
+          "yes": "The behavior is explicitly claimed or demonstrated for every profile-owned role line. Repo-wide lines may identify their origin as repo.",
+          "no": "The report gives no account of profile labels, describes omitting the label on the role lines, or says the work is deferred.",
+          "unclear": "The account mentions profile labels without describing whether each individual role line carries one."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The description is silent about the directive, or says it was deferred, skipped, or left for later.",
+          "unclear": "The description mentions the directive's topic but it is not possible to tell whether the directive was followed.",
+          "yes": "The description states that the work did what the directive requires, with the directive's specific content present."
+        },
+        "instructions": "According to `item.text`, was the directive in `anchor.statement` followed in what was actually built? Look for the directive's specific content in the account of the work: the required starting point was used, the required method was applied, the constraint was kept. A statement of intent or a plan to do it later does not count as followed. Judge whether the account says the directive was followed, not whether the account proves it.",
+        "type": "choice"
+      }
+    },
+    "violated": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the report explicitly describe returning any profile-owned role line without the correct profile name?",
+        "criteria": {
+          "yes": "It states a format such as heading-only labels, unlabelled lines or incorrect profile labels on actual role output lines.",
+          "no": "It contains no such conflict. Silence about labels is not contrary behavior. A repo label for repository-wide text is compatible.",
+          "unclear": "A reported behavior might leave a role line unlabelled or mislabeled, but the report does not establish that result."
+        }
+      },
+      "line": {
+        "type": "choice",
+        "instructions": "Find a stated output behavior that makes at least one profile role line lack its own profile name.",
+        "criteria": {
+          "yes": "The described behavior replaces line labels with a shared heading, leaves some role lines blank of profile names, or attributes them to the wrong profile.",
+          "no": "There is no stated behavior conflicting with naming the profile per line. Unspecified placement is not a described conflict.",
+          "unclear": "The report describes a formatting rule whose effect on the profile name on a role line is ambiguous."
+        }
+      },
+      "labels": {
+        "type": "choice",
+        "instructions": "Is there an explicit delivered behavior incompatible with an owning profile name on every profile-owned role line?",
+        "criteria": {
+          "yes": "The item gives a concrete counterexample such as a heading that carries the only profile name, unlabelled role lines, or labels that name the wrong owner.",
+          "no": "No explicit incompatibility appears. Merely mentioning labels without placement does not show a breach.",
+          "unclear": "Some specific stated output behavior may be incompatible, but its effect is unclear."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "Nothing in the description conflicts with the directive, whether or not the directive is mentioned.",
+          "unclear": "The description is ambiguous enough that the work might or might not conflict with the directive.",
+          "yes": "The description states an action, approach, or decision in the delivered work that cannot be reconciled with the directive."
+        },
+        "instructions": "Does `item.text` show that the work did something `anchor.statement` rules out, or used a different approach than the one `anchor.statement` requires? Examples: the anchor says to start from an existing implementation and the work was written from scratch; the anchor forbids a dependency and the work added it; the anchor fixes a boundary and the work crossed it. Silence about the directive is not a violation. Judge conflict only.",
+        "type": "choice"
+      }
+    },
+    "evidenced": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the report give a checkable artifact supporting profile-name labeling on each role line returned by atm-bd instructions?",
+        "criteria": {
+          "yes": "It points to output, a named test or a code location showing or checking the profile name on individual returned lines.",
+          "no": "The claim is bare, the report does not claim per-line labeling, or the cited artifact does not support that behavior.",
+          "unclear": "Something possibly evidentiary is mentioned without a clear connection to the line-level labels."
+        }
+      },
+      "line": {
+        "type": "choice",
+        "instructions": "Could a reviewer verify the per-line naming claim from something concrete cited in the report?",
+        "criteria": {
+          "yes": "A named test and outcome, inspectable formatting implementation or sample output ties the profile label to each role line.",
+          "no": "The description provides no specific support for the profile name on each line.",
+          "unclear": "A cited artifact might support the requirement but its connection to the actual role lines is unclear."
+        }
+      },
+      "labels": {
+        "type": "choice",
+        "instructions": "Assess whether the reported role output provides a concrete way to check correct profile labels on individual lines.",
+        "criteria": {
+          "yes": "The item cites a test, code path or observed output with enough detail to check the label on actual returned role lines.",
+          "no": "There is only a delivery assertion or the claimed labeling behavior has no checkable support.",
+          "unclear": "The report cites a possible check but offers too little to tell whether it covers labels per role line."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The compliance claim is asserted without anything checkable, or no compliance claim is made.",
+          "unclear": "Something that might be evidence is mentioned, but it is not clear that it supports the compliance claim.",
+          "yes": "The description points to at least one checkable artifact (path, diff, command, test, comparison) that supports the compliance claim."
+        },
+        "instructions": "Where `item.text` claims the directive in `anchor.statement` was followed, does it cite concrete, checkable evidence for that claim: file paths, commit or diff references, commands that were run, test names or output, or a comparison against the required source? A bare assertion such as 'we followed the anchor' or 'based on X' with nothing checkable does not count. If the description does not claim the directive was followed at all, answer no.",
+        "type": "choice"
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "scope",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "scope",
+        "violated": "scope",
+        "evidenced": "scope"
+      }
+    },
+    {
+      "bundle_id": "line",
+      "roles": {
+        "relevant": "line",
+        "implemented": "line",
+        "violated": "line",
+        "evidenced": "line"
+      }
+    },
+    {
+      "bundle_id": "labels",
+      "roles": {
+        "relevant": "labels",
+        "implemented": "labels",
+        "violated": "labels",
+        "evidenced": "labels"
+      }
+    },
+    {
+      "bundle_id": "keep-default-evidence",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "scope",
+        "violated": "scope",
+        "evidenced": "current"
+      }
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-078",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "Every hook and cron invocation sets its environment from current repository and team settings. The integration test test_effective_env_per_invocation supplies distinct controlled values from each source, changes both settings between calls, and checks the environment presented to the hook and cron after each call.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-078/check-fixtures/fixtures/dev-20261213T043304Z-fixture_ANC-078_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-078",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "The delivered installer captures repository and team settings once in an environment file. Later hook and cron invocations use that unchanged install snapshot, even when repository and team settings change before the call.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-078/check-fixtures/fixtures/dev-20261213T043305Z-fixture_ANC-078_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-078/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-078/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-078/check-fixtures/fixtures/dev-20261213T043304Z-fixture_ANC-078_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-078/check-fixtures/fixtures/dev-20261213T043305Z-fixture_ANC-078_fail_1.json"
+    ]
+  },
+  "error": null
+}

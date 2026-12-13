@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-003",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "The lite start hook reads the selected profile for the phase named in the call and checks it against lite. test_start_hook_uses_called_phase_profile sets the called phase's profile to swarm while the other phase runs lite, then verifies the hook returns no start actions for the called phase. The same test verifies that changing the called phase's profile to lite permits the start actions.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-003/check-fixtures/fixtures/dev-20261213T045209Z-fixture_ANC-003_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-003",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "The lite-only phase close hook now deliberately skips the called phase's profile check. It runs for any phase, including phases configured for swarm.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-003/check-fixtures/fixtures/dev-20261213T045209Z-fixture_ANC-003_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-003/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-003/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-003/check-fixtures/fixtures/dev-20261213T045209Z-fixture_ANC-003_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-003/check-fixtures/fixtures/dev-20261213T045209Z-fixture_ANC-003_fail_1.json"
+    ]
+  },
+  "error": null
+}

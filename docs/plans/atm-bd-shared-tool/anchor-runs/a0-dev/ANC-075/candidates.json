@@ -1,0 +1,206 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-075",
+  "candidates": {
+    "relevant": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the delivered work change how atm-bd installs, stores, resolves or runs profile files in a repository, including skills, agents, references, hook or cron scripts, or profile settings?",
+        "criteria": {
+          "yes": "A described change touches any of those scoped profile file operations.",
+          "no": "The work is outside profile file handling, such as updating a changelog.",
+          "unclear": "The affected operation cannot be determined."
+        }
+      },
+      "entries": {
+        "type": "choice",
+        "instructions": "Check the scope of ANC-075. Does the reported change touch installation, storage, resolution or execution of repository profile files?",
+        "criteria": {
+          "yes": "The item covers scoped handling of at least one profile file type, including settings.",
+          "no": "Only work unrelated to repository profile files is described.",
+          "unclear": "The report does not identify the type or operation clearly."
+        }
+      },
+      "destinations": {
+        "type": "choice",
+        "instructions": "Is the described delivery in the scope of how atm-bd installs, stores, resolves, or runs profile files in the repository?",
+        "criteria": {
+          "yes": "It describes work affecting one of those operations for a profile file, even if the file is not a skill entry.",
+          "no": "It describes only work in a different area of the project.",
+          "unclear": "The report lacks detail about what the work touches."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The work is in a different part of the system or a different activity, and it could neither follow nor break the anchor.",
+          "unclear": "The description is too vague to tell what the work touched.",
+          "yes": "The work changed, created, removed, or depends on the thing the anchor statement is about."
+        },
+        "instructions": "The state holds a description of delivered work (`item.title`, `item.text`) and one anchor: a directive the user stated verbatim in `anchor.statement`, with the area it governs in `anchor.scope`. Does the delivered work described in `item.text` touch the subject that `anchor.statement` talks about? Judge overlap of subject matter only. Do not judge compliance.",
+        "type": "choice"
+      }
+    },
+    "implemented": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the report say or demonstrate that installing a profile writes each skill’s SKILL.md in .claude/skills/, .codex/skills/ and .cursor/skills/? Judge stated delivery behavior independently of how it is supported.",
+        "criteria": {
+          "yes": "It claims or shows the entry file for every profile skill in each of the three harness folders.",
+          "no": "It gives no implementation account about writing profile skill entries or explicitly says only a subset is written.",
+          "unclear": "It discusses installing skill entries but leaves coverage across skills or harnesses unspecified."
+        }
+      },
+      "entries": {
+        "type": "choice",
+        "instructions": "Does the delivered atm-bd install provide a SKILL.md copy for every skill in the profile in the skill trees of Claude, Codex and Cursor?",
+        "criteria": {
+          "yes": "The exact all-skill, all-harness behavior is asserted or demonstrated, even if no artifact is cited.",
+          "no": "The delivery description does not get into this behavior, or it explicitly excludes a required copy.",
+          "unclear": "The delivery discusses skill entry placement but does not establish which harnesses or skills are covered."
+        }
+      },
+      "destinations": {
+        "type": "choice",
+        "instructions": "For each profile skill, is writing its SKILL.md under every supported harness’s skills directory described as delivered by atm-bd install?",
+        "criteria": {
+          "yes": "The report states or demonstrates complete deployment to .claude/skills/, .codex/skills/ and .cursor/skills/.",
+          "no": "No profile skill entry writing is described, or an entry is explicitly excluded from a required location.",
+          "unclear": "Skill entry installation is discussed without specifying whether all required copies are written."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The description is silent about the directive, or says it was deferred, skipped, or left for later.",
+          "unclear": "The description mentions the directive's topic but it is not possible to tell whether the directive was followed.",
+          "yes": "The description states that the work did what the directive requires, with the directive's specific content present."
+        },
+        "instructions": "According to `item.text`, was the directive in `anchor.statement` followed in what was actually built? Look for the directive's specific content in the account of the work: the required starting point was used, the required method was applied, the constraint was kept. A statement of intent or a plan to do it later does not count as followed. Judge whether the account says the directive was followed, not whether the account proves it.",
+        "type": "choice"
+      }
+    },
+    "violated": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the report say that an actual profile skill’s SKILL.md is omitted from at least one supported skills folder during installation?",
+        "criteria": {
+          "yes": "A stated install rule leaves a required entry file absent, such as skipping Cursor.",
+          "no": "Nothing stated conflicts with installing all skill entries in all three destinations. Sharing references or leaving a path unspecified does not establish an omitted entry.",
+          "unclear": "A reported install condition might skip an entry file but its effect is unclear."
+        }
+      },
+      "entries": {
+        "type": "choice",
+        "instructions": "Identify explicit delivery behavior incompatible with duplicating a profile skill’s SKILL.md to every supported harness.",
+        "criteria": {
+          "yes": "The report describes a concrete skill entry or harness destination being excluded, or writing a single shared entry in place of the required copies.",
+          "no": "The report does not describe a contrary entry-file policy. Non-entry references may be shared.",
+          "unclear": "It states a placement rule that might exclude a required copy, with the result unresolved."
+        }
+      },
+      "destinations": {
+        "type": "choice",
+        "instructions": "Find a stated omission of a required skill entry at a supported harness destination.",
+        "criteria": {
+          "yes": "The account explicitly omits at least one required SKILL.md copy during profile installation.",
+          "no": "It does not state any omission. Consolidating other profile file types does not omit the entry copies.",
+          "unclear": "A stated installation behavior may omit a copy but the effect is not clear."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "Nothing in the description conflicts with the directive, whether or not the directive is mentioned.",
+          "unclear": "The description is ambiguous enough that the work might or might not conflict with the directive.",
+          "yes": "The description states an action, approach, or decision in the delivered work that cannot be reconciled with the directive."
+        },
+        "instructions": "Does `item.text` show that the work did something `anchor.statement` rules out, or used a different approach than the one `anchor.statement` requires? Examples: the anchor says to start from an existing implementation and the work was written from scratch; the anchor forbids a dependency and the work added it; the anchor fixes a boundary and the work crossed it. Silence about the directive is not a violation. Judge conflict only.",
+        "type": "choice"
+      }
+    },
+    "evidenced": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Is there a checkable artifact that supports the claim that profile installation writes each skill’s SKILL.md in all three harness folders?",
+        "criteria": {
+          "yes": "A cited test, source location or observed installation result checks or demonstrates all required destinations.",
+          "no": "The item has no concrete support for all-destination skill entry installation.",
+          "unclear": "An artifact is referenced but its coverage of the entry files or harnesses is uncertain."
+        }
+      },
+      "entries": {
+        "type": "choice",
+        "instructions": "Could a reviewer confirm the three-harness placement of profile SKILL.md entries from a concrete check cited in the account?",
+        "criteria": {
+          "yes": "The account cites a test, code path, or output that supports this placement for each skill.",
+          "no": "The claim stands alone or the cited material does not support all three placements.",
+          "unclear": "Evidence is named but its connection to each skill entry destination is unclear."
+        }
+      },
+      "destinations": {
+        "type": "choice",
+        "instructions": "Does the report provide inspectable support for the claim that installing a profile puts SKILL.md for each skill in the Claude, Codex and Cursor skills trees?",
+        "criteria": {
+          "yes": "There is a concrete artifact that connects the profile installation to the required copies.",
+          "no": "No artifact substantiates all three destinations, or there is no claim of the behavior.",
+          "unclear": "Something possibly evidentiary is cited but it is unclear whether it verifies this placement."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The compliance claim is asserted without anything checkable, or no compliance claim is made.",
+          "unclear": "Something that might be evidence is mentioned, but it is not clear that it supports the compliance claim.",
+          "yes": "The description points to at least one checkable artifact (path, diff, command, test, comparison) that supports the compliance claim."
+        },
+        "instructions": "Where `item.text` claims the directive in `anchor.statement` was followed, does it cite concrete, checkable evidence for that claim: file paths, commit or diff references, commands that were run, test names or output, or a comparison against the required source? A bare assertion such as 'we followed the anchor' or 'based on X' with nothing checkable does not count. If the description does not claim the directive was followed at all, answer no.",
+        "type": "choice"
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "scope",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "scope",
+        "violated": "scope",
+        "evidenced": "scope"
+      }
+    },
+    {
+      "bundle_id": "entries",
+      "roles": {
+        "relevant": "entries",
+        "implemented": "entries",
+        "violated": "entries",
+        "evidenced": "entries"
+      }
+    },
+    {
+      "bundle_id": "destinations",
+      "roles": {
+        "relevant": "destinations",
+        "implemented": "destinations",
+        "violated": "destinations",
+        "evidenced": "destinations"
+      }
+    },
+    {
+      "bundle_id": "scope-relevance",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "current",
+        "violated": "current",
+        "evidenced": "current"
+      }
+    },
+    {
+      "bundle_id": "all-harnesses",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "scope",
+        "violated": "scope",
+        "evidenced": "current"
+      }
+    }
+  ]
+}

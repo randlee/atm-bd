@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-021",
+  "authority_citations": [
+    "ANC-021 v1, locked statement, scope and provenance",
+    "Approved intent v7, ROLES, Rand 12:22 and approved 12:40 proposal"
+  ],
+  "cases": [
+    {
+      "case_id": "anc021-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Label the returned role lines",
+        "text": "atm-bd instructions prefixes each role line it returns with the profile that owns it. test_instructions_profile_label_each_line checks that each line from a two-line lite role file starts with the lite profile name."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-021 v1: The report claims the profile name appears on each line and identifies a test that checks individual lines."
+    },
+    {
+      "case_id": "anc021-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Add role file checksums",
+        "text": "The installer records a SHA-256 checksum for each role file it writes. The report only describes installation checksums and gives no account of role text formatting."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "ANC-021 v1: Role file installation is in scope and the report is silent about line labels. Installation checksums do not conflict with line labels."
+    },
+    {
+      "case_id": "anc021-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Adjust role label formatting",
+        "text": "The delivery adjusts the profile labels associated with role output from atm-bd instructions. The report gives no details about where those labels appear."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "ANC-021 v1: The account is about the required topic. It does not give enough detail to determine whether each role line names its profile or to describe a conflict."
+    },
+    {
+      "case_id": "anc021-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Label role sections with headings only",
+        "text": "atm-bd instructions now puts the profile name on a section heading only. All the actual role lines under the heading are emitted without the profile name."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "ANC-021 v1: An explicit heading-only format leaves the actual role lines without profile names."
+    },
+    {
+      "case_id": "anc021-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Correct changelog punctuation",
+        "text": "The only delivered change fixes a typo in CHANGELOG.md."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "ANC-021 v1: Editing the changelog does not affect role files or role text."
+    },
+    {
+      "case_id": "anc021-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Label individual lines when multiple profiles contribute",
+        "text": "When a lite phase and a swarm phase are in progress, atm-bd instructions names each role line’s own profile. test_instructions_label_active_profile_lines asserts the lite profile label on both lite role lines and the swarm profile label on both swarm role lines."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-021 v1: The named test confirms every line receives the correct label, even with more than one profile contributing."
+    },
+    {
+      "case_id": "anc021-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Label repository-owned role text",
+        "text": "Each profile-owned role line returned by atm-bd instructions carries its owning profile name. Repository-wide role lines carry the label repo because they have no profile. test_instructions_role_line_origins observes a lite label on each line from a lite profile and the repo label on each repository-wide role line."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-021 v1: The approved 12:40 proposal explicitly labels repository-wide text repo, while profile-owned role lines each name their profile."
+    },
+    {
+      "case_id": "anc021-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Prefix every role line with its profile",
+        "text": "Every role line returned by the delivered atm-bd instructions command now names its owning profile. The delivery note gives no file, test or example output for that claim."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "ANC-021 v1: The text makes the specific delivery claim without a checkable artifact."
+    },
+    {
+      "case_id": "anc021-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Check profile ownership on every returned line",
+        "text": "test_instructions_prefixes_each_profile_role_line runs atm-bd instructions against fixture roles for active lite and swarm phases. Each role file has two distinct lines. The test asserts the complete output contains lite’s name on each of its two lines and swarm’s name on each of its two lines."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-021 v1: The named command-level test checks both line coverage and correct attribution with controlled inputs."
+    }
+  ]
+}

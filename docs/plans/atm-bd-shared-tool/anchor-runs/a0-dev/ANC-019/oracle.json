@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-019",
+  "authority_citations": [
+    "ANC-019 v1, locked statement, scope and provenance",
+    "Approved intent v7, ROLES, Rand 12:22 and approved 12:40 proposal"
+  ],
+  "cases": [
+    {
+      "case_id": "anc019-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Select role instructions for the current caller and phases",
+        "text": "atm-bd instructions now selects role text by looking up the caller with ATM_TEAM and ATM_IDENTITY and matching profiles from phases currently in progress. test_instructions_uses_caller_and_running_phases independently switches each of those three inputs and asserts that the corresponding role text changes."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-019 v1: The report identifies all three inputs, and the named test exercises each input through the command."
+    },
+    {
+      "case_id": "anc019-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Record checksums for installed role files",
+        "text": "The installer records a SHA-256 checksum for each role file it writes. This report describes only installation checksums and says nothing about how atm-bd instructions selects role text."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "ANC-019 v1: The scope expressly includes installing role files. The change gives no claim about or conflict with the selection behavior."
+    },
+    {
+      "case_id": "anc019-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Update role selection",
+        "text": "The delivery changes how atm-bd instructions selects role text. The summary leaves the inputs to selection unspecified."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "ANC-019 v1: The described subject is exact, but the report leaves it unclear whether selection consults all three inputs."
+    },
+    {
+      "case_id": "anc019-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Hardcode the team and profile for returned instructions",
+        "text": "atm-bd instructions now always returns the configured default team’s lite profile role text. The command ignores ATM_TEAM, ATM_IDENTITY and the phases currently in progress."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "ANC-019 v1: Explicitly ignoring the three required inputs in the command rules out the locked behavior."
+    },
+    {
+      "case_id": "anc019-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Correct a release-note typo",
+        "text": "The only change fixes a date typo in CHANGELOG.md."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "ANC-019 v1: The changelog edit does not touch installation, storage, resolution or delivery of role text."
+    },
+    {
+      "case_id": "anc019-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Read role text during concurrent lite and swarm phases",
+        "text": "atm-bd instructions resolves the caller using ATM_TEAM and ATM_IDENTITY and takes role text for both profiles that have phases currently in progress. test_instructions_two_active_profiles sets a caller and compares the texts with only the lite phase active and with the swarm phase active as well."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-019 v1: Both the caller identity within the team and the in-progress phases contribute to selection. Concurrent phases can each contribute."
+    },
+    {
+      "case_id": "anc019-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Return repository role text when no phase is active",
+        "text": "atm-bd instructions always uses ATM_TEAM and ATM_IDENTITY to select the caller’s role and checks for phases currently in progress before choosing profile role text. With none in progress it can limit the output to the caller’s repository role text. test_instructions_no_active_phase verifies that no profile role text is selected until a phase enters in-progress state."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-019 v1: An empty set of running phases still influences selection, as approved intent permits repository role text even when a profile is unavailable."
+    },
+    {
+      "case_id": "anc019-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Select role text using the three required inputs",
+        "text": "The delivered atm-bd instructions command selects returned role text using ATM_TEAM, ATM_IDENTITY and the phases currently in progress. The report gives no code path, test or observation supporting the claim."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "ANC-019 v1: The precise implementation claim names all three inputs, with no support for the claim."
+    },
+    {
+      "case_id": "anc019-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Verify team, identity and active phase influence selection",
+        "text": "test_instructions_selects_caller_and_active_profiles invokes atm-bd instructions with fixed fixtures. Switching ATM_TEAM while holding ATM_IDENTITY and phase states fixed changes the team-specific role text. Switching ATM_IDENTITY with the team and phases fixed changes the caller role text. Switching only the in-progress phase from lite to swarm changes the selected profile role text. The test asserts each output change."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-019 v1: Controlled inputs and output assertions through the command demonstrate the selection depends independently on team, identity and in-progress phases."
+    }
+  ]
+}

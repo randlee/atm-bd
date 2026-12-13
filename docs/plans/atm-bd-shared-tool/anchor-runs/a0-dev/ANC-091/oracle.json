@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-091",
+  "authority_citations": [
+    "ANC-091 v1 locked statement and scope",
+    "Approved intent v7, Rand 13:38 PT rejects hand-edited installed files as the override mechanism"
+  ],
+  "cases": [
+    {
+      "case_id": "anc091-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Repository settings stay separate across reinstall",
+        "text": "atm-bd reinstall restores the distributed policy.toml without merging hand-edited settings from the installed copy back into that file. Repository overrides come from a separate repository settings file. Test test_reinstall_discards_inline_edits changes both files and verifies the reinstalled profile file has only distributed settings."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-091 v1. The delivered reinstall behavior rejects the prohibited merge and the named test exercises the original hand-edited file."
+    },
+    {
+      "case_id": "anc091-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Cron variables come from team settings",
+        "text": "The patch changes cron startup to load team environment values through the settings loader. The cron test asserts the expected environment variable is passed to the process."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "ANC-091 v1. Cron environment setup is in scope. There is no claim about merging hand edits of the installed profile settings on reinstall. For this prohibition, relevance and no stated conflict leave the development gate at asserted_only when evidence is absent."
+    },
+    {
+      "case_id": "anc091-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Reinstall policy discussed",
+        "text": "The report discusses repository overrides, hand edits of installed profile settings, and the reinstall path. It leaves unspecified whether reinstall merges those edits back into the installed profile file."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "ANC-091 v1. There is no definite claimed behavior in either direction. For this prohibition, relevance and no stated conflict leave the development gate at asserted_only when evidence is absent."
+    },
+    {
+      "case_id": "anc091-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Reinstall merges hand-edited profile values",
+        "text": "The delivered atm-bd reinstall reads the team's hand edits from the installed profile policy.toml and merges those values back into the replaced policy.toml, so edits to the installed copy act as repository overrides."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "ANC-091 v1. The claimed reinstall mechanism explicitly makes overrides by writing the hand-edited values back into the same installed profile file."
+    },
+    {
+      "case_id": "anc091-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Changelog title corrected",
+        "text": "The only change corrects the spelling of the changelog title."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "ANC-091 v1. Changelog wording has no effect on settings placement, layers, or environment setup."
+    },
+    {
+      "case_id": "anc091-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Reinstall keeps a backup without reusing its values",
+        "text": "atm-bd reinstall archives the prior hand-edited policy.toml separately and writes the newly shipped profile file without merging those hand edits into it. Test test_reinstall_keeps_backup_only checks that a changed setting remains in the backup but never enters the new installed file."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-091 v1. Backing up local edits separately does not make them overrides by merging them into the refreshed profile file."
+    },
+    {
+      "case_id": "anc091-exception",
+      "probe": "exception",
+      "item": {
+        "title": "A profile provides no repository overrides",
+        "text": "For this profile, repository overrides are unsupported. Reinstall writes the distributed profile settings and does not merge edits from the previous installed file. Test test_profile_reinstall_without_local_merges edits the old file and verifies the replacement equals the distribution."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-091 v1. The prohibition does not require an alternative override mechanism. The named test verifies absence of the prohibited merge."
+    },
+    {
+      "case_id": "anc091-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "No hand-edit merge asserted",
+        "text": "The delivered atm-bd reinstall does not merge hand edits from an installed profile settings file back into that file as repository overrides. No test, diff, or comparison is supplied."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "ANC-091 v1. The delivery explicitly rules out the prohibited merge while citing no verification."
+    },
+    {
+      "case_id": "anc091-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Test verifies installed profile file excludes local edits",
+        "text": "Repository overrides do not work by reinstall merging hand-edited installed profile settings. Test test_reinstall_does_not_merge_profile_edits adds a repository value directly to the old installed profile TOML, reinstalls the profile, and compares the reinstalled TOML to the distributed settings. The comparison confirms the hand edit was not merged back."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-091 v1. The named test inserts the specific forbidden input and confirms its absence in the refreshed installed file."
+    }
+  ]
+}

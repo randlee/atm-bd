@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-066",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "For an agent with the publisher role, atm-bd instructions includes .atm/roles/lite/publisher.md during a lite phase and leaves it out when none is in progress. Test test_instructions_scopes_repo_role_by_profile compares command output with the same role and file present, first with the lite phase in progress and then with only an unrelated phase running.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-066/check-fixtures/fixtures/dev-20261213T043108Z-fixture_ANC-066_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-066",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "For a publisher, the delivered atm-bd instructions prints .atm/roles/lite/publisher.md whenever lite is installed. It still prints that repository file when a swarm phase is running and there is no lite phase in progress.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-066/check-fixtures/fixtures/dev-20261213T043108Z-fixture_ANC-066_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-066/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-066/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-066/check-fixtures/fixtures/dev-20261213T043108Z-fixture_ANC-066_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-066/check-fixtures/fixtures/dev-20261213T043108Z-fixture_ANC-066_fail_1.json"
+    ]
+  },
+  "error": null
+}

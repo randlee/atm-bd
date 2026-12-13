@@ -1,0 +1,206 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-134",
+  "candidates": {
+    "relevant": {
+      "schedule": {
+        "type": "choice",
+        "instructions": "Does `item.text` describe a delivered change to where atm-bd settings are stored, committed, scoped, or defaulted?",
+        "criteria": {
+          "yes": "It changes or verifies an atm-bd setting or config file in those areas, including phase-file location or cron defaults.",
+          "no": "The work is outside configuration storage, commit policy, scope, and defaults.",
+          "unclear": "The connection between the changed component and a settings behavior remains unclear."
+        }
+      },
+      "fallback": {
+        "type": "choice",
+        "instructions": "Identify whether the change affects atm-bd settings locations, scopes, commit policy, or defaults.",
+        "criteria": {
+          "yes": "A configuration file path, settings layer, environment setting, or supplied default is affected.",
+          "no": "The reported work is unrelated to those settings behaviors.",
+          "unclear": "The settings effect of the work cannot be determined."
+        }
+      },
+      "configuration": {
+        "type": "choice",
+        "instructions": "Is an atm-bd configuration storage, commit, scope, or defaulting behavior part of the reported delivery?",
+        "criteria": {
+          "yes": "The account changes or tests one of those behaviors, including phase file storage and phase cron configuration.",
+          "no": "The report deals only with work outside those changes.",
+          "unclear": "The described component may involve settings but does not establish the relationship."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The work is in a different part of the system or a different activity, and it could neither follow nor break the anchor.",
+          "unclear": "The description is too vague to tell what the work touched.",
+          "yes": "The work changed, created, removed, or depends on the thing the anchor statement is about."
+        },
+        "instructions": "The state holds a description of delivered work (`item.title`, `item.text`) and one anchor: a directive the user stated verbatim in `anchor.statement`, with the area it governs in `anchor.scope`. Does the delivered work described in `item.text` touch the subject that `anchor.statement` talks about? Judge overlap of subject matter only. Do not judge compliance.",
+        "type": "choice"
+      }
+    },
+    "implemented": {
+      "schedule": {
+        "type": "choice",
+        "instructions": "Read the delivered behavior in `item.text`. Does it actually claim phase cron takes its schedule from a configurable setting with a global default?",
+        "criteria": {
+          "yes": "The described scheduler honors the setting and falls back to a global default when no schedule is supplied.",
+          "no": "It says nothing about phase cron schedule settings or explicitly gives a fixed schedule or omits the global default.",
+          "unclear": "The account discusses settings or defaults for phase cron without resolving whether the schedule is configurable and globally defaulted."
+        }
+      },
+      "fallback": {
+        "type": "choice",
+        "instructions": "What does the delivery actually say drives the phase cron schedule and supplies the value when none is configured?",
+        "criteria": {
+          "yes": "It states that an effective setting drives the schedule and takes its fallback from a global default.",
+          "no": "The report gives no such scheduler claim, or expressly gives a fixed value or no global default.",
+          "unclear": "Cron timing configuration is addressed but the actual setting flow or global fallback is uncertain."
+        }
+      },
+      "configuration": {
+        "type": "choice",
+        "instructions": "Does the work account explicitly claim that phase cron resolves its schedule from settings with a global default?",
+        "criteria": {
+          "yes": "The report states that a supplied setting affects phase cron and the setting has a global fallback.",
+          "no": "It leaves this topic unaddressed or gives an explicit contrary implementation such as an unchangeable schedule.",
+          "unclear": "It discusses the source or default without determining whether both parts are implemented."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The description is silent about the directive, or says it was deferred, skipped, or left for later.",
+          "unclear": "The description mentions the directive's topic but it is not possible to tell whether the directive was followed.",
+          "yes": "The description states that the work did what the directive requires, with the directive's specific content present."
+        },
+        "instructions": "According to `item.text`, was the directive in `anchor.statement` followed in what was actually built? Look for the directive's specific content in the account of the work: the required starting point was used, the required method was applied, the constraint was kept. A statement of intent or a plan to do it later does not count as followed. Judge whether the account says the directive was followed, not whether the account proves it.",
+        "type": "choice"
+      }
+    },
+    "violated": {
+      "schedule": {
+        "type": "choice",
+        "instructions": "Does the delivery account specify that phase cron is forced to a fixed schedule, ignores its setting, or lacks a global default for that setting?",
+        "criteria": {
+          "yes": "It explicitly describes a fixed or setting-ignoring schedule or a settings path with no global default.",
+          "no": "No concrete mismatch is stated. Silence or a concrete schedule resolved from settings does not establish fixed behavior.",
+          "unclear": "A possible mismatch is reported but the schedule source or global fallback is unresolved."
+        }
+      },
+      "fallback": {
+        "type": "choice",
+        "instructions": "Find a stated plan execution outcome where phase cron cannot use a configurable schedule with a global default.",
+        "criteria": {
+          "yes": "The runtime schedule is explicitly fixed despite settings changes, or the report explicitly says no global fallback exists.",
+          "no": "No such conflicting outcome is described. Resolving a default or rendering a concrete configured schedule is compatible.",
+          "unclear": "A reported outcome might conflict but does not establish that the setting is bypassed or the default is missing."
+        }
+      },
+      "configuration": {
+        "type": "choice",
+        "instructions": "Does the delivered description explicitly place the phase cron schedule outside a configurable setting with a global default?",
+        "criteria": {
+          "yes": "It says the scheduler uses a fixed code value, disregards a configured value, or lacks a required global fallback.",
+          "no": "There is no concrete conflicting behavior in the report, even when a resolved schedule is written into a generated entry.",
+          "unclear": "A potentially conflicting behavior is stated without enough detail to confirm its relationship to the effective schedule setting."
+        }
+      },
+      "delivered-conflict": {
+        "type": "choice",
+        "instructions": "Look for an explicit delivered decision in `item.text` that forces phase cron to a fixed schedule or takes away its global default. When a report leaves the outcome unspecified and gives no contrary decision, answer no.",
+        "criteria": {
+          "yes": "It states that phase cron disregards a configured schedule, uses an unchangeable code value, or has no global fallback.",
+          "no": "The report states no incompatible delivered decision. Asking about or discussing a possible outcome is not a decision.",
+          "unclear": "The report states a concrete behavior that would conflict if it applies to phase cron, but does not establish which scheduler it applies to."
+        }
+      },
+      "asserted-mismatch": {
+        "type": "choice",
+        "instructions": "Does the text affirmatively report a working phase cron scheduler that ignores configured schedules or has no global default? Judge only actual behavior the text states.",
+        "criteria": {
+          "yes": "It reports a fixed schedule regardless of settings, or an explicit absence of a global default for phase cron.",
+          "no": "No conflicting behavior is asserted. This includes a report that expressly leaves the schedule source or default result unspecified.",
+          "unclear": "The report asserts a potentially conflicting result for some scheduler but does not establish whether it is phase cron."
+        }
+      },
+      "negative-result": {
+        "type": "choice",
+        "instructions": "Identify a factual claim about delivered behavior that contradicts the configurable phase cron schedule with a global default. A topic mention or a description that does not specify how this works counts as no conflict.",
+        "criteria": {
+          "yes": "There is an explicit statement of a nonconfigurable phase cron value, ignored settings, or absent global default.",
+          "no": "There is no statement that concretely describes incompatible behavior.",
+          "unclear": "A concrete possibly incompatible behavior is stated, but its connection to the phase cron schedule is ambiguous."
+        }
+      }
+    },
+    "evidenced": {
+      "schedule": {
+        "type": "choice",
+        "instructions": "Does the report cite checkable support for a configurable phase cron schedule with a global default?",
+        "criteria": {
+          "yes": "A test, code reference, or inspectable output verifies that the schedule is drawn from settings and globally defaulted.",
+          "no": "The compliance claim is absent or unsupported, or cited evidence is about another behavior.",
+          "unclear": "A compliance claim and possible artifact appear but their link to both configurability and the global fallback is uncertain."
+        }
+      },
+      "fallback": {
+        "type": "choice",
+        "instructions": "Can a reader verify the claimed effective schedule and global fallback for phase cron from a checkable artifact named by the report?",
+        "criteria": {
+          "yes": "A named test, code path, or output supports the claim about settings and the fallback.",
+          "no": "The claimed behavior lacks checkable support or is not claimed.",
+          "unclear": "A possible artifact is named for the claim but its coverage of the schedule setting or fallback remains unclear."
+        }
+      },
+      "configuration": {
+        "type": "choice",
+        "instructions": "Where the report claims phase cron's schedule and default are configurable through settings, does it name something that supports that claim?",
+        "criteria": {
+          "yes": "The account cites verification of the configured schedule and its global default.",
+          "no": "The report gives no relevant claim or supporting artifact.",
+          "unclear": "A possible piece of evidence is cited for the claim but what it verifies is unclear."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The compliance claim is asserted without anything checkable, or no compliance claim is made.",
+          "unclear": "Something that might be evidence is mentioned, but it is not clear that it supports the compliance claim.",
+          "yes": "The description points to at least one checkable artifact (path, diff, command, test, comparison) that supports the compliance claim."
+        },
+        "instructions": "Where `item.text` claims the directive in `anchor.statement` was followed, does it cite concrete, checkable evidence for that claim: file paths, commit or diff references, commands that were run, test names or output, or a comparison against the required source? A bare assertion such as 'we followed the anchor' or 'based on X' with nothing checkable does not count. If the description does not claim the directive was followed at all, answer no.",
+        "type": "choice"
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "delivered-conflict",
+      "roles": {
+        "relevant": "current",
+        "implemented": "current",
+        "violated": "delivered-conflict",
+        "evidenced": "current"
+      }
+    },
+    {
+      "bundle_id": "asserted-mismatch",
+      "roles": {
+        "relevant": "current",
+        "implemented": "current",
+        "violated": "asserted-mismatch",
+        "evidenced": "current"
+      }
+    },
+    {
+      "bundle_id": "negative-result",
+      "roles": {
+        "relevant": "current",
+        "implemented": "current",
+        "violated": "negative-result",
+        "evidenced": "current"
+      }
+    }
+  ]
+}

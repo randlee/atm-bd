@@ -1,0 +1,197 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-058",
+  "candidates": {
+    "relevant": {
+      "assets": {
+        "type": "choice",
+        "instructions": "Does the work touch how atm-bd installs, stores or resolves formula or template files? Include source lookup, registry, template entry points and lint within the stated scope.",
+        "criteria": {
+          "yes": "The report describes work in at least one of those surfaces, even if it does not discuss base installation.",
+          "no": "Only an unrelated surface, such as a changelog link, is described.",
+          "unclear": "The affected operation is too vague to identify."
+        }
+      },
+      "trigger": {
+        "type": "choice",
+        "instructions": "Is the delivered change within atm-bd’s installed formula or template handling, from package lookup through repository placement or resolution?",
+        "criteria": {
+          "yes": "A named change concerns formula or template lookup, storage, installation, assignment, rendering paths or lint.",
+          "no": "The described change does not touch handling of formulas or templates.",
+          "unclear": "The account is too vague to determine the affected area."
+        }
+      },
+      "base-files": {
+        "type": "choice",
+        "instructions": "Check for scope overlap with how atm-bd installs, stores or resolves formula or template files, including a change to their lookup paths.",
+        "criteria": {
+          "yes": "The item describes work on one of the scoped operations.",
+          "no": "The work is about an unrelated part of the project.",
+          "unclear": "No affected operation can be determined from the description."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The work is in a different part of the system or a different activity, and it could neither follow nor break the anchor.",
+          "unclear": "The description is too vague to tell what the work touched.",
+          "yes": "The work changed, created, removed, or depends on the thing the anchor statement is about."
+        },
+        "instructions": "The state holds a description of delivered work (`item.title`, `item.text`) and one anchor: a directive the user stated verbatim in `anchor.statement`, with the area it governs in `anchor.scope`. Does the delivered work described in `item.text` touch the subject that `anchor.statement` talks about? Judge overlap of subject matter only. Do not judge compliance.",
+        "type": "choice"
+      }
+    },
+    "implemented": {
+      "assets": {
+        "type": "choice",
+        "instructions": "Does the report state or show that atm-bd install installs both the formula and template files of a declared profile-base as part of installing the declaring profile?",
+        "criteria": {
+          "yes": "The conditional behavior is claimed or demonstrated for both kinds of files. A specific delivery claim counts without evidence.",
+          "no": "The report is silent about installing base files with the profile, defers the behavior, or explicitly says at least one required type is skipped.",
+          "unclear": "Base file handling is discussed but the trigger or the file types installed are unspecified."
+        }
+      },
+      "trigger": {
+        "type": "choice",
+        "instructions": "According to what was delivered, when a profile declaring a base is installed, will atm-bd install materialize both base formulas and base templates?",
+        "criteria": {
+          "yes": "The report directly states or demonstrates the profile installation triggers both writes.",
+          "no": "It does not address this behavior or says that the declaring profile fails to trigger one or both writes.",
+          "unclear": "It mentions handling a declared base but leaves which assets are written or when they are written unclear."
+        }
+      },
+      "base-files": {
+        "type": "choice",
+        "instructions": "Does the described installation of a profile declaring a base also install that base’s formula files and template files?",
+        "criteria": {
+          "yes": "The delivered behavior is explicitly stated or shown for those two classes of files.",
+          "no": "The report omits the conditional install behavior or states that the profile install explicitly leaves either class out.",
+          "unclear": "The report mentions base installation or assets without specifying the condition and required files."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The description is silent about the directive, or says it was deferred, skipped, or left for later.",
+          "unclear": "The description mentions the directive's topic but it is not possible to tell whether the directive was followed.",
+          "yes": "The description states that the work did what the directive requires, with the directive's specific content present."
+        },
+        "instructions": "According to `item.text`, was the directive in `anchor.statement` followed in what was actually built? Look for the directive's specific content in the account of the work: the required starting point was used, the required method was applied, the constraint was kept. A statement of intent or a plan to do it later does not count as followed. Judge whether the account says the directive was followed, not whether the account proves it.",
+        "type": "choice"
+      }
+    },
+    "violated": {
+      "assets": {
+        "type": "choice",
+        "instructions": "Does delivered behavior explicitly fail to install formula or template files from a declared base when the declaring profile is installed?",
+        "criteria": {
+          "yes": "The report says, for example, that installing the declaring profile skips the base entirely, skips either required file type, or needs another profile before writing those base files.",
+          "no": "No contrary behavior is stated. No base writes for a profile with no base declaration are compatible.",
+          "unclear": "A stated rule might omit required base files, but its effect is uncertain."
+        }
+      },
+      "trigger": {
+        "type": "choice",
+        "instructions": "Identify explicit behavior incompatible with installing a declared base’s formulas and templates during installation of its profile.",
+        "criteria": {
+          "yes": "A declaring profile is installed while existing base formula or template assets are intentionally left uninstalled.",
+          "no": "There is no stated incompatible behavior. An install without a base declaration is outside the condition for required base writes.",
+          "unclear": "An expressed condition or omission could prevent a required write, but the report does not settle that."
+        }
+      },
+      "base-files": {
+        "type": "choice",
+        "instructions": "Does the report provide an explicit counterexample to co-installing a declared base’s formulas and templates with its profile?",
+        "criteria": {
+          "yes": "The declaring profile is installed but the report says the base or one required file class is skipped, delayed or only written separately.",
+          "no": "No such counterexample appears. A profile without a declared base does not trigger this condition.",
+          "unclear": "There is a concrete possible counterexample, but the account leaves an important fact unclear."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "Nothing in the description conflicts with the directive, whether or not the directive is mentioned.",
+          "unclear": "The description is ambiguous enough that the work might or might not conflict with the directive.",
+          "yes": "The description states an action, approach, or decision in the delivered work that cannot be reconciled with the directive."
+        },
+        "instructions": "Does `item.text` show that the work did something `anchor.statement` rules out, or used a different approach than the one `anchor.statement` requires? Examples: the anchor says to start from an existing implementation and the work was written from scratch; the anchor forbids a dependency and the work added it; the anchor fixes a boundary and the work crossed it. Silence about the directive is not a violation. Judge conflict only.",
+        "type": "choice"
+      }
+    },
+    "evidenced": {
+      "assets": {
+        "type": "choice",
+        "instructions": "Does the item cite a checkable artifact for the claim that installing a declaring profile installs the declared base’s formulas and templates?",
+        "criteria": {
+          "yes": "A named test, inspectable code location, or observed install result supports writing both file types as part of the profile installation.",
+          "no": "No concrete support for that behavior is given.",
+          "unclear": "A possible artifact is cited, but it is unclear whether it covers both file types and the declared-base installation path."
+        }
+      },
+      "trigger": {
+        "type": "choice",
+        "instructions": "Could a reviewer confirm the two base asset writes for a declaring profile by inspecting something concrete referenced in the report?",
+        "criteria": {
+          "yes": "An artifact ties an installation of a declaring profile to both base formulas and base templates being installed.",
+          "no": "The account offers no concrete artifact or observation supporting that conditional behavior.",
+          "unclear": "It references something that could support the installer behavior but does not make clear whether it checks the required writes."
+        }
+      },
+      "base-files": {
+        "type": "choice",
+        "instructions": "Is there a concrete code reference, test or observed installation result to substantiate that declared-base formula and template files are installed with the declaring profile?",
+        "criteria": {
+          "yes": "The cited artifact or observation lets a reviewer inspect or check both required base asset writes triggered by the profile install.",
+          "no": "The claimed installation has no such checkable support, or no claim is made.",
+          "unclear": "The report names a possible check but its connection to the required assets and trigger is unclear."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The compliance claim is asserted without anything checkable, or no compliance claim is made.",
+          "unclear": "Something that might be evidence is mentioned, but it is not clear that it supports the compliance claim.",
+          "yes": "The description points to at least one checkable artifact (path, diff, command, test, comparison) that supports the compliance claim."
+        },
+        "instructions": "Where `item.text` claims the directive in `anchor.statement` was followed, does it cite concrete, checkable evidence for that claim: file paths, commit or diff references, commands that were run, test names or output, or a comparison against the required source? A bare assertion such as 'we followed the anchor' or 'based on X' with nothing checkable does not count. If the description does not claim the directive was followed at all, answer no.",
+        "type": "choice"
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "assets",
+      "roles": {
+        "relevant": "assets",
+        "implemented": "assets",
+        "violated": "assets",
+        "evidenced": "assets"
+      }
+    },
+    {
+      "bundle_id": "trigger",
+      "roles": {
+        "relevant": "trigger",
+        "implemented": "trigger",
+        "violated": "trigger",
+        "evidenced": "trigger"
+      }
+    },
+    {
+      "bundle_id": "base-files",
+      "roles": {
+        "relevant": "base-files",
+        "implemented": "base-files",
+        "violated": "base-files",
+        "evidenced": "base-files"
+      }
+    },
+    {
+      "bundle_id": "scope-relevance",
+      "roles": {
+        "relevant": "assets",
+        "implemented": "current",
+        "violated": "current",
+        "evidenced": "current"
+      }
+    }
+  ]
+}

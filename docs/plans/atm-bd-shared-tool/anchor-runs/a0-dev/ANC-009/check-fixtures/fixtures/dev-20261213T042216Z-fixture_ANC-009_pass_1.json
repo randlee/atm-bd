@@ -1,0 +1,144 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T042216Z-fixture_ANC-009_pass_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T04:22:16+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-009/fixture-anchor.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-009:pass:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 285
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-009",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "Supporting a profile in the atm-bd tool must not add configuration files to manage.",
+      "quote": "Avoid the temptation to write a bunch of additional config files/python to manage.",
+      "stated_by": "Rand",
+      "stated_at": "2026-11-30",
+      "context": "owner-approved 2026-11-30 21:00 PT; rubric pending randlee/plan-anchor#177",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "prohibition",
+      "leaning": "satisfied",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "e8b3b558cd81c7bb21fcbd7c50f1ce63dc15bd4a9f786b0902a4d1360c9f2ab0",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "The work is unrelated to atm-bd profile configuration.",
+            "unclear": "The work area is unspecified.",
+            "yes": "It describes setup, reading, validation, or maintenance of configuration for a profile supported by the tool."
+          },
+          "instructions": "Does item.text touch the configuration the team manages for a profile supported by atm-bd?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "The account gives no claim about the need for additional files, or says a new file must be separately maintained.",
+            "unclear": "It mentions how profiles use configuration but explicitly leaves their need for additional managed files unresolved.",
+            "yes": "The account explicitly says no managed configuration file was added, states that existing files suffice, or describes a check showing that result."
+          },
+          "instructions": "Does item.text say that supporting the profile leaves the team with no new configuration file to maintain?",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "There is no described action that adds a required file. This includes an account that discusses configuration but does not resolve whether anyone has extra files to maintain.",
+            "unclear": "An added artifact is reported, but the described action does not establish whether it is a configuration file users must manage.",
+            "yes": "A delivered action requires team or user management of an additional configuration file."
+          },
+          "instructions": "Judge the delivered actions the account reports. Do they add a new, separately managed configuration file for adopting an atm-bd profile?",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "There is only an assurance, no claim, or an artifact that does not support the absence of a new managed file.",
+            "unclear": "A possible artifact is cited but its connection to the no-new-file outcome is unclear.",
+            "yes": "It names an inspected source location with a concrete setup or file creation behavior, an inventory comparison, a named verification test, or observed setup output establishing the claim."
+          },
+          "instructions": "Does item.text give checkable evidence that no configuration file was added for the team or user to manage?",
+          "type": "choice"
+        }
+      },
+      "verdict": "satisfied",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.96,
+          "probabilities": {
+            "no": 0.02,
+            "unclear": 0.01,
+            "yes": 0.97
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.01,
+            "unclear": 0.0,
+            "yes": 0.99
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.99,
+            "unclear": 0.01,
+            "yes": 0.0
+          }
+        }
+      },
+      "min_confidence": 0.98,
+      "explanation": "The directive was followed and evidenced.",
+      "usage": {
+        "input_tokens": 958,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 285
+    }
+  ],
+  "summary": {
+    "counts": {
+      "satisfied": 1
+    },
+    "failing": [],
+    "leaning_counts": {
+      "satisfied": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": true
+  }
+}

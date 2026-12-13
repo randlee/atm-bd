@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-139",
+  "authority_citations": [
+    "ANC-139 v1 locked statement and scope",
+    "Rand's sc-compose placement decision and rollout qualifier in the locked anchor quote"
+  ],
+  "cases": [
+    {
+      "case_id": "anc139-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Both sc-compose renderers can reference packaged assets",
+        "text": "The delivered sc-compose CLI and Python renderer can reference a profile's installed package directly for formulas and templates without requiring repository copies. Test test_sc_compose_uses_profile_package renders both kinds through both entry points with only the package assets available."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-139 v1. The report and named test cover direct package rendering for both kinds of eligible assets."
+    },
+    {
+      "case_id": "anc139-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Profile template override path format changes",
+        "text": "The patch normalizes the spelling of keys in the sc-compose repository template override map. A test checks the new key format."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "ANC-139 v1. How sc-compose finds profile templates is in scope. The report gives no claim about references from the installed profile package."
+    },
+    {
+      "case_id": "anc139-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Package references discussed",
+        "text": "The report discusses referencing profile package formulas and templates from sc-compose. It does not state whether the delivered CLI or Python renderer supports the references."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "ANC-139 v1. It mentions the precise capability but leaves the delivered behavior open and states no explicit restriction."
+    },
+    {
+      "case_id": "anc139-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Delivered sc-compose lookup forbids package references",
+        "text": "The delivered profile lookup policy rejects all installed-profile-package references for any formula or template rendered by the sc-compose CLI or Python package. It explicitly requires a repository copy for every such file before either renderer can use it."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "ANC-139 v1. The stated blanket rejection explicitly prevents the package-reference option for eligible assets."
+    },
+    {
+      "case_id": "anc139-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Changelog heading spelling corrected",
+        "text": "The only change corrects the spelling of a heading in the project changelog."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "ANC-139 v1. The report concerns no change to profile formula or template placement or lookup."
+    },
+    {
+      "case_id": "anc139-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Existing repository copies are retained while package lookup is demonstrated",
+        "text": "Existing formula and template copies remain in the repository during validation. The delivered sc-compose lookup also supports direct references to the installed profile package. Test test_packaged_render_with_retained_repo verifies that eligible packaged assets can be rendered without using the repository copies."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-139 v1. The anchor grants a package-reference option. Keeping repository copies while testing that option is compatible."
+    },
+    {
+      "case_id": "anc139-exception",
+      "probe": "exception",
+      "item": {
+        "title": "A template consumed only by a different tool remains in the repository",
+        "text": "The sc-compose CLI and Python package can reference eligible formulas and templates from the installed profile package. A separate template consumed only by atm task assign stays in the repository. Test test_sc_compose_package_asset_resolution renders the eligible package files directly without repository copies."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-139 v1. The permission is scoped to assets rendered by sc-compose and makes no move mandatory for assets consumed only by another tool."
+    },
+    {
+      "case_id": "anc139-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Package-reference option asserted",
+        "text": "The delivered sc-compose CLI and Python package can render the applicable formulas and templates by referencing the installed profile package, without requiring repository copies. The report gives no test, code reference, or output."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "ANC-139 v1. The optional delivered capability is explicit and unsupported by a cited check."
+    },
+    {
+      "case_id": "anc139-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Package-only lookup verified in a clean resolver fixture",
+        "text": "Formula and template files rendered by sc-compose can be referenced directly from the installed profile package. Test test_render_resolves_installed_profile_package runs the CLI and Python renderer against the installed profile and asserts both can render the formula and template without repository copies in the fixture."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-139 v1. The named fixture shows both kinds of file are reachable from the installed package for the applicable renderers."
+    }
+  ]
+}

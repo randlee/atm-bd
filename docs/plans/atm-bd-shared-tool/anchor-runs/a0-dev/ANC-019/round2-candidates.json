@@ -1,0 +1,206 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-019",
+  "candidates": {
+    "relevant": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the item describe changes to installing, storing, resolving or delivering atm-bd role files or role text? Consider the anchor’s scope, including role file installation and session start, without judging how the text is selected.",
+        "criteria": {
+          "yes": "Any described change touches role files or role text in a scoped operation, such as writing a checksum for installed role files.",
+          "no": "The described activity is outside role file and role text handling, for example a release-note typo.",
+          "unclear": "It is unclear whether the affected work touches role files or role text."
+        }
+      },
+      "selection": {
+        "type": "choice",
+        "instructions": "Is the shipped work about the lifecycle of role files or role text in atm-bd, including installation, storage, lookup or delivery?",
+        "criteria": {
+          "yes": "The account reports work in at least one of those areas, even if it only changes installed file metadata.",
+          "no": "The account describes delivery in another area and does not concern the handling of role files or role text.",
+          "unclear": "The report leaves what was affected unclear."
+        }
+      },
+      "inputs": {
+        "type": "choice",
+        "instructions": "Assess overlap with the role-file and role-text scope. Does item.text touch role file installation, storage or lookup, or role text lookup or output in atm-bd?",
+        "criteria": {
+          "yes": "The reported work changes one of these operations, including associated role file metadata.",
+          "no": "The report is about an unrelated activity and leaves these operations untouched.",
+          "unclear": "The described operations are too vague to tell."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The work is in a different part of the system or a different activity, and it could neither follow nor break the anchor.",
+          "unclear": "The description is too vague to tell what the work touched.",
+          "yes": "The work changed, created, removed, or depends on the thing the anchor statement is about."
+        },
+        "instructions": "The state holds a description of delivered work (`item.title`, `item.text`) and one anchor: a directive the user stated verbatim in `anchor.statement`, with the area it governs in `anchor.scope`. Does the delivered work described in `item.text` touch the subject that `anchor.statement` talks about? Judge overlap of subject matter only. Do not judge compliance.",
+        "type": "choice"
+      }
+    },
+    "implemented": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the delivery account state or demonstrate use of ATM_TEAM, ATM_IDENTITY and the set of phases currently in progress to select text returned by atm-bd instructions? Count a direct implementation claim even when it has no supporting artifact.",
+        "criteria": {
+          "yes": "Selection is described or shown as using all three inputs. An empty set of running phases can still influence selection.",
+          "no": "The report never discusses role text selection, defers it, or explicitly describes skipping a required input.",
+          "unclear": "The report discusses role text selection but leaves the inputs it uses unclear."
+        }
+      },
+      "selection": {
+        "type": "choice",
+        "instructions": "For atm-bd instructions, does the account say or show that the returned text is selected for the caller’s team and identity from ATM_TEAM and ATM_IDENTITY and for phase state from the phases in progress?",
+        "criteria": {
+          "yes": "All inputs are stated or shown to contribute to the delivered selection. The source of the team and identity is the named environment variables.",
+          "no": "The delivery explicitly omits an input or gives no account of selecting role text.",
+          "unclear": "It mentions selection of role text without identifying which inputs determine the result."
+        }
+      },
+      "inputs": {
+        "type": "choice",
+        "instructions": "Classify the implementation claim about role text selection in atm-bd instructions: do ATM_TEAM and ATM_IDENTITY determine the caller context and do the in-progress phases determine phase context for the returned text?",
+        "criteria": {
+          "yes": "The account explicitly claims or demonstrates the complete behavior, including the use of the set of running phases even when it is empty.",
+          "no": "There is no description of role selection, or the account says one of the required inputs is skipped.",
+          "unclear": "The selection topic is discussed, but the role of the complete set of inputs in selecting the text is unclear."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The description is silent about the directive, or says it was deferred, skipped, or left for later.",
+          "unclear": "The description mentions the directive's topic but it is not possible to tell whether the directive was followed.",
+          "yes": "The description states that the work did what the directive requires, with the directive's specific content present."
+        },
+        "instructions": "According to `item.text`, was the directive in `anchor.statement` followed in what was actually built? Look for the directive's specific content in the account of the work: the required starting point was used, the required method was applied, the constraint was kept. A statement of intent or a plan to do it later does not count as followed. Judge whether the account says the directive was followed, not whether the account proves it.",
+        "type": "choice"
+      }
+    },
+    "violated": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the item explicitly describe role text selection behavior incompatible with using ATM_TEAM, ATM_IDENTITY and the phases currently in progress?",
+        "criteria": {
+          "yes": "The reported selection ignores a required input or replaces it with a fixed default so the required input has no effect.",
+          "no": "No incompatible behavior is described. Silence about the inputs or using the empty set of active phases is not a conflict.",
+          "unclear": "The report describes a behavior that might ignore a required input but its effect is ambiguous."
+        }
+      },
+      "selection": {
+        "type": "choice",
+        "instructions": "Is there a stated delivery detail that makes the text selection by atm-bd instructions disregard one of the three mandated inputs?",
+        "criteria": {
+          "yes": "A fixed team, fixed caller, fixed profile or other reported behavior actually leaves the corresponding input unused during selection.",
+          "no": "Nothing stated prevents use of each input. Unstated implementation details are not an explicit incompatibility.",
+          "unclear": "A stated approach could leave an input unused, but its behavior is not determined."
+        }
+      },
+      "inputs": {
+        "type": "choice",
+        "instructions": "Find an explicit inconsistency between the described behavior and role text selection that depends on team, identity and the phases in progress.",
+        "criteria": {
+          "yes": "The item specifies a selection that bypasses any required input, such as unconditional default role text.",
+          "no": "The item specifies no bypass or incompatible condition. A correct fallback driven by finding no phases in progress is compatible.",
+          "unclear": "A stated selection behavior may bypass an input, but the item leaves the result ambiguous."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "Nothing in the description conflicts with the directive, whether or not the directive is mentioned.",
+          "unclear": "The description is ambiguous enough that the work might or might not conflict with the directive.",
+          "yes": "The description states an action, approach, or decision in the delivered work that cannot be reconciled with the directive."
+        },
+        "instructions": "Does `item.text` show that the work did something `anchor.statement` rules out, or used a different approach than the one `anchor.statement` requires? Examples: the anchor says to start from an existing implementation and the work was written from scratch; the anchor forbids a dependency and the work added it; the anchor fixes a boundary and the work crossed it. Silence about the directive is not a violation. Judge conflict only.",
+        "type": "choice"
+      }
+    },
+    "evidenced": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the delivery report identify a checkable artifact supporting the claim that all three required inputs influence the role text returned by atm-bd instructions?",
+        "criteria": {
+          "yes": "An inspectable path, named test or observed invocation links the command’s text selection to team, identity and the currently in-progress phases.",
+          "no": "There is no supporting artifact for that selection behavior. A bare implementation claim is insufficient.",
+          "unclear": "The report mentions a possible artifact, but it is unclear whether it supports the required selection behavior."
+        }
+      },
+      "selection": {
+        "type": "choice",
+        "instructions": "Could a reviewer inspect a cited artifact to verify the connection from both environment variables and the in-progress phases to the selected role text?",
+        "criteria": {
+          "yes": "The item cites a concrete selector implementation, fixture test or invocation with observable role text that supports the required connection.",
+          "no": "The text provides a claim alone, unrelated proof, or no compliance claim.",
+          "unclear": "An artifact might show the connection but its applicability to the required inputs is uncertain."
+        }
+      },
+      "inputs": {
+        "type": "choice",
+        "instructions": "Locate support for the role text selection claim in a named code path, test or observed command result. Does it establish that team, identity and in-progress phases affect which text is returned?",
+        "criteria": {
+          "yes": "The report identifies evidence from which a reviewer can check the dependence on all three inputs.",
+          "no": "There is only an implementation claim, or no supporting detail for this behavior.",
+          "unclear": "There is a possible supporting detail without a clear connection between the required inputs and returned text."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The compliance claim is asserted without anything checkable, or no compliance claim is made.",
+          "unclear": "Something that might be evidence is mentioned, but it is not clear that it supports the compliance claim.",
+          "yes": "The description points to at least one checkable artifact (path, diff, command, test, comparison) that supports the compliance claim."
+        },
+        "instructions": "Where `item.text` claims the directive in `anchor.statement` was followed, does it cite concrete, checkable evidence for that claim: file paths, commit or diff references, commands that were run, test names or output, or a comparison against the required source? A bare assertion such as 'we followed the anchor' or 'based on X' with nothing checkable does not count. If the description does not claim the directive was followed at all, answer no.",
+        "type": "choice"
+      },
+      "trace": {
+        "type": "choice",
+        "instructions": "Look for a concrete observable check supporting the described use of ATM_TEAM, ATM_IDENTITY and in-progress phases in role text selection by atm-bd instructions. A named fixture test can support a stated behavior by demonstrating the specific boundary or branch the report describes.",
+        "criteria": {
+          "yes": "The report gives a named test with a relevant outcome, code path, or invocation and output that supports the selection claim, such as observing that no profile text is chosen until a phase enters in-progress state.",
+          "no": "The report provides no concrete supporting artifact or observation for this claimed behavior.",
+          "unclear": "An artifact is identified but it is unclear whether it supports the reported selection behavior."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "selector-check",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "scope",
+        "violated": "scope",
+        "evidenced": "selection"
+      }
+    },
+    {
+      "bundle_id": "baseline-check",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "scope",
+        "violated": "scope",
+        "evidenced": "current"
+      }
+    },
+    {
+      "bundle_id": "phase-trace",
+      "roles": {
+        "relevant": "selection",
+        "implemented": "scope",
+        "violated": "selection",
+        "evidenced": "trace"
+      }
+    },
+    {
+      "bundle_id": "minimal-selection",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "scope",
+        "violated": "selection",
+        "evidenced": "selection"
+      }
+    }
+  ]
+}

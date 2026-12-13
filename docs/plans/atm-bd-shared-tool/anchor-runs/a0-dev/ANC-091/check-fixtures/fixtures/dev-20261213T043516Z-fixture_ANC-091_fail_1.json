@@ -1,0 +1,146 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T043516Z-fixture_ANC-091_fail_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T04:35:16+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-091/fixture-anchor.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-091:fail:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 217
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-091",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "Repository overrides of profile settings must not work by atm-bd install merging hand edits of an installed profile file back into that file on reinstall.",
+      "quote": "not what I want:  So the \"override\" is a hand-edited copy of a profile file that install merges back in. (arch-ai described: policy params live in .claude/skills/<profile>/policy.toml [params]; atm-bd install keeps the team's hand edits when it rewrites the file, plugins.py:32-40)",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 13:38 PT (settings)",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "prohibition",
+      "leaning": "contradicted",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "6036e7ffb86b13530225cc4145a307ebfebdc5f3529a911aa34764fdba8b4cf0",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "The delivery is outside both atm-bd settings handling and its hook, cron, or agent environment setup.",
+            "unclear": "The reported component may affect one of those areas but that connection remains unclear.",
+            "yes": "The delivery affects an identified settings storage or layer behavior, or the way a hook, cron, or agent environment is set."
+          },
+          "instructions": "What behavior does the delivered work in `item.text` change or verify? Decide whether it concerns atm-bd settings placement, scope, layering, or how hook, cron, or agent environments get set.",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "The account is silent about reinstall's handling of hand edits or expressly describes merging them back into the installed file.",
+            "unclear": "It discusses reinstall and profile hand edits but leaves whether those values are merged back unspecified.",
+            "yes": "The account expressly says the reinstall does not carry local edits into the refreshed installed profile settings file. Separate overrides or a backup do not change that outcome."
+          },
+          "instructions": "Read the behavior actually claimed in `item.text`. Does it state that atm-bd reinstall refreshes an installed profile settings file without merging prior hand edits back into that file as repository overrides?",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "No concrete merge of that type is described. Silence, separate settings layers, and retaining a backup outside the new installed profile are insufficient.",
+            "unclear": "An apparently conflicting merge is named but the source of the values or the destination file is unresolved.",
+            "yes": "It explicitly describes retaining the override by merging local edits from the prior installed copy into the refreshed installed file."
+          },
+          "instructions": "Does the report describe an actual repository override that works because atm-bd reinstall writes hand edits from an installed profile settings file back into that same installed file?",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "The claim is absent or unsupported, or the report cites only an artifact about another settings behavior.",
+            "unclear": "A compliance claim and a possible verification artifact appear but their connection is unresolved.",
+            "yes": "A test, file comparison, or other inspectable evidence supports the report's claim about the installed file after reinstall."
+          },
+          "instructions": "Where the report claims compliant reinstall behavior, does it name a checkable artifact showing local profile-file edits are excluded from the reinstalled profile settings?",
+          "type": "choice"
+        }
+      },
+      "verdict": "contradicted",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.99,
+            "unclear": 0.0,
+            "yes": 0.01
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.01,
+            "unclear": 0.0,
+            "yes": 0.99
+          }
+        }
+      },
+      "min_confidence": 0.98,
+      "explanation": "The delivered work went against this anchor.",
+      "usage": {
+        "input_tokens": 1028,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 217
+    }
+  ],
+  "summary": {
+    "counts": {
+      "contradicted": 1
+    },
+    "failing": [
+      "ANC-091"
+    ],
+    "leaning_counts": {
+      "contradicted": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

@@ -1,0 +1,206 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-130",
+  "candidates": {
+    "relevant": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the item concern where atm-bd settings are stored, committed, scoped or defaulted, including settings surfaces beyond the install record?",
+        "criteria": {
+          "yes": "It touches any scoped operation, such as changing cron schedule defaults.",
+          "no": "The described delivery is outside atm-bd settings handling.",
+          "unclear": "The affected surface is unclear."
+        }
+      },
+      "git": {
+        "type": "choice",
+        "instructions": "Check overlap with storage, scope, version control, and defaults for atm-bd configuration.",
+        "criteria": {
+          "yes": "The description concerns at least one of those settings areas, even if it omits the install record.",
+          "no": "It only concerns a different activity.",
+          "unclear": "The work is not described clearly enough to identify the affected area."
+        }
+      },
+      "record": {
+        "type": "choice",
+        "instructions": "Is this work inside the anchor’s scope for atm-bd settings storage, tracking, scoping or defaults in the repository?",
+        "criteria": {
+          "yes": "A described change affects one of the settings surfaces named in scope.",
+          "no": "The item is about unrelated work, such as a changelog edit.",
+          "unclear": "It is unclear whether a scoped surface is affected."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The work is in a different part of the system or a different activity, and it could neither follow nor break the anchor.",
+          "unclear": "The description is too vague to tell what the work touched.",
+          "yes": "The work changed, created, removed, or depends on the thing the anchor statement is about."
+        },
+        "instructions": "The state holds a description of delivered work (`item.title`, `item.text`) and one anchor: a directive the user stated verbatim in `anchor.statement`, with the area it governs in `anchor.scope`. Does the delivered work described in `item.text` touch the subject that `anchor.statement` talks about? Judge overlap of subject matter only. Do not judge compliance.",
+        "type": "choice"
+      }
+    },
+    "implemented": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the delivery claim or show that the exact .atm-bd/installed.toml is tracked by Git? Treat a specific claim as a claim even without a checkable result.",
+        "criteria": {
+          "yes": "The report says or demonstrates that Git tracks that path.",
+          "no": "It gives no account of installed.toml tracking or explicitly states it is untracked.",
+          "unclear": "The report discusses the file’s storage but does not establish whether Git tracks it."
+        }
+      },
+      "git": {
+        "type": "choice",
+        "instructions": "According to the delivered behavior, does the Git repository track .atm-bd/installed.toml?",
+        "criteria": {
+          "yes": "Tracking the exact file is expressly asserted or demonstrated.",
+          "no": "There is no implementation account about tracking the file, or the item says it is untracked.",
+          "unclear": "The file is mentioned but the report does not specify its version-control status."
+        }
+      },
+      "record": {
+        "type": "choice",
+        "instructions": "Does the reported delivery include Git tracking for the install record at .atm-bd/installed.toml?",
+        "criteria": {
+          "yes": "The report directly claims or shows the path is tracked.",
+          "no": "It omits tracking behavior or explicitly describes the file as untracked.",
+          "unclear": "It discusses .atm-bd/installed.toml without identifying the file’s tracking status."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The description is silent about the directive, or says it was deferred, skipped, or left for later.",
+          "unclear": "The description mentions the directive's topic but it is not possible to tell whether the directive was followed.",
+          "yes": "The description states that the work did what the directive requires, with the directive's specific content present."
+        },
+        "instructions": "According to `item.text`, was the directive in `anchor.statement` followed in what was actually built? Look for the directive's specific content in the account of the work: the required starting point was used, the required method was applied, the constraint was kept. A statement of intent or a plan to do it later does not count as followed. Judge whether the account says the directive was followed, not whether the account proves it.",
+        "type": "choice"
+      }
+    },
+    "violated": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the report explicitly leave .atm-bd/installed.toml outside Git tracking?",
+        "criteria": {
+          "yes": "It describes the file as untracked, ignored and not tracked, or removed from the tracked repository tree.",
+          "no": "No stated behavior excludes the exact file from tracking. Other ignored files, a modified copy of the tracked file, or silence about tracking do not establish a violation.",
+          "unclear": "A stated file handling policy might leave the exact path untracked but this is not clear."
+        }
+      },
+      "git": {
+        "type": "choice",
+        "instructions": "Find an explicit delivery detail incompatible with tracking .atm-bd/installed.toml in Git.",
+        "criteria": {
+          "yes": "The report says the file is ignored and kept untracked, removed from Git, or kept exclusively as a local artifact.",
+          "no": "No incompatibility is stated. Describing other files as ignored or noting unstaged edits to a tracked file is compatible.",
+          "unclear": "A stated ignore or storage rule might exclude the file from tracking, but the effect is unclear."
+        }
+      },
+      "record": {
+        "type": "choice",
+        "instructions": "Is there a stated action or result that makes the install record untracked by Git?",
+        "criteria": {
+          "yes": "The report explicitly excludes .atm-bd/installed.toml from tracking.",
+          "no": "Nothing stated makes the exact file untracked. Silence and unrelated ignore rules do not constitute exclusion.",
+          "unclear": "It reports a treatment that may exclude the file, but the described Git outcome is uncertain."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "Nothing in the description conflicts with the directive, whether or not the directive is mentioned.",
+          "unclear": "The description is ambiguous enough that the work might or might not conflict with the directive.",
+          "yes": "The description states an action, approach, or decision in the delivered work that cannot be reconciled with the directive."
+        },
+        "instructions": "Does `item.text` show that the work did something `anchor.statement` rules out, or used a different approach than the one `anchor.statement` requires? Examples: the anchor says to start from an existing implementation and the work was written from scratch; the anchor forbids a dependency and the work added it; the anchor fixes a boundary and the work crossed it. Silence about the directive is not a violation. Judge conflict only.",
+        "type": "choice"
+      }
+    },
+    "evidenced": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does a cited test, Git observation or other concrete artifact verify Git tracking of .atm-bd/installed.toml?",
+        "criteria": {
+          "yes": "The artifact directly shows the exact path tracked, for example as a Git index or committed-tree entry.",
+          "no": "No concrete support for the tracking claim is cited, or no tracking claim appears.",
+          "unclear": "An artifact is cited but it is unclear whether it establishes that the file is tracked."
+        }
+      },
+      "git": {
+        "type": "choice",
+        "instructions": "Could a reviewer verify that .atm-bd/installed.toml is tracked from a specific artifact cited in the delivery?",
+        "criteria": {
+          "yes": "A concrete Git result, commit reference, or named test demonstrates that exact tracked path.",
+          "no": "Only an assertion is made, or nothing checkable supports the claim.",
+          "unclear": "An artifact appears but does not clearly distinguish a tracked file from one merely present locally."
+        }
+      },
+      "record": {
+        "type": "choice",
+        "instructions": "Does the item contain checkable evidence that the exact install record is part of the Git index or a committed tree?",
+        "criteria": {
+          "yes": "A named artifact or observed command shows Git tracking at .atm-bd/installed.toml.",
+          "no": "No artifact supports that assertion, or the assertion is absent.",
+          "unclear": "The report cites something about the file but does not establish its tracking status."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The compliance claim is asserted without anything checkable, or no compliance claim is made.",
+          "unclear": "Something that might be evidence is mentioned, but it is not clear that it supports the compliance claim.",
+          "yes": "The description points to at least one checkable artifact (path, diff, command, test, comparison) that supports the compliance claim."
+        },
+        "instructions": "Where `item.text` claims the directive in `anchor.statement` was followed, does it cite concrete, checkable evidence for that claim: file paths, commit or diff references, commands that were run, test names or output, or a comparison against the required source? A bare assertion such as 'we followed the anchor' or 'based on X' with nothing checkable does not count. If the description does not claim the directive was followed at all, answer no.",
+        "type": "choice"
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "scope",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "scope",
+        "violated": "scope",
+        "evidenced": "scope"
+      }
+    },
+    {
+      "bundle_id": "git",
+      "roles": {
+        "relevant": "git",
+        "implemented": "git",
+        "violated": "git",
+        "evidenced": "git"
+      }
+    },
+    {
+      "bundle_id": "record",
+      "roles": {
+        "relevant": "record",
+        "implemented": "record",
+        "violated": "record",
+        "evidenced": "record"
+      }
+    },
+    {
+      "bundle_id": "scope-relevance",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "current",
+        "violated": "current",
+        "evidenced": "current"
+      }
+    },
+    {
+      "bundle_id": "tracked-path",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "scope",
+        "violated": "scope",
+        "evidenced": "current"
+      }
+    }
+  ]
+}

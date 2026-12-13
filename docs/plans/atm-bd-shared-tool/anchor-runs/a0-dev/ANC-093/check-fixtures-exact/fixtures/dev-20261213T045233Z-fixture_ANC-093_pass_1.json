@@ -1,0 +1,144 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T045233Z-fixture_ANC-093_pass_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T04:52:33+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-093/fixture-anchor.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-093:pass:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 305
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-093",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "atm-bd must construct a profile from the class named by the repository setting implementation = \"<module>:<Class>\" in .atm-bd/<profile>/<profile>.toml when that setting is present, instead of the class from the installed package's entry point.",
+      "quote": "yes, add this repo-level implementation setting. (accepting arch-ai 13:44: the repo's .atm-bd/<profile>/<profile>.toml names implementation = \"<module>:<Class>\"; the module may be a file the repo commits, e.g. under .atm-bd/<profile>/, holding a subclass of the profile; the upgrade reports it as an override (ANC-087); delete the setting and file once the fixed package is published)",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 13:46 PT (profile implementation)",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "satisfied",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "c4c79e555235a0629e1bd27eda7bea0f3efd0aa067624ba2baa50a83103baad7",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "It is confined to work unrelated to which class gets constructed, such as cosmetic edits to legal notices.",
+            "unclear": "It gives too little detail to decide whether the class-selection path is involved.",
+            "yes": "It changes or tests part of that selection path, even if the final selection is unreported or the setting is absent."
+          },
+          "instructions": "Does the delivered work touch how atm-bd chooses a profile's implementing class? Consider the resolver, profile implementation configuration, and the installed entry-point registry. Assess scope only.",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "The item omits that behavior, describes only fallback with the key absent, or explicitly gives the package class priority.",
+            "unclear": "The item mentions an update to handling the repository setting but does not give enough information to determine the class selected under the stated condition.",
+            "yes": "The item's stated outcome gives the repository-selected class precedence. An assertion of that behavior is sufficient for this question."
+          },
+          "instructions": "Does the delivery account say that when .atm-bd/<profile>/<profile>.toml contains implementation = \"<module>:<Class>\", atm-bd constructs that configured class in preference to the installed entry point? Judge what the item says was delivered.",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "It states nothing that conflicts with taking the repository class when specified. Use this when the only reported entry-point fallback has no key set.",
+            "unclear": "It describes an action that might override or disable the configured class, but qualifying details necessary to tell are ambiguous.",
+            "yes": "It says the installed entry point or another class wins even though the required repository setting is present, or that the setting is ignored."
+          },
+          "instructions": "Does the delivery text explicitly conflict with choosing the class named by implementation = \"<module>:<Class>\" in .atm-bd/<profile>/<profile>.toml when the key is present? Silence on winner is not evidence of conflict.",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "It supplies no supporting artifact for override precedence, including bare claims, an input file named only as part of the claim, or evidence limited to the unset-key case.",
+            "unclear": "It mentions a possible evidence artifact but leaves unclear what it shows about choosing the class when the key is present.",
+            "yes": "It points to implementation or verification details a reviewer could check that show the configured class was used under the required condition."
+          },
+          "instructions": "Does the report provide checkable support for the claim that the resolver constructs the class in the repository profile TOML implementation setting ahead of a package entry point? Look for a resolver branch location, a named test with outcome, or an equivalent supporting artifact.",
+          "type": "choice"
+        }
+      },
+      "verdict": "satisfied",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.96,
+          "probabilities": {
+            "no": 0.97,
+            "unclear": 0.0,
+            "yes": 0.03
+          }
+        }
+      },
+      "min_confidence": 0.96,
+      "explanation": "The directive was followed and evidenced.",
+      "usage": {
+        "input_tokens": 1149,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 305
+    }
+  ],
+  "summary": {
+    "counts": {
+      "satisfied": 1
+    },
+    "failing": [],
+    "leaning_counts": {
+      "satisfied": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": true
+  }
+}

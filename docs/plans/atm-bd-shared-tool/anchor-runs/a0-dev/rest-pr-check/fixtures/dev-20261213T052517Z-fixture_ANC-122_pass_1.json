@@ -1,0 +1,144 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T052517Z-fixture_ANC-122_pass_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T05:25:17+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchors.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-122:pass:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 307
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-122",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "A profile's skill or agent files must call sc-compose with a template path relative to the repository root that names a template file in the repository.",
+      "quote": "Rand 13:12: \"so regardless, we need to reduce the # of templates to a single set on repo at a minimum.\" / Rand 13:14: \"we need to call sc-compose from skills/agents w/ a template\" / accepted proposal (arch-ai, 13:14 PT): Templates go in the repo as one set, and skills and agents call them by a path relative to the repo. / Rand 13:15: \"yes, anchor these decisions.\" / Rand 14:21: 'lock anchors' (Rand locked this anchor directly)",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 13:14 PT (formulas/templates); re-recorded with fuller verbatim quote ; locked by Rand 2026-12-12 14:21 PT",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "satisfied",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "f11ebcba798a31d288f9965a306e924ddd6d013020f522dfb0aedeecc387bfed",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "The work concerns unrelated files or operations.",
+            "unclear": "The affected file type or operation is unclear.",
+            "yes": "The work concerns formula or template handling or resolution, including sc-compose call arguments and diagnostics."
+          },
+          "instructions": "Does item.text touch how atm-bd installs, stores, or resolves formula or template files, including sc-compose template calls in profile files?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "It gives no relevant template argument or describes an absolute path or a path relative to a different base or naming a file outside the repository.",
+            "unclear": "It addresses that argument but explicitly leaves the path base or repository file unresolved.",
+            "yes": "It asserts or describes a profile call using a repository-root-relative path to an actual repository template."
+          },
+          "instructions": "Does item.text report that a profile skill or agent calls sc-compose with a path relative to the repository root naming a template file present in that repository?",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "No incompatible actual profile call is presented. Unresolved reporting or an unrelated non-profile script does not establish conflict.",
+            "unclear": "A concrete caller and path are reported, but their relationship to the repository root or target file is ambiguous.",
+            "yes": "A reported profile call uses an absolute path or another relative base, or names a template outside the repository or missing from it."
+          },
+          "instructions": "Does item.text report an actual sc-compose call by a profile skill or agent using a template argument that is not relative to the repository root or does not name a template file in that repository?",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "There is no specific artifact supporting the claim. A general assertion or discussion with unresolved result does not provide evidence.",
+            "unclear": "A concrete artifact is cited but whether it covers the relative argument and repo target file is unclear.",
+            "yes": "A named test, known call site and concrete path, or observed command output directly supports the required invocation and file."
+          },
+          "instructions": "Does item.text cite checkable evidence linking a profile’s skill or agent sc-compose call, its repository-root-relative argument, and an existing template in that repository?",
+          "type": "choice"
+        }
+      },
+      "verdict": "satisfied",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        }
+      },
+      "min_confidence": 1.0,
+      "explanation": "The directive was followed and evidenced.",
+      "usage": {
+        "input_tokens": 1010,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 307
+    }
+  ],
+  "summary": {
+    "counts": {
+      "satisfied": 1
+    },
+    "failing": [],
+    "leaning_counts": {
+      "satisfied": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": true
+  }
+}

@@ -1,0 +1,152 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-137",
+  "candidates": {
+    "relevant": {
+      "drop-in": {
+        "type": "choice",
+        "instructions": "Does item.text touch where profile templates live or how sc-compose discovers them, including installation and upgrade handling?",
+        "criteria": {
+          "yes": "The account concerns profile template storage, sc-compose resolution, package template registration, repository overrides, or diagnostics for those operations.",
+          "no": "It concerns unrelated files or behavior.",
+          "unclear": "The affected template operations are unspecified."
+        }
+      },
+      "lifecycle": {
+        "type": "choice",
+        "instructions": "Is profile template placement or discovery part of the delivered work?",
+        "criteria": {
+          "yes": "It touches package or repository template paths, sc-compose lookup, or installation handling of those assets.",
+          "no": "It does not involve locating profile templates.",
+          "unclear": "The description does not identify the affected area."
+        }
+      },
+      "package-roots": {
+        "type": "choice",
+        "instructions": "Does the change concern profile templates and their repository or package resolution?",
+        "criteria": {
+          "yes": "The work involves moving, installing, locating, overriding, or reporting the discovery of those templates.",
+          "no": "It concerns unrelated operations.",
+          "unclear": "The connection to profile template resolution is unclear."
+        }
+      }
+    },
+    "implemented": {
+      "drop-in": {
+        "type": "choice",
+        "instructions": "Does item.text say or show that atm-bd install registers the installed package\u2019s template folders through a sc-compose drop-in on both install and upgrade so sc-compose can use them without repository copies?",
+        "criteria": {
+          "yes": "The account establishes the drop-in mechanism for both lifecycle paths and resolution from the installed package without a repository copy.",
+          "no": "No such outcome is given or the account states a missing path, mechanism, or ability to render without a repo copy.",
+          "unclear": "It discusses drop-ins and package templates but expressly leaves a required part of their operation unresolved."
+        }
+      },
+      "lifecycle": {
+        "type": "choice",
+        "instructions": "According to the delivered behavior, do initial installation and upgrades register installed package template directories in sc-compose drop-ins and make a repository copy unnecessary?",
+        "criteria": {
+          "yes": "The description asserts or demonstrates all of that behavior for atm-bd install.",
+          "no": "It is silent about the required registration, or describes a conflicting lifecycle path or copy dependency.",
+          "unclear": "It raises registration or template lookup without establishing the complete delivered outcome."
+        }
+      },
+      "package-roots": {
+        "type": "choice",
+        "instructions": "Does the installer\u2019s reported fresh install and upgrade behavior make installed package templates discoverable without repository copies via sc-compose drop-in registration?",
+        "criteria": {
+          "yes": "The report says both lifecycle paths register the appropriate package template folders and sc-compose can resolve them directly.",
+          "no": "It provides no account of this result, or names conflicting registration or copy requirements.",
+          "unclear": "It discusses package lookup or drop-ins without resolving whether the required paths and no-copy rendering work."
+        }
+      }
+    },
+    "violated": {
+      "drop-in": {
+        "type": "choice",
+        "instructions": "Does item.text affirmatively report incompatible install or upgrade behavior: the installer skips the sc-compose drop-in registration for installed package template folders, or sc-compose still requires repository copies of those templates?",
+        "criteria": {
+          "yes": "An actual delivered operation omits the drop-in, registers an incompatible source, or leaves those package templates unavailable without copies in the repository.",
+          "no": "No actual incompatible behavior is described. An unresolved registration question or existence of optional repo templates does not establish a conflict.",
+          "unclear": "A concrete installation, upgrade or lookup is reported but its registration source or copy dependence is ambiguous."
+        }
+      },
+      "lifecycle": {
+        "type": "choice",
+        "instructions": "Does the reported outcome show that initial install or upgrade fails to register package templates via the required sc-compose drop-in or requires a repository copy?",
+        "criteria": {
+          "yes": "It states a missing or incompatible drop-in or a repository-copy dependency for the installed package templates.",
+          "no": "No such contrary outcome is reported. A separate optional repository template is compatible.",
+          "unclear": "A concrete artifact or lookup is reported but it is unclear whether it shows an incompatible registration or required copy."
+        }
+      },
+      "package-roots": {
+        "type": "choice",
+        "instructions": "Do the actual installer or sc-compose actions described conflict with making installed package templates available through a drop-in without copying them into the repository?",
+        "criteria": {
+          "yes": "The account states that an installation or upgrade omits or misconfigures the drop-in or that renders require a repository copy.",
+          "no": "It does not report a conflicting action. Omission of details does not prove a conflict.",
+          "unclear": "It reports a concrete registration or lookup action with unclear consequences for package-only resolution."
+        }
+      }
+    },
+    "evidenced": {
+      "drop-in": {
+        "type": "choice",
+        "instructions": "Does item.text cite concrete evidence of sc-compose drop-in registration and resolution without repository copies after both install and upgrade?",
+        "criteria": {
+          "yes": "A named test with outcome, observed drop-in and render behavior, or identifiable implementation and its specific behavior support the complete lifecycle outcome.",
+          "no": "No supporting artifact is cited. A general claim or unresolved discussion does not establish the behavior.",
+          "unclear": "A concrete artifact is cited but its coverage of both lifecycle paths, registration, or no-copy rendering is unclear."
+        }
+      },
+      "lifecycle": {
+        "type": "choice",
+        "instructions": "Can a reviewer inspect evidence that installed package template folders are registered and discoverable without repository copies on install and upgrade?",
+        "criteria": {
+          "yes": "It names a test, outputs, or specific source location with the drop-in registration and package-only resolution behavior.",
+          "no": "It offers only an assertion or no checkable support for that result.",
+          "unclear": "A possible artifact is given without showing its coverage of the requirements."
+        }
+      },
+      "package-roots": {
+        "type": "choice",
+        "instructions": "What checkable artifact supports the reported package template access through sc-compose drop-ins?",
+        "criteria": {
+          "yes": "It gives a specific test or observed results, or inspectable implementation covering initial install, upgrade, and resolution from package folders without repository copies.",
+          "no": "There is no artifact supporting the required behavior, or only an expected design.",
+          "unclear": "An actual artifact is identified but what it verifies about registration and no-copy resolution is unclear."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "drop-in",
+      "roles": {
+        "relevant": "drop-in",
+        "implemented": "drop-in",
+        "violated": "drop-in",
+        "evidenced": "drop-in"
+      }
+    },
+    {
+      "bundle_id": "lifecycle",
+      "roles": {
+        "relevant": "lifecycle",
+        "implemented": "lifecycle",
+        "violated": "lifecycle",
+        "evidenced": "lifecycle"
+      }
+    },
+    {
+      "bundle_id": "package-roots",
+      "roles": {
+        "relevant": "package-roots",
+        "implemented": "package-roots",
+        "violated": "package-roots",
+        "evidenced": "package-roots"
+      }
+    }
+  ]
+}

@@ -1,0 +1,152 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-124",
+  "candidates": {
+    "relevant": {
+      "tracked": {
+        "type": "choice",
+        "instructions": "Does `item.text` describe delivered work on how atm-bd installs, stores, or resolves formula or template files?",
+        "criteria": {
+          "yes": "The work changes or verifies handling of either file type, including install, lookup, registry, or lint behavior.",
+          "no": "The report identifies work outside the installation, storage, or resolution of these files.",
+          "unclear": "A possibly related component is named but its involvement in asset handling is uncertain."
+        }
+      },
+      "index": {
+        "type": "choice",
+        "instructions": "Identify whether the delivered change touches an atm-bd formula or template installer, store, resolver, registry, or lint check.",
+        "criteria": {
+          "yes": "Work changes or checks where those files are written, how they are stored, or how they are found.",
+          "no": "Work concerns components outside formula and template file handling.",
+          "unclear": "The role of the named component in handling these files is indeterminate."
+        }
+      },
+      "files": {
+        "type": "choice",
+        "instructions": "Does the reported work involve atm-bd formula or template file placement, storage, or lookup?",
+        "criteria": {
+          "yes": "It changes or verifies how the tool handles those files, including installation and resolution behavior.",
+          "no": "It discusses changes outside the handling of formula and template files.",
+          "unclear": "It could involve these files but does not say enough to determine that."
+        }
+      }
+    },
+    "implemented": {
+      "tracked": {
+        "type": "choice",
+        "instructions": "Read the delivery claim in `item.text`. Does it state that every formula and template file written by atm-bd install under .atm-bd/ is tracked by repository git?",
+        "criteria": {
+          "yes": "The report states that both categories of installer-written paths are tracked, staged, or already committed.",
+          "no": "It gives no tracking claim for the installed assets or specifically states an applicable file remains untracked.",
+          "unclear": "It discusses version control for installed assets but leaves actual tracking or coverage of one category unresolved."
+        }
+      },
+      "index": {
+        "type": "choice",
+        "instructions": "What does `item.text` claim git actually does with the files that atm-bd install writes as formulas or templates under .atm-bd/?",
+        "criteria": {
+          "yes": "The report says all applicable installed files are tracked, including files newly staged and not yet committed.",
+          "no": "The report says nothing about tracking or describes at least one applicable installer-written file as untracked.",
+          "unclear": "Git handling is discussed, but the report does not say whether git actually tracks all the applicable files."
+        }
+      },
+      "files": {
+        "type": "choice",
+        "instructions": "Does the delivered description assert the repository tracks each formula and template atm-bd install places under .atm-bd/?",
+        "criteria": {
+          "yes": "The account describes git actually tracking every applicable installed formula and template.",
+          "no": "No tracking outcome is given, or a resulting installed asset is explicitly left untracked.",
+          "unclear": "It raises the subject of git for those assets without resolving whether each is tracked."
+        }
+      }
+    },
+    "violated": {
+      "tracked": {
+        "type": "choice",
+        "instructions": "Does the report describe any formula or template that atm-bd install writes under .atm-bd/ and explicitly leaves untracked by git?",
+        "criteria": {
+          "yes": "It states that an applicable installed file remains untracked, including one explicitly kept ignored and out of the index.",
+          "no": "The report gives no concrete untracked applicable file. An unrelated ignored log and a staged file without a commit do not show a violation.",
+          "unclear": "A possibly untracked file is mentioned but it is unclear whether the path was an applicable asset written by the installer."
+        }
+      },
+      "index": {
+        "type": "choice",
+        "instructions": "Look for an explicit absence from git tracking for a formula or template installed by atm-bd under .atm-bd/.",
+        "criteria": {
+          "yes": "The report specifically describes an applicable file missing from tracking.",
+          "no": "It reports no such absence. An already staged file or an ignored unrelated artifact does not count.",
+          "unclear": "An apparently untracked file is mentioned but the installer origin or relevant file type is not established."
+        }
+      },
+      "files": {
+        "type": "choice",
+        "instructions": "Find a concrete outcome contrary to tracking the applicable formula and template files in repository git.",
+        "criteria": {
+          "yes": "It states that at least one formula or template written by atm-bd install under .atm-bd/ is untracked.",
+          "no": "It reports no untracked matching file.",
+          "unclear": "A potential case is stated but it is not clear the file was written by install under .atm-bd/ or is a formula or template."
+        }
+      }
+    },
+    "evidenced": {
+      "tracked": {
+        "type": "choice",
+        "instructions": "Where a report claims all formula and template files installed under .atm-bd/ are tracked by git, does it name a supporting artifact?",
+        "criteria": {
+          "yes": "A named test, git path listing, commit, or inspectable output verifies tracking for the applicable files.",
+          "no": "No such compliance claim is made or it has no supporting verification.",
+          "unclear": "A possible artifact is named for the tracking claim, but its connection to both installed asset categories is uncertain."
+        }
+      },
+      "index": {
+        "type": "choice",
+        "instructions": "Can a reviewer verify the claimed git tracking of formulas and templates written by atm-bd install from evidence in `item.text`?",
+        "criteria": {
+          "yes": "A concrete check shows those installed paths in the git index or committed tree.",
+          "no": "No checkable artifact supports that claim, including when the report makes no claim about tracking.",
+          "unclear": "The report names an artifact for the claim, but whether it covers the applicable installed paths is unclear."
+        }
+      },
+      "files": {
+        "type": "choice",
+        "instructions": "Does the report cite an artifact demonstrating the claimed git tracking of every applicable installed formula and template path?",
+        "criteria": {
+          "yes": "A named test or checkable git result supports the reported tracking of the files.",
+          "no": "The claim has no checkable evidence or is absent.",
+          "unclear": "A concrete possible artifact is cited for the claim but it is unclear whether it checks tracking of the right files."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "tracked",
+      "roles": {
+        "relevant": "tracked",
+        "implemented": "tracked",
+        "violated": "tracked",
+        "evidenced": "tracked"
+      }
+    },
+    {
+      "bundle_id": "index",
+      "roles": {
+        "relevant": "index",
+        "implemented": "index",
+        "violated": "index",
+        "evidenced": "index"
+      }
+    },
+    {
+      "bundle_id": "files",
+      "roles": {
+        "relevant": "files",
+        "implemented": "files",
+        "violated": "files",
+        "evidenced": "files"
+      }
+    }
+  ]
+}

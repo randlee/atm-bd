@@ -1,0 +1,154 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-141",
+  "authority_citations": [
+    "ANC-141 v1, locked statement, scope and provenance"
+  ],
+  "cases": [
+    {
+      "case_id": "anc141-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Resolve all covered timeouts from settings",
+        "text": "atm-bd now reads timeout settings with global defaults for ATM commands, phase start, phase stop and subprocess calls instead of using fixed timeout values at those call sites. test_runtime_timeout_settings_cover_all_calls verifies that all four operations receive their configured timeout and use global fallback values when unset."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-141 v1: Both configurable settings and global defaults are stated and checked for every listed class of operation."
+    },
+    {
+      "case_id": "anc141-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Move provider configuration to repository scope",
+        "text": "The delivery moves the GitHub provider settings into one repository-level configuration block. The report only describes where those provider settings are stored."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "ANC-141 v1: Settings storage and scope are in scope, while timeout behavior is unmentioned."
+    },
+    {
+      "case_id": "anc141-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Change handling of atm-bd timeouts",
+        "text": "The delivery revises how atm-bd handles timeouts for ATM commands, phase start and stop, and subprocess calls. The report does not say how the timeout values are chosen."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "ANC-141 v1: The affected operations are named, but the account leaves use of settings and global defaults unspecified."
+    },
+    {
+      "case_id": "anc141-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Leave phase-stop and subprocess timeouts fixed in code",
+        "text": "ATM command and phase-start timeouts use configurable settings, but the delivered phase-stop code and subprocess calls still use fixed numeric timeout constants and ignore settings."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "ANC-141 v1: Leaving any of the required timeout classes fixed in code contradicts the anchor."
+    },
+    {
+      "case_id": "anc141-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Correct a changelog date",
+        "text": "The only delivered change fixes a date in CHANGELOG.md."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "ANC-141 v1: A changelog correction does not affect storage, scope or defaults of atm-bd settings."
+    },
+    {
+      "case_id": "anc141-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Verify timeout settings are used for both start and stop",
+        "text": "test_timeout_settings_reach_start_stop_atm_and_subprocess provides fixture settings with global defaults, changes the configured timeout values, and captures timeout arguments passed to each of phase start, phase stop, an ATM command and a subprocess call. Each captured value follows the corresponding setting."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-141 v1: The full set includes start and stop separately. The recording adapter confirms runtime arguments follow settings rather than fixed values."
+    },
+    {
+      "case_id": "anc141-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Use global values when a repository supplies no override",
+        "text": "ATM commands, phase start and stop, and subprocess calls all use configurable timeout settings. With no local values, they use the global defaults. test_unset_timeout_settings_use_global_defaults captures the timeout arguments for all four operations without a local override and checks they match the configured global defaults."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-141 v1: The no-local-override case is the defined default behavior and does not require fixed call-site values."
+    },
+    {
+      "case_id": "anc141-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Use configurable timeouts with global defaults",
+        "text": "The delivered atm-bd takes the timeouts for ATM commands, phase start and stop, and subprocess calls from settings with global defaults rather than fixing the values in code. The report supplies no test, code reference or observed result."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "ANC-141 v1: The full implementation is asserted without evidence."
+    },
+    {
+      "case_id": "anc141-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Record timeout arguments against global defaults and explicit settings",
+        "text": "test_atm_bd_timeouts_use_settings_and_global_defaults drives ATM commands, phase start, phase stop and subprocess calls through a controlled adapter that records timeout arguments. For each operation it checks the argument equals the global default when no setting is supplied and equals the supplied setting in a second run."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-141 v1: A named test verifies both resolution branches for every covered operation through observed call arguments without relying on elapsed time."
+    }
+  ]
+}

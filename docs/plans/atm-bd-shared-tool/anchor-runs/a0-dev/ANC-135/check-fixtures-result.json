@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-135",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "test_python_path_is_machine_local passed. It configured the fixture machine’s Python executable to /home/fixture/env/bin/python and verified atm-bd wrote that exact path into .atm-bd/python. It then verified that git ls-files did not list .atm-bd/python and git check-ignore did.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-135/check-fixtures/fixtures/dev-20261213T044646Z-fixture_ANC-135_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-135",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "The delivered change commits .atm-bd/python to the repository with /home/dev/env/bin/python as the shared interpreter path for all machines.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-135/check-fixtures/fixtures/dev-20261213T044646Z-fixture_ANC-135_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-135/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-135/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-135/check-fixtures/fixtures/dev-20261213T044646Z-fixture_ANC-135_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-135/check-fixtures/fixtures/dev-20261213T044646Z-fixture_ANC-135_fail_1.json"
+    ]
+  },
+  "error": null
+}

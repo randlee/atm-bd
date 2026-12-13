@@ -1,0 +1,152 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-140",
+  "candidates": {
+    "relevant": {
+      "keep-writing": {
+        "type": "choice",
+        "instructions": "Does item.text concern where profile formulas or templates live or how sc-compose discovers them?",
+        "criteria": {
+          "yes": "It touches repository copies, installed package assets, install writes, sc-compose drop-ins, or their lookup and diagnostics.",
+          "no": "It concerns unrelated files or behavior.",
+          "unclear": "The relevant file type or workflow is unspecified."
+        }
+      },
+      "release-test": {
+        "type": "choice",
+        "instructions": "Is sc-compose discovery or placement of profile formula and template files involved in the delivered work?",
+        "criteria": {
+          "yes": "The account concerns installation, copying, package storage, drop-ins or repository resolution of either file type.",
+          "no": "It is unrelated to storing and locating profile formulas or templates.",
+          "unclear": "The affected activity is unclear."
+        }
+      },
+      "transition": {
+        "type": "choice",
+        "instructions": "Does the work affect the repository or package location of formulas or templates or their sc-compose resolution?",
+        "criteria": {
+          "yes": "It addresses asset writes, paths, lookup, or registration, including installer diagnostics around those operations.",
+          "no": "No formula or template handling is involved.",
+          "unclear": "The described area does not establish involvement."
+        }
+      }
+    },
+    "implemented": {
+      "keep-writing": {
+        "type": "choice",
+        "instructions": "Does item.text say or show that atm-bd install keeps writing repository copies of both formulas and templates until the sc-compose drop-in support is tested after release?",
+        "criteria": {
+          "yes": "The account states or demonstrates continued writes of both types while post-release tests are pending, or shows that any change stopping writes occurred only after such testing.",
+          "no": "It is silent about this behavior, or describes disabling repository writes before those tests.",
+          "unclear": "It discusses the required timing but expressly leaves the observed writes or test status unresolved."
+        }
+      },
+      "release-test": {
+        "type": "choice",
+        "instructions": "Does the described installer keep formula and template copies going to the repository before post-release testing of the sc-compose drop-in support?",
+        "criteria": {
+          "yes": "It asserts or shows continued copy writes until that condition, or records a tested release before the installer stopped the applicable writes.",
+          "no": "There is no account of the behavior, or copies stop being written while testing after release is still pending.",
+          "unclear": "The reporting addresses copy retention but does not establish its relation to release testing."
+        }
+      },
+      "transition": {
+        "type": "choice",
+        "instructions": "In item.text, does the work preserve writes of repository formula and template copies through post-release testing of sc-compose drop-ins?",
+        "criteria": {
+          "yes": "It states or demonstrates that both copy types are written before testing of released support, or that removal occurred only after those tests.",
+          "no": "The account does not address the required period or states that writes stopped earlier.",
+          "unclear": "It raises the retention window without reporting actual writes or test order."
+        }
+      }
+    },
+    "violated": {
+      "keep-writing": {
+        "type": "choice",
+        "instructions": "Does item.text affirmatively report the installer stopping repository writes of formula or template copies before sc-compose drop-in support was tested after release?",
+        "criteria": {
+          "yes": "An actual reported installer change stops either copy type before testing the released support, including testing only an unreleased build.",
+          "no": "No premature stop is reported. A question about timing or a stop only after post-release testing does not establish conflict.",
+          "unclear": "An actual stop is reported but whether it preceded post-release testing cannot be determined."
+        }
+      },
+      "release-test": {
+        "type": "choice",
+        "instructions": "Does the delivered work omit repository copies too early in the sc-compose drop-in migration?",
+        "criteria": {
+          "yes": "The account states that installation omitted formula or template writes while testing after release had not happened.",
+          "no": "The stated actions do not report premature omission of either write. Retaining copies or stopping only after the required testing is compatible.",
+          "unclear": "A specific omission is described with ambiguous release and test timing."
+        }
+      },
+      "transition": {
+        "type": "choice",
+        "instructions": "Do the actual installer actions contradict retaining repository copy writes until the released sc-compose drop-in support has been tested?",
+        "criteria": {
+          "yes": "They stop writing one or both file types before that testing, even if pre-release testing succeeded.",
+          "no": "No premature stop is stated. An open issue or silence about retention is not a reported conflict.",
+          "unclear": "A stop was reported but it is unclear whether post-release testing had occurred first."
+        }
+      }
+    },
+    "evidenced": {
+      "keep-writing": {
+        "type": "choice",
+        "instructions": "Does item.text present concrete evidence of continued repository copy writes while post-release testing is pending, or of post-release testing occurring before those writes stop?",
+        "criteria": {
+          "yes": "A named check with observed outputs, source path and behavior, or concrete release and test artifacts support the relevant transition behavior for formulas and templates.",
+          "no": "There is no supporting artifact. A general assertion, unresolved discussion, or merely listing drop-in paths does not prove copy timing.",
+          "unclear": "An artifact is present but it does not clearly cover the required write behavior or release-test order."
+        }
+      },
+      "release-test": {
+        "type": "choice",
+        "instructions": "Can a reviewer check the claim about repository writes and sc-compose release testing from an artifact cited in item.text?",
+        "criteria": {
+          "yes": "A named test, observed installer outputs, or specific source and release evidence supports continued writes before the test condition or records that the change happened afterward.",
+          "no": "The account supplies only an assurance or no concrete support.",
+          "unclear": "A specified artifact has unclear coverage of write behavior or timing."
+        }
+      },
+      "transition": {
+        "type": "choice",
+        "instructions": "What checkable evidence connects continued formula and template writes to post-release drop-in testing?",
+        "criteria": {
+          "yes": "The report cites a named verification, observed file write results, or inspectable code and release-test record supporting the relevant condition.",
+          "no": "No concrete artifact supports the claim, or no compliance outcome is claimed.",
+          "unclear": "An identified artifact is mentioned without clear connection to retention or the required chronology."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "keep-writing",
+      "roles": {
+        "relevant": "keep-writing",
+        "implemented": "keep-writing",
+        "violated": "keep-writing",
+        "evidenced": "keep-writing"
+      }
+    },
+    {
+      "bundle_id": "release-test",
+      "roles": {
+        "relevant": "release-test",
+        "implemented": "release-test",
+        "violated": "release-test",
+        "evidenced": "release-test"
+      }
+    },
+    {
+      "bundle_id": "transition",
+      "roles": {
+        "relevant": "transition",
+        "implemented": "transition",
+        "violated": "transition",
+        "evidenced": "transition"
+      }
+    }
+  ]
+}

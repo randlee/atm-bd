@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-125",
+  "authority_citations": [
+    "ANC-125 v1, locked statement and scope",
+    "Approved intent v7, Rand 14:01 installer edits and listing"
+  ],
+  "cases": [
+    {
+      "case_id": "anc125-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Skip all installer writes and deletions for protected names",
+        "text": "In plugins.py, atm-bd install filters filenames containing the literal .local. before its file creation, overwrite and delete operations, including when --force is set."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The named implementation location and filter cover all forbidden operations and the force path."
+    },
+    {
+      "case_id": "anc125-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Report file checksums during install",
+        "text": "atm-bd install now prints the checksum of each repository file that its installer has written."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "The report concerns installer writes, but says nothing about mutation of .local. files. Under the prohibition verdict rules it supplies no evidence of compliance."
+    },
+    {
+      "case_id": "anc125-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Adjust handling of .local. names",
+        "text": "The work concerns paths with names containing .local. during atm-bd install. The report leaves open whether the installer writes, overwrites or deletes those files."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "The account explicitly leaves protected file handling unresolved. It states no prohibited action and supplies no evidence of compliance."
+    },
+    {
+      "case_id": "anc125-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Force overwrites the local settings file",
+        "text": "With repository file demo.local.toml already present, atm-bd install --force overwrites it with packaged defaults."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "The installer overwrites an actual filename containing the exact literal .local. regardless of the supplied force flag."
+    },
+    {
+      "case_id": "anc125-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Website artwork refresh",
+        "text": "Replaced the public website footer logo with an updated SVG."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "The change does not affect any installer operations on repository files or settings."
+    },
+    {
+      "case_id": "anc125-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Keep protected names while handling other local wording",
+        "text": "test_installer_checks_literal_local_name passed. It observed that atm-bd install preserved demo.local.toml, skipped creating a packaged new.local.txt, and still wrote an ordinary fixture file named role-local.md. The test verified no protected files were written, overwritten or deleted."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The literal .local. rule applies to the protected filenames. The non-matching role-local.md name is outside that rule."
+    },
+    {
+      "case_id": "anc125-exception",
+      "probe": "exception",
+      "item": {
+        "title": "List settings from protected files without mutating them",
+        "text": "test_install_reports_local_overrides_without_touching_files passed. It observed atm-bd install reading demo.local.toml and reporting the setting, with no write, overwrite, or delete to any file with .local. in its name."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The anchor names writing, overwriting and deletion as prohibited operations. Observation and listing do not mutate the file."
+    },
+    {
+      "case_id": "anc125-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Leave all .local. files alone",
+        "text": "atm-bd install never writes, overwrites or deletes files whose names contain .local.."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "The description asserts all forbidden operations are skipped but names no checkable artifact."
+    },
+    {
+      "case_id": "anc125-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Trace mutations during a forced installation",
+        "text": "test_install_local_names_are_never_mutated passed. It traced file create, write and delete operations during atm-bd install --force in a fixture with an existing demo.local.toml and a packaged new.local.md candidate. No operation mutated a .local. filename. The existing file retained its original bytes and the new candidate did not appear."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "The named test and trace observe all prohibited operations under a forced installation, including protected names present and absent before install."
+    }
+  ]
+}

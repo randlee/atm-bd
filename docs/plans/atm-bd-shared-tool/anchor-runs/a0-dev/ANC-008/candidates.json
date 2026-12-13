@@ -1,0 +1,152 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-008",
+  "candidates": {
+    "relevant": {
+      "subject": {
+        "type": "choice",
+        "instructions": "Does `item.text` place the atm-bd-lite cron script within the delivered work or its verification?",
+        "criteria": {
+          "yes": "The report changes or checks that script, including a report that omits its length.",
+          "no": "The identified work is outside the atm-bd-lite cron script.",
+          "unclear": "The report identifies a possible cron change but leaves the affected profile or script unresolved."
+        }
+      },
+      "release": {
+        "type": "choice",
+        "instructions": "Identify the changed or verified object named in `item.text`. Is the atm-bd-lite cron source one of those objects?",
+        "criteria": {
+          "yes": "Delivery or verification affects the atm-bd-lite cron source.",
+          "no": "Work is confined to other objects, including changes solely to prose documentation.",
+          "unclear": "The report describes a cron task without identifying whether the affected object is that source."
+        }
+      },
+      "boundary": {
+        "type": "choice",
+        "instructions": "Could the 100-line limit on atm-bd-lite's cron script apply to the work reported in `item.text`?",
+        "criteria": {
+          "yes": "The work implements, changes or measures that script, whether or not it reports its count.",
+          "no": "The work reports only unrelated files or behavior outside that script.",
+          "unclear": "Cron work appears in the report, but it does not identify whether atm-bd-lite's script is involved."
+        }
+      }
+    },
+    "implemented": {
+      "subject": {
+        "type": "choice",
+        "instructions": "Does `item.text` claim that the delivered atm-bd-lite cron script meets its inclusive 100-line cap?",
+        "criteria": {
+          "yes": "It claims the script is within the cap, including at exactly 100 lines. The claim may be unsupported.",
+          "no": "It has no claim about that script's length or reports an overage.",
+          "unclear": "It discusses that script's length or cap but gives no position on whether the result is within it."
+        }
+      },
+      "release": {
+        "type": "choice",
+        "instructions": "What claim does the report make about the shipped length of the atm-bd-lite cron source against the 100-line ceiling?",
+        "criteria": {
+          "yes": "The report says the resulting source stays at or below the ceiling, including exactly at the boundary.",
+          "no": "The report provides no information on its length or states that it ships above the ceiling.",
+          "unclear": "Length is discussed, yet the report leaves compliance with the ceiling open."
+        }
+      },
+      "boundary": {
+        "type": "choice",
+        "instructions": "Find the reported outcome of the size limit for atm-bd-lite's cron script. Is the result explicitly within the maximum of 100 lines?",
+        "criteria": {
+          "yes": "The outcome is within the cap. An explicit statement of meeting it or a stated count at the allowed boundary suffices.",
+          "no": "The report omits length for the script entirely or states an outcome exceeding the cap.",
+          "unclear": "It raises the topic of the script's size and cap without giving a determinate outcome."
+        }
+      }
+    },
+    "violated": {
+      "subject": {
+        "type": "choice",
+        "instructions": "Does `item.text` explicitly describe a delivered atm-bd-lite cron script above its 100-line cap?",
+        "criteria": {
+          "yes": "The delivered script is described as over its cap.",
+          "no": "The report describes compliance or no explicit overage for this script. A separate long document does not count.",
+          "unclear": "The report states a possible overage but leaves whether it refers to the delivered cron script unresolved."
+        }
+      },
+      "release": {
+        "type": "choice",
+        "instructions": "Look for a concrete incompatibility with the 100-line ceiling in what `item.text` says was shipped for the atm-bd-lite cron source.",
+        "criteria": {
+          "yes": "The delivered cron source is explicitly over the ceiling.",
+          "no": "No shipped overage of the scoped source is stated, including silence about length.",
+          "unclear": "A possible overage is mentioned but the report cannot establish which source version or file it describes."
+        }
+      },
+      "boundary": {
+        "type": "choice",
+        "instructions": "Look for a stated fact that places the delivered atm-bd-lite cron script beyond the allowed maximum of 100 lines.",
+        "criteria": {
+          "yes": "The report places the delivered script above the allowed maximum.",
+          "no": "It describes no over-limit delivered cron script. Counts of other files and silence about the limit do not establish an overage.",
+          "unclear": "The report names a potentially over-limit result but leaves its connection to the delivered cron script ambiguous."
+        }
+      }
+    },
+    "evidenced": {
+      "subject": {
+        "type": "choice",
+        "instructions": "Does `item.text` cite a checkable artifact supporting compliance with the atm-bd-lite cron script's 100-line cap?",
+        "criteria": {
+          "yes": "A count command and result tied to the script, or an equivalent cited check, supports the claim.",
+          "no": "The claim is bare, absent, or tied only to an artifact that does not support compliance.",
+          "unclear": "The report references an apparently relevant check but leaves its connection to the compliant length unresolved."
+        }
+      },
+      "release": {
+        "type": "choice",
+        "instructions": "Can a reviewer trace a compliant length claim for the shipped atm-bd-lite cron source to a measurement or verification artifact named in the report?",
+        "criteria": {
+          "yes": "An identified source count or cited check supports the claim that the shipped cron is within the 100-line maximum.",
+          "no": "The report supplies no such supporting artifact, including a claim on its own or a reference for another file or property.",
+          "unclear": "An artifact is named but the link from it to the claimed compliant source length is unresolved."
+        }
+      },
+      "boundary": {
+        "type": "choice",
+        "instructions": "Does the report link a specific verification result to the claim that the atm-bd-lite cron script is within the 100-line maximum?",
+        "criteria": {
+          "yes": "It names a measured source count, a line count check, or comparable traceable evidence for the claimed outcome.",
+          "no": "There is no evidence for that outcome, including unsupported compliance statements or checks unrelated to the cron script's size.",
+          "unclear": "An apparent size check is mentioned but its relationship to the claimed compliant cron length is unclear."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "subject",
+      "roles": {
+        "relevant": "subject",
+        "implemented": "subject",
+        "violated": "subject",
+        "evidenced": "subject"
+      }
+    },
+    {
+      "bundle_id": "release",
+      "roles": {
+        "relevant": "release",
+        "implemented": "release",
+        "violated": "release",
+        "evidenced": "release"
+      }
+    },
+    {
+      "bundle_id": "boundary",
+      "roles": {
+        "relevant": "boundary",
+        "implemented": "boundary",
+        "violated": "boundary",
+        "evidenced": "boundary"
+      }
+    }
+  ]
+}

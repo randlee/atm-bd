@@ -1,0 +1,144 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T041644Z-fixture_ANC-005_pass_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T04:16:44+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-005/fixture-anchor.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-005:pass:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 128
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-005",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "The close hook of an atm-bd profile must contain at most 150 lines.",
+      "quote": "start w/ 100 for cron, 100 for close hook.",
+      "stated_by": "Rand",
+      "stated_at": "2026-11-30",
+      "context": "rev3 A1b; Rand 18:22 \"yes\", via arch-ai; amended by Rand, 1 Dec 16:22 PT, 2026-12-01: \"150 is fine\" (close hook limit 100 -> 150; cron limit unchanged)",
+      "anchor_version": 2,
+      "deterministic_check": "Count lines in the atm-bd-lite task-close hook source file once its migration path is established; the count must be <= 150. Path: TBD by migration.",
+      "kind": "structural",
+      "leaning": "satisfied",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "fb39f291ad1af74d5e1279cb6e865884ba9ed832fdeb8ab0682b72fcd3654054",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "The report clearly concerns something else, such as website styling or a separate hook alone.",
+            "unclear": "The description could concern the task-close hook but does not identify it.",
+            "yes": "The report concerns the hook, its source, or a verification focused on it."
+          },
+          "instructions": "Does the delivered change touch, preserve, or verify the atm-bd-lite task-close hook? Its 150-line cap is the constraint being scoped. Do not decide whether the cap was met.",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "The account records an overage or leaves out any length information for this hook.",
+            "unclear": "The account discusses length but leaves which side of the ceiling the hook falls on open.",
+            "yes": "The described hook is claimed to be within the cap, including a reported count equal to 150."
+          },
+          "instructions": "Identify any statement about the resulting atm-bd-lite task-close hook length. Does that statement establish the claim of at most 150 lines? A bare but explicit claim counts for this judgment.",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "Nothing reported establishes that this hook exceeded 150 lines, including when the result is unstated.",
+            "unclear": "Specific statements about the hook length disagree and the overage itself is uncertain.",
+            "yes": "The delivered task-close hook is stated to be longer than 150 lines."
+          },
+          "instructions": "Look solely for a conflict with the 150-line maximum for the atm-bd-lite task-close hook. Disregard line counts reported for distinct hooks.",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "No compliance claim is made, or there is no checkable support for the claim.",
+            "unclear": "The evidence might support compliance, but it cannot be tied clearly to the hook or its source size.",
+            "yes": "The report connects an identifiable hook file, count check or test to the compliant result."
+          },
+          "instructions": "Find the record or artifact supporting an at-most-150 line result for the atm-bd-lite task-close hook. Judge whether the report provides this support.",
+          "type": "choice"
+        }
+      },
+      "verdict": "satisfied",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        }
+      },
+      "min_confidence": 1.0,
+      "explanation": "The directive was followed and evidenced.",
+      "usage": {
+        "input_tokens": 963,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 128
+    }
+  ],
+  "summary": {
+    "counts": {
+      "satisfied": 1
+    },
+    "failing": [],
+    "leaning_counts": {
+      "satisfied": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": true
+  }
+}

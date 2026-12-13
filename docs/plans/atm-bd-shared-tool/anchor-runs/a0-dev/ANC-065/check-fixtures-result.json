@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-065",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "test_install_writes_single_provider_formula passed. The fixture ran atm-bd install in a repository where only hexide-bd-swarm supplied dispatch.toml and verified that .atm-bd/hexide-bd-swarm/formulas/dispatch.toml existed afterward with the supplied contents.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-065/check-fixtures/fixtures/dev-20261213T043021Z-fixture_ANC-065_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-065",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "Only profile hexide-bd-lite provides review.toml. atm-bd install writes it to .atm-bd/formulas/review.toml and never writes it to .atm-bd/hexide-bd-lite/formulas/ in the repository.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-065/check-fixtures/fixtures/dev-20261213T043022Z-fixture_ANC-065_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-065/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-065/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-065/check-fixtures/fixtures/dev-20261213T043021Z-fixture_ANC-065_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-065/check-fixtures/fixtures/dev-20261213T043022Z-fixture_ANC-065_fail_1.json"
+    ]
+  },
+  "error": null
+}

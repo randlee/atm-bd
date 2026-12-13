@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-061",
+  "authority_citations": [
+    "ANC-061 v1, locked statement, scope and provenance",
+    "Approved intent v7, ROLES, Rand 12:37 and approved 12:40 proposal"
+  ],
+  "cases": [
+    {
+      "case_id": "anc061-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Return repository-wide role instructions",
+        "text": "When .atm/roles/<role>.md exists, atm-bd instructions now includes its text for an agent with that role. test_instructions_includes_repository_role_file runs the command for a developer and asserts the developer role file’s contents appear."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-061 v1: The statement describes the matching repository file and gives a check of its inclusion in the command output."
+    },
+    {
+      "case_id": "anc061-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Record checksums for installed role files",
+        "text": "The installer now records a checksum for every role file it writes. The delivery report only discusses installation checksums and gives no account of instruction output."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "ANC-061 v1: Role-file installation falls in scope, but this work report is silent about including repository role text."
+    },
+    {
+      "case_id": "anc061-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Revise handling of repository-wide role instructions",
+        "text": "The delivery changes how atm-bd instructions handles a repository-wide matching .atm/roles/<role>.md file. The report does not say what the command returns from the file."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "ANC-061 v1: The topic matches the anchor, but the summary neither claims that file text is included nor describes contrary behavior."
+    },
+    {
+      "case_id": "anc061-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Skip the matching repository role file",
+        "text": "When an agent has the developer role, atm-bd instructions intentionally ignores the existing .atm/roles/developer.md file and omits its text from the result."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "ANC-061 v1: The role matches an existing file, yet the command explicitly omits its required text."
+    },
+    {
+      "case_id": "anc061-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Fix a release-note typo",
+        "text": "The only delivered change corrects a spelling error in CHANGELOG.md."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "ANC-061 v1: A release-note typo does not touch how role files or role text are handled."
+    },
+    {
+      "case_id": "anc061-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Include the repository file when the profile does not define that role",
+        "text": "The command includes the matching repository-wide .atm/roles/<role>.md text even when that role is absent from the active profile. test_repository_only_publisher_role gives the caller the publisher role, supplies a .atm/roles/publisher.md fixture, and verifies the command prints its text with no publisher role in the profile."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-061 v1: The approved intent explicitly includes repository-defined publisher instructions even when the profile does not define that role."
+    },
+    {
+      "case_id": "anc061-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Handle a missing repository role file",
+        "text": "atm-bd instructions includes text from .atm/roles/<role>.md if the matching file exists. A missing file contributes no repository role text. test_instructions_optional_repository_role_file calls the command first with the matching role file absent, then with it present, and checks that the file’s text appears after it is added."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-061 v1: The obligation only applies when the matching file exists. The fixture verifies both sides of that condition."
+    },
+    {
+      "case_id": "anc061-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Include the matching repository role text",
+        "text": "When .atm/roles/<role>.md exists, the delivered atm-bd instructions command includes that file’s text for an agent whose role matches it. The report cites no test, code location or observed result."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "ANC-061 v1: The account claims the exact behavior without a checkable artifact."
+    },
+    {
+      "case_id": "anc061-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Check the repository role text in command output",
+        "text": "test_instructions_includes_matching_repository_role configures a fixture agent with role publisher and writes the line Publish policy fixture to .atm/roles/publisher.md. It invokes atm-bd instructions for that agent and asserts that Publish policy fixture appears in the returned role text."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-061 v1: The test links an existing matching repository role file to its text appearing in the command output."
+    }
+  ]
+}

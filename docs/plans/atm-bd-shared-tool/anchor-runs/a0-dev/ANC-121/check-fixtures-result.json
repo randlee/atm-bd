@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-121",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "The installed repository contains a single set of the profile's formulas and templates for all harnesses. Test test_one_profile_asset_tree enumerates the installed formula and template paths and confirms the one shared set with no copies in any harness folder.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-121/check-fixtures/fixtures/dev-20261213T044027Z-fixture_ANC-121_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-121",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "The installed repository contains a complete copy of the same profile's formula and template files under .claude, another under .codex, and another under .cursor. Those copies are byte identical but remain separate per-harness sets.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-121/check-fixtures/fixtures/dev-20261213T044027Z-fixture_ANC-121_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-121/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-121/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-121/check-fixtures/fixtures/dev-20261213T044027Z-fixture_ANC-121_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-121/check-fixtures/fixtures/dev-20261213T044027Z-fixture_ANC-121_fail_1.json"
+    ]
+  },
+  "error": null
+}

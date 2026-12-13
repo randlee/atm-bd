@@ -1,0 +1,152 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-062",
+  "candidates": {
+    "relevant": {
+      "occurrences": {
+        "type": "choice",
+        "instructions": "Does item.text touch how atm-bd selects or delivers role files or text?",
+        "criteria": {
+          "yes": "The work changes or checks role file installation, storage, selection, or delivery, including output or diagnostics from atm-bd instructions.",
+          "no": "The work concerns unrelated files or operations.",
+          "unclear": "The affected files or operations are unspecified."
+        }
+      },
+      "file-identity": {
+        "type": "choice",
+        "instructions": "Is role selection or role text handling in scope for the work described?",
+        "criteria": {
+          "yes": "The description concerns selection, storage, or delivery of atm-bd role files or text.",
+          "no": "It concerns a different feature with no link to role handling.",
+          "unclear": "It does not identify what type of work is involved."
+        }
+      },
+      "active-phase": {
+        "type": "choice",
+        "instructions": "Does the work described affect or examine atm-bd role files or their representation in the instructions output?",
+        "criteria": {
+          "yes": "The role file lifecycle or instructions selection and output are involved.",
+          "no": "The work has no connection to atm-bd role file or text handling.",
+          "unclear": "The work description is insufficiently specific."
+        }
+      }
+    },
+    "implemented": {
+      "occurrences": {
+        "type": "choice",
+        "instructions": "Does item.text say that when at least two in-progress phases select the same role file, atm-bd instructions includes that file\u2019s text in the output exactly once?",
+        "criteria": {
+          "yes": "The account asserts or shows a single output occurrence of the shared file\u2019s text under that condition.",
+          "no": "It does not discuss output occurrence, or reports repeated text for the same selected file.",
+          "unclear": "It discusses deduplicating role text while explicitly leaving output behavior for the same file unresolved."
+        }
+      },
+      "file-identity": {
+        "type": "choice",
+        "instructions": "According to item.text, does selecting one role file from multiple active phases yield one emission of that file\u2019s text by atm-bd instructions?",
+        "criteria": {
+          "yes": "The account describes file-based deduplication in the command output for selections by two or more active phases.",
+          "no": "It is silent on the relevant output behavior or describes the same file echoed for each phase.",
+          "unclear": "It raises the output behavior for repeated selection without a clear result."
+        }
+      },
+      "active-phase": {
+        "type": "choice",
+        "instructions": "Does the delivered instructions command emit the text of a role file once when several phases in progress select it?",
+        "criteria": {
+          "yes": "The account says or demonstrates that repeated selection of that file contributes only a single occurrence in the output.",
+          "no": "There is no report of the emitted text count, or the file\u2019s text is repeated or omitted.",
+          "unclear": "It addresses deduplication without making this actual output outcome clear."
+        }
+      }
+    },
+    "violated": {
+      "occurrences": {
+        "type": "choice",
+        "instructions": "Does item.text report actual output from atm-bd instructions that repeats or omits the text of a role file selected by multiple in-progress phases?",
+        "criteria": {
+          "yes": "The command is reported to repeat the same file\u2019s text or omit it when at least two such phases select it.",
+          "no": "There is no reported incompatible output. An open question about emission count or the inclusion of text from a distinct file is not a violation.",
+          "unclear": "Actual output and file selection are reported but it is unclear whether the same selected file\u2019s text had an incompatible count."
+        }
+      },
+      "file-identity": {
+        "type": "choice",
+        "instructions": "Does a delivered behavior described in item.text contradict emitting one copy of the same selected role file\u2019s text across in-progress phases?",
+        "criteria": {
+          "yes": "At least two in-progress phases select the same file and the output is reported to include its text more than once or omit it.",
+          "no": "No incompatible outcome is reported. Silence about output count does not conflict with the rule.",
+          "unclear": "A concrete output outcome is reported but its file identity or relevant selection count is ambiguous."
+        }
+      },
+      "active-phase": {
+        "type": "choice",
+        "instructions": "Does the actual output described go against the one-occurrence rule for text from a role file selected by multiple in-progress phases?",
+        "criteria": {
+          "yes": "It shows that one file selected by multiple in-progress phases was output repeatedly or not at all.",
+          "no": "The account does not report a contradictory output behavior for the same selected file.",
+          "unclear": "The account reports output that might conflict, but the file or the emitted occurrence count is ambiguous."
+        }
+      }
+    },
+    "evidenced": {
+      "occurrences": {
+        "type": "choice",
+        "instructions": "Does item.text give concrete evidence that the output contains the text of a role file selected by multiple in-progress phases exactly once?",
+        "criteria": {
+          "yes": "A named verification, observed output count, or inspectable source location and output guard supports the single emission.",
+          "no": "The account gives only a claim, makes no compliance claim, or provides evidence only for selecting or locating the file.",
+          "unclear": "A possible artifact is cited but does not clearly support the count under repeated selection."
+        }
+      },
+      "file-identity": {
+        "type": "choice",
+        "instructions": "Can a reviewer check the shared-file output claim from evidence cited in item.text?",
+        "criteria": {
+          "yes": "The account supplies an observed output count, named test, or source location with the specific behavior across active-phase selections.",
+          "no": "It supplies no inspectable support for that behavior.",
+          "unclear": "The artifact might support the behavior, but the connection is unclear."
+        }
+      },
+      "active-phase": {
+        "type": "choice",
+        "instructions": "Does item.text substantiate the once-only emission of text when the same file is selected by multiple in-progress phases?",
+        "criteria": {
+          "yes": "A concrete test, output artifact, or specific implementation at a cited source location demonstrates the behavior.",
+          "no": "There is no checkable artifact for the output claim, or no claim is made.",
+          "unclear": "There is a possible artifact without a clear connection to file identity and output count."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "occurrences",
+      "roles": {
+        "relevant": "occurrences",
+        "implemented": "occurrences",
+        "violated": "occurrences",
+        "evidenced": "occurrences"
+      }
+    },
+    {
+      "bundle_id": "file-identity",
+      "roles": {
+        "relevant": "file-identity",
+        "implemented": "file-identity",
+        "violated": "file-identity",
+        "evidenced": "file-identity"
+      }
+    },
+    {
+      "bundle_id": "active-phase",
+      "roles": {
+        "relevant": "active-phase",
+        "implemented": "active-phase",
+        "violated": "active-phase",
+        "evidenced": "active-phase"
+      }
+    }
+  ]
+}

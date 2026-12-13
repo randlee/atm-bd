@@ -1,0 +1,1 @@
+Formula and template files rendered by sc-compose can be referenced directly from the installed profile package. Test test_render_resolves_installed_profile_package runs the CLI and Python renderer against the installed profile and asserts both can render the formula and template without repository copies in the fixture.

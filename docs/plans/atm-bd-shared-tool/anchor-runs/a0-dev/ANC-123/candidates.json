@@ -1,0 +1,206 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-123",
+  "candidates": {
+    "relevant": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the delivery affect how atm-bd installs, stores or resolves formula or template files, including assignment template paths used by profile files?",
+        "criteria": {
+          "yes": "It changes or depends on a scoped operation, including formula placement even if it leaves assignment unmentioned.",
+          "no": "The reported work is outside formula and template handling.",
+          "unclear": "The affected area is too vague to identify."
+        }
+      },
+      "argument": {
+        "type": "choice",
+        "instructions": "Check the anchor’s formula and template installation, storage and resolution scope. Does the reported work touch at least one of these areas?",
+        "criteria": {
+          "yes": "A reported change touches formula or template handling, including resolving template arguments for task assignment.",
+          "no": "It concerns an unrelated surface.",
+          "unclear": "The work is insufficiently described."
+        }
+      },
+      "repo-path": {
+        "type": "choice",
+        "instructions": "Is this delivery inside how atm-bd handles the installation, location or lookup of formula and template files?",
+        "criteria": {
+          "yes": "The reported change touches a scoped file operation or template path selection for atm task assign.",
+          "no": "The account is about a separate activity, such as correcting a changelog.",
+          "unclear": "The item does not establish the affected operation."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The work is in a different part of the system or a different activity, and it could neither follow nor break the anchor.",
+          "unclear": "The description is too vague to tell what the work touched.",
+          "yes": "The work changed, created, removed, or depends on the thing the anchor statement is about."
+        },
+        "instructions": "The state holds a description of delivered work (`item.title`, `item.text`) and one anchor: a directive the user stated verbatim in `anchor.statement`, with the area it governs in `anchor.scope`. Does the delivered work described in `item.text` touch the subject that `anchor.statement` talks about? Judge overlap of subject matter only. Do not judge compliance.",
+        "type": "choice"
+      }
+    },
+    "implemented": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the account state or demonstrate that the profile skill or agent uses a repository-root-relative path naming a repository template when calling atm task assign? Classify the claim itself even if unsupported.",
+        "criteria": {
+          "yes": "The described call has both a repo-root-relative path and a template file inside the repository.",
+          "no": "The report is silent about assignment templates or explicitly uses a path that fails either condition.",
+          "unclear": "It mentions assignment template arguments but does not specify the required path origin or whether they name repository files."
+        }
+      },
+      "argument": {
+        "type": "choice",
+        "instructions": "For profile skill or agent calls to atm task assign, are template arguments described as repository-relative paths from the root to template files within that repository?",
+        "criteria": {
+          "yes": "Both properties are stated or demonstrated for the relevant calls.",
+          "no": "There is no account of the assignment arguments, or a reported call explicitly fails one of the properties.",
+          "unclear": "The report discusses assignment template paths but leaves the origin or destination uncertain."
+        }
+      },
+      "repo-path": {
+        "type": "choice",
+        "instructions": "According to the report, do profile skill and agent calls pass a path starting from the repository root that refers to a template inside that repository?",
+        "criteria": {
+          "yes": "The item gives an express claim or demonstration that the atm task assign template argument is repository-root-relative and repository-contained.",
+          "no": "The item leaves assignment template behavior unmentioned or states such a call uses an incompatible path.",
+          "unclear": "The item mentions a call with a template but is unclear on the path base or file location."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The description is silent about the directive, or says it was deferred, skipped, or left for later.",
+          "unclear": "The description mentions the directive's topic but it is not possible to tell whether the directive was followed.",
+          "yes": "The description states that the work did what the directive requires, with the directive's specific content present."
+        },
+        "instructions": "According to `item.text`, was the directive in `anchor.statement` followed in what was actually built? Look for the directive's specific content in the account of the work: the required starting point was used, the required method was applied, the constraint was kept. A statement of intent or a plan to do it later does not count as followed. Judge whether the account says the directive was followed, not whether the account proves it.",
+        "type": "choice"
+      }
+    },
+    "violated": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the report explicitly describe an atm task assign template argument in a profile skill or agent file that is not a repository-root-relative path to a template file in the repository?",
+        "criteria": {
+          "yes": "A described argument is absolute, rooted elsewhere, or points to a file outside the repository.",
+          "no": "No incompatible assignment template argument is described. Silence about argument details or unrelated files without calls does not establish a conflict.",
+          "unclear": "An argument is described but it is unclear where it is rooted or what file it names."
+        }
+      },
+      "argument": {
+        "type": "choice",
+        "instructions": "Find an explicit conflict with the required template argument format on a profile skill or agent’s assignment call.",
+        "criteria": {
+          "yes": "The report gives a concrete path resolved outside the repository root, an absolute path, or a path that does not name a repository template.",
+          "no": "No explicit conflict is stated. A missing description of format is not an incompatible format.",
+          "unclear": "A reported argument might be invalid for this rule but the report does not establish what it resolves to."
+        }
+      },
+      "repo-path": {
+        "type": "choice",
+        "instructions": "Does the delivery account state that a profile skill or agent passes an invalid template path relative to the repository-root requirement?",
+        "criteria": {
+          "yes": "A stated atm task assign call explicitly uses a different origin, a filesystem-absolute path, or an external or nonexistent template.",
+          "no": "No concrete invalid argument is described.",
+          "unclear": "A stated path might not meet the rule but the account does not make its origin or destination clear."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "Nothing in the description conflicts with the directive, whether or not the directive is mentioned.",
+          "unclear": "The description is ambiguous enough that the work might or might not conflict with the directive.",
+          "yes": "The description states an action, approach, or decision in the delivered work that cannot be reconciled with the directive."
+        },
+        "instructions": "Does `item.text` show that the work did something `anchor.statement` rules out, or used a different approach than the one `anchor.statement` requires? Examples: the anchor says to start from an existing implementation and the work was written from scratch; the anchor forbids a dependency and the work added it; the anchor fixes a boundary and the work crossed it. Silence about the directive is not a violation. Judge conflict only.",
+        "type": "choice"
+      }
+    },
+    "evidenced": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the report cite concrete evidence that a profile’s atm task assign template path is relative to the repository root and names a template file in the repository?",
+        "criteria": {
+          "yes": "An inspectable caller, named test, or observed argument and resolution supports both conditions.",
+          "no": "Only an unsupported claim is given, or no artifact supports the call behavior.",
+          "unclear": "The item cites possible support but the path origin or resolved file remains unclear."
+        }
+      },
+      "argument": {
+        "type": "choice",
+        "instructions": "Can the correct assignment template format be checked through an artifact cited in the item?",
+        "criteria": {
+          "yes": "A specific test, concrete caller location or recorded argument and resolution supports root-relative lookup of an existing repository template.",
+          "no": "The item does not cite concrete support for those properties.",
+          "unclear": "An artifact is cited but it is unclear whether it supports the required file and relative origin."
+        }
+      },
+      "repo-path": {
+        "type": "choice",
+        "instructions": "Is there a concrete check or observation tying the reported atm task assign argument to the repository root and the actual template file?",
+        "criteria": {
+          "yes": "The report shows or cites an artifact verifying the relative argument and repository template target.",
+          "no": "No such checkable support is available or no compliant call is claimed.",
+          "unclear": "A possible check is identified but one of the two required properties remains unclear."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The compliance claim is asserted without anything checkable, or no compliance claim is made.",
+          "unclear": "Something that might be evidence is mentioned, but it is not clear that it supports the compliance claim.",
+          "yes": "The description points to at least one checkable artifact (path, diff, command, test, comparison) that supports the compliance claim."
+        },
+        "instructions": "Where `item.text` claims the directive in `anchor.statement` was followed, does it cite concrete, checkable evidence for that claim: file paths, commit or diff references, commands that were run, test names or output, or a comparison against the required source? A bare assertion such as 'we followed the anchor' or 'based on X' with nothing checkable does not count. If the description does not claim the directive was followed at all, answer no.",
+        "type": "choice"
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "scope",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "scope",
+        "violated": "scope",
+        "evidenced": "scope"
+      }
+    },
+    {
+      "bundle_id": "argument",
+      "roles": {
+        "relevant": "argument",
+        "implemented": "argument",
+        "violated": "argument",
+        "evidenced": "argument"
+      }
+    },
+    {
+      "bundle_id": "repo-path",
+      "roles": {
+        "relevant": "repo-path",
+        "implemented": "repo-path",
+        "violated": "repo-path",
+        "evidenced": "repo-path"
+      }
+    },
+    {
+      "bundle_id": "scope-relevance",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "current",
+        "violated": "current",
+        "evidenced": "current"
+      }
+    },
+    {
+      "bundle_id": "assignment-template",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "scope",
+        "violated": "scope",
+        "evidenced": "current"
+      }
+    }
+  ]
+}

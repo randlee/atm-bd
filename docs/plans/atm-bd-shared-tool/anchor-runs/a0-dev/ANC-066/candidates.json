@@ -1,0 +1,152 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-066",
+  "candidates": {
+    "relevant": {
+      "phase": {
+        "type": "choice",
+        "instructions": "Identify the delivered behavior in `item.text`. Is it part of the installation, storage, resolution, or delivery of atm-bd role files or role text?",
+        "criteria": {
+          "yes": "The change or check touches role files, role parsing, role selection, or delivery of role text.",
+          "no": "The described work does not affect those files or text.",
+          "unclear": "A potentially related component is named but its effect on role assets or text is unresolved."
+        }
+      },
+      "source": {
+        "type": "choice",
+        "instructions": "Does the change affect any atm-bd role file or any role text the tool delivers?",
+        "criteria": {
+          "yes": "The change touches how role files are installed, read, selected, or delivered, including parser work with no discussion of phase rules.",
+          "no": "The described work is outside role file and role text handling.",
+          "unclear": "The report does not determine whether the affected object is a role file or role text."
+        }
+      },
+      "matching": {
+        "type": "choice",
+        "instructions": "Is any part of the role file or role text lifecycle in the work described by `item.text`?",
+        "criteria": {
+          "yes": "Delivered work concerns role installation, storage, reading, selection, or instructions output.",
+          "no": "The report describes changes to unrelated files or features only.",
+          "unclear": "The connection between the delivered component and a role file or role text is unclear."
+        }
+      }
+    },
+    "implemented": {
+      "phase": {
+        "type": "choice",
+        "instructions": "Read what `item.text` claims was delivered. Does it state that atm-bd instructions includes .atm/roles/<profile>/<role>.md for a matching role only while that profile has a phase in progress?",
+        "criteria": {
+          "yes": "The report expressly claims that a matching profile phase gates inclusion of the profile-specific repository text.",
+          "no": "It makes no claim about the gate or explicitly says the text appears without an in-progress phase of that profile.",
+          "unclear": "It discusses when the profile role supplement appears but does not give the matching-phase rule or a concrete conflicting behavior."
+        }
+      },
+      "source": {
+        "type": "choice",
+        "instructions": "What actual inclusion rule does `item.text` give for repository role text at .atm/roles/<profile>/<role>.md in atm-bd instructions for an agent with the named role?",
+        "criteria": {
+          "yes": "The report says inclusion requires an in-progress phase belonging to that file's profile.",
+          "no": "The report either gives no statement on this inclusion rule or reports including the profile-specific text without the matching phase.",
+          "unclear": "It raises the subject of profile and phase selection without resolving the inclusion rule."
+        }
+      },
+      "matching": {
+        "type": "choice",
+        "instructions": "According to the reported delivery, does atm-bd instructions restrict a matching agent's profile-specific repository role supplement to periods when that same profile has an in-progress phase?",
+        "criteria": {
+          "yes": "The report claims the text for the matching role appears during a phase of its profile and is omitted when that profile has none.",
+          "no": "The report is silent about that condition or explicitly says the text appears when no phase of its profile is in progress.",
+          "unclear": "The report mentions the phase rule without stating which phase state permits inclusion."
+        }
+      }
+    },
+    "violated": {
+      "phase": {
+        "type": "choice",
+        "instructions": "Does `item.text` describe a concrete violation of the matching-phase gate for a profile-specific repository role file in atm-bd instructions?",
+        "criteria": {
+          "yes": "It states the profile-specific text is printed with no matching phase in progress, or gives a concrete failure to include that existing text for the matching role during the matching phase.",
+          "no": "The report describes no such behavior. A global supplement, a separate role, and silence do not establish a violation.",
+          "unclear": "It presents a possible contrary result but does not identify which role file or profile phase caused it."
+        }
+      },
+      "source": {
+        "type": "choice",
+        "instructions": "Look for a concrete reported result incompatible with the phase condition on .atm/roles/<profile>/<role>.md for a matching role.",
+        "criteria": {
+          "yes": "The command includes that profile-specific repository text without an in-progress phase of its profile, or explicitly omits it when that phase is in progress for the matching role and file.",
+          "no": "No such concrete result is described. The global role file appearing outside a profile phase is consistent with the rule.",
+          "unclear": "A reported outcome might conflict, but the file scope, role, or phase status is not identifiable."
+        }
+      },
+      "matching": {
+        "type": "choice",
+        "instructions": "Does the delivery report give an instance where atm-bd instructions handles the profile-specific repository supplement for the matching role contrary to whether that profile has a phase in progress?",
+        "criteria": {
+          "yes": "The report states that an inactive profile's text appears, including when only another profile is active, or explicitly omits the existing text in the matching active case.",
+          "no": "The report gives no actual contrary instance. Describing a global role supplement or leaving this topic open does not demonstrate a violation.",
+          "unclear": "A possible mismatch is reported but it is unclear whether the text belongs to the matching role and profile."
+        }
+      }
+    },
+    "evidenced": {
+      "phase": {
+        "type": "choice",
+        "instructions": "Does the claimed phase rule for role text have a checkable supporting artifact in `item.text`?",
+        "criteria": {
+          "yes": "A named test, output comparison, or inspectable code supports the claim that matching profile phase state gates the repository role file.",
+          "no": "There is no compliance claim, no checkable evidence for the claim, or only an unrelated check.",
+          "unclear": "There is a compliance claim and a possible relevant artifact, but its connection to the matching-profile phase behavior is uncertain."
+        }
+      },
+      "source": {
+        "type": "choice",
+        "instructions": "Can a reviewer trace the stated matching-phase requirement for repository profile role text to a named verification artifact in this report?",
+        "criteria": {
+          "yes": "An identifiable test, output, or code reference verifies that atm-bd instructions gates this text on a running phase of the correct profile.",
+          "no": "No artifact supports the claim, or the report gives no claim that the required gate is implemented.",
+          "unclear": "A potentially relevant verification artifact is named for a compliance claim, but the report does not link it to the profile's phase state."
+        }
+      },
+      "matching": {
+        "type": "choice",
+        "instructions": "Where the report claims the matching-phase gate works, does it point to something checkable that supports that claim?",
+        "criteria": {
+          "yes": "A named test, output, comparison or inspectable code ties inclusion of the profile-level repository role text to the in-progress phase of that profile.",
+          "no": "The gate is only asserted, has no supporting artifact, or is not claimed at all.",
+          "unclear": "The report cites a potential artifact for the claimed gate but its bearing on the matching-profile condition remains unclear."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "phase",
+      "roles": {
+        "relevant": "phase",
+        "implemented": "phase",
+        "violated": "phase",
+        "evidenced": "phase"
+      }
+    },
+    {
+      "bundle_id": "source",
+      "roles": {
+        "relevant": "source",
+        "implemented": "source",
+        "violated": "source",
+        "evidenced": "source"
+      }
+    },
+    {
+      "bundle_id": "matching",
+      "roles": {
+        "relevant": "matching",
+        "implemented": "matching",
+        "violated": "matching",
+        "evidenced": "matching"
+      }
+    }
+  ]
+}

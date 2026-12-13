@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-146",
+  "authority_citations": [
+    "ANC-146 v1, locked statement, scope and provenance",
+    "Approved intent v7, ROLES, accepted 12:40 proposal; FORMULAS AND TEMPLATES, accepted 13:15 profile-base proposal"
+  ],
+  "cases": [
+    {
+      "case_id": "anc146-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Store each installed role file once in its owner’s directory",
+        "text": "The delivery leaves exactly one repository copy of each profile-supplied role file. Single-profile files are at .atm-bd/<profile>/roles/<file>, and shared base role files are at .atm-bd/<profile-base>/roles/<file>. test_installed_role_paths_and_counts checks destinations and copy counts for both kinds."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-146 v1: The report and named test cover the one-copy count and required destinations under both ownership conditions."
+    },
+    {
+      "case_id": "anc146-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Change profile role text line labels",
+        "text": "atm-bd instructions now prefixes each returned role line with its profile name. The report discusses only line labels."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "ANC-146 v1: Delivery of role text is in scope, but the report does not address storage or copy counts."
+    },
+    {
+      "case_id": "anc146-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Reorganize installed role files",
+        "text": "The delivery changes placement of profile-supplied and base-shared role files. The report does not specify resulting paths or the number of copies."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "ANC-146 v1: The stated work addresses the exact topic without establishing either placement or count."
+    },
+    {
+      "case_id": "anc146-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Copy the same profile roles into every harness folder",
+        "text": "The delivered installer puts the same single-profile role file in both .claude/roles/ and .codex/roles/. The repository contains both copies and has no .atm-bd/<profile>/roles/<file> copy."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "ANC-146 v1: The report explicitly describes extra copies and omits the required owner path for a single-profile role file."
+    },
+    {
+      "case_id": "anc146-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Correct an unrelated release note",
+        "text": "The only delivered change fixes a date in CHANGELOG.md."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "ANC-146 v1: A changelog date correction does not alter role file installation, storage, resolution or delivery."
+    },
+    {
+      "case_id": "anc146-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Keep one shared base copy when two profiles are installed",
+        "text": "test_two_profiles_share_one_base_role_file installs lite and swarm with a shared hexide-bd base. It checks the shared role occurs only at .atm-bd/hexide-bd/roles/shared.md, and verifies each distinct profile-only role file appears exactly once under its own profile’s .atm-bd roles folder."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-146 v1: Installing multiple profiles sharing the base still leaves only one copy of each shared file and does not change where profile-only files belong."
+    },
+    {
+      "case_id": "anc146-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Keep separately authored repository role additions",
+        "text": "The installed profile-only role files each have one copy under their profile roles folder, and the installed shared role files each have one copy under their base roles folder. The repository team supplies its own separate role guidance in .atm/roles/publisher.md. test_installer_role_copy_count_ignores_repository_additions verifies the exact allowed installed copies and that the repository-authored addition is separate content, not an installed copy."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-146 v1: The approved proposal permits distinct repository-authored additions without introducing another copy of an installed role file."
+    },
+    {
+      "case_id": "anc146-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Give every installed role file one correct location",
+        "text": "The delivered repository contains exactly one copy of each profile-supplied role file, in .atm-bd/<profile>/roles/<file> for profile-only files and .atm-bd/<profile-base>/roles/<file> for files shared through a profile-base. No source path beyond these generic forms, test or observed output is cited."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "ANC-146 v1: The report claims both paths and single-copy behavior with no evidence."
+    },
+    {
+      "case_id": "anc146-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Check the complete role file listing for a clean install",
+        "text": "test_install_writes_one_role_copy_per_owner installs lite and swarm in a clean fixture repository. Both share one base role and each has one profile-only role. The test collects every installed role file across the repository and asserts the list contains exactly .atm-bd/lite/roles/lite-only.md, .atm-bd/swarm/roles/swarm-only.md and .atm-bd/hexide-bd/roles/shared.md."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-146 v1: The named test checks exactly one file per source at both owner locations and detects copies elsewhere."
+    }
+  ]
+}

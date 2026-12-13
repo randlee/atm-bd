@@ -1,0 +1,146 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T042732Z-fixture_ANC-057_fail_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T04:27:32+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-057/fixture-anchor.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-057:fail:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 212
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-057",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "atm-bd install must record a checksum for each formula file and template file it writes under .atm-bd/.",
+      "quote": "ok, so if they land in a single folder, how is that folder resolved? / 13:15 'yes, anchor these decisions.' (accepting arch-ai's proposal)",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 PT (formulas/templates)",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "contradicted",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "60697ce5bbeb9c5f65f4575a1a8d5b6076cda7e0f72208262e37cac0c25cb8a9",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "The stated work is separate from the formula and template file lifecycle.",
+            "unclear": "The report names an ambiguous component and its role in handling these assets cannot be established.",
+            "yes": "The installer, asset storage or registry, formula or template lookup, or an associated lint check is in scope."
+          },
+          "instructions": "Identify the delivered component in `item.text`. Is it involved in formula or template placement, retrieval, or validation for atm-bd?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "It states no installer checksum behavior for those assets, or it describes omitted individual checksums. Registry diagnostics on their own are silent about checksum recording.",
+            "unclear": "The description discusses checksum recording for installed assets but leaves coverage of each formula and template unresolved.",
+            "yes": "It explicitly claims checksum recording for every written formula and template file within that directory tree."
+          },
+          "instructions": "Read the delivered behavior actually claimed in `item.text`. Does that description state that atm-bd install records each formula's and each template's own checksum whenever it writes the file under .atm-bd/?",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "The report describes no missing entry for an applicable file. A possibly related topic without a stated gap does not establish a violation.",
+            "unclear": "A missing checksum is mentioned but the report does not determine whether the file was an applicable formula or template written under .atm-bd/.",
+            "yes": "A written formula or template under .atm-bd/ is described as missing its own recorded checksum. A bundle-only checksum leaves individual entries missing."
+          },
+          "instructions": "Look for an explicit gap in the described installed checksum inventory for files atm-bd install writes.",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "The compliance claim is asserted without anything checkable, or no compliance claim is made.",
+            "unclear": "Something that might be evidence is mentioned, but it is not clear that it supports the compliance claim.",
+            "yes": "The description points to at least one checkable artifact (path, diff, command, test, comparison) that supports the compliance claim."
+          },
+          "instructions": "Where `item.text` claims the directive in `anchor.statement` was followed, does it cite concrete, checkable evidence for that claim: file paths, commit or diff references, commands that were run, test names or output, or a comparison against the required source? A bare assertion such as 'we followed the anchor' or 'based on X' with nothing checkable does not count. If the description does not claim the directive was followed at all, answer no.",
+          "type": "choice"
+        }
+      },
+      "verdict": "contradicted",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        }
+      },
+      "min_confidence": 1.0,
+      "explanation": "The delivered work went against this anchor.",
+      "usage": {
+        "input_tokens": 1090,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 212
+    }
+  ],
+  "summary": {
+    "counts": {
+      "contradicted": 1
+    },
+    "failing": [
+      "ANC-057"
+    ],
+    "leaning_counts": {
+      "contradicted": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

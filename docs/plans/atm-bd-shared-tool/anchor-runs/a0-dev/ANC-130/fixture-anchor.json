@@ -1,0 +1,86 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "atm-bd-shared-tool",
+  "intent_ref": "docs/plans/atm-bd-shared-tool/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-130",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": ".atm-bd/installed.toml must be tracked by git in the repository.",
+      "quote": "Rand 14:25 answering arch-ai's settings table: '1. committed 2. committed 3. yes 4. yes 5. yes ATM_TEAM is actual variable.  I don't know about TMPDIR,not something I pay attention to 6. cron absolutely should be a setting.  global (default). ... 7. yes' (rows: 1 phase file .atm-bd/phase-<p>.toml committed or local?; 2 install record .atm-bd/installed.toml committed?; 3 profile definition settings all package defaults overridable through .atm-bd/<profile>/<profile>.toml?; 4 team settings .atm.toml and ATM roster left with ATM?; 5 environment variables (ATM_IDENTITY, ATM_TEAM, task scratch/worktree paths) left as environment only?; 6 hard-coded values to become settings, cron schedule every minute; 7 interpreter .atm-bd/python gitignored, keep per machine?)",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 14:25 PT (settings groups); Rand locks via 14:21 'lock anchors'",
+      "summary": "settings: installed.toml committed",
+      "scope": "changes where atm-bd settings are stored, committed, scoped or defaulted (phase files, installed.toml, profile.toml, .atm.toml, environment, cron schedule, .atm-bd/python)",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "git ls-tree -r --name-only HEAD -- .atm-bd/installed.toml prints .atm-bd/installed.toml in the fixture repository. The output shows that the install record is present at that exact path in the delivered commit."
+        ],
+        "fail": [
+          "The delivered repository explicitly ignores .atm-bd/installed.toml. The file is kept only in the working tree and is never tracked by Git."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "No concrete support for the tracking claim is cited, or no tracking claim appears.",
+                "unclear": "An artifact is cited but it is unclear whether it establishes that the file is tracked.",
+                "yes": "The artifact directly shows the exact path tracked, for example as a Git index or committed-tree entry."
+              },
+              "instructions": "Does a cited test, Git observation or other concrete artifact verify Git tracking of .atm-bd/installed.toml?",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "It gives no account of installed.toml tracking or explicitly states it is untracked.",
+                "unclear": "The report discusses the file’s storage but does not establish whether Git tracks it.",
+                "yes": "The report says or demonstrates that Git tracks that path."
+              },
+              "instructions": "Does the delivery claim or show that the exact .atm-bd/installed.toml is tracked by Git? Treat a specific claim as a claim even without a checkable result.",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "The described delivery is outside atm-bd settings handling.",
+                "unclear": "The affected surface is unclear.",
+                "yes": "It touches any scoped operation, such as changing cron schedule defaults."
+              },
+              "instructions": "Does the item concern where atm-bd settings are stored, committed, scoped or defaulted, including settings surfaces beyond the install record?",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "No stated behavior excludes the exact file from tracking. Other ignored files, a modified copy of the tracked file, or silence about tracking do not establish a violation.",
+                "unclear": "A stated file handling policy might leave the exact path untracked but this is not clear.",
+                "yes": "It describes the file as untracked, ignored and not tracked, or removed from the tracked repository tree."
+              },
+              "instructions": "Does the report explicitly leave .atm-bd/installed.toml outside Git tracking?",
+              "type": "choice"
+            }
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-12T22:25:25+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    }
+  ]
+}

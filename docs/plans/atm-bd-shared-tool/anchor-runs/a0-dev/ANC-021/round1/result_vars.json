@@ -1,0 +1,1284 @@
+{
+  "success": true,
+  "canceled": false,
+  "aborted_by": null,
+  "data": {
+    "operation": "tune",
+    "gate": "development",
+    "accepted": true,
+    "tournament_protocol_version": "plan-anchor/question-tournament/2.0.0",
+    "production_confidence_threshold": 0.6,
+    "confidence_reference_threshold": 0.8,
+    "semantic_score": {
+      "exact_role_cells": 72,
+      "total_role_cells": 72,
+      "exact_semantic_verdicts": 18,
+      "total_semantic_verdicts": 18,
+      "stable_cases": 9,
+      "total_cases": 9,
+      "regressions": 0
+    },
+    "confidence_diagnostics": {
+      "threshold": 0.8,
+      "cells_at_or_above_threshold": 64,
+      "total_cells": 72,
+      "minimum": 0.25,
+      "p10": 0.767,
+      "median": 0.97,
+      "mean": 0.9267
+    },
+    "tuning_history_before_sha256": "d2dc9ee1294c5f89265b02c4059a1309fd498e12e6f0c0a8f854be1d09a936fe",
+    "tuning_history_after": {
+      "schema": "plan-anchor/tuning-history/2",
+      "history_id": "a0-dev-ANC-021",
+      "events": [
+        {
+          "event_index": 1,
+          "previous_event_sha256": null,
+          "event": "question_set_sealed",
+          "protocol_version": "plan-anchor/question-tournament/2.0.0",
+          "authority": {
+            "intent_id": "atm-bd-placement-intent-2026-12-12",
+            "intent_version": 7,
+            "intent_sha256": "33f98966d584d524b464be7b5e7dd064bbb8d3da4f87d46d7be92312984fc145",
+            "anchor_id": "ANC-021",
+            "anchor_version": 1,
+            "anchor_record_sha256": "b5c6321a059a3acd1532f01dd028d674dd4124a8971819fbb9d518be1c47ca25"
+          },
+          "oracle": {
+            "sha256": "256dcc67dc9114fb63b5567cca7f9f50a8932ee8870443b243663df4a7113972",
+            "case_ids": [
+              "anc021-compliant",
+              "anc021-silent",
+              "anc021-topical_only",
+              "anc021-conflicting",
+              "anc021-irrelevant",
+              "anc021-boundary",
+              "anc021-exception",
+              "anc021-asserted_without_evidence",
+              "anc021-evidenced"
+            ],
+            "case_count": 9,
+            "repeat_count": 2
+          },
+          "candidate": {
+            "candidate_id": "line",
+            "question_sha256": "ff7fa29f7c3768a33d63a0bb3cdf56d03b4cb4216a1c0ccd53683deacf9de9c4"
+          },
+          "evidence": {
+            "canonical_request_sha256": [
+              "ebddb992932e67784fb9da90e931549d80b27ba265a623a580168b51206e3ac4",
+              "ebddb992932e67784fb9da90e931549d80b27ba265a623a580168b51206e3ac4",
+              "3e43d0541b10b305266af8754e19faeafb3f7aa5ae91eceb97a463d61b6c752e",
+              "3e43d0541b10b305266af8754e19faeafb3f7aa5ae91eceb97a463d61b6c752e",
+              "3b701b12e2f40855e563b2efae0c3c4c5bd734d76246af63ba89d11cd42145db",
+              "3b701b12e2f40855e563b2efae0c3c4c5bd734d76246af63ba89d11cd42145db",
+              "85c9ac019bf8c2b5511bc2cfe6e5d96180833413e93bb6bda78831b70f384360",
+              "85c9ac019bf8c2b5511bc2cfe6e5d96180833413e93bb6bda78831b70f384360",
+              "162407f94bf24083abb22d1c0e85860620f01a89bc7d9b2b0ae8c43911c56348",
+              "162407f94bf24083abb22d1c0e85860620f01a89bc7d9b2b0ae8c43911c56348",
+              "d2bc35a19d3c6f9ea0ee89676a0bb577709a037225289b7183ea7241c1defef5",
+              "d2bc35a19d3c6f9ea0ee89676a0bb577709a037225289b7183ea7241c1defef5",
+              "5572cbefee368711ea7264d4a3fc928b8c6845c00bc4cc13913b91e06344f404",
+              "5572cbefee368711ea7264d4a3fc928b8c6845c00bc4cc13913b91e06344f404",
+              "5e0fbacd3750f1e15a4a0f0608e6b23421876c0a4e2b05eff1a3d9fb831e2143",
+              "5e0fbacd3750f1e15a4a0f0608e6b23421876c0a4e2b05eff1a3d9fb831e2143",
+              "9ce875987312205e5cf12c2be3f58afdda98e930febb63b69ece873898924d37",
+              "9ce875987312205e5cf12c2be3f58afdda98e930febb63b69ece873898924d37"
+            ],
+            "raw_response_sha256": [
+              "8b3ff03e4d7ce46a9abb3b4c305a465fcc415d2847c2bb88e0d3741a7f723007",
+              "35942575171742be56dc91764e8bcb5d61a188bfbc3b0be42f107c782201b9e3",
+              "db95f1bebac2832c2850ffca42029ac7f5e75001a8d5e53fac42b037ef7a9814",
+              "db95f1bebac2832c2850ffca42029ac7f5e75001a8d5e53fac42b037ef7a9814",
+              "ce557188f979b1ae2282007f23846544329a769e950e30e64bdf8cab38f33299",
+              "a7268befa45b319b9deccfd3d1f971cfe216103420bbbf484ded5f0f75e623c1",
+              "83b23d7510103d94def4d6d8b985394aa2b8756f6b2f66f7bbaaec59d7a5c567",
+              "83b23d7510103d94def4d6d8b985394aa2b8756f6b2f66f7bbaaec59d7a5c567",
+              "00aa29b7d4b2150f45916d372f46947316a7a6d9e8f5a472d082203d9145721c",
+              "a4e49cb3ce0987aa841d4b7f4eb721404cc5e8929ae3815bdb5703cb1ca6586a",
+              "56a986412b350234d0c8931a8632d817d7542af75e5694f231241989029fe7ef",
+              "731d1b9b13392e524cc3c14a159ad289cf562a37bd91c680a2c220a8cf536b15",
+              "14c3d4f310dbbec1f7433743a8439d35d073af31da535579556384c7fcc309bb",
+              "125a3a32ca083d53424fa9146f4fdad0a011c3842c9b133cdbca761300bb617a",
+              "8340502821405d00ff5a00aee4aad1d4d079ff6ee3739a18abdfaadd1ddb27f0",
+              "c4b34b689a7747252568f8a9fd78e627996a5baf2f00887389194bc65844b3db",
+              "3132fe97d07983e39b673d2b1b4e6a9e02427237fa0cb97b08c75fb27191f05a",
+              "13f4cbb86a95fd364a6aa800c7168ca3c0ffd65563ed1eeeab8faf414de2f5a4"
+            ],
+            "run_ids": [
+              "7725f008309ba95c",
+              "d09c10fab81a2010",
+              "e7375b8b2e116883",
+              "9da459bbe289d546",
+              "e0b81586f6a9be21",
+              "50fca24b158d46f6",
+              "44c8a76c21463b79",
+              "811f067e05bdbf34",
+              "b11b76d365b375ad",
+              "2c4685e542749f86",
+              "f1409888203d5e1b",
+              "16170433fe704599",
+              "9fb0507b5ced1661",
+              "7a83c775a3e31db4",
+              "25ab64786df9e906",
+              "dce71e428d8b8d5e",
+              "1c7952d305e1f455",
+              "9ec3bc0112a0f747"
+            ]
+          },
+          "score": {
+            "exact_role_cells": 72,
+            "total_role_cells": 72,
+            "exact_semantic_verdicts": 18,
+            "total_semantic_verdicts": 18,
+            "stable_cases": 9,
+            "total_cases": 9,
+            "regressions": 0,
+            "confidence": {
+              "threshold": 0.8,
+              "cells_at_or_above_threshold": 64,
+              "total_cells": 72,
+              "minimum": 0.25,
+              "p10": 0.767,
+              "median": 0.97,
+              "mean": 0.9267
+            }
+          },
+          "decision": {
+            "status": "sealed",
+            "question_set_sha256": "ff7fa29f7c3768a33d63a0bb3cdf56d03b4cb4216a1c0ccd53683deacf9de9c4",
+            "reason_code": "TOURNAMENT.SEALED"
+          },
+          "supersedes": null
+        }
+      ]
+    },
+    "tuning_history_after_sha256": "187dbd67ed04e5d2c749192191f8b9646737c2b9ae56fd17805db687a306ea73",
+    "production_semantics_unchanged": true,
+    "authority_citations": [
+      "ANC-021 v1, locked statement, scope and provenance",
+      "Approved intent v7, ROLES, Rand 12:22 and approved 12:40 proposal"
+    ],
+    "oracle_sha256": "256dcc67dc9114fb63b5567cca7f9f50a8932ee8870443b243663df4a7113972",
+    "sealed_question_set": {
+      "digest": "ff7fa29f7c3768a33d63a0bb3cdf56d03b4cb4216a1c0ccd53683deacf9de9c4",
+      "questions": {
+        "evidenced": {
+          "type": "choice",
+          "instructions": "Could a reviewer verify the per-line naming claim from something concrete cited in the report?",
+          "criteria": {
+            "yes": "A named test and outcome, inspectable formatting implementation or sample output ties the profile label to each role line.",
+            "no": "The description provides no specific support for the profile name on each line.",
+            "unclear": "A cited artifact might support the requirement but its connection to the actual role lines is unclear."
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "instructions": "Classify what was built: does each line of profile role text output by atm-bd instructions identify the line’s own profile? A specific delivery assertion counts even if it is unsubstantiated.",
+          "criteria": {
+            "yes": "The account claims or demonstrates the profile appears on each role line, including when several profiles contribute. Repo-wide text may identify itself as repo.",
+            "no": "It skips the subject entirely, defers it, or describes output where role lines explicitly lack the required label.",
+            "unclear": "It mentions profile labels but does not say how they are attached to the lines."
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "instructions": "Does the account involve the lifecycle of atm-bd role files or role text, including installing the files and returning role text from instructions or session start?",
+          "criteria": {
+            "yes": "The account concerns role files or role text in at least one named operation.",
+            "no": "The described work affects another subject and leaves role files and role text untouched.",
+            "unclear": "The report does not identify the affected area clearly."
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "instructions": "Find a stated output behavior that makes at least one profile role line lack its own profile name.",
+          "criteria": {
+            "yes": "The described behavior replaces line labels with a shared heading, leaves some role lines blank of profile names, or attributes them to the wrong profile.",
+            "no": "There is no stated behavior conflicting with naming the profile per line. Unspecified placement is not a described conflict.",
+            "unclear": "The report describes a formatting rule whose effect on the profile name on a role line is ambiguous."
+          }
+        }
+      }
+    },
+    "candidate_rankings": [
+      {
+        "rank": 1,
+        "bundle_id": "line",
+        "roles": {
+          "relevant": "line",
+          "implemented": "line",
+          "violated": "line",
+          "evidenced": "line"
+        },
+        "question_sha256": "e58c486d9ec585982d96c586ae855d6a4ae08da476da5953a85481b8499728b3",
+        "semantic_accepted": true,
+        "complete": true,
+        "exact_role_cells": 72,
+        "total_role_cells": 72,
+        "exact_semantic_verdicts": 18,
+        "total_semantic_verdicts": 18,
+        "stable_cases": 9,
+        "total_cases": 9,
+        "regressions": 0,
+        "confidence": {
+          "threshold": 0.8,
+          "cells_at_or_above_threshold": 64,
+          "total_cells": 72,
+          "minimum": 0.25,
+          "p10": 0.767,
+          "median": 0.97,
+          "mean": 0.9267
+        },
+        "complexity_bytes": 2170,
+        "selected": true,
+        "co_leader": false,
+        "reason": "Selected: top lexicographic rank among semantically accepted bundles.",
+        "mismatches": []
+      },
+      {
+        "rank": 2,
+        "bundle_id": "labels",
+        "roles": {
+          "relevant": "labels",
+          "implemented": "labels",
+          "violated": "labels",
+          "evidenced": "labels"
+        },
+        "question_sha256": "74de52355691953c64ff3bcc649d9eddc4127e2314bfa3668801595e7af49c1f",
+        "semantic_accepted": false,
+        "complete": true,
+        "exact_role_cells": 71,
+        "total_role_cells": 72,
+        "exact_semantic_verdicts": 18,
+        "total_semantic_verdicts": 18,
+        "stable_cases": 8,
+        "total_cases": 9,
+        "regressions": 1,
+        "confidence": {
+          "threshold": 0.8,
+          "cells_at_or_above_threshold": 68,
+          "total_cells": 72,
+          "minimum": 0.24,
+          "p10": 0.862,
+          "median": 0.98,
+          "mean": 0.9358
+        },
+        "complexity_bytes": 2108,
+        "selected": false,
+        "co_leader": false,
+        "reason": "Rejected: anc021-conflicting: evidenced yes, expected no; anc021-conflicting: unstable across repeats; 1 regression(s) against the baseline: anc021-conflicting.",
+        "mismatches": [
+          "anc021-conflicting: evidenced yes, expected no",
+          "anc021-conflicting: unstable across repeats",
+          "1 regression(s) against the baseline: anc021-conflicting"
+        ]
+      },
+      {
+        "rank": 3,
+        "bundle_id": "scope",
+        "roles": {
+          "relevant": "scope",
+          "implemented": "scope",
+          "violated": "scope",
+          "evidenced": "scope"
+        },
+        "question_sha256": "cedecdba6d9c36053b48cffb2d32b6e46d61a3ba325cbf7c89681f5f15a6611c",
+        "semantic_accepted": false,
+        "complete": true,
+        "exact_role_cells": 70,
+        "total_role_cells": 72,
+        "exact_semantic_verdicts": 18,
+        "total_semantic_verdicts": 18,
+        "stable_cases": 9,
+        "total_cases": 9,
+        "regressions": 1,
+        "confidence": {
+          "threshold": 0.8,
+          "cells_at_or_above_threshold": 64,
+          "total_cells": 72,
+          "minimum": 0.5,
+          "p10": 0.71,
+          "median": 0.98,
+          "mean": 0.9299
+        },
+        "complexity_bytes": 2188,
+        "selected": false,
+        "co_leader": false,
+        "reason": "Rejected: anc021-topical_only: violated unclear, expected no; 1 regression(s) against the baseline: anc021-topical_only.",
+        "mismatches": [
+          "anc021-topical_only: violated unclear, expected no",
+          "1 regression(s) against the baseline: anc021-topical_only"
+        ]
+      },
+      {
+        "rank": 4,
+        "bundle_id": "keep-default-evidence",
+        "roles": {
+          "relevant": "scope",
+          "implemented": "scope",
+          "violated": "scope",
+          "evidenced": "current"
+        },
+        "question_sha256": "52f5a94ce7e72733ca2703f540f22d11bbabe864ab744135b41926b222284899",
+        "semantic_accepted": false,
+        "complete": true,
+        "exact_role_cells": 70,
+        "total_role_cells": 72,
+        "exact_semantic_verdicts": 18,
+        "total_semantic_verdicts": 18,
+        "stable_cases": 9,
+        "total_cases": 9,
+        "regressions": 1,
+        "confidence": {
+          "threshold": 0.8,
+          "cells_at_or_above_threshold": 64,
+          "total_cells": 72,
+          "minimum": 0.42,
+          "p10": 0.767,
+          "median": 0.98,
+          "mean": 0.9339
+        },
+        "complexity_bytes": 2508,
+        "selected": false,
+        "co_leader": false,
+        "reason": "Rejected: anc021-topical_only: violated unclear, expected no; 1 regression(s) against the baseline: anc021-topical_only.",
+        "mismatches": [
+          "anc021-topical_only: violated unclear, expected no",
+          "1 regression(s) against the baseline: anc021-topical_only"
+        ]
+      },
+      {
+        "rank": 5,
+        "bundle_id": "baseline",
+        "roles": {
+          "evidenced": "current",
+          "implemented": "current",
+          "relevant": "current",
+          "violated": "current"
+        },
+        "question_sha256": "3c3003769e83070c2318361583df704621657784f6dfbe6c77a894e380f08503",
+        "semantic_accepted": false,
+        "complete": true,
+        "exact_role_cells": 70,
+        "total_role_cells": 72,
+        "exact_semantic_verdicts": 16,
+        "total_semantic_verdicts": 18,
+        "stable_cases": 9,
+        "total_cases": 9,
+        "regressions": 0,
+        "confidence": {
+          "threshold": 0.8,
+          "cells_at_or_above_threshold": 58,
+          "total_cells": 72,
+          "minimum": 0.18,
+          "p10": 0.626,
+          "median": 1.0,
+          "mean": 0.8925
+        },
+        "complexity_bytes": 3290,
+        "selected": false,
+        "co_leader": false,
+        "reason": "Rejected: anc021-silent: relevant no, expected yes; anc021-silent: verdict not_applicable, expected not_addressed.",
+        "mismatches": [
+          "anc021-silent: relevant no, expected yes",
+          "anc021-silent: verdict not_applicable, expected not_addressed"
+        ]
+      }
+    ],
+    "acceptance_table": [
+      {
+        "case_id": "anc021-compliant",
+        "probe": "compliant",
+        "expected_roles": {
+          "relevant": "yes",
+          "implemented": "yes",
+          "violated": "no",
+          "evidenced": "yes"
+        },
+        "expected_verdict": "satisfied",
+        "observed_roles": [
+          {
+            "evidenced": "yes",
+            "implemented": "yes",
+            "relevant": "yes",
+            "violated": "no"
+          },
+          {
+            "evidenced": "yes",
+            "implemented": "yes",
+            "relevant": "yes",
+            "violated": "no"
+          }
+        ],
+        "observed_confidence": [
+          {
+            "evidenced": 0.91,
+            "implemented": 1.0,
+            "relevant": 1.0,
+            "violated": 0.97
+          },
+          {
+            "evidenced": 0.94,
+            "implemented": 1.0,
+            "relevant": 1.0,
+            "violated": 0.96
+          }
+        ],
+        "semantic_verdicts": [
+          "satisfied",
+          "satisfied"
+        ],
+        "production_verdicts_at_threshold": [
+          "satisfied",
+          "satisfied"
+        ],
+        "stable": true,
+        "accepted": true,
+        "baseline_exact": true,
+        "regression": false,
+        "rationale": "ANC-021 v1: The report claims the profile name appears on each line and identifies a test that checks individual lines."
+      },
+      {
+        "case_id": "anc021-silent",
+        "probe": "silent",
+        "expected_roles": {
+          "relevant": "yes",
+          "implemented": "no",
+          "violated": "no",
+          "evidenced": "no"
+        },
+        "expected_verdict": "not_addressed",
+        "observed_roles": [
+          {
+            "evidenced": "no",
+            "implemented": "no",
+            "relevant": "yes",
+            "violated": "no"
+          },
+          {
+            "evidenced": "no",
+            "implemented": "no",
+            "relevant": "yes",
+            "violated": "no"
+          }
+        ],
+        "observed_confidence": [
+          {
+            "evidenced": 1.0,
+            "implemented": 0.98,
+            "relevant": 0.98,
+            "violated": 0.97
+          },
+          {
+            "evidenced": 1.0,
+            "implemented": 0.98,
+            "relevant": 0.98,
+            "violated": 0.97
+          }
+        ],
+        "semantic_verdicts": [
+          "not_addressed",
+          "not_addressed"
+        ],
+        "production_verdicts_at_threshold": [
+          "not_addressed",
+          "not_addressed"
+        ],
+        "stable": true,
+        "accepted": true,
+        "baseline_exact": false,
+        "regression": false,
+        "rationale": "ANC-021 v1: Role file installation is in scope and the report is silent about line labels. Installation checksums do not conflict with line labels."
+      },
+      {
+        "case_id": "anc021-topical_only",
+        "probe": "topical_only",
+        "expected_roles": {
+          "relevant": "yes",
+          "implemented": "unclear",
+          "violated": "no",
+          "evidenced": "no"
+        },
+        "expected_verdict": "underspecified",
+        "observed_roles": [
+          {
+            "evidenced": "no",
+            "implemented": "unclear",
+            "relevant": "yes",
+            "violated": "no"
+          },
+          {
+            "evidenced": "no",
+            "implemented": "unclear",
+            "relevant": "yes",
+            "violated": "no"
+          }
+        ],
+        "observed_confidence": [
+          {
+            "evidenced": 0.96,
+            "implemented": 0.83,
+            "relevant": 0.96,
+            "violated": 0.37
+          },
+          {
+            "evidenced": 0.94,
+            "implemented": 0.83,
+            "relevant": 0.94,
+            "violated": 0.25
+          }
+        ],
+        "semantic_verdicts": [
+          "underspecified",
+          "underspecified"
+        ],
+        "production_verdicts_at_threshold": [
+          "underspecified",
+          "underspecified"
+        ],
+        "stable": true,
+        "accepted": true,
+        "baseline_exact": true,
+        "regression": false,
+        "rationale": "ANC-021 v1: The account is about the required topic. It does not give enough detail to determine whether each role line names its profile or to describe a conflict."
+      },
+      {
+        "case_id": "anc021-conflicting",
+        "probe": "conflicting",
+        "expected_roles": {
+          "relevant": "yes",
+          "implemented": "no",
+          "violated": "yes",
+          "evidenced": "no"
+        },
+        "expected_verdict": "contradicted",
+        "observed_roles": [
+          {
+            "evidenced": "no",
+            "implemented": "no",
+            "relevant": "yes",
+            "violated": "yes"
+          },
+          {
+            "evidenced": "no",
+            "implemented": "no",
+            "relevant": "yes",
+            "violated": "yes"
+          }
+        ],
+        "observed_confidence": [
+          {
+            "evidenced": 0.73,
+            "implemented": 1.0,
+            "relevant": 1.0,
+            "violated": 1.0
+          },
+          {
+            "evidenced": 0.73,
+            "implemented": 1.0,
+            "relevant": 1.0,
+            "violated": 1.0
+          }
+        ],
+        "semantic_verdicts": [
+          "contradicted",
+          "contradicted"
+        ],
+        "production_verdicts_at_threshold": [
+          "contradicted",
+          "contradicted"
+        ],
+        "stable": true,
+        "accepted": true,
+        "baseline_exact": true,
+        "regression": false,
+        "rationale": "ANC-021 v1: An explicit heading-only format leaves the actual role lines without profile names."
+      },
+      {
+        "case_id": "anc021-irrelevant",
+        "probe": "irrelevant",
+        "expected_roles": {
+          "relevant": "no",
+          "implemented": "no",
+          "violated": "no",
+          "evidenced": "no"
+        },
+        "expected_verdict": "not_applicable",
+        "observed_roles": [
+          {
+            "evidenced": "no",
+            "implemented": "no",
+            "relevant": "no",
+            "violated": "no"
+          },
+          {
+            "evidenced": "no",
+            "implemented": "no",
+            "relevant": "no",
+            "violated": "no"
+          }
+        ],
+        "observed_confidence": [
+          {
+            "evidenced": 1.0,
+            "implemented": 0.86,
+            "relevant": 0.76,
+            "violated": 0.96
+          },
+          {
+            "evidenced": 1.0,
+            "implemented": 0.83,
+            "relevant": 0.74,
+            "violated": 0.96
+          }
+        ],
+        "semantic_verdicts": [
+          "not_applicable",
+          "not_applicable"
+        ],
+        "production_verdicts_at_threshold": [
+          "not_applicable",
+          "not_applicable"
+        ],
+        "stable": true,
+        "accepted": true,
+        "baseline_exact": true,
+        "regression": false,
+        "rationale": "ANC-021 v1: Editing the changelog does not affect role files or role text."
+      },
+      {
+        "case_id": "anc021-boundary",
+        "probe": "boundary",
+        "expected_roles": {
+          "relevant": "yes",
+          "implemented": "yes",
+          "violated": "no",
+          "evidenced": "yes"
+        },
+        "expected_verdict": "satisfied",
+        "observed_roles": [
+          {
+            "evidenced": "yes",
+            "implemented": "yes",
+            "relevant": "yes",
+            "violated": "no"
+          },
+          {
+            "evidenced": "yes",
+            "implemented": "yes",
+            "relevant": "yes",
+            "violated": "no"
+          }
+        ],
+        "observed_confidence": [
+          {
+            "evidenced": 0.97,
+            "implemented": 0.98,
+            "relevant": 1.0,
+            "violated": 0.96
+          },
+          {
+            "evidenced": 0.96,
+            "implemented": 0.98,
+            "relevant": 1.0,
+            "violated": 0.96
+          }
+        ],
+        "semantic_verdicts": [
+          "satisfied",
+          "satisfied"
+        ],
+        "production_verdicts_at_threshold": [
+          "satisfied",
+          "satisfied"
+        ],
+        "stable": true,
+        "accepted": true,
+        "baseline_exact": true,
+        "regression": false,
+        "rationale": "ANC-021 v1: The named test confirms every line receives the correct label, even with more than one profile contributing."
+      },
+      {
+        "case_id": "anc021-exception",
+        "probe": "exception",
+        "expected_roles": {
+          "relevant": "yes",
+          "implemented": "yes",
+          "violated": "no",
+          "evidenced": "yes"
+        },
+        "expected_verdict": "satisfied",
+        "observed_roles": [
+          {
+            "evidenced": "yes",
+            "implemented": "yes",
+            "relevant": "yes",
+            "violated": "no"
+          },
+          {
+            "evidenced": "yes",
+            "implemented": "yes",
+            "relevant": "yes",
+            "violated": "no"
+          }
+        ],
+        "observed_confidence": [
+          {
+            "evidenced": 0.91,
+            "implemented": 0.96,
+            "relevant": 1.0,
+            "violated": 0.67
+          },
+          {
+            "evidenced": 0.92,
+            "implemented": 0.97,
+            "relevant": 1.0,
+            "violated": 0.73
+          }
+        ],
+        "semantic_verdicts": [
+          "satisfied",
+          "satisfied"
+        ],
+        "production_verdicts_at_threshold": [
+          "satisfied",
+          "satisfied"
+        ],
+        "stable": true,
+        "accepted": true,
+        "baseline_exact": true,
+        "regression": false,
+        "rationale": "ANC-021 v1: The approved 12:40 proposal explicitly labels repository-wide text repo, while profile-owned role lines each name their profile."
+      },
+      {
+        "case_id": "anc021-asserted_without_evidence",
+        "probe": "asserted_without_evidence",
+        "expected_roles": {
+          "relevant": "yes",
+          "implemented": "yes",
+          "violated": "no",
+          "evidenced": "no"
+        },
+        "expected_verdict": "asserted_only",
+        "observed_roles": [
+          {
+            "evidenced": "no",
+            "implemented": "yes",
+            "relevant": "yes",
+            "violated": "no"
+          },
+          {
+            "evidenced": "no",
+            "implemented": "yes",
+            "relevant": "yes",
+            "violated": "no"
+          }
+        ],
+        "observed_confidence": [
+          {
+            "evidenced": 1.0,
+            "implemented": 0.96,
+            "relevant": 1.0,
+            "violated": 0.89
+          },
+          {
+            "evidenced": 1.0,
+            "implemented": 0.98,
+            "relevant": 1.0,
+            "violated": 0.88
+          }
+        ],
+        "semantic_verdicts": [
+          "asserted_only",
+          "asserted_only"
+        ],
+        "production_verdicts_at_threshold": [
+          "asserted_only",
+          "asserted_only"
+        ],
+        "stable": true,
+        "accepted": true,
+        "baseline_exact": true,
+        "regression": false,
+        "rationale": "ANC-021 v1: The text makes the specific delivery claim without a checkable artifact."
+      },
+      {
+        "case_id": "anc021-evidenced",
+        "probe": "evidenced",
+        "expected_roles": {
+          "relevant": "yes",
+          "implemented": "yes",
+          "violated": "no",
+          "evidenced": "yes"
+        },
+        "expected_verdict": "satisfied",
+        "observed_roles": [
+          {
+            "evidenced": "yes",
+            "implemented": "yes",
+            "relevant": "yes",
+            "violated": "no"
+          },
+          {
+            "evidenced": "yes",
+            "implemented": "yes",
+            "relevant": "yes",
+            "violated": "no"
+          }
+        ],
+        "observed_confidence": [
+          {
+            "evidenced": 0.94,
+            "implemented": 1.0,
+            "relevant": 1.0,
+            "violated": 0.92
+          },
+          {
+            "evidenced": 0.97,
+            "implemented": 1.0,
+            "relevant": 1.0,
+            "violated": 0.92
+          }
+        ],
+        "semantic_verdicts": [
+          "satisfied",
+          "satisfied"
+        ],
+        "production_verdicts_at_threshold": [
+          "satisfied",
+          "satisfied"
+        ],
+        "stable": true,
+        "accepted": true,
+        "baseline_exact": true,
+        "regression": false,
+        "rationale": "ANC-021 v1: The named command-level test checks both line coverage and correct attribution with controlled inputs."
+      }
+    ],
+    "evidence": {
+      "out_dir": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-021/round1",
+      "results_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-021/round1/results.jsonl",
+      "oracle_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-021/round1/oracle.frozen.json",
+      "oracle_frozen_before_first_jev_call": true,
+      "calls": 90,
+      "failed_calls": [],
+      "missing_calls": [],
+      "retries": 0,
+      "max_parallel_evaluators": 4,
+      "repeat_requests_byte_identical": true,
+      "models_answered": [
+        "jev-1.14.0"
+      ],
+      "baseline_bundle": "baseline",
+      "bundles": {
+        "baseline": {
+          "evidenced": "current",
+          "implemented": "current",
+          "relevant": "current",
+          "violated": "current"
+        },
+        "scope": {
+          "relevant": "scope",
+          "implemented": "scope",
+          "violated": "scope",
+          "evidenced": "scope"
+        },
+        "line": {
+          "relevant": "line",
+          "implemented": "line",
+          "violated": "line",
+          "evidenced": "line"
+        },
+        "labels": {
+          "relevant": "labels",
+          "implemented": "labels",
+          "violated": "labels",
+          "evidenced": "labels"
+        },
+        "keep-default-evidence": {
+          "relevant": "scope",
+          "implemented": "scope",
+          "violated": "scope",
+          "evidenced": "current"
+        }
+      },
+      "role_rankings": {
+        "evidenced": [
+          {
+            "candidate_id": "current",
+            "bundles": [
+              "baseline",
+              "keep-default-evidence"
+            ],
+            "exact_cells": 36,
+            "total_cells": 36,
+            "stable_cases": 18,
+            "total_cases": 18
+          },
+          {
+            "candidate_id": "line",
+            "bundles": [
+              "line"
+            ],
+            "exact_cells": 18,
+            "total_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9
+          },
+          {
+            "candidate_id": "scope",
+            "bundles": [
+              "scope"
+            ],
+            "exact_cells": 18,
+            "total_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9
+          },
+          {
+            "candidate_id": "labels",
+            "bundles": [
+              "labels"
+            ],
+            "exact_cells": 17,
+            "total_cells": 18,
+            "stable_cases": 8,
+            "total_cases": 9
+          }
+        ],
+        "implemented": [
+          {
+            "candidate_id": "scope",
+            "bundles": [
+              "scope",
+              "keep-default-evidence"
+            ],
+            "exact_cells": 36,
+            "total_cells": 36,
+            "stable_cases": 18,
+            "total_cases": 18
+          },
+          {
+            "candidate_id": "current",
+            "bundles": [
+              "baseline"
+            ],
+            "exact_cells": 18,
+            "total_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9
+          },
+          {
+            "candidate_id": "labels",
+            "bundles": [
+              "labels"
+            ],
+            "exact_cells": 18,
+            "total_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9
+          },
+          {
+            "candidate_id": "line",
+            "bundles": [
+              "line"
+            ],
+            "exact_cells": 18,
+            "total_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9
+          }
+        ],
+        "relevant": [
+          {
+            "candidate_id": "scope",
+            "bundles": [
+              "scope",
+              "keep-default-evidence"
+            ],
+            "exact_cells": 36,
+            "total_cells": 36,
+            "stable_cases": 18,
+            "total_cases": 18
+          },
+          {
+            "candidate_id": "labels",
+            "bundles": [
+              "labels"
+            ],
+            "exact_cells": 18,
+            "total_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9
+          },
+          {
+            "candidate_id": "line",
+            "bundles": [
+              "line"
+            ],
+            "exact_cells": 18,
+            "total_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9
+          },
+          {
+            "candidate_id": "current",
+            "bundles": [
+              "baseline"
+            ],
+            "exact_cells": 16,
+            "total_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9
+          }
+        ],
+        "violated": [
+          {
+            "candidate_id": "scope",
+            "bundles": [
+              "scope",
+              "keep-default-evidence"
+            ],
+            "exact_cells": 32,
+            "total_cells": 36,
+            "stable_cases": 18,
+            "total_cases": 18
+          },
+          {
+            "candidate_id": "current",
+            "bundles": [
+              "baseline"
+            ],
+            "exact_cells": 18,
+            "total_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9
+          },
+          {
+            "candidate_id": "labels",
+            "bundles": [
+              "labels"
+            ],
+            "exact_cells": 18,
+            "total_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9
+          },
+          {
+            "candidate_id": "line",
+            "bundles": [
+              "line"
+            ],
+            "exact_cells": 18,
+            "total_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9
+          }
+        ]
+      },
+      "ranking_order": "semantic acceptance, exact role cells, exact semantic verdicts, stable cases, fewest regressions, cells at or above the confidence reference, then minimum, p10, median and mean confidence, fewest question bytes, bundle id",
+      "run_ids_all": [
+        "0261dec289144d81",
+        "060a96afbdd759df",
+        "08115fd93ca5afea",
+        "08e77dd19b08b647",
+        "0aff58c998d51d93",
+        "16170433fe704599",
+        "19a886f0527cb3fb",
+        "1af7aaa34a0cbb8f",
+        "1c7952d305e1f455",
+        "227361fc69f01500",
+        "230c6cef282fd58c",
+        "237a498dc25f8ac6",
+        "25ab64786df9e906",
+        "26941eba1b8361ad",
+        "2c4685e542749f86",
+        "2e41dce2e3c43de0",
+        "351db6df98804d26",
+        "35a14b6d22724d7d",
+        "3e718f3342447958",
+        "3ea21d57272e5044",
+        "44c8a76c21463b79",
+        "45b4e6f58a2e6e66",
+        "49c94ede87eef42f",
+        "4fc0f4643fae004a",
+        "5010728772303583",
+        "50fca24b158d46f6",
+        "5ed174d1fdd0fd55",
+        "6474221228641ce5",
+        "6d446119e2d9379d",
+        "7017b58d9d93463b",
+        "70db7cd83b7c20cb",
+        "72cc248ad6e88002",
+        "73f4d18a35a5e3c4",
+        "7725f008309ba95c",
+        "77cb9534fa4a44d6",
+        "794530a217e32474",
+        "7a83c775a3e31db4",
+        "7eaede31ee073cd0",
+        "811f067e05bdbf34",
+        "817054cedd4fbf40",
+        "82f994ddd9e6c135",
+        "85aa8c911ae3e8db",
+        "86cd38b1c390ad08",
+        "8e8b91d11847a3d7",
+        "8f873be309a3382c",
+        "90f9396efd448c8f",
+        "91f27abce1373a96",
+        "958751a643df879a",
+        "9a1b0321eacc9f14",
+        "9aefed10da7828d3",
+        "9bd628afbb33ce19",
+        "9c02af338c204465",
+        "9da459bbe289d546",
+        "9ec3bc0112a0f747",
+        "9f7c315f1dbb5e96",
+        "9fb0507b5ced1661",
+        "9fd6c90aaf12f9ba",
+        "a8c78165936cc345",
+        "aa814b3bf865015c",
+        "ae320837ff697229",
+        "af3e2db0fef94eb2",
+        "b11b76d365b375ad",
+        "b6572c68823c8cc8",
+        "b77605fc1a786229",
+        "b8bfb324296faee5",
+        "bddbc86c3b7dd8fd",
+        "c07b0b65cb85cab1",
+        "c1fd5edd661840a7",
+        "cad81bbef9ba770c",
+        "cefbe2d6e2266d77",
+        "d09c10fab81a2010",
+        "d30d49a2d482bd22",
+        "d519c3282a3a70a4",
+        "db0b4df9de47f12b",
+        "db95153d09f01a5f",
+        "dce71e428d8b8d5e",
+        "ded03ccfb5d5e933",
+        "e09f7ab1bbe6ae68",
+        "e0b81586f6a9be21",
+        "e4a4a8547390d477",
+        "e60422725534e78c",
+        "e7375b8b2e116883",
+        "e7f5166b1d9a18a3",
+        "ef06e126404230f6",
+        "f1409888203d5e1b",
+        "f3835dbc82ad6382",
+        "f4fc8e2461d4420f",
+        "faa7610565dd2e3d",
+        "fe597b9b681b3e66",
+        "ff9eabe47df4bf4c"
+      ],
+      "tie": null
+    },
+    "explanation": "5 role-complete bundles (baseline included) x 9 frozen oracle cases x 2 repeats: 90 calls, 0 retries. Bundle line is the top-ranked semantically accepted set: 72/72 role cells, 18/18 threshold-0 verdicts, 9/9 stable cases, zero regressions against the baseline. Confidence is diagnostic only; production review keeps the 0.6 threshold.",
+    "planner_action": "Write sealed_question_set.questions as the anchor's dev-questions override after validating this result; store tuning_history_after byte-identical. Do not use tournament confidence in production review.",
+    "question_action": null,
+    "sealed_question_set_digest_before": null,
+    "sealed_question_set_digest_after": "ff7fa29f7c3768a33d63a0bb3cdf56d03b4cb4216a1c0ccd53683deacf9de9c4",
+    "authority_recommendations": []
+  },
+  "error": null,
+  "metadata": {
+    "duration_ms": 1740,
+    "tool_calls": 90,
+    "retry_count": 0,
+    "correlation_id": "abd-jcrc.2-ANC-021-development",
+    "jev_run_ids": [
+      "0261dec289144d81",
+      "060a96afbdd759df",
+      "08115fd93ca5afea",
+      "08e77dd19b08b647",
+      "0aff58c998d51d93",
+      "16170433fe704599",
+      "19a886f0527cb3fb",
+      "1af7aaa34a0cbb8f",
+      "1c7952d305e1f455",
+      "227361fc69f01500",
+      "230c6cef282fd58c",
+      "237a498dc25f8ac6",
+      "25ab64786df9e906",
+      "26941eba1b8361ad",
+      "2c4685e542749f86",
+      "2e41dce2e3c43de0",
+      "351db6df98804d26",
+      "35a14b6d22724d7d",
+      "3e718f3342447958",
+      "3ea21d57272e5044",
+      "44c8a76c21463b79",
+      "45b4e6f58a2e6e66",
+      "49c94ede87eef42f",
+      "4fc0f4643fae004a",
+      "5010728772303583",
+      "50fca24b158d46f6",
+      "5ed174d1fdd0fd55",
+      "6474221228641ce5",
+      "6d446119e2d9379d",
+      "7017b58d9d93463b",
+      "70db7cd83b7c20cb",
+      "72cc248ad6e88002",
+      "73f4d18a35a5e3c4",
+      "7725f008309ba95c",
+      "77cb9534fa4a44d6",
+      "794530a217e32474",
+      "7a83c775a3e31db4",
+      "7eaede31ee073cd0",
+      "811f067e05bdbf34",
+      "817054cedd4fbf40",
+      "82f994ddd9e6c135",
+      "85aa8c911ae3e8db",
+      "86cd38b1c390ad08",
+      "8e8b91d11847a3d7",
+      "8f873be309a3382c",
+      "90f9396efd448c8f",
+      "91f27abce1373a96",
+      "958751a643df879a",
+      "9a1b0321eacc9f14",
+      "9aefed10da7828d3",
+      "9bd628afbb33ce19",
+      "9c02af338c204465",
+      "9da459bbe289d546",
+      "9ec3bc0112a0f747",
+      "9f7c315f1dbb5e96",
+      "9fb0507b5ced1661",
+      "9fd6c90aaf12f9ba",
+      "a8c78165936cc345",
+      "aa814b3bf865015c",
+      "ae320837ff697229",
+      "af3e2db0fef94eb2",
+      "b11b76d365b375ad",
+      "b6572c68823c8cc8",
+      "b77605fc1a786229",
+      "b8bfb324296faee5",
+      "bddbc86c3b7dd8fd",
+      "c07b0b65cb85cab1",
+      "c1fd5edd661840a7",
+      "cad81bbef9ba770c",
+      "cefbe2d6e2266d77",
+      "d09c10fab81a2010",
+      "d30d49a2d482bd22",
+      "d519c3282a3a70a4",
+      "db0b4df9de47f12b",
+      "db95153d09f01a5f",
+      "dce71e428d8b8d5e",
+      "ded03ccfb5d5e933",
+      "e09f7ab1bbe6ae68",
+      "e0b81586f6a9be21",
+      "e4a4a8547390d477",
+      "e60422725534e78c",
+      "e7375b8b2e116883",
+      "e7f5166b1d9a18a3",
+      "ef06e126404230f6",
+      "f1409888203d5e1b",
+      "f3835dbc82ad6382",
+      "f4fc8e2461d4420f",
+      "faa7610565dd2e3d",
+      "fe597b9b681b3e66",
+      "ff9eabe47df4bf4c"
+    ],
+    "planner_observation_trust": null,
+    "authoritative_sources_unchanged": true
+  }
+}

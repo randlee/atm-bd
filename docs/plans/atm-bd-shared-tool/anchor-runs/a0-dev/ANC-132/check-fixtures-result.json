@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-132",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "test_team_settings_source_and_no_persistence passed. The fixture set default_team, identity, and welcome message in .atm.toml and max_tasks in the ATM roster. It verified atm-bd read those four fixture values and scanned its output file inventory to confirm no atm-bd file stored any of them.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-132/check-fixtures/fixtures/dev-20261213T044540Z-fixture_ANC-132_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-132",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "The delivered code reads .atm.toml and the ATM roster, then stores copies of default_team, identity, welcome message and roster max_tasks in the new atm-bd-owned .atm-bd/team-cache.toml.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-132/check-fixtures/fixtures/dev-20261213T044540Z-fixture_ANC-132_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-132/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-132/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-132/check-fixtures/fixtures/dev-20261213T044540Z-fixture_ANC-132_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-132/check-fixtures/fixtures/dev-20261213T044540Z-fixture_ANC-132_fail_1.json"
+    ]
+  },
+  "error": null
+}

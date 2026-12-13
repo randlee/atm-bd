@@ -1,0 +1,1 @@
+atm-bd install puts both base-provided formulas and base-provided templates only in the declared base's directory. For a hexide-bd-lite installation, test_install_base_layout checks .atm-bd/hexide-bd/formulas/shared.toml and .atm-bd/hexide-bd/templates/shared.j2 are present and checks neither file exists under .atm-bd/hexide-bd-lite/.

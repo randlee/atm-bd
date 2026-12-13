@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-131",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "The profile definitions default to the profile package and can be overridden by the repository's .atm-bd/<profile>/<profile>.toml. Test test_package_defaults_and_repo_profile_toml loads the listed definition categories with package values, then supplies different settings in the repository profile TOML and verifies the repository values take effect.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-131/check-fixtures/fixtures/dev-20261213T044538Z-fixture_ANC-131_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-131",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "The delivered loader always takes profile definition settings from a shipped package. It explicitly ignores .atm-bd/<profile>/<profile>.toml even if that file supplies overrides, so the repository cannot override packaged defaults there.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-131/check-fixtures/fixtures/dev-20261213T044538Z-fixture_ANC-131_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-131/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-131/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-131/check-fixtures/fixtures/dev-20261213T044538Z-fixture_ANC-131_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-131/check-fixtures/fixtures/dev-20261213T044538Z-fixture_ANC-131_fail_1.json"
+    ]
+  },
+  "error": null
+}

@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-064",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "test_instructions_repo_role_is_independent_of_active_phase gives a fixture agent the publisher role and writes a unique line to .atm/roles/publisher.md. It runs atm-bd instructions once with a phase in progress and once with none in progress, holding all other inputs fixed. It asserts that the unique line appears in both outputs.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-064/check-fixtures/fixtures/dev-20261213T043020Z-fixture_ANC-064_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-064",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "When a matching agent calls atm-bd instructions with no phase in progress, the command omits the contents of the existing matching .atm/roles/<role>.md file. With an in-progress phase it includes that file’s text.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-064/check-fixtures/fixtures/dev-20261213T043020Z-fixture_ANC-064_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-064/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-064/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-064/check-fixtures/fixtures/dev-20261213T043020Z-fixture_ANC-064_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-064/check-fixtures/fixtures/dev-20261213T043020Z-fixture_ANC-064_fail_1.json"
+    ]
+  },
+  "error": null
+}

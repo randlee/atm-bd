@@ -1,0 +1,152 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-125",
+  "candidates": {
+    "relevant": {
+      "literal-name": {
+        "type": "choice",
+        "instructions": "Does item.text cover how atm-bd install writes, overwrites, deletes, or reports files or settings in a repository?",
+        "criteria": {
+          "yes": "The work concerns an installer file operation, setting, or related report.",
+          "no": "It concerns unrelated files or operations.",
+          "unclear": "The affected workflow is unclear."
+        }
+      },
+      "mutations": {
+        "type": "choice",
+        "instructions": "Does the change affect an atm-bd install operation involving repository files or settings?",
+        "criteria": {
+          "yes": "It describes repository file handling or output from the installer, including .local. handling or a force flag.",
+          "no": "There is no connection to installation file or setting behavior.",
+          "unclear": "The scope is too vague to tell."
+        }
+      },
+      "installer-actions": {
+        "type": "choice",
+        "instructions": "Is repository installation file or settings handling part of the delivered work?",
+        "criteria": {
+          "yes": "The description changes or checks an atm-bd install write, overwrite, removal, settings or report path.",
+          "no": "It describes an unrelated feature.",
+          "unclear": "The installer behavior affected is unspecified."
+        }
+      }
+    },
+    "implemented": {
+      "literal-name": {
+        "type": "choice",
+        "instructions": "Does item.text report that atm-bd install avoids writing, overwriting, and deleting files whose names contain the literal .local.?",
+        "criteria": {
+          "yes": "The account asserts or shows that installer mutation skips protected filenames.",
+          "no": "It gives no account of handling protected filenames or states that a protected file is mutated.",
+          "unclear": "It discusses handling .local. files but expressly leaves mutation behavior unresolved."
+        }
+      },
+      "mutations": {
+        "type": "choice",
+        "instructions": "Does the stated installation behavior leave all filenames containing .local. unchanged by avoiding creation, rewriting or deletion?",
+        "criteria": {
+          "yes": "It says that mutation of .local. files is prevented, including in any relevant force behavior described.",
+          "no": "No such behavior is stated or the account describes a protected mutation.",
+          "unclear": "The account mentions protected paths without saying what actual mutations are permitted."
+        }
+      },
+      "installer-actions": {
+        "type": "choice",
+        "instructions": "Do the described file handling steps keep atm-bd install from making any write or delete changes to filenames containing .local.?",
+        "criteria": {
+          "yes": "They explicitly prevent creation, modification, and removal for those files.",
+          "no": "The report does not state that behavior, or reports a protected file changed or removed.",
+          "unclear": "It mentions .local. handling but does not make the mutation outcome clear."
+        }
+      }
+    },
+    "violated": {
+      "literal-name": {
+        "type": "choice",
+        "instructions": "Does item.text affirmatively report atm-bd install creating, overwriting or deleting a file whose name contains the exact sequence .local.?",
+        "criteria": {
+          "yes": "A reported installer action creates, overwrites or deletes a filename containing .local., whether or not force is enabled.",
+          "no": "No such action is described. Reading or listing a file, handling a different filename, or leaving whether mutation occurs open does not establish an actual prohibited action.",
+          "unclear": "A concrete file operation is reported but its operation type or target filename is ambiguous."
+        }
+      },
+      "mutations": {
+        "type": "choice",
+        "instructions": "Does an actual installer action described change or remove a protected .local. filename?",
+        "criteria": {
+          "yes": "The account reports a created, overwritten or deleted file with .local. in its name.",
+          "no": "There is no described mutation of a matching filename. Unresolved path handling or only reading or listing the file is not a reported mutation.",
+          "unclear": "The account reports a concrete action but leaves unclear whether it mutates a file with a matching filename."
+        }
+      },
+      "installer-actions": {
+        "type": "choice",
+        "instructions": "Is there an actual action in item.text where atm-bd install writes, rewrites, or deletes a file named with .local.?",
+        "criteria": {
+          "yes": "It states that the install created or modified the contents, or removed a matching file.",
+          "no": "No stated installer action mutates a matching file, even if the report mentions protected files or does not say how they are handled.",
+          "unclear": "An actual operation is described with details that make the mutation or literal match unclear."
+        }
+      }
+    },
+    "evidenced": {
+      "literal-name": {
+        "type": "choice",
+        "instructions": "Does item.text cite concrete evidence that atm-bd install skips all writes, overwrites and deletions for filenames containing .local.?",
+        "criteria": {
+          "yes": "A named test with outcome, observed file operation trace, or inspectable source with specific guard behavior supports the absence of protected mutations.",
+          "no": "There is no identified supporting artifact, or only a claim or unresolved discussion.",
+          "unclear": "A concrete artifact is cited but its coverage of protected mutations is unclear."
+        }
+      },
+      "mutations": {
+        "type": "choice",
+        "instructions": "Can a reviewer check from an artifact in the account that the installer leaves .local. files untouched by file mutation?",
+        "criteria": {
+          "yes": "It names a check, observations, or specific implementation location demonstrating the protection.",
+          "no": "It gives no observable artifact that checks protected file mutation.",
+          "unclear": "Some evidence is cited but it is unclear whether it checks the literal names and relevant operations."
+        }
+      },
+      "installer-actions": {
+        "type": "choice",
+        "instructions": "What checkable evidence shows the installer did not create, overwrite or delete protected .local. files?",
+        "criteria": {
+          "yes": "A named verifying test, observed inventory or operation trace, or inspectable code location and behavior supports the claim.",
+          "no": "There is only a general assurance, no claim, or evidence unrelated to protected mutations.",
+          "unclear": "A potential artifact is identified but its relation to protected file writes or deletions is unresolved."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "literal-name",
+      "roles": {
+        "relevant": "literal-name",
+        "implemented": "literal-name",
+        "violated": "literal-name",
+        "evidenced": "literal-name"
+      }
+    },
+    {
+      "bundle_id": "mutations",
+      "roles": {
+        "relevant": "mutations",
+        "implemented": "mutations",
+        "violated": "mutations",
+        "evidenced": "mutations"
+      }
+    },
+    {
+      "bundle_id": "installer-actions",
+      "roles": {
+        "relevant": "installer-actions",
+        "implemented": "installer-actions",
+        "violated": "installer-actions",
+        "evidenced": "installer-actions"
+      }
+    }
+  ]
+}

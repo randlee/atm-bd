@@ -1,0 +1,152 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-105",
+  "candidates": {
+    "relevant": {
+      "listing": {
+        "type": "choice",
+        "instructions": "Does `item.text` describe delivered work on the files or settings that atm-bd install writes, overwrites, or reports in a repository?",
+        "criteria": {
+          "yes": "The change or check touches installer file or setting writes, replacement, or reporting, including asset destination work.",
+          "no": "The described work does not affect installer writes, overwrites, or reports.",
+          "unclear": "Its link to installer writes, overwrites, or reporting is unresolved."
+        }
+      },
+      "keys": {
+        "type": "choice",
+        "instructions": "Identify whether the changed behavior belongs to atm-bd install's repository write or reporting path.",
+        "criteria": {
+          "yes": "The work changes or verifies how the installer creates, replaces, or reports repository files or settings.",
+          "no": "Delivery is outside those installer operations.",
+          "unclear": "The report names a component without establishing that it is used by the relevant installer operations."
+        }
+      },
+      "reporting": {
+        "type": "choice",
+        "instructions": "Does the report concern how atm-bd install writes, replaces, or reports repository files and settings?",
+        "criteria": {
+          "yes": "Install behavior for a repository file, configuration setting, or report is part of the delivered change or check.",
+          "no": "The reported work is outside installer file and settings handling.",
+          "unclear": "Installer involvement is possible but the report does not determine it."
+        }
+      }
+    },
+    "implemented": {
+      "listing": {
+        "type": "choice",
+        "instructions": "Read the reported delivery in `item.text`. Does it state that atm-bd install identifies each setting that repository .local. files override?",
+        "criteria": {
+          "yes": "The account says the installer lists each overridden setting. It may list setting names without printing values.",
+          "no": "The account does not discuss local override reporting or expressly says the affected settings are omitted, such as a path-only report.",
+          "unclear": "The account mentions local override reporting but leaves whether individual settings are identified unresolved."
+        }
+      },
+      "keys": {
+        "type": "choice",
+        "instructions": "Find what the released installer is described as reporting for repository .local. overrides. Does that description specify that the report names the affected settings individually?",
+        "criteria": {
+          "yes": "The item explicitly claims that each affected setting is identified in the install report.",
+          "no": "The report gives no claim on this behavior or explicitly limits the report to something that omits the affected settings.",
+          "unclear": "It mentions reporting local overrides without specifying how individual settings are identified."
+        }
+      },
+      "reporting": {
+        "type": "choice",
+        "instructions": "According to `item.text`, does the delivered atm-bd installer state which settings a repository's .local. files override?",
+        "criteria": {
+          "yes": "It states that the installer lists every setting override attributable to the local files.",
+          "no": "No implemented setting listing is reported, or the item states that override identities are suppressed.",
+          "unclear": "The item discusses local override reporting but leaves whether settings themselves appear uncertain."
+        }
+      }
+    },
+    "violated": {
+      "listing": {
+        "type": "choice",
+        "instructions": "Does `item.text` state that atm-bd install omits identification of a setting known to be overridden by a repository .local. file?",
+        "criteria": {
+          "yes": "It explicitly leaves an affected setting out of the listing, such as when output is deliberately limited to paths or a count despite overridden settings.",
+          "no": "No such omission is reported. Silence about the feature or omitting values while listing names does not demonstrate a violation.",
+          "unclear": "A possible omission is described, but it is uncertain whether a repository .local. file overrides the affected setting or whether the setting is listed."
+        }
+      },
+      "keys": {
+        "type": "choice",
+        "instructions": "Look for a reported install output that leaves out identities of settings overridden by repository .local. files.",
+        "criteria": {
+          "yes": "At least one existing overridden setting is explicitly omitted, including a report with only file names or totals.",
+          "no": "There is no concrete missing setting in the reported result. A report that identifies settings can omit values.",
+          "unclear": "A possible omission is named but the report does not establish whether an affected setting is omitted."
+        }
+      },
+      "reporting": {
+        "type": "choice",
+        "instructions": "Does the delivered account describe withholding the name or identity of any setting overridden by a repository .local. file from the install report?",
+        "criteria": {
+          "yes": "The claimed output concretely omits an overridden setting. Counting settings or showing sources alone omits their identities.",
+          "no": "No specific omission is asserted. The report can list names without listing values.",
+          "unclear": "The account mentions incomplete reporting but does not identify whether a repository local override is affected."
+        }
+      }
+    },
+    "evidenced": {
+      "listing": {
+        "type": "choice",
+        "instructions": "Where `item.text` claims the installer lists settings overridden by repository .local. files, does it name a checkable artifact supporting that claim?",
+        "criteria": {
+          "yes": "A test, captured report, or equivalent artifact checks identification of the overridden settings.",
+          "no": "The claim is absent, unsupported, or has only evidence about a different installer property.",
+          "unclear": "A compliance claim and a possibly relevant artifact appear but its connection to listing the settings is unresolved."
+        }
+      },
+      "keys": {
+        "type": "choice",
+        "instructions": "Can a reviewer verify the claimed installer listing of individual locally overridden settings from a cited artifact?",
+        "criteria": {
+          "yes": "The report names a test, output, or inspectable code that supports listing the affected setting names.",
+          "no": "The report makes no claim about listing the settings or provides no artifact to support it.",
+          "unclear": "An artifact is named for the claim, but it is not clear that it checks the identities of affected settings in the installer report."
+        }
+      },
+      "reporting": {
+        "type": "choice",
+        "instructions": "Find a checkable result that supports the reported list of settings overridden by repository .local. files.",
+        "criteria": {
+          "yes": "An artifact or named check documents that the install output identifies the overridden settings.",
+          "no": "The description does not substantiate such a claim, including when no claim about listing affected settings is made.",
+          "unclear": "A possible artifact is cited for a claim, but the report leaves whether it checks the settings list unclear."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "listing",
+      "roles": {
+        "relevant": "listing",
+        "implemented": "listing",
+        "violated": "listing",
+        "evidenced": "listing"
+      }
+    },
+    {
+      "bundle_id": "keys",
+      "roles": {
+        "relevant": "keys",
+        "implemented": "keys",
+        "violated": "keys",
+        "evidenced": "keys"
+      }
+    },
+    {
+      "bundle_id": "reporting",
+      "roles": {
+        "relevant": "reporting",
+        "implemented": "reporting",
+        "violated": "reporting",
+        "evidenced": "reporting"
+      }
+    }
+  ]
+}

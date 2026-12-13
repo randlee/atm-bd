@@ -1,0 +1,144 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T052512Z-fixture_ANC-092_pass_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T05:25:12+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchors.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-092:pass:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 251
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-092",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "When atm-bd install upgrades a profile in a repository, it must check which of that profile's settings the repository overrides and list each overridden setting in its output.",
+      "quote": "I am not too concerned w/ repos overriding anything.  checks for what is overidden should be done at upgrade time. (answering arch-ai: should each profile declare an allow-list of keys repos may override via sc-config accepts?)",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 13:40 PT (settings)",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "satisfied",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "b8516a0d17408e725ecac86da4c807e4dc2d758f4784bd8eb7a62a5bbe11a023",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "The work concerns unrelated files or operations.",
+            "unclear": "The affected configuration or operation is unclear.",
+            "yes": "The work describes profile configuration or those settings or environments, including behavior and diagnostics during install upgrade."
+          },
+          "instructions": "Does item.text concern how atm-bd stores, scopes, or layers settings, or sets the hook, cron, or agent environment?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "It is silent about detection and per-setting output, or describes an upgrade that omits detection or any override name.",
+            "unclear": "It discusses overrides and the upgrade output but explicitly leaves detection or completeness of the list unresolved.",
+            "yes": "The account asserts or demonstrates both finding the repository profile overrides and listing each overridden setting at upgrade."
+          },
+          "instructions": "According to item.text, when atm-bd install upgrades an installed profile, does it determine which settings the repository overrides and list each one in the output?",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "No incompatible upgrade behavior is reported. An open question and fresh install behavior alone do not establish a conflict.",
+            "unclear": "Actual upgrade behavior is reported but it is unclear whether a known override was missed or omitted.",
+            "yes": "The report states that upgrading an existing profile fails to find overrides or omits any actual overridden setting from its output, including a summary count without names."
+          },
+          "instructions": "Does item.text report actual upgrade behavior that misses repository overrides or leaves an overridden profile setting out of the atm-bd install output?",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "No supporting artifact is cited. This includes a general statement about changing upgrade output or an account that leaves what was detected or listed open.",
+            "unclear": "A concrete artifact is cited but it is unclear whether it demonstrates both detection and complete listing.",
+            "yes": "A named test with an outcome, observed upgrade output, or specific source behavior tied to a code location supports the full outcome."
+          },
+          "instructions": "Does item.text name an inspectable artifact that shows repository profile overrides were detected and each was listed by atm-bd install during an upgrade?",
+          "type": "choice"
+        }
+      },
+      "verdict": "satisfied",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.92,
+          "probabilities": {
+            "no": 0.04,
+            "unclear": 0.01,
+            "yes": 0.95
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.01,
+            "unclear": 0.0,
+            "yes": 0.99
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        }
+      },
+      "min_confidence": 0.98,
+      "explanation": "The directive was followed and evidenced.",
+      "usage": {
+        "input_tokens": 988,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 251
+    }
+  ],
+  "summary": {
+    "counts": {
+      "satisfied": 1
+    },
+    "failing": [],
+    "leaning_counts": {
+      "satisfied": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": true
+  }
+}

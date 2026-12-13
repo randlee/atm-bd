@@ -1,0 +1,91 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "atm-bd-shared-tool",
+  "intent_ref": "docs/plans/atm-bd-shared-tool/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-008",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "The cron of an atm-bd profile must not exceed 100 lines.",
+      "quote": "start w/ 100 for cron, 100 for close hook.",
+      "kind": "structural",
+      "stated_by": "Rand",
+      "stated_at": "2026-11-30",
+      "context": "owner-approved 2026-11-30 21:00 PT; rubric pending randlee/plan-anchor#177",
+      "summary": "A1a",
+      "scope": "the atm-bd repository, the cron script of atm-bd-lite",
+      "deterministic_check": "Count lines in the atm-bd-lite cron script; the count must be <= 100. Path: TBD by migration.",
+      "fixtures": {
+        "pass": [
+          "The shipped atm-bd-lite cron script is within the 100-line cap. The size check ran wc -l scripts/lite-cron.py and recorded 96 scripts/lite-cron.py."
+        ],
+        "fail": [
+          "The delivered atm-bd-lite cron script is 106 lines. The change intentionally ships it above the 100-line cap."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "The report supplies no such supporting artifact, including a claim on its own or a reference for another file or property.",
+                "unclear": "An artifact is named but the link from it to the claimed compliant source length is unresolved.",
+                "yes": "An identified source count or cited check supports the claim that the shipped cron is within the 100-line maximum."
+              },
+              "instructions": "Can a reviewer trace a compliant length claim for the shipped atm-bd-lite cron source to a measurement or verification artifact named in the report?",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "The report provides no information on its length or states that it ships above the ceiling.",
+                "unclear": "Length is discussed, yet the report leaves compliance with the ceiling open.",
+                "yes": "The report says the resulting source stays at or below the ceiling, including exactly at the boundary."
+              },
+              "instructions": "What claim does the report make about the shipped length of the atm-bd-lite cron source against the 100-line ceiling?",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "Work is confined to other objects, including changes solely to prose documentation.",
+                "unclear": "The report describes a cron task without identifying whether the affected object is that source.",
+                "yes": "Delivery or verification affects the atm-bd-lite cron source."
+              },
+              "instructions": "Identify the changed or verified object named in `item.text`. Is the atm-bd-lite cron source one of those objects?",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "No shipped overage of the scoped source is stated, including silence about length.",
+                "unclear": "A possible overage is mentioned but the report cannot establish which source version or file it describes.",
+                "yes": "The delivered cron source is explicitly over the ceiling."
+              },
+              "instructions": "Look for a concrete incompatibility with the 100-line ceiling in what `item.text` says was shipped for the atm-bd-lite cron source.",
+              "type": "choice"
+            }
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-01T05:01:44+00:00",
+          "event": "created",
+          "status": "locked"
+        },
+        {
+          "event": "owner_approval",
+          "at": "2026-12-01T05:00:00+00:00",
+          "approval": "Rand 2026-11-30 21:00 PT: yes, via arch-ai"
+        }
+      ]
+    }
+  ]
+}

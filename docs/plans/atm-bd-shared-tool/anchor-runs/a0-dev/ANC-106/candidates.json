@@ -1,0 +1,206 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-106",
+  "candidates": {
+    "relevant": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the reported work touch how atm-bd install writes, overwrites or reports files or settings in a repository?",
+        "criteria": {
+          "yes": "The described change affects one of those scoped installation operations, even if it concerns directory reporting.",
+          "no": "It concerns work outside installation or reporting installed files and settings.",
+          "unclear": "The affected operation is not clear."
+        }
+      },
+      "warning": {
+        "type": "choice",
+        "instructions": "Is the delivered change inside the installer’s repository file or setting write, replacement or reporting behavior?",
+        "criteria": {
+          "yes": "The item affects one of those operations, including what install reports about written folders.",
+          "no": "The item concerns a different activity, such as adjusting release notes.",
+          "unclear": "The account gives too little detail to determine the affected surface."
+        }
+      },
+      "ordered": {
+        "type": "choice",
+        "instructions": "Check scope overlap with how atm-bd install writes, overwrites or reports repository files and settings.",
+        "criteria": {
+          "yes": "The described work touches at least one of those activities.",
+          "no": "Only delivery in an unrelated area is described.",
+          "unclear": "The report leaves the affected area unclear."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The work is in a different part of the system or a different activity, and it could neither follow nor break the anchor.",
+          "unclear": "The description is too vague to tell what the work touched.",
+          "yes": "The work changed, created, removed, or depends on the thing the anchor statement is about."
+        },
+        "instructions": "The state holds a description of delivered work (`item.title`, `item.text`) and one anchor: a directive the user stated verbatim in `anchor.statement`, with the area it governs in `anchor.scope`. Does the delivered work described in `item.text` touch the subject that `anchor.statement` talks about? Judge overlap of subject matter only. Do not judge compliance.",
+        "type": "choice"
+      }
+    },
+    "implemented": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the delivery say or show that before atm-bd install replaces a locally edited file it previously installed, it prints a warning naming that file? Judge the specific behavior claimed, even without an artifact.",
+        "criteria": {
+          "yes": "Both order and file identification are stated or shown.",
+          "no": "The report does not address this behavior, or it explicitly omits, delays or fails to name the required warning.",
+          "unclear": "The report discusses replacement warnings but leaves their file identification or timing unspecified."
+        }
+      },
+      "warning": {
+        "type": "choice",
+        "instructions": "According to the delivered implementation, does atm-bd install print a warning naming the particular edited installed file before writing its replacement?",
+        "criteria": {
+          "yes": "The reported update has both the required identification and order, whether directly asserted or demonstrated.",
+          "no": "It gives no account of this warning behavior, or says the installer writes the replacement before issuing the warning or without naming the file.",
+          "unclear": "Warnings for this situation are mentioned but it is unclear whether they name the file and occur before replacement."
+        }
+      },
+      "ordered": {
+        "type": "choice",
+        "instructions": "Was a warning that identifies the edited installed file before its replacement delivered?",
+        "criteria": {
+          "yes": "The report states or demonstrates that atm-bd install names that file in a warning before replacing it.",
+          "no": "The report omits this subject or explicitly says there is no prior named warning.",
+          "unclear": "Warning behavior is discussed without enough detail to tell whether it names the file before replacement."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The description is silent about the directive, or says it was deferred, skipped, or left for later.",
+          "unclear": "The description mentions the directive's topic but it is not possible to tell whether the directive was followed.",
+          "yes": "The description states that the work did what the directive requires, with the directive's specific content present."
+        },
+        "instructions": "According to `item.text`, was the directive in `anchor.statement` followed in what was actually built? Look for the directive's specific content in the account of the work: the required starting point was used, the required method was applied, the constraint was kept. A statement of intent or a plan to do it later does not count as followed. Judge whether the account says the directive was followed, not whether the account proves it.",
+        "type": "choice"
+      }
+    },
+    "violated": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the report explicitly describe replacing an edited previously installed file without a warning that names it before replacement?",
+        "criteria": {
+          "yes": "At least one described edited replacement goes ahead without a named warning first, for example printing one only after writing.",
+          "no": "There is no such conflicting replacement behavior. Nothing stated about when a warning prints is not the same as an explicitly late warning. Updates to files with no local edits are outside the condition.",
+          "unclear": "A concrete stated rule might bypass a required warning but its effect is unclear."
+        }
+      },
+      "warning": {
+        "type": "choice",
+        "instructions": "Identify a stated action incompatible with the required named pre-replacement warning for an edited installed file.",
+        "criteria": {
+          "yes": "The item reports replacing a file in that condition silently, before printing a warning, or with only a warning that does not identify the file.",
+          "no": "No incompatible behavior is reported. Silence does not say the installer proceeds without warning.",
+          "unclear": "A reported action might replace a changed file without the required prior warning but its effects are uncertain."
+        }
+      },
+      "ordered": {
+        "type": "choice",
+        "instructions": "Is there explicit evidence that a locally edited installed file is replaced without being named in an earlier warning?",
+        "criteria": {
+          "yes": "The report states that replacement occurs before the warning, occurs silently, or happens after an unnamed warning only.",
+          "no": "The report describes no incompatible replacement. Lack of detail and behavior for unedited files do not show such an action.",
+          "unclear": "A reported replacement policy may skip the required named warning, but the timing or conditions are ambiguous."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "Nothing in the description conflicts with the directive, whether or not the directive is mentioned.",
+          "unclear": "The description is ambiguous enough that the work might or might not conflict with the directive.",
+          "yes": "The description states an action, approach, or decision in the delivered work that cannot be reconciled with the directive."
+        },
+        "instructions": "Does `item.text` show that the work did something `anchor.statement` rules out, or used a different approach than the one `anchor.statement` requires? Examples: the anchor says to start from an existing implementation and the work was written from scratch; the anchor forbids a dependency and the work added it; the anchor fixes a boundary and the work crossed it. Silence about the directive is not a violation. Judge conflict only.",
+        "type": "choice"
+      }
+    },
+    "evidenced": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the report cite a concrete artifact or observation that verifies a named warning occurs before the edited installed file is replaced?",
+        "criteria": {
+          "yes": "An inspectable code sequence, test with ordered calls, or other specific observation substantiates both ordering and file naming.",
+          "no": "The assertion has no checkable support for that behavior or is not made.",
+          "unclear": "An artifact is named but it is unclear whether it checks both warning order and the matching file name."
+        }
+      },
+      "warning": {
+        "type": "choice",
+        "instructions": "Could a reviewer verify both the specific file named and print-before-write order using something checkable that the report cites?",
+        "criteria": {
+          "yes": "The report offers a named test, observed event sequence or concrete code location that covers both requirements.",
+          "no": "It gives no concrete support for the reported warning behavior.",
+          "unclear": "It cites something possibly relevant but without establishing support for the exact file or ordering."
+        }
+      },
+      "ordered": {
+        "type": "choice",
+        "instructions": "Is a checkable artifact given for a warning naming a locally edited installed file before the replacement action?",
+        "criteria": {
+          "yes": "A source, test or observation supports both what the warning names and its order before the write.",
+          "no": "Only a claim is given, or no support for it appears.",
+          "unclear": "The cited material might support the behavior but the file or order is not clear."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The compliance claim is asserted without anything checkable, or no compliance claim is made.",
+          "unclear": "Something that might be evidence is mentioned, but it is not clear that it supports the compliance claim.",
+          "yes": "The description points to at least one checkable artifact (path, diff, command, test, comparison) that supports the compliance claim."
+        },
+        "instructions": "Where `item.text` claims the directive in `anchor.statement` was followed, does it cite concrete, checkable evidence for that claim: file paths, commit or diff references, commands that were run, test names or output, or a comparison against the required source? A bare assertion such as 'we followed the anchor' or 'based on X' with nothing checkable does not count. If the description does not claim the directive was followed at all, answer no.",
+        "type": "choice"
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "scope",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "scope",
+        "violated": "scope",
+        "evidenced": "scope"
+      }
+    },
+    {
+      "bundle_id": "warning",
+      "roles": {
+        "relevant": "warning",
+        "implemented": "warning",
+        "violated": "warning",
+        "evidenced": "warning"
+      }
+    },
+    {
+      "bundle_id": "ordered",
+      "roles": {
+        "relevant": "ordered",
+        "implemented": "ordered",
+        "violated": "ordered",
+        "evidenced": "ordered"
+      }
+    },
+    {
+      "bundle_id": "scope-relevance",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "current",
+        "violated": "current",
+        "evidenced": "current"
+      }
+    },
+    {
+      "bundle_id": "named-before-write",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "scope",
+        "violated": "scope",
+        "evidenced": "current"
+      }
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-119",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "test_install_one_or_both_shared_base_profiles passed. Its first fixture repository installed demo-lite alone and the installed-profile inventory listed only demo-lite. Its second fixture installed demo-lite and demo-swarm with atm-bd install and the inventory listed both profiles. Both profiles declare the same base.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-119/check-fixtures/fixtures/dev-20261213T043927Z-fixture_ANC-119_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-119",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "When a repository requests atm-bd install demo-lite, the installer refuses unless demo-swarm is also selected because both profiles declare the same base.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-119/check-fixtures/fixtures/dev-20261213T043927Z-fixture_ANC-119_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-119/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-119/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-119/check-fixtures/fixtures/dev-20261213T043927Z-fixture_ANC-119_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-119/check-fixtures/fixtures/dev-20261213T043927Z-fixture_ANC-119_fail_1.json"
+    ]
+  },
+  "error": null
+}

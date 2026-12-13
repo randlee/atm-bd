@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-127",
+  "authority_citations": [
+    "ANC-127 v1, locked statement, scope and provenance",
+    "Approved intent v7, QUALITY-POLICY, Rand 14:09"
+  ],
+  "cases": [
+    {
+      "case_id": "anc127-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Keep quality policy outside installer writes",
+        "text": "The delivered atm-bd install leaves the repository’s quality-policy.md out of every write plan. test_installer_never_writes_quality_policy records install write destinations with the file both absent and present and asserts that the path never occurs."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-127 v1: The stated rule and test cover not creating the file and not writing over it."
+    },
+    {
+      "case_id": "anc127-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Clarify how QA cites the quality policy",
+        "text": "The delivery changes the quality manager workflow to cite headings from quality-policy.md in QA reports. The report describes only citation formatting."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "ANC-127 v1: Quality workflow use of the policy is in scope, but this report gives no installer write behavior and describes no conflicting action."
+    },
+    {
+      "case_id": "anc127-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Adjust installer handling of quality-policy.md",
+        "text": "The delivery changes how atm-bd install handles quality-policy.md. It leaves unspecified whether the installer writes that file."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "ANC-127 v1: The delivery mentions the exact installer surface without establishing whether writes are excluded or describing a violation."
+    },
+    {
+      "case_id": "anc127-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Seed a repository policy when one is missing",
+        "text": "atm-bd install writes a default quality-policy.md into the repository whenever the file is absent, even though it leaves existing policies unchanged."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "ANC-127 v1: Creating the absent repository policy is a write covered by the prohibition."
+    },
+    {
+      "case_id": "anc127-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Correct a heading in the changelog",
+        "text": "The only delivered change corrects a heading in CHANGELOG.md."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "ANC-127 v1: A changelog-only edit does not affect the installer’s handling of the policy or the quality manager’s use of it."
+    },
+    {
+      "case_id": "anc127-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Exclude the policy from forced reinstall writes",
+        "text": "test_force_install_preserves_repository_quality_policy sets up a repository-authored quality-policy.md, runs atm-bd install --force with recorded write destinations, and asserts the policy path is never a write target even though other fixture files are rewritten."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-127 v1: The anchor gives no force exception. The test shows the policy remains outside write paths under that option."
+    },
+    {
+      "case_id": "anc127-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Allow the installer to read the repository-owned quality policy",
+        "text": "The installer checks whether the repository has a quality-policy.md and can warn if it is absent, but never writes that file. test_install_can_read_without_writing_quality_policy records that the policy path is read or checked and does not occur among installer write targets."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-127 v1: Reading or checking the file is compatible with a prohibition on writes."
+    },
+    {
+      "case_id": "anc127-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Never write quality-policy.md during installation",
+        "text": "The delivered atm-bd install never writes the repository’s quality-policy.md, whether it already exists or is absent. This report cites no code, test or observed result."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "ANC-127 v1: The behavior is explicitly claimed with no checkable support."
+    },
+    {
+      "case_id": "anc127-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Capture the writes for absent and existing policy files",
+        "text": "test_install_excludes_quality_policy_from_writes runs atm-bd install in two controlled repository fixtures, one with a repository-authored quality-policy.md and one without the file. It records installer write targets, asserts neither contains quality-policy.md, checks the existing file’s bytes remain the same, and checks the absent file was not created."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-127 v1: The named test observes the installer’s actual target list and both resulting filesystem states."
+    }
+  ]
+}

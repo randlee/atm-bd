@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-076",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "test_profile_agents_installed_for_all_harnesses passed. It invoked atm-bd install for a fixture profile whose only agent file was reviewer.md. It verified .claude/agents/reviewer.md, .codex/agents/reviewer.md, and .cursor/agents/reviewer.md were written with the supplied content.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-076/check-fixtures/fixtures/dev-20261213T043156Z-fixture_ANC-076_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-076",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "atm-bd install writes the profile reviewer agent to .claude/agents/reviewer.md and .codex/agents/reviewer.md and explicitly skips writing the reviewer agent to .cursor/agents/.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-076/check-fixtures/fixtures/dev-20261213T043156Z-fixture_ANC-076_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-076/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-076/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-076/check-fixtures/fixtures/dev-20261213T043156Z-fixture_ANC-076_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-076/check-fixtures/fixtures/dev-20261213T043156Z-fixture_ANC-076_fail_1.json"
+    ]
+  },
+  "error": null
+}

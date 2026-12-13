@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-117",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "atm-bd writes the specified profile-base whenever it installs or upgrades a profile that uses it. Test test_dependent_profile_writes_base runs an initial install and a subsequent upgrade of a dependent profile and verifies that each operation writes the base files for that operation's package version.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-117/check-fixtures/fixtures/dev-20261213T043845Z-fixture_ANC-117_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-117",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "atm-bd writes a declared profile-base on initial install only. When a profile that uses that base is upgraded, the installer explicitly skips writing the base and leaves its old contents on disk.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-117/check-fixtures/fixtures/dev-20261213T043845Z-fixture_ANC-117_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-117/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-117/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-117/check-fixtures/fixtures/dev-20261213T043845Z-fixture_ANC-117_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-117/check-fixtures/fixtures/dev-20261213T043845Z-fixture_ANC-117_fail_1.json"
+    ]
+  },
+  "error": null
+}

@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "dev",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-124",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "All formula and template files written by atm-bd install under .atm-bd/ are tracked by git. Test test_installed_files_are_git_tracked compares every installed formula and template path reported by the installer to git ls-files and verifies that all of those paths are tracked.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-124/check-fixtures/fixtures/dev-20261213T044210Z-fixture_ANC-124_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-124",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "atm-bd install writes formulas and templates under .atm-bd/. The repository deliberately ignores those paths and leaves all of those installed files untracked, so git does not include them in ordinary commits.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-124/check-fixtures/fixtures/dev-20261213T044210Z-fixture_ANC-124_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-124/check-fixtures/fixtures",
+    "run_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-124/check-fixtures/fixtures",
+    "runs": [
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-124/check-fixtures/fixtures/dev-20261213T044210Z-fixture_ANC-124_pass_1.json",
+      "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-124/check-fixtures/fixtures/dev-20261213T044210Z-fixture_ANC-124_fail_1.json"
+    ]
+  },
+  "error": null
+}

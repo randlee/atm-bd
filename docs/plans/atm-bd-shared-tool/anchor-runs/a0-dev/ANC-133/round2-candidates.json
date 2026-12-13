@@ -1,0 +1,206 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-133",
+  "candidates": {
+    "relevant": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the delivery affect storage, tracking, scope or defaults for atm-bd settings such as phase files, environment values, cron schedule or interpreter location?",
+        "criteria": {
+          "yes": "The reported work touches any named settings surface, including cron defaults.",
+          "no": "Only unrelated work is described.",
+          "unclear": "The affected surface is unclear."
+        }
+      },
+      "environment": {
+        "type": "choice",
+        "instructions": "Is the work about how atm-bd stores, commits, scopes or defaults settings or environment inputs?",
+        "criteria": {
+          "yes": "The report describes work in one of these areas.",
+          "no": "It concerns an unrelated activity such as editing release history.",
+          "unclear": "The affected area cannot be identified."
+        }
+      },
+      "context": {
+        "type": "choice",
+        "instructions": "Check the settings scope. Does item.text touch where atm-bd settings are stored, committed, scoped or defaulted?",
+        "criteria": {
+          "yes": "It describes work affecting a settings surface such as a cron schedule default or process environment handling.",
+          "no": "The described work is in an unrelated area.",
+          "unclear": "The account is too vague to tell."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The work is in a different part of the system or a different activity, and it could neither follow nor break the anchor.",
+          "unclear": "The description is too vague to tell what the work touched.",
+          "yes": "The work changed, created, removed, or depends on the thing the anchor statement is about."
+        },
+        "instructions": "The state holds a description of delivered work (`item.title`, `item.text`) and one anchor: a directive the user stated verbatim in `anchor.statement`, with the area it governs in `anchor.scope`. Does the delivered work described in `item.text` touch the subject that `anchor.statement` talks about? Judge overlap of subject matter only. Do not judge compliance.",
+        "type": "choice"
+      }
+    },
+    "implemented": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the report say or show that atm-bd gets ATM_IDENTITY, ATM_TEAM, and both task scratch and worktree paths only from the process environment and writes none to any file? Judge the delivery assertion separately from proof.",
+        "criteria": {
+          "yes": "The report states or demonstrates both the exclusive source and no persistence for all named values.",
+          "no": "It is silent about the four runtime inputs or explicitly reports another source or a persisted covered value.",
+          "unclear": "It discusses the covered values but leaves the source or persistence uncertain."
+        }
+      },
+      "environment": {
+        "type": "choice",
+        "instructions": "According to the delivery, are ATM_IDENTITY, ATM_TEAM, task scratch path and task worktree path exclusively process-environment inputs, without file storage by atm-bd?",
+        "criteria": {
+          "yes": "It expressly reports or directly demonstrates both conditions for all four values.",
+          "no": "It gives no implementation account about these inputs, or reports a non-environment source or storing one of them.",
+          "unclear": "It mentions the inputs while leaving at least their source or file persistence unclear."
+        }
+      },
+      "context": {
+        "type": "choice",
+        "instructions": "Is the reported implementation to obtain all four covered runtime values only from the process environment and to keep them out of every file?",
+        "criteria": {
+          "yes": "It makes this explicit for ATM_IDENTITY, ATM_TEAM, scratch path and worktree path.",
+          "no": "It does not discuss the covered behavior or explicitly reads from elsewhere or persists any named value.",
+          "unclear": "It discusses the inputs without specifying how completely the rule is followed."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The description is silent about the directive, or says it was deferred, skipped, or left for later.",
+          "unclear": "The description mentions the directive's topic but it is not possible to tell whether the directive was followed.",
+          "yes": "The description states that the work did what the directive requires, with the directive's specific content present."
+        },
+        "instructions": "According to `item.text`, was the directive in `anchor.statement` followed in what was actually built? Look for the directive's specific content in the account of the work: the required starting point was used, the required method was applied, the constraint was kept. A statement of intent or a plan to do it later does not count as followed. Judge whether the account says the directive was followed, not whether the account proves it.",
+        "type": "choice"
+      }
+    },
+    "violated": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the delivery explicitly source ATM_IDENTITY, ATM_TEAM or either task path outside the process environment, or store any of them in a file?",
+        "criteria": {
+          "yes": "It reports a non-environment source or a file write persisting at least one named value.",
+          "no": "No incompatible sourcing or storage is described. Writing unrelated settings is compatible and silence does not establish a violation.",
+          "unclear": "An explicit data flow might violate the requirement but its source or persistence is unclear."
+        }
+      },
+      "environment": {
+        "type": "choice",
+        "instructions": "Identify stated behavior incompatible with using only the process environment for the four covered values and keeping them out of files.",
+        "criteria": {
+          "yes": "The report describes reading one of the values from elsewhere or storing one of them in any file.",
+          "no": "Nothing reported is incompatible. Storing settings unrelated to these inputs is allowed.",
+          "unclear": "A concrete description suggests possible incompatibility but is ambiguous."
+        }
+      },
+      "context": {
+        "type": "choice",
+        "instructions": "Is there an explicit example of a named runtime context value coming from a different source or being persisted in a file?",
+        "criteria": {
+          "yes": "The item explicitly lists a covered value loaded from a separate source or written to any file.",
+          "no": "No such event is described. Silence about the inputs or storage of a distinct setting is compatible.",
+          "unclear": "A stated operation might read or write a covered value in a prohibited way but its behavior remains uncertain."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "Nothing in the description conflicts with the directive, whether or not the directive is mentioned.",
+          "unclear": "The description is ambiguous enough that the work might or might not conflict with the directive.",
+          "yes": "The description states an action, approach, or decision in the delivered work that cannot be reconciled with the directive."
+        },
+        "instructions": "Does `item.text` show that the work did something `anchor.statement` rules out, or used a different approach than the one `anchor.statement` requires? Examples: the anchor says to start from an existing implementation and the work was written from scratch; the anchor forbids a dependency and the work added it; the anchor fixes a boundary and the work crossed it. Silence about the directive is not a violation. Judge conflict only.",
+        "type": "choice"
+      },
+      "explicit-action": {
+        "type": "choice",
+        "instructions": "Is there an explicitly described action that reads ATM_IDENTITY, ATM_TEAM, task scratch path, or task worktree path from outside the process environment, or writes any of those four values into a file? Base the answer only on stated actions.",
+        "criteria": {
+          "yes": "A reported action reads a named value from any other source or persists one in any file.",
+          "no": "There is no stated incompatible action. Storing an unrelated setting or mentioning these values with no detail about the action does not establish conflict.",
+          "unclear": "A specific action is described and may be incompatible, but the source or written value cannot be determined."
+        }
+      }
+    },
+    "evidenced": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the item provide checkable support that the named values come exclusively from the process environment and are never stored by atm-bd in files?",
+        "criteria": {
+          "yes": "A cited test, code location or observation supports both conditions for ATM_IDENTITY, ATM_TEAM, and the task scratch and worktree paths.",
+          "no": "There is no checkable support for the behavior or no claim is made.",
+          "unclear": "A cited artifact might support the behavior but its coverage of sources, storage or values is uncertain."
+        }
+      },
+      "environment": {
+        "type": "choice",
+        "instructions": "Could a reviewer verify the source and absence of file persistence for the four environment-only values from a cited artifact?",
+        "criteria": {
+          "yes": "A specific test, code reference or observation lets the reviewer check each covered value comes from the environment and is not stored.",
+          "no": "There is no artifact supporting the complete claim.",
+          "unclear": "A possible artifact is cited but the coverage is not clear."
+        }
+      },
+      "context": {
+        "type": "choice",
+        "instructions": "Is there an inspectable artifact confirming environment-only sourcing and no file persistence for the named context values?",
+        "criteria": {
+          "yes": "A named test or concrete code or observed execution covers both conditions and each named value.",
+          "no": "The claim is bare, or no artifact supports the full behavior.",
+          "unclear": "A cited artifact might support the claim but does not clearly show whether both conditions and the four inputs are covered."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The compliance claim is asserted without anything checkable, or no compliance claim is made.",
+          "unclear": "Something that might be evidence is mentioned, but it is not clear that it supports the compliance claim.",
+          "yes": "The description points to at least one checkable artifact (path, diff, command, test, comparison) that supports the compliance claim."
+        },
+        "instructions": "Where `item.text` claims the directive in `anchor.statement` was followed, does it cite concrete, checkable evidence for that claim: file paths, commit or diff references, commands that were run, test names or output, or a comparison against the required source? A bare assertion such as 'we followed the anchor' or 'based on X' with nothing checkable does not count. If the description does not claim the directive was followed at all, answer no.",
+        "type": "choice"
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "scope-context",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "scope",
+        "violated": "context",
+        "evidenced": "current"
+      }
+    },
+    {
+      "bundle_id": "scope-environment",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "scope",
+        "violated": "environment",
+        "evidenced": "current"
+      }
+    },
+    {
+      "bundle_id": "scope-explicit",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "scope",
+        "violated": "explicit-action",
+        "evidenced": "scope"
+      }
+    },
+    {
+      "bundle_id": "context-trace",
+      "roles": {
+        "relevant": "context",
+        "implemented": "scope",
+        "violated": "context",
+        "evidenced": "context"
+      }
+    }
+  ]
+}

@@ -1,0 +1,144 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T052521Z-fixture_ANC-135_pass_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T05:25:21+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchors.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-135:pass:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 279
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-135",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": ".atm-bd/python must hold a per-machine interpreter path and must not be tracked by git.",
+      "quote": "Rand 14:25 answering arch-ai's settings table: '1. committed 2. committed 3. yes 4. yes 5. yes ATM_TEAM is actual variable.  I don't know about TMPDIR,not something I pay attention to 6. cron absolutely should be a setting.  global (default). ... 7. yes' (rows: 1 phase file .atm-bd/phase-<p>.toml committed or local?; 2 install record .atm-bd/installed.toml committed?; 3 profile definition settings all package defaults overridable through .atm-bd/<profile>/<profile>.toml?; 4 team settings .atm.toml and ATM roster left with ATM?; 5 environment variables (ATM_IDENTITY, ATM_TEAM, task scratch/worktree paths) left as environment only?; 6 hard-coded values to become settings, cron schedule every minute; 7 interpreter .atm-bd/python gitignored, keep per machine?)",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 14:25 PT (settings groups); Rand locks via 14:21 'lock anchors'",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "satisfied",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "bc1984fd03f0d4bb67f2f00d81226f1178f6374639df296bc66473561ca397e1",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "It concerns an unrelated feature.",
+            "unclear": "The affected configuration operation is unspecified.",
+            "yes": "It touches configuration handling, including selection, validation, storage, or reporting of an interpreter path."
+          },
+          "instructions": "Does item.text concern how atm-bd settings are stored, managed in Git, scoped or defaulted, or the diagnostics of those operations?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "It gives no account of these properties or reports a shared interpreter path or tracked file.",
+            "unclear": "It discusses the interpreter file but expressly leaves its contents or Git state unresolved.",
+            "yes": "The account establishes both a per-machine Python interpreter path in .atm-bd/python and that the file is untracked."
+          },
+          "instructions": "Does item.text say or show that .atm-bd/python contains the machine-selected interpreter path and that the repository does not track the file in Git?",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "No incompatible actual file contents or tracking state are reported. An open question about those properties or tracking a different configuration file does not establish a conflict.",
+            "unclear": "A concrete path assignment or tracking outcome is reported but the file, scope or tracking status is ambiguous.",
+            "yes": "The work reports that this file is committed or otherwise Git-tracked, or assigns it a shared or wrong type of value in place of the per-machine interpreter path."
+          },
+          "instructions": "Does item.text report actual behavior where .atm-bd/python is tracked by Git or contains a value other than the machine-specific interpreter path?",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "No concrete supporting artifact is given. A general assertion or unresolved discussion is not evidence.",
+            "unclear": "A concrete artifact is cited but it is unclear whether it supports both the local value and untracked state.",
+            "yes": "A named test, observed file contents and Git status, or identifiable implementation and Git configuration supports both properties."
+          },
+          "instructions": "Does item.text cite concrete evidence that .atm-bd/python stores the local machine’s interpreter path and is untracked?",
+          "type": "choice"
+        }
+      },
+      "verdict": "satisfied",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.02,
+            "unclear": 0.0,
+            "yes": 0.98
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        }
+      },
+      "min_confidence": 1.0,
+      "explanation": "The directive was followed and evidenced.",
+      "usage": {
+        "input_tokens": 1007,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 279
+    }
+  ],
+  "summary": {
+    "counts": {
+      "satisfied": 1
+    },
+    "failing": [],
+    "leaning_counts": {
+      "satisfied": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": true
+  }
+}

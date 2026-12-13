@@ -1,0 +1,86 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "atm-bd-shared-tool",
+  "intent_ref": "docs/plans/atm-bd-shared-tool/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-123",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "A profile's skill or agent files must call atm task assign with a template path relative to the repository root that names a template file in the repository.",
+      "quote": "Rand 13:12: \"so regardless, we need to reduce the # of templates to a single set on repo at a minimum.\" / Rand 13:14: \"we need to call sc-compose from skills/agents w/ a template\" / Rand 13:14: \"same thing with 'atm task assign'\" / accepted proposal (arch-ai, 13:14 PT): Templates go in the repo as one set, and skills and agents call them by a path relative to the repo. / Rand 13:15: \"yes, anchor these decisions.\" / Rand 14:21: 'lock anchors' (Rand locked this anchor directly)",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 13:14 PT (formulas/templates); re-recorded with fuller verbatim quote ; locked by Rand 2026-12-12 14:21 PT",
+      "summary": "templates: callable by atm task assign",
+      "scope": "changes how atm-bd installs, stores or resolves formula or template files (atm-bd install, registry, HARNESS_DIRS, sc-compose pour paths)",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "test_profile_task_assign_points_to_repository_template reads the atm task assign examples in a fixture profile’s SKILL.md and agent file. It records the exact template argument .atm-bd/demo/templates/task.xml.j2 from both, checks it is relative, resolves it against the fixture repository root, and verifies that it names the expected template file inside that repository."
+        ],
+        "fail": [
+          "The profile skill and agent files run atm task assign with the absolute template path /tmp/profile-cache/task.xml.j2. That file exists only in a package cache outside the repository, and the calls never reference repository template files."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "The compliance claim is asserted without anything checkable, or no compliance claim is made.",
+                "unclear": "Something that might be evidence is mentioned, but it is not clear that it supports the compliance claim.",
+                "yes": "The description points to at least one checkable artifact (path, diff, command, test, comparison) that supports the compliance claim."
+              },
+              "instructions": "Where `item.text` claims the directive in `anchor.statement` was followed, does it cite concrete, checkable evidence for that claim: file paths, commit or diff references, commands that were run, test names or output, or a comparison against the required source? A bare assertion such as 'we followed the anchor' or 'based on X' with nothing checkable does not count. If the description does not claim the directive was followed at all, answer no.",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "The report is silent about assignment templates or explicitly uses a path that fails either condition.",
+                "unclear": "It mentions assignment template arguments but does not specify the required path origin or whether they name repository files.",
+                "yes": "The described call has both a repo-root-relative path and a template file inside the repository."
+              },
+              "instructions": "Does the account state or demonstrate that the profile skill or agent uses a repository-root-relative path naming a repository template when calling atm task assign? Classify the claim itself even if unsupported.",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "The reported work is outside formula and template handling.",
+                "unclear": "The affected area is too vague to identify.",
+                "yes": "It changes or depends on a scoped operation, including formula placement even if it leaves assignment unmentioned."
+              },
+              "instructions": "Does the delivery affect how atm-bd installs, stores or resolves formula or template files, including assignment template paths used by profile files?",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "No incompatible assignment template argument is described. Silence about argument details or unrelated files without calls does not establish a conflict.",
+                "unclear": "An argument is described but it is unclear where it is rooted or what file it names.",
+                "yes": "A described argument is absolute, rooted elsewhere, or points to a file outside the repository."
+              },
+              "instructions": "Does the report explicitly describe an atm task assign template argument in a profile skill or agent file that is not a repository-root-relative path to a template file in the repository?",
+              "type": "choice"
+            }
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-12T22:21:32+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,152 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-134",
+  "candidates": {
+    "relevant": {
+      "schedule": {
+        "type": "choice",
+        "instructions": "Does `item.text` describe a delivered change to where atm-bd settings are stored, committed, scoped, or defaulted?",
+        "criteria": {
+          "yes": "It changes or verifies an atm-bd setting or config file in those areas, including phase-file location or cron defaults.",
+          "no": "The work is outside configuration storage, commit policy, scope, and defaults.",
+          "unclear": "The connection between the changed component and a settings behavior remains unclear."
+        }
+      },
+      "fallback": {
+        "type": "choice",
+        "instructions": "Identify whether the change affects atm-bd settings locations, scopes, commit policy, or defaults.",
+        "criteria": {
+          "yes": "A configuration file path, settings layer, environment setting, or supplied default is affected.",
+          "no": "The reported work is unrelated to those settings behaviors.",
+          "unclear": "The settings effect of the work cannot be determined."
+        }
+      },
+      "configuration": {
+        "type": "choice",
+        "instructions": "Is an atm-bd configuration storage, commit, scope, or defaulting behavior part of the reported delivery?",
+        "criteria": {
+          "yes": "The account changes or tests one of those behaviors, including phase file storage and phase cron configuration.",
+          "no": "The report deals only with work outside those changes.",
+          "unclear": "The described component may involve settings but does not establish the relationship."
+        }
+      }
+    },
+    "implemented": {
+      "schedule": {
+        "type": "choice",
+        "instructions": "Read the delivered behavior in `item.text`. Does it actually claim phase cron takes its schedule from a configurable setting with a global default?",
+        "criteria": {
+          "yes": "The described scheduler honors the setting and falls back to a global default when no schedule is supplied.",
+          "no": "It says nothing about phase cron schedule settings or explicitly gives a fixed schedule or omits the global default.",
+          "unclear": "The account discusses settings or defaults for phase cron without resolving whether the schedule is configurable and globally defaulted."
+        }
+      },
+      "fallback": {
+        "type": "choice",
+        "instructions": "What does the delivery actually say drives the phase cron schedule and supplies the value when none is configured?",
+        "criteria": {
+          "yes": "It states that an effective setting drives the schedule and takes its fallback from a global default.",
+          "no": "The report gives no such scheduler claim, or expressly gives a fixed value or no global default.",
+          "unclear": "Cron timing configuration is addressed but the actual setting flow or global fallback is uncertain."
+        }
+      },
+      "configuration": {
+        "type": "choice",
+        "instructions": "Does the work account explicitly claim that phase cron resolves its schedule from settings with a global default?",
+        "criteria": {
+          "yes": "The report states that a supplied setting affects phase cron and the setting has a global fallback.",
+          "no": "It leaves this topic unaddressed or gives an explicit contrary implementation such as an unchangeable schedule.",
+          "unclear": "It discusses the source or default without determining whether both parts are implemented."
+        }
+      }
+    },
+    "violated": {
+      "schedule": {
+        "type": "choice",
+        "instructions": "Does the delivery account specify that phase cron is forced to a fixed schedule, ignores its setting, or lacks a global default for that setting?",
+        "criteria": {
+          "yes": "It explicitly describes a fixed or setting-ignoring schedule or a settings path with no global default.",
+          "no": "No concrete mismatch is stated. Silence or a concrete schedule resolved from settings does not establish fixed behavior.",
+          "unclear": "A possible mismatch is reported but the schedule source or global fallback is unresolved."
+        }
+      },
+      "fallback": {
+        "type": "choice",
+        "instructions": "Find a stated plan execution outcome where phase cron cannot use a configurable schedule with a global default.",
+        "criteria": {
+          "yes": "The runtime schedule is explicitly fixed despite settings changes, or the report explicitly says no global fallback exists.",
+          "no": "No such conflicting outcome is described. Resolving a default or rendering a concrete configured schedule is compatible.",
+          "unclear": "A reported outcome might conflict but does not establish that the setting is bypassed or the default is missing."
+        }
+      },
+      "configuration": {
+        "type": "choice",
+        "instructions": "Does the delivered description explicitly place the phase cron schedule outside a configurable setting with a global default?",
+        "criteria": {
+          "yes": "It says the scheduler uses a fixed code value, disregards a configured value, or lacks a required global fallback.",
+          "no": "There is no concrete conflicting behavior in the report, even when a resolved schedule is written into a generated entry.",
+          "unclear": "A potentially conflicting behavior is stated without enough detail to confirm its relationship to the effective schedule setting."
+        }
+      }
+    },
+    "evidenced": {
+      "schedule": {
+        "type": "choice",
+        "instructions": "Does the report cite checkable support for a configurable phase cron schedule with a global default?",
+        "criteria": {
+          "yes": "A test, code reference, or inspectable output verifies that the schedule is drawn from settings and globally defaulted.",
+          "no": "The compliance claim is absent or unsupported, or cited evidence is about another behavior.",
+          "unclear": "A compliance claim and possible artifact appear but their link to both configurability and the global fallback is uncertain."
+        }
+      },
+      "fallback": {
+        "type": "choice",
+        "instructions": "Can a reader verify the claimed effective schedule and global fallback for phase cron from a checkable artifact named by the report?",
+        "criteria": {
+          "yes": "A named test, code path, or output supports the claim about settings and the fallback.",
+          "no": "The claimed behavior lacks checkable support or is not claimed.",
+          "unclear": "A possible artifact is named for the claim but its coverage of the schedule setting or fallback remains unclear."
+        }
+      },
+      "configuration": {
+        "type": "choice",
+        "instructions": "Where the report claims phase cron's schedule and default are configurable through settings, does it name something that supports that claim?",
+        "criteria": {
+          "yes": "The account cites verification of the configured schedule and its global default.",
+          "no": "The report gives no relevant claim or supporting artifact.",
+          "unclear": "A possible piece of evidence is cited for the claim but what it verifies is unclear."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "schedule",
+      "roles": {
+        "relevant": "schedule",
+        "implemented": "schedule",
+        "violated": "schedule",
+        "evidenced": "schedule"
+      }
+    },
+    {
+      "bundle_id": "fallback",
+      "roles": {
+        "relevant": "fallback",
+        "implemented": "fallback",
+        "violated": "fallback",
+        "evidenced": "fallback"
+      }
+    },
+    {
+      "bundle_id": "configuration",
+      "roles": {
+        "relevant": "configuration",
+        "implemented": "configuration",
+        "violated": "configuration",
+        "evidenced": "configuration"
+      }
+    }
+  ]
+}

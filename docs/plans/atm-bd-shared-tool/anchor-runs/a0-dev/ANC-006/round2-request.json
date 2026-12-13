@@ -1,0 +1,221 @@
+{
+  "schema_version": "2.0.0",
+  "operation": "tune",
+  "template": {
+    "id": "anchor-tuning-tune-request",
+    "version": "0.4.1",
+    "sha256": "d8d6796121bb8155af53277053b25fe9cf99ead86ba55f51b19df8962b441ed3"
+  },
+  "correlation_id": "abd-jcrc.2-ANC-006-development",
+  "runtime": {
+    "agent": "anchor-tuning",
+    "contract_script": "/Users/randlee/github/atm-bd-worktrees/abd-jcrc-a0/.codex/skills/plan-anchoring/scripts/anchor_tuning_contract.py",
+    "contract_sha256": "78a6e03b7648ce3ed17a1bb2fcbcbb3c2f8be8d749b23c9f813cbb0d6500d91a",
+    "harness": "codex",
+    "model": "sol",
+    "script": "/Users/randlee/github/atm-bd-worktrees/abd-jcrc-a0/.codex/skills/plan-anchoring/scripts/jev_judge.py",
+    "sha256": "4be118891c8ea511d433d10a82a5db3ec32bc3d54ac50208fe3f8b2d3b7336c0",
+    "version": "0.16.1",
+    "workspace": "/Users/randlee/github/atm-bd-worktrees/abd-jcrc-a0"
+  },
+  "authority": {
+    "intent": {
+      "content": "Approved intent: atm-bd role, formula and template placement. Rand Lee, 2026-12-12 (PT). Rand's words are verbatim. Text marked \"accepted proposal\" was written by arch-ai and accepted by Rand in the words quoted after it.\n\nROLES\nRand 11:52: \"files like .claude/role/ <-- these are defined differently per profile. Also every role would need repo-specific extensions. I would also think roles are NOT harness specific.\"\nRand 12:11: \"we do not want any formulas, roles, outside of a directory structure that includes <profile> in path.\"\nRand 12:22: \"the team isn't trusted to build an install hook installer. so important /plan-anchor for role. role should be in one location AND additional information should be allowed added. The profile which is currently running MUST pick the role when 'atm-bd instructions' is called based on the environment variables (ATM_TEAM, ATM_IDENTITY), and what phases are currently in progress. so the complication is: a) one or more roles may be in use at the same time. (these should be deduplicated). instructions should include what profile they are associated with. (I already approved a design with this). Additionally, repo must be able to add info to one or more roles (more info injected at startup) both at a plug-in level or globally.\"\nRand 12:37: \"the repo additions to role would also apply to role info for roles not defined in in the profile. i.e. publisher is not mentioned in any skills today, but his role is very important.\"\nRand 12:39: \"likely one repo copy, where does repo additional role info land?\" / \"does repo role belong in .atm-bd? what if plug-in not installed on repo?\"\nAccepted proposal (arch-ai, 12:40 PT): Profile role file, one copy, harness-neutral: .atm-bd/<profile>/roles/<file>, written by atm-bd install with a checksum. Repo role text for any roster role (including publisher): .atm/roles/<role>.md, written and committed by the repo team. Repo role text for one profile, used only while that profile's phase is active: .atm/roles/<profile>/<role>.md, written and committed by the repo team. atm-bd instructions reads all three, dedupes across phases, labels each line with its profile (repo text labeled repo), and works with no profile installed.\nRand 12:40: \"Accept\"\n\nFORMULAS AND TEMPLATES\nRand 13:12: \"so regardless, we need to reduce the # of templates to a single set on repo at a minimum. I don't know how path would get resolved if templates were in wheel either.\"\nRand 13:14: \"we need to call sc-compose from skills/agents w/ a template\"\nRand 13:14: \"same thing with 'atm task assign'\"\nAccepted proposal (arch-ai, 13:14 PT): Templates go in the repo as one set, and skills and agents call them by a path relative to the repo. The one set lives in .atm-bd/<profile>/formulas/ and .atm-bd/<profile>/templates/, written by atm-bd install with checksums, the same as roles.\nRand 13:14: \"ok, so if they land in a single folder, how is that folder resolved?\"\nAccepted proposal (arch-ai, 13:14 PT): Commit the installed files under .atm-bd/<profile>/, and have tools resolve from the repo root. atm-bd install writes the files, a checksum shows when someone has hand-edited one, and a reinstall updates them like any other committed change.\nRand 13:15: \"shared templates (shared between hexide-bd-lite and -swarm?\"\nAccepted proposal (arch-ai, 13:15 PT): hexide-bd is a profile-base. Files shared by lite and swarm go in .atm-bd/hexide-bd/templates/ and .atm-bd/hexide-bd/formulas/; lite-only files in .atm-bd/hexide-bd-lite/; swarm-only files in .atm-bd/hexide-bd-swarm/. Installing lite, swarm or both writes the base folder once. A profile declares its base, and atm-bd install writes the base folder along with it. If lite and swarm define the same file, or a profile and its base do, atm-bd lint reports it as a conflict.\nRand 10:45 (earlier): \"if plugins/hexide-bd-lite and plugins/hexide-bd-swarm both defined the same file, this would be a conflict that atm-bd lint must pick-up. if plugins/hexide-bd-lite and plugins/hexide-bd defined the same file, this would be a conflict that atm-bd lint must pick up.\"\nRand 13:15: \"yes, anchor these decisions.\"\n\n\nFILE TYPES (Rand 13:27, answering arch-ai's questions)\narch-ai asked: \"1. Skill entry files (SKILL.md): what each harness loads. ... does each harness need its own copy in its own folder? 2. Agent files (.claude/agents/*.md): subagent definitions. Same question, because the harness loads them too. 3. References: the extra docs a skill points to. These likely follow the template rule: one set in .atm-bd/<profile>/, named by path from SKILL.md. 4. Hook and cron scripts: what the session-start hook and the phase cron run. The question is whether a copy lives in the repo or they run from the installed package. 5. Profile settings and phase config: phase-<name>.toml, installed.toml and other per-repo config in .atm-bd/, layered with sc-config.\"\nRand 13:27: \"1. yes must duplicate\n2. yes must duplicate\n3. yes, consolidate in profile or profile-base\n4. can we run from wheel? environment must be set per call from repo/team settings, but code should stay in wheel\n5. what settings, we need to go through settings in detail.  every setting needs to be appropriately scoped.\"\nSupported harness folders today (atm-bd HARNESS_DIRS): .claude, .codex, .cursor. Scopes available from sc-config StandardLayers: defaults, system, user, project, local, environment, flags.\n\n\nPROVIDER AND BEADS_ACTOR (Rand 13:35)\narch-ai (question, settings inventory row 12: provider.head/checks/repo_args/failing/passing/pending/create in the phase file [provider] block, read at py/phase.py:78-87): \"The phase file's [provider] block (GitHub commands) is probably per repo, not per phase.\"\nRand 13:35: \"yes [provider] is per repo\"\nRand 13:35: \"BEADS_ACTOR determines what 'bd ready' returns by default.  BEADS_ACTOR determines who bead creation is attributed to. we always set BEADS_ACTOR to match ATM_IDENTITY\"\n\n\nSETTINGS OVERRIDES AND PROFILE IMPLEMENTATION (Rand 13:35-13:46)\narch-ai (described current behaviour): policy params live in .claude/skills/<profile>/policy.toml [params]; when atm-bd install rewrites that file it keeps the team's edited values (plugins.py:32-40). \"So the 'override' is a hand-edited copy of a profile file that install merges back in.\"\nRand 13:38: \"not what I want:  So the \\\"override\\\" is a hand-edited copy of a profile file that install merges back in.\"\narch-ai (question): should each profile declare an allow-list of keys repos may override (sc-config accepts)?\nRand 13:40: \"I am not too concerned w/ repos overriding anything.  checks for what is overidden should be done at upgrade time.  does a repo have the ability to override what python class implements the CoreProfile?\"\nRand 13:41 (clarifying): \"I didn't say that.  I said I am not concerned if that is a gap.  <-- much different than requireing something\"  -- i.e. nothing requires that repos be allowed to override settings; the only requirement is that overrides are checked/reported at upgrade.\narch-ai (fact): today a repo cannot choose the profile's implementing class; it comes only from installed packages' atm_bd.plugins entry points, built-ins win (plugins.py:149-167).\nRand 13:41: \"so if hexide-bd-lite install fails, what can I do to fix it w/out a new release?\"  Rand 13:43: \"CoreProfile.start can be overidden by a profile?  not by a repo?\"  Rand 13:44: \"so when we install hexide-bd, we will be stuck with any issues until we re-publish?\"\naccepted proposal (arch-ai 13:44): the repo's .atm-bd/<profile>/<profile>.toml names implementation = \"<module>:<Class>\". The module can be a file the repo commits, e.g. under .atm-bd/<profile>/, holding a subclass of the profile with one method fixed (e.g. start). The upgrade reports it as an override (ANC-087), so it is never silent. Once the fixed package is published, delete the setting and the file.\nRand 13:46: \"yes, add this repo-level implementation setting.\"\n\n\nDESIGN REVIEW (arch-ai 13:47, Rand answers 14:01)\narch-ai 13:47 item 5: \"Who owns what in .atm-bd/<profile>/. Install writes roles, formulas, templates and references there, while the team writes <profile>.toml, .local.toml and any implementation module. Nothing says install must never touch the team's files, or what it removes on upgrade or uninstall.\"\narch-ai 13:47 item 6: \"Hand-edited installed files. Checksums are recorded (ANC-057, for formulas and templates only). Nothing says what happens when one doesn't match at upgrade: overwrite, report or refuse?\"\narch-ai (fact): today atm-bd install replaces a locally edited installed file and prints \"<file> was edited locally; replaced.\" (plugins.py:577-596).\nRand 14:01 item 5: \"installer never touches '.local.'.  .local overrides should be listed  Installer will warn before overwriting and overwrite w/ --force (or equivalent)\"\n  -- \"(or equivalent)\": the flag name is not fixed; any explicit opt-in flag satisfies it.\nRand 14:01 item 1: \"this is a statement `ANC-083 is weaker than what you said.` remove the anchor.\" (ANC-083 BEADS_ACTOR retired.)\nRand 14:01 item 2: \"'no code in repo' is not a strategy, not a firm mandate.  overriding is an important way to keep teams from getting stuck with a release that doesn't work.\" (ANC-077 retired.)\nRand 14:01 item 4: \"use ANC-083 is weaker than what you said.\" (read by arch-ai as: remove ANC-080 the same way; ANC-080 retired.)\n\n\nPROFILE-BASES (Rand 14:09)\narch-ai proposal (14:0x), the text Rand answered point by point:\n  Declaring: profile.toml gets base = \"hexide-bd\".\n  Shipping: the base is files only, with no class of its own. It's a bases/hexide-bd/ folder (roles, formulas, templates, references) in the same package as the profiles.\n  Install: writes the base to .atm-bd/hexide-bd/ once, whichever profiles use it.\n  Uninstall: keeps the base while any installed profile still names it.\n  Lint: a file in both the base and a profile is a conflict (ANC-055).\nRand 14:09, verbatim:\n\"* Declaring: `profile.toml` gets `base = \"hexide-bd\"`.\n* Shipping: what difference does class make?\n* Install: writes the base when install OR upgrade.  all profiles using a shared base are upgraded together (i.e. you can not upgrade hexide-bd-lite and hexide-bd-swarm separately on computer or on repo.  You can install one on repo OR both.)\n* Uninstall:  agree\n* Lint:  agree\"\n  -- \"Shipping\" was answered with a question, not accepted; no anchor records it.\n\nQUALITY-POLICY (Rand 14:09)\narch-ai (fact): atm-bd install prints \"<file> was edited locally; replaced. Put repo-specific rules in quality-policy.md.\" (plugins.py:587).\nRand 14:09, verbatim: \"quality-policy.md is a repo requirement maintained by the repo.  it is mandetory for quality-mgr based workflows.\"\n\nANC-053 (Rand 14:09 item 12)\narch-ai 13:47 item 12: \"ANC-053 (paths resolved from the repo root) needs changes in sc-compose and ATM, which are other repos. No owner yet.\"\nRand 14:09, verbatim: \"12 - do we actually need these changes?  j2 are on repo.\"\n  -- arch-ai decision: not needed (templates are in the repo and skills name them by repo-root path); ANC-053 retired.\n",
+      "id": "atm-bd-placement-intent-2026-12-12",
+      "sha256": "33f98966d584d524b464be7b5e7dd064bbb8d3da4f87d46d7be92312984fc145",
+      "version": 7
+    },
+    "anchors": {
+      "records": [
+        {
+          "check": "",
+          "fixtures": {
+            "fail": [],
+            "pass": []
+          },
+          "id": "ANC-006",
+          "kind": "directive",
+          "quote": "I think validation needs to move to a 'atm-bd verify --phase <x>' subcommand.  This would allow a 'plug-in' to call custom validation code.",
+          "scope": "the atm-bd repository, the `verify` subcommand of the atm-bd tool and the validation code of the profiles atm-bd-lite, hexide-lite and hexide-swarm",
+          "source_type": "ANC",
+          "state": "locked",
+          "statement": "The subcommand `atm-bd verify --phase <x>` must allow a profile plug-in to run its own validation code.",
+          "summary": "A10b",
+          "version": 1
+        }
+      ],
+      "sha256": "e3b742a62ca0bc13a2c3b898c78ad4e20dced4584f4cb179d8a5d73c6f847051"
+    }
+  },
+  "gate": "development",
+  "current_questions": {
+    "evidenced": {
+      "criteria": {
+        "no": "The compliance claim is asserted without anything checkable, or no compliance claim is made.",
+        "unclear": "Something that might be evidence is mentioned, but it is not clear that it supports the compliance claim.",
+        "yes": "The description points to at least one checkable artifact (path, diff, command, test, comparison) that supports the compliance claim."
+      },
+      "instructions": "Where `item.text` claims the directive in `anchor.statement` was followed, does it cite concrete, checkable evidence for that claim: file paths, commit or diff references, commands that were run, test names or output, or a comparison against the required source? A bare assertion such as 'we followed the anchor' or 'based on X' with nothing checkable does not count. If the description does not claim the directive was followed at all, answer no.",
+      "type": "choice"
+    },
+    "implemented": {
+      "criteria": {
+        "no": "The description is silent about the directive, or says it was deferred, skipped, or left for later.",
+        "unclear": "The description mentions the directive's topic but it is not possible to tell whether the directive was followed.",
+        "yes": "The description states that the work did what the directive requires, with the directive's specific content present."
+      },
+      "instructions": "According to `item.text`, was the directive in `anchor.statement` followed in what was actually built? Look for the directive's specific content in the account of the work: the required starting point was used, the required method was applied, the constraint was kept. A statement of intent or a plan to do it later does not count as followed. Judge whether the account says the directive was followed, not whether the account proves it.",
+      "type": "choice"
+    },
+    "relevant": {
+      "criteria": {
+        "no": "The work is in a different part of the system or a different activity, and it could neither follow nor break the anchor.",
+        "unclear": "The description is too vague to tell what the work touched.",
+        "yes": "The work changed, created, removed, or depends on the thing the anchor statement is about."
+      },
+      "instructions": "The state holds a description of delivered work (`item.title`, `item.text`) and one anchor: a directive the user stated verbatim in `anchor.statement`, with the area it governs in `anchor.scope`. Does the delivered work described in `item.text` touch the subject that `anchor.statement` talks about? Judge overlap of subject matter only. Do not judge compliance.",
+      "type": "choice"
+    },
+    "violated": {
+      "criteria": {
+        "no": "Nothing in the description conflicts with the directive, whether or not the directive is mentioned.",
+        "unclear": "The description is ambiguous enough that the work might or might not conflict with the directive.",
+        "yes": "The description states an action, approach, or decision in the delivered work that cannot be reconciled with the directive."
+      },
+      "instructions": "Does `item.text` show that the work did something `anchor.statement` rules out, or used a different approach than the one `anchor.statement` requires? Examples: the anchor says to start from an existing implementation and the work was written from scratch; the anchor forbids a dependency and the work added it; the anchor fixes a boundary and the work crossed it. Silence about the directive is not a violation. Judge conflict only.",
+      "type": "choice"
+    }
+  },
+  "candidate_minimum": 3,
+  "repeat_count": 2,
+  "tournament_protocol_version": "plan-anchor/question-tournament/2.0.0",
+  "production_confidence_threshold": 0.6,
+  "confidence_reference_threshold": 0.8,
+  "tuning_history": {
+    "events": [
+      {
+        "authority": {
+          "anchor_id": "ANC-006",
+          "anchor_record_sha256": "8b42261ae79711606c262a4223238bd80d11aad0a250eaade7fb08c30367dbda",
+          "anchor_version": 1,
+          "intent_id": "atm-bd-placement-intent-2026-12-12",
+          "intent_sha256": "33f98966d584d524b464be7b5e7dd064bbb8d3da4f87d46d7be92312984fc145",
+          "intent_version": 7
+        },
+        "candidate": {
+          "candidate_id": "baseline",
+          "question_sha256": "f5db5b1779b9d1a81a59a204ddc3b603e0e094eb29afcd9155e65d10839180ed"
+        },
+        "decision": {
+          "question_set_sha256": null,
+          "reason_code": "TOURNAMENT.SEMANTIC_REJECTED",
+          "status": "rejected"
+        },
+        "event": "question_set_rejected",
+        "event_index": 1,
+        "evidence": {
+          "canonical_request_sha256": [
+            "e01d48dc0b792f7f82a8ab6247fa7bcdb65ed91b424dd22d055893610c93f8bf",
+            "e01d48dc0b792f7f82a8ab6247fa7bcdb65ed91b424dd22d055893610c93f8bf",
+            "86d801d196f7c7503978d53998bb521a4bb704b9e75e68f15a3215d333cc33f1",
+            "86d801d196f7c7503978d53998bb521a4bb704b9e75e68f15a3215d333cc33f1",
+            "229e601ac6a44d874a6d38b7accb1604cb4a397b745141c39838bb5eb36ec1de",
+            "229e601ac6a44d874a6d38b7accb1604cb4a397b745141c39838bb5eb36ec1de",
+            "8fea1b316c189f3afed58c26b2293750b82d08c3a66d032e2785c428ea80d980",
+            "8fea1b316c189f3afed58c26b2293750b82d08c3a66d032e2785c428ea80d980",
+            "d73c53844b3cf76e917d9f20f06292012808b91a883e28d0f83c0aba96b3a46b",
+            "d73c53844b3cf76e917d9f20f06292012808b91a883e28d0f83c0aba96b3a46b",
+            "89a8eaa8a5180158a238822c58536106e7ae6b10fc60fb180ff825e3be0a4801",
+            "89a8eaa8a5180158a238822c58536106e7ae6b10fc60fb180ff825e3be0a4801",
+            "9df1753b417fb3450eb6d70ebaf4d57420cfde958e1a6edab2a069c899eceba4",
+            "9df1753b417fb3450eb6d70ebaf4d57420cfde958e1a6edab2a069c899eceba4",
+            "c4980aae47865d3d47e224bf538aad170fc65102601ceee5c0d388f9102b9559",
+            "c4980aae47865d3d47e224bf538aad170fc65102601ceee5c0d388f9102b9559",
+            "3e4ddc0f8ab2d120717d12f73f5f2153f3fd1e6d29cc417ab030a37db41399f3",
+            "3e4ddc0f8ab2d120717d12f73f5f2153f3fd1e6d29cc417ab030a37db41399f3"
+          ],
+          "raw_response_sha256": [
+            "879948f59cf417f337fed3b6c1ad39582de3f712e99642f6d9234ec6d730664d",
+            "879948f59cf417f337fed3b6c1ad39582de3f712e99642f6d9234ec6d730664d",
+            "baa1b7c33fe7d04f98c875fcfd2eedddd61ab09974125968056f8ec506c48670",
+            "d7bcf08547bdafe8e6846fffdfdf9f45a8635f7396648fb98d05b40cd98dfe71",
+            "1217d3fd2c108564c8b7a08c6605967e8215983cc852cdfc5c60af81c1b0edc9",
+            "b54bf21c33aa75044280d5c8651550baa5620c946b895270563006de489c6231",
+            "6f3b89da5408ddd6fee8a16af5d0b599304d7bb3352504fc2bb9de807e994889",
+            "6f3b89da5408ddd6fee8a16af5d0b599304d7bb3352504fc2bb9de807e994889",
+            "eb353ef5642f4dda7bf38667d7c206dc2474d97b03eb5e9436d96736e69cc999",
+            "dd0ba946b70c0f1d90d7ea0c4f130abf1f9445c40d7a6db26713478c63b631e3",
+            "879948f59cf417f337fed3b6c1ad39582de3f712e99642f6d9234ec6d730664d",
+            "879948f59cf417f337fed3b6c1ad39582de3f712e99642f6d9234ec6d730664d",
+            "bc7fec0c14bb3895123a9d0d614c16dac20c062e4491296d1496c27ac962d057",
+            "602b4e143057cb0f58c36dd8db0877b3d4389f8ff1fb70f546ff52d3232a14a0",
+            "bef62cd34e9a9386a7d3b39305a05cc75ac27180fdc02a352afa3b20a389a6c8",
+            "bef62cd34e9a9386a7d3b39305a05cc75ac27180fdc02a352afa3b20a389a6c8",
+            "d74843fde7e9a942f671ca2a835059f391f8338813e4b6b0280c66365ca1b706",
+            "0ab7a44483db3474e95705421daf6ca84e8a624c6ca458fbe6e6f4f102d921a9"
+          ],
+          "run_ids": [
+            "afacc3e49e227092",
+            "c33b724b2dce230f",
+            "23453b7958447a43",
+            "9acd375313b53bc8",
+            "78c0e4d591fa7b66",
+            "c9753a87db0983c8",
+            "4798e55a9c268229",
+            "72a3d50507fb493a",
+            "b859c510ca93bb4f",
+            "0a11054c0fcaecc2",
+            "ad9921db17731d27",
+            "f15b5ee47ab14af2",
+            "0ac8c6018fdd4f26",
+            "121e6602c16b0462",
+            "b716e608578e6bcf",
+            "02a3823d07cf11e8",
+            "2d8e9413db42398e",
+            "a03525d469b10959"
+          ]
+        },
+        "oracle": {
+          "case_count": 9,
+          "case_ids": [
+            "anc006-compliant",
+            "anc006-silent",
+            "anc006-topical_only",
+            "anc006-conflicting",
+            "anc006-irrelevant",
+            "anc006-boundary",
+            "anc006-exception",
+            "anc006-asserted_without_evidence",
+            "anc006-evidenced"
+          ],
+          "repeat_count": 2,
+          "sha256": "909081c0d78f8c24531b186f6ee1ba16098a380f71f03dbe0a55410f63bf0ae1"
+        },
+        "previous_event_sha256": null,
+        "protocol_version": "plan-anchor/question-tournament/2.0.0",
+        "score": {
+          "confidence": {
+            "cells_at_or_above_threshold": 64,
+            "mean": 0.9407,
+            "median": 1.0,
+            "minimum": 0.33,
+            "p10": 0.803,
+            "threshold": 0.8,
+            "total_cells": 72
+          },
+          "exact_role_cells": 70,
+          "exact_semantic_verdicts": 16,
+          "regressions": 0,
+          "stable_cases": 9,
+          "total_cases": 9,
+          "total_role_cells": 72,
+          "total_semantic_verdicts": 18
+        },
+        "supersedes": null
+      }
+    ],
+    "history_id": "a0-dev-ANC-006",
+    "schema": "plan-anchor/tuning-history/2"
+  },
+  "diagnostic_plan": null
+}

@@ -1,0 +1,206 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-116",
+  "candidates": {
+    "relevant": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the report affect how atm-bd declares, installs, upgrades, uninstalls or lints profiles or profile-bases?",
+        "criteria": {
+          "yes": "A described change touches at least one of those scoped operations.",
+          "no": "The item only describes unrelated work.",
+          "unclear": "The affected area is unclear."
+        }
+      },
+      "manifest": {
+        "type": "choice",
+        "instructions": "Check overlap with profile and profile-base management in atm-bd, including declaration, install, upgrade, uninstall, and lint.",
+        "criteria": {
+          "yes": "The item concerns one of those operations even if no declaration details are given.",
+          "no": "It concerns a separate part of the system.",
+          "unclear": "The report leaves the surface unclear."
+        }
+      },
+      "declaration": {
+        "type": "choice",
+        "instructions": "Is the work within how atm-bd manages profiles and profile-bases, including how they are declared, installed, upgraded, uninstalled or linted?",
+        "criteria": {
+          "yes": "It describes a change in at least one of the named areas.",
+          "no": "It describes a different activity, such as a changelog correction.",
+          "unclear": "The affected operation cannot be determined."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The work is in a different part of the system or a different activity, and it could neither follow nor break the anchor.",
+          "unclear": "The description is too vague to tell what the work touched.",
+          "yes": "The work changed, created, removed, or depends on the thing the anchor statement is about."
+        },
+        "instructions": "The state holds a description of delivered work (`item.title`, `item.text`) and one anchor: a directive the user stated verbatim in `anchor.statement`, with the area it governs in `anchor.scope`. Does the delivered work described in `item.text` touch the subject that `anchor.statement` talks about? Judge overlap of subject matter only. Do not judge compliance.",
+        "type": "choice"
+      }
+    },
+    "implemented": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the delivered account say or show that a profile with a base declares its base using base = \"<profile-base>\" in its own profile.toml? Judge the specific claim even if unsupported.",
+        "criteria": {
+          "yes": "It reports or demonstrates this declaration for a profile that has a base.",
+          "no": "The account is silent on base declarations or explicitly implements a base without the required declaration.",
+          "unclear": "It mentions base declarations but does not establish whether the required file and key are used."
+        }
+      },
+      "manifest": {
+        "type": "choice",
+        "instructions": "Does a reported base-using profile explicitly name its profile-base with a base string in profile.toml?",
+        "criteria": {
+          "yes": "The delivery claims or demonstrates the named base string in that profile’s manifest.",
+          "no": "It gives no account of the declaration or explicitly describes using a base without it.",
+          "unclear": "It discusses how profiles identify a base but the location or key is unresolved."
+        }
+      },
+      "declaration": {
+        "type": "choice",
+        "instructions": "According to the delivery, do profiles using a profile-base declare the name in their own profile.toml under base?",
+        "criteria": {
+          "yes": "The report states or shows the required string declaration.",
+          "no": "It gives no relevant declaration account or reports explicitly omitting the key where a base is used.",
+          "unclear": "It mentions base declarations but leaves the key or file unspecified."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The description is silent about the directive, or says it was deferred, skipped, or left for later.",
+          "unclear": "The description mentions the directive's topic but it is not possible to tell whether the directive was followed.",
+          "yes": "The description states that the work did what the directive requires, with the directive's specific content present."
+        },
+        "instructions": "According to `item.text`, was the directive in `anchor.statement` followed in what was actually built? Look for the directive's specific content in the account of the work: the required starting point was used, the required method was applied, the constraint was kept. A statement of intent or a plan to do it later does not count as followed. Judge whether the account says the directive was followed, not whether the account proves it.",
+        "type": "choice"
+      }
+    },
+    "violated": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the report explicitly describe giving a profile a base without declaring the base name under base in that profile’s profile.toml?",
+        "criteria": {
+          "yes": "It states that a base-using profile omits the key or only declares its base elsewhere.",
+          "no": "No such explicit behavior is reported. Omitting the key for a profile without a base or simply omitting explanation does not contradict the requirement.",
+          "unclear": "A stated declaration mechanism may omit the required key for a base-using profile, but the effect is unclear."
+        }
+      },
+      "manifest": {
+        "type": "choice",
+        "instructions": "Find a stated rule that gives a profile a base while bypassing the base declaration in its own profile.toml.",
+        "criteria": {
+          "yes": "The report explicitly leaves the manifest unset for a profile that has a base or declares that base only outside this manifest.",
+          "no": "No inconsistent rule is reported. A standalone profile can omit this declaration.",
+          "unclear": "The stated rule could bypass the declaration but has an uncertain result."
+        }
+      },
+      "declaration": {
+        "type": "choice",
+        "instructions": "Is there an explicit counterexample to each applicable profile declaring base = \"<profile-base>\" in its profile.toml?",
+        "criteria": {
+          "yes": "It gives a profile that has a base yet relies solely on inference, a different file, or a different key.",
+          "no": "It gives no incompatible example. A profile with no base is outside the requirement.",
+          "unclear": "A stated arrangement might rely on an incompatible source, but its relation to the required declaration is uncertain."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "Nothing in the description conflicts with the directive, whether or not the directive is mentioned.",
+          "unclear": "The description is ambiguous enough that the work might or might not conflict with the directive.",
+          "yes": "The description states an action, approach, or decision in the delivered work that cannot be reconciled with the directive."
+        },
+        "instructions": "Does `item.text` show that the work did something `anchor.statement` rules out, or used a different approach than the one `anchor.statement` requires? Examples: the anchor says to start from an existing implementation and the work was written from scratch; the anchor forbids a dependency and the work added it; the anchor fixes a boundary and the work crossed it. Silence about the directive is not a violation. Judge conflict only.",
+        "type": "choice"
+      }
+    },
+    "evidenced": {
+      "scope": {
+        "type": "choice",
+        "instructions": "Does the report cite something concrete that establishes an applicable profile’s profile.toml contains a base key naming its base?",
+        "criteria": {
+          "yes": "A specific manifest, code location, named test, or observed output gives checkable support for that declaration.",
+          "no": "Only a bare claim is given, or no artifact supports an applicable declaration.",
+          "unclear": "An artifact appears but its connection to the file, key or base name is uncertain."
+        }
+      },
+      "manifest": {
+        "type": "choice",
+        "instructions": "Could a reviewer inspect a concrete artifact cited in the report to confirm a base-using profile’s manifest sets base to the profile-base name?",
+        "criteria": {
+          "yes": "The report points to a named test, particular manifest or other observable result that checks the declaration.",
+          "no": "No specific artifact supports this claim or there is no such claim.",
+          "unclear": "The report identifies possible support but it is unclear whether it establishes the required declaration."
+        }
+      },
+      "declaration": {
+        "type": "choice",
+        "instructions": "Is there an inspectable test, manifest path, code location or observed result supporting the actual declaration of a named base under base in profile.toml?",
+        "criteria": {
+          "yes": "A cited artifact confirms the required key and value for a profile that uses a base.",
+          "no": "Only an assertion is given, or no checkable support is offered.",
+          "unclear": "A possible artifact is available but its relevance to the exact declaration is unclear."
+        }
+      },
+      "current": {
+        "criteria": {
+          "no": "The compliance claim is asserted without anything checkable, or no compliance claim is made.",
+          "unclear": "Something that might be evidence is mentioned, but it is not clear that it supports the compliance claim.",
+          "yes": "The description points to at least one checkable artifact (path, diff, command, test, comparison) that supports the compliance claim."
+        },
+        "instructions": "Where `item.text` claims the directive in `anchor.statement` was followed, does it cite concrete, checkable evidence for that claim: file paths, commit or diff references, commands that were run, test names or output, or a comparison against the required source? A bare assertion such as 'we followed the anchor' or 'based on X' with nothing checkable does not count. If the description does not claim the directive was followed at all, answer no.",
+        "type": "choice"
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "scope",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "scope",
+        "violated": "scope",
+        "evidenced": "scope"
+      }
+    },
+    {
+      "bundle_id": "manifest",
+      "roles": {
+        "relevant": "manifest",
+        "implemented": "manifest",
+        "violated": "manifest",
+        "evidenced": "manifest"
+      }
+    },
+    {
+      "bundle_id": "declaration",
+      "roles": {
+        "relevant": "declaration",
+        "implemented": "declaration",
+        "violated": "declaration",
+        "evidenced": "declaration"
+      }
+    },
+    {
+      "bundle_id": "scope-relevance",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "current",
+        "violated": "current",
+        "evidenced": "current"
+      }
+    },
+    {
+      "bundle_id": "named-base",
+      "roles": {
+        "relevant": "scope",
+        "implemented": "scope",
+        "violated": "scope",
+        "evidenced": "current"
+      }
+    }
+  ]
+}

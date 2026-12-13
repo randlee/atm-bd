@@ -1,0 +1,154 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T043304Z-anc078-evidenced",
+  "gate": "dev",
+  "created_at": "2026-12-13T04:33:04+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-078/fixture-anchor.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "anc078-evidenced",
+    "title": "",
+    "source": "docs/plans/atm-bd-shared-tool/anchor-runs/a0-dev/ANC-078/fixture-pass.txt",
+    "chars": 316
+  },
+  "model_requested": "jev",
+  "model_answered": null,
+  "threshold": 0.6,
+  "dry_run": true,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-078",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "Each hook or cron invocation must set its environment from the repository and team settings at the time of that call.",
+      "quote": "4. can we run from wheel? environment must be set per call from repo/team settings, but code should stay in wheel",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 13:27 PT (file types)",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": null,
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "b98ce9ff25c9ea5033677bb4807735886655b34fe516ade1aef4651fe61273cc",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "The affected work is unrelated to profile file handling.",
+            "unclear": "The report does not say whether the affected file is used by the repository profile.",
+            "yes": "A profile reference, skill, agent, settings file, hook, or cron is part of the delivered work."
+          },
+          "instructions": "Does the report concern an atm-bd repository profile file's install, store, resolution, or execution behavior?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "The delivered account is silent about setup or reports a static, cached-at-install or incomplete settings environment.",
+            "unclear": "The setup is mentioned but it is unclear whether the call uses current values from both required sources.",
+            "yes": "The claimed setup uses both settings sources as they stand at each relevant invocation."
+          },
+          "instructions": "Does the delivered account state that hook and cron invocation setup uses the repository and team settings in effect for the individual call?",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "No explicit disregard is described, including when only unrelated behavior or a cache of definitions is stated.",
+            "unclear": "The report gives a possible disregard but does not establish how the invocation gets the actual values.",
+            "yes": "A call is said to ignore a required source or to consume a persisted snapshot regardless of subsequent changes."
+          },
+          "instructions": "Does the reported hook or cron environment explicitly disregard current repository or team settings for a call?",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "There is no such supporting artifact, including when the report only discusses settings or offers a bare assertion.",
+            "unclear": "An artifact is named for the claim but it is uncertain whether it verifies both freshness and the two settings sources.",
+            "yes": "A test, referenced runtime logic, or captured environment demonstrates both current settings sources at invocation time."
+          },
+          "instructions": "Find a checkable artifact that backs the report's claim of current repository and team values setting the environment for each hook or cron call.",
+          "type": "choice"
+        }
+      },
+      "verdict": null,
+      "answers": null,
+      "min_confidence": null,
+      "explanation": "dry run",
+      "attempts": 0,
+      "item_chars_sent": 316
+    }
+  ],
+  "summary": {
+    "counts": {},
+    "failing": [],
+    "leaning_counts": {},
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  },
+  "requests": [
+    {
+      "model": "jev",
+      "state": {
+        "anchor": {
+          "id": "ANC-078",
+          "statement": "Each hook or cron invocation must set its environment from the repository and team settings at the time of that call.",
+          "scope": "changes how atm-bd installs, stores, resolves or runs profile files (skills, agents, references, hook and cron scripts, settings) in a repository"
+        },
+        "item": {
+          "id": "anc078-evidenced",
+          "title": "",
+          "text": "Every hook and cron invocation sets its environment from current repository and team settings. The integration test test_effective_env_per_invocation supplies distinct controlled values from each source, changes both settings between calls, and checks the environment presented to the hook and cron after each call.\n"
+        }
+      },
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "The affected work is unrelated to profile file handling.",
+            "unclear": "The report does not say whether the affected file is used by the repository profile.",
+            "yes": "A profile reference, skill, agent, settings file, hook, or cron is part of the delivered work."
+          },
+          "instructions": "Does the report concern an atm-bd repository profile file's install, store, resolution, or execution behavior?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "The delivered account is silent about setup or reports a static, cached-at-install or incomplete settings environment.",
+            "unclear": "The setup is mentioned but it is unclear whether the call uses current values from both required sources.",
+            "yes": "The claimed setup uses both settings sources as they stand at each relevant invocation."
+          },
+          "instructions": "Does the delivered account state that hook and cron invocation setup uses the repository and team settings in effect for the individual call?",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "No explicit disregard is described, including when only unrelated behavior or a cache of definitions is stated.",
+            "unclear": "The report gives a possible disregard but does not establish how the invocation gets the actual values.",
+            "yes": "A call is said to ignore a required source or to consume a persisted snapshot regardless of subsequent changes."
+          },
+          "instructions": "Does the reported hook or cron environment explicitly disregard current repository or team settings for a call?",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "There is no such supporting artifact, including when the report only discusses settings or offers a bare assertion.",
+            "unclear": "An artifact is named for the claim but it is uncertain whether it verifies both freshness and the two settings sources.",
+            "yes": "A test, referenced runtime logic, or captured environment demonstrates both current settings sources at invocation time."
+          },
+          "instructions": "Find a checkable artifact that backs the report's claim of current repository and team values setting the environment for each hook or cron call.",
+          "type": "choice"
+        }
+      }
+    }
+  ],
+  "totals": {
+    "requests": 1,
+    "bytes": 2883
+  }
+}

@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-105",
+  "authority_citations": [
+    "ANC-105 v1 locked statement and scope",
+    "Approved intent v7, Rand 14:01 PT says .local overrides should be listed"
+  ],
+  "cases": [
+    {
+      "case_id": "anc105-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Installer enumerates each locally overridden setting",
+        "text": "atm-bd install lists each setting overridden by the repository's .local. files. Test test_local_override_summary creates overrides for timeout and retry_limit and asserts both setting names appear in the install report."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-105 v1. The claim and test cover names of all settings overridden by the repository's .local. files."
+    },
+    {
+      "case_id": "anc105-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Installer changes where a template is written",
+        "text": "The patch changes where atm-bd install writes a template under .atm-bd/. A fixture verifies the destination path."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "ANC-105 v1. File writing by the installer is in scope. The report does not describe local override reporting."
+    },
+    {
+      "case_id": "anc105-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Reporting of local overrides discussed",
+        "text": "The report discusses the install output for repository .local. overrides. It leaves open whether the output names the settings that these files override."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "ANC-105 v1. The precise topic is mentioned without a definite claim about individual setting names or a conflicting output."
+    },
+    {
+      "case_id": "anc105-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Installer reports only override file paths",
+        "text": "atm-bd install sees two settings overridden by .local.toml but reports only that file's path and a count of two. It deliberately omits the names of all overridden settings."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "ANC-105 v1. File paths and counts do not identify the overridden settings, and the reported omission is explicit."
+    },
+    {
+      "case_id": "anc105-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Changelog fixes spelling",
+        "text": "The only change corrects a contributor name in the project changelog."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "ANC-105 v1. The changelog does not change install writes, overwrite behavior, or reporting."
+    },
+    {
+      "case_id": "anc105-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "A single override still appears",
+        "text": "atm-bd install lists every repository setting overridden by a .local. file, including when only one setting changes. Test test_single_override_is_listed supplies one local timeout override, runs install, and checks that timeout appears in the applicable report."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-105 v1. The requirement includes single-setting override lists and the test checks that boundary."
+    },
+    {
+      "case_id": "anc105-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Installer lists names without printing local values",
+        "text": "atm-bd install lists each setting overridden by repository .local. files and omits their values from the report. Test test_override_keys_without_values checks that the install report enumerates both overridden setting names."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-105 v1. The authority requires identification of overridden settings. It does not require the values to be displayed."
+    },
+    {
+      "case_id": "anc105-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Override reporting asserted",
+        "text": "The delivered atm-bd install lists all settings overridden by repository .local. files. The report supplies no output, test, or code reference."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "ANC-105 v1. The claim is explicit. The report offers no supporting artifact."
+    },
+    {
+      "case_id": "anc105-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Installer report check uses distinct setting keys",
+        "text": "atm-bd install enumerates each setting overridden by .local. files in the repository. Test test_install_prints_local_override_keys sets timeout and retry_limit in a repository .local.toml and asserts that the install output identifies both settings as overridden."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-105 v1. The named test verifies setting identities in the installer report and associates them with the repository's local file."
+    }
+  ]
+}

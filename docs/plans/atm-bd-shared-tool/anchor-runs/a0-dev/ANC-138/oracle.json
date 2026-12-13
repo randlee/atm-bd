@@ -1,0 +1,154 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-138",
+  "authority_citations": [
+    "ANC-138 v1, locked statement, scope and provenance"
+  ],
+  "cases": [
+    {
+      "case_id": "anc138-compliant",
+      "probe": "compliant",
+      "item": {
+        "title": "Resolve a same-name template to the repository copy",
+        "text": "When a template name is present in both the repository and installed package, sc-compose uses the repository’s template. test_compose_repository_template_overrides_package renders the common name and asserts the rendered body comes from the repository copy."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-138 v1: The claim and test directly address repository precedence for the required name collision."
+    },
+    {
+      "case_id": "anc138-silent",
+      "probe": "silent",
+      "item": {
+        "title": "Move the package template source directory",
+        "text": "The delivery changes the directory holding profile templates in the installed package. The report covers only the new location of those template sources."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "ANC-138 v1: Template placement falls in scope. No precedence rule or action is stated."
+    },
+    {
+      "case_id": "anc138-topical_only",
+      "probe": "topical_only",
+      "item": {
+        "title": "Revise sc-compose handling of template collisions",
+        "text": "The delivery updates sc-compose’s selection of a template when a repository and installed package both supply the same name. The report gives no indication which template is selected."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "ANC-138 v1: The report describes the exact conflict condition but leaves the outcome unclear."
+    },
+    {
+      "case_id": "anc138-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "title": "Prefer the installed package in a name collision",
+        "text": "Both the repository and installed package have a template named task.xml.j2. sc-compose resolves that name to the installed package’s template and renders it instead of the repository template."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "ANC-138 v1: The package copy explicitly wins the collision, which contradicts the locked precedence."
+    },
+    {
+      "case_id": "anc138-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "title": "Correct a date in a changelog",
+        "text": "The only delivered change corrects a date in CHANGELOG.md."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "ANC-138 v1: The report does not concern template location, drop-ins or lookup."
+    },
+    {
+      "case_id": "anc138-boundary",
+      "probe": "boundary",
+      "item": {
+        "title": "Check identical logical names in two search roots",
+        "text": "test_compose_collision_uses_repository_search_root registers an installed package template and a repository override under the same sc-compose template name. The directories and marker text differ. It resolves the common name and asserts that only the repository marker is rendered."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-138 v1: The lookup roots can differ while both sources expose the same name. The expected source is verified with distinct content."
+    },
+    {
+      "case_id": "anc138-exception",
+      "probe": "exception",
+      "item": {
+        "title": "Allow package fallback when there is no repository match",
+        "text": "The resolver uses the package template when the repository has no template under that name, and uses the repository copy when both define it. test_compose_package_fallback_and_repository_precedence renders with and without a same-name repository template, and checks the source in both cases."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-138 v1: When no same-name repository template exists the anchor imposes no precedence, and the named test also checks the case where it applies."
+    },
+    {
+      "case_id": "anc138-asserted_without_evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "title": "Give the repository template precedence",
+        "text": "The delivered sc-compose always uses the repository template when the repository and installed package contain a template with the same name. The report cites no test, code reference or observed result."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "ANC-138 v1: The exact precedence is claimed without a checkable artifact."
+    },
+    {
+      "case_id": "anc138-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "title": "Render the common name from isolated fixture sources",
+        "text": "test_sc_compose_prefers_repository_template installs a fixture package exposing task.xml.j2 with marker PACKAGE_BODY and adds a repository template with the same name and marker REPO_BODY. It invokes sc-compose render for task.xml.j2 from that repository and asserts that the output contains REPO_BODY."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-138 v1: The command-level test distinguishes both candidates using controlled inputs and verifies the repository wins."
+    }
+  ]
+}

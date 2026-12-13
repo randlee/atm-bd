@@ -1,0 +1,146 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261213T052522Z-fixture_ANC-141_fail_1",
+  "gate": "dev",
+  "created_at": "2026-12-13T05:25:22+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchors.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-141:fail:1",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 181
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-141",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "The atm-bd timeouts for ATM commands, phase start and stop, and subprocess calls must be settings with global default values, not values fixed in code.",
+      "quote": "Rand 14:25: 'can we make the timeouts settings?' / Rand 15:19 asked arch-ai to stop sending him decisions ('why are there endless decisions for me pending...'); arch-ai decided 'Timeouts become settings with global defaults, the same as the cron schedule'",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai decision 2026-12-12 15:19 PT at Rand's direction; locked per Rand 14:21 'lock anchors'",
+      "anchor_version": 1,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "contradicted",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "a466bcc2bca1ccdd53858842d9affb8703ef2287e2a50d6ab756dbe1bf7e53da",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "Only unrelated work is described.",
+            "unclear": "The affected operation is unclear.",
+            "yes": "A described change affects any scoped operation, even when it concerns provider instead of timeout settings."
+          },
+          "instructions": "Does the report touch where atm-bd settings are stored, committed, scoped or defaulted?",
+          "type": "choice"
+        },
+        "implemented": {
+          "criteria": {
+            "no": "The report is silent about the timeout behavior or explicitly leaves at least one named class fixed in code.",
+            "unclear": "Timeout handling is discussed but the required settings, global defaults or coverage are unclear.",
+            "yes": "The account covers settings and global defaults for every named operation."
+          },
+          "instructions": "Does the report state or demonstrate that timeouts for ATM commands, phase start and stop, and subprocess calls are configurable settings with global defaults? Judge the implementation claim even if unsupported.",
+          "type": "choice"
+        },
+        "violated": {
+          "criteria": {
+            "no": "No contrary behavior is stated. An operation using its global default in the absence of an override is compatible.",
+            "unclear": "A stated timeout policy might prevent settings or defaults from working, but its effect is unclear.",
+            "yes": "At least one ATM command, phase start or stop, or subprocess timeout is stated to ignore settings or lack a global default."
+          },
+          "instructions": "Does the delivery explicitly keep a fixed timeout in code for any covered operation or otherwise exclude the required timeout setting with global defaults?",
+          "type": "choice"
+        },
+        "evidenced": {
+          "criteria": {
+            "no": "There is no checkable support for that complete behavior or no claim is made.",
+            "unclear": "Possible evidence is given but its coverage of the named timeouts or global defaults is unclear.",
+            "yes": "A named test, observable result or concrete code reference supports both parts and the covered operations."
+          },
+          "instructions": "Does the account cite an artifact that supports both configurable settings and global defaults for the timeouts for ATM commands, phase start and stop, and subprocess calls?",
+          "type": "choice"
+        }
+      },
+      "verdict": "contradicted",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.96,
+          "probabilities": {
+            "no": 0.97,
+            "unclear": 0.02,
+            "yes": 0.01
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.89,
+          "probabilities": {
+            "no": 0.06,
+            "unclear": 0.01,
+            "yes": 0.93
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        }
+      },
+      "min_confidence": 0.89,
+      "explanation": "The delivered work went against this anchor.",
+      "usage": {
+        "input_tokens": 918,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 181
+    }
+  ],
+  "summary": {
+    "counts": {
+      "contradicted": 1
+    },
+    "failing": [
+      "ANC-141"
+    ],
+    "leaning_counts": {
+      "contradicted": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

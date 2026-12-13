@@ -1,0 +1,86 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "atm-bd-shared-tool",
+  "intent_ref": "docs/plans/atm-bd-shared-tool/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-076",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "atm-bd install must write a copy of each profile agent file into an agents/ folder inside every supported harness folder (.claude/, .codex/ and .cursor/).",
+      "quote": "2. yes must duplicate  (Q: agent files .claude/agents/*.md, same question, the harness loads them)",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 13:27 PT (file types)",
+      "summary": "agents: agent file per harness",
+      "scope": "changes how atm-bd installs, stores, resolves or runs profile files (skills, agents, references, hook and cron scripts, settings) in a repository",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [
+          "test_profile_agents_installed_for_all_harnesses passed. It invoked atm-bd install for a fixture profile whose only agent file was reviewer.md. It verified .claude/agents/reviewer.md, .codex/agents/reviewer.md, and .cursor/agents/reviewer.md were written with the supplied content."
+        ],
+        "fail": [
+          "atm-bd install writes the profile reviewer agent to .claude/agents/reviewer.md and .codex/agents/reviewer.md and explicitly skips writing the reviewer agent to .cursor/agents/."
+        ]
+      },
+      "question_overrides": {
+        "dev": {
+          "questions": {
+            "evidenced": {
+              "criteria": {
+                "no": "It gives only an assurance, no compliance claim, or evidence unrelated to the copy and destination behavior.",
+                "unclear": "It names an artifact but leaves unclear whether it supports placement in all three folders.",
+                "yes": "The account names a verifying test, observed file inventory, or inspectable source location and behavior that covers copying the agents to all three."
+              },
+              "instructions": "Does item.text provide checkable evidence that atm-bd install placed every profile agent file in the agents folders of all three required harnesses?",
+              "type": "choice"
+            },
+            "implemented": {
+              "criteria": {
+                "no": "No required agents destinations are stated, or the account reports an omission or incompatible destination.",
+                "unclear": "It discusses the agents destination choice while explicitly leaving full harness coverage unresolved.",
+                "yes": "The account asserts or demonstrates that each profile agent file is written under the agents directory in all three listed harnesses."
+              },
+              "instructions": "Does item.text say that atm-bd install writes a copy of every profile agent file under .claude/agents/, .codex/agents/, and .cursor/agents/?",
+              "type": "choice"
+            },
+            "relevant": {
+              "criteria": {
+                "no": "The work concerns unrelated files or operations.",
+                "unclear": "The affected files or operations are unspecified.",
+                "yes": "The description concerns repository profile files such as agent definitions, including installer or path diagnostics."
+              },
+              "instructions": "Does item.text touch how atm-bd installs, stores, resolves, or runs profile files in a repository?",
+              "type": "choice"
+            },
+            "violated": {
+              "criteria": {
+                "no": "No actual incompatible output is reported. An open question about placement and the location of non-agent files are not reported omissions.",
+                "unclear": "A concrete installer result is reported but agent identity or applicable destination is ambiguous.",
+                "yes": "The report specifies a profile agent omitted or written to an incompatible location for any required harness."
+              },
+              "instructions": "Does item.text report any actual installer output where a profile agent file is missing from .claude/agents/, .codex/agents/, or .cursor/agents/?",
+              "type": "choice"
+            }
+          }
+        }
+      },
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-12T21:29:49+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    }
+  ]
+}
