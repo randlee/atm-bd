@@ -34,7 +34,6 @@ def run(envelope):
         lead = _raw(Path.cwd() / ".atm-bd" / f"phase-{envelope['phase']}.toml").get(
             "phase-lead"
         )
-        )
         skips = nag_closed_tasks(
             opened, closed, lead, team, runner=lambda args: _atm(args, deadline)
         )

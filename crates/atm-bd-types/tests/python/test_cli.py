@@ -187,7 +187,7 @@ def test_command_runner_uses_caller_timeout_and_error_id(tmp_path):
     assert isinstance(refusal, Refusal)
     assert cast(Refusal, refusal).id == ErrorId.PHASE_BEADS_INVALID
     assert observed["timeout"] == START_STOP_COMMAND_TIMEOUT_SECONDS
-    assert COMMAND_TIMEOUT_SECONDS == 2.5
+    assert COMMAND_TIMEOUT_SECONDS == 5.0
 
 
 def test_installed_record_version_gate_and_override(tmp_path, monkeypatch):
@@ -708,6 +708,18 @@ def test_team_role_read_maps_assignee_names_to_agent_types_once_and_is_bounded(t
     assert args == ["atm", "members", "--team", "test-team", "--json"]
     assert kwargs["timeout"] == COMMAND_TIMEOUT_SECONDS
     assert kwargs["env"]["ATM_TEAM"] == "test-team"
+
+
+def test_team_role_read_allows_roster_call_above_old_timeout(tmp_path):
+    from atm_bd import COMMAND_TIMEOUT_SECONDS
+
+    def runner(args, **kwargs):
+        assert args == ["atm", "members", "--team", "test-team", "--json"]
+        assert 2.77 < kwargs["timeout"] == COMMAND_TIMEOUT_SECONDS
+        # The injected process result represents a successful 2.77-second CLI call.
+        return subprocess.CompletedProcess(args, 0, '{"members": []}', "")
+
+    assert atm.read_team_roles("test-team", "sample", tmp_path, runner) == {}
 
 
 def test_team_role_read_failure_is_atm_unavailable(tmp_path):

@@ -5,7 +5,9 @@ from datetime import UTC, datetime, timedelta
 from .cron_collect import _atm
 
 
-def nag(key, task_id, holder, lead, message, min_interval=180, escalate_after=600, *, since, clock=None, runner=None):
+def nag(
+    key, task_id, holder, lead, message, min_interval=180, escalate_after=600, *, since, team, clock=None, runner=None
+):
     """Remind the holder and escalate once, using ATM mailbox history as the only state."""
     # Temporary bridge: https://github.com/randlee/atm-core/issues/2710
     now = (clock or (lambda: datetime.now(UTC)))()
@@ -14,15 +16,23 @@ def nag(key, task_id, holder, lead, message, min_interval=180, escalate_after=60
     elapsed = now - started
     recent = (now - timedelta(seconds=min_interval)).isoformat().replace("+00:00", "Z")
     rows = run(["list", holder, "--all", "--task", task_id, "--contains", key, "--since", recent, "--json"])
+    sender = f"{lead}@{team}" if lead and "@" not in lead else lead
+    lead_target = lead.split("@", 1)[0] if lead else None
     if not rows["rows"]:
-        run(["send", holder, f"[{key}] {message}", "--task-id", task_id, "--json"])
+        if not sender:
+            raise ValueError("set phase-lead in the phase file")
+        # Workaround for https://github.com/randlee/atm-core/issues/2713.
+        run(["send", holder, f"[{key}] {message}", "--as", sender, "--task-id", task_id, "--json"])
     if not lead:
         raise ValueError("set phase-lead in the phase file")
     if elapsed >= timedelta(seconds=escalate_after):
         marker = f"{key}:escalation"
-        rows = run(["list", lead, "--all", "--task", task_id, "--contains", marker, "--json"])
+        rows = run(["list", lead_target, "--all", "--task", task_id, "--contains", marker, "--json"])
         if not rows["rows"]:
-            run(["send", lead, f"[{marker}] {message}", "--task-id", task_id, "--json"])
+            # Workaround for https://github.com/randlee/atm-core/issues/2713.
+            run(
+                ["send", lead.split("@", 1)[0], f"[{marker}] {message}", "--as", sender, "--task-id", task_id, "--json"]
+            )
 
 
 def nag_closed_tasks(tasks, beads, lead, team, *, clock=None, runner=None):
@@ -40,9 +50,10 @@ def nag_closed_tasks(tasks, beads, lead, team, *, clock=None, runner=None):
                 f"bead-closed:{bead_id}:{bead['closed_at']}",
                 task_id,
                 holder.split("@", 1)[0],
-                lead.split("@", 1)[0] if lead else None,
+                lead,
                 f"bead {bead_id} is closed; close task {task_id} with atm task close",
                 since=bead["closed_at"],
+                team=team,
                 clock=clock,
                 runner=runner,
             )

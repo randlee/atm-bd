@@ -37,11 +37,17 @@ def test_nags_dedupe_escalate_once_and_stop_when_task_closes():
     tick = lambda rows: nag_closed_tasks(rows, beads, "lead@team", "team", clock=lambda: now[0], runner=runner)
     assert tick(tasks) == []
     assert len(mailbox) == 2
+    sends = [call for call in calls if call[0] == "send"]
+    assert len(sends) == 2
+    assert all(call[call.index("--as") + 1] == "lead@team" for call in sends)
     now[0] = start + timedelta(seconds=60)
     assert tick(tasks) == [] and len(mailbox) == 2
     now[0] = start + timedelta(seconds=600)
     assert tick(tasks) == []
     assert sum(target == "lead" for target, *_ in mailbox) == 2
+    sends = [call for call in calls if call[0] == "send"]
+    assert len(sends) == 6
+    assert all(call[call.index("--as") + 1] == "lead@team" for call in sends)
     now[0] += timedelta(seconds=181)
     assert tick(tasks) == []
     assert sum(target == "lead" for target, *_ in mailbox) == 2
@@ -98,5 +104,5 @@ def test_missing_lead_still_reminds_holder_and_names_remedy():
         return {"rows": []} if args[0] == "list" else {}
 
     skips = nag_closed_tasks([task], [bead], None, "team", clock=lambda: start, runner=runner)
-    assert [call[1] for call in calls if call[0] == "send"] == ["qa"]
+    assert [call[0] for call in calls] == ["list"]
     assert "set phase-lead in the phase file" in skips[0]["body"]
