@@ -482,9 +482,30 @@ SHARED_TEMPLATES = Path(__file__).resolve().parent / "templates"
 SHARED_SKILL = "atm-beads"
 
 
-def _copy_assets(
-    root: Path, repo: Path, roles: dict[str, Path], records: list[dict], profile: str, copier=None
-) -> set[str]:
+def _copy_skills(
+    root: Path, repo: Path, copied: set[str], copier, owner: str | None, excluded: frozenset[Path]
+) -> None:
+    kinds = {"templates", "formulas", "references", "resources", "steps", "examples", "schemas"}
+    for skill in sorted(root.iterdir()) if root.is_dir() else ():
+        if not skill.is_dir():
+            continue
+        dest = repo / ".atm-bd" / (owner or skill.name)
+        for kind in sorted(kinds):
+            _copy_tree(skill / kind, dest / kind, repo, copied, copier, excluded)
+        templates = sorted(skill.glob("*.j2"))
+        for source in templates:
+            target = dest / "templates" / source.name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            copier(source, target)
+            copied.add(target.relative_to(repo).as_posix())
+        skip = (
+            frozenset((skill / kind).resolve() for kind in kinds) | frozenset(p.resolve() for p in templates) | excluded
+        )
+        for harness in HARNESS_DIRS:
+            _copy_tree(skill, repo / harness / "skills" / skill.name, repo / harness, copied, copier, skip)
+
+
+def _copy_assets(root: Path, repo: Path, roles: dict[str, Path], records: list[dict], profile: str, copier) -> set[str]:
     """Install shared profile data once and harness entry points per harness."""
     copied: set[str] = set()
     dist = next((e.dist for e in entry_points(group="atm_bd.plugins") if e.name == profile), None) or distribution(
@@ -493,19 +514,10 @@ def _copy_assets(
     origin = f"{dist.metadata['Name']}@{dist.version}"
 
     def copy_file(source, destination):
-        return (copier or _copy_file)(source, destination, repo, records, origin, root, profile, "copytree")
+        return copier(source, destination, repo, records, origin, root, profile, "copytree")
 
     role_sources = frozenset(source.resolve() for source in roles.values())
-    skills = root / "skills"
-    shared = {"templates", "formulas", "references", "resources", "steps", "examples", "schemas"}
-    for skill in sorted(skills.iterdir()) if skills.is_dir() else ():
-        if not skill.is_dir():
-            continue
-        for kind in sorted(shared):
-            _copy_tree(skill / kind, repo / ".atm-bd" / profile / kind, repo, copied, copy_file, role_sources)
-        skip = frozenset((skill / kind).resolve() for kind in shared) | role_sources
-        for harness in HARNESS_DIRS:
-            _copy_tree(skill, repo / harness / "skills" / skill.name, repo / harness, copied, copy_file, skip)
+    _copy_skills(root / "skills", repo, copied, copy_file, profile, role_sources)
     for kind in ("formulas", "templates", "references", "resources"):
         _copy_tree(root / kind, repo / ".atm-bd" / profile / kind, repo, copied, copy_file, role_sources)
     for harness in HARNESS_DIRS:
@@ -535,9 +547,7 @@ def _declared_languages(root: Path, name: str) -> set[str]:
     return set(languages)
 
 
-def _copy_language(
-    package: marketplace.Package, repo: Path, records: list[dict], profile: str, copier=None
-) -> set[str]:
+def _copy_language(package: marketplace.Package, repo: Path, records: list[dict], profile: str, copier) -> set[str]:
     copied = set()
     for harness in HARNESS_DIRS:
         root = repo / harness
@@ -555,7 +565,7 @@ def _copy_language(
                     "Fix the destination and retry.",
                 )
             destination.parent.mkdir(parents=True, exist_ok=True)
-            (copier or _copy_file)(
+            copier(
                 source,
                 destination,
                 repo,
@@ -761,24 +771,7 @@ def install_shared_assets(repo: Path, profile: str, *, force: bool = False) -> N
             return destination
         return _copy_file(source, destination, repo, records, f"atm-bd@{__version__}", root, profile, "copytree")
 
-    skills = root / "skills"
-    shared_kinds = {"templates", "formulas", "references", "resources", "steps", "examples", "schemas"}
-    for skill in sorted(skills.iterdir()) if skills.is_dir() else ():
-        if not skill.is_dir():
-            continue
-        for kind in sorted(shared_kinds):
-            _copy_tree(skill / kind, repo / ".atm-bd" / skill.name / kind, repo, files, copy_shared)
-        root_templates = sorted(skill.glob("*.j2"))
-        for source in root_templates:
-            destination = repo / ".atm-bd" / skill.name / "templates" / source.name
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            copy_shared(source, destination)
-            files.add(destination.relative_to(repo).as_posix())
-        skip = frozenset((skill / kind).resolve() for kind in shared_kinds) | frozenset(
-            p.resolve() for p in root_templates
-        )
-        for harness in HARNESS_DIRS:
-            _copy_tree(skill, repo / harness / "skills" / skill.name, repo / harness, files, copy_shared, skip)
+    _copy_skills(root / "skills", repo, files, copy_shared, None, frozenset())
     _copy_tree(SHARED_TEMPLATES, repo / ".atm-bd" / SHARED_SKILL / "templates", repo, files, copy_shared)
     for harness in HARNESS_DIRS:
         _copy_tree(root / "agents", repo / harness / "agents", repo / harness, files, copy_shared)
