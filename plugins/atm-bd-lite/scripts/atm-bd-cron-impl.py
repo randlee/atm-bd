@@ -26,16 +26,26 @@ def run(envelope):
 
         team = envelope["team"]
         tasks = _atm(["task", "list", "--all", "--team", team, "--json"], deadline)
-        opened = [t for t in tasks if t.get("state", "").lower() in ("assigned", "active")]
+        opened = [
+            t for t in tasks if t.get("state", "").lower() in ("assigned", "active")
+        ]
         ids = sorted({t.get("bead_id") or t["task_id"] for t in opened})
         closed = Bd(Path.cwd(), deadline=deadline).ids(ids) if ids else []
-        lead = _raw(Path.cwd() / ".atm-bd" / f"phase-{envelope['phase']}.toml").get("phase-lead")
-        skips = nag_closed_tasks(opened, closed, lead, team, runner=lambda args: _atm(args, deadline))
+        lead = _raw(Path.cwd() / ".atm-bd" / f"phase-{envelope['phase']}.toml").get(
+            "phase-lead"
+        )
+        skips = nag_closed_tasks(
+            opened, closed, lead, team, runner=lambda args: _atm(args, deadline)
+        )
         actions, dispatch_skips = assign_actions(
             envelope, beads, ROOT, "atm-bd-lite.cron", deadline=deadline, tasks=tasks
         )
         skips.extend(dispatch_skips)
-        reply = {"result": "handled", "atm-action": actions} if actions else {"result": "pass-through"}
+        reply = (
+            {"result": "handled", "atm-action": actions}
+            if actions
+            else {"result": "pass-through"}
+        )
         if skips:
             reply["cron-output"] = skips[:32]
         return reply

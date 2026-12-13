@@ -16,6 +16,8 @@ def nag(key, task_id, holder, lead, message, min_interval=180, escalate_after=60
     rows = run(["list", holder, "--all", "--task", task_id, "--contains", key, "--since", recent, "--json"])
     if not rows["rows"]:
         run(["send", holder, f"[{key}] {message}", "--task-id", task_id, "--json"])
+    if not lead:
+        raise ValueError("set phase-lead in the phase file")
     if elapsed >= timedelta(seconds=escalate_after):
         marker = f"{key}:escalation"
         rows = run(["list", lead, "--all", "--task", task_id, "--contains", marker, "--json"])
@@ -33,14 +35,12 @@ def nag_closed_tasks(tasks, beads, lead, team, *, clock=None, runner=None):
         if task.get("state", "").lower() not in ("assigned", "active") or bead.get("status") != "closed":
             continue
         try:
-            if not lead:
-                raise ValueError("missing phase-lead in phase TOML")
             task_id, holder = task["task_id"], task["assignee"]
             nag(
                 f"bead-closed:{bead_id}:{bead['closed_at']}",
                 task_id,
                 holder if "@" in holder else f"{holder}@{team}",
-                lead if "@" in lead else f"{lead}@{team}",
+                (lead if "@" in lead else f"{lead}@{team}") if lead else None,
                 f"bead {bead_id} is closed; close task {task_id} with atm task close",
                 since=bead["closed_at"],
                 clock=clock,
@@ -50,7 +50,8 @@ def nag_closed_tasks(tasks, beads, lead, team, *, clock=None, runner=None):
             skips.append(
                 {
                     "kind": "error",
-                    "body": f"NAG_FAILED: {bead_id}: {error}. Check ATM and bead closure time, then retry.",
+                    "body": f"NAG_FAILED: {bead_id}: {error}. "
+                    + ("" if not lead else "Check ATM and bead closure time, then retry."),
                 }
             )
     return skips

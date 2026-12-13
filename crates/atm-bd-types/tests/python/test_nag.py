@@ -83,3 +83,18 @@ def test_invalid_closure_time_does_not_send():
         runner=lambda args: calls.append(args),
     )
     assert calls == [] and "NAG_FAILED: a" in skips[0]["body"]
+
+
+def test_missing_lead_still_reminds_holder_and_names_remedy():
+    start = datetime(2026, 1, 1, tzinfo=UTC)
+    task = {"task_id": "a", "assignee": "qa", "state": "active"}
+    bead = {"id": "a", "status": "closed", "closed_at": start.isoformat()}
+    calls = []
+
+    def runner(args):
+        calls.append(args)
+        return {"rows": []} if args[0] == "list" else {}
+
+    skips = nag_closed_tasks([task], [bead], None, "team", clock=lambda: start, runner=runner)
+    assert [call[1] for call in calls if call[0] == "send"] == ["qa@team"]
+    assert "set phase-lead in the phase file" in skips[0]["body"]
