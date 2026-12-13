@@ -107,7 +107,7 @@ def _record_installed_python(beads_repo: Path) -> tuple[bytes, bytes | None]:
     return previous, previous_interpreter
 
 
-def _validate_beads(beads_repo: Path, phase_name: str) -> Refusal | None:
+def _validate_beads(beads_repo: Path, phase_name: str) -> Refusal | list[dict]:
     try:
         result = list_phase_beads(
             phase_name,
@@ -124,14 +124,14 @@ def _validate_beads(beads_repo: Path, phase_name: str) -> Refusal | None:
         if result.returncode:
             return Refusal(ErrorId.PHASE_BEADS_INVALID, phase=phase_name)
         rows = json.loads(result.stdout)
-        if not isinstance(rows, list):
-            raise TypeError("bd list --json did not return an array")
+        if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+            raise TypeError("bd list --json did not return an array of beads")
     except (OSError, UnicodeError, json.JSONDecodeError, TypeError):
         return Refusal(ErrorId.PHASE_BEADS_INVALID, phase=phase_name)
-    return None
+    return rows
 
 
-def _plan_beads(repo: Path, phase_name: str) -> list[dict]:
+def _plan_beads(repo: Path, phase_name: str, initial: list[dict] | None = None) -> list[dict]:
     """Read one live snapshot with dependency and parent details."""
 
     def read(args):
@@ -149,7 +149,7 @@ def _plan_beads(repo: Path, phase_name: str) -> list[dict]:
             raise ValueError(f"{' '.join(args[:2])} returned invalid beads")
         return rows
 
-    rows = list_phase_beads(phase_name, lambda args: read(["bd", *args]))
+    rows = list(initial) if initial is not None else list_phase_beads(phase_name, lambda args: read(["bd", *args]))
     known = {row["id"] for row in rows if isinstance(row.get("id"), str)}
     referenced = {dep.get("depends_on_id") or dep.get("id") for row in rows for dep in row.get("dependencies", [])}
     referenced.update(row.get("parent") for row in rows)
@@ -235,16 +235,16 @@ def _preflight(loaded: _Loaded, *, override: bool, command: str, report: list | 
         if phase_lead_finding is not None and phase_lead_finding.id != ErrorId.PHASE_LEAD_NOT_ON_TEAM:
             raise CommandFailure(phase_lead_finding.message(Hook.START))
         _check_installed_version(beads_repo, override=override, plugin_name=config.plugin.profile)
-        beads_refusal = _validate_beads(beads_repo, config.phase)
-        if beads_refusal is not None:
-            raise CommandFailure(beads_refusal.message(Hook.START))
+        bead_rows = _validate_beads(beads_repo, config.phase)
+        if isinstance(bead_rows, Refusal):
+            raise CommandFailure(bead_rows.message(Hook.START))
         phase_data = phase._raw(beads_repo / ".atm-bd" / f"phase-{config.phase}.toml")
         settings = phase_data.get("plugin", {})
         if isinstance(settings, dict) and phase_data.get("root"):
             settings = {**settings, "root": phase_data["root"]}
         if isinstance(settings, dict) and settings.get("root"):
             try:
-                rows = _plan_beads(beads_repo, config.phase)
+                rows = _plan_beads(beads_repo, config.phase, bead_rows)
                 members = atm._members(config.team, config.phase, beads_repo, None, None)
                 reviewer_error = "cannot read team roster for QA reviewers" if isinstance(members, Refusal) else ""
                 names = (

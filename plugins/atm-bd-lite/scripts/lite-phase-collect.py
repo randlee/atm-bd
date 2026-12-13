@@ -10,7 +10,7 @@ import re
 import subprocess
 from pathlib import Path
 
-from atm_bd.bd import list_phase_beads
+from atm_bd.bd import apply_status_history, blocked_hours, list_phase_beads, status_history
 
 
 def read_json(*args):
@@ -106,10 +106,14 @@ def main():
          "closed_at": b.get("closed_at"), "children": children.get(b["id"], [])}
         for b in sorted((by_id[i] for i in sprint_ids), key=lambda x: x["id"])
     ]
+    history_rows = rows(status_history(sorted(scoped), lambda query: read_json("bd", *query)), "rows")
+    apply_status_history(by_id, history_rows)
+    for sprint in sprints:
+        sprint["blocked_hours"] = blocked_hours(by_id, sprint["id"])
     out_beads = {
         i: {"title": b.get("title", ""), "description": b.get("description", ""),
             "status": b.get("status", ""), "type": b.get("issue_type", ""), "labels": labels(b),
-            "claimed_by": b.get("assignee"), "history": []}  # https://github.com/gastownhall/beads/issues/8791
+            "claimed_by": b.get("assignee"), "started_at": b.get("started_at"), "closed_at": b.get("closed_at"), "history": b.get("history", [])}
         for i, b in sorted((i, by_id[i]) for i in scoped)
     }
     task_data = read_json("atm", "task", "history", "--team", args.team, "--events", "--json", "--limit", "10000")
@@ -131,7 +135,7 @@ def main():
         while parent and parent not in sprint_ids:
             parent = by_id.get(parent, {}).get("parent")
         assigned = task.get("assigned_at") or next((e.get("at") for e in ev if e.get("event") == "assigned"), None)
-        started = task.get("started_at") or next((e.get("at") for e in ev if e.get("event") == "started"), None)
+        started = task.get("started_at") or next((e.get("at") for e in ev if e.get("event") == "started"), None) or bead.get("started_at")
         closed = task.get("closed_at") or next((e.get("at") for e in reversed(ev) if e.get("event") == "closed"), None)
         assigner = task.get("assigner") or next(
             (e.get("actor", {}).get("member") for e in ev if e.get("event") in {"assigned", "reassigned"}), None
@@ -186,7 +190,7 @@ def main():
         "phase": args.phase, "team": args.team, "root": args.root,
         "generated_at": generated.isoformat().replace("+00:00", "Z"),
         "sprints": sprints, "tasks": tasks, "beads": out_beads,
-        "discrepancies": discrepancies, "warnings": warnings(args.phase) + [{"at": generated.isoformat().replace("+00:00", "Z"), "code": "BEAD_HISTORY_UNAVAILABLE", "text": "Bead histories omitted: bd does not support batch history reads"}],
+        "discrepancies": discrepancies, "warnings": warnings(args.phase),
     }
     target = Path(args.out)
     target.parent.mkdir(parents=True, exist_ok=True)

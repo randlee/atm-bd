@@ -125,9 +125,10 @@ def test_preflight_reads_live_beads_and_reports_invalid_reviewer(tmp_path, monke
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
     monkeypatch.setattr(cli.atm, "_members", lambda *_: [{"name": "qa"}])
     monkeypatch.setattr(cli, "_check_installed_version", lambda *_args, **_kwargs: None)
-    monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
+    calls = []
 
     def command(args, **_kwargs):
+        calls.append(args)
         output = {"checks": []} if args[1] == "doctor" else rows
         return subprocess.CompletedProcess(args, 0, json.dumps(output), "")
 
@@ -135,7 +136,8 @@ def test_preflight_reads_live_beads_and_reports_invalid_reviewer(tmp_path, monke
     with pytest.raises(cli.CommandFailure, match="reviewers_round1"):
         cli._preflight(loaded, override=False, command="verify")
     qa["metadata"]["reviewers_round1"] = ["qa"]
-    cli._preflight(loaded, override=False, command="verify")
+    cli._preflight(loaded, override=False, command="start")
+    assert sum("list" in args for args in calls) == 2  # one for verify and one for start
 
 
 def test_graph_export_is_reproducible_and_detects_drift(tmp_path):
