@@ -1,8 +1,22 @@
 import json
+import subprocess
 
 import pytest
 from atm_bd import cron_collect
 from atm_bd.cron_errors import CronFailure
+
+
+def stub_bd(monkeypatch, command):
+    real_bd = cron_collect.Bd
+
+    def create(cwd, *, deadline=None):
+        def run(args, **kwargs):
+            output = command(args, cwd, timeout=kwargs["timeout"])
+            return subprocess.CompletedProcess(args, 0, output, "")
+
+        return real_bd(cwd, deadline=deadline, runner=run)
+
+    monkeypatch.setattr(cron_collect, "Bd", create)
 
 
 def parent(ident, **values):
@@ -18,13 +32,13 @@ def run_close(monkeypatch, tmp_path, rows):
 
     def command(args, repo, *, timeout=None):
         calls.append(args)
-        if args[1] == "list":
+        if "list" in args[:3]:
             return json.dumps(rows)
         if args[1] == "show":
             return json.dumps([{"id": name, "status": "open"} for name in args[2:-1]])
         return "{}"
 
-    monkeypatch.setattr(cron_collect, "_command", command)
+    stub_bd(monkeypatch, command)
     return cron_collect.close_parents("p1", tmp_path), calls
 
 
@@ -42,7 +56,19 @@ def test_parent_eligibility(monkeypatch, tmp_path, changes, child_status, expect
     rows = [parent("parent", **changes), parent("child", parent="parent", status=child_status)]
     result, calls = run_close(monkeypatch, tmp_path, rows)
     assert result == expected
-    assert calls[0] == ["bd", "list", "-l", "phase-p1", "--exclude-label", "anchor", "--all", "-n", "0", "--json"]
+    assert calls[0] == [
+        "bd",
+        "--readonly",
+        "list",
+        "-l",
+        "phase-p1",
+        "--exclude-label",
+        "anchor",
+        "--all",
+        "-n",
+        "0",
+        "--json",
+    ]
     assert [call[2] for call in calls[1:]] == expected
 
 
@@ -69,12 +95,12 @@ def test_parent_with_open_blocks_dependency_stays_open(monkeypatch, tmp_path):
 
     def command(args, repo, *, timeout=None):
         timeouts.append(timeout)
-        if args[1] == "list":
+        if "list" in args[:3]:
             return json.dumps(rows)
         return json.dumps([{"id": "blocker", "status": "open"}])
 
     monkeypatch.setattr(cron_collect.time, "monotonic", lambda: next(ticks))
-    monkeypatch.setattr(cron_collect, "_command", command)
+    stub_bd(monkeypatch, command)
     result = cron_collect.close_parents("p1", tmp_path, deadline=15.0)
     assert result == []
     assert timeouts == [5.0, 3.0]
@@ -110,10 +136,10 @@ def test_closable_parent_command_gets_remaining_timeout(monkeypatch, tmp_path):
 
     def command(args, repo, *, timeout=None):
         timeouts.append(timeout)
-        return json.dumps(rows) if args[1] == "list" else "{}"
+        return json.dumps(rows) if "list" in args[:3] else "{}"
 
     monkeypatch.setattr(cron_collect.time, "monotonic", lambda: next(ticks))
-    monkeypatch.setattr(cron_collect, "_command", command)
+    stub_bd(monkeypatch, command)
     assert cron_collect.close_parents("p1", tmp_path, deadline=15.0) == ["p"]
     assert timeouts == [5.0, 3.0]
 
@@ -128,10 +154,10 @@ def test_expired_deadline_names_close_command(monkeypatch, tmp_path):
 
     def command(args, repo, *, timeout=None):
         timeouts.append(timeout)
-        return json.dumps(rows) if args[1] == "list" else "{}"
+        return json.dumps(rows) if "list" in args[:3] else "{}"
 
     monkeypatch.setattr(cron_collect.time, "monotonic", lambda: next(ticks))
-    monkeypatch.setattr(cron_collect, "_command", command)
+    stub_bd(monkeypatch, command)
     with pytest.raises(CronFailure) as caught:
         cron_collect.close_parents("p1", tmp_path, deadline=13.0)
     assert timeouts == [3.0]
@@ -147,16 +173,16 @@ def test_bd_failure_raises_with_command_and_fix(monkeypatch, tmp_path, failure):
     monkeypatch.setenv("HOME", str(home))
 
     def command(args, repo, *, timeout=None):
-        if args[1] == failure:
+        if failure in args[:3]:
             raise ValueError("controlled failure")
         return json.dumps([parent("p"), parent("c", parent="p", status="closed")])
 
-    monkeypatch.setattr(cron_collect, "_command", command)
+    stub_bd(monkeypatch, command)
     with pytest.raises(CronFailure) as caught:
         cron_collect.close_parents("p1", tmp_path)
     message = caught.value.message()
     assert (
-        "bd list -l phase-p1 --exclude-label anchor --all -n 0 --json"
+        "bd --readonly list -l phase-p1 --exclude-label anchor --all -n 0 --json"
         if failure == "list"
         else "bd close p --reason 'children closed' --json"
     ) in message

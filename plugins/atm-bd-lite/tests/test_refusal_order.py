@@ -106,7 +106,7 @@ def test_rendered_landing_return_and_lite_guidance_order(tmp_path):
     assert step is not None and step.text
     assert (
         step.text.index("bd update")
-        < step.text.index("verify with `bd show`")
+        < step.text.index("verify with `bd show ")
         < step.text.index("close the ATM task")
     )
     assert (

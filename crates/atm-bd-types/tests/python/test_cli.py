@@ -473,11 +473,22 @@ def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeyp
         return [r for r in rows[kind] if r["team"] == team and r["phase"] == phase and r["active"]]
 
     def bd_run(args, **_kwargs):
-        assert args == ["bd", "list", "--json"]
+        assert args == [
+            "bd",
+            "--readonly",
+            "list",
+            "-l",
+            f"phase-{cfg.phase}",
+            "--exclude-label",
+            "anchor",
+            "-n",
+            "0",
+            "--json",
+        ]
         return subprocess.CompletedProcess(args, 0, "[]", "")
 
     monkeypatch.setattr(atm, "_run", run)
-    monkeypatch.setattr(cli, "run_command", bd_run)
+    monkeypatch.setattr(cli.Bd, "run", lambda self, args, **kwargs: json.loads(bd_run(["bd", *args]).stdout))
     monkeypatch.setattr(atm, "validate_phase_lead", lambda *_: None)
 
     monkeypatch.setenv("ATM_IDENTITY", "lead")

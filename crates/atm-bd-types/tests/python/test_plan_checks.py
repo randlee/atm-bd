@@ -125,17 +125,23 @@ def test_preflight_reads_live_beads_and_reports_invalid_reviewer(tmp_path, monke
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
     monkeypatch.setattr(cli.atm, "_members", lambda *_: [{"name": "qa"}])
     monkeypatch.setattr(cli, "_check_installed_version", lambda *_args, **_kwargs: None)
-    monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
+    calls = []
 
     def command(args, **_kwargs):
+        calls.append(args)
         output = {"checks": []} if args[1] == "doctor" else rows
         return subprocess.CompletedProcess(args, 0, json.dumps(output), "")
 
-    monkeypatch.setattr(cli, "run_command", command)
+    from atm_bd.bd import Bd
+
+    monkeypatch.setattr(Bd, "run", lambda self, args, **kwargs: json.loads(command(["bd", *args]).stdout))
     with pytest.raises(cli.CommandFailure, match="reviewers_round1"):
         cli._preflight(loaded, override=False, command="verify")
+    assert sum("list" in args for args in calls) == 1  # verify makes one phase list
     qa["metadata"]["reviewers_round1"] = ["qa"]
-    cli._preflight(loaded, override=False, command="verify")
+    calls.clear()
+    cli._preflight(loaded, override=False, command="start")
+    assert sum("list" in args for args in calls) == 1  # start makes one phase list
 
 
 def test_graph_export_is_reproducible_and_detects_drift(tmp_path):
@@ -210,7 +216,6 @@ def test_comparison_reads_committed_index_not_worktree(tmp_path):
 
 
 def test_profile_overrides_named_plan_checks_and_container_stage(tmp_path, monkeypatch):
-    import subprocess
     from types import SimpleNamespace
 
     from atm_bd import cli
@@ -247,9 +252,7 @@ def test_profile_overrides_named_plan_checks_and_container_stage(tmp_path, monke
         return {"index": [], "nodes": [], "edges": []}
 
     monkeypatch.setattr(cli, "build_graph", graph)
-    monkeypatch.setattr(
-        cli, "run_command", lambda *args, **kwargs: subprocess.CompletedProcess(args, 0, '{"checks": []}', "")
-    )
+    monkeypatch.setattr(cli.Bd, "doctor", lambda self: {"checks": []})
     cli._preflight(loaded, override=False, command="verify")
     assert called == [(name, "wave") for name in CoreProfile.plan_checks]
 
@@ -291,3 +294,72 @@ def test_missing_or_unknown_profile_refusal_lists_installed_profiles(tmp_path, m
         cli._config("p", tmp_path)
     with pytest.raises(plugins.ProfileUnavailable, match="Installed profiles: alpha, beta"):
         plugins.resolve("unknown")
+
+
+def test_phase_bead_snapshot_excludes_unrelated_database(monkeypatch, tmp_path):
+    import json
+    import subprocess
+
+    from atm_bd import cli
+    from atm_bd.plan_graph import build_graph
+
+    phase = [
+        {"id": "phase", "title": "Phase"},
+        {"id": "s1", "parent": "phase", "labels": ["stage:sprint"], "metadata": {"sprint": "s1"}},
+        {"id": "s2", "parent": "phase", "labels": ["stage:sprint"], "metadata": {"sprint": "s2"}},
+        {"id": "task", "parent": "s2", "dependencies": [{"dependency_type": "blocks", "id": "s1"}]},
+    ]
+    database = (
+        phase + [{"id": f"unrelated-{n}"} for n in range(2000)] + [{"id": "anchor", "labels": ["phase-p", "anchor"]}]
+    )
+    for row in phase:
+        row.setdefault("labels", []).append("phase-p")
+    calls = []
+
+    def fake_bd(args, **_kwargs):
+        calls.append(args)
+        assert args == ["bd", "--readonly", "list", "-l", "phase-p", "--exclude-label", "anchor", "-n", "0", "--json"]
+        result = [
+            row for row in database if "phase-p" in row.get("labels", []) and "anchor" not in row.get("labels", [])
+        ]
+        return subprocess.CompletedProcess(args, 0, json.dumps(result), "")
+
+    monkeypatch.setattr(cli.Bd, "run", lambda self, args, **kwargs: json.loads(fake_bd(["bd", *args]).stdout))
+    scoped = cli._plan_beads(tmp_path, "p")
+    assert build_graph("phase", "sprint", scoped) == build_graph("phase", "sprint", database)
+    assert len(calls) == 1
+
+
+def test_phase_snapshot_fetches_only_referenced_closed_beads(monkeypatch, tmp_path):
+    import json
+    import subprocess
+
+    from atm_bd import cli
+
+    root = {"id": "root"}
+    task = {"id": "task", "parent": "root", "dependencies": [{"type": "blocks", "depends_on_id": "closed"}]}
+    closed = {"id": "closed", "status": "closed"}
+    calls = []
+
+    def fake_bd(args, **_kwargs):
+        calls.append(args)
+        if args[1] == "--readonly":
+            result = [root, task]
+        else:
+            assert args == [
+                "bd",
+                "list",
+                "--id",
+                "closed",
+                "--status",
+                "open,in_progress,blocked,deferred,closed",
+                "-n",
+                "0",
+                "--json",
+            ]
+            result = [closed]
+        return subprocess.CompletedProcess(args, 0, json.dumps(result), "")
+
+    monkeypatch.setattr(cli.Bd, "run", lambda self, args, **kwargs: json.loads(fake_bd(["bd", *args]).stdout))
+    assert cli._plan_beads(tmp_path, "p") == [root, task, closed]
+    assert len(calls) == 2
