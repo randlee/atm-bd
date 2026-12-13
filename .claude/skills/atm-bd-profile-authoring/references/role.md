@@ -1,0 +1,58 @@
+---
+name: role
+purpose: Session-start guidance for a team job.
+requirements: [REQ-ABD-0043, REQ-ABD-0044, REQ-ABD-0045, REQ-ABD-0046, REQ-ABD-0058]
+anchors: [ANC-019, ANC-021, ANC-025, ANC-061, ANC-062, ANC-063, ANC-064, ANC-066, ANC-146]
+identity:
+  source: ATM roster
+  selectors: [ATM_TEAM, ATM_IDENTITY]
+  phase_selection: in-progress phases for the selected team
+  phase_roles: roster role, plus phase-lead when the phase names the identity as lead
+layers:
+  - id: base-directive
+    source: ".<harness>/agents/<agent>.md"
+    output_line: "Read .<harness>/agents/<agent>.md for your directive"
+    selection: roster role, with qa mapped to quality-mgr
+    label: harness
+    reader: atm-bd instructions via the session-start hook
+  - id: profile-role
+    registration: "installed profile assets/roles.toml [roles]"
+    source: [".atm-bd/<profile>/roles/<file>", ".atm-bd/<profile-base>/roles/<file> for shared roles"]
+    writer: atm-bd install
+    storage: installer-managed, one harness-neutral copy per owning profile or shared base
+    git: per repository policy for installed files
+    selection: matching role registered by each in-progress phase's profile
+    label: profile
+    output_line: "<profile> active on phase <phase>; read <absolute path>"
+    extension: profile author adds the role file and registers it
+  - id: repo-profile
+    source: ".atm/roles/<profile>/<role>.md"
+    writer: repository team
+    git: committed
+    selection: matching phase role while that profile has an in-progress phase
+    label: profile
+    extension: repository team adds role text for the profile
+  - id: repo-global
+    source: ".atm/roles/<role>.md"
+    writer: repository team
+    git: committed
+    selection: roster role even if no installed profile defines it, including publisher
+    label: repo
+    extension: repository team adds role text for any roster role
+output:
+  command: "atm-bd instructions --harness <harness>"
+  session_line: "session=<session id> team=<ATM team> identity=<identity>"
+  order: [session, base-directive, profile-role, repo-profile, repo-global]
+  dedupe: a file selected by multiple in-progress phases is listed once with every selecting profile and phase
+  role_content: include selected role files' text; identical across claude, codex, and cursor
+  repo_additions: never overwritten by atm-bd install
+  missing_roster_role: exactly one stderr line, no role instruction, and exit status 0
+---
+
+# Role
+
+A role is the guidance a person writing a profile provides for a team job. The front matter defines the sources, selection, placement, readers and output order; it is the authority for those facts.
+
+To add a role, follow the `profile-role` registration and extension entries. To supplement guidance in one repository, follow the applicable `repo-profile` or `repo-global` entry; these entries also cover roles that a profile does not define. The `output` entries describe what the session-start reader emits and how repeated selections are combined.
+
+The requirements named in the front matter govern this class. Their acceptance tests remain in the respective records; when implementation differs from the superseding placement, use the front matter as the design authority for the follow-up work.

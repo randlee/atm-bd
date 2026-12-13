@@ -1,7 +1,7 @@
 # Requirement: A profile registers roles only in its installed roles.toml
 
 **Status:** Draft  
-**Version:** 0.2.0  
+**Version:** 0.3.0  
 **Created:** 2026-12-09  
 **Last Updated:** 2026-12-10  
 **Owner:** Rand Lee  
@@ -14,23 +14,23 @@
 
 ### Requirement Statement
 
-A profile's roles are registered in one place, its installed package's `assets/roles.toml`, and installation copies each registered role file into every harness's roles directory in the repository.
+A profile registers roles in its installed package. The former harness-copy statement is superseded by [the role reference](../../../.claude/skills/atm-bd-profile-authoring/references/role.md).
 
 **MUST statements:**
 
 - A profile MUST register its roles, under any role name, only in the `[roles]` table of its installed package's `assets/roles.toml`.
-- `atm-bd install` MUST copy each role file into each of the repository directories `.claude/roles/`, `.codex/roles/` and `.cursor/roles/`.
+
 
 ### Rationale
 
-One registration place means atm-bd reads a profile's roles from the installed package and nowhere else, and a profile may add roles that no other profile or atm-bd default has. Role files must be in the repository so that every harness can read them, so install copies each one into every harness's roles directory.
+One registration place means atm-bd reads a profile's roles from the installed package and nowhere else, and a profile may add roles that no other profile or atm-bd default has. Historical rationale for the superseded copy rule: role files must be in the repository so that every harness can read them, so install copies each one into every harness's roles directory.
 
 ### Success Criteria
 
 **Acceptance Criteria:**
 
 - [ ] For a role registered only in the profile's installed `assets/roles.toml` `[roles]` table, atm-bd reads that role and its file from that `roles.toml`.
-- [ ] After `atm-bd install` into a fresh repository, each role file listed in the profile's `[roles]` table exists, byte-identical to the installed package's copy, in `.claude/roles/`, `.codex/roles/` and `.cursor/roles/`.
+- [ ] **Superseded:** After `atm-bd install` into a fresh repository, each role file listed in the profile's `[roles]` table exists, byte-identical to the installed package's copy, in `.claude/roles/`, `.codex/roles/` and `.cursor/roles/`.
 
 ### Dependencies
 
@@ -42,4 +42,6 @@ One registration place means atm-bd reads a profile's roles from the installed p
 
 ### Implementation Notes
 
-Source: atm-bd role startup, final design v3, arch-ai for Rand Lee, 9 Dec 2026 (`~/.config/atm/share/sc-ai/atm-bd-startup-design-v3.md`), and Rand's final ruling relayed in msg 01M9DFSTR180KJW24B62ET0T2F (record R4). Superseded for role-file copying by Rand Lee's ruling of 10 Dec 2026 (18:19), relayed by arch-ai: role files must be in the repository, and `atm-bd install` copies each file listed in the profile's `roles.toml` `[roles]` into `.claude/roles/`, `.codex/roles/` and `.cursor/roles/`.
+Source: atm-bd role startup, final design v3, arch-ai for Rand Lee, 9 Dec 2026 (`~/.config/atm/share/sc-ai/atm-bd-startup-design-v3.md`), and Rand's final ruling relayed in msg 01M9DFSTR180KJW24B62ET0T2F (record R4). Historical, now superseded, copy-rule provenance: superseded for role-file copying by Rand Lee's ruling of 10 Dec 2026 (18:19), relayed by arch-ai: role files must be in the repository, and `atm-bd install` copies each file listed in the profile's `roles.toml` `[roles]` into `.claude/roles/`, `.codex/roles/` and `.cursor/roles/`.
+
+The per-harness copy rule and its acceptance criterion are superseded by ANC-146.

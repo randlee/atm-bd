@@ -1,0 +1,13 @@
+---
+name: references
+anchors: [ANC-079]
+author: "profile or base author"
+reader: "the skill that links to the reference"
+extension: "add supporting reference material to the supplying profile or base"
+facts:
+  ANC-079: "atm-bd install must consolidate each skill's reference files in the repository under .atm-bd/<profile>/ or .atm-bd/<profile-base>/."
+---
+
+# References
+
+Reference files hold supporting material for profile skills. The front matter is the authority for the placement, reader and extension facts for this class.

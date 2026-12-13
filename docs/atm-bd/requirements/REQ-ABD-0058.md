@@ -1,6 +1,6 @@
 # Requirement: Install records a checksum for each copied role file
 
-**Status:** Draft  
+**Status:** Superseded  
 **Version:** 0.1.0  
 **Created:** 2026-12-10  
 **Last Updated:** 2026-12-10  
@@ -10,9 +10,11 @@
 
 ## REQ-ABD-0058: Install records a checksum for each copied role file
 
-**Status:** Draft  
+**Status:** Superseded  
 
 ### Requirement Statement
+
+This requirement is superseded by the role reference and ANC-146. Its statement and acceptance criteria below are retained as historical context.
 
 Install records a checksum for each role file it copies into the repository, so a changed copy can be found.
 

@@ -1,0 +1,332 @@
+{
+ "schema": "plan-anchoring/drift-review/1",
+ "findings": [
+  {
+   "id": "DR-1",
+   "severity": "minor",
+   "location": "ANC-042 vs ANC-046",
+   "what_changed": "Both require .atm/roles/<role>.md text in atm-bd instructions output; ANC-046 adds 'whether or not any phase is in progress'. Overlap, no conflict.",
+   "authority": {
+    "ref": "Rand 12:22",
+    "quote": "repo must be able to add info to one or more roles (more info injected at startup) both at a plug-in level or globally."
+   },
+   "suggested_fix": "keep both; ANC-046 is the stricter reading",
+   "status": "fixed",
+   "fix_note": "kept as is; no meaning change"
+  },
+  {
+   "severity": "minor",
+   "location": "ANC-080 (was ANC-072/074)",
+   "what_changed": "Rand's 'every setting needs to be appropriately scoped' is recorded as 'listed with the scope at which it may be set'; which scope is appropriate is left to the settings walk-through Rand asked for.",
+   "authority": {
+    "ref": "Rand 13:27",
+    "quote": "every setting needs to be appropriately scoped."
+   },
+   "suggested_fix": "lock as the minimum testable form; add per-setting anchors during the settings walk-through",
+   "status": "fixed",
+   "fix_note": "kept; no meaning added",
+   "id": "DR-2"
+  },
+  {
+   "severity": "none",
+   "location": "ANC-075, 076, 077, 078, 079",
+   "what_changed": "no drift: statements restate Rand's 13:27 answers 1-4 to arch-ai's questions (SKILL.md and agent files copied per harness; references consolidated in profile or profile-base; hook/cron code stays in the wheel; environment set per call from repo/team settings).",
+   "authority": {
+    "ref": "Rand 13:27",
+    "quote": "1. yes must duplicate 2. yes must duplicate 3. yes, consolidate in profile or profile-base 4. can we run from wheel? environment must be set per call from repo/team settings, but code should stay in wheel"
+   },
+   "suggested_fix": "none",
+   "status": "fixed",
+   "fix_note": "no change",
+   "id": "DR-3"
+  },
+  {
+   "id": "DR-4",
+   "severity": "none",
+   "location": "ANC-083 (was ANC-082)",
+   "what_changed": "no drift: 'Wherever atm-bd sets BEADS_ACTOR, it must set it to match ATM_IDENTITY' restates Rand's 'we always set BEADS_ACTOR to match ATM_IDENTITY'.",
+   "authority": {
+    "ref": "Rand 13:35",
+    "quote": "we always set BEADS_ACTOR to match ATM_IDENTITY"
+   },
+   "suggested_fix": "none",
+   "status": "fixed",
+   "fix_note": "no change"
+  },
+  {
+   "id": "DR-5",
+   "severity": "none",
+   "location": "ANC-085 (was ANC-081/084)",
+   "what_changed": "no drift: 'set once per repository, not in each phase file' restates arch-ai's question that Rand answered 'yes [provider] is per repo'.",
+   "authority": {
+    "ref": "Rand 13:35",
+    "quote": "yes [provider] is per repo"
+   },
+   "suggested_fix": "none",
+   "status": "fixed",
+   "fix_note": "no change"
+  },
+  {
+   "severity": "minor",
+   "location": "ANC-091 (was ANC-086)",
+   "what_changed": "Original statement also required repos to override without editing installed files (arch-ai's proposal, not accepted by Rand); dropped. Kept only the rejected mechanism as a prohibition.",
+   "authority": {
+    "ref": "Rand 13:38",
+    "quote": "not what I want:  So the \"override\" is a hand-edited copy of a profile file that install merges back in."
+   },
+   "suggested_fix": "prohibition only",
+   "status": "fixed",
+   "fix_note": "reworded 3x; testable",
+   "id": "DR-6"
+  },
+  {
+   "severity": "minor",
+   "location": "ANC-092 (was ANC-087)",
+   "what_changed": "'checks ... at upgrade time' recorded as: install checks overridden settings on upgrade and lists them. Does NOT require that repos may override anything (Rand 13:41).",
+   "authority": {
+    "ref": "Rand 13:40, 13:41",
+    "quote": "checks for what is overidden should be done at upgrade time. / I said I am not concerned if that is a gap.  <-- much different than requireing something"
+   },
+   "suggested_fix": "none",
+   "status": "fixed",
+   "fix_note": "no override permission added",
+   "id": "DR-7"
+  },
+  {
+   "severity": "none",
+   "location": "ANC-093..095 (were ANC-088..090)",
+   "what_changed": "No drift: statements restate arch-ai's 13:44 proposal accepted verbatim by Rand 13:46 (implementation setting selects class; repo module under .atm-bd/<profile>/ importable; reported as override at upgrade).",
+   "authority": {
+    "ref": "Rand 13:46",
+    "quote": "yes, add this repo-level implementation setting."
+   },
+   "suggested_fix": "none",
+   "status": "fixed",
+   "fix_note": "locked unchanged",
+   "id": "DR-8"
+  },
+  {
+   "id": "DR-9",
+   "severity": "none",
+   "location": "ANC-083 retired",
+   "what_changed": "BEADS_ACTOR anchor retired at Rand's request; his 13:35 line was a statement of fact, not a requirement.",
+   "authority": {
+    "ref": "Rand 14:01",
+    "quote": "this is a statement `ANC-083 is weaker than what you said.` remove the anchor."
+   },
+   "suggested_fix": "none",
+   "status": "fixed",
+   "fix_note": "retired"
+  },
+  {
+   "id": "DR-10",
+   "severity": "none",
+   "location": "ANC-077 retired",
+   "what_changed": "'no hook/cron code copied into the repo' retired: Rand says it is a strategy, not a firm mandate; repo overrides (ANC-093..095) must stay possible.",
+   "authority": {
+    "ref": "Rand 14:01",
+    "quote": "'no code in repo' is not a strategy, not a firm mandate.  overriding is an important way to keep teams from getting stuck with a release that doesn't work."
+   },
+   "suggested_fix": "none",
+   "status": "fixed",
+   "fix_note": "retired"
+  },
+  {
+   "id": "DR-11",
+   "severity": "minor",
+   "location": "ANC-080 retired",
+   "what_changed": "Retired per arch-ai reading of Rand's item 4 ('use ANC-083 ...') as 'remove, same as ANC-083'. Interpretation, not verbatim; flagged to arch-ai.",
+   "authority": {
+    "ref": "Rand 14:01",
+    "quote": "use ANC-083 is weaker than what you said."
+   },
+   "suggested_fix": "confirm reading with Rand if questioned",
+   "status": "fixed",
+   "fix_note": "retired on arch-ai's reading"
+  },
+  {
+   "id": "DR-12",
+   "severity": "none",
+   "location": "ANC-105, ANC-106, ANC-107 (were ANC-097/101, ANC-098/102, ANC-099/104)",
+   "what_changed": "No drift: list .local overrides; warn naming the edited file before replacing; force option (--force or equivalent) replaces. '(or equivalent)' kept: flag name not fixed.",
+   "authority": {
+    "ref": "Rand 14:01",
+    "quote": "installer never touches '.local.'.  .local overrides should be listed  Installer will warn before overwriting and overwrite w/ --force (or equivalent)"
+   },
+   "suggested_fix": "none",
+   "status": "fixed",
+   "fix_note": "locked"
+  },
+  {
+   "id": "DR-13",
+   "severity": "minor",
+   "location": "ANC-100, ANC-103 (proposed)",
+   "what_changed": "Still proposed after 3 rewords: Jev faithful below 0.6 (100: 0.26-0.37; 103: 0.48-0.58). Meaning matches Rand's words (never touches .local.; no overwrite of edited files without --force or equivalent).",
+   "authority": {
+    "ref": "Rand 14:01",
+    "quote": "installer never touches '.local.'.  .local overrides should be listed  Installer will warn before overwriting and overwrite w/ --force (or equivalent)"
+   },
+   "suggested_fix": "needs Rand's own wording or a fixture-backed tuning pass",
+   "status": "open",
+   "fix_note": "reword limit reached"
+  },
+  {
+   "id": "DR-14",
+   "severity": "none",
+   "location": "ANC-116..118, ANC-120 (were ANC-108, 109, 110, 112)",
+   "what_changed": "No drift: base declared as base = \"<profile-base>\" in profile.toml (Rand repeated the proposal line); base written on install and on upgrade; profiles sharing a base upgraded together, never separately, on computer or repo; base kept on uninstall while another profile names it (Rand: 'agree').",
+   "authority": {
+    "ref": "Rand 14:09",
+    "quote": "* Install: writes the base when install OR upgrade.  all profiles using a shared base are upgraded together (i.e. you can not upgrade hexide-bd-lite and hexide-bd-swarm separately on computer or on repo.  You can install one on repo OR both.) * Uninstall:  agree * Lint:  agree"
+   },
+   "suggested_fix": "none",
+   "status": "fixed",
+   "fix_note": "locked"
+  },
+  {
+   "id": "DR-15",
+   "severity": "minor",
+   "location": "ANC-119 (was ANC-111)",
+   "what_changed": "Rand said 'You can install one on repo OR both.' Anchor says 'either one or several' of the profiles sharing a base. Generalizes 'both' to any number; same meaning for hexide-bd (two profiles).",
+   "authority": {
+    "ref": "Rand 14:09",
+    "quote": "* Install: writes the base when install OR upgrade.  all profiles using a shared base are upgraded together (i.e. you can not upgrade hexide-bd-lite and hexide-bd-swarm separately on computer or on repo.  You can install one on repo OR both.) * Uninstall:  agree * Lint:  agree"
+   },
+   "suggested_fix": "none unless Rand wants 'both' literal",
+   "status": "fixed",
+   "fix_note": "locked; generalization noted"
+  },
+  {
+   "id": "DR-16",
+   "severity": "none",
+   "location": "Lint for base/profile conflict",
+   "what_changed": "Rand 'Lint: agree' is already covered by locked ANC-055; no new anchor.",
+   "authority": {
+    "ref": "Rand 14:09",
+    "quote": "* Install: writes the base when install OR upgrade.  all profiles using a shared base are upgraded together (i.e. you can not upgrade hexide-bd-lite and hexide-bd-swarm separately on computer or on repo.  You can install one on repo OR both.) * Uninstall:  agree * Lint:  agree"
+   },
+   "suggested_fix": "none",
+   "status": "fixed",
+   "fix_note": "covered by ANC-055"
+  },
+  {
+   "id": "DR-17",
+   "severity": "minor",
+   "location": "ANC-113 -> ANC-114, ANC-115",
+   "what_changed": "ANC-113 split. 'refuse to run' dropped: stronger than Rand's 'mandatory'. ANC-114 (install must not write quality-policy.md) and ANC-115 (repos using quality-mgr based workflow must contain quality-policy.md) still proposed after 3 rewords: 114 Jev faithful no 0.37-0.55 (reads 'maintained by the repo' as not implying install never writes it); 115 self_contained 0.14-0.40 ('quality-mgr based workflow' undefined).",
+   "authority": {
+    "ref": "Rand 14:09",
+    "quote": "quality-policy.md is a repo requirement maintained by the repo.  it is mandetory for quality-mgr based workflows."
+   },
+   "suggested_fix": "Rand's own wording, or define 'quality-mgr based workflow'",
+   "status": "open",
+   "fix_note": "reword limit reached"
+  },
+  {
+   "id": "DR-18",
+   "severity": "none",
+   "location": "ANC-053 retired",
+   "what_changed": "Retired by arch-ai decision on Rand's question; no sc-compose/ATM change needed because templates are in the repo and skills name them by repo-root path.",
+   "authority": {
+    "ref": "Rand 14:09 item 12",
+    "quote": "12 - do we actually need these changes?  j2 are on repo."
+   },
+   "suggested_fix": "none",
+   "status": "fixed",
+   "fix_note": "retired"
+  },
+  {
+   "id": "DR-19",
+   "severity": "minor",
+   "location": "ANC-100, ANC-103",
+   "what_changed": "Retried with approved intent v7: faithful 0.33 / 0.55, no improvement; not reworded again (limit reached at 14:01).",
+   "authority": {
+    "ref": "Rand 14:01",
+    "quote": "installer never touches '.local.'.  .local overrides should be listed  Installer will warn before overwriting and overwrite w/ --force (or equivalent)"
+   },
+   "suggested_fix": "needs Rand's own wording",
+   "status": "open",
+   "fix_note": "unchanged"
+  }
+ ],
+ "acceptable_choices": [
+  {
+   "location": "ANC-037, ANC-051",
+   "note": "'only one profile provides' added so the per-profile folder rule does not contradict ANC-033 (shared files under the profile-base folder); both come from the accepted 13:14 and 13:15 proposals."
+  },
+  {
+   "location": "ANC-030, ANC-034 retired",
+   "note": "split into single-constraint anchors ANC-036/037/038 and ANC-039/040; quotes unchanged."
+  },
+  {
+   "location": "ANC-017..031 re-recorded",
+   "note": "re-added with Rand's fuller verbatim quote (12:22 full text, 12:37, 12:39, 12:40 Accept, 13:12-13:15) plus the accepted arch-ai proposal text labeled as such; statements unchanged at re-record."
+  }
+ ],
+ "confirmations": [
+  {
+   "area": "ANC-032",
+   "note": "statement checked against Rand's verbatim quote and approved intent approved-intent-2026-12-12.json; meaning held"
+  },
+  {
+   "area": "ANC-033",
+   "note": "statement checked against Rand's verbatim quote and approved intent approved-intent-2026-12-12.json; meaning held"
+  },
+  {
+   "area": "ANC-035",
+   "note": "statement checked against Rand's verbatim quote and approved intent approved-intent-2026-12-12.json; meaning held"
+  },
+  {
+   "area": "ANC-037",
+   "note": "statement checked against Rand's verbatim quote and approved intent approved-intent-2026-12-12.json; meaning held"
+  },
+  {
+   "area": "ANC-038",
+   "note": "statement checked against Rand's verbatim quote and approved intent approved-intent-2026-12-12.json; meaning held"
+  },
+  {
+   "area": "ANC-039",
+   "note": "statement checked against Rand's verbatim quote and approved intent approved-intent-2026-12-12.json; meaning held"
+  },
+  {
+   "area": "ANC-040",
+   "note": "statement checked against Rand's verbatim quote and approved intent approved-intent-2026-12-12.json; meaning held"
+  },
+  {
+   "area": "ANC-041",
+   "note": "statement checked against Rand's verbatim quote and approved intent approved-intent-2026-12-12.json; meaning held"
+  },
+  {
+   "area": "ANC-042",
+   "note": "statement checked against Rand's verbatim quote and approved intent approved-intent-2026-12-12.json; meaning held"
+  },
+  {
+   "area": "ANC-043",
+   "note": "statement checked against Rand's verbatim quote and approved intent approved-intent-2026-12-12.json; meaning held"
+  },
+  {
+   "area": "ANC-045",
+   "note": "statement checked against Rand's verbatim quote and approved intent approved-intent-2026-12-12.json; meaning held"
+  },
+  {
+   "area": "ANC-046",
+   "note": "statement checked against Rand's verbatim quote and approved intent approved-intent-2026-12-12.json; meaning held"
+  },
+  {
+   "area": "ANC-051",
+   "note": "statement checked against Rand's verbatim quote and approved intent approved-intent-2026-12-12.json; meaning held"
+  },
+  {
+   "area": "ANC-052",
+   "note": "statement checked against Rand's verbatim quote and approved intent approved-intent-2026-12-12.json; meaning held"
+  },
+  {
+   "area": "ANC-105..107",
+   "note": "statements checked against Rand's 14:01 verbatim words and approved intent v6; meaning held"
+  },
+  {
+   "area": "ANC-116..120",
+   "note": "statements checked against Rand's 14:09 verbatim words and approved intent v7; meaning held (ANC-119 generalization noted DR)"
+  }
+ ]
+}
