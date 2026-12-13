@@ -11,6 +11,8 @@ def test_nags_dedupe_escalate_once_and_stop_when_task_closes():
 
     def runner(args):
         calls.append(args)
+        if ("--task-id" in args or "--task" in args) and "@" in args[1]:
+            raise RuntimeError("task commands are local-team only")
         if args[0] == "send":
             mailbox.append((args[1], args[2], args[args.index("--task-id") + 1], now[0]))
             return {}
@@ -25,24 +27,24 @@ def test_nags_dedupe_escalate_once_and_stop_when_task_closes():
         }
 
     tasks = [
-        {"task_id": "qa-1", "assignee": "qa", "state": "active"},
+        {"task_id": "qa-1", "assignee": "qa@team", "state": "active"},
         {"task_id": "other-1", "assignee": "dev", "state": "assigned"},
     ]
     beads = [
         {"id": "qa-1", "status": "closed", "closed_at": start.isoformat(), "labels": ["stage:qa", "phase-p"]},
         {"id": "other-1", "status": "closed", "closed_at": start.isoformat(), "labels": ["stage:dev", "phase-other"]},
     ]
-    tick = lambda rows: nag_closed_tasks(rows, beads, "lead", "team", clock=lambda: now[0], runner=runner)
+    tick = lambda rows: nag_closed_tasks(rows, beads, "lead@team", "team", clock=lambda: now[0], runner=runner)
     assert tick(tasks) == []
     assert len(mailbox) == 2
     now[0] = start + timedelta(seconds=60)
     assert tick(tasks) == [] and len(mailbox) == 2
     now[0] = start + timedelta(seconds=600)
     assert tick(tasks) == []
-    assert sum(target == "lead@team" for target, *_ in mailbox) == 2
+    assert sum(target == "lead" for target, *_ in mailbox) == 2
     now[0] += timedelta(seconds=181)
     assert tick(tasks) == []
-    assert sum(target == "lead@team" for target, *_ in mailbox) == 2
+    assert sum(target == "lead" for target, *_ in mailbox) == 2
     before = len(calls)
     assert tick([{**task, "state": "complete"} for task in tasks]) == []
     assert len(calls) == before
@@ -61,13 +63,13 @@ def test_failed_mailbox_read_does_not_send_or_block_another_task():
 
     def runner(args):
         calls.append(args)
-        if args[0] == "list" and args[1] == "qa@team":
+        if args[0] == "list" and args[1] == "qa":
             raise RuntimeError("mailbox unavailable")
         return {"rows": []} if args[0] == "list" else {}
 
     skips = nag_closed_tasks(tasks, beads, "lead", "team", clock=lambda: start, runner=runner)
     assert "NAG_FAILED: a" in skips[0]["body"] and "retry" in skips[0]["body"]
-    assert [call[1] for call in calls if call[0] == "send"] == ["dev@team"]
+    assert [call[1] for call in calls if call[0] == "send"] == ["dev"]
 
 
 def test_invalid_closure_time_does_not_send():
@@ -96,5 +98,5 @@ def test_missing_lead_still_reminds_holder_and_names_remedy():
         return {"rows": []} if args[0] == "list" else {}
 
     skips = nag_closed_tasks([task], [bead], None, "team", clock=lambda: start, runner=runner)
-    assert [call[1] for call in calls if call[0] == "send"] == ["qa@team"]
+    assert [call[1] for call in calls if call[0] == "send"] == ["qa"]
     assert "set phase-lead in the phase file" in skips[0]["body"]
