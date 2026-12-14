@@ -464,25 +464,54 @@ def compile_profile(name: str, cwd: Path, *, pyproject: Path | None = None) -> i
     location = cwd if installed else root
     repo = next((p for p in (location, *location.parents) if (p / ".git").exists()), cwd)
     nested = root / "skills" / name
-    if installed and nested.is_dir() and not (root / "formulas").is_dir():
+    base = tomllib.loads((root / "profile.toml").read_text()).get("base")
+    if base and (not isinstance(base, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", base)):
+        raise ValueError(f"{root / 'profile.toml'}: invalid profile base name")
+    if (installed and nested.is_dir() and not (root / "formulas").is_dir()) or base:
         with tempfile.TemporaryDirectory(prefix="atm-bd-profile-") as scratch:
             staged = Path(scratch) / "source"
-            shutil.copytree(nested, staged, ignore=shutil.ignore_patterns("tests", "diagrams", "__pycache__"))
+            source = nested if installed and nested.is_dir() else root
+            shutil.copytree(source, staged, ignore=shutil.ignore_patterns("tests", "diagrams", "__pycache__"))
+            base_root = (
+                next((p for p in (root.parent / "bases" / str(base), root / "bases" / str(base)) if p.is_dir()), None)
+                if base
+                else None
+            )
+            providers = [root]
+            if base and installed:
+                for peer in plugins.registry().values():
+                    config = peer / "profile.toml"
+                    if peer != root and config.is_file() and tomllib.loads(config.read_text()).get("base") == base:
+                        providers.append(peer)
+            owner = next(
+                (p for p in ([base_root] if base_root else []) + providers if (p / "roles.toml").is_file()), root
+            )
+            if base and base_root is None:
+                raise ValueError(f"{name}: profile base {base} is missing")
+            if base and not (owner / "roles.toml").is_file():
+                raise plugins.ProfileUnavailable(name, f"profile base {base} has no roles.toml or installed peer roles")
+            if base_root and (base_root / "formulas").is_dir():
+                shutil.copytree(base_root / "formulas", staged / "formulas", dirs_exist_ok=True)
             for item in ("profile.toml", "roles.toml"):
-                if (root / item).is_file():
-                    shutil.copy2(root / item, staged / item)
-            if (root / "roles").is_dir():
-                shutil.copytree(
-                    root / "roles",
-                    staged / "roles",
-                    dirs_exist_ok=True,
-                    ignore=shutil.ignore_patterns("tests", "diagrams", "__pycache__"),
-                )
+                origin = root if item == "profile.toml" else owner
+                if (origin / item).is_file():
+                    shutil.copy2(origin / item, staged / item)
+            for directory in ("roles", "references"):
+                for origin in (owner, root) if directory == "references" else (owner,):
+                    if (origin / directory).is_dir():
+                        shutil.copytree(
+                            origin / directory,
+                            staged / directory,
+                            dirs_exist_ok=True,
+                            ignore=shutil.ignore_patterns("tests", "diagrams", "__pycache__"),
+                        )
             scripts = staged / "scripts"
             if scripts.is_dir() and not (staged / "skills" / name / "scripts").exists():
                 (staged / "skills" / name).mkdir(parents=True, exist_ok=True)
                 (staged / "skills" / name / "scripts").symlink_to(scripts, target_is_directory=True)
-            model = transaction_compiler.compile_transactions(staged, route_root=root.parent)
+            model = transaction_compiler.compile_transactions(
+                staged, route_root=(owner.parent if owner in providers else root.parent) if installed else root
+            )
     else:
         model = transaction_compiler.compile_transactions(root, route_root=root.parent if installed else None)
     model["root"] = f"installed/{name}" if installed else root.resolve().relative_to(repo.resolve()).as_posix()

@@ -453,3 +453,73 @@ def test_kit_bead_render_produces_its_bead_type(tmp_path, template):
     model = transaction_compiler.compile_transactions(tmp_path)
     assert model["issues"] == []
     assert any(e["rel"] == "PRODUCES" and e["to"] == "bead:finding" for e in model["edges"])
+
+
+def test_installed_profiles_compile_shared_base_and_wheel_templates(tmp_path, monkeypatch):
+    """ADR-ABD-0008: peer profiles resolve one file-only base and its supplied roles."""
+    registry = {}
+    formula = """---
+name: work
+version: 1.0.0
+description: Shared work
+format: toml
+metadata:
+  examples:
+    default: {}
+---
+formula = "work"
+type = "workflow"
+[[steps]]
+id = "one"
+assignee = "worker"
+labels = ["stage:work"]
+[steps.metadata]
+template = "references/task.xml.j2"
+"""
+    template = """---
+name: task
+version: 1.0.0
+description: Work assignment
+format: markdown
+metadata:
+  examples:
+    default: {}
+---
+Work.
+"""
+    for name in ("alpha", "beta"):
+        package = tmp_path / f"package-{name}"
+        root = package / "assets"
+        skill = root / "skills" / name
+        skill.mkdir(parents=True)
+        (skill / "SKILL.md").write_text(f"# {name}\n")
+        (root / "profile.toml").write_text(f'name = "{name}"\nbase = "common"\n')
+        base = package / "bases/common/formulas"
+        base.mkdir(parents=True)
+        (base / "work.formula.toml.j2").write_text(formula)
+        registry[name] = root
+    owner = registry["alpha"]
+    (owner / "roles").mkdir()
+    (owner / "roles/worker.md").write_text("# Worker\n")
+    (owner / "roles.toml").write_text('[roles]\nworker = "roles/worker.md"\n')
+    (owner / "references").mkdir()
+    (owner / "references/task.xml.j2").write_text(template)
+    monkeypatch.setattr(cli.plugins, "registry", lambda: registry)
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / ".git").mkdir()
+    for name in registry:
+        assert cli.compile_profile(name, repo) == 0
+        report = repo / "site/reports" / cli._reports_version() / name / "compiler.json"
+        model = json.loads(report.read_text())
+        assert "formulas/work.formula.toml.j2" in model["preprocess"]["files"]
+        assert "references/task.xml.j2" in model["preprocess"]["files"]
+        assert any(edge["to"] == "bead:work" for edge in model["edges"])
+        assert not model["issues"]
+    (owner / "references/task.xml.j2").write_text(template + "\n`bd list -l stage:missing --json`\n")
+    assert cli.compile_profile("beta", repo) == 1
+    model = json.loads((repo / "site/reports" / cli._reports_version() / "beta/compiler.json").read_text())
+    assert any(issue["status"] == "MISSING TRANSACTION" for issue in model["issues"])
+    (owner / "roles.toml").unlink()
+    with pytest.raises(cli.plugins.ProfileUnavailable, match="no roles.toml"):
+        cli.compile_profile("beta", repo)
