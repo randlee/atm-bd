@@ -53,26 +53,6 @@ def _matches(python: Path, name: str, version: str) -> bool:
         return False
 
 
-def latest_released(dist: str, home: Path | None = None) -> str:
-    root = (home or Path.home()) / ".local/share/atm-bd/venvs"
-    prefix = f"{canonicalize_name(dist)}-"
-    versions = []
-    for path in root.glob(f"{prefix}*"):
-        try:
-            version = Version(path.name[len(prefix) :])
-            if (
-                not version.is_prerelease
-                and (path / "bin/python").is_file()
-                and _matches(path / "bin/python", dist, str(version))
-            ):
-                versions.append(version)
-        except ValueError:
-            continue
-    if not versions:
-        raise CommandFailure(f"PROFILE_VERSION_UNAVAILABLE: no released {dist} environment; install a named version")
-    return str(max(versions))
-
-
 def use_running(dist) -> Path:
     """Make the running environment discoverable for a first local install."""
     version = str(Version(dist.version))
