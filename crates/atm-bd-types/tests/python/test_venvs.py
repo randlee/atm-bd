@@ -15,17 +15,6 @@ def test_release_and_prerelease_versions_have_separate_environments(tmp_path):
     )
 
 
-def test_latest_ignores_prereleases_and_incomplete_environments(tmp_path, monkeypatch):
-    monkeypatch.setattr(venvs, "_matches", lambda python, name, version: True)
-    for version in ("1.0.0", "1.3.0", "2.0.0rc1"):
-        python = venvs.environment("thing", version, tmp_path) / "bin/python"
-        python.parent.mkdir(parents=True)
-        python.write_text("")
-    assert venvs.latest_released("thing", tmp_path) == "1.3.0"
-    with pytest.raises(CommandFailure, match="PROFILE_VERSION_UNAVAILABLE"):
-        venvs.latest_released("missing", tmp_path)
-
-
 def test_version_read_from_installed_skill_and_homepage_from_metadata(tmp_path):
     skill = tmp_path / ".claude/skills/profile/SKILL.md"
     skill.parent.mkdir(parents=True)
@@ -135,10 +124,6 @@ def test_clean_home_installs_from_running_environment(tmp_path, monkeypatch, cap
         venvs, "distribution", lambda name: SimpleNamespace(metadata={"Name": "example"}, version="1.2.3")
     )
 
-    def no_released(_name):
-        raise CommandFailure("PROFILE_VERSION_UNAVAILABLE: no released environment")
-
-    monkeypatch.setattr(venvs, "latest_released", no_released)
     calls = []
     monkeypatch.setattr(cli, "install", lambda name, path, rest, **kwargs: calls.append((name, path)))
     assert cli.main(["install", "example", "--repo", str(repo)]) == 0
@@ -181,7 +166,7 @@ def test_install_reexecs_into_selected_version_environment(tmp_path, monkeypatch
         return subprocess.CompletedProcess(command, 0)
 
     monkeypatch.setattr(cli.subprocess, "run", capture)
-    assert cli.main(["install", profile, "--repo", str(repo)]) == 0
+    assert cli.main(["install", profile, version, "--repo", str(repo)]) == 0
     assert calls == [
         (
             [str(selected / "bin/python"), "-m", "atm_bd", "install", profile, version, "--repo", str(repo)],
@@ -191,3 +176,28 @@ def test_install_reexecs_into_selected_version_environment(tmp_path, monkeypatch
     entrypoint = Path(cli.__file__).with_name("__main__.py").read_text(encoding="utf-8")
     assert "from .cli import main" in entrypoint
     assert "raise SystemExit(main())" in entrypoint
+
+
+def test_default_install_uses_running_version_with_older_environment_present(tmp_path, monkeypatch):
+    """A pre-existing older environment must not select the install version."""
+    import tomllib
+
+    from atm_bd import cli
+    from conftest import install_sc_gh_stack
+
+    home = tmp_path / "home"
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setattr("atm_bd.repo_config._prefix", lambda _repo: "test")
+    monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
+    install_sc_gh_stack(repo)
+    old_python = home / ".local/share/atm-bd/venvs/atm-bd-0.0.1/bin/python"
+    old_python.parent.mkdir(parents=True)
+    old_python.write_text("#!/bin/sh\nexit 0\n")
+    old_python.chmod(0o755)
+    running = venvs.distribution("atm-bd-lite").version
+    assert cli.main(["install", "atm-bd-lite", "--repo", str(repo)]) == 0
+    record = tomllib.loads((repo / ".atm-bd/installed.toml").read_text())
+    assert record["atm-bd"]["version"] == running
+    assert record["atm-bd"]["plugins"]["atm-bd-lite"]["version"] == running

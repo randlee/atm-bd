@@ -635,22 +635,13 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(line)
         else:
             dist = venvs.distribution(args.plugin)
-            use_running = False
-            if args.profile_version:
-                selected = args.profile_version
-            else:
-                try:
-                    selected = venvs.latest_released(dist.metadata["Name"])
-                except CommandFailure:
-                    selected = dist.version
-                    use_running = True
-            selected = str(Version(selected))
+            selected = str(Version(args.profile_version or dist.version))
             previous = venvs.skill_version(args.repo, args.plugin)
             if previous is not None and Version(selected) < Version(previous):
                 raise CommandFailure(
                     f"PROFILE_DOWNGRADE: {args.plugin} {previous} -> {selected}; select {previous} or newer"
                 )
-            python = venvs.use_running(dist) if use_running else venvs.ensure(dist, selected)
+            python = venvs.ensure(dist, selected) if args.profile_version else venvs.use_running(dist)
             if Path(sys.prefix).resolve() != python.parent.parent.resolve():
                 command = [str(python), "-m", "atm_bd", "install", args.plugin, selected, "--repo", str(args.repo)]
                 if args.pyproject:

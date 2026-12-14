@@ -75,8 +75,10 @@ def local_version_environment_for_legacy_cli_fixtures(request, monkeypatch):
 
         monkeypatch.setattr(lint, "_assets", lambda repo, name: plugins.registry()[name])
         monkeypatch.setattr(
-            venvs, "distribution", lambda name: SimpleNamespace(metadata={"Name": name}, version="0.25.20")
+            venvs,
+            "distribution",
+            lambda name: SimpleNamespace(metadata={"Name": name}, version="1.0" if name == "demo" else "0.25.20"),
         )
-        monkeypatch.setattr(venvs, "latest_released", lambda name: "1.0" if name == "demo" else "0.25.20")
+        monkeypatch.setattr(venvs, "use_running", lambda dist: Path(sys.prefix) / "bin/python")
         monkeypatch.setattr(venvs, "ensure", lambda dist, version: Path(sys.prefix) / "bin/python")
         monkeypatch.setattr(venvs, "floor_warning", lambda *_: None)
