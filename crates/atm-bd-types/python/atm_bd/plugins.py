@@ -180,7 +180,20 @@ def _base_source(name: str, base: str, root: Path, manifests: dict) -> None:
             (p for p in sorted(incoming.keys() | recorded.keys()) if incoming.get(p) != recorded.get(p)), None
         )
         if difference and name in manifests:
-            raise ValueError(f"Cannot upgrade {name} alone: {peer} share profile base {base}; upgrade them together.")
+            peer_spec = specs().get(peer)
+            if not peer_spec:
+                raise ValueError(
+                    f"Cannot upgrade {name} alone: {peer} shares base {base}; matching package unavailable"
+                )
+            with resources.as_file(resources.files(peer_spec.partition(":")[0]).joinpath("bases", base)) as other:
+                peer_files = {
+                    prefix + f.relative_to(other).as_posix(): _sha256(f)
+                    for f in other.rglob("*")
+                    if f.is_file() and not _excluded(PurePosixPath(f.relative_to(other).as_posix()))
+                }
+            if peer_files != incoming:
+                raise ValueError(f"Cannot upgrade {name} alone: {peer} shares base {base}; matching package required")
+            continue
         if difference:
             available = specs()
             package = available[name].partition(":")[0]
@@ -741,6 +754,8 @@ def _apply_install(
         base, package, source = base_source
 
         def copy_base(src, dst):
+            if dst.is_file() and _sha256(src) == _sha256(dst):
+                return dst
             return copy_guard(src, dst, repo, records, package, source, name, "profile-base")
 
         _copy_tree(source, repo / ".atm-bd" / base, repo, current, copy_base)

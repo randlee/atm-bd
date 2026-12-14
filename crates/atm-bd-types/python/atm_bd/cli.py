@@ -353,6 +353,33 @@ def install(name: str, repo: Path, argv: Sequence[str] = ()) -> None:
     except Exception:
         plugins.restore(record, previous)
         raise
+    while True:
+        manifests = tomllib.loads(record.read_text(encoding="utf-8"))["atm-bd"].get("plugins", {})
+        current = manifests.get(name, {})
+        bases = plugins._installed_bases(name, current)
+        peer = next(
+            (
+                p
+                for p, e in manifests.items()
+                if p != name
+                and isinstance(e, dict)
+                and any(
+                    base in plugins._installed_bases(p, e)
+                    and {k: v for k, v in current.get("sha256", {}).items() if k.startswith(f".atm-bd/{base}/")}
+                    != {k: v for k, v in e.get("sha256", {}).items() if k.startswith(f".atm-bd/{base}/")}
+                    for base in bases
+                )
+            ),
+            None,
+        )
+        if peer is None:
+            break
+        try:
+            install(peer, repo)
+        except Exception as error:
+            raise CommandFailure(
+                f"Shared-base upgrade failed for {peer}: {error}; run atm-bd install {peer} to finish the shared-base upgrade"
+            ) from error
     if old_version is not None and (selected := plugins.implementation(name, repo)):
         print(f"Profile {name} implementation override: {selected}")
     if entry is not None and old is None:

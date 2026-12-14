@@ -87,5 +87,60 @@ def test_install_and_shared_base_sources(tmp_path: Path, monkeypatch) -> None:
     assert lint(repo) == []
     (roots["a"] / "profile.toml").write_text('version = "2.0"\nbase = "common"\n')
     (package_a / "bases/common/formulas/common.toml").write_text("newer")
+    before = (repo / ".atm-bd/installed.toml").read_bytes()
     with pytest.raises(ValueError, match="Cannot upgrade a alone"):
         plugins.install("a", repo)
+    assert (repo / ".atm-bd/installed.toml").read_bytes() == before
+    assert (repo / ".atm-bd/common/formulas/common.toml").read_text() == "updated"
+    # Once both packages ship the same new base, one CLI call upgrades both profiles.
+    import shutil
+    import tomllib
+    from types import SimpleNamespace
+
+    from atm_bd import cli
+
+    (package_b / "bases/common/formulas/common.toml").write_text("newer")
+    (roots["b"] / "profile.toml").write_text('version = "2.0"\nbase = "common"\n')
+    monkeypatch.setattr(cli, "context", lambda name, repo, _phase, argv: SimpleNamespace(profile=name, beads_repo=repo))
+    monkeypatch.setattr(cli.repo_config, "_prefix", lambda repo: "t")
+    monkeypatch.setattr(plugins, "install_shared_assets", lambda *args, **kwargs: None)
+    monkeypatch.setattr(cli, "_write_install_report", lambda *args: None)
+    monkeypatch.setattr(plugins, "implementation", lambda *args: None)
+
+    installs = []
+    failure_repo = tmp_path / "failure-repo"
+    shutil.copytree(repo, failure_repo)
+    fail = [True]
+
+    class Profile:
+        def install(self, ctx):
+            installs.append(ctx.profile)
+            if ctx.beads_repo == failure_repo and ctx.profile == "b" and fail[0]:
+                raise RuntimeError("peer hook failed")
+            plugins.install(ctx.profile, ctx.beads_repo)
+            return []
+
+    monkeypatch.setattr(plugins, "resolve", lambda *args: Profile())
+    copies = []
+    copy_file = plugins._copy_file
+
+    def counted(source, destination, *args):
+        if ".atm-bd/common/" in destination.as_posix():
+            copies.append(destination)
+        return copy_file(source, destination, *args)
+
+    monkeypatch.setattr(plugins, "_copy_file", counted)
+    with pytest.raises(cli.CommandFailure, match="Shared-base upgrade failed for b.*run atm-bd install b"):
+        cli.install("a", failure_repo)
+    fail[0] = False
+    cli.install("b", failure_repo)
+    assert lint(failure_repo) == []
+    installs.clear()
+    copies.clear()
+    cli.install("a", repo)
+    manifest = tomllib.loads((repo / ".atm-bd/installed.toml").read_text())["atm-bd"]["plugins"]
+    assert manifest["a"]["version"] == manifest["b"]["version"] == "2.0"
+    assert (repo / ".atm-bd/common/formulas/common.toml").read_text() == "newer"
+    assert copies == [repo / ".atm-bd/common/formulas/common.toml"]
+    assert installs == ["a", "b"]
+    assert lint(repo) == []
