@@ -182,3 +182,30 @@ def test_doctor_request_returns_shared_doctor_reply(tmp_path, entry):
         "message": "ok",
         "findings": [],
     }
+
+
+@pytest.mark.parametrize(
+    ("entry", "allowed"),
+    [
+        ("atm-bd-task-assign-hook.py", {"TIMEOUT_MS"}),
+        ("atm-bd-task-start-hook.py", {"TIMEOUT_MS"}),
+        ("atm-bd-task-hook.py", {"TIMEOUT_MS"}),
+        ("atm-bd-cron.py", {"CRON_TIMEOUT_MS", "TIMEOUT_MS"}),
+    ],
+)
+def test_launcher_declares_exactly_one_atm_timeout(entry, allowed):
+    import ast
+
+    tree = ast.parse((SOURCE / entry).read_text())
+    assignments = [
+        node
+        for node in tree.body
+        if isinstance(node, ast.Assign)
+        and any(
+            isinstance(target, ast.Name) and target.id in allowed
+            for target in node.targets
+        )
+    ]
+    assert len(assignments) == 1
+    assert isinstance(assignments[0].value, ast.Constant)
+    assert type(assignments[0].value.value) is int and assignments[0].value.value > 0
