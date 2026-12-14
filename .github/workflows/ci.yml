@@ -175,9 +175,11 @@ jobs:
             phase="${config##*/phase-}"
             phase="${phase%.toml}"
             plan="plans/phase-${phase}/phase-${phase}.beads.jsonl"
-            if test -f "$plan"; then
-              uv run --project crates/atm-bd-types --frozen --no-sync atm-bd verify --phase "$phase" --plan "$plan"
+            if ! test -f "$plan"; then
+              echo "PLAN_EXPORT_MISSING: $plan; run atm-bd plan-export --phase $phase, then commit $plan" >&2
+              exit 1
             fi
+            uv run --project crates/atm-bd-types --frozen --no-sync atm-bd verify --phase "$phase" --plan "$plan"
           done < <(git ls-files '.atm-bd/phase-*.toml')
       - name: Ruff
         run: uv run --frozen --no-sync ruff check .
