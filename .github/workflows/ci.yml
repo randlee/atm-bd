@@ -63,9 +63,11 @@ jobs:
           git -C "$RUNNER_TEMP/synaptic-canvas" fetch --depth 1 origin 75c276c0ae51f01e2fa4922ede9b154bbb1611b3
           git -C "$RUNNER_TEMP/synaptic-canvas" checkout -q --detach FETCH_HEAD
           (cd "$RUNNER_TEMP/synaptic-canvas" && "$RUNNER_TEMP/clean-venv/bin/python" tools/sc-install.py install sc-gh-stack --dest "$RUNNER_TEMP/scratch/.claude")
+          mkdir -p "$RUNNER_TEMP/scratch/.claude/project"
+          printf '# Repository Quality Policy\n' > "$RUNNER_TEMP/scratch/.claude/project/quality-policy.md"
           "$RUNNER_TEMP/clean-venv/bin/atm-bd" install atm-bd-lite --repo "$RUNNER_TEMP/scratch"
-          # Every repo has its own quality policy; the QA role requires it.
-          "$RUNNER_TEMP/clean-venv/bin/atm-bd" lint --profile atm-bd-lite --repo "$RUNNER_TEMP/scratch"
+          # Compile and lint only the files the clean consumer install received.
+          (cd "$RUNNER_TEMP/scratch" && "$RUNNER_TEMP/clean-venv/bin/atm-bd" compile atm-bd-lite && "$RUNNER_TEMP/clean-venv/bin/atm-bd" lint --profile atm-bd-lite)
           test ! -e "$RUNNER_TEMP/scratch/.atm-bd-lite" -a ! -e "$RUNNER_TEMP/scratch/.atm-bd/base"
           test -f "$RUNNER_TEMP/scratch/.atm-bd/atm-bd-lite/roles/quality-mgr.atm-bd.md"
           for harness in .claude .codex .cursor; do
@@ -167,8 +169,6 @@ jobs:
           test -x "$ATM_TEST_BD"
           test -x "$ATM_TEST_ATM"
           uv run --frozen --no-sync pytest -q --ignore=tests/python/test_pyright.py tests/python ../../plugins/atm-bd-lite/tests
-      - name: Compile atm-bd-lite (fails on any compiler issue)
-        run: uv run --frozen --no-sync --directory "$GITHUB_WORKSPACE" --project crates/atm-bd-types atm-bd compile atm-bd-lite --pyproject crates/atm-bd-types/pyproject.toml </dev/null
       - name: Verify committed phase exports
         working-directory: .
         shell: bash

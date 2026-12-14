@@ -1,53 +1,22 @@
+"""Check installed profile files and references against their install record."""
+
 import hashlib
-import importlib.metadata
 import re
-import runpy
-import subprocess
 import sys
-import tempfile
 import tomllib
 from pathlib import Path
 
 from . import plugins
+from .cron_collect import resolve_template
 
 _REMEDIES = {".claude/project/quality-policy.md": "add .claude/project/quality-policy.md (the repo's quality policy)"}
 
 
-def _assets(repo: Path, name: str) -> Path:
-    python = runpy.run_path(str(Path(__file__).parent / "skills/atm-beads/scripts/profile-python.py"))["selected"](
-        repo, name
-    )
-    script = (
-        "import importlib, importlib.metadata as m, pathlib, sys; "
-        "e=next(x for x in m.entry_points(group='atm_bd.plugins') if x.name==sys.argv[1]); "
-        "print(pathlib.Path(importlib.import_module(e.value.partition(':')[0]).__file__).parent/'assets')"
-    )
-    result = subprocess.run([str(python), "-Ic", script, name], capture_output=True, text=True, check=False)
-    if result.returncode:
-        raise ValueError(f"PROFILE_ENVIRONMENT_INVALID: {name}: {result.stderr.strip()}; run atm-bd install {name}")
-    return Path(result.stdout.strip())
-
-
-def _inventory(root: Path, name: str) -> dict[str, Path]:
-    sources = {}
-    with tempfile.TemporaryDirectory(prefix="atm-bd-lint-") as temporary:
-        repo = Path(temporary)
-
-        def collect(source, destination, *_args):
-            sources[destination.relative_to(repo).as_posix()] = source
-            return destination
-
-        plugins._copy_assets(root, repo, plugins._role_manifest(root, name), [], name, collect)
-        kit = root.parent.parent / "atm_bd"
-        plugins._copy_skills(kit / "skills", repo, set(), collect, None, frozenset())
-        plugins._copy_tree(kit / "templates", repo / ".atm-bd/atm-beads/templates", repo, set(), collect)
-        if base := tomllib.loads((root / "profile.toml").read_text(encoding="utf-8")).get("base"):
-            plugins._copy_tree(root.parent / "bases" / base, repo / ".atm-bd" / base, repo, set(), collect)
-    return sources
-
-
-def _references(repo: Path, paths: dict[str, tuple[Path, str]], names: set[str] | None = None) -> tuple[list[str], int]:
+def _references(
+    repo: Path, paths: dict[str, tuple[Path, str]], names: set[str] | None = None
+) -> tuple[list[str], int]:
     findings, count = [], 0
+    names = names or {owner for _, owner in paths.values()} - {"atm-bd"}
     patterns = (r"\[[^]\n]+\]\(([^)]+)\)", r"`((?:\.atm-bd|\.claude|\.codex|\.cursor|<harness>|docs|scripts)/[^`]+)`")
     for rel, source in sorted(paths.items()):
         file = repo / rel
@@ -56,7 +25,10 @@ def _references(repo: Path, paths: dict[str, tuple[Path, str]], names: set[str] 
         example = False
         for line_no, line in enumerate(file.read_text(encoding="utf-8").splitlines(), 1):
             if line.lstrip().startswith("```"):
-                example = not example and line.strip() in {"```text", "```console"}
+                if example:
+                    example = False
+                elif line.strip() in {"```text", "```console"}:
+                    example = True
                 continue
             if example:
                 continue
@@ -67,71 +39,90 @@ def _references(repo: Path, paths: dict[str, tuple[Path, str]], names: set[str] 
                     matches.append((match.group(1) or match.group(2), True if match.group(1) else "profile"))
             for value, root_relative in matches:
                 value = value.split("#", 1)[0]
-                harness = rel.split("/", 1)[0]
-                root_relative = True if value.startswith("<harness>/") else root_relative
-                if "<harness>" in value and harness not in plugins.HARNESS_DIRS:
+                harness_root = rel.split("/", 1)[0]
+                token = value.startswith("<harness>/")
+                if token:
+                    root_relative = True
+                if token and harness_root not in (*plugins.HARNESS_DIRS, ".atm-bd"):
                     findings.append(f"HARNESS_UNKNOWN: {rel}:{line_no}: {value}; fix reference in {source[0]}")
                     continue
-                value = value.replace("<harness>", harness)
-                if not value or re.search(r"[<>*$~]|\{\{|^[a-zA-Z][a-zA-Z0-9+.-]*:|^/", value.replace("<profile>", "")):
-                    continue
-                root = {"profile": repo / ".atm-bd" / source[1], True: repo, False: file.parent}[root_relative]
-                expansions = sorted(names or ()) if "<profile>" in value else ("",)
-                for name in expansions:
-                    expanded = value.replace("<profile>", name)
-                    if not (target := (root / expanded).resolve()).is_relative_to(repo.resolve()):
-                        continue
-                    count += 1
-                    if not target.exists():
-                        owner = paths.get(target.relative_to(repo.resolve()).as_posix())
-                        fallback = f"run atm-bd install {owner[1]}" if owner else f"fix the reference in {source[0]}"
-                        remedy = _REMEDIES.get(expanded, fallback)
-                        findings.append(f"REFERENCE_NOT_FOUND:\n{rel}:{line_no}: {expanded}: not found; {remedy}")
+                harnesses = plugins.HARNESS_DIRS if token and harness_root == ".atm-bd" else (harness_root,)
+                for harness in harnesses:
+                    harness_value = value.replace("<harness>", harness)
+                    profile_root = repo / ".atm-bd" / source[1]
+                    if root_relative == "profile" and harness_value.startswith("references/"):
+                        profile_root = repo / ".claude" / "skills" / source[1]
+                    elif root_relative == "profile" and harness_value.startswith(
+                        (".atm-bd/", ".claude/", ".codex/", ".cursor/", "docs/", "scripts/")
+                    ):
+                        profile_root = repo
+                    root = {"profile": profile_root, True: repo, False: file.parent}[root_relative]
+                    expansions = sorted(names) if "<profile>" in harness_value else ("",)
+                    for name in expansions:
+                        expanded = harness_value.replace("<profile>", name)
+                        if "<profile>" in expanded or not expanded or re.search(
+                            r"[<>*$~]|\{\{|^[a-zA-Z][a-zA-Z0-9+.-]*:|^/", expanded
+                        ):
+                            continue
+                        target = resolve_template(root, expanded)
+                        if target is None:
+                            continue
+                        count += 1
+                        relative = target.relative_to(repo.resolve()).as_posix()
+                        if not target.exists():
+                            owner = paths.get(relative)
+                            fallback = f"run atm-bd install {owner[1]}" if owner else f"fix the reference in {source[0]}"
+                            remedy = _REMEDIES.get(expanded, fallback)
+                            findings.append(f"REFERENCE_NOT_FOUND:\n{rel}:{line_no}: {expanded}: not found; {remedy}")
     return findings, count
 
 
-def lint(repo: Path, profile: str | None = None, *, report_count: bool = False) -> list[str]:
+def _installed_files(
+    repo: Path, profile: str | None = None, *, include_shared: bool = True
+) -> dict[str, list[tuple[Path, str, str]]]:
     record = repo / ".atm-bd/installed.toml"
-    section = tomllib.loads(record.read_text()).get("atm-bd", {}) if record.is_file() else {}
-    names = set(section.get("plugins", {}))
-    if not names:
-        names = {
-            path.parent.name
-            for harness in plugins.HARNESS_DIRS
-            for path in (repo / harness / "skills").glob("*/SKILL.md")
-            if (repo / ".atm-bd" / path.parent.name).is_dir()
-        }
-    if profile and profile not in names:
-        return [f"PROFILE_NOT_INSTALLED: {profile}; run atm-bd install {profile}"]
-    out, owners, files = [], {}, {}
-    for name in sorted(names):
-        try:
-            inventory = _inventory(_assets(repo, name), name)
-        except (OSError, ValueError, importlib.metadata.PackageNotFoundError) as error:
-            out.append(str(error))
+    if not record.is_file():
+        return {}
+    section = tomllib.loads(record.read_text(encoding="utf-8")).get("atm-bd", {})
+    entries = list(section.get("plugins", {}).items())
+    if include_shared:
+        entries.append(("atm-bd", section.get("shared", {})))
+    files: dict[str, list[tuple[Path, str, str]]] = {}
+    for name, entry in entries:
+        if profile and name not in {profile, "atm-bd"}:
             continue
-        pour = f".atm-bd/{name}/resources/pour.md"
-        if any(rel.endswith("/skills/atm-beads/SKILL.md") for rel in inventory) and not (repo / pour).is_file():
-            action = "run atm-bd install {}" if pour in inventory else "add resources/pour.md to the {} profile wheel"
-            out.append(f"POUR_FILE_MISSING: {name}: {pour} not found; {action.format(name)}")
-        for rel, source in inventory.items():
-            owners.setdefault(rel, []).append((name, source))
-            files[rel] = (source, name)
-    for rel, writers in sorted(owners.items()):
-        if profile and profile not in {name for name, _ in writers}:
+        for relative, digest in entry.get("sha256", {}).items():
+            if relative.startswith((".atm-bd/", ".claude/")):
+                files.setdefault(relative, []).append((repo / relative, name, digest))
+    return files
+
+
+def lint(repo: Path, profile: str | None = None, *, report_count: bool = False) -> list[str]:
+    installed = _installed_files(repo, profile)
+    if not installed and (profile or not (repo / ".atm-bd/installed.toml").is_file()):
+        return [f"PROFILE_NOT_INSTALLED: {profile or 'no profiles'}; run atm-bd install {profile or '<profile>'}"]
+    out = []
+    for rel, writers in sorted(installed.items()):
+        if len(writers) > 1 and len({digest for _, _, digest in writers}) > 1:
+            hashes = {name: digest[:8] for _, name, digest in writers}
+            out.append(
+                f"{rel}: shared copies differ: "
+                + ", ".join(f"{name}={digest}" for name, digest in sorted(hashes.items()))
+                + "; reinstall with matching versions"
+            )
             continue
-        if len(writers) > 1 and len({source.read_bytes() for _, source in writers}) > 1:
-            hashes = {name: hashlib.sha256(source.read_bytes()).hexdigest()[:8] for name, source in writers}
-            detail = ", ".join(f"{name}={digest}" for name, digest in sorted(hashes.items()))
-            out.append(f"{rel}: shared copies differ: {detail}; reinstall with matching versions")
-            continue
-        name, source = next(((name, source) for name, source in writers if name == profile), writers[0])
-        target = repo / rel
+        target, name, digest = writers[0]
         if not target.is_file():
             out.append(f"{rel}: missing from {name}; run atm-bd install {name}")
-        elif target.read_bytes() != source.read_bytes():
+        elif hashlib.sha256(target.read_bytes()).hexdigest() != digest:
             out.append(f"{rel}: differs from {name} wheel; run atm-bd install {name}")
-    refs, count = _references(repo, files, names)
+    references = {
+        rel: (writers[0][0], writers[0][1])
+        for rel, writers in installed.items()
+        if rel.startswith((".atm-bd/", ".claude/skills/"))
+    }
+    names = {owner for _, owner in references.values()} - {"atm-bd"}
+    refs, count = _references(repo, references, names)
     if report_count:
         print(f"References checked: {count}", file=sys.stderr)
     return out + refs

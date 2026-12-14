@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -71,9 +72,8 @@ def local_version_environment_for_legacy_cli_fixtures(request, monkeypatch):
         import sys
         from types import SimpleNamespace
 
-        from atm_bd import lint, plugins, venvs
+        from atm_bd import venvs
 
-        monkeypatch.setattr(lint, "_assets", lambda repo, name: plugins.registry()[name])
         monkeypatch.setattr(
             venvs,
             "distribution",
@@ -82,3 +82,26 @@ def local_version_environment_for_legacy_cli_fixtures(request, monkeypatch):
         monkeypatch.setattr(venvs, "use_running", lambda dist: Path(sys.prefix) / "bin/python")
         monkeypatch.setattr(venvs, "ensure", lambda dist, version: Path(sys.prefix) / "bin/python")
         monkeypatch.setattr(venvs, "floor_warning", lambda *_: None)
+
+
+@pytest.fixture(autouse=True)
+def source_profile_assets_for_install_tests(request, monkeypatch, tmp_path):
+    """Assemble the lite wheel's declared asset layout for source-tree tests."""
+    if request.path.name not in {"test_install.py", "test_cli.py", "test_venvs.py", "test_surface.py"}:
+        return
+    import shutil
+
+    from atm_bd import plugins
+
+    source = CRATE.parents[1] / "plugins" / "atm-bd-lite"
+    assets = tmp_path / "atm-bd-lite-assets"
+    assets.mkdir()
+    shutil.copy2(source / "roles.toml", assets / "roles.toml")
+    version = re.search(r"(?m)^version:\s*([^\s]+)", (source / "SKILL.md").read_text()).group(1)
+    profile = (source / "profile.toml").read_text()
+    (assets / "profile.toml").write_text(re.sub(r"(?m)^(name = [^\n]+\n)", rf'\1version = "{version}"\n', profile))
+    for name in ("roles", "formulas", "templates"):
+        shutil.copytree(source / name, assets / name)
+    shutil.copytree(source, assets / "skills/atm-bd-lite")
+    registry = plugins.registry()
+    monkeypatch.setattr(plugins, "registry", lambda: {**registry, "atm-bd-lite": assets})

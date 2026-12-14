@@ -1,12 +1,22 @@
 """Profile-base checks distinguish actual repository paths."""
 
+import hashlib
 from pathlib import Path
 
 from atm_bd.lint import lint
 
 
+def _write_records(repo: Path, hashes: dict[str, dict[str, str]]) -> None:
+    import tomlkit
+
+    record = repo / ".atm-bd/installed.toml"
+    record.parent.mkdir(parents=True, exist_ok=True)
+    record.write_text(
+        tomlkit.dumps({"atm-bd": {"plugins": {name: {"sha256": files} for name, files in hashes.items()}}})
+    )
+
+
 def test_lint_keeps_distinct_profile_paths_separate(tmp_path: Path, monkeypatch) -> None:
-    from atm_bd import lint as lint_module
 
     inventories = {}
     for name, text in (("a", "first"), ("b", "second")):
@@ -16,14 +26,12 @@ def test_lint_keeps_distinct_profile_paths_separate(tmp_path: Path, monkeypatch)
         path = tmp_path / ".atm-bd" / name / "formulas/shared.toml"
         path.parent.mkdir(parents=True)
         path.write_text(text)
-        inventories[name] = {str(path.relative_to(tmp_path)): path}
-    monkeypatch.setattr(lint_module, "_assets", lambda repo, name: Path(name))
-    monkeypatch.setattr(lint_module, "_inventory", lambda root, name: inventories[name])
+        inventories[name] = {str(path.relative_to(tmp_path)): hashlib.sha256(text.encode()).hexdigest()}
+    _write_records(tmp_path, inventories)
     assert lint(tmp_path) == []
 
 
 def test_lint_keeps_base_and_profile_paths_separate(tmp_path: Path, monkeypatch) -> None:
-    from atm_bd import lint as lint_module
 
     skill = tmp_path / ".claude/skills/a/SKILL.md"
     skill.parent.mkdir(parents=True)
@@ -33,9 +41,8 @@ def test_lint_keeps_base_and_profile_paths_separate(tmp_path: Path, monkeypatch)
         path = tmp_path / ".atm-bd" / owner / "formulas/same.toml"
         path.parent.mkdir(parents=True)
         path.write_text("content")
-        inventory[str(path.relative_to(tmp_path))] = path
-    monkeypatch.setattr(lint_module, "_assets", lambda repo, name: Path(name))
-    monkeypatch.setattr(lint_module, "_inventory", lambda root, name: inventory)
+        inventory.setdefault(owner, {})[str(path.relative_to(tmp_path))] = hashlib.sha256(b"content").hexdigest()
+    _write_records(tmp_path, inventory)
     assert lint(tmp_path) == []
 
 
@@ -62,9 +69,7 @@ def test_install_and_shared_base_sources(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr(plugins, "registry", lambda: roots)
     monkeypatch.setattr(plugins, "specs", lambda: {"a": "package_a:Profile", "b": "package_b:Profile"})
     monkeypatch.setattr(plugins.resources, "files", lambda name: {"package_a": package_a, "package_b": package_b}[name])
-    from atm_bd import lint as lint_module
 
-    monkeypatch.setattr(lint_module, "_assets", lambda repo, name: roots[name])
     repo = tmp_path / "repo"
     repo.mkdir()
     plugins.install("a", repo)
@@ -159,3 +164,49 @@ def test_install_and_shared_base_sources(tmp_path: Path, monkeypatch) -> None:
     assert copies == [repo / ".atm-bd/common/formulas/common.toml"]
     assert installs == ["a", "b"]
     assert lint(repo) == []
+
+
+def test_compile_and_lint_fail_on_missing_reference_in_shared_base(tmp_path: Path, monkeypatch) -> None:
+    import json
+
+    from atm_bd import cli, plugins
+
+    packages, roots = {}, {}
+    formula = (
+        "---\nrequired_variables: [dev]\nmetadata:\n  examples:\n    default: {dev: dev-agent}\n---\n"
+        'formula = "common"\n[[steps]]\nid = "dev"\nassignee = "{{ dev }}"\n'
+        'labels = ["stage:dev"]\n[steps.metadata]\ntemplate = "references/task.xml.j2"\n'
+    )
+    for name in ("alpha", "beta"):
+        package = tmp_path / f"package-{name}"
+        assets = package / "assets"
+        base = package / "bases/common"
+        (assets / f"skills/{name}").mkdir(parents=True)
+        (assets / "roles").mkdir()
+        base.joinpath("formulas").mkdir(parents=True)
+        base.joinpath("roles").mkdir()
+        (assets / "profile.toml").write_text(f'name = "{name}"\nversion = "1.0"\nbase = "common"\n')
+        (assets / "roles.toml").write_text('[roles]\ndev = "roles/dev.md"\n')
+        (assets / "roles/dev.md").write_text("dev role\n")
+        (assets / f"skills/{name}/SKILL.md").write_text(f"---\nversion: 1.0\n---\n{name}\n")
+        (base / "formulas/common.formula.toml.j2").write_text(formula)
+        (base / "roles/dev.md").write_text("dev role\n")
+        packages[name], roots[name] = package, assets
+
+    monkeypatch.setattr(plugins, "registry", lambda: roots)
+    monkeypatch.setattr(plugins, "specs", lambda: {name: f"package_{name}:Profile" for name in roots})
+    monkeypatch.setattr(plugins.resources, "files", lambda name: packages[name.removeprefix("package_")])
+    repo = tmp_path / "consumer"
+    repo.mkdir()
+    plugins.install("alpha", repo)
+    plugins.install("beta", repo)
+    route_root = tmp_path / "managed-env/scripts"
+    route_root.mkdir(parents=True)
+    monkeypatch.setattr(cli, "_runtime_route_root", lambda _name, _repo: route_root)
+
+    assert cli.compile_profile("alpha", repo) == 1
+    report = repo / "site/reports" / cli._reports_version(repo) / "alpha/compiler.json"
+    compiled = json.loads(report.read_text())
+    assert any("references/task.xml.j2" in issue["message"] for issue in compiled["issues"])
+    findings = lint(repo, "alpha")
+    assert any("references/task.xml.j2" in finding for finding in findings)
