@@ -1,14 +1,14 @@
-# Requirement: Name ATM task-assignment templates under the wheel's templates folder
+# Requirement: Keep ATM task-assignment templates in the repository
 
 **Status:** Draft  
-**Version:** 0.2.0  
+**Version:** 0.1.0  
 **Created:** 2026-12-13  
-**Last Updated:** 2026-12-14  
+**Last Updated:** 2026-12-13  
 **Owner:** Rand Lee  
 
 ---
 
-## REQ-ABD-0068: Name ATM task-assignment templates under the wheel's templates folder
+## REQ-ABD-0068: Keep ATM task-assignment templates in the repository
 
 **Status:** Draft  
 
@@ -18,11 +18,11 @@ Definitions: sc-compose is the CLI and Python package that renders templates; a 
 
 **MUST statements:**
 
-- Each `atm task assign` call that the profile cron makes MUST name its assignment or close template by a path under `{{ templates }}`, the templates folder of the profile's wheel at the version that the profile's `SKILL.md` names.
+- A profile skill or agent that calls atm task assign MUST pass a template path relative to the repository root that names a template file in the repository.
 
 ### Rationale
 
-ATM does not read sc-compose drop-ins, so `atm task assign` needs a real template path (ANC-123). Since version 0.2.0 the assignment and close `.j2` templates live only in the profile's wheel and are not written into the repository (REQ-ABD-0070 v0.2.0), so the profile cron passes `{{ templates }}` and names each template under that folder instead of by a repository path. Version 0.1.0 required a repository-root-relative path to a template file in the repository. Source of the change: the G7 plan (`plan-final-reports-and-pinning.md`, G7-3 and "What stays copied in each harness folder"), implemented in phase rp sprint rp-3 (PR #355, merged in #361).
+ATM does not read sc-compose drop-ins, so templates used by atm task assign remain repository files (ANC-123).
 
 ### Success Criteria
 
@@ -30,7 +30,7 @@ The acceptance check below passes against the installed package and repository l
 
 **Acceptance Criteria:**
 
-- [ ] For every `atm task assign` call the profile cron makes, the template path lies under the `templates` folder of the profile wheel that the profile's `SKILL.md` version selects, and resolves to an existing file there.
+- [ ] For every atm task assign call in a profile skill or agent, the supplied template path is repository-root-relative and resolves to an existing repository file.
 
 ### Test Strategy
 
@@ -41,7 +41,7 @@ The acceptance check below passes against the installed package and repository l
 
 ### Related Documents
 
-A8 of the approved file-reorganization plan; anchor ANC-123; G7-3 of the G7 plan; REQ-ABD-0070.
+A8 of the approved file-reorganization plan; anchor ANC-123.
 
 **Architecture Decisions:**
 
