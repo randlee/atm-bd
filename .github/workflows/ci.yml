@@ -62,6 +62,9 @@ jobs:
           git -C "$RUNNER_TEMP/synaptic-canvas" checkout -q --detach FETCH_HEAD
           (cd "$RUNNER_TEMP/synaptic-canvas" && "$RUNNER_TEMP/clean-venv/bin/python" tools/sc-install.py install sc-gh-stack --dest "$RUNNER_TEMP/scratch/.claude")
           "$RUNNER_TEMP/clean-venv/bin/atm-bd" install atm-bd-lite --repo "$RUNNER_TEMP/scratch"
+          # Every repo has its own quality policy; the QA role requires it.
+          mkdir -p "$RUNNER_TEMP/scratch/.claude/project"
+          printf '# Repository Quality Policy\n' > "$RUNNER_TEMP/scratch/.claude/project/quality-policy.md"
           "$RUNNER_TEMP/clean-venv/bin/atm-bd" lint --profile atm-bd-lite --repo "$RUNNER_TEMP/scratch"
           test ! -e "$RUNNER_TEMP/scratch/.atm-bd-lite" -a ! -e "$RUNNER_TEMP/scratch/.atm-bd/base"
           test -f "$RUNNER_TEMP/scratch/.atm-bd/atm-bd-lite/roles/quality-mgr.atm-bd.md"
