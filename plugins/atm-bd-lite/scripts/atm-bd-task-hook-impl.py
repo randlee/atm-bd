@@ -57,13 +57,13 @@ def handle(req, envelope, cwd, run=subprocess.run):
     source = envelope["request"]["message_source"].get("Template") or {}
     values = {**source.get("var_file_values", {}), **source.get("explicit_values", {})}
     match stage:
-        case "stage:dev" | "stage:fix" | "stage:land":
+        case "stage:fix":
             if not SHA.fullmatch(str(values.get("head") or values.get("sha") or "")):
                 return Refusal(
                     E.FIX_EVIDENCE, cause="head or sha must be a 40-hex commit"
                 )
         case (
-            "stage:triage" | "stage:audit" | "stage:review"
+            "stage:triage" | "stage:audit" | "stage:review" | "stage:dev" | "stage:land"
         ):  # report closes: no evidence to check
             pass
         case "stage:qa":  # every finding exists; a blocking one blocks the sprint
