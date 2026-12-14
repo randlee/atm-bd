@@ -24,7 +24,7 @@
 
 ### Rationale
 
-Rand ruled on 2026-12-15 at 07:47 PT, "This won't work: and that no two profiles own the same file. I tell you this every time you list it. There are shared files.", which supersedes ANC-055: several profiles may write the same file, so a path written by more than one installed profile is not a conflict and needs no shared declaration. Such a copy is safe only when every copy is identical; a difference means the profiles were installed at mismatched versions, and the remedy is to reinstall matching versions. Paths are compared as real repository paths, so two profiles writing the same installed file are compared even when their assets lie in different folders. Version 0.2.0 required a shared declaration and reported profile-owned paths written by another profile as conflicts; this version replaces those rules.
+Rand ruled on 2026-12-14 at 07:47 PT, "This won't work: and that no two profiles own the same file. I tell you this every time you list it. There are shared files.", which supersedes ANC-055: several profiles may write the same file, so a path written by more than one installed profile is not a conflict and needs no shared declaration. Such a copy is safe only when every copy is identical; a difference means the profiles were installed at mismatched versions, and the remedy is to reinstall matching versions. Paths are compared as real repository paths, so two profiles writing the same installed file are compared even when their assets lie in different folders. Version 0.2.0 required a shared declaration and reported profile-owned paths written by another profile as conflicts; this version replaces those rules.
 
 ### Success Criteria
 
