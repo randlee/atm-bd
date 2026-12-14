@@ -69,3 +69,16 @@ def test_shared_copies_identical_or_conflicting(tmp_path, monkeypatch):
     assert lint_module.lint(tmp_path) == []
     roots["b"].write_text("different")
     assert any("shared copies differ: a=" in row and "b=" in row for row in lint_module.lint(tmp_path))
+
+
+def test_template_references_follow_consumer_roots(tmp_path):
+    root = tmp_path / ".atm-bd/demo"
+    (root / "formulas").mkdir(parents=True)
+    (root / "templates").mkdir()
+    (root / "templates/task.j2").write_text("ok")
+    file = root / "formulas/flow.toml.j2"
+    file.write_text('template = "templates/task.j2"\n--template docs/missing.j2\n')
+    findings, count = lint_module._references(tmp_path, {str(file.relative_to(tmp_path)): (file, "demo")})
+    assert count == 2
+    assert len(findings) == 1
+    assert ".atm-bd/demo/formulas/flow.toml.j2:2: docs/missing.j2: not found" in findings[0]
