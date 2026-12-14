@@ -61,7 +61,7 @@ def _copy_file(source, destination, repo, records, origin, source_root, profile,
         {
             "destination": destination.relative_to(repo).as_posix(),
             "origin": origin,
-            "source": Path(source).relative_to(source_root).as_posix(),
+            "source": Path(source).resolve().relative_to(Path(source_root).resolve()).as_posix(),
             "profile": profile,
             "how": how,
             "sha256": hashlib.sha256(destination.read_bytes()).hexdigest(),

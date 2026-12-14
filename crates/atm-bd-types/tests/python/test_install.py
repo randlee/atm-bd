@@ -13,6 +13,35 @@ from atm_bd.profile import CoreProfile
 from conftest import install_sc_gh_stack
 
 
+def test_copy_file_records_source_across_venv_symlink(tmp_path):
+    source_root = tmp_path / "environment/lib/python3.11/site-packages/atm_bd"
+    source_root.mkdir(parents=True)
+    source = source_root / "templates/example.j2"
+    source.parent.mkdir()
+    source.write_text("template", encoding="utf-8")
+    managed_root = tmp_path / "home/.local/share/atm-bd/venvs/atm-bd-0.25.25/lib/python3.11/site-packages/atm_bd"
+    managed_root.parent.mkdir(parents=True)
+    managed_root.symlink_to(source_root, target_is_directory=True)
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    destination = repo / ".atm-bd/atm-beads/templates/example.j2"
+    destination.parent.mkdir(parents=True)
+    records = []
+
+    plugins._copy_file(
+        source,
+        destination,
+        repo,
+        records,
+        "atm-bd@0.25.25",
+        managed_root,
+        "atm-bd-lite",
+        "copytree",
+    )
+
+    assert records[0]["source"] == "templates/example.j2"
+
+
 def write_quality_policy(repo: Path) -> None:
     policy = repo / ".claude/project/quality-policy.md"
     policy.parent.mkdir(parents=True, exist_ok=True)

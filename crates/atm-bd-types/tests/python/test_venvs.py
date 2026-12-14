@@ -7,6 +7,24 @@ from atm_bd import venvs
 from atm_bd.cron_errors import CommandFailure
 
 
+def test_matches_ignores_python_environment(tmp_path, monkeypatch):
+    import subprocess
+
+    monkeypatch.setenv("PYTHONPATH", "/stale/site-packages")
+    calls = []
+
+    def run(command, **kwargs):
+        calls.append((command, kwargs))
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(venvs.subprocess, "run", run)
+    python = tmp_path / "bin/python"
+    assert venvs._matches(python, "hexide-bd", "0.1.15")
+    assert len(calls) == 1
+    assert "-Ec" in calls[0][0]
+    assert "env" not in calls[0][1]
+
+
 def test_release_and_prerelease_versions_have_separate_environments(tmp_path):
     assert venvs.environment("My_Profile", "1.2.3", tmp_path) == tmp_path / ".local/share/atm-bd/venvs/my-profile-1.2.3"
     assert (
@@ -148,11 +166,15 @@ def test_install_reexecs_into_selected_version_environment(tmp_path, monkeypatch
     repo = tmp_path / "repo"
     repo.mkdir()
     monkeypatch.setenv("HOME", str(home))
-    site_packages = next((Path(sys.prefix) / "lib").glob("python*/site-packages"))
-    monkeypatch.setenv("PYTHONPATH", str(site_packages))
 
     selected = venvs.environment(dist.metadata["Name"], version, home=home)
     venv.EnvBuilder(with_pip=False).create(selected)
+    site_packages = selected / "lib" / f"python{sys.version_info.major}.{sys.version_info.minor}" / "site-packages"
+    dist_info = site_packages / f"{dist.metadata['Name'].replace('-', '_')}-{version}.dist-info"
+    dist_info.mkdir()
+    (dist_info / "METADATA").write_text(
+        f"Metadata-Version: 2.1\nName: {dist.metadata['Name']}\nVersion: {version}\n", encoding="utf-8"
+    )
     assert selected.resolve() != Path(sys.prefix).resolve()
     assert venvs._matches(selected / "bin/python", dist.metadata["Name"], version)
 

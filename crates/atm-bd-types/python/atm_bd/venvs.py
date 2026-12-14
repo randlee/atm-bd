@@ -40,7 +40,7 @@ def _matches(python: Path, name: str, version: str) -> bool:
         result = subprocess.run(
             [
                 str(python),
-                "-c",
+                "-Ec",
                 "import importlib.metadata as m,sys; sys.exit(m.version(sys.argv[1]) != sys.argv[2])",
                 name,
                 version,
