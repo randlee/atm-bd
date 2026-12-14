@@ -18,7 +18,7 @@ def setup(monkeypatch, tmp_path):
         "beads": [],
     }
 
-    def command(args, repo, *, timeout=None):
+    def command(args, repo, *, timeout=None, env=None):
         data["timeouts"].append(timeout)
         return json.dumps(data["tasks"] if args[1] == "task" else {"members": data["members"]})
 
@@ -118,7 +118,7 @@ def test_alias_counted(setup):
 def test_read_failure(monkeypatch, setup, failed):
     _, run = setup
 
-    def command(args, repo, *, timeout=None):
+    def command(args, repo, *, timeout=None, env=None):
         if args[1] == failed:
             raise OSError("controlled failure")
         return "[]"

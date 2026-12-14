@@ -35,10 +35,6 @@ def environment(dist: str, version: str, home: Path | None = None) -> Path:
     return base / directory / f"{canonicalize_name(dist)}-{version}"
 
 
-def interpreter(dist: str, version: str, home: Path | None = None) -> Path:
-    return environment(dist, version, home) / "bin/python"
-
-
 def _matches(python: Path, name: str, version: str) -> bool:
     try:
         result = subprocess.run(
@@ -55,26 +51,6 @@ def _matches(python: Path, name: str, version: str) -> bool:
         return result.returncode == 0
     except OSError:
         return False
-
-
-def latest_released(dist: str, home: Path | None = None) -> str:
-    root = (home or Path.home()) / ".local/share/atm-bd/venvs"
-    prefix = f"{canonicalize_name(dist)}-"
-    versions = []
-    for path in root.glob(f"{prefix}*"):
-        try:
-            version = Version(path.name[len(prefix) :])
-            if (
-                not version.is_prerelease
-                and (path / "bin/python").is_file()
-                and _matches(path / "bin/python", dist, str(version))
-            ):
-                versions.append(version)
-        except ValueError:
-            continue
-    if not versions:
-        raise CommandFailure(f"PROFILE_VERSION_UNAVAILABLE: no released {dist} environment; install a named version")
-    return str(max(versions))
 
 
 def use_running(dist) -> Path:
@@ -137,25 +113,8 @@ def ensure(dist, version: str) -> Path:
     if install.returncode:
         repo = github_repo(dist)
         with tempfile.TemporaryDirectory(prefix="atm-bd-wheel-") as directory:
-            subprocess.run(
-                ["gh", "release", "download", f"v{version}", "--repo", repo, "--pattern", "*.whl", "--dir", directory],
-                check=True,
-            )
-            subprocess.run(
-                [
-                    "gh",
-                    "release",
-                    "download",
-                    f"v{version}",
-                    "--repo",
-                    repo,
-                    "--pattern",
-                    "checksums.txt",
-                    "--dir",
-                    directory,
-                ],
-                check=True,
-            )
+            download = ["gh", "release", "download", f"v{version}", "--repo", repo, "--dir", directory]
+            subprocess.run([*download, "--pattern", "*.whl", "--pattern", "checksums.txt"], check=True)
             wheels = sorted(Path(directory).glob("*.whl"))
             if not wheels:
                 raise CommandFailure(f"PROFILE_VERSION_UNAVAILABLE: no wheel for {name} {version} in {repo}")
@@ -171,7 +130,6 @@ def ensure(dist, version: str) -> Path:
                 [str(python), "-m", "pip", "install", "--find-links", directory, f"{name}=={version}"],
                 check=True,
             )
-    (target / ".complete").touch()
     return python
 
 

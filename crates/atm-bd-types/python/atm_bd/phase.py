@@ -54,11 +54,9 @@ def load_identity_for_stop(repo: Path, phase_name: str) -> tuple[str, str] | Ref
     path = _path(repo, phase_name)
     if isinstance(path, Refusal):
         return path
-    try:
-        with path.open("rb") as stream:
-            value = tomllib.load(stream)
-    except (OSError, tomllib.TOMLDecodeError) as error:
-        return Refusal(ErrorId.PHASE_CONFIG_INVALID, cause=f"cannot read {path}: {error}")
+    value = _raw(path)
+    if isinstance(value, Refusal):
+        return value
     phase = value.get("phase")
     team = value.get("team")
     if not isinstance(phase, str) or phase != phase_name:
