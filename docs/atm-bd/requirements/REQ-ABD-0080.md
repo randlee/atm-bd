@@ -1,14 +1,14 @@
-# Requirement: Lint allows identical shared copies across profiles and reports owned-path conflicts
+# Requirement: Lint requires identical copies of a path written by several profiles
 
 **Status:** Draft  
-**Version:** 0.2.0  
+**Version:** 0.3.0  
 **Created:** 2026-12-13  
 **Last Updated:** 2026-12-14  
 **Owner:** Rand Lee  
 
 ---
 
-## REQ-ABD-0080: Lint allows identical shared copies across profiles and reports owned-path conflicts
+## REQ-ABD-0080: Lint requires identical copies of a path written by several profiles
 
 **Status:** Draft  
 
@@ -16,22 +16,19 @@
 
 **MUST statements:**
 
-- When a shared path of every installed profile that writes it has copies that are not byte-identical, `atm-bd lint` MUST fail with a message naming the path and those profiles.
-- When a profile-owned path of one installed profile is also written by another installed profile, `atm-bd lint` MUST fail with a message naming the path and both profiles.
+- When two or more installed profiles write a file at the same real repository path and their copies are not byte-identical, `atm-bd lint` MUST print `<path>: shared copies differ: <profile>=<sha8>, ...; reinstall with matching versions`, listing each of those profiles with the first eight hexadecimal digits of the SHA-256 digest of its copy.
 
 **MUST NOT statements:**
 
-- `atm-bd lint` MUST NOT report a path written by two or more installed profiles when the path is a shared path of every one of them and all its copies are byte-identical.
+- `atm-bd lint` MUST NOT print a `provided by` message for a real repository path that two or more installed profiles write.
 
 ### Rationale
 
-Rand ruled on 2026-12-15 that two profiles writing the same path must occur for shared files and skills, so lint can no longer treat every repeated path as an error. A shared copy is safe only when every copy is identical; a difference means mismatched versions, and the remedy is to reinstall matching versions. A path one profile owns is not meant to be written by another, so an overlap there stays a conflict. Version 0.1.0 reported every path provided by a profile and its profile-base, or by two profiles (ANC-055); this version replaces that rule.
+Rand ruled on 2026-12-15 that there are shared files: several profiles may write the same file, so a path written by more than one installed profile is not a conflict and needs no shared declaration. Such a copy is safe only when every copy is identical; a difference means the profiles were installed at mismatched versions, and the remedy is to reinstall matching versions. Paths are compared as real repository paths, so two profiles writing the same installed file are compared even when their assets lie in different folders. Version 0.2.0 required a shared declaration and reported profile-owned paths written by another profile as conflicts; this version replaces those rules.
 
 ### Success Criteria
 
 **Acceptance Criteria:**
 
-- [ ] Install two profiles that both list the same path in `[atm-bd.shared].files` with identical content; run `atm-bd lint` and verify it reports nothing for that path.
-- [ ] Install a profile whose profile-base provides a path that another profile lists as shared, with identical content; run `atm-bd lint` and verify it reports nothing for that path.
-- [ ] Change one shared copy so the copies differ; run `atm-bd lint` and verify it fails naming the path and both profiles.
-- [ ] Install a profile that owns a path and another profile that also writes that path; run `atm-bd lint` and verify it fails naming the path and both profiles.
+- [ ] Install two profiles that both write the same real repository path with identical content, without listing it in `[atm-bd.shared].files`; run `atm-bd lint` and verify it reports nothing for that path.
+- [ ] Change one copy so the copies differ; run `atm-bd lint` and verify it prints `<path>: shared copies differ: ...; reinstall with matching versions` naming both profiles with their 8-digit hashes, and no `provided by` message.
