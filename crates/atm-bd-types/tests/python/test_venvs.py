@@ -148,3 +148,40 @@ def test_clean_home_installs_from_running_environment(tmp_path, monkeypatch, cap
     assert target.is_symlink() and target.resolve() == prefix
     assert calls == [("example", repo)]
     assert "Using running environment" in capsys.readouterr().out
+
+
+def test_install_reexecs_into_selected_version_environment(tmp_path, monkeypatch):
+    """REQ-ABD-0026: re-executing in the selected version must install the profile files."""
+    import os
+    import sys
+    import venv
+
+    from atm_bd import cli
+    from conftest import install_sc_gh_stack
+
+    profile = "atm-bd-lite"
+    dist = venvs.distribution(profile)
+    version = dist.version
+    home = tmp_path / "home"
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    package_source = Path(__file__).resolve().parents[2] / "python"
+    site_packages = next((Path(sys.prefix) / "lib").glob("python*/site-packages"))
+    monkeypatch.setenv("PYTHONPATH", os.pathsep.join((str(package_source), str(site_packages))))
+    install_sc_gh_stack(repo)
+    command_dir = tmp_path / "bin"
+    command_dir.mkdir()
+    bd = command_dir / "bd"
+    bd.write_text(f"#!{sys.executable}\nprint('test')\n", encoding="utf-8")
+    bd.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{command_dir}{os.pathsep}{os.environ['PATH']}")
+
+    selected = venvs.environment(dist.metadata["Name"], version, home=home)
+    venv.EnvBuilder(with_pip=False).create(selected)
+    assert selected.resolve() != Path(sys.prefix).resolve()
+    assert venvs._matches(selected / "bin/python", dist.metadata["Name"], version)
+
+    assert cli.main(["install", profile, "--repo", str(repo)]) == 0
+    assert (repo / ".atm-bd/installed.toml").is_file()
+    assert (repo / ".claude/skills/atm-bd-lite/SKILL.md").is_file()
