@@ -20,17 +20,17 @@ from atm_bd_types import (
 from . import START_STOP_COMMAND_TIMEOUT_SECONDS, atm, phase, plugins
 from .bd import Bd, BdError
 from .cron_errors import CommandFailure
-from .plan_checks import check_branch, check_index, check_model, check_reviewers, check_stack
+from .plan_checks import check_graph, check_index
 
 TASK_HOOKS = ("task.close", "task.assign", "task.start")
 PLAN_CHECKS = {
-    "model": lambda checks: check_model(checks) + check_index(checks, 1),
-    "index-missing": lambda checks: check_index(checks, 2),
-    "index-extra": lambda checks: check_index(checks, 3),
-    "branch": check_branch,
-    "index-dependencies": lambda checks: check_index(checks, 5),
-    "stack": check_stack,
-    "reviewers": check_reviewers,
+    "model": lambda checks: check_graph(checks) + check_index(checks, 1) + _ported_checks(checks, "model"),
+    "index-missing": lambda checks: check_index(checks, 2) + _ported_checks(checks, "index-missing"),
+    "index-extra": lambda checks: check_index(checks, 3) + _ported_checks(checks, "index-extra"),
+    "branch": lambda checks: _ported_checks(checks, "branch"),
+    "index-dependencies": lambda checks: check_index(checks, 5) + _ported_checks(checks, "index-dependencies"),
+    "stack": lambda checks: _ported_checks(checks, "stack"),
+    "reviewers": lambda checks: _ported_checks(checks, "reviewers"),
 }
 
 __all__ = ["CoreProfile", "PhaseContext", "PhaseProfile", "context"]
@@ -79,6 +79,24 @@ def missing_attach(beads: list[dict], *, root: str, ref: str, error_id: str, rem
     if any(str(bead.get("id", "")).startswith(f"{root}.{ref}-") for bead in beads):
         return None
     return Finding(f"{error_id}: {remedy}", True)
+
+
+def _ported_checks(checks, kind: str) -> list[str]:
+    from . import validate_plan
+
+    config: validate_plan.plan_io.PhaseConfig = {
+        "root": checks.settings["root"],
+        "integration_branch": checks.branch,
+        "plan": checks.plan,
+        "lead": "",
+    }
+    rows: list[validate_plan.plan_io.PlanRow] = [
+        {"sprint": row["sprint"], "depends_on": row.get("depends_on", [])} for row in checks.index
+    ]
+    problems = []
+    validator = validate_plan.Beads(validate_plan.bead_rows(checks.beads), None, checks.phase, stage=checks.stage)
+    validate_plan.check(validator, config, rows, problems, False, checks.repo, checks.reviewers, only=kind)
+    return [f"{item}; correct the bead or plan and rerun atm-bd verify" for item in problems]
 
 
 class CoreProfile:
@@ -144,9 +162,8 @@ class CoreProfile:
             errors,
         )
         checkers = {**CoreProfile.plan_checks, **self.plan_checks}
-        return [
-            Finding(issue, True) for key, checker in checkers.items() if key != "reviewers" for issue in checker(checks)
-        ]
+        issues = [issue for key, checker in checkers.items() if key != "reviewers" for issue in checker(checks)]
+        return [Finding(issue, True) for issue in issues]
 
     def validate(self, ctx: PhaseContext) -> list[Finding]:
         from atm_bd_types import Refusal
@@ -199,18 +216,25 @@ class CoreProfile:
             )
             checkers = {**CoreProfile.plan_checks, **self.plan_checks}
             issues = [issue for checker in checkers.values() for issue in checker(checks)]
+            if checks.reviewer_error:
+                issues.append(f"{checks.reviewer_error}; check the ATM team and retry")
             warnings = [
                 Finding(f"PLAN WARNING: {warning}", False)
                 for warning in graph_warnings(config.phase, settings, beads, self.container_stage)
             ]
             try:
                 doctor = Bd(repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS).doctor()
-            except BdError:
-                doctor = None
-            if not isinstance(doctor, dict):
-                warnings.append(Finding("PLAN WARNING: bd doctor could not complete", False))
-            elif any(isinstance(row, dict) and row.get("status") == "error" for row in doctor.get("checks", [])):
-                warnings.append(Finding("PLAN WARNING: bd doctor reported errors", False))
+            except BdError as error:
+                raise CommandFailure(
+                    f"PHASE_BEADS_INVALID: bd doctor: {error}; run bd doctor and fix its errors"
+                ) from error
+            if (
+                not isinstance(doctor, dict)
+                or not isinstance(doctor.get("checks"), list)
+                or doctor.get("overall_ok") is False
+                or any(isinstance(row, dict) and row.get("status") == "error" for row in doctor["checks"])
+            ):
+                raise CommandFailure("PHASE_BEADS_INVALID: bd doctor: did not pass; run bd doctor and fix its errors")
         except CommandFailure:
             raise
         except (TypeError, ValueError, RuntimeError) as error:

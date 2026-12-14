@@ -5,6 +5,7 @@ from pathlib import Path
 from atm_bd import bd, cron_errors
 from atm_bd import profile as profile_module
 from atm_bd.plan_checks import PlanChecks
+from atm_bd.plan_checks import check_graph as check_dependency_graph
 from atm_bd.profile import CoreProfile
 
 
@@ -34,7 +35,7 @@ def check_graph(phase, settings, beads, branch, reviewers=()):
     )
     profile = CoreProfile()
     return (
-        profile.plan_checks["model"](checks)
+        check_dependency_graph(checks)
         + profile.plan_checks["branch"](checks)
         + profile.plan_checks["stack"](checks)
         + profile.plan_checks["reviewers"](checks)
@@ -80,20 +81,24 @@ def test_phase_graph_and_reviewers():
 
 
 def test_profile_container_stage_and_non_qa_review():
-    root = {"id": "r", "metadata": {"phase": "p", "integration_branch": "main"}}
-    stack = {"id": "r.stack", "parent": "r", "metadata": {"trunk": "main", "stack_number": None, "layers": []}}
+    root = {"id": "t-phase-p", "metadata": {"phase": "p", "integration_branch": "main"}}
+    stack = {
+        "id": "t-phase-p.stack",
+        "parent": "t-phase-p",
+        "metadata": {"trunk": "main", "stack_number": None, "layers": []},
+    }
     wave = {"id": "w", "parent": "wrong", "status": "closed", "labels": ["phase-p", "stage:wave"]}
     review = {"id": "review", "status": "open", "labels": ["phase-p", "stage:review"]}
-    settings = {"root": "r", "container_stage": "wave"}
+    settings = {"root": "t-phase-p", "container_stage": "wave"}
     errors = check_graph("p", settings, [root, stack, wave, review], "main")
-    assert errors == ["w: container is not a child of r"]
+    assert errors == ["w: container is not a child of t-phase-p"]
 
 
 def test_graph_refuses_unknown_blocker_and_missing_stack():
-    root = {"id": "r", "metadata": {"phase": "p", "integration_branch": "main"}}
+    root = {"id": "t-phase-p", "metadata": {"phase": "p", "integration_branch": "main"}}
     task = {"id": "task", "labels": ["phase-p"], "dependencies": [{"dependency_type": "blocks", "id": "lost"}]}
-    errors = check_graph("p", {"root": "r"}, [root, task], "main")
-    assert any("stack ledger" in error for error in errors)
+    errors = check_graph("p", {"root": "t-phase-p"}, [root, task], "main")
+    assert any("stack bead" in error for error in errors)
     assert any("unknown blocker lost" in error for error in errors)
 
 
@@ -105,11 +110,16 @@ def test_preflight_reads_live_beads_and_reports_invalid_reviewer(tmp_path, monke
     import pytest
     from atm_bd import cli, plan_graph
 
+    monkeypatch.setattr("atm_bd.bead_models.validate_phase", lambda *_args: [])
     monkeypatch.setattr(
         plan_graph.subprocess, "run", lambda *args, **kwargs: subprocess.CompletedProcess(args, 0, "", "")
     )
-    root = {"id": "r", "metadata": {"phase": "p", "integration_branch": "main"}}
-    stack = {"id": "r.stack", "parent": "r", "metadata": {"trunk": "main", "stack_number": None, "layers": []}}
+    root = {"id": "t-phase-p", "metadata": {"phase": "p", "integration_branch": "main"}}
+    stack = {
+        "id": "t-phase-p.stack",
+        "parent": "t-phase-p",
+        "metadata": {"trunk": "main", "stack_number": None, "layers": []},
+    }
     qa = {
         "id": "qa",
         "status": "open",
@@ -123,7 +133,7 @@ def test_preflight_reads_live_beads_and_reports_invalid_reviewer(tmp_path, monke
     loaded = profile_module._Loaded(config, CoreProfile(), SimpleNamespace(beads_repo=tmp_path, config=config))
     (tmp_path / "plan.jsonl").write_text("")
     monkeypatch.setattr(
-        cli.phase, "_raw", lambda _: {"root": "r", "plugin": {"root": "/worktree"}, "plan": "plan.jsonl"}
+        cli.phase, "_raw", lambda _: {"root": "t-phase-p", "plugin": {"root": "/worktree"}, "plan": "plan.jsonl"}
     )
     monkeypatch.setattr(plan_graph, "build_graph", lambda *_: {"index": [], "nodes": [], "edges": []})
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
@@ -260,7 +270,7 @@ def test_profile_overrides_named_plan_checks_and_container_stage(tmp_path, monke
 def test_index_checks_can_be_overridden_independently(tmp_path):
     checks = PlanChecks(
         "p",
-        {"root": "r"},
+        {"root": "t-phase-p"},
         [],
         "main",
         [],
@@ -271,6 +281,7 @@ def test_index_checks_can_be_overridden_independently(tmp_path):
         [{"sprint": "p-1", "depends_on": ["p-2"]}, {"sprint": "p-2", "depends_on": []}],
         [],
     )
+    checks.beads = [{"id": "t-phase-p", "metadata": {"integration_branch": "main"}}]
     profile = CoreProfile()
     assert "p-2" in profile.plan_checks["index-missing"](checks)[0]
     assert "p-3" in profile.plan_checks["index-extra"](checks)[0]
@@ -429,11 +440,12 @@ def test_verify_reads_closed_phase_beads_and_unlabelled_stack(tmp_path, monkeypa
 
     from atm_bd import cli, plan_graph
 
+    monkeypatch.setattr("atm_bd.bead_models.validate_phase", lambda *_args: [])
     config = SimpleNamespace(
         phase="p", team="team", phase_lead="lead", integration_branch="main", plugin=SimpleNamespace(profile="test")
     )
     loaded = profile_module._Loaded(config, CoreProfile(), SimpleNamespace(beads_repo=tmp_path, config=config))
-    root = {"id": "root", "metadata": {"phase": "p", "integration_branch": "main"}}
+    root = {"id": "t-phase-p", "metadata": {"phase": "p", "integration_branch": "main"}}
     dev = {"id": "dev", "status": "closed", "labels": ["phase-p"]}
     qa = {
         "id": "qa",
@@ -441,7 +453,11 @@ def test_verify_reads_closed_phase_beads_and_unlabelled_stack(tmp_path, monkeypa
         "labels": ["phase-p", "stage:qa"],
         "dependencies": [{"dependency_type": "blocks", "id": "dev"}],
     }
-    stack = {"id": "root.stack", "parent": "root", "metadata": {"trunk": "main", "stack_number": None, "layers": []}}
+    stack = {
+        "id": "t-phase-p.stack",
+        "parent": "t-phase-p",
+        "metadata": {"trunk": "main", "stack_number": None, "layers": []},
+    }
     calls = []
 
     def run(self, args, **kwargs):
@@ -461,13 +477,13 @@ def test_verify_reads_closed_phase_beads_and_unlabelled_stack(tmp_path, monkeypa
             ]
             return [root, dev, qa]
         if args[:2] == ["list", "--id"]:
-            assert args[2] == "root.stack"
+            assert args[2] == "t-phase-p.stack"
             return [stack]
         assert args == ["doctor", "--json"]
         return {"checks": []}
 
     monkeypatch.setattr(bd.Bd, "run", run)
-    monkeypatch.setattr(cli.phase, "_raw", lambda _: {"root": "root", "plugin": {}, "plan": "plan.jsonl"})
+    monkeypatch.setattr(cli.phase, "_raw", lambda _: {"root": "t-phase-p", "plugin": {}, "plan": "plan.jsonl"})
     monkeypatch.setattr(plan_graph, "read_index", lambda *_: ([], []))
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
     monkeypatch.setattr(cli.atm, "_members", lambda *_: [])

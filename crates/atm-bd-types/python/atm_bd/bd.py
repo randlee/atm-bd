@@ -53,7 +53,9 @@ class Bd:
         args = ["--readonly", "list", "-l", f"phase-{phase}", "--exclude-label", "anchor"]
         return self.run([*args, *(["--all"] if include_closed else []), "-n", "0", "--json"])
 
-    def plan_beads(self, phase: str, initial: list[dict] | None = None, root: str = "") -> list[dict]:
+    def plan_beads(
+        self, phase: str, initial: list[dict[str, Any]] | None = None, root: str = ""
+    ) -> list[dict[str, Any]]:
         """Read phase beads and the specific external IDs referenced by the plan."""
         rows = list(initial) if initial is not None else self.phase(phase, include_closed=True)
         if any(not isinstance(row, dict) for row in rows):

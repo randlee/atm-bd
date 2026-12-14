@@ -350,6 +350,7 @@ esac
             "keep": "value",
             "repo": "org/repo",
             "pr_number": 42,
+            "pr": 42,
             "branch": "feature/x",
             "commit": SHA,
         }
