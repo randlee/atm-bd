@@ -29,6 +29,13 @@ def _worker(entry):
         raw_input = sys.stdin.read()
         kind = _kind(raw_input)
         sys.stdin = io.StringIO(raw_input)
+        if kind == "doctor":
+            from atm_bd.hook_protocol import answer_doctor
+
+            reply = answer_doctor(raw_input)
+            if reply is not None:
+                print(json.dumps(reply))
+                return
         expected = _version()
         from importlib.metadata import version
 
@@ -40,11 +47,6 @@ def _worker(entry):
                 kind,
                 "ATM_BD_VERSION_MISMATCH",
             )
-            return
-        if kind == "doctor":
-            from atm_bd.doctor import doctor_reply
-
-            print(json.dumps(doctor_reply(raw_input)))
             return
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
@@ -79,9 +81,7 @@ def launch(entry):
             raise ValueError(f"{interpreter_file} has no absolute Python interpreter")
         if not os.path.isfile(interpreter) or not os.access(interpreter, os.X_OK):
             raise ValueError(f"recorded interpreter is unavailable: {interpreter}")
-        os.execv(
-            interpreter, [interpreter, str(Path(__file__).resolve()), "--worker", entry]
-        )
+        os.execv(interpreter, [interpreter, str(Path(__file__).resolve()), "--worker", entry])
     except BaseException as error:  # noqa: BLE001 - entry failures must return a reply
         try:
             expected = _version()
