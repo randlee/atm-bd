@@ -1,0 +1,12 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d: <urn:judge-jev:definition:> .
+@prefix a: <urn:judge-jev:attachment:> .
+
+d:profile-virtual-environment a jj:Definition ;
+    jj:term "profile virtual environment" ;
+    jj:text "A profile virtual environment is the version-specific Python environment for a profile, selected from its SKILL.md version without substituting a different version." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0081.md" ;
+    jj:attachedTo a:profile-virtual-environment-0026 .
+
+a:profile-virtual-environment-0026 a jj:Attachment ;
+    jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0026> .
