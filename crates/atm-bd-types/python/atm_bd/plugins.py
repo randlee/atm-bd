@@ -857,9 +857,7 @@ def install_shared_assets(repo: Path, profile: str, *, force: bool = False) -> N
     shared["files"] = sorted(files)
     _record_hashes(repo, shared, preserved, retained - hashes.keys())
     section["shared"] = shared
-    # The shared registry merge above rewrites each harness registry.yaml after
-    # the profile install recorded its hash; refresh those records so doctor
-    # does not report a fresh install as locally modified.
+    # The merge above rewrote registry.yaml after the profile recorded its hash.
     for manifest in [*section.get("plugins", {}).values(), *document.get("languages", {}).values()]:
         recorded = manifest.get("sha256") if isinstance(manifest, dict) else None
         if not isinstance(recorded, dict):
