@@ -15,7 +15,8 @@ def test_release_and_prerelease_versions_have_separate_environments(tmp_path):
     )
 
 
-def test_latest_ignores_prereleases_and_incomplete_environments(tmp_path):
+def test_latest_ignores_prereleases_and_incomplete_environments(tmp_path, monkeypatch):
+    monkeypatch.setattr(venvs, "_matches", lambda python, name, version: True)
     for version in ("1.0.0", "1.3.0", "2.0.0rc1"):
         python = venvs.interpreter("thing", version, tmp_path)
         python.parent.mkdir(parents=True)

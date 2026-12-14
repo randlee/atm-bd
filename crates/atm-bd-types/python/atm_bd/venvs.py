@@ -40,8 +40,6 @@ def interpreter(dist: str, version: str, home: Path | None = None) -> Path:
 
 
 def _matches(python: Path, name: str, version: str) -> bool:
-    if (python.parent.parent / ".complete").is_file():
-        return True
     try:
         result = subprocess.run(
             [
