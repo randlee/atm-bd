@@ -1,0 +1,20 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d: <urn:judge-jev:definition:> .
+@prefix a: <urn:judge-jev:attachment:> .
+
+a:bead-abd-0084 a jj:Attachment ; jj:definition d:bead ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0084> .
+
+d:selected-phase-0084 a jj:Definition ; jj:term "selected phase" ;
+    jj:text "The selected phase is the phase named by the value of the --phase option." ;
+    jj:source "bd:abd-b-1" ; jj:attachedTo a:selected-phase-abd-0084 .
+a:selected-phase-abd-0084 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0084> .
+
+d:bead-model-0084 a jj:Definition ; jj:term "bead model" ;
+    jj:text "A bead model is the Pydantic model selected for a bead by its kind and the selected phase's profile. It defines the fields required for that kind and lifecycle state, including worktree, branch, commit and pr where applicable." ;
+    jj:source "bd:abd-b-1" ; jj:attachedTo a:bead-model-abd-0084 .
+a:bead-model-abd-0084 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0084> .
+
+d:lifecycle-required-0084 a jj:Definition ; jj:term "lifecycle-required" ;
+    jj:text "A lifecycle-required field is a field the bead model requires for the bead's kind and lifecycle state; a closed development bead requires commit and pr." ;
+    jj:source "bd:abd-b-1" ; jj:attachedTo a:lifecycle-required-abd-0084 .
+a:lifecycle-required-abd-0084 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0084> .

@@ -4,8 +4,6 @@
 # ///
 """task.start and task.assign (diagrams/task-start.d2): the bead's assignee is the agent; no writes."""
 
-TIMEOUT_MS = 2500
-
 import subprocess
 import sys
 from pathlib import Path

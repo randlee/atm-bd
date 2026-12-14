@@ -41,38 +41,28 @@ class PhaseProfile(CoreProfile):
         require_skills(ctx.beads_repo)
         return super().install(ctx)
 
+    def _end_missing(self, ctx: PhaseContext, beads: list[dict] | None) -> list[Finding]:
+        assert ctx.config is not None
+        raw = phase._raw(ctx.beads_repo / ".atm-bd" / f"phase-{ctx.config.phase}.toml")
+        if isinstance(raw, dict) and (root := raw.get("root")):
+            finding = missing_attach(
+                beads if beads is not None else Bd(ctx.beads_repo).phase(ctx.config.phase, include_closed=True),
+                root=root,
+                ref="end",
+                error_id="PHASE_END_MISSING",
+                remedy="run sc-compose bead attach --request <phase-end-request.json> --json to pour lite-phase-end",
+            )
+            return [finding] if finding else []
+        return []
+
     def validate(self, ctx: PhaseContext) -> list[Finding]:
         require_skills(ctx.beads_repo)
         findings = super().validate(ctx)
         assert ctx.config is not None
-        raw = phase._raw(ctx.beads_repo / ".atm-bd" / f"phase-{ctx.config.phase}.toml")
-        if isinstance(raw, dict) and (root := raw.get("root")):
-            finding = missing_attach(
-                Bd(ctx.beads_repo).phase(ctx.config.phase, include_closed=True),
-                root=root,
-                ref="end",
-                error_id="PHASE_END_MISSING",
-                remedy="run sc-compose bead attach --request <phase-end-request.json> --json to pour lite-phase-end",
-            )
-            if finding:
-                findings.append(finding)
-        return findings
+        return findings + self._end_missing(ctx, None)
 
     def validate_plan(self, ctx: PhaseContext, beads: list[dict]) -> list[Finding]:
-        findings = super().validate_plan(ctx, beads)
-        assert ctx.config is not None
-        raw = phase._raw(ctx.beads_repo / ".atm-bd" / f"phase-{ctx.config.phase}.toml")
-        if isinstance(raw, dict) and (root := raw.get("root")):
-            finding = missing_attach(
-                beads,
-                root=root,
-                ref="end",
-                error_id="PHASE_END_MISSING",
-                remedy="run sc-compose bead attach --request <phase-end-request.json> --json to pour lite-phase-end",
-            )
-            if finding:
-                findings.append(finding)
-        return findings
+        return super().validate_plan(ctx, beads) + self._end_missing(ctx, beads)
 
     def queue_warnings(self, ctx: PhaseContext) -> list[str]:
         assert ctx.config is not None

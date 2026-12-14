@@ -22,16 +22,16 @@ def test_static_plan_checks_phase_end_without_live_services(tmp_path, monkeypatc
     config = SimpleNamespace(phase="p", integration_branch="integrate/phase-p")
     ctx = SimpleNamespace(config=config, beads_repo=tmp_path)
     monkeypatch.setattr(cli, "_load", lambda *args: SimpleNamespace(context=ctx, profile=PhaseProfile()))
-    monkeypatch.setattr("atm_bd_lite.phase._raw", lambda path: {"root": "p-root", "plan": "index.jsonl"})
+    monkeypatch.setattr("atm_bd_lite.phase._raw", lambda path: {"root": "t-phase-p", "plan": "index.jsonl"})
     (tmp_path / "index.jsonl").write_text("")
     rows = [
-        {"id": "p-root", "status": "closed", "metadata": {"phase": "p", "integration_branch": "integrate/phase-p"}},
+        {"id": "t-phase-p", "status": "closed", "metadata": {"phase": "p", "integration_branch": "integrate/phase-p"}},
     ]
     export = tmp_path / "phase-p.beads.jsonl"
     export.write_text("".join(json.dumps(row) + "\n" for row in rows))
     with pytest.raises(cli.CommandFailure, match="PHASE_END_MISSING.*sc-compose bead attach"):
         cli.verify("p", cwd=tmp_path, plan=export)
-    rows.append({"id": "p-root.end-report", "parent": "p-root", "status": "open"})
+    rows.append({"id": "t-phase-p.end-report", "parent": "t-phase-p", "status": "open", "issue_type": "gate"})
     export.write_text("".join(json.dumps(row) + "\n" for row in rows))
     cli.verify("p", cwd=tmp_path, plan=export)
     assert "live roster, version and bd skipped" in capsys.readouterr().out

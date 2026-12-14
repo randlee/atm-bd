@@ -3,19 +3,15 @@ import os
 import shutil
 import subprocess
 import sys
-import tomllib
 from importlib.metadata import version
 from pathlib import Path
 
 import pytest
 
 SOURCE = Path(__file__).resolve().parents[1] / "scripts"
-PROFILE = Path(__file__).resolve().parents[1] / "profile.toml"
-PROFILE_DATA = tomllib.loads(PROFILE.read_text(encoding="utf-8"))
-REGISTERED_ENTRIES = [
-    *PROFILE_DATA.get("hooks", {}).values(),
-    PROFILE_DATA["cron"],
-]
+from atm_bd_lite import HOOK_SCRIPTS
+
+REGISTERED_ENTRIES = [*HOOK_SCRIPTS.values(), "atm-bd-cron.py"]
 ENTRIES = {
     Path(entry).name: f"{Path(entry).stem}-impl.py" for entry in REGISTERED_ENTRIES
 }
@@ -68,7 +64,7 @@ def install_scripts(tmp_path, manifest_version=None):
 @pytest.mark.parametrize("entry", ENTRIES)
 @pytest.mark.parametrize("failure", ["missing_import", "handler", "version"])
 def test_entry_failure_returns_typed_refusal_and_logs(tmp_path, entry, failure):
-    scripts, expected = install_scripts(
+    scripts, _expected = install_scripts(
         tmp_path, "99.0.0" if failure == "version" else None
     )
     fake = tmp_path / "fake"
@@ -186,3 +182,30 @@ def test_doctor_request_returns_shared_doctor_reply(tmp_path, entry):
         "message": "ok",
         "findings": [],
     }
+
+
+@pytest.mark.parametrize(
+    ("entry", "allowed"),
+    [
+        ("atm-bd-task-assign-hook.py", {"TIMEOUT_MS"}),
+        ("atm-bd-task-start-hook.py", {"TIMEOUT_MS"}),
+        ("atm-bd-task-hook.py", {"TIMEOUT_MS"}),
+        ("atm-bd-cron.py", {"CRON_TIMEOUT_MS", "TIMEOUT_MS"}),
+    ],
+)
+def test_launcher_declares_exactly_one_atm_timeout(entry, allowed):
+    import ast
+
+    tree = ast.parse((SOURCE / entry).read_text())
+    assignments = [
+        node
+        for node in tree.body
+        if isinstance(node, ast.Assign)
+        and any(
+            isinstance(target, ast.Name) and target.id in allowed
+            for target in node.targets
+        )
+    ]
+    assert len(assignments) == 1
+    assert isinstance(assignments[0].value, ast.Constant)
+    assert type(assignments[0].value.value) is int and assignments[0].value.value > 0

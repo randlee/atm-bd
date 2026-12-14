@@ -356,7 +356,7 @@ def install(name: str, repo: Path, argv: Sequence[str] = (), *, pyproject: Path 
         )
         plugins.install_shared_assets(repo, name)
         plugins.record_install(repo, name, incoming, bead_prefix=bead_prefix)
-        _write_install_report(name, repo, pyproject) if pyproject else _write_install_report(name, repo)
+        _write_install_report(name, repo, pyproject)
         (repo / ".atm-bd/python").unlink(missing_ok=True)
     except Exception:
         plugins.restore(record, previous)
@@ -556,10 +556,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--version", action="version", version=f"atm-bd {plugins.__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
     for name in ("start", "verify", "stop", "console", "cron", "queues", "plan-export"):
-        commands.add_parser(name).add_argument("--phase", required=True)
+        commands.add_parser(name).add_argument("--phase", required=name != "verify")
     for name in ("start", "verify"):
         commands.choices[name].add_argument("--override", action="store_true")
-    commands.choices["verify"].add_argument("--plan", type=Path)
+    commands.choices["verify"].add_argument("--plan", "--index", type=Path)
+    commands.choices["verify"].add_argument("--root")
+    commands.choices["verify"].add_argument("--file", type=Path)
+    commands.choices["verify"].add_argument("--beads", type=Path)
+    commands.choices["verify"].add_argument("--no-doctor", action="store_true")
+    commands.choices["verify"].add_argument("--ci", action="store_true")
     commands.choices["queues"].description = (
         "Status report for the phase-lead, the user or an oversight agent, as one JSON object. `must_fix` comes "
         "first: each error of the `verify` check with its remedy; fix them now. `running` is false when the phase "
@@ -597,6 +602,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "start":
             start(args.phase, override=args.override, argv=rest)
         elif args.command == "verify":
+            if args.ci or args.file or args.beads or args.no_doctor or args.root:
+                from .validate_plan import main as validate_main
+
+                options = ["--ci"] if args.ci else ["--root", args.root] if args.root else ["--phase", args.phase or ""]
+                for flag, value in (("--file", args.file), ("--beads", args.beads), ("--index", args.plan)):
+                    if value:
+                        options.extend((flag, str(value)))
+                if args.no_doctor:
+                    options.append("--no-doctor")
+                return validate_main(options)
+            if not args.phase:
+                parser.error("verify requires --phase unless --ci is used")
             verify(args.phase, override=args.override, argv=rest, plan=args.plan)
         elif args.command == "plan-export":
             plan_export(args.phase)
