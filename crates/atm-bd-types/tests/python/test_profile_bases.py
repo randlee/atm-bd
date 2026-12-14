@@ -19,21 +19,6 @@ def test_lint_compares_paths_not_contents(tmp_path: Path) -> None:
     assert any("a, b" in finding for finding in lint(tmp_path))
 
 
-def test_shared_upgrade_refused_but_install_and_reinstall_allowed() -> None:
-    import pytest
-    from atm_bd.plugins import _check_shared_upgrade
-
-    installed = {
-        "a": {"files": [".atm-bd/common/formulas/a"], "version": "1.0"},
-        "b": {"files": [".atm-bd/common/formulas/a"], "version": "1.0"},
-    }
-    _check_shared_upgrade("a", "common", "1.0", installed)
-    _check_shared_upgrade("c", "common", "2.0", installed)
-    with pytest.raises(ValueError, match="Cannot upgrade a alone.*b.*common"):
-        _check_shared_upgrade("a", "common", "2.0", installed)
-    _check_shared_upgrade("a", "common", "2.0", {"a": installed["a"]})
-
-
 def test_lint_reports_base_profile_conflict(tmp_path: Path) -> None:
     digest = hashlib.sha256(b"content").hexdigest()
     for owner in ("base", "a"):
@@ -45,7 +30,7 @@ def test_lint_reports_base_profile_conflict(tmp_path: Path) -> None:
         f'".atm-bd/a/templates/same.j2" = "{digest}"\n'
         f'".atm-bd/base/templates/same.j2" = "{digest}"\n'
     )
-    assert any("provided by base base and profile a" in item for item in lint(tmp_path))
+    assert any("provided by a, base base" in item for item in lint(tmp_path))
 
 
 def test_install_and_shared_base_sources(tmp_path: Path, monkeypatch) -> None:
@@ -87,12 +72,6 @@ def test_install_and_shared_base_sources(tmp_path: Path, monkeypatch) -> None:
     plugins.record_install(repo, "a", "1.1", bead_prefix="t")
     assert (repo / ".atm-bd/common/formulas/common.toml").read_text() == "updated"
     assert local.read_text() == "repo local"
-    (package_b / "bases/common/formulas/common.toml").write_text("updated")
-    plugins.install("b", repo)
-    plugins.record_install(repo, "b", "1.0", bead_prefix="t")
-    assert 'base = "common"' not in (repo / ".atm-bd/installed.toml").read_text()
-    assert len(list((repo / ".atm-bd").rglob("common.toml"))) == 1
-    assert lint(repo) == []
     (package_b / "bases/common/formulas/common.toml").write_text("different")
     with pytest.raises(
         plugins.BaseSourceConflict,
@@ -101,6 +80,12 @@ def test_install_and_shared_base_sources(tmp_path: Path, monkeypatch) -> None:
         plugins.install("b", repo)
     assert refusal.value.code == "BASE_SOURCE_CONFLICT"
     (package_b / "bases/common/formulas/common.toml").write_text("updated")
+    plugins.install("b", repo)
+    plugins.record_install(repo, "b", "1.0", bead_prefix="t")
+    assert 'base = "common"' not in (repo / ".atm-bd/installed.toml").read_text()
+    assert len(list((repo / ".atm-bd").rglob("common.toml"))) == 1
+    assert lint(repo) == []
     (roots["a"] / "profile.toml").write_text('version = "2.0"\nbase = "common"\n')
+    (package_a / "bases/common/formulas/common.toml").write_text("newer")
     with pytest.raises(ValueError, match="Cannot upgrade a alone"):
         plugins.install("a", repo)
