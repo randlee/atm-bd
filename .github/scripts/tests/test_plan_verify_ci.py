@@ -1,37 +1,40 @@
-"""Exercise the actual CI shell block with controlled commands and files."""
+"""Exercise the CI verify command with a controlled executable."""
 
 import os
 import subprocess
-import textwrap
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[3]
 
 
-def test_plan_verify_requires_export_before_invoking_verify(tmp_path):
+def test_ci_invokes_offline_verify_and_propagates_failure(tmp_path):
     workflow = (ROOT / ".github/workflows/ci.yml").read_text()
-    block = workflow.split("      - name: Verify committed phase exports\n", 1)[1].split("      - name: Ruff\n", 1)[0]
-    script = textwrap.dedent(block.split("        run: |\n", 1)[1])
-    bindir = tmp_path / "bin"
-    bindir.mkdir()
-    for name, body in {
-        "git": "printf '%s\\n' .atm-bd/phase-test.toml\n",
-        "uv": "printf '%s\\n' \"$*\" > invoked\n",
-    }.items():
-        tool = bindir / name
-        tool.write_text("#!/bin/sh\n" + body)
-        tool.chmod(0o755)
-    env = {**os.environ, "PATH": f"{bindir}{os.pathsep}{os.environ['PATH']}"}
-    result = subprocess.run(["bash", "-c", script], cwd=tmp_path, env=env, capture_output=True, text=True)
-    assert result.returncode != 0
-    assert "PLAN_EXPORT_MISSING" in result.stderr
-    assert "atm-bd plan-export --phase test" in result.stderr
-    assert "commit plans/phase-test/phase-test.beads.jsonl" in result.stderr
-    assert not (tmp_path / "invoked").exists()
-    plan = tmp_path / "plans/phase-test/phase-test.beads.jsonl"
-    plan.parent.mkdir(parents=True)
-    plan.write_text("{}\n")
-    result = subprocess.run(["bash", "-c", script], cwd=tmp_path, env=env, capture_output=True, text=True)
+    block = workflow.split("      - name: Verify committed phase plans offline\n", 1)[
+        1
+    ].split("      - name: Ruff\n", 1)[0]
+    command = next(
+        line.split("run: ", 1)[1] for line in block.splitlines() if "run: " in line
+    )
+    uv = tmp_path / "uv"
+    uv.write_text('#!/bin/sh\nprintf "%s\\n" "$*" > "$RESULT"\nexit "$OUTCOME"\n')
+    uv.chmod(0o755)
+    env = {
+        **os.environ,
+        "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}",
+        "GITHUB_WORKSPACE": str(tmp_path),
+        "RESULT": str(tmp_path / "invoked"),
+        "OUTCOME": "0",
+    }
+    result = subprocess.run(
+        ["sh", "-c", command], cwd=tmp_path, env=env, capture_output=True, text=True
+    )
     assert result.returncode == 0, result.stderr
-    assert "verify --phase test --plan plans/phase-test/phase-test.beads.jsonl" in (tmp_path / "invoked").read_text()
+    assert (tmp_path / "invoked").read_text().strip().endswith("atm-bd verify --ci")
+    env["OUTCOME"] = "7"
+    assert (
+        subprocess.run(
+            ["sh", "-c", command], cwd=tmp_path, env=env, check=False
+        ).returncode
+        == 7
+    )
