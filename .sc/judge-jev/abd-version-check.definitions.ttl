@@ -53,7 +53,7 @@ d:pep-440-ordering a jj:Definition ; jj:term "PEP 440 ordering" ;
 a:pep440-0021 a jj:Attachment ; jj:record r:REQ-ABD-0021 .
 
 d:version-mismatch-error a jj:Definition ; jj:term "version mismatch error" ;
-    jj:text "The version mismatch error is the standard error whose ErrorId is ATM_BD_VERSION_MISMATCH and whose remedy is to run atm-bd upgrade." ;
+    jj:text "In the superseded version-check design, the version mismatch error is the standard error whose remedy is atm-bd install <plugin> --repo <repo>, with known values filled in and unknown values left as placeholders." ;
     jj:source "share/atm-bd/atm-bd-version-check.md" ; jj:attachedTo a:mismatch-0021 .
 a:mismatch-0021 a jj:Attachment ; jj:record r:REQ-ABD-0021 .
 
@@ -104,7 +104,6 @@ a:modified-0026 a jj:Attachment ; jj:record r:REQ-ABD-0026 .
 
 a:extension-0024 a jj:Attachment ; jj:definition d:extension ; jj:record r:REQ-ABD-0024 .
 a:extension-0026 a jj:Attachment ; jj:definition d:extension ; jj:record r:REQ-ABD-0026 .
-a:mismatch-0025 a jj:Attachment ; jj:definition d:version-mismatch-error ; jj:record r:REQ-ABD-0025 .
 a:start-abd-0025 a jj:Attachment ; jj:definition d:atm-bd-start ; jj:record r:REQ-ABD-0025 .
 
 d:installed-record-version-check a jj:Definition ; jj:term "installed-record version check" ;
@@ -113,7 +112,7 @@ d:installed-record-version-check a jj:Definition ; jj:term "installed-record ver
 a:irvc-0025 a jj:Attachment ; jj:record r:REQ-ABD-0025 .
 
 d:override-flag a jj:Definition ; jj:term "--override" ;
-    jj:text "--override is the flag of atm-bd start that lets it run in a repo that is out of date." ;
+    jj:text "--override is the atm-bd start flag that permits proceeding when the repository profile version is older than the installed profile version." ;
     jj:source "docs/atm-bd/adr/ADR-ABD-0006.md" ; jj:attachedTo a:override-0025 .
 a:override-0025 a jj:Attachment ; jj:record r:REQ-ABD-0025 .
 

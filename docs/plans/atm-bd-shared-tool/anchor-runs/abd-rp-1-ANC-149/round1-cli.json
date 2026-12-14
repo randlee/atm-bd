@@ -1,0 +1,10 @@
+{
+  "success": false,
+  "data": null,
+  "error": {
+    "code": "EXECUTION.JEV",
+    "message": "no call for bundle artifact-delivery-output has an answer; nothing can be scored",
+    "recoverable": false,
+    "suggested_action": "Fix the cause in the stream's error fields and rerun into a new --out."
+  }
+}

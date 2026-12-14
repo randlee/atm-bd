@@ -2,6 +2,7 @@
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -14,15 +15,32 @@ SCRIPT = Path(__file__).resolve().parents[2] / "python/atm_bd/skills/atm-beads/s
 @pytest.mark.parametrize("names", [[], ["reviewer"], ["reviewer", "reviewer-two"]])
 def test_resolve_role_uses_roster(tmp_path, names):
     subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
-    (tmp_path / ".atm-bd").mkdir()
-    (tmp_path / ".atm-bd/python").write_text(sys.executable + "\n")
+    (tmp_path / ".atm-bd/lite/roles").mkdir(parents=True)
+    skill = tmp_path / ".claude/skills/lite/SKILL.md"
+    skill.parent.mkdir(parents=True)
+    skill.write_text("---\nversion: 1.0\n---\n")
+    helper = tmp_path / ".claude/skills/atm-beads/scripts/profile-python.py"
+    helper.parent.mkdir(parents=True)
+    shutil.copy2(SCRIPT.with_name("profile-python.py"), helper)
+    environment = tmp_path / ".local/share/atm-bd/venvs/example-1.0"
+    (environment / "bin").mkdir(parents=True)
+    (environment / "bin/python").symlink_to(sys.executable)
+    metadata = environment / "lib/python3.11/site-packages/example-1.0.dist-info"
+    metadata.mkdir(parents=True)
+    (metadata / "entry_points.txt").write_text("[atm_bd.plugins]\nlite = module:Profile\n")
     binary = tmp_path / "bin"
     binary.mkdir()
     atm = binary / "atm"
     atm.write_text('#!/bin/sh\nprintf "%s\\n" "$ROSTER"\n')
     atm.chmod(0o755)
     roster = {"members": [{"name": name, "agent_type": "qa"} for name in names]}
-    env = {**os.environ, "PATH": f"{binary}:{os.environ['PATH']}", "ROSTER": json.dumps(roster)}
+    env = {
+        **os.environ,
+        "HOME": str(tmp_path),
+        "PATH": f"{binary}:{os.environ['PATH']}",
+        "ROSTER": json.dumps(roster),
+        "PYTHONPATH": os.pathsep.join(str(p) for p in sys.path if p),
+    }
     result = subprocess.run([str(SCRIPT), "qa"], cwd=tmp_path, env=env, capture_output=True, text=True, check=False)
     if len(names) == 1:
         assert result.returncode == 0

@@ -69,7 +69,7 @@ Intent: `docs/plans/atm-bd-shared-tool/intent.md`
 | ANC-132 | locked | settings: team settings stay with ATM | 2026-12-12 |
 | ANC-133 | locked | settings: agent env stays env | 2026-12-12 |
 | ANC-134 | locked | settings: cron schedule is a setting | 2026-12-12 |
-| ANC-135 | locked | settings: interpreter per machine | 2026-12-12 |
+| ANC-135 | retired | settings: interpreter per machine | 2026-12-12 |
 | ANC-137 | locked | templates: install registers wheel drop-in | 2026-12-12 |
 | ANC-138 | locked | templates: repo template overrides wheel | 2026-12-12 |
 | ANC-139 | locked | templates: sc-compose files may move to wheel | 2026-12-12 |
@@ -80,6 +80,8 @@ Intent: `docs/plans/atm-bd-shared-tool/intent.md`
 | ANC-145 | locked | bd: single bd list call | 2026-12-12 |
 | ANC-146 | locked | roles: one copy, profile or base folder | 2026-12-12 |
 | ANC-147 | locked | bd: no fail-fast timeouts | 2026-12-12 |
+| ANC-148 | locked | prerelease: lets hexide-bd build ahead | 2026-12-12 |
+| ANC-149 | locked | Cancelled phase reports document work and issues | 2026-12-13 |
 
 ## ANC-001
 
@@ -1302,7 +1304,7 @@ Anchor: .atm-bd/python must hold a per-machine interpreter path and must not be 
 
 > Rand 14:25 answering arch-ai's settings table: '1. committed 2. committed 3. yes 4. yes 5. yes ATM_TEAM is actual variable.  I don't know about TMPDIR,not something I pay attention to 6. cron absolutely should be a setting.  global (default). ... 7. yes' (rows: 1 phase file .atm-bd/phase-<p>.toml committed or local?; 2 install record .atm-bd/installed.toml committed?; 3 profile definition settings all package defaults overridable through .atm-bd/<profile>/<profile>.toml?; 4 team settings .atm.toml and ATM roster left with ATM?; 5 environment variables (ATM_IDENTITY, ATM_TEAM, task scratch/worktree paths) left as environment only?; 6 hard-coded values to become settings, cron schedule every minute; 7 interpreter .atm-bd/python gitignored, keep per machine?)
 
-Said by Rand Lee, arch-ai session 2026-12-12 14:25 PT (settings groups); Rand locks via 14:21 'lock anchors', 2026-12-12. Status: locked. Version 1.
+Said by Rand Lee, arch-ai session 2026-12-12 14:25 PT (settings groups); Rand locks via 14:21 'lock anchors', 2026-12-12. Status: retired. Version 2. Superseded by G7: per-version environments under `~/.local/share/atm-bd/venvs/` retain the machine-local, untracked interpreter intent. Rand approved 2026-12-13 20:50 PT; arch-ai message `01M9SE6VS02M9Z3TGGH8YSZVDX`.
 
 Summary: settings: interpreter per machine
 
@@ -1515,3 +1517,40 @@ Excluded from (not judged; the cell passes as `excluded`):
 Fixtures:
 - pass: test_bd_scope_changes_keep_timeout passed. It captured bd arguments before and after the atm-bd change. The updated command passed the working phase filter and returned only the fixture’s relevant beads. The subprocess timeout argument matched the baseline value.
 - fail: atm-bd keeps its broad bd list read and lowers the subprocess timeout from 60 seconds to 10 seconds specifically so slow reads fail fast.
+
+## ANC-148
+
+Anchor: atm-bd prereleases exist for hexide-bd to build and test against, and for atm-bd to verify atm-bd-lite under actual phase conditions; a prerelease is not a release gate.
+
+> i could give a shit about prerelease / prerelease is just to build something hexide-bd (what we actually want to use) can be ready 2 minutes after wheel lands
+
+Said by Rand Lee, arch-ai session 2026-12-12 19:43-19:44 PT, 2026-12-12. Status: locked. Version 2.
+
+Summary: prerelease: lets hexide-bd build ahead
+
+Scope: changes how atm-bd prereleases are produced or used by hexide-bd
+
+Excluded from (not judged; the cell passes as `excluded`):
+- `abd-rp-1.group-dev`: rp-1 changes no prerelease production, consumption, or release-gate behavior; it only cites ANC-148 as a constraint that no prerelease becomes a release gate.
+
+Beads: anchor `abd-o3y3`, plan questions `abd-o3y3.1`, dev questions `abd-o3y3.2`
+
+## ANC-149
+
+Anchor: A cancelled phase's report must document the work completed and issues encountered, including why.
+
+> Cancelling a phase is NO EXCUSE to not generate the report. The phase-report is the only documentation of what work was done in the phase and what issues were encountered and why.
+
+Said by Rand Lee, arch-ai relay at 2026-12-13 09:43 PT, 2026-12-13. Status: locked. Version 3.
+
+Summary: Cancelled phase reports document work and issues
+
+Scope: phase report generation for cancelled phases
+
+Deterministic check to pair with the development gate: Cancel a phase with completed and failed work; inspect its report for the completed work, encountered issues, and reasons.
+
+Beads: anchor `abd-hqjk`, plan questions `abd-hqjk.1`, dev questions `abd-hqjk.2`
+
+Fixtures:
+- pass: The cancellation handler generates a phase report recording the completed work, encountered issues, and their reasons, and a regression test verifies those fields in the generated report.
+- fail: The cancellation report says only that the phase was cancelled and omits the completed work and encountered issues.

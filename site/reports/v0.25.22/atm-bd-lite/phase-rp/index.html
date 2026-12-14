@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Phase rp report</title>
+  <style>
+body { font: 16px/1.5 system-ui, sans-serif; margin: 2rem auto; max-width: 1100px; padding: 0 1rem; color: #172033; }
+.meta { color: #596579; }
+table { border-collapse: collapse; width: 100%; margin: 1rem 0 2rem; }
+th, td { border: 1px solid #cbd5e1; padding: .55rem; text-align: left; vertical-align: top; }
+.red { color: #991b1b; background: #fee2e2; }
+    h1, h2 { line-height: 1.2; }
+    .track { position: relative; min-width: 420px; height: 1.6rem; background: repeating-linear-gradient(90deg,#f1f5f9 0,#f1f5f9 9.8%,#dbe3ed 10%); }
+    .bar { position: absolute; height: 1.3rem; top: .15rem; overflow: hidden; background: #2563eb; color: white; text-decoration: none; white-space: nowrap; border-radius: 3px; padding-left: .3rem; box-sizing: border-box; }
+    .warn { background: #fff7ed; color: #9a3412; }
+    code { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <h1>Phase rp report</h1>
+  <p class="meta">Team atm-bd · generated 2026-12-14T05:57:07.723729Z · 3 sprints · 14 discrepancies · 0 warnings</p>
+  <h2>Sprint timeline</h2>
+  <table>
+    <thead><tr><th>Sprint</th><th>Status</th><th>First assignment → sprint close</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><a href="sprint-abd-rp-1.html">rp-1: delete the duplicate core phase report; records</a><br /><code>abd-rp-1</code></th><td>closed</td><td><div class="track"><a class="bar" href="sprint-abd-rp-1.html" style="left:71.48%;width:16.67%" title="Plan text, copied verbatim from /Users/randlee/.config/atm/share/atm-bd/plan-final-reports-and-pinning.md (atm-bd section), revised by arch-hex 13 Dec after the plan gate:
+
+### Sprint A
+
+- **abd-to91: delete the duplicate core phase report.** Delete `phase_report_layout.py` (674 lines), `report_templates/phase-report.html.j2` (486), the `pyproject.toml:45` row, its render test and 3 fixture HTMLs, and the pointer at `phase_report.py:4`. The collector `phase_report.py` stays. The ratchet at `ci.yml:215` goes from 6158 to 5484, and is lowered again after C.
+- **REC: records (ruling 3).**
+  - One anchor in Rand&#x27;s words: rulings 1–3, the 09:43 quote, and the G7 rulings of 10:44–12:10.
+  - Amend REQ-ABD-0052 from `v&lt;atm-bd-version&gt;` to the repository&#x27;s version.
+  - Add one REQ covering the report folder, the check, cancel and pinned versions.
+  - Cite ANC-148 (keeps &quot;not a release gate&quot;, ruling 8). It does NOT assert ANC-025, 055 or 146: those are r2-1&#x27;s A2/A6 records, and rp only follows them. Jev PASS ids are required. About 15 minutes.
+
+
+Governing anchors (statements copied verbatim):
+- ANC-148: atm-bd prereleases exist for hexide-bd to build and test against, and for atm-bd to verify atm-bd-lite under actual phase conditions; a prerelease is not a release gate.
+
+Deliverables named for New Ids: this sprint adds REQ-ABD-0081 (the report folder and check, cancel, pinned versions, venv selection and no downgrade) in docs/atm-bd/requirements/REQ-ABD-0081.md, amends REQ-ABD-0052, and adds one anchor in Rand&#x27;s words to docs/plans/atm-bd-shared-tool/anchors.json. Every record gets a judge-jev PASS id. Translation note: this sprint does not edit ci.yml; the phase end sets the exact budget (root design, decision 1).
+Does not close: G2, G3a, G6 (rp-2), G7 (rp-3).
+">abd-rp-1</a></div></td></tr>
+      <tr><th scope="row"><a href="sprint-abd-rp-2.html">rp-2: phase reports at preflight, report tools in the wheel, cancel</a><br /><code>abd-rp-2</code></th><td>closed</td><td><div class="track"><a class="bar" href="sprint-abd-rp-2.html" style="left:71.11%;width:5.79%" title="Plan text, copied verbatim from /Users/randlee/.config/atm/share/atm-bd/plan-final-reports-and-pinning.md (atm-bd section):
+
+### Sprint B
+
+- **G2: preflight checks phase reports (~13 lines).**
+  - Change goes in `.github/scripts/check_release_reports.py`.
+  - The phases come from git: the `.atm-bd/phase-*.toml` files added since the previous release tag.
+  - Each phase must have `site/reports/v*/*/phase-&lt;x&gt;/index.html` and `phase.json`. If not, print `PHASE_REPORT_MISSING`.
+  - The phase file has to be committed at pour, which adds one line to the pour step. Without that, the check has nothing to read.
+  - `profiles()` and the generator read the name from `profile.toml`, not the folder name.
+- **G3a: ship two tools (~15 lines, plus 7 for #331).**
+  - Ship `release_reports` and `site_build` as package data, run with `python -m atm_bd.…` and `--root`, which defaults to the current directory. Repoint the workflows to them.
+  - `_reports_version` reads the repository&#x27;s `[project].version` (#331).
+  - The fallback is cut: there is no budget raise.
+
+### G6: cancel (ruling 1, ~25 lines, in sprint B or C)
+
+- **stop** keeps today&#x27;s behaviour: crons and hooks off, the dependency graph untouched, no report, and `start` resumes. It gains an optional `--reason`.
+- **cancel** is new: `atm-bd cancel --phase P --reason R`.
+  - It closes every open bead in the phase as cancelled with R, except the root and the step whose metadata says `action = &quot;phase_report&quot;`. It reads the beads once through `Bd(...).phase(P)` (ANC-143/144).
+  - The report step then becomes ready through the normal dependency graph, and cron dispatches it.
+  - The report lists the cancelled beads and R: the collector already records each bead&#x27;s status and close reason, and the template adds a row.
+  - The phase then ends through its own stop step.
+- **DONE:** dog1 is cancelled with its reason, and its report lands at `site/reports/v0.25.20/atm-bd-lite/phase-dog1/`. That closes G1 (abd-cabi).
+- **Acceptance**, using an injected runner:
+  - cancel closes the open beads but not the report step;
+  - a phase with no report step is refused before anything is closed.
+
+
+Governing anchors (statements copied verbatim):
+- ANC-148: atm-bd prereleases exist for hexide-bd to build and test against, and for atm-bd to verify atm-bd-lite under actual phase conditions; a prerelease is not a release gate.
+- ANC-143: No atm-bd or profile command may read every bead in the beads database; each bd query must be limited to the beads of the phase or bead it is working on.
+- ANC-144: A bd query for a phase&#x27;s beads must select the beads labeled with that phase and exclude beads labeled anchor.
+
+Translation note: this sprint does not edit ci.yml (root design, decision 1). Does not close: abd-to91 or the records (rp-1), G7 (rp-3).
+
+Added (Rand-approved 12:35-12:37 PT, via arch-ai), verbatim: &quot;atm-bd verify on an atm-bd-lite phase FAILS when the phase has no phase-end beads, with one line naming what&#x27;s missing and the pour command. Verify runs when planning or re-planning completes, and the plan must pass verify before it merges to develop: CI runs verify on the committed plan export (plans/phase-&lt;x&gt;/phase-&lt;x&gt;.jsonl). ~10 lines plus a test plus the CI step. This is the shared verify code that hexide&#x27;s wave-end check (hex-lead, rpt wave 1) builds on, so coordinate the function name with hex-lead. No gate stops devs.&quot;
+">abd-rp-2</a></div></td></tr>
+      <tr><th scope="row"><a href="sprint-abd-rp-3.html">rp-3: pinned profile versions (G7)</a><br /><code>abd-rp-3</code></th><td>closed</td><td><div class="track"><a class="bar" href="sprint-abd-rp-3.html" style="left:77.06%;width:13.62%" title="Plan text, copied verbatim from /Users/randlee/.config/atm/share/atm-bd/plan-final-reports-and-pinning.md (atm-bd section), revised by arch-hex 13 Dec after the plan gate:
+
+### Sprint C (G7, after A)
+
+| Bead | Change | Size |
+|---|---|---|
+| G7-1 | One venv per version: `~/.local/share/atm-bd/venvs/&lt;dist&gt;-&lt;V&gt;/` for releases and `dogfood/&lt;dist&gt;-&lt;V&gt;/` for prereleases (ruling 5). `install &lt;V&gt;` tries PyPI first, then the GitHub prerelease assets, and never falls back to another version. atm-bd is resolved through the profile&#x27;s floor only. | ~+30 |
+| G7-2 | Install uses the named version, or the latest *released* venv on the computer. It never downgrades; it refuses in one line instead. It copies the stays-copied set (below) into every harness folder. It writes `installed.toml` but never reads it, and that file stays optional (ruling 4). Delete `.atm-bd/python` and the rollback snapshot (`cli.py:79-92`, `:246-265`, `record_python`, `_record_interpreter`). Drop the hash-based drift and stale checks. The old version comes from the repo&#x27;s SKILL.md. | ~+15/−60 |
+| G7-3 | Each hook and cron stub stays as a Python 3.8 stub, because ATM runs modules under its own interpreter. The stub execs the venv selected by the profile&#x27;s SKILL.md version. Cron passes `{{ templates }}`, the wheel&#x27;s templates folder, and lite&#x27;s assignment and close templates use it. The PR-template line names the template, not a repo path (ruling 7). Fix the other readers of `.atm-bd/python`: `skills/atm-beads/scripts/resolve-role:12`, `templates/qa.xml.j2:46` and `templates/phase-report.xml.j2:30`. Each file is listed in the bead. | ~+15/−40 |
+| G7-4 | Delete `cli._check_installed_version` (`cli.py:46-76`, which reads `installed.toml` at start) and the `ATM_BD_VERSION_MISMATCH` error id. | ~−35 |
+| G7-5 | `start` warns when the repo&#x27;s SKILL.md version is older than the installed one, and requires the existing override flag. It prints one line when the venv&#x27;s atm-bd is below the profile&#x27;s floor (read through `importlib.metadata.requires`). | ~+10 |
+| G7-6 | One source of truth, one unit test (ruling 4). `atm-bd lint` compares every installed copy of a profile (every harness&#x27;s SKILL.md and agents, plus the single `.atm-bd/&lt;profile&gt;/` roles and policy) byte-for-byte with the wheel of that profile&#x27;s SKILL.md version. It also keeps ANC-035/055 path-conflict reporting, with file lists taken from the wheels. It reads nothing from `installed.toml`. The unit test installs, edits one copy, and asserts that lint names it. Commit the installed skill, agent and role files (ruling 4). | ~same as lint.py (52) |
+| G7e | Dogfood run: an atm-bd phase whose repo installed a prerelease through a PR. | run |
+
+**What stays copied in each harness folder:**
+- every SKILL.md, and the prose agents open (`resources/`, `references/*.md`, `modes/`);
+- `agents/` and `registry.yaml`;
+- the shared atm-beads and plan-hardening skills;
+- the scripts agents run by hand (render and collect scripts, `resolve-role`).
+
+**One copy under `.atm-bd/&lt;profile&gt;/` or `.atm-bd/&lt;profile-base&gt;/` (ANC-146 and A2/r2-2&#x27;s layout, not copied per harness):** roles, formulas and `policy.toml`.
+
+**What lives only in the wheel:**
+- hook and cron implementations;
+- assignment and close `.j2` templates.
+
+
+Governing anchors (statements copied verbatim):
+- ANC-025: Every formula file and role file installed or read by atm-bd must sit under a directory path that contains the name of the profile, or of the profile-base (ANC-146), that owns it.
+- ANC-035: atm-bd lint must report a conflict when two profiles, or a profile and its profile-base, both provide a file at the same installed path.
+- ANC-055: atm-bd lint must report a conflict when two profiles, or a profile and its profile-base, both provide a file at the same installed path.
+- ANC-146: A repository must contain exactly one copy of each role file: at .atm-bd/&lt;profile&gt;/roles/&lt;file&gt; for a role file one profile provides, or at .atm-bd/&lt;profile-base&gt;/roles/&lt;file&gt; for a role file shared through a profile-base.
+- ANC-148: atm-bd prereleases exist for hexide-bd to build and test against, and for atm-bd to verify atm-bd-lite under actual phase conditions; a prerelease is not a release gate.
+
+Translation note: rp-3 follows rp-1 and rp-2 because it shares cli.py with G6 (root design, decision 2). G7e needs the prerelease flow, which is still a placeholder (Rand #6). This sprint does not edit ci.yml.
+">abd-rp-3</a></div></td></tr>
+    </tbody>
+  </table>
+  <p><a href="all-sprints.html">All sprint task details</a></p>
+  <h2>Discrepancies</h2>
+  <table class="red"><thead><tr><th>Kind</th><th>Bead</th><th>Task</th><th>Detail</th></tr></thead><tbody>
+    <tr><td>task-never-started</td><td>abd-phase-rp.end-create_pr</td><td>abd-phase-rp.end-create_pr</td><td>task has no start event</td></tr>
+    <tr><td>task-never-started</td><td>abd-phase-rp.end-complete_pr</td><td>abd-phase-rp.end-complete_pr</td><td>task has no start event</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-rp-3-qa-2</td><td>abd-rp-3-qa-2</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-rp-1-qa-1</td><td>abd-rp-1-qa-1</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-rp-3.group-triage</td><td>abd-rp-3.group-triage</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-rp-1.group-triage</td><td>abd-rp-1.group-triage</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-rp-2-qa-1</td><td>abd-rp-2-qa-1</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-rp-1-qa-2</td><td>abd-rp-1-qa-2</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-rp-3-qa-4</td><td>abd-rp-3-qa-4</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-rp-2.group-triage</td><td>abd-rp-2.group-triage</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-rp-3-qa-3</td><td>abd-rp-3-qa-3</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-rp-2-qa-2</td><td>abd-rp-2-qa-2</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-rp-3-qa-1</td><td>abd-rp-3-qa-1</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-rp-2.fix1-triage</td><td>abd-rp-2.fix1-triage</td><td>bead is closed without a task close</td></tr>
+  </tbody></table>
+  <h2>Cron warnings</h2>
+  <table class="warn"><thead><tr><th>At</th><th>Code</th><th>Text</th></tr></thead><tbody>
+    <tr><td colspan="3">None</td></tr>
+  </tbody></table>
+</body>
+</html>

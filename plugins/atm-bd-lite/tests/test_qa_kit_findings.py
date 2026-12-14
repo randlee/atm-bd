@@ -184,6 +184,7 @@ def test_qa_assignment_starts_task_before_review(tmp_path):
     variables.write_text(
         json.dumps(
             {
+                "templates": "/wheel/templates",
                 "task_id": "qa-1",
                 "phase": "p",
                 "profile": "atm-bd-lite",

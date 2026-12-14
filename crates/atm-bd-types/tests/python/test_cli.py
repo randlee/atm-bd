@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import shlex
 import subprocess
 from pathlib import Path
 from types import SimpleNamespace
@@ -75,8 +74,6 @@ def wire(monkeypatch, tmp_path, profile, *, refuse=()):
     monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: cfg)
     monkeypatch.setattr(cli.phase, "load_identity_for_stop", lambda *_: ("sample", "test-team"))
     monkeypatch.setattr(cli.plugins, "resolve", lambda _name, _repo: profile)
-    monkeypatch.setattr(cli, "_check_installed_version", lambda *_args, **_kwargs: profile.events.append("version"))
-    monkeypatch.setattr(cli, "_record_installed_python", lambda *_: profile.events.append("record-python"))
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
 
     def run(args, *_):
@@ -190,60 +187,17 @@ def test_command_runner_uses_caller_timeout_and_error_id(tmp_path):
     assert COMMAND_TIMEOUT_SECONDS == 5.0
 
 
-def test_installed_record_version_gate_and_override(tmp_path, monkeypatch):
-    installed = tmp_path / ".atm-bd" / "installed.toml"
-    installed.parent.mkdir()
-    installed.write_text('["atm-bd"]\nversion = "0.21.0"\n', encoding="utf-8")
-    monkeypatch.setattr("atm_bd.__version__", "0.23.0")
-    with pytest.raises(RuntimeError, match=ErrorId.ATM_BD_VERSION_MISMATCH.name) as error:
-        cli._check_installed_version(tmp_path, override=False)
-    assert str(error.value) == (
-        "ATM_BD_VERSION_MISMATCH: This repo's atm-bd record is 0.21.0, but the machine "
-        f"has 0.23.0. Run `atm-bd install <plugin> --repo {tmp_path.resolve()}`."
-    )
-    cli._check_installed_version(tmp_path, override=True)
-    installed.write_text('["atm-bd"]\nversion = "0.23.0"\n', encoding="utf-8")
-    cli._check_installed_version(tmp_path, override=False)
-
-
-def test_missing_install_record_refuses_with_actionable_version_context(tmp_path, monkeypatch):
-    monkeypatch.setattr("atm_bd.__version__", "0.23.0")
-    with pytest.raises(RuntimeError, match=ErrorId.ATM_BD_VERSION_MISMATCH.name) as error:
-        cli._check_installed_version(tmp_path, override=False)
-    assert str(error.value) == (
-        "ATM_BD_VERSION_MISMATCH: This repo's atm-bd record is missing, but the machine "
-        f"has 0.23.0. Run `atm-bd install <plugin> --repo {tmp_path.resolve()}`."
-    )
-
-
-def test_version_mismatch_remedy_uses_plugin_and_repo_from_phase_config(tmp_path, monkeypatch):
-    repo = tmp_path / "repo with spaces"
-    installed = repo / ".atm-bd" / "installed.toml"
-    installed.parent.mkdir(parents=True)
-    installed.write_text('["atm-bd"]\nversion = "0.21.0"\n', encoding="utf-8")
-    cfg = config(repo)
-    cfg.plugin.profile = "atm-bd-lite"
-    monkeypatch.setattr(cli.phase, "load", lambda *_: cfg)
-    monkeypatch.setattr(atm, "validate_phase_lead", lambda *_: None)
-    monkeypatch.setattr("atm_bd.__version__", "0.23.0")
-
-    with pytest.raises(CommandFailure) as error:
-        cli.start("sample", cwd=repo)
-
-    assert str(error.value) == (
-        "ATM_BD_VERSION_MISMATCH: This repo's atm-bd record is 0.21.0, but the machine "
-        "has 0.23.0. Run `atm-bd install atm-bd-lite --repo "
-        f"{shlex.quote(str(repo.resolve()))}`. You are the phase-lead: fix the errors immediately."
-    )
-
-
-def test_start_unknown_machine_version_refuses_when_record_exists(tmp_path, monkeypatch):
-    path = tmp_path / ".atm-bd" / "installed.toml"
-    path.parent.mkdir()
-    path.write_text('["atm-bd"]\nversion = "0.21.0"\n', encoding="utf-8")
-    monkeypatch.setattr("atm_bd.__version__", None)
-    with pytest.raises(RuntimeError, match=ErrorId.ATM_BD_VERSION_MISMATCH.name):
-        cli._check_installed_version(tmp_path, override=False)
+def test_start_warns_about_older_skill_and_requires_override(tmp_path, monkeypatch, capsys):
+    profile = StubProfile()
+    wire(monkeypatch, tmp_path, profile)
+    monkeypatch.setattr(cli.venvs, "skill_version", lambda *_: "1.0")
+    monkeypatch.setattr(cli.venvs, "distribution", lambda *_: SimpleNamespace(version="2.0"))
+    monkeypatch.setattr(cli.venvs, "floor_warning", lambda *_: "PROFILE_FLOOR_UNMET")
+    with pytest.raises(CommandFailure, match="PROFILE_VERSION_OLDER.*--override"):
+        cli.start("sample", cwd=tmp_path)
+    assert "PROFILE_FLOOR_UNMET" in capsys.readouterr().err
+    cli.start("sample", cwd=tmp_path, override=True)
+    assert "PROFILE_VERSION_OLDER" in capsys.readouterr().err
 
 
 def test_start_performs_checks_and_plugin_validation_before_changes(tmp_path, monkeypatch):
@@ -251,22 +205,9 @@ def test_start_performs_checks_and_plugin_validation_before_changes(tmp_path, mo
     sent = wire(monkeypatch, tmp_path, profile)
     cli.start("sample", cwd=tmp_path)
     cli.start("sample", cwd=tmp_path)
-    once = ["version", ("validate", "sample"), ("start", "sample"), "record-python"]
+    once = [("validate", "sample"), ("start", "sample")]
     assert profile.events == once * 2
     assert sent == [["atm", "stub", "start"]] * 2
-
-
-def test_start_that_cannot_record_its_interpreter_runs_the_profiles_stop(tmp_path, monkeypatch):
-    real_record = cli._record_installed_python
-    sent = wire(monkeypatch, tmp_path, StubProfile())
-    monkeypatch.setattr(cli, "_record_installed_python", real_record)
-
-    with pytest.raises(RuntimeError, match=ErrorId.PHASE_CONFIG_INVALID.name) as error:
-        cli.start("sample", cwd=tmp_path, override=True)
-
-    assert "run `atm-bd install`" in str(error.value)
-    assert str(error.value).count("atm-bd install") == 1
-    assert sent == [*DISABLE, ["atm", "stub", "stop"]]
 
 
 def test_failed_registration_restores_installed_record_bytes(tmp_path, monkeypatch):
@@ -275,9 +216,7 @@ def test_failed_registration_restores_installed_record_bytes(tmp_path, monkeypat
     original = b'[atm-bd]\nversion = "0.23.0"\n'
     path.write_bytes(original)
     profile = StubProfile()
-    real_record = cli._record_installed_python
     sent = wire(monkeypatch, tmp_path, profile, refuse=("start",))
-    monkeypatch.setattr(cli, "_record_installed_python", real_record)
 
     with pytest.raises(RuntimeError, match=ErrorId.ATM_UNAVAILABLE.name):
         cli.start("sample", cwd=tmp_path)
@@ -285,17 +224,6 @@ def test_failed_registration_restores_installed_record_bytes(tmp_path, monkeypat
     assert sent == [["atm", "stub", "start"], *DISABLE, ["atm", "stub", "stop"]]
     assert path.read_bytes() == original
     assert not (path.parent / "python").exists()
-
-
-def test_record_installed_python_with_missing_atm_bd_table_returns_typed_remedy(tmp_path):
-    path = tmp_path / ".atm-bd" / "installed.toml"
-    path.parent.mkdir()
-    path.write_text('[extension]\nversion = "1"\n', encoding="utf-8")
-
-    with pytest.raises(RuntimeError, match=ErrorId.PHASE_CONFIG_INVALID.name) as error:
-        cli._record_installed_python(tmp_path)
-
-    assert "run `atm-bd install`" in str(error.value)
 
 
 def test_nonblocking_findings_are_printed_and_do_not_block_start(tmp_path, monkeypatch, capsys):
@@ -774,7 +702,6 @@ def test_queues_reports_each_verify_finding_and_still_prints_the_queues(tmp_path
     monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: cfg)
     monkeypatch.setattr(cli.plugins, "resolve", lambda _name, _repo: Flagged())
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
-    monkeypatch.setattr(cli, "_check_installed_version", lambda *_args, **_kwargs: None)
     monkeypatch.setattr(cli, "_idle_agents", lambda _loaded: [])
     monkeypatch.setattr(cli.atm, "_rows", lambda *_a, **_k: [RUNNING_ROW])  # the phase is running
     monkeypatch.chdir(tmp_path)
@@ -813,7 +740,6 @@ def _queues_wired(tmp_path, monkeypatch, findings):
     monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: config(tmp_path))
     monkeypatch.setattr(cli.plugins, "resolve", lambda _name, _repo: Flagged())
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
-    monkeypatch.setattr(cli, "_check_installed_version", lambda *_args, **_kwargs: None)
     monkeypatch.setattr(cli.atm, "_rows", lambda *_a, **_k: [RUNNING_ROW])  # the phase is running
     monkeypatch.chdir(tmp_path)
 
@@ -897,8 +823,6 @@ def test_repo_profile_override_drives_start_and_verify(tmp_path, monkeypatch):
     wire(monkeypatch, tmp_path, StubProfile())
     monkeypatch.setattr(plugins, "resolve", real_resolve)
     monkeypatch.setattr(plugins, "specs", lambda: {"stub": "atm_bd.profile:CoreProfile"})
-    monkeypatch.setattr(cli, "_check_installed_version", lambda *_a, **_k: None)
-    monkeypatch.setattr(cli, "_record_installed_python", lambda *_: (b"", None))
     monkeypatch.setattr(Bd, "plan_beads", lambda *_: pytest.fail("override must replace the plan read"))
     folder = tmp_path / ".atm-bd" / "stub"
     folder.mkdir(parents=True)
@@ -922,4 +846,8 @@ def test_lite_validation_calls_core(monkeypatch, tmp_path):
     sentinel = [Finding("core finding", False)]
     monkeypatch.setattr(atm_bd_lite, "require_skills", lambda _repo: None)
     monkeypatch.setattr(CoreProfile, "validate", lambda self, ctx: sentinel)
-    assert atm_bd_lite.PhaseProfile().validate(SimpleNamespace(beads_repo=tmp_path)) == sentinel
+    monkeypatch.setattr(atm_bd_lite.phase, "_raw", lambda _: {})
+    assert (
+        atm_bd_lite.PhaseProfile().validate(SimpleNamespace(beads_repo=tmp_path, config=SimpleNamespace(phase="p")))
+        == sentinel
+    )

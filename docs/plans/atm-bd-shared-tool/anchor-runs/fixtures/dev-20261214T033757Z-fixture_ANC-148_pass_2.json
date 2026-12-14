@@ -1,0 +1,165 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261214T033757Z-fixture_ANC-148_pass_2",
+  "gate": "dev",
+  "created_at": "2026-12-14T03:37:57+00:00",
+  "anchors_path": "/private/var/folders/3q/0f7c3v_j6ps28gtz8xfz99km0000gn/T/atm-bd-worktree-abd-rp-1.group-dev/docs/plans/atm-bd-shared-tool/anchors.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "fixture:ANC-148:pass:2",
+    "title": "fixture",
+    "source": "fixtures",
+    "chars": 324
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-148",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "atm-bd prereleases exist for hexide-bd to build and test against, and for atm-bd to verify atm-bd-lite under actual phase conditions; a prerelease is not a release gate.",
+      "quote": "i could give a shit about prerelease / prerelease is just to build something hexide-bd (what we actually want to use) can be ready 2 minutes after wheel lands",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 19:43-19:44 PT",
+      "anchor_version": 3,
+      "deterministic_check": "Review the prerelease workflow and phase work; verify no prerelease is a release gate.",
+      "kind": "directive",
+      "leaning": "asserted_only",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": false
+      },
+      "questions_sha256": "3c3003769e83070c2318361583df704621657784f6dfbe6c77a894e380f08503",
+      "near_threshold": true,
+      "unstable": true,
+      "answers_second": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.19,
+          "probabilities": {
+            "no": 0.46,
+            "unclear": 0.13,
+            "yes": 0.41
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.55,
+          "probabilities": {
+            "no": 0.13,
+            "unclear": 0.17,
+            "yes": 0.7
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.7,
+          "probabilities": {
+            "no": 0.19,
+            "unclear": 0.01,
+            "yes": 0.8
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.96,
+          "probabilities": {
+            "no": 0.97,
+            "unclear": 0.0,
+            "yes": 0.03
+          }
+        }
+      },
+      "verdict_first": "satisfied",
+      "verdict_second": "underspecified",
+      "verdict": "underspecified",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.16,
+          "probabilities": {
+            "no": 0.44,
+            "unclear": 0.15,
+            "yes": 0.41
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.66,
+          "probabilities": {
+            "no": 0.08,
+            "unclear": 0.15,
+            "yes": 0.77
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.7,
+          "probabilities": {
+            "no": 0.19,
+            "unclear": 0.01,
+            "yes": 0.8
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.98,
+            "unclear": 0.0,
+            "yes": 0.02
+          }
+        }
+      },
+      "min_confidence": 0.55,
+      "explanation": "Jev was not confident (min confidence 0.55); the anchor or the work may be underspecified.",
+      "usage": {
+        "input_tokens": 1275,
+        "output_tokens": 152
+      },
+      "low_questions": [
+        {
+          "ask": "second",
+          "role": "compliance",
+          "question_id": "implemented",
+          "choice": "yes",
+          "confidence": 0.55
+        }
+      ],
+      "attempts": 2,
+      "item_chars_sent": 324
+    }
+  ],
+  "summary": {
+    "counts": {
+      "underspecified": 1
+    },
+    "failing": [
+      "ANC-148"
+    ],
+    "leaning_counts": {
+      "asserted_only": 1
+    },
+    "unstable": [
+      "ANC-148"
+    ],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

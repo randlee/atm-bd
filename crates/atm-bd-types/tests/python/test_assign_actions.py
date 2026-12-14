@@ -207,7 +207,7 @@ def test_lite_queue_warnings_use_dispatch_skips(monkeypatch, tmp_path):
     monkeypatch.setattr("atm_bd_lite.Bd.ready", lambda self, phase: [{"id": "queued"}])
     monkeypatch.setattr(
         "atm_bd_lite.assign_actions",
-        lambda *args: ([], [{"body": "CAPACITY_EXCEEDED: queued dev 2/2; Close stale ATM tasks"}]),
+        lambda *args, **kwargs: ([], [{"body": "CAPACITY_EXCEEDED: queued dev 2/2; Close stale ATM tasks"}]),
     )
     ctx = SimpleNamespace(
         config=SimpleNamespace(phase="p"), beads_repo=tmp_path, team="team", identity="lead", profile="atm-bd-lite"
@@ -215,12 +215,12 @@ def test_lite_queue_warnings_use_dispatch_skips(monkeypatch, tmp_path):
     assert "CAPACITY_EXCEEDED" in PhaseProfile().queue_warnings(ctx)[0]
 
 
-def test_lite_queue_warnings_resolve_installed_profile_template(setup, monkeypatch, tmp_path):
+def test_lite_queue_warnings_resolve_installed_skill_template(setup, monkeypatch, tmp_path):
     from types import SimpleNamespace
 
     from atm_bd_lite import PhaseProfile
 
-    template = tmp_path / ".atm-bd/atm-bd-lite/templates/land-assignment.xml.j2"
+    template = tmp_path / ".claude/skills/atm-bd-lite/templates/land-assignment.xml.j2"
     template.parent.mkdir(parents=True)
     template.write_text("{{ task_id }}")
     monkeypatch.setattr(

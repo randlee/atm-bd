@@ -1,0 +1,37 @@
+agents:
+  anchor-cleanup-proposer:
+    path: agents/anchor-cleanup-proposer.md
+    generated_by: atm-bd
+    version: 0.16.1
+  anchor-plan-review:
+    path: agents/anchor-plan-review.md
+    generated_by: atm-bd
+    version: 0.16.1
+  anchor-sprint-review:
+    path: agents/anchor-sprint-review.md
+    generated_by: atm-bd
+    version: 0.16.1
+  anchor-tuning:
+    path: agents/anchor-tuning.md
+    generated_by: atm-bd
+    version: 0.16.1
+  jev-fix-proposer:
+    path: agents/jev-fix-proposer.md
+    generated_by: atm-bd
+    version: 0.12.12
+  req-author:
+    path: agents/req-author.md
+    generated_by: atm-bd
+    version: 0.12.12
+  ceremony-qa:
+    path: agents/ceremony-qa.md
+    generated_by: atm-bd
+    version: 0.2.0
+  critical-plan-reviewer:
+    path: agents/critical-plan-reviewer.md
+    generated_by: atm-bd
+    version: 0.2.1
+  plan-scope-reviewer:
+    path: agents/plan-scope-reviewer.md
+    generated_by: atm-bd
+    version: 0.4.3

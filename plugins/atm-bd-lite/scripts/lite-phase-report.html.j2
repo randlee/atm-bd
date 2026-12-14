@@ -1,10 +1,10 @@
 ---
 metadata:
   examples:
-    default: {phase: p1, team: example, generated_at: "2026-01-01T00:00:00Z", sprints: [], discrepancies: [], warnings: []}
+    default: {phase: p1, team: example, generated_at: "2026-01-01T00:00:00Z", sprints: [], discrepancies: [], warnings: [], cancelled: []}
   name: lite-phase-report
   description: Phase summary, sprint timeline, discrepancies, and warnings.
-required_variables: [phase, team, generated_at, sprints, discrepancies, warnings]
+required_variables: [phase, team, generated_at, sprints, discrepancies, warnings, cancelled]
 ---
 <!DOCTYPE html>
 <html lang="en">
@@ -37,6 +37,14 @@ required_variables: [phase, team, generated_at, sprints, discrepancies, warnings
   </table>
   <p><a href="all-sprints.html">All sprint task details</a></p>
 @<lite-report-discrepancies.html.j2>
+  <h2>Cancelled beads</h2>
+  <table><thead><tr><th>Bead</th><th>Reason</th></tr></thead><tbody>
+{% for bead in cancelled %}
+    <tr><td>{{ bead.id | e }}</td><td>{{ bead.reason | e }}</td></tr>
+{% else %}
+    <tr><td colspan="2">None</td></tr>
+{% endfor %}
+  </tbody></table>
   <h2>Cron warnings</h2>
   <table class="warn"><thead><tr><th>At</th><th>Code</th><th>Text</th></tr></thead><tbody>
 {% for item in warnings %}

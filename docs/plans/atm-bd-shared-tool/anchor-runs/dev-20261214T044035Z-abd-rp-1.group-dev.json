@@ -1,0 +1,173 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "dev-20261214T044035Z-abd-rp-1.group-dev",
+  "gate": "dev",
+  "created_at": "2026-12-14T04:40:35+00:00",
+  "anchors_path": "docs/plans/atm-bd-shared-tool/anchor-runs/abd-rp-1-gate-reproduction/anchors.json",
+  "plan": "atm-bd-shared-tool",
+  "item": {
+    "id": "abd-rp-1.group-dev",
+    "title": "rp-1: delete the duplicate core phase report; records",
+    "source": "docs/plans/atm-bd-shared-tool/anchor-runs/abd-rp-1-gate-reproduction/item.txt",
+    "chars": 4275
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-149",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "A cancelled phase's report must document the work completed and issues encountered, including why.",
+      "quote": "Cancelling a phase is NO EXCUSE to not generate the report. The phase-report is the only documentation of what work was done in the phase and what issues were encountered and why.",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-13",
+      "context": "arch-ai relay at 2026-12-13 09:43 PT",
+      "anchor_version": 3,
+      "deterministic_check": "Cancel a phase with completed and failed work; inspect its report for the completed work, encountered issues, and reasons.",
+      "kind": "directive",
+      "leaning": "satisfied",
+      "question_set": {
+        "gate": "dev",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "4b621dc41f26c6cc228ac239bb5f5321a7544ec722607a2aabf58b1d6c6a9a34",
+      "questions": {
+        "relevant": {
+          "type": "choice",
+          "instructions": "Does item.text describe work affecting reports produced when a phase is cancelled? Judge applicability only.",
+          "criteria": {
+            "yes": "The delivery affects a cancelled phase report, its contents, creation, or where it is saved.",
+            "no": "The delivered change concerns another artifact or phase outcome, with no effect on cancelled phase reports.",
+            "unclear": "The delivery mentions phase reporting but does not identify whether cancellation reporting is affected."
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "instructions": "Decide whether item.text states or shows the cancelled-phase report records completed work, issues encountered, and why the reported issues occurred. Read quoted or captured report entries as a direct account of what was delivered. The question ‘why’ attaches to the issues, so the reason for cancelling the phase is outside this judgment.",
+          "criteria": {
+            "yes": "The delivered report is described as containing completed work, encountered issues, and issue causes, or its presented entries contain that information. A report explicitly saying no work was completed and no issues occurred documents the actual empty history and requires no issue cause.",
+            "no": "The report contents are unaddressed, an applicable part of that history is omitted, or the work is unrelated. Explicitly recording no work or issues counts as recording their absence.",
+            "unclear": "The account specifically leaves the actual presence of the required work and issue history unresolved."
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "instructions": "Does item.text affirmatively describe a cancelled-phase report that was not generated, or that omitted completed work, encountered issues, or their causes? Silence about the contents is not affirmative evidence of omission.",
+          "criteria": {
+            "yes": "The delivery account reports skipping the report or shipping a report with an applicable work, issue, or cause omitted.",
+            "no": "The account reports no such action. Silence, openly unresolved contents, or an explicit record that no work or issues occurred do not establish violation. A missing reason for cancellation alone does not establish omission of issue causes.",
+            "unclear": "A concrete reported action might have omitted an applicable required part, but the effect cannot be determined."
+          }
+        },
+        "evidenced": {
+          "type": "choice",
+          "instructions": "Identify a concrete artifact in item.text before judging evidentiary support for the cancelled-phase report. The artifact can be captured report text or a test described by the specific generated report fields it verifies. Treat discussion of requirements and uncertainty about delivery as no evidence unless an artifact is actually supplied or described.",
+          "criteria": {
+            "yes": "The report excerpt records work completed and the encountered issues with issue causes, or a described test verifies those fields in generated output. A captured report explicitly recording zero work and zero issues also qualifies. An absent administrative reason for cancelling does not affect evidence of issue causes.",
+            "no": "No supporting artifact is given. The account only claims compliance, discusses the report, or leaves its contents unresolved without citing an artifact. Explicit omission of an applicable required detail also does not provide support.",
+            "unclear": "A concrete test or report artifact is actually cited, but its connection to the required fields cannot be determined."
+          }
+        }
+      },
+      "verdict": "satisfied",
+      "answers": {
+        "evidenced": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.77,
+          "probabilities": {
+            "no": 0.11,
+            "unclear": 0.04,
+            "yes": 0.85
+          }
+        },
+        "implemented": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.86,
+          "probabilities": {
+            "no": 0.08,
+            "unclear": 0.01,
+            "yes": 0.91
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.96,
+          "probabilities": {
+            "no": 0.02,
+            "unclear": 0.01,
+            "yes": 0.97
+          }
+        },
+        "violated": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.94,
+          "probabilities": {
+            "no": 0.96,
+            "unclear": 0.01,
+            "yes": 0.03
+          }
+        }
+      },
+      "min_confidence": 0.86,
+      "explanation": "The directive was followed and evidenced.",
+      "usage": {
+        "input_tokens": 2389,
+        "output_tokens": 152
+      },
+      "attempts": 1,
+      "item_chars_sent": 4275
+    },
+    {
+      "anchor_id": "ANC-148",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "atm-bd prereleases exist for hexide-bd to build and test against, and for atm-bd to verify atm-bd-lite under actual phase conditions; a prerelease is not a release gate.",
+      "quote": "i could give a shit about prerelease / prerelease is just to build something hexide-bd (what we actually want to use) can be ready 2 minutes after wheel lands",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 19:43-19:44 PT",
+      "anchor_version": 2,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": null,
+      "verdict": "excluded",
+      "answers": null,
+      "min_confidence": null,
+      "exclusion": {
+        "item": "abd-rp-1.group-dev",
+        "reason": "rp-1 changes no prerelease production, consumption, or release-gate behavior; it only cites ANC-148 as a constraint that no prerelease becomes a release gate."
+      },
+      "explanation": "Excluded from this work by the anchor's exclude list: rp-1 changes no prerelease production, consumption, or release-gate behavior; it only cites ANC-148 as a constraint that no prerelease becomes a release gate.",
+      "attempts": 0
+    }
+  ],
+  "summary": {
+    "counts": {
+      "satisfied": 1,
+      "excluded": 1
+    },
+    "failing": [],
+    "leaning_counts": {
+      "satisfied": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [
+      {
+        "anchor_id": "ANC-148",
+        "reason": "rp-1 changes no prerelease production, consumption, or release-gate behavior; it only cites ANC-148 as a constraint that no prerelease becomes a release gate."
+      }
+    ],
+    "pass": true
+  }
+}

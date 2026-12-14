@@ -10,6 +10,12 @@ def configured_beads(monkeypatch):
     monkeypatch.setattr("atm_bd.repo_config._prefix", lambda _repo: "test")
 
 
+def _old_skill(repo, version):
+    skill = repo / ".claude/skills/demo/SKILL.md"
+    skill.parent.mkdir(parents=True, exist_ok=True)
+    skill.write_text(f"---\nversion: '{version}'\n---\n")
+
+
 class Profile:
     def __init__(self):
         self.calls = []
@@ -42,6 +48,7 @@ def test_dispatch(tmp_path, monkeypatch, capsys, old, incoming, expected):
     record.parent.mkdir(parents=True)
     if old:
         record.write_text(f'[atm-bd.plugins.demo]\nversion = "{old}"\n')
+        _old_skill(repo, old)
     profile = Profile()
     monkeypatch.setattr(cli.plugins, "resolve", lambda _, _repo: profile)
     monkeypatch.setattr(cli.plugins, "registry", lambda: {"demo": root})
@@ -68,6 +75,7 @@ def test_invalid_versions(tmp_path, monkeypatch, old, incoming, code):
     record.parent.mkdir()
     original = f'[atm-bd.plugins.demo]\nversion = "{old}"\n'
     record.write_text(original)
+    _old_skill(tmp_path, old)
     profile = Profile()
     monkeypatch.setattr(cli.plugins, "resolve", lambda _, _repo: profile)
     monkeypatch.setattr(cli.plugins, "registry", lambda: {"demo": root})
@@ -75,7 +83,7 @@ def test_invalid_versions(tmp_path, monkeypatch, old, incoming, code):
         cli.install("demo", tmp_path)
     assert str(failure.value).startswith(code + ":")
     assert (
-        "Install a profile with major version 2 or higher" if code == "PROFILE_DOWNGRADE" else "Correct the version in"
+        "Install profile version 2.0 or higher" if code == "PROFILE_DOWNGRADE" else "Correct the version in"
     ) in str(failure.value)
     assert "retry" in str(failure.value)
     assert not profile.calls and record.read_text() == original
@@ -95,6 +103,7 @@ def test_unversioned_and_failed_upgrade(tmp_path, monkeypatch, capsys):
     cli.install("demo", tmp_path)
     assert profile.calls[0][0] == "install" and "unknown" in capsys.readouterr().out
     original = record.read_bytes()
+    _old_skill(tmp_path, "2.0")
     manifest.write_text('version = "3.0"\n')
     profile.fail = True
     with pytest.raises(RuntimeError, match="hook failed"):
@@ -109,6 +118,7 @@ def test_legacy_profile_falls_back_to_install_and_prints_no_instructions(tmp_pat
     record = tmp_path / ".atm-bd" / "installed.toml"
     record.parent.mkdir()
     record.write_text('[atm-bd.plugins.demo]\nversion = "1.0"\n')
+    _old_skill(tmp_path, "1.0")
     calls = []
 
     class Legacy:
@@ -132,6 +142,7 @@ def test_upgrade_reports_repository_implementation_override(tmp_path, monkeypatc
     folder.mkdir(parents=True)
     (folder / "demo.toml").write_text('implementation = "custom:Custom"\n')
     (repo / ".atm-bd" / "installed.toml").write_text('[atm-bd.plugins.demo]\nversion = "1.0"\n')
+    _old_skill(repo, "1.0")
     monkeypatch.setattr(cli.plugins, "resolve", lambda _, _repo: Profile())
     monkeypatch.setattr(cli.plugins, "registry", lambda: {"demo": root})
     cli.install("demo", repo)

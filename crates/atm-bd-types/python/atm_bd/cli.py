@@ -7,7 +7,6 @@ import html
 import json
 import os
 import re
-import shlex
 import shutil
 import subprocess
 import sys
@@ -18,9 +17,18 @@ from pathlib import Path
 from typing import cast
 
 from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, Refusal, TaskState
-from packaging.version import InvalidVersion, Version
+from packaging.version import Version
 
-from . import START_STOP_COMMAND_TIMEOUT_SECONDS, atm, instructions, phase, plugins, repo_config, transaction_compiler
+from . import (
+    START_STOP_COMMAND_TIMEOUT_SECONDS,
+    atm,
+    instructions,
+    phase,
+    plugins,
+    repo_config,
+    transaction_compiler,
+    venvs,
+)
 from .bd import Bd, BdError
 from .cron_collect import collect_tasks
 from .cron_errors import CommandFailure, CronFailure
@@ -30,63 +38,6 @@ from .profile import _load_profile, _Loaded, context
 
 def _refusal(id: ErrorId, hook: Hook, **context: str) -> CommandFailure:
     return CommandFailure(Refusal(id, **context).message(hook))
-
-
-def _check_installed_version(beads_repo: Path, *, override: bool, plugin_name: str = "<plugin>") -> None:
-    if override:
-        return
-    path = beads_repo / ".atm-bd" / "installed.toml"
-    value = None
-    record_exists = False
-    try:
-        with path.open("rb") as source:
-            value = tomllib.load(source)
-            record_exists = True
-    except FileNotFoundError:
-        pass
-    except (OSError, tomllib.TOMLDecodeError) as error:
-        raise _refusal(ErrorId.PHASE_CONFIG_INVALID, Hook.START, cause=f"cannot read {path}: {error}") from error
-    section = value.get("atm-bd") if isinstance(value, dict) else None
-    installed = section.get("version") if isinstance(section, dict) else None
-    if record_exists and not isinstance(installed, str):
-        raise _refusal(ErrorId.PHASE_CONFIG_INVALID, Hook.START, cause=f"{path} must contain [atm-bd] version")
-    from . import __version__
-
-    versions = {"installed": installed or "missing", "current": __version__ or "unknown"}
-    where = {"plugin": plugin_name, "repo": shlex.quote(str(beads_repo.resolve()))}
-    mismatch = _refusal(ErrorId.ATM_BD_VERSION_MISMATCH, Hook.START, **versions, **where)
-    if installed is None or __version__ is None:
-        raise mismatch
-    try:
-        if Version(installed) < Version(__version__):
-            raise mismatch
-    except InvalidVersion as error:
-        raise _refusal(ErrorId.PHASE_CONFIG_INVALID, Hook.START, cause=f"invalid version in {path}: {error}") from error
-
-
-def _record_installed_python(beads_repo: Path) -> tuple[bytes, bytes | None]:
-    record = beads_repo / ".atm-bd" / "installed.toml"
-    interpreter_file = record.parent / "python"
-    try:
-        previous = record.read_bytes()
-        try:
-            previous_interpreter = interpreter_file.read_bytes()
-        except FileNotFoundError:
-            previous_interpreter = None
-    except OSError as error:
-        cause = f"cannot read the installed atm-bd record: {error}; remedy: run `atm-bd install`"
-        raise _refusal(ErrorId.PHASE_CONFIG_INVALID, Hook.START, cause=cause) from error
-    try:
-        plugins.record_python(beads_repo)
-    except (OSError, ValueError, TypeError) as error:
-        try:
-            plugins.restore(record, previous)
-            plugins.restore(interpreter_file, previous_interpreter)
-        except OSError as restore_error:
-            error = RuntimeError(f"{error}; restoring installed record failed: {restore_error}")
-        cause = f"cannot record the atm-bd interpreter: {error}; remedy: run `atm-bd install`"
-        raise _refusal(ErrorId.PHASE_CONFIG_INVALID, Hook.START, cause=cause) from error
-    return previous, previous_interpreter
 
 
 def plan_export(phase_name: str, *, cwd: Path | None = None) -> None:
@@ -102,15 +53,14 @@ def plan_export(phase_name: str, *, cwd: Path | None = None) -> None:
     if not isinstance(root, str) or not root or not isinstance(plan, str):
         raise CommandFailure("PHASE_CONFIG_INVALID: phase file needs root and plan")
     try:
-        graph = build_graph(
-            root,
-            getattr(profile, "container_stage", "sprint"),
-            Bd(repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS).plan_beads(phase_name, root=root),
-        )
+        beads = Bd(repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS).plan_beads(phase_name, root=root)
+        graph = build_graph(root, getattr(profile, "container_stage", "sprint"), beads)
         index, dag = export_graph(repo, phase_name, plan, graph)
+        bead_export = index.with_name(f"phase-{phase_name}.beads.jsonl")
+        bead_export.write_text("".join(json.dumps(row, sort_keys=True) + "\n" for row in beads), encoding="utf-8")
     except (OSError, TypeError, ValueError) as error:
         raise CommandFailure(f"PHASE_BEADS_INVALID: cannot export plan: {error}") from error
-    print(f"Wrote {index} and {dag}")
+    print(f"Wrote {index}, {dag} and {bead_export}")
 
 
 def _config(phase_name: str, cwd: Path | None) -> tuple[PhaseConfig, Path]:
@@ -155,10 +105,20 @@ def _preflight(loaded: _Loaded, *, override: bool, command: str, report: list | 
     lines: list[tuple[str, bool]] = [] if report is None else report
     config, beads_repo = loaded.config, loaded.context.beads_repo
     try:
+        selected = venvs.skill_version(beads_repo, config.plugin.profile) if command == "start" else None
+        if selected is not None:
+            available = venvs.distribution(config.plugin.profile)
+            floor = venvs.floor_warning(beads_repo, config.plugin.profile, available)
+            if floor:
+                print(floor, file=sys.stderr)
+            if Version(selected) < Version(available.version):
+                warning = f"PROFILE_VERSION_OLDER: {config.plugin.profile} {selected} is older than {available.version}"
+                if not override:
+                    raise CommandFailure(f"{warning}; use --override to continue")
+                print(warning, file=sys.stderr)
         phase_lead_finding = atm.validate_phase_lead(config, beads_repo)
         if phase_lead_finding is not None and phase_lead_finding.id != ErrorId.PHASE_LEAD_NOT_ON_TEAM:
             raise CommandFailure(phase_lead_finding.message(Hook.START))
-        _check_installed_version(beads_repo, override=override, plugin_name=config.plugin.profile)
         try:
             findings = loaded.profile.validate(loaded.context)
         except CommandFailure:
@@ -184,8 +144,37 @@ def _preflight(loaded: _Loaded, *, override: bool, command: str, report: list | 
         raise CommandFailure(_addressed(str(error), config, command)) from error
 
 
-def verify(phase_name: str, *, cwd: Path | None = None, override: bool = False, argv: Sequence[str] = ()) -> None:
-    _preflight(_load(phase_name, cwd, argv), override=override, command="verify")
+def verify(
+    phase_name: str,
+    *,
+    cwd: Path | None = None,
+    override: bool = False,
+    argv: Sequence[str] = (),
+    plan: Path | None = None,
+) -> None:
+    if plan is None:
+        _preflight(_load(phase_name, cwd, argv), override=override, command="verify")
+    else:
+        repo = (Path.cwd() if cwd is None else cwd).resolve()
+        config_path = repo / ".atm-bd" / f"phase-{phase_name}.toml"
+        try:
+            loaded = _load(phase_name, repo, argv)
+            beads = [
+                json.loads(line) for line in (repo / plan).read_text(encoding="utf-8").splitlines() if line.strip()
+            ]
+        except (OSError, ValueError, CommandFailure) as error:
+            raise CommandFailure(
+                f"PLAN_INPUT_INVALID: {config_path} or {repo / plan}: {error}; pour the phase and run atm-bd plan-export --phase {phase_name}"
+            ) from error
+        validate = getattr(loaded.profile, "validate_plan", None)
+        if not callable(validate):
+            raise CommandFailure("PLAN_VALIDATION_UNAVAILABLE: profile has no static plan checks")
+        findings = cast(list[Finding], validate(loaded.context, beads))
+        print(
+            "Plan mode checks: model, branch, stack, index and profile attachment; live roster, version and bd skipped."
+        )
+        if findings:
+            raise CommandFailure("\n".join(finding.id for finding in findings))
     print(f"phase {phase_name}: valid")
 
 
@@ -197,22 +186,14 @@ def start(phase_name: str, *, cwd: Path | None = None, override: bool = False, a
         raise CommandFailure(f"{message} Run atm-bd start as {config.phase_lead}.")
     loaded = _load_profile(config, beads_repo, argv)
     _preflight(loaded, override=override, command="start")
-    previous_installed_record = None
     try:
         commands = loaded.profile.start(loaded.context)
-        previous_installed_record = _record_installed_python(beads_repo)
         _run(commands, loaded, Hook.START)
     except Exception as error:
-        try:
-            undo = [*atm.stop_commands(config.phase), *loaded.profile.stop(loaded.context)]
-            rollback = atm.run_commands(undo, config.team, config.phase, beads_repo)
-            if rollback is not None:
-                raise CommandFailure(f"{error}\nRollback failed: {rollback.message(Hook.START)}") from error
-        finally:
-            if previous_installed_record is not None:
-                record = beads_repo / ".atm-bd" / "installed.toml"
-                plugins.restore(record, previous_installed_record[0])
-                plugins.restore(record.parent / "python", previous_installed_record[1])
+        undo = [*atm.stop_commands(config.phase), *loaded.profile.stop(loaded.context)]
+        rollback = atm.run_commands(undo, config.team, config.phase, beads_repo)
+        if rollback is not None:
+            raise CommandFailure(f"{error}\nRollback failed: {rollback.message(Hook.START)}") from error
         raise
 
 
@@ -231,6 +212,32 @@ def stop(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()) 
         return
     loaded = _load_profile(config, beads_repo, argv)
     _run(loaded.profile.stop(loaded.context), loaded, Hook.STOP)
+
+
+def cancel(phase_name: str, reason: str, *, cwd: Path | None = None, runner=None) -> None:
+    config, repo = _config(phase_name, cwd)
+    raw = phase._raw(repo / ".atm-bd" / f"phase-{phase_name}.toml")
+    if isinstance(raw, Refusal):
+        raise CommandFailure(raw.message(Hook.START))
+    root = raw.get("root")
+    if not isinstance(root, str) or not root:
+        raise CommandFailure("PHASE_CONFIG_INVALID: phase file needs root")
+    bd = Bd(repo, runner=runner)
+    beads = bd.phase(config.phase)
+    reports = {
+        b["id"]
+        for b in beads
+        if (b.get("metadata") or {}).get("action") == "phase_report" and b.get("status") != "closed"
+    }
+    if not reports:
+        raise CommandFailure("PHASE_REPORT_MISSING: attach the phase-end report before cancelling")
+    ids = sorted(
+        (b["id"] for b in beads if b.get("status") != "closed" and b["id"] != root and b["id"] not in reports),
+        key=len,
+        reverse=True,
+    )
+    if ids:
+        bd.run(["close", *ids, "--reason", f"Cancelled: {reason}", "--json"])
 
 
 def console(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()) -> int:
@@ -308,7 +315,7 @@ def queues(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()
     return json.dumps({"must_fix": must_fix, "report": status, "running": running, "warnings": warnings, **report})
 
 
-def install(name: str, repo: Path, argv: Sequence[str] = ()) -> None:
+def install(name: str, repo: Path, argv: Sequence[str] = (), *, pyproject: Path | None = None) -> None:
     try:
         profile = plugins.resolve(name, repo)
     except plugins.ProfileUnavailable as error:
@@ -318,14 +325,14 @@ def install(name: str, repo: Path, argv: Sequence[str] = ()) -> None:
         previous = record.read_bytes() if record.exists() else None
         document = tomllib.loads(previous.decode("utf-8")) if previous is not None else {}
         entry = document.get("atm-bd", {}).get("plugins", {}).get(name)
-        old = entry.get("version") if entry is not None else None
+        old = venvs.skill_version(repo, name)
         source = plugins.registry()[name] / "profile.toml"
         incoming = tomllib.loads(source.read_text(encoding="utf-8"))["version"]
         if not isinstance(incoming, str) or (old is not None and not isinstance(old, str)):
             raise ValueError("versions must be strings")
         new_version = Version(incoming)
         old_version = Version(old) if old is not None else None
-        if old_version is not None and new_version.major < old_version.major:
+        if old_version is not None and new_version < old_version:
             raise _refusal(
                 ErrorId.PROFILE_DOWNGRADE,
                 Hook.START,
@@ -349,7 +356,8 @@ def install(name: str, repo: Path, argv: Sequence[str] = ()) -> None:
         )
         plugins.install_shared_assets(repo, name)
         plugins.record_install(repo, name, incoming, bead_prefix=bead_prefix)
-        _write_install_report(name, repo)
+        _write_install_report(name, repo, pyproject) if pyproject else _write_install_report(name, repo)
+        (repo / ".atm-bd/python").unlink(missing_ok=True)
     except Exception:
         plugins.restore(record, previous)
         raise
@@ -375,7 +383,7 @@ def install(name: str, repo: Path, argv: Sequence[str] = ()) -> None:
         if peer is None:
             break
         try:
-            install(peer, repo)
+            install(peer, repo, pyproject=pyproject)
         except Exception as error:
             raise CommandFailure(
                 f"Shared-base upgrade failed for {peer}: {error}; run atm-bd install {peer} to finish the shared-base upgrade"
@@ -388,15 +396,15 @@ def install(name: str, repo: Path, argv: Sequence[str] = ()) -> None:
         print("Agent instructions:\n" + "\n\n".join(cast(list[str], instructions)))
 
 
-def _reports_version() -> str:
-    from . import __version__
+def _reports_version(repo: Path | None = None, pyproject: Path | None = None) -> str:
+    path = (repo or Path.cwd()) / (pyproject or Path("pyproject.toml"))
+    try:
+        return f"v{Version(tomllib.loads(path.read_text(encoding='utf-8'))['project']['version'])}"
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        raise CommandFailure(f"REPORT_VERSION_INVALID: {path}: {error}; supply --pyproject <path>") from error
 
-    if not __version__:
-        raise CommandFailure("cannot write versioned reports: atm-bd version is unknown")
-    return f"v{Version(__version__)}"
 
-
-def _write_install_report(name: str, repo: Path) -> Path:
+def _write_install_report(name: str, repo: Path, pyproject: Path | None = None) -> Path:
     record = tomllib.loads((repo / ".atm-bd" / "installed.toml").read_text(encoding="utf-8"))
     section = record["atm-bd"]
     plugin = section["plugins"][name]
@@ -416,7 +424,7 @@ def _write_install_report(name: str, repo: Path) -> Path:
         f"<table><thead><tr><th>Installed file</th><th>SHA-256</th></tr></thead><tbody>{rows}</tbody></table>"
         "</body></html>\n"
     )
-    path = repo / "site" / "reports" / _reports_version() / name / "install.html"
+    path = repo / "site" / "reports" / _reports_version(repo, pyproject) / name / "install.html"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(report, encoding="utf-8")
     return path
@@ -435,7 +443,7 @@ def profiles() -> list[str]:
     return lines
 
 
-def compile_profile(name: str, cwd: Path) -> int:
+def compile_profile(name: str, cwd: Path, *, pyproject: Path | None = None) -> int:
     """Run the alignment compiler on a profile: the cwd if its profile.toml names it, else the installed package."""
     here = cwd / "profile.toml"
     named = here.is_file() and tomllib.loads(here.read_text()).get("name") == name
@@ -477,7 +485,7 @@ def compile_profile(name: str, cwd: Path) -> int:
     from . import __version__
 
     model["version"] = __version__ or ""
-    report_dir = repo / "site" / "reports" / _reports_version() / name
+    report_dir = repo / "site" / "reports" / _reports_version(repo, pyproject) / name
     report_dir.mkdir(parents=True, exist_ok=True)
     model_file = report_dir / "compiler.json"
     model_file.write_text(json.dumps(model, indent=2) + "\n", encoding="utf-8")
@@ -547,17 +555,25 @@ def main(argv: Sequence[str] | None = None) -> int:
         commands.add_parser(name).add_argument("--phase", required=True)
     for name in ("start", "verify"):
         commands.choices[name].add_argument("--override", action="store_true")
+    commands.choices["verify"].add_argument("--plan", type=Path)
     commands.choices["queues"].description = (
         "Status report for the phase-lead, the user or an oversight agent, as one JSON object. `must_fix` comes "
         "first: each error of the `verify` check with its remedy; fix them now. `running` is false when the phase "
         "is not running. `warnings` holds non-blocking findings. Then the bd-ready beads not yet dispatched "
         "(`ready`), the other queues, and `idle_agents`: team members with no task assigned. Exits 0."
     )
+    cancel_parser = commands.add_parser("cancel")
+    cancel_parser.add_argument("--phase", required=True)
+    cancel_parser.add_argument("--reason", required=True)
     install_parser = commands.add_parser("install")
     install_parser.add_argument("plugin")
+    install_parser.add_argument("profile_version", nargs="?")
     install_parser.add_argument("--repo", type=Path, default=Path.cwd())
+    install_parser.add_argument("--pyproject", type=Path)
     commands.add_parser("profiles")
-    commands.add_parser("compile").add_argument("plugin")
+    compile_parser = commands.add_parser("compile")
+    compile_parser.add_argument("plugin")
+    compile_parser.add_argument("--pyproject", type=Path)
     instructions_parser = commands.add_parser("instructions")
     instructions_parser.add_argument("--identity")
     session_parser = commands.add_parser("session-start")
@@ -577,11 +593,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "start":
             start(args.phase, override=args.override, argv=rest)
         elif args.command == "verify":
-            verify(args.phase, override=args.override, argv=rest)
+            verify(args.phase, override=args.override, argv=rest, plan=args.plan)
         elif args.command == "plan-export":
             plan_export(args.phase)
         elif args.command == "stop":
             stop(args.phase, argv=rest)
+        elif args.command == "cancel":
+            cancel(args.phase, args.reason)
         elif args.command == "console":
             return console(args.phase, argv=rest)
         elif args.command == "cron":
@@ -589,7 +607,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         elif args.command == "queues":
             print(queues(args.phase, argv=rest))
         elif args.command == "compile":
-            return compile_profile(args.plugin, Path.cwd())
+            return compile_profile(args.plugin, Path.cwd(), pyproject=args.pyproject)
         elif args.command == "lint":
             from .lint import lint
 
@@ -612,7 +630,29 @@ def main(argv: Sequence[str] | None = None) -> int:
             for line in instructions.resolve(Path.cwd(), args.harness, args.identity, session):
                 print(line)
         else:
-            install(args.plugin, args.repo, rest)  # never the global session hooks: atm-bd install-hooks does that
+            dist = venvs.distribution(args.plugin)
+            use_running = False
+            if args.profile_version:
+                selected = args.profile_version
+            else:
+                try:
+                    selected = venvs.latest_released(dist.metadata["Name"])
+                except CommandFailure:
+                    selected = dist.version
+                    use_running = True
+            selected = str(Version(selected))
+            previous = venvs.skill_version(args.repo, args.plugin)
+            if previous is not None and Version(selected) < Version(previous):
+                raise CommandFailure(
+                    f"PROFILE_DOWNGRADE: {args.plugin} {previous} -> {selected}; select {previous} or newer"
+                )
+            python = venvs.use_running(dist) if use_running else venvs.ensure(dist, selected)
+            if Path(sys.prefix).resolve() != python.parent.parent.resolve():
+                command = [str(python), "-m", "atm_bd.cli", "install", args.plugin, selected, "--repo", str(args.repo)]
+                if args.pyproject:
+                    command += ["--pyproject", str(args.pyproject)]
+                return subprocess.run([*command, *rest], check=False).returncode
+            install(args.plugin, args.repo, rest, pyproject=args.pyproject)  # never the global session hooks
     except Exception as error:  # noqa: BLE001 - CLI failures are standard text errors with nonzero status.
         print(str(error), file=sys.stderr)
         return 1

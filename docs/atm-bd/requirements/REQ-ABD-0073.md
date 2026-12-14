@@ -1,6 +1,6 @@
 # Requirement: Warn before replacing edited installed files and replace them only with force
 
-**Status:** Draft  
+**Status:** Superseded  
 **Version:** 0.1.0  
 **Created:** 2026-12-13  
 **Last Updated:** 2026-12-13  
@@ -10,7 +10,9 @@
 
 ## REQ-ABD-0073: Warn before replacing edited installed files and replace them only with force
 
-**Status:** Draft  
+**Status:** Superseded  
+
+Superseded by G7-2, which removes the installed-file drift and stale checks. Rand approved 2026-12-13 20:50 PT; arch-ai message `01M9SE6VS02M9Z3TGGH8YSZVDX`.
 
 ### Requirement Statement
 

@@ -4,7 +4,10 @@ import importlib.util
 import re
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[1] / "build-site.py"
+SCRIPT = (
+    Path(__file__).resolve().parents[2]
+    / "crates/atm-bd-types/python/atm_bd/site_build.py"
+)
 SPEC = importlib.util.spec_from_file_location("build_site", SCRIPT)
 assert SPEC and SPEC.loader
 build_site = importlib.util.module_from_spec(SPEC)
