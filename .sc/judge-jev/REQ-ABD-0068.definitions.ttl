@@ -1,0 +1,5 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix a: <urn:judge-jev:attachment:> .
+
+a:profile-cron-abd-0068 a jj:Attachment ; jj:definition <urn:judge-jev:definition:profile-cron> ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0068> .
+a:profile-abd-0068 a jj:Attachment ; jj:definition <urn:judge-jev:definition:profile> ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0068> .
