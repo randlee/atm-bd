@@ -455,7 +455,7 @@ def _copy_skills(
         skip = (
             frozenset((skill / kind).resolve() for kind in {*kinds, "templates"})
             | frozenset(p.resolve() for p in templates)
-            | frozenset({policy.resolve()})
+            | frozenset((policy.resolve(),))
             | frozenset(p.resolve() for p in skill.rglob("*-impl.py"))
             | excluded
         )

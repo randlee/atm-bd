@@ -4,8 +4,6 @@
 # ///
 """Route task.close on the task stage."""
 
-TIMEOUT_MS = 2500
-
 import json
 import re
 import subprocess

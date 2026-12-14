@@ -4,8 +4,6 @@
 from pathlib import Path
 from runpy import run_path
 
-CRON_TIMEOUT_MS = 30000
-
 if __name__ == "__main__":
     try:
         launch = run_path(str(Path(__file__).with_name("atm_bd_bootstrap.py")))[

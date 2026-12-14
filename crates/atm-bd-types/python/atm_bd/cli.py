@@ -356,7 +356,7 @@ def install(name: str, repo: Path, argv: Sequence[str] = (), *, pyproject: Path 
         )
         plugins.install_shared_assets(repo, name)
         plugins.record_install(repo, name, incoming, bead_prefix=bead_prefix)
-        _write_install_report(name, repo, pyproject) if pyproject else _write_install_report(name, repo)
+        _write_install_report(name, repo, pyproject)
         (repo / ".atm-bd/python").unlink(missing_ok=True)
     except Exception:
         plugins.restore(record, previous)

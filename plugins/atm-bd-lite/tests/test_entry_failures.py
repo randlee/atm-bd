@@ -3,19 +3,15 @@ import os
 import shutil
 import subprocess
 import sys
-import tomllib
 from importlib.metadata import version
 from pathlib import Path
 
 import pytest
 
 SOURCE = Path(__file__).resolve().parents[1] / "scripts"
-PROFILE = Path(__file__).resolve().parents[1] / "profile.toml"
-PROFILE_DATA = tomllib.loads(PROFILE.read_text(encoding="utf-8"))
-REGISTERED_ENTRIES = [
-    *PROFILE_DATA.get("hooks", {}).values(),
-    PROFILE_DATA["cron"],
-]
+from atm_bd_lite import HOOK_SCRIPTS
+
+REGISTERED_ENTRIES = [*HOOK_SCRIPTS.values(), "atm-bd-cron.py"]
 ENTRIES = {
     Path(entry).name: f"{Path(entry).stem}-impl.py" for entry in REGISTERED_ENTRIES
 }
@@ -68,7 +64,7 @@ def install_scripts(tmp_path, manifest_version=None):
 @pytest.mark.parametrize("entry", ENTRIES)
 @pytest.mark.parametrize("failure", ["missing_import", "handler", "version"])
 def test_entry_failure_returns_typed_refusal_and_logs(tmp_path, entry, failure):
-    scripts, expected = install_scripts(
+    scripts, _expected = install_scripts(
         tmp_path, "99.0.0" if failure == "version" else None
     )
     fake = tmp_path / "fake"
