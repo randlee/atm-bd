@@ -33,3 +33,52 @@ def test_lint_names_modified_installed_copy_without_install_record(tmp_path, mon
     assert len(findings) == 1
     assert ".codex/skills/example/SKILL.md" in findings[0]
     assert "differs from example wheel" in findings[0]
+
+
+def test_references_report_line_and_remedy(tmp_path):
+    file = tmp_path / ".claude/skills/demo/SKILL.md"
+    file.parent.mkdir(parents=True)
+    file.write_text("# Demo\n[missing](missing.md)\n```text\n[example](ignore.md)\n```\n")
+    result, count = lint_module._references(tmp_path, {str(file.relative_to(tmp_path)): (file, "demo")})
+    assert count == 1
+    assert len(result) == 1
+    assert ".claude/skills/demo/SKILL.md:2: missing.md: not found; fix the reference" in result[0]
+
+
+def test_shared_copies_identical_or_conflicting(tmp_path, monkeypatch):
+    import tomlkit
+
+    roots = {}
+    for name, content in (("a", "same"), ("b", "same")):
+        root = tmp_path / name
+        root.mkdir()
+        (root / "profile.toml").write_text('version = "1.0"\n')
+        source = root / "shared.md"
+        source.write_text(content)
+        roots[name] = source
+    shared = tmp_path / ".claude/skills/shared/SKILL.md"
+    shared.parent.mkdir(parents=True)
+    shared.write_text("same")
+    record = tmp_path / ".atm-bd/installed.toml"
+    record.parent.mkdir()
+    record.write_text(
+        tomlkit.dumps({"atm-bd": {"plugins": {"a": {}, "b": {}}, "shared": {"files": ["skills/shared/SKILL.md"]}}})
+    )
+    monkeypatch.setattr(lint_module, "_assets", lambda repo, name: roots[name].parent)
+    monkeypatch.setattr(lint_module, "_inventory", lambda root, name: {".claude/skills/shared/SKILL.md": roots[name]})
+    assert lint_module.lint(tmp_path) == []
+    roots["b"].write_text("different")
+    assert any("shared copies differ: a=" in row and "b=" in row for row in lint_module.lint(tmp_path))
+
+
+def test_template_references_follow_consumer_roots(tmp_path):
+    root = tmp_path / ".atm-bd/demo"
+    (root / "formulas").mkdir(parents=True)
+    (root / "templates").mkdir()
+    (root / "templates/task.j2").write_text("ok")
+    file = root / "formulas/flow.toml.j2"
+    file.write_text('template = "templates/task.j2"\n--template docs/missing.j2\n')
+    findings, count = lint_module._references(tmp_path, {str(file.relative_to(tmp_path)): (file, "demo")})
+    assert count == 2
+    assert len(findings) == 1
+    assert ".atm-bd/demo/formulas/flow.toml.j2:2: docs/missing.j2: not found" in findings[0]

@@ -73,8 +73,7 @@ def test_triage_uses_a_validated_vars_file_before_closing(tmp_path):
 def test_pour_names_existing_policy_and_project_validation_sources():
     guidance = (PROFILE / "resources/pour.md").read_text()
     assert (
-        "`policy_path` to the installed `.claude/skills/atm-bd-lite/policy.toml`"
-        in guidance
+        "`policy_path` to the installed `.atm-bd/atm-bd-lite/policy.toml`" in guidance
     )
     assert "repository's documented lint or validation" in guidance
     assert "README, CONTRIBUTING guide, or CI workflow" in guidance

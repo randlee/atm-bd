@@ -148,3 +148,48 @@ def test_clean_home_installs_from_running_environment(tmp_path, monkeypatch, cap
     assert target.is_symlink() and target.resolve() == prefix
     assert calls == [("example", repo)]
     assert "Using running environment" in capsys.readouterr().out
+
+
+def test_install_reexecs_into_selected_version_environment(tmp_path, monkeypatch):
+    """REQ-ABD-0026: re-executing in the selected version must install the profile files."""
+    import subprocess
+    import sys
+    import venv
+
+    from atm_bd import cli
+
+    profile = "atm-bd-lite"
+    dist = venvs.distribution(profile)
+    version = dist.version
+    home = tmp_path / "home"
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    site_packages = next((Path(sys.prefix) / "lib").glob("python*/site-packages"))
+    monkeypatch.setenv("PYTHONPATH", str(site_packages))
+
+    selected = venvs.environment(dist.metadata["Name"], version, home=home)
+    venv.EnvBuilder(with_pip=False).create(selected)
+    assert selected.resolve() != Path(sys.prefix).resolve()
+    assert venvs._matches(selected / "bin/python", dist.metadata["Name"], version)
+
+    calls = []
+    run = subprocess.run
+
+    def capture(command, **kwargs):
+        if command[1:3] != ["-m", "atm_bd"]:
+            return run(command, **kwargs)
+        calls.append((command, kwargs))
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(cli.subprocess, "run", capture)
+    assert cli.main(["install", profile, "--repo", str(repo)]) == 0
+    assert calls == [
+        (
+            [str(selected / "bin/python"), "-m", "atm_bd", "install", profile, version, "--repo", str(repo)],
+            {"check": False},
+        )
+    ]
+    entrypoint = Path(cli.__file__).with_name("__main__.py").read_text(encoding="utf-8")
+    assert "from .cli import main" in entrypoint
+    assert "raise SystemExit(main())" in entrypoint
