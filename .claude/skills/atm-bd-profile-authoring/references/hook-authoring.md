@@ -13,7 +13,7 @@ directories (`crates/atm-bd-types/python/atm_bd/plugins.py:564-576,752`). At
 phase start, atm-bd registers task modules from
 `.claude/skills/<profile>/scripts/<hook>.py` and the cron module from that
 directory (`crates/atm-bd-types/python/atm_bd/profile.py:98-108`). ATM stores
-each registration's module path, phase, cwd, timeout, and custom data; cwd is
+each registration's `module_path`, phase, cwd, timeout, and custom data; cwd is
 the registered process working directory (ATM Task Hooks, “Configuring task
 hooks” and “Registering and disabling”; ATM Cron Schedules, “Start, inspect,
 and stop schedules”). Registrations are team-scoped; cwd is not a repository
@@ -48,8 +48,10 @@ ATM Cron Schedules, “Start, inspect, and stop schedules”). The atm-bd-lite
 launchers set those values to 2,500 ms and 30,000 ms respectively
 (`plugins/atm-bd-lite/scripts/atm-bd-task-hook.py:7`;
 `plugins/atm-bd-lite/scripts/atm-bd-cron.py:7`). Doctor uses the registered
-module's deadline too; a late or missing response is `ATM_HOOK_TIMEOUT` (ATM
-Task Hooks, “Doctor” and “Errors”).
+module's deadline too. ATM's daemon enforces the configured cap, while the
+task-hook chain also shares the command's request deadline; a late or missing
+response is `ATM_HOOK_TIMEOUT` (ATM Task Hooks, “The module”, “Scope and
+precedence”, “Doctor”, and “Errors”).
 
 The atm-bd-lite entry scripts call `atm_bd_bootstrap.launch` and use the
 refusal helper if launch fails (`plugins/atm-bd-lite/scripts/atm-bd-task-hook.py:9-19`,
