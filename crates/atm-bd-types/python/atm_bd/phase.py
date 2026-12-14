@@ -19,12 +19,15 @@ def _path(repo: Path, phase_name: str) -> Path | Refusal:
     return repo / ".atm-bd" / f"phase-{phase_name}.toml"
 
 
-def _raw(path: Path) -> dict[str, Any]:
+def _raw(path: Path) -> dict[str, Any] | Refusal:
     try:
         with path.open("rb") as stream:
             return tomllib.load(stream)
-    except (OSError, tomllib.TOMLDecodeError):
-        return {}
+    except (OSError, tomllib.TOMLDecodeError) as error:
+        return Refusal(
+            ErrorId.PHASE_CONFIG_INVALID,
+            cause=f"cannot read {path}: {error}. Fix or restore the phase file, then retry",
+        )
 
 
 def load(repo: Path, phase_name: str, *, allow_missing_phase_lead: bool = False) -> PhaseConfig | Refusal:
@@ -33,6 +36,8 @@ def load(repo: Path, phase_name: str, *, allow_missing_phase_lead: bool = False)
     if isinstance(path, Refusal):
         return path
     raw = _raw(path)
+    if isinstance(raw, Refusal):
+        return raw
     if "hooks" in raw or "cron" in raw or ":" in str((raw.get("plugin") or {}).get("profile")):
         remedy = 'delete [[hooks]] and [[cron]], set profile = "<name>"'
         return Refusal(ErrorId.PHASE_CONFIG_INVALID, cause=f"{path} is in the old format: {remedy}")
@@ -77,7 +82,11 @@ GH_PROVIDER: dict[str, Any] = {  # a phase file without [provider] keeps these (
 
 def provider(repo: Path, phase_name: str) -> dict[str, Any]:
     """The phase file's shared [provider] section, gh when absent; write a literal brace as {{ or }}."""
-    if (section := _raw(path := repo / ".atm-bd" / f"phase-{phase_name}.toml").get("provider")) is None:
+    path = repo / ".atm-bd" / f"phase-{phase_name}.toml"
+    raw = _raw(path)
+    if isinstance(raw, Refusal):
+        raise CronFailure(raw)
+    if (section := raw.get("provider")) is None:
         return GH_PROVIDER
     for key, shape in [*((k, "an array of strings") for k in ("head", "checks", "failing", "pending", "passing")), ("create", "a string")]:  # fmt: skip
         value = section.get(key) if isinstance(section, dict) else None

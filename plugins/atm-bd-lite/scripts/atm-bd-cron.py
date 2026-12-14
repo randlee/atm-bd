@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Python 3.8-compatible ATM launcher for the Lite implementation."""
 
-import sys
 from pathlib import Path
 from runpy import run_path
 

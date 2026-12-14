@@ -11,3 +11,5 @@ facts:
 # References
 
 Reference files hold supporting material for profile skills. The front matter is the authority for the placement, reader and extension facts for this class.
+
+For the shared hook doctor protocol, see [hook authoring](hook-authoring.md).

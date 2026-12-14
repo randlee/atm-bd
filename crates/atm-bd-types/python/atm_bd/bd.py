@@ -53,6 +53,18 @@ class Bd:
         args = ["--readonly", "list", "-l", f"phase-{phase}", "--exclude-label", "anchor"]
         return self.run([*args, *(["--all"] if include_closed else []), "-n", "0", "--json"])
 
+    def plan_beads(self, phase: str, initial: list[dict] | None = None, root: str = "") -> list[dict]:
+        """Read phase beads and the specific external IDs referenced by the plan."""
+        rows = list(initial) if initial is not None else self.phase(phase, include_closed=True)
+        if any(not isinstance(row, dict) for row in rows):
+            raise ValueError("bd list did not return an array of beads")
+        known = {row["id"] for row in rows if isinstance(row.get("id"), str)}
+        referenced = {dep.get("depends_on_id") or dep.get("id") for row in rows for dep in row.get("dependencies", [])}
+        referenced.update(row.get("parent") for row in rows)
+        referenced.update((root, f"{root}.stack") if root else ())
+        missing = sorted(value for value in referenced if isinstance(value, str) and value and value not in known)
+        return rows + self.ids(missing) if missing else rows
+
     def ids(self, ids: list[str]) -> list[dict[str, Any]]:
         return self.run(
             ["list", "--id", ",".join(ids), "--status", "open,in_progress,blocked,deferred,closed", "-n", "0", "--json"]

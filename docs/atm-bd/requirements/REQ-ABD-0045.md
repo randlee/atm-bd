@@ -18,19 +18,19 @@ While a phase is active, `atm-bd instructions --harness <harness>` adds, after t
 
 **MUST statements:**
 
-- For each active phase <phase> of profile <profile> and each of the identity's phase roles that the profile registers, `atm-bd instructions --harness <harness>` MUST print `<profile> active on phase <phase>; read <path>`, where <path> is the absolute path, in the installed profile package, of the file that the role names in that package's `assets/roles.toml` `[roles]`.
+- For each active phase <phase> of profile <profile> and each of the identity's phase roles that the profile registers, `atm-bd instructions --harness <harness>` MUST print `<profile> active on phase <phase>; read <path>`, where <path> is the absolute repository path of the one installed copy of the file that the role names in that package's `assets/roles.toml` `[roles]`, under `.atm-bd/<profile>/roles/` or, when shared, `.atm-bd/<profile-base>/roles/`.
 
 ### Rationale
 
-A profile adds role guidance only while its phase is active, so the agent needs a pointer to that guidance only then. The profile's `assets/roles.toml` `[roles]` table is the only role registration, so the line names the file that table gives, as an absolute path in the installed package, which the agent can read from any working directory. The phase lead keeps its roster role line and gets its `phase-lead` line in addition, so the base guidance is never lost. A role that only the profile registers gets its line the same way.
+A profile adds role guidance only while its phase is active, so the agent needs a pointer to that guidance only then. The profile's `assets/roles.toml` `[roles]` table is the only role registration, so the line names the file that table gives, as an absolute path to its one installed repository copy, which the agent can read from any working directory. The phase lead keeps its roster role line and gets its `phase-lead` line in addition, so the base guidance is never lost. A role that only the profile registers gets its line the same way.
 
 ### Success Criteria
 
 **Acceptance Criteria:**
 
-- [ ] For a roster `qa` identity with phase `p1` of profile `atm-bd-lite` active, where the installed `atm-bd-lite` package's `assets/roles.toml` `[roles]` has `qa = "<file>"`, `atm-bd instructions --harness claude` prints `Read .claude/agents/quality-mgr.md for your directive` followed by `atm-bd-lite active on phase p1; read <pkg>/<file>`, where <pkg> is the absolute path of the installed package.
+- [ ] For a roster `qa` identity with phase `p1` of profile `atm-bd-lite` active, where the installed `atm-bd-lite` package's `assets/roles.toml` `[roles]` has `qa = "<file>"`, `atm-bd instructions --harness claude` prints `Read .claude/agents/quality-mgr.md for your directive` followed by `atm-bd-lite active on phase p1; read <pkg>/<file>`, where <pkg> is the absolute repository path to the role directory under `.atm-bd/atm-bd-lite/roles/` or the shared `.atm-bd/<profile-base>/roles/` directory.
 - [ ] For the identity named as phase_lead in the phase file of active phase `p1` of profile `atm-bd-lite`, with roster role `dev` and both `dev` and `phase-lead` in `[roles]`, `atm-bd instructions --harness claude` prints one `atm-bd-lite active on phase p1; read <path>` line for the `dev` file and one for the `phase-lead` file.
-- [ ] For a roster role registered in the profile's `[roles]` but in no other profile or atm-bd default, with a phase of that profile active, `atm-bd instructions --harness claude` prints `<profile> active on phase <phase>; read <path>` with <path> the absolute path of that role's file.
+- [ ] For a roster role registered in the profile's `[roles]` but in no other profile or atm-bd default, with a phase of that profile active, `atm-bd instructions --harness claude` prints `<profile> active on phase <phase>; read <path>` with <path> the absolute repository path of the one installed role-file copy under `.atm-bd/<profile>/roles/`.
 - [ ] For any identity with phase `p1` of profile `atm-bd-lite` active, `atm-bd instructions --harness claude` prints each `atm-bd-lite active on phase p1; read <path>` line after the REQ-ABD-0044 base directive line.
 - [ ] For a roster `qa` identity with no phase active, `atm-bd instructions --harness claude` prints `Read .claude/agents/quality-mgr.md for your directive` and no line containing `active on phase`.
 

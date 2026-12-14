@@ -5,7 +5,6 @@ use super::conv::Conv;
 use super::hook::PyHookRequest;
 use super::records::PyBead;
 use super::{either, enum_stub};
-use crate::framework::{ActionKind, OutcomeKind};
 use crate::hook::error_ids;
 use crate::plugin::{
     AssignTransition, CheckState, CloseTransition, ErrorId, FactKind, Hook, PatchKind, Stage,
@@ -180,14 +179,4 @@ py_enum! {
 py_enum! {
     PyCheckState = CheckState as "CheckState" in "atm_bd_types", doc None, stub "";
     { Passing = "PASSING", Failing = "FAILING", Pending = "PENDING", None = "NONE" }
-}
-
-py_enum! {
-    PyActionKind = ActionKind as "ActionKind" in "atm_bd_types", doc None, stub "";
-    { Assign = "ASSIGN", Report = "REPORT", Notify = "NOTIFY" }
-}
-
-py_enum! {
-    PyOutcomeKind = OutcomeKind as "OutcomeKind" in "atm_bd_types", doc None, stub "";
-    { Sent = "SENT", Failed = "FAILED", DryRun = "DRY_RUN" }
 }

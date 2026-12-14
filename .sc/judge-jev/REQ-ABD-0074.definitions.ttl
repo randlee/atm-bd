@@ -1,0 +1,12 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d:  <urn:judge-jev:definition:> .
+@prefix a:  <urn:judge-jev:attachment:> .
+
+d:touch a jj:Definition ;
+    jj:term "touch" ;
+    jj:text "Touching a file means writing, overwriting, or deleting it." ;
+    jj:source "docs/plans/atm-bd-shared-tool/anchors.md" ;
+    jj:attachedTo a:touch-req-abd-0074 .
+
+a:touch-req-abd-0074 a jj:Attachment ;
+    jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0074> .

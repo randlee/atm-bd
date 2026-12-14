@@ -1,0 +1,24 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d: <urn:judge-jev:definition:> .
+@prefix a: <urn:judge-jev:attachment:> .
+
+d:profile-skill a jj:Definition ; jj:term "profile skill" ;
+    jj:text "A profile skill is a skill file that belongs to a profile." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0071.md" ; jj:attachedTo a:profile-skill-0071 .
+d:profile-agent-file a jj:Definition ; jj:term "profile agent file" ;
+    jj:text "A profile agent file is an agent file that belongs to a profile." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0071.md" ; jj:attachedTo a:profile-agent-0071 .
+d:repo-root-relative-path a jj:Definition ; jj:term "repo-root-relative path" ;
+    jj:text "A repo-root-relative path is a path interpreted from the repository root." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0071.md" ; jj:attachedTo a:repo-root-path-0071 .
+a:profile-skill-0071 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0071> .
+a:profile-agent-0071 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0071> .
+a:repo-root-path-0071 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0071> .
+d:supported-harness a jj:Definition ; jj:term "supported harness" ;
+    jj:text "A supported harness is one of `.claude`, `.codex`, or `.cursor`." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0071.md" ; jj:attachedTo a:supported-harness-0071 .
+a:supported-harness-0071 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0071> .
+d:sc-compose a jj:Definition ; jj:term "sc-compose" ;
+    jj:text "sc-compose is the command-line interface and Python package that renders templates." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0068.md" ; jj:attachedTo a:sc-compose-0071 .
+a:sc-compose-0071 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0071> .

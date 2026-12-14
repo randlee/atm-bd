@@ -11,3 +11,19 @@ def test_main_repo_defaults_to_registration_cwd_and_honors_external_repo(tmp_pat
     assert main_repo(config, tmp_path) == tmp_path
     config.external_repo = "../code"
     assert main_repo(config, tmp_path) == (tmp_path / "../code").resolve()
+
+
+def test_unreadable_and_malformed_phase_file_refuse_with_remedy(tmp_path: Path) -> None:
+    from atm_bd.phase import _raw, load
+    from atm_bd_types import ErrorId, Refusal
+
+    path = tmp_path / ".atm-bd" / "phase-p.toml"
+    for content in (None, "invalid = ["):
+        if content is not None:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(content)
+        for refusal in (_raw(path), load(tmp_path, "p")):
+            assert isinstance(refusal, Refusal)
+            assert refusal.id == ErrorId.PHASE_CONFIG_INVALID
+            assert str(path) in refusal.message()
+            assert "Fix or restore the phase file" in refusal.message()

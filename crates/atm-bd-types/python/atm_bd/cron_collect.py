@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shlex
 import subprocess
 import time
@@ -17,12 +18,12 @@ from atm_bd_types import (
     TaskState,
 )
 
-from atm_bd.bd import Bd, BdError
+from atm_bd.bd import Bd
 from atm_bd.cron_errors import CronFailure, start_failure
 
 
-def _command(args: list[str], repo: Path, *, timeout: float | None = 8) -> str:
-    result = subprocess.run(args, cwd=repo, capture_output=True, text=True, check=False, timeout=timeout)
+def _command(args: list[str], repo: Path, *, timeout: float | None = 8, env: dict[str, str] | None = None) -> str:
+    result = subprocess.run(args, cwd=repo, capture_output=True, text=True, check=False, timeout=timeout, env=env)
     if result.returncode:
         raise ValueError(f"{' '.join(args[:3])}: {result.stderr.strip() or result.stdout.strip()}")
     return result.stdout
@@ -91,10 +92,22 @@ def close_parents(phase: str, profile_root: Path, deadline: float | None = None)
             closed.append(row["id"])
 
 
-def _atm(args, deadline):
+def _atm(args, deadline, *, identity=None, team=None):
     cmd = ["atm", *args]
+    env = None
+    if identity is not None or team is not None:
+        env = os.environ.copy()
+        if identity is not None:
+            env["ATM_IDENTITY"] = identity
+        if team is not None:
+            env["ATM_TEAM"] = team
     try:
-        return json.loads(_command(cmd, Path.cwd(), timeout=_timeout_for(cmd, deadline)))
+        timeout = _timeout_for(cmd, deadline)
+        if env is None:
+            result = _command(cmd, Path.cwd(), timeout=timeout)
+        else:
+            result = _command(cmd, Path.cwd(), timeout=timeout, env=env)
+        return json.loads(result)
     except (OSError, subprocess.SubprocessError, ValueError) as error:
         line = shlex.join(cmd)
         raise CronFailure(
@@ -125,10 +138,12 @@ def _check_template(raw: bytes, values: dict) -> None:
         )
 
 
-def assign_actions(envelope, beads, template_root, assigned_by, extra_values=None, deadline: float | None = None):
+def assign_actions(
+    envelope, beads, template_root, assigned_by, extra_values=None, deadline: float | None = None, *, tasks=None
+):
     team = envelope["team"]
 
-    tasks = _atm(["task", "list", "--all", "--team", team, "--json"], deadline)
+    tasks = _atm(["task", "list", "--all", "--team", team, "--json"], deadline) if tasks is None else tasks
     members = _roster(team, deadline)
     opened = [task for task in tasks if task.get("state", "").lower() in ("assigned", "active")]
     caps, aliases = {}, {}
@@ -143,7 +158,6 @@ def assign_actions(envelope, beads, template_root, assigned_by, extra_values=Non
                 aliases[alias] = name
                 caps[name] = 2 * limit
     actions, skips = [], []
-    stale = None
     root = Path(template_root).resolve()
     for bead in sorted(beads, key=lambda item: (item.get("priority", 0), item["id"])):
         try:
@@ -170,17 +184,7 @@ def assign_actions(envelope, beads, template_root, assigned_by, extra_values=Non
                 task for task in opened if aliases.get(task.get("assignee"), task.get("assignee")) == aliases[agent]
             ]
             if len(active) >= caps[aliases[agent]]:
-                if stale is None:
-                    try:
-                        stale = {
-                            row["id"]
-                            for row in Bd(Path.cwd(), deadline=deadline).ids([t["task_id"] for t in opened])
-                            if row.get("status") == "closed"
-                        }
-                    except (BdError, KeyError, TypeError, ValueError):
-                        stale = set()
-                ids = [t["task_id"] for t in active if t.get("task_id") in stale]
-                message = f"CAPACITY_EXCEEDED: skipped {bead['id']}: {agent} has {len(active)}/{caps[aliases[agent]]} open tasks; stale task ids: {', '.join(ids) or 'none identified'}. Close stale ATM tasks, or finish an open task, then retry."
+                message = f"CAPACITY_EXCEEDED: skipped {bead['id']}: {agent} has {len(active)}/{caps[aliases[agent]]} open tasks. Finish an open task, then retry."
                 skips.append({"kind": "error", "body": message})
                 continue
             values = {**bead.get("metadata", {}), "task_id": bead["id"], "assigned_by": assigned_by}
