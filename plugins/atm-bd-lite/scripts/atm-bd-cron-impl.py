@@ -41,9 +41,9 @@ def run(envelope):
         actions, dispatch_skips = assign_actions(
             envelope,
             beads,
-            ROOT,
+            Path.cwd() / ".atm-bd/atm-bd-lite",
             "atm-bd-lite.cron",
-            extra_values=lambda _bead: {"templates": str(ROOT / "templates")},
+            extra_values=lambda _bead: {"templates": ".atm-bd/atm-bd-lite/templates"},
             deadline=deadline,
             tasks=tasks,
         )

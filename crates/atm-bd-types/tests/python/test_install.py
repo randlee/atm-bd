@@ -140,14 +140,16 @@ def test_unknown_plugin_fails(tmp_path: Path, capsys) -> None:
     assert "`atm-bd install missing`" in capsys.readouterr().err
 
 
-def test_install_bundled_lite(tmp_path: Path, monkeypatch) -> None:
+def test_install_bundled_lite(tmp_path: Path, monkeypatch, capsys) -> None:
     monkeypatch.setattr("atm_bd.repo_config._prefix", lambda _repo: "test")
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("ATM_HOME", str(tmp_path / "atm-home"))
     monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
     install_sc_gh_stack(tmp_path)
-    write_quality_policy(tmp_path)  # per-repo document the QA role requires
+    assert not (tmp_path / "pyproject.toml").exists()
+    assert not (tmp_path / ".claude/project/quality-policy.md").exists()
     assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
+    assert "Missing quality policy:" in capsys.readouterr().out
     assert cli.main(["lint", "--profile", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
     assert (tmp_path / ".claude/skills/atm-bd-lite/SKILL.md").is_file()
     assert (tmp_path / ".claude/skills/atm-bd-lite/profile.toml").is_file()
@@ -166,7 +168,11 @@ def test_install_bundled_lite(tmp_path: Path, monkeypatch) -> None:
         assert plugin["sha256"][installed.relative_to(tmp_path).as_posix()] == plugins._sha256(installed)
         assert all(not (tmp_path / harness / "roles" / source.name).exists() for harness in plugins.HARNESS_DIRS)
     assert not (tmp_path / ".atm-bd-lite").exists()
-    assert not (tmp_path / ".atm-bd/atm-bd-lite/templates").exists()
+    source_templates = plugins.registry()["atm-bd-lite"] / "skills/atm-bd-lite/templates"
+    for source in source_templates.rglob("*.j2"):
+        installed = tmp_path / ".atm-bd/atm-bd-lite/templates" / source.relative_to(source_templates)
+        assert installed.read_bytes() == source.read_bytes()
+        assert plugin["sha256"][installed.relative_to(tmp_path).as_posix()] == plugins._sha256(installed)
     assert not list((tmp_path / ".claude/skills/atm-bd-lite/scripts").glob("*-impl.py"))
     assert "python" not in record["atm-bd"]
     assert not (tmp_path / ".atm-bd/python").exists()
@@ -718,8 +724,10 @@ def test_fresh_lite_install_lints_without_dangling_kit_references(tmp_path: Path
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
     install_sc_gh_stack(tmp_path)
-    write_quality_policy(tmp_path)  # per-repo document the QA role requires
+    assert not (tmp_path / "pyproject.toml").exists()
+    assert not (tmp_path / ".claude/project/quality-policy.md").exists()
     assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
+    assert "Missing quality policy:" in capsys.readouterr().out
     monkeypatch.chdir(tmp_path)
     assert cli.main(["lint", "--profile", "atm-bd-lite"]) == 0, capsys.readouterr().err
 
