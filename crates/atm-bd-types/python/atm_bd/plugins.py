@@ -857,6 +857,15 @@ def install_shared_assets(repo: Path, profile: str, *, force: bool = False) -> N
     shared["files"] = sorted(files)
     _record_hashes(repo, shared, preserved, retained - hashes.keys())
     section["shared"] = shared
+    # The merge above rewrote registry.yaml after the profile recorded its hash.
+    for manifest in [*section.get("plugins", {}).values(), *document.get("languages", {}).values()]:
+        recorded = manifest.get("sha256") if isinstance(manifest, dict) else None
+        if not isinstance(recorded, dict):
+            continue
+        for harness in HARNESS_DIRS:
+            relative = f"{harness}/agents/registry.yaml"
+            if relative in recorded and relative not in preserved and (repo / relative).is_file():
+                recorded[relative] = _sha256(repo / relative)
     record.parent.mkdir(parents=True, exist_ok=True)
     record.write_text(tomlkit.dumps(document), encoding="utf-8")
 

@@ -734,3 +734,27 @@ def test_fresh_lite_install_lints_without_dangling_kit_references(tmp_path: Path
     write_quality_policy(tmp_path)  # per-repo document the QA role requires
     monkeypatch.chdir(tmp_path)
     assert cli.main(["lint", "--profile", "atm-bd-lite"]) == 0, capsys.readouterr().err
+
+
+def test_profile_registry_hash_is_recorded_after_shared_merge(tmp_path, monkeypatch):
+    """Doctor must not see a fresh install's registry.yaml as locally modified."""
+    import hashlib
+
+    source = tmp_path / "first"
+    (source / "agents").mkdir(parents=True)
+    (source / "agents/first.md").write_text("first")
+    (source / "agents/registry.yaml").write_text("agents:\n  first:\n    path: agents/first.md\n")
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    monkeypatch.setattr(plugins, "registry", lambda: {"first": source})
+    monkeypatch.setattr(plugins, "__version__", "1.0")
+    _install_with_shared("first", repo)
+    record = tomllib.loads((repo / ".atm-bd/installed.toml").read_text(encoding="utf-8"))
+    manifests = [record["atm-bd"].get("shared", {}), *record["atm-bd"].get("plugins", {}).values()]
+    checked = 0
+    for manifest in manifests:
+        for relative, digest in manifest.get("sha256", {}).items():
+            if relative.endswith("agents/registry.yaml"):
+                assert hashlib.sha256((repo / relative).read_bytes()).hexdigest() == digest, relative
+                checked += 1
+    assert checked
