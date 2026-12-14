@@ -608,7 +608,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         "is not running. `warnings` holds non-blocking findings. Then the bd-ready beads not yet dispatched "
         "(`ready`), the other queues, and `idle_agents`: team members with no task assigned. Exits 0."
     )
-    commands.choices["stop"].add_argument("--reason")
     cancel_parser = commands.add_parser("cancel")
     cancel_parser.add_argument("--phase", required=True)
     cancel_parser.add_argument("--reason", required=True)
