@@ -3,6 +3,10 @@
 from atm_bd_types import Hook, Refusal
 
 
+class CommandFailure(RuntimeError):
+    """A standard refusal rendered for the atm-bd command surface."""
+
+
 class CronFailure(Exception):
     def __init__(self, refusal: Refusal, remedy: str = "", *, formatted: str | None = None) -> None:
         self.refusal = refusal

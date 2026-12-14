@@ -3,13 +3,13 @@
 After the shared `/atm-beads` plan has been reviewed and its phase root, stack
 ledger and sprint containers exist, the phase lead attaches this profile's
 execution graph. Run all commands from the phase repository. The installed
-formula source is `.claude/skills/atm-bd-lite/formulas/`; do not use the Beads
+formula source is `.atm-bd/atm-bd-lite/formulas/`; do not use the Beads
 formula registry as a source. Keep request and receipt files under
 `.atm-bd/pour/` and inspect preview output before writing.
 
 For each sprint, make a `sc-compose/beads/v1` JSON request with `operation`
 `preview_attach`, absolute `working_directory` set to the repository root,
-`template` set to `.claude/skills/atm-bd-lite/formulas/sprint-group.formula.toml.j2`,
+`template` set to `.atm-bd/atm-bd-lite/formulas/sprint-group.formula.toml.j2`,
 `rendered_formula` set to a unique absolute `.atm-bd/pour/<sprint>.formula.toml`, and
 `formula_name` set to `sprint-group`. Set both `parent` and
 `compose_variables.parent` to the sprint container ID, and both `ref` and
@@ -64,7 +64,7 @@ from the dependent dev bead to the predecessor sprint container, then inspect
 profile hook; there is no extra execution stage.
 
 Attach the phase-end formula once under the phase root using the same request
-shape, the template `.claude/skills/atm-bd-lite/formulas/phase-end.formula.toml.j2`,
+shape, the template `.atm-bd/atm-bd-lite/formulas/phase-end.formula.toml.j2`,
 `formula_name` `lite-phase-end`, and a stable `ref` such as `end`. Its compose
 variables are `phase`, `lead`, `qa`, `worktree`, `base_commit`, `parent`, and
 `ref`; take the base commit from the reviewed integration branch. Set optional

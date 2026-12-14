@@ -2,6 +2,7 @@ import tomllib
 
 import pytest
 from atm_bd import cli
+from atm_bd.cron_errors import CommandFailure
 
 
 @pytest.fixture(autouse=True)
@@ -70,7 +71,7 @@ def test_invalid_versions(tmp_path, monkeypatch, old, incoming, code):
     profile = Profile()
     monkeypatch.setattr(cli.plugins, "resolve", lambda _, _repo: profile)
     monkeypatch.setattr(cli.plugins, "registry", lambda: {"demo": root})
-    with pytest.raises(cli.CommandFailure) as failure:
+    with pytest.raises(CommandFailure) as failure:
         cli.install("demo", tmp_path)
     assert str(failure.value).startswith(code + ":")
     assert (

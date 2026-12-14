@@ -29,6 +29,13 @@ def _worker(entry):
         raw_input = sys.stdin.read()
         kind = _kind(raw_input)
         sys.stdin = io.StringIO(raw_input)
+        if kind == "doctor":
+            from atm_bd.hook_protocol import answer_doctor
+
+            reply = answer_doctor(raw_input)
+            if reply is not None:
+                print(json.dumps(reply))
+                return
         expected = _version()
         from importlib.metadata import version
 
@@ -40,11 +47,6 @@ def _worker(entry):
                 kind,
                 "ATM_BD_VERSION_MISMATCH",
             )
-            return
-        if kind == "doctor":
-            from atm_bd.doctor import doctor_reply
-
-            print(json.dumps(doctor_reply(raw_input)))
             return
         output = io.StringIO()
         with contextlib.redirect_stdout(output):

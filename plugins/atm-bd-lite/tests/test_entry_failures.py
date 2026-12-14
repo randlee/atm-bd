@@ -3,17 +3,21 @@ import os
 import shutil
 import subprocess
 import sys
+import tomllib
 from importlib.metadata import version
 from pathlib import Path
 
 import pytest
 
 SOURCE = Path(__file__).resolve().parents[1] / "scripts"
+PROFILE = Path(__file__).resolve().parents[1] / "profile.toml"
+PROFILE_DATA = tomllib.loads(PROFILE.read_text(encoding="utf-8"))
+REGISTERED_ENTRIES = [
+    *PROFILE_DATA.get("hooks", {}).values(),
+    PROFILE_DATA["cron"],
+]
 ENTRIES = {
-    "atm-bd-cron.py": "atm-bd-cron-impl.py",
-    "atm-bd-task-assign-hook.py": "atm-bd-task-assign-hook-impl.py",
-    "atm-bd-task-start-hook.py": "atm-bd-task-start-hook-impl.py",
-    "atm-bd-task-hook.py": "atm-bd-task-hook-impl.py",
+    Path(entry).name: f"{Path(entry).stem}-impl.py" for entry in REGISTERED_ENTRIES
 }
 
 
@@ -141,7 +145,7 @@ def test_doctor_request_returns_shared_doctor_reply(tmp_path, entry):
     )
     assert result.returncode == 0
     assert json.loads(result.stdout) == {
-        "success": False,
-        "message": "doctor phase must be a single name",
+        "success": True,
+        "message": "ok",
         "findings": [],
     }

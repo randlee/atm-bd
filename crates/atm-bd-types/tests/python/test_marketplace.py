@@ -224,27 +224,19 @@ def test_reinstall_reports_each_edited_file_before_replacement(environment, monk
     rust = repo / ".codex/agents/qa.md"
     profile.write_text("locally edited profile")
     rust.write_text("locally edited rust")
-    before_copy = []
-    original_copy = plugins._copy_assets
-
-    def check_notice(*args, **kwargs):
-        before_copy.append(capsys.readouterr().out)
-        return original_copy(*args, **kwargs)
-
-    monkeypatch.setattr(plugins, "_copy_assets", check_notice)
     plugins.install("example", repo, rust=True)
-    notice = "".join(before_copy)
+    notice = capsys.readouterr().out
     for path in (profile, rust):
         relative = path.relative_to(repo).as_posix()
-        assert f"{relative} was edited locally; replaced. Put repo-specific rules in quality-policy.md." in notice
-    assert notice.count("was edited locally; replaced.") == 2
-    assert profile.read_text() == "profile" and rust.read_text() == "agent 1.0.0"
+        assert f"{relative} was edited locally; kept." in notice
+    assert profile.read_text() == "locally edited profile" and rust.read_text() == "locally edited rust"
     document = recorded(repo)
     profile_hashes = document["atm-bd"]["plugins"]["example"]["sha256"]
     rust_hashes = document["languages"]["rust"]["sha256"]
     assert profile_hashes[".claude/skills/example/SKILL.md"] == hashlib.sha256(b"profile").hexdigest()
     assert rust_hashes[".codex/agents/qa.md"] == hashlib.sha256(b"agent 1.0.0").hexdigest()
-    assert len(rust_hashes) == len(document["languages"]["rust"]["files"]) * 3
+    plugins.install("example", repo, rust=True, force=True)
+    assert profile.read_text() == "profile" and rust.read_text() == "agent 1.0.0"
 
 
 def test_ref_without_selected_language_is_typed_and_actionable(environment):

@@ -118,3 +118,22 @@ def test_single_layer_phase_lands_its_pr_without_stack():
     assert "exactly one layer" in text and "`stack_number` is null" in text
     assert "sole PR base equals the ledger trunk" in text
     assert "--match-head-commit" in text and "do not call `gh stack merge`" in text
+
+
+@pytest.mark.parametrize(
+    "name", ["dev.xml.j2", "triage.xml.j2", "findings-audit.xml.j2"]
+)
+def test_rendered_phase_queries_exclude_anchor_beads(name, tmp_path, compose_render):
+    template = TEMPLATES / name
+    front = yaml.safe_load(template.read_text(encoding="utf-8").split("---", 2)[1])
+    variables = tmp_path / "variables.json"
+    variables.write_text(
+        json.dumps(front["metadata"]["examples"]["default"]), encoding="utf-8"
+    )
+    rendered = compose_render(TEMPLATES.parent, f"templates/{name}", variables).stdout
+    commands = re.findall(r"\bbd (?:list|ready) -l [^\n]+", rendered)
+    assert commands
+    assert all(
+        "--exclude-label anchor" in command and "-n 0" in command
+        for command in commands
+    )
