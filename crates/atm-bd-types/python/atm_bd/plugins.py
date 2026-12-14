@@ -430,7 +430,7 @@ SHARED_SKILL = "atm-beads"
 def _copy_skills(
     root: Path, repo: Path, copied: set[str], copier, owner: str | None, excluded: frozenset[Path]
 ) -> None:
-    kinds = {"formulas", "templates"}
+    kinds = {"formulas", "templates"} | ({"resources"} if owner else set())
     for skill in sorted(root.iterdir()) if root.is_dir() else ():
         if not skill.is_dir():
             continue
@@ -476,7 +476,7 @@ def _copy_assets(root: Path, repo: Path, roles: dict[str, Path], records: list[d
         _copy_tree(root / kind, repo / ".atm-bd" / profile / kind, repo, copied, copy_file, role_sources)
     for harness in HARNESS_DIRS:
         _copy_tree(root / "agents", repo / harness / "agents", repo / harness, copied, copy_file)
-        for kind in ("references", "resources", "modes"):
+        for kind in ("references", "modes"):
             _copy_tree(root / kind, repo / harness / "skills" / profile / kind, repo / harness, copied, copy_file)
     for source in sorted(set(roles.values())):
         if _excluded(PurePosixPath(source.name)):

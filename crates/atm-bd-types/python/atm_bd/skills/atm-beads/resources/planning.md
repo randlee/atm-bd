@@ -42,7 +42,7 @@ edit them as planning proceeds. The selected profile owns the execution graph.
    dependency, run `bd dep add <dependent-container> <predecessor-container>`.
    Check that each ID is unused before creating it; inspect an existing root
    rather than overwriting it. Preserve the phase file's existing settings.
-3. Run `/plan-hardening` on the phase beads before dispatch. Read `.atm-bd/phase-<x>.toml` for `[plugin].profile`; its installed skill's
+3. Run `/plan-hardening` on the phase beads before dispatch. Read `.atm-bd/phase-<x>.toml` for `[plugin].profile`; the profile's
    `.atm-bd/<profile>/resources/pour.md` documents the profile's pour hook. Follow that reference to
    attach the execution graph and inspect its receipt.
 4. Set the phase file's `plan` to `plans/phase-<x>/phase-<x>.jsonl`. Run
