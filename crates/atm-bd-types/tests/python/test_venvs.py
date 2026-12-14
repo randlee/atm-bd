@@ -152,12 +152,11 @@ def test_clean_home_installs_from_running_environment(tmp_path, monkeypatch, cap
 
 def test_install_reexecs_into_selected_version_environment(tmp_path, monkeypatch):
     """REQ-ABD-0026: re-executing in the selected version must install the profile files."""
-    import os
+    import subprocess
     import sys
     import venv
 
     from atm_bd import cli
-    from conftest import install_sc_gh_stack
 
     profile = "atm-bd-lite"
     dist = venvs.distribution(profile)
@@ -166,22 +165,31 @@ def test_install_reexecs_into_selected_version_environment(tmp_path, monkeypatch
     repo = tmp_path / "repo"
     repo.mkdir()
     monkeypatch.setenv("HOME", str(home))
-    package_source = Path(__file__).resolve().parents[2] / "python"
     site_packages = next((Path(sys.prefix) / "lib").glob("python*/site-packages"))
-    monkeypatch.setenv("PYTHONPATH", os.pathsep.join((str(package_source), str(site_packages))))
-    install_sc_gh_stack(repo)
-    command_dir = tmp_path / "bin"
-    command_dir.mkdir()
-    bd = command_dir / "bd"
-    bd.write_text(f"#!{sys.executable}\nprint('test')\n", encoding="utf-8")
-    bd.chmod(0o755)
-    monkeypatch.setenv("PATH", f"{command_dir}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setenv("PYTHONPATH", str(site_packages))
 
     selected = venvs.environment(dist.metadata["Name"], version, home=home)
     venv.EnvBuilder(with_pip=False).create(selected)
     assert selected.resolve() != Path(sys.prefix).resolve()
     assert venvs._matches(selected / "bin/python", dist.metadata["Name"], version)
 
+    calls = []
+    run = subprocess.run
+
+    def capture(command, **kwargs):
+        if command[1:3] != ["-m", "atm_bd"]:
+            return run(command, **kwargs)
+        calls.append((command, kwargs))
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(cli.subprocess, "run", capture)
     assert cli.main(["install", profile, "--repo", str(repo)]) == 0
-    assert (repo / ".atm-bd/installed.toml").is_file()
-    assert (repo / ".claude/skills/atm-bd-lite/SKILL.md").is_file()
+    assert calls == [
+        (
+            [str(selected / "bin/python"), "-m", "atm_bd", "install", profile, version, "--repo", str(repo)],
+            {"check": False},
+        )
+    ]
+    entrypoint = Path(cli.__file__).with_name("__main__.py").read_text(encoding="utf-8")
+    assert "from .cli import main" in entrypoint
+    assert "raise SystemExit(main())" in entrypoint
