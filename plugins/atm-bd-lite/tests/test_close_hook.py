@@ -37,20 +37,23 @@ def invoke(
     return reply, runner
 
 
-def test_fix_stage_accepts_valid_evidence_and_closes(tmp_path):
-    reply, _ = invoke(tmp_path, "stage:fix", {}, values={"sha": SHA})
+@pytest.mark.parametrize(
+    "stage,key", [("stage:dev", "head"), ("stage:fix", "sha"), ("stage:land", "head")]
+)
+def test_commit_stages_require_valid_evidence_and_close(stage, key, tmp_path):
+    reply, _ = invoke(tmp_path, stage, {}, values={key: SHA})
     actions = reply["atm-action"]
     assert [action["command"] for action in actions] == ["task.close", "cron.trigger"]
 
 
-def test_commit_stage_refuses_missing_or_invalid_evidence(tmp_path):
-    reply, _ = invoke(tmp_path, "stage:fix", {}, values={"head": "not-a-commit"})
+@pytest.mark.parametrize("stage", ["stage:dev", "stage:fix", "stage:land"])
+@pytest.mark.parametrize("head", [None, "not-a-commit"])
+def test_commit_stage_refuses_missing_or_invalid_evidence(stage, head, tmp_path):
+    reply, _ = invoke(tmp_path, stage, {}, values={"head": head})
     refused(reply, "FIX_EVIDENCE")
 
 
-@pytest.mark.parametrize(
-    "stage", ["stage:triage", "stage:audit", "stage:dev", "stage:land"]
-)
+@pytest.mark.parametrize("stage", ["stage:triage", "stage:audit"])
 def test_report_stages_close_without_evidence(stage, tmp_path):
     reply, _ = invoke(tmp_path, stage, {})
     assert reply["result"] == "handled"
