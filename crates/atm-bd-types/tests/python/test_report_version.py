@@ -14,8 +14,8 @@ def test_report_version_uses_project_file_and_explicit_override(tmp_path: Path):
 
 
 def test_report_version_refuses_missing_or_invalid_file(tmp_path: Path):
-    with pytest.raises(CommandFailure, match=r"REPORT_VERSION_INVALID: .*pyproject.toml.*--pyproject"):
-        cli._reports_version(tmp_path)
+    with pytest.raises(CommandFailure, match=r"REPORT_VERSION_INVALID: .*missing.toml.*--pyproject"):
+        cli._reports_version(tmp_path, Path("missing.toml"))
     (tmp_path / "pyproject.toml").write_text('[project]\nversion = "bad"\n')
     with pytest.raises(CommandFailure, match="REPORT_VERSION_INVALID"):
         cli._reports_version(tmp_path)
