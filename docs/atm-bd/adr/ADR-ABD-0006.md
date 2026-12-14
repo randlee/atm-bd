@@ -1,6 +1,6 @@
 # Decision: Each repo records the atm-bd versions it installed, atm-bd start blocks a repo behind the machine, and the release process coordinates upgrading every repo
 
-**Status:** Draft  
+**Status:** Superseded  
 **Version:** 0.3.1  
 **Created:** 2026-12-03  
 **Last Updated:** 2026-12-05  
@@ -11,7 +11,9 @@
 
 ## ADR-ABD-0006: Each repo records the atm-bd versions it installed, atm-bd start blocks a repo behind the machine, and the release process coordinates upgrading every repo
 
-**Status:** Draft  
+**Status:** Superseded  
+
+Superseded by G7, including G7-4 removal of the installed-record start gate. Rand approved 2026-12-13 20:50 PT; arch-ai message `01M9SE6VS02M9Z3TGGH8YSZVDX`.
 
 ### Related Documents
 

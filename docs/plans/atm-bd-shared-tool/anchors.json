@@ -13954,8 +13954,8 @@
           }
         }
       },
-      "version": 1,
-      "status": "locked",
+      "version": 2,
+      "status": "retired",
       "promoted_to": null,
       "beads": {
         "anchor": null,
@@ -13974,6 +13974,12 @@
           "item": "abd-r2-3",
           "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only.",
           "replaced": false
+        },
+        {
+          "at": "2026-12-14T04:51:27+00:00",
+          "event": "retired",
+          "replaced_by": null,
+          "reason": "Superseded by G7: per-version environments under ~/.local/share/atm-bd/venvs retain the machine-local, untracked interpreter intent. Rand approved 2026-12-13 20:50 PT, arch-ai message 01M9SE6VS02M9Z3TGGH8YSZVDX."
         }
       ],
       "exclude": [

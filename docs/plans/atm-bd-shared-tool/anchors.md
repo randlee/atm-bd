@@ -69,7 +69,7 @@ Intent: `docs/plans/atm-bd-shared-tool/intent.md`
 | ANC-132 | locked | settings: team settings stay with ATM | 2026-12-12 |
 | ANC-133 | locked | settings: agent env stays env | 2026-12-12 |
 | ANC-134 | locked | settings: cron schedule is a setting | 2026-12-12 |
-| ANC-135 | locked | settings: interpreter per machine | 2026-12-12 |
+| ANC-135 | retired | settings: interpreter per machine | 2026-12-12 |
 | ANC-137 | locked | templates: install registers wheel drop-in | 2026-12-12 |
 | ANC-138 | locked | templates: repo template overrides wheel | 2026-12-12 |
 | ANC-139 | locked | templates: sc-compose files may move to wheel | 2026-12-12 |
@@ -1304,7 +1304,7 @@ Anchor: .atm-bd/python must hold a per-machine interpreter path and must not be 
 
 > Rand 14:25 answering arch-ai's settings table: '1. committed 2. committed 3. yes 4. yes 5. yes ATM_TEAM is actual variable.  I don't know about TMPDIR,not something I pay attention to 6. cron absolutely should be a setting.  global (default). ... 7. yes' (rows: 1 phase file .atm-bd/phase-<p>.toml committed or local?; 2 install record .atm-bd/installed.toml committed?; 3 profile definition settings all package defaults overridable through .atm-bd/<profile>/<profile>.toml?; 4 team settings .atm.toml and ATM roster left with ATM?; 5 environment variables (ATM_IDENTITY, ATM_TEAM, task scratch/worktree paths) left as environment only?; 6 hard-coded values to become settings, cron schedule every minute; 7 interpreter .atm-bd/python gitignored, keep per machine?)
 
-Said by Rand Lee, arch-ai session 2026-12-12 14:25 PT (settings groups); Rand locks via 14:21 'lock anchors', 2026-12-12. Status: locked. Version 1.
+Said by Rand Lee, arch-ai session 2026-12-12 14:25 PT (settings groups); Rand locks via 14:21 'lock anchors', 2026-12-12. Status: retired. Version 2. Superseded by G7: per-version environments under `~/.local/share/atm-bd/venvs/` retain the machine-local, untracked interpreter intent. Rand approved 2026-12-13 20:50 PT; arch-ai message `01M9SE6VS02M9Z3TGGH8YSZVDX`.
 
 Summary: settings: interpreter per machine
 
