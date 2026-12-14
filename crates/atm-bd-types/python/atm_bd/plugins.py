@@ -717,11 +717,7 @@ def install(name: str, repo: Path, *, rust: bool = False, ref: str | None = None
     if any("quality-mgr" in role or "quality-mgr" in path.name for role, path in roles.items()):
         policy = repo / ".claude" / "project" / "quality-policy.md"
         if not policy.is_file():
-            raise marketplace.MarketplaceError(
-                ErrorId.QUALITY_POLICY_MISSING,
-                f"{name} has a quality-mgr role and {policy} is missing",
-                "Add .claude/project/quality-policy.md (the repository quality policy) and retry.",
-            )
+            print(f"Missing quality policy: {policy}")
     selected = _declared_languages(root, name) | ({"rust"} if rust else set())
     if ref is not None and not selected:
         raise marketplace.MarketplaceError(

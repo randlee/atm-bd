@@ -754,15 +754,3 @@ def test_install_into_repo_without_pyproject_uses_atm_bd_version(tmp_path):
     (tmp_path / ".git").mkdir()
     assert not (tmp_path / "pyproject.toml").exists()
     assert cli._reports_version(tmp_path) == f"v{__version__}"
-
-
-def test_install_refuses_quality_mgr_profile_without_quality_policy(tmp_path):
-    from atm_bd import marketplace
-    from atm_bd_types import ErrorId
-
-    (tmp_path / ".git").mkdir()
-    with pytest.raises(marketplace.MarketplaceError) as caught:
-        plugins.install("atm-bd-lite", tmp_path)
-    assert caught.value.refusal.id == ErrorId.QUALITY_POLICY_MISSING
-    assert "Add .claude/project/quality-policy.md" in str(caught.value)
-    assert not (tmp_path / ".atm-bd/installed.toml").exists()

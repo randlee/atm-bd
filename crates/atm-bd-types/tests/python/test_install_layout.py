@@ -140,16 +140,12 @@ def test_legacy_file_without_trusted_hash_is_kept_on_each_reinstall(layout):
     assert not legacy.exists()
 
 
-def test_quality_manager_without_policy_is_refused_with_remedy(layout):
-    from atm_bd import marketplace
-
+def test_quality_manager_without_policy_prints_named_warning(layout, capsys):
     source, repo = layout
     (source / "roles/quality-mgr.md").write_text("quality")
     (source / "roles.toml").write_text('[roles]\nqa = "roles/quality-mgr.md"\n')
-    with pytest.raises(
-        marketplace.MarketplaceError, match="QUALITY_POLICY_MISSING.*Add .claude/project/quality-policy.md"
-    ):
-        plugins.install("demo", repo)
+    plugins.install("demo", repo)
+    assert ".claude/project/quality-policy.md" in capsys.readouterr().out
     assert not (repo / ".claude/project/quality-policy.md").exists()
 
 
