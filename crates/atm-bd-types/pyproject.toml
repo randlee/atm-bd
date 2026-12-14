@@ -13,6 +13,12 @@ dependencies = [
     "tomlkit>=0.13",
 ]
 
+[project.urls]
+Homepage = "https://github.com/randlee/atm-bd"
+
+[project.entry-points."atm_bd.plugins"]
+atm-bd-lite = "atm_bd_lite:PhaseProfile"
+
 [project.scripts]
 atm-bd = "atm_bd.cli:main"
 
@@ -42,7 +48,6 @@ include = [
     { path = "python/atm_bd/qa/*", format = ["sdist", "wheel"] },
     { path = "python/atm_bd/qa/examples/*.json", format = ["sdist", "wheel"] },
     { path = "python/atm_bd/qa/examples/*.md", format = ["sdist", "wheel"] },
-    { path = "python/atm_bd/report_templates/*.j2", format = ["sdist", "wheel"] },
     { path = "atm-bd-lite/**/*", from = "out-dir", to = "atm_bd_lite/assets/skills/" },
     { path = "assets/profile.toml", from = "out-dir", to = "atm_bd_lite/" },
     { path = "assets/roles.toml", from = "out-dir", to = "atm_bd_lite/" },

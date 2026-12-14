@@ -292,7 +292,9 @@ def test_dev_close_updates_qa_metadata_before_closing(tmp_path, fail_update):
     anchor = text.index("QA=$(printf '%s' \"$ROW\"")
     start = text.rfind("```bash\n", 0, anchor) + len("```bash\n")
     end = text.index("```", start)
-    block = text[start:end]
+    block = text[start:end].replace(
+        "{{ templates | string | cdata_escape }}", "/wheel/templates"
+    )
     block = "set -euo pipefail\n" + block[block.index("QA=$(printf") :]
     state = tmp_path / "qa.json"
     state.write_text(json.dumps({"metadata": {"keep": "value"}}))

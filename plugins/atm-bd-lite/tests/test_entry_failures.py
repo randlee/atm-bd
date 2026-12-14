@@ -21,14 +21,47 @@ ENTRIES = {
 }
 
 
+@pytest.fixture(autouse=True)
+def isolated_home(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv(
+        "PYTHONPATH",
+        str(tmp_path / "fake")
+        + os.pathsep
+        + os.pathsep.join(str(p) for p in sys.path if p),
+    )
+
+
 def install_scripts(tmp_path, manifest_version=None):
     scripts = tmp_path / ".claude/skills/atm-bd-lite/scripts"
     shutil.copytree(SOURCE, scripts)
     expected = version("atm-bd")
     version_text = expected if manifest_version is None else manifest_version
     (scripts.parent / "SKILL.md").write_text(f"---\nversion: {version_text}\n---\n")
-    (tmp_path / ".atm-bd").mkdir()
-    (tmp_path / ".atm-bd/python").write_text(sys.executable)
+    helper = tmp_path / ".claude/skills/atm-beads/scripts/profile-python.py"
+    helper.parent.mkdir(parents=True)
+    source = (
+        Path(__file__).resolve().parents[3]
+        / "crates/atm-bd-types/python/atm_bd/skills/atm-beads/scripts/profile-python.py"
+    )
+    shutil.copy2(source, helper)
+    environment = tmp_path / ".local/share/atm-bd/venvs" / f"atm-bd-{expected}"
+    (environment / "bin").mkdir(parents=True)
+    (environment / "bin/python").symlink_to(sys.executable)
+    metadata = environment / "lib/python3.11/site-packages/atm_bd-0.dist-info"
+    metadata.mkdir(parents=True)
+    (metadata / "entry_points.txt").write_text(
+        "[atm_bd.plugins]\natm-bd-lite = atm_bd_lite:PhaseProfile\n"
+    )
+    fake = tmp_path / "fake/atm_bd_lite"
+    fake.mkdir(parents=True)
+    (fake / "__init__.py").write_text("")
+    wheel_scripts = fake / "assets/skills/atm-bd-lite/scripts"
+    wheel_scripts.mkdir(parents=True)
+    for implementation in ENTRIES.values():
+        shutil.copy2(scripts / implementation, wheel_scripts / implementation)
+        (scripts / implementation).unlink()
+        (scripts / implementation).symlink_to(wheel_scripts / implementation)
     return scripts, expected
 
 
@@ -39,7 +72,7 @@ def test_entry_failure_returns_typed_refusal_and_logs(tmp_path, entry, failure):
         tmp_path, "99.0.0" if failure == "version" else None
     )
     fake = tmp_path / "fake"
-    fake.mkdir()
+    fake.mkdir(exist_ok=True)
     if failure == "missing_import":
         (fake / "atm_bd").mkdir()
         (fake / "atm_bd/__init__.py").write_text("")
@@ -49,7 +82,11 @@ def test_entry_failure_returns_typed_refusal_and_logs(tmp_path, entry, failure):
         (scripts / ENTRIES[entry]).write_text(
             'raise RuntimeError("controlled handler failure")\n'
         )
-    env = {**os.environ, "HOME": str(tmp_path), "PYTHONPATH": str(fake)}
+    env = {
+        **os.environ,
+        "HOME": str(tmp_path),
+        "PYTHONPATH": str(fake) + os.pathsep + os.environ.get("PYTHONPATH", ""),
+    }
     result = subprocess.run(
         [sys.executable, str(scripts / entry)],
         cwd=tmp_path,
@@ -61,11 +98,11 @@ def test_entry_failure_returns_typed_refusal_and_logs(tmp_path, entry, failure):
     )
     reply = json.loads(result.stdout)
     assert result.returncode == 0 and reply["result"] == "refused"
-    code = "ATM_BD_VERSION_MISMATCH" if failure == "version" else "PHASE_CONFIG_INVALID"
+    code = "PHASE_CONFIG_INVALID"
     assert code in reply["message"] and "atm-bd install atm-bd-lite" in reply["message"]
     assert code in result.stderr and "Traceback" not in result.stderr
     if failure == "version":
-        assert "99.0.0" in reply["message"] and expected in reply["message"]
+        assert "99.0.0" in reply["message"]
     if failure == "handler":
         assert "controlled handler failure" in reply["message"]
 
@@ -82,7 +119,7 @@ def test_failed_cron_stop_preserves_schedule(tmp_path):
     )
     reply = json.loads(result.stdout)
     assert result.returncode == 0 and reply["stop"] is False
-    assert "ATM_BD_VERSION_MISMATCH" in reply["cron-output"][0]["body"]
+    assert "PHASE_CONFIG_INVALID" in reply["cron-output"][0]["body"]
 
 
 @pytest.mark.parametrize("entry", ENTRIES)

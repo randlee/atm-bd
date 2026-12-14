@@ -3,9 +3,9 @@ name: lite-phase-review
 version: 1.0.0
 description: Phase-ending code review of the integrated branch.
 format: xml
-required_variables: [task_id, phase, worktree_path, base_commit, repo, pr_number, branch, commit]
+required_variables: [templates, task_id, phase, worktree_path, base_commit, repo, pr_number, branch, commit]
 metadata:
-  examples: {default: {task_id: example, phase: example, worktree_path: example, base_commit: example,
+  examples: {default: {templates: /example/templates, task_id: example, phase: example, worktree_path: example, base_commit: example,
     repo: example, pr_number: 1, branch: example, commit: example}}
 ---
 <atm-review id="{{ task_id }}" phase="{{ phase }}">
@@ -16,7 +16,7 @@ set -euo pipefail
 bd close {{ task_id | string | cdata_escape }}
 VARS="${TMPDIR:-/tmp}/{{ task_id | string | cdata_escape }}-qa-pass.json"
 jq -cn --arg sha '{{ commit | string | cdata_escape }}' --arg warning '' --arg identity "$ATM_IDENTITY" --arg team "$ATM_TEAM" '{sha:$sha,warning:$warning,identity:$identity,team:$team}' > "$VARS"
-atm task close {{ task_id | string | cdata_escape }} completed --template .atm-bd/atm-bd-lite/templates/qa-pass.md.j2 --vars "$VARS"
+atm task close {{ task_id | string | cdata_escape }} completed --template {{ templates | string | cdata_escape }}/qa-pass.md.j2 --vars "$VARS"
 ```
 If findings remain, write their objects to `${TMPDIR:-/tmp}/$TASK_ID-findings.json` in the QA findings JSON shape, set `IDS` to a JSON array of their bead IDs (for example `IDS='["abc.1","abc.2"]'`), and close with the QA findings template instead:
 ```
@@ -25,6 +25,6 @@ TASK_ID='{{ task_id | string | cdata_escape }}'
 FINDINGS_FILE="${TMPDIR:-/tmp}/$TASK_ID-findings.json"
 VARS="${TMPDIR:-/tmp}/{{ task_id | string | cdata_escape }}-qa-findings.json"
 jq -c --arg sha '{{ commit | string | cdata_escape }}' --argjson ids "$IDS" --arg warning '' --arg identity "$ATM_IDENTITY" --arg team "$ATM_TEAM" '{sha:$sha,ids:$ids,findings:.findings,warning:$warning,identity:$identity,team:$team}' "$FINDINGS_FILE" > "$VARS"
-atm task close "$TASK_ID" completed --template .atm-bd/atm-bd-lite/templates/qa-findings.md.j2 --vars "$VARS"
+atm task close "$TASK_ID" completed --template {{ templates | string | cdata_escape }}/qa-findings.md.j2 --vars "$VARS"
 ```]]></instructions>
 </atm-review>

@@ -52,6 +52,7 @@
       "title": "Phase seven",
       "description": "Phase root",
       "status": "open",
+      "close_reason": "",
       "type": "epic",
       "labels": [
         "phase-p7"
@@ -65,6 +66,7 @@
       "title": "Sprint one",
       "description": "Sprint details",
       "status": "closed",
+      "close_reason": "",
       "type": "epic",
       "labels": [
         "phase-p7"
@@ -78,6 +80,7 @@
       "title": "Implement report",
       "description": "Build the report",
       "status": "closed",
+      "close_reason": "",
       "type": "task",
       "labels": [
         "phase-p7",
@@ -92,6 +95,7 @@
       "title": "Fix report",
       "description": "A closed bead without task history",
       "status": "closed",
+      "close_reason": "",
       "type": "task",
       "labels": [
         "phase-p7",
@@ -106,6 +110,7 @@
       "title": "Review report",
       "description": "Check the output",
       "status": "open",
+      "close_reason": "",
       "type": "task",
       "labels": [
         "phase-p7",
