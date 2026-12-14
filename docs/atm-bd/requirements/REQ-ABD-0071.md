@@ -1,42 +1,36 @@
-# Requirement: Install profile skills and agents in every supported harness with repository-relative template paths
+# Requirement: Profile cron renders assignment and close templates from the profile wheel
 
 **Status:** Draft  
-**Version:** 0.1.0  
+**Version:** 0.2.0  
 **Created:** 2026-12-13  
-**Last Updated:** 2026-12-13  
+**Last Updated:** 2026-12-14  
 **Owner:** Rand Lee  
 
 ---
 
-## REQ-ABD-0071: Install profile skills and agents in every supported harness with repository-relative template paths
+## REQ-ABD-0071: Profile cron renders assignment and close templates from the profile wheel
 
 **Status:** Draft  
 
 ### Requirement Statement
 
-Copies of profile skills and agents, and template paths named by those files.
+The template folder a profile's cron passes when it renders assignment and close templates.
 
 **MUST statements:**
 
-- Each profile skill's `SKILL.md` MUST be installed in the `skills/` directory of each supported harness.
-- A copy of each profile agent file MUST be installed in `agents/` inside each supported harness.
-- A profile skill or agent that calls `sc-compose` MUST use a repo-root-relative path naming a repository template.
+- When a profile's cron renders an assignment or close `.j2` template with `sc-compose`, it MUST pass `{{ templates }}`, the templates folder of the installed profile wheel whose version is the version named in that profile's `SKILL.md`.
 
 ### Rationale
 
-The copies let each supported harness use the profile skills and agents, whose template references resolve from the repository root. ATM task-assignment template paths are covered by REQ-ABD-0068.
+Assignment and close `.j2` templates are no longer written into the repository; they live only in the profile's wheel (REQ-ABD-0070), so a repository-relative template path no longer names them. Passing the templates folder of the wheel selected by the `SKILL.md` version keeps the rendered text matched to the installed profile version. Version 0.2.0 replaces the earlier requirement that skills and agents name repository templates by repo-root-relative paths, and drops the per-harness copy statements for `SKILL.md` and agent files, which REQ-ABD-0070 now states. ATM task-assignment template paths are covered by REQ-ABD-0068. Source anchors: ANC-075, ANC-076, ANC-122. Source of the change: the G7 plan (`plan-final-reports-and-pinning.md`, G7-3 and "What stays copied in each harness folder"), implemented in phase rp sprint rp-3 (PR #355, merged in #361).
 
 ### Success Criteria
 
-- Review the installed files and paths named by profile skills and agents against the three statements above.
+- Run a profile cron that renders an assignment or close template, and check that the `sc-compose` call passes `{{ templates }}` set to the templates folder of the wheel whose version matches the profile's `SKILL.md` version, and no repository path.
 
 ### Related Documents
 
 **Requirements:**
 
 - REQ-ABD-0068
-
-
-### Implementation Notes
-
-The three requirements correspond to ANC-075, ANC-076, and ANC-122, respectively. The supported harnesses are `.claude`, `.codex`, and `.cursor`; their skill directories are `.claude/skills/`, `.codex/skills/`, and `.cursor/skills/`, and their agent directories are `.claude/agents/`, `.codex/agents/`, and `.cursor/agents/`.
+- REQ-ABD-0070
