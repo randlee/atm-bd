@@ -62,6 +62,9 @@ def test_install_and_shared_base_sources(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr(plugins, "registry", lambda: roots)
     monkeypatch.setattr(plugins, "specs", lambda: {"a": "package_a:Profile", "b": "package_b:Profile"})
     monkeypatch.setattr(plugins.resources, "files", lambda name: {"package_a": package_a, "package_b": package_b}[name])
+    from atm_bd import lint as lint_module
+
+    monkeypatch.setattr(lint_module, "_assets", lambda repo, name: roots[name])
     repo = tmp_path / "repo"
     repo.mkdir()
     plugins.install("a", repo)

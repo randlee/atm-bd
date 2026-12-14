@@ -674,6 +674,7 @@ def _apply_install(
 
 def install_shared_assets(repo: Path, profile: str, *, force: bool = False) -> None:
     """Install kit entry points per harness and kit data once under .atm-bd."""
+    (repo / ".atm-bd/pour").mkdir(parents=True, exist_ok=True)
     root = Path(__file__).parent
     record = repo / ".atm-bd" / "installed.toml"
     document = tomlkit.parse(record.read_text(encoding="utf-8")) if record.exists() else tomlkit.document()
