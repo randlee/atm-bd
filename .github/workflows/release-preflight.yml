@@ -369,6 +369,16 @@ jobs:
             exit 1
           fi
 
+      - id: downstream_profiles
+        name: Require downstream profiles CI on release head
+        if: ${{ always() }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/commits/${{ github.sha }}/check-runs?per_page=100" \
+            --jq '[.check_runs[] | select(.name == "downstream-profiles")] | sort_by(.started_at) | last | .conclusion' | grep -Fx success
+
       - id: consumer_preflight
         name: Run consumer publish preflight checks
         if: ${{ always() }}
@@ -501,6 +511,7 @@ jobs:
           RELEASE_CANDIDATE_PROVENANCE: ${{ steps.release_candidate_provenance.outcome }}
           UNPUBLISHED: ${{ steps.unpublished.outcome }}
           CONSUMER_PREFLIGHT: ${{ steps.consumer_preflight.outcome }}
+          DOWNSTREAM_PROFILES: ${{ steps.downstream_profiles.outcome }}
           PACKAGE_CHECKS: ${{ steps.package_checks.outcome }}
           GITHUB_RELEASE_PERMISSIONS: ${{ steps.github_release_permissions.outcome }}
           CHANNEL_RESULTS: ${{ steps.channel_results.outcome }}
@@ -527,6 +538,7 @@ jobs:
           record credential-liveness "${CREDENTIAL_LIVENESS}"
           record registry-state "${REGISTRY_STATE}"
           record consumer-preflight "${CONSUMER_PREFLIGHT}"
+          record downstream-profiles "${DOWNSTREAM_PROFILES}"
           record version-input "${META}"
           # Cargo checks only apply when the manifest declares [[crates]].
           if [[ "${HAS_CRATES}" == "true" ]]; then
