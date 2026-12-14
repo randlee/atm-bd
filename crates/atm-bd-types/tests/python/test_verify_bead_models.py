@@ -86,6 +86,9 @@ def test_doctor_fails_closed(monkeypatch):
     monkeypatch.setattr(validate_plan.Bd, "doctor", lambda self: {"overall_ok": False, "checks": [{"status": "error"}]})
     with pytest.raises(validate_plan.CannotRun, match="run bd doctor"):
         validate_plan.doctor()
+    monkeypatch.setattr(validate_plan.Bd, "doctor", lambda self: {"checks": []})
+    with pytest.raises(validate_plan.CannotRun, match="run bd doctor"):
+        validate_plan.doctor()
 
 
 def test_lite_model_and_closed_evidence():
@@ -251,6 +254,10 @@ def test_verify_model_errors_are_typed_and_actionable(tmp_path, monkeypatch):
     monkeypatch.setattr(atm, "_members", lambda *_args: [{"name": "qa"}])
     monkeypatch.setattr(plan_graph, "read_index", lambda *_args: ([{"sprint": "p-1", "depends_on": []}], []))
     assert not profile.CoreProfile().validate(ctx)
+    monkeypatch.setattr(profile.Bd, "doctor", lambda *_args: {"checks": [], "overall_ok": False})
+    with pytest.raises(CommandFailure, match="PHASE_BEADS_INVALID.*bd doctor.*run bd doctor"):
+        profile.CoreProfile().validate(ctx)
+    monkeypatch.setattr(profile.Bd, "doctor", lambda *_args: {"checks": [], "overall_ok": True})
     beads[2]["metadata"].pop("worktree")
     with pytest.raises(CommandFailure, match="PHASE_BEADS_INVALID.*t-p-1: worktree:.*rerun atm-bd verify"):
         profile.CoreProfile().validate(ctx)

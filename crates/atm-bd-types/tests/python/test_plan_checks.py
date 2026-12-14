@@ -142,7 +142,7 @@ def test_preflight_reads_live_beads_and_reports_invalid_reviewer(tmp_path, monke
 
     def command(args, **_kwargs):
         calls.append(args)
-        output = {"checks": []} if args[1] == "doctor" else rows
+        output = {"overall_ok": True, "checks": []} if args[1] == "doctor" else rows
         return subprocess.CompletedProcess(args, 0, json.dumps(output), "")
 
     monkeypatch.setattr(bd.Bd, "run", lambda self, args, **kwargs: json.loads(command(["bd", *args]).stdout))
@@ -262,7 +262,7 @@ def test_profile_overrides_named_plan_checks_and_container_stage(tmp_path, monke
         return {"index": [], "nodes": [], "edges": []}
 
     monkeypatch.setattr(plan_graph, "build_graph", graph)
-    monkeypatch.setattr(bd.Bd, "doctor", lambda self: {"checks": []})
+    monkeypatch.setattr(bd.Bd, "doctor", lambda self: {"overall_ok": True, "checks": []})
     cli._preflight(loaded, override=False, command="verify")
     assert called == [(name, "wave") for name in CoreProfile.plan_checks]
 
@@ -480,7 +480,7 @@ def test_verify_reads_closed_phase_beads_and_unlabelled_stack(tmp_path, monkeypa
             assert args[2] == "t-phase-p.stack"
             return [stack]
         assert args == ["doctor", "--json"]
-        return {"checks": []}
+        return {"overall_ok": True, "checks": []}
 
     monkeypatch.setattr(bd.Bd, "run", run)
     monkeypatch.setattr(cli.phase, "_raw", lambda _: {"root": "t-phase-p", "plugin": {}, "plan": "plan.jsonl"})

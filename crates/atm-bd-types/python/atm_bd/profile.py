@@ -231,7 +231,7 @@ class CoreProfile:
             if (
                 not isinstance(doctor, dict)
                 or not isinstance(doctor.get("checks"), list)
-                or doctor.get("overall_ok") is False
+                or doctor.get("overall_ok") is not True
                 or any(isinstance(row, dict) and row.get("status") == "error" for row in doctor["checks"])
             ):
                 raise CommandFailure("PHASE_BEADS_INVALID: bd doctor: did not pass; run bd doctor and fix its errors")

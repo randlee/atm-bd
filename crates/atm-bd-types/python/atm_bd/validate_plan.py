@@ -167,7 +167,6 @@ class Beads:
         self.phase = phase
         self.stage = stage
         self.root, self.repo = root, repo or Path.cwd()
-        self.cache: dict[str, Bead | None] = {}
         self._everything: list[Bead] | None = None
 
     def get(self, bead: str) -> Bead | None:
@@ -190,7 +189,6 @@ class Beads:
                 raw_rows: object = Bd(self.repo).plan_beads(self.phase, root=self.root)
                 rows = bead_rows(raw_rows)
                 merged = {b["id"]: b for b in rows}
-                merged.update({bead_id: bead for bead_id, bead in self.cache.items() if bead is not None})
                 merged.update(self.file)
                 self._everything = list(merged.values())
         return self._everything
@@ -411,7 +409,7 @@ def doctor() -> None:
     if not matches_typeddict(report, DoctorReport):
         raise CannotRun("bd doctor: invalid report; run bd doctor and fix its errors")
     errors = [item for item in report["checks"] if item.get("status") == "error"]
-    if errors or report.get("overall_ok") is False:
+    if errors or report.get("overall_ok") is not True:
         raise CannotRun(f"bd doctor: {errors}; run bd doctor and fix its errors")
 
 
