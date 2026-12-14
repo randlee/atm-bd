@@ -192,9 +192,10 @@ def test_start_warns_about_older_skill_and_requires_override(tmp_path, monkeypat
     wire(monkeypatch, tmp_path, profile)
     monkeypatch.setattr(cli.venvs, "skill_version", lambda *_: "1.0")
     monkeypatch.setattr(cli.venvs, "distribution", lambda *_: SimpleNamespace(version="2.0"))
-    monkeypatch.setattr(cli.venvs, "floor_warning", lambda *_: None)
+    monkeypatch.setattr(cli.venvs, "floor_warning", lambda *_: "PROFILE_FLOOR_UNMET")
     with pytest.raises(CommandFailure, match="PROFILE_VERSION_OLDER.*--override"):
         cli.start("sample", cwd=tmp_path)
+    assert "PROFILE_FLOOR_UNMET" in capsys.readouterr().err
     cli.start("sample", cwd=tmp_path, override=True)
     assert "PROFILE_VERSION_OLDER" in capsys.readouterr().err
 

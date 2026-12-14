@@ -108,14 +108,14 @@ def _preflight(loaded: _Loaded, *, override: bool, command: str, report: list | 
         selected = venvs.skill_version(beads_repo, config.plugin.profile) if command == "start" else None
         if selected is not None:
             available = venvs.distribution(config.plugin.profile)
+            floor = venvs.floor_warning(beads_repo, config.plugin.profile, available)
+            if floor:
+                print(floor, file=sys.stderr)
             if Version(selected) < Version(available.version):
                 warning = f"PROFILE_VERSION_OLDER: {config.plugin.profile} {selected} is older than {available.version}"
                 if not override:
                     raise CommandFailure(f"{warning}; use --override to continue")
                 print(warning, file=sys.stderr)
-            floor = venvs.floor_warning(beads_repo, config.plugin.profile, available)
-            if floor:
-                print(floor, file=sys.stderr)
         phase_lead_finding = atm.validate_phase_lead(config, beads_repo)
         if phase_lead_finding is not None and phase_lead_finding.id != ErrorId.PHASE_LEAD_NOT_ON_TEAM:
             raise CommandFailure(phase_lead_finding.message(Hook.START))
@@ -631,14 +631,22 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(line)
         else:
             dist = venvs.distribution(args.plugin)
-            selected = args.profile_version or venvs.latest_released(dist.metadata["Name"])
+            use_running = False
+            if args.profile_version:
+                selected = args.profile_version
+            else:
+                try:
+                    selected = venvs.latest_released(dist.metadata["Name"])
+                except CommandFailure:
+                    selected = dist.version
+                    use_running = True
             selected = str(Version(selected))
             previous = venvs.skill_version(args.repo, args.plugin)
             if previous is not None and Version(selected) < Version(previous):
                 raise CommandFailure(
                     f"PROFILE_DOWNGRADE: {args.plugin} {previous} -> {selected}; select {previous} or newer"
                 )
-            python = venvs.ensure(dist, selected)
+            python = venvs.use_running(dist) if use_running else venvs.ensure(dist, selected)
             if Path(sys.prefix).resolve() != python.parent.parent.resolve():
                 command = [str(python), "-m", "atm_bd.cli", "install", args.plugin, selected, "--repo", str(args.repo)]
                 if args.pyproject:

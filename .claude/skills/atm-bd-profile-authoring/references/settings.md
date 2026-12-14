@@ -1,6 +1,6 @@
 ---
 name: settings
-anchors: [ANC-013, ANC-085, ANC-091, ANC-092, ANC-093, ANC-094, ANC-095, ANC-105, ANC-125, ANC-129, ANC-130, ANC-131, ANC-132, ANC-133, ANC-134, ANC-135, ANC-141]
+anchors: [ANC-013, ANC-085, ANC-091, ANC-092, ANC-093, ANC-094, ANC-095, ANC-105, ANC-125, ANC-129, ANC-130, ANC-131, ANC-132, ANC-133, ANC-134, ANC-141]
 author: "profile author supplies package defaults; repository team supplies overrides"
 reader: "atm-bd and the profile"
 extension: "repository settings and local overrides follow the front-matter facts"
@@ -20,10 +20,11 @@ facts:
   ANC-132: "atm-bd must read team settings (default_team, identity, welcome message, roster max_tasks) from .atm.toml and the ATM roster and must not store them in its own files."
   ANC-133: "atm-bd must take ATM_IDENTITY, ATM_TEAM and the task scratch and worktree paths only from the process environment and must not store them in any file."
   ANC-134: "The phase cron schedule must be a setting with a global default value, not a value fixed in code."
-  ANC-135: ".atm-bd/python must hold a per-machine interpreter path and must not be tracked by git."
   ANC-141: "The atm-bd timeouts for ATM commands, phase start and stop, and subprocess calls must be settings with global default values, not values fixed in code."
 ---
 
 # Settings
 
 Settings let a repository select and configure the profile used by a phase. The front matter is the authority for the placement, reader and extension facts for this class.
+
+ANC-135 was superseded by G7: per-version environments under `~/.local/share/atm-bd/venvs/` remain machine-local and outside Git (Rand approval, arch-ai message `01M9SE6VS02M9Z3TGGH8YSZVDX`).

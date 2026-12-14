@@ -77,6 +77,23 @@ def latest_released(dist: str, home: Path | None = None) -> str:
     return str(max(versions))
 
 
+def use_running(dist) -> Path:
+    """Make the running environment discoverable for a first local install."""
+    version = str(Version(dist.version))
+    name = canonicalize_name(dist.metadata["Name"])
+    target = Path.home() / ".local/share/atm-bd/venvs" / f"{name}-{version}"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if target.is_symlink() and not target.exists():
+        raise CommandFailure(f"PROFILE_ENVIRONMENT_INVALID: broken link {target}; remove it and retry")
+    if target.exists():
+        if not _matches(target / "bin/python", name, version):
+            raise CommandFailure(f"PROFILE_ENVIRONMENT_INVALID: {target} is not {name} {version}; fix it and retry")
+    else:
+        target.symlink_to(Path(sys.prefix).resolve(), target_is_directory=True)
+        print(f"Using running environment {sys.prefix} for {name} {version}: {target}")
+    return target / "bin/python"
+
+
 def skill_version(repo: Path, profile: str) -> str | None:
     for harness in (".claude", ".codex", ".cursor"):
         path = repo / harness / "skills" / profile / "SKILL.md"

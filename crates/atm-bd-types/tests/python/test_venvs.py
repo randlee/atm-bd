@@ -118,3 +118,33 @@ def test_install_refuses_downgrade_before_creating_environment(tmp_path, monkeyp
     monkeypatch.setattr(venvs, "ensure", lambda *_: pytest.fail("environment must not be created"))
     assert cli.main(["install", "example", "1.9", "--repo", str(tmp_path)]) == 1
     assert "PROFILE_DOWNGRADE" in capsys.readouterr().err
+
+
+def test_clean_home_installs_from_running_environment(tmp_path, monkeypatch, capsys):
+    import sys
+
+    from atm_bd import cli
+
+    home = tmp_path / "home"
+    prefix = tmp_path / "running-venv"
+    (prefix / "bin").mkdir(parents=True)
+    (prefix / "bin/python").touch()
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setattr(sys, "prefix", str(prefix))
+    monkeypatch.setattr(
+        venvs, "distribution", lambda name: SimpleNamespace(metadata={"Name": "example"}, version="1.2.3")
+    )
+
+    def no_released(_name):
+        raise CommandFailure("PROFILE_VERSION_UNAVAILABLE: no released environment")
+
+    monkeypatch.setattr(venvs, "latest_released", no_released)
+    calls = []
+    monkeypatch.setattr(cli, "install", lambda name, path, rest, **kwargs: calls.append((name, path)))
+    assert cli.main(["install", "example", "--repo", str(repo)]) == 0
+    target = home / ".local/share/atm-bd/venvs/example-1.2.3"
+    assert target.is_symlink() and target.resolve() == prefix
+    assert calls == [("example", repo)]
+    assert "Using running environment" in capsys.readouterr().out

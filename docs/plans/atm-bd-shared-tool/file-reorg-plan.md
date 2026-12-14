@@ -102,7 +102,7 @@ DONE: one test per anchor (019, 021, 061, 062, 063 across claude, codex and curs
 ### A4. Settings (needs sc-config; `phase.py`, `_merge_policy` at `plugins.py:32-40`)
 
 - **Committed:** phase files (ANC-129) and `installed.toml` (ANC-130).
-- **Per machine and gitignored:** `.atm-bd/python` (ANC-135).
+- **Per machine and outside Git:** G7 uses per-version environments under `~/.local/share/atm-bd/venvs/`; it supersedes `.atm-bd/python` and ANC-135 (Rand approval, arch-ai message `01M9SE6VS02M9Z3TGGH8YSZVDX`).
 - **`[provider]`:** moves from phase files to `.atm-bd/shared.toml` (ANC-085). That file is from the repo design `docs/atm-bd/design/startup-and-install.md:20`. It is one atm-bd file per repo, not a per-profile file, so it fits ANC-009.
 - **Profile definition settings:** package defaults that a repo overrides in `.atm-bd/<profile>/<profile>.toml`, plus `.atm-bd/<profile>/<profile>.local.toml` for one user. Resolved through sc-config (ANC-131). Remove `_merge_policy` (ANC-091).
 - **Team settings:** read from `.atm.toml` and the ATM roster, never stored by atm-bd (ANC-132).
