@@ -61,14 +61,18 @@ def test_shared_copies_identical_or_conflicting(tmp_path, monkeypatch):
     shared.write_text("same")
     record = tmp_path / ".atm-bd/installed.toml"
     record.parent.mkdir()
-    record.write_text(
-        tomlkit.dumps({"atm-bd": {"plugins": {"a": {}, "b": {}}, "shared": {"files": ["skills/shared/SKILL.md"]}}})
-    )
+    record.write_text(tomlkit.dumps({"atm-bd": {"plugins": {"a": {}, "b": {}}}}))
     monkeypatch.setattr(lint_module, "_assets", lambda repo, name: roots[name].parent)
     monkeypatch.setattr(lint_module, "_inventory", lambda root, name: {".claude/skills/shared/SKILL.md": roots[name]})
     assert lint_module.lint(tmp_path) == []
     roots["b"].write_text("different")
-    assert any("shared copies differ: a=" in row and "b=" in row for row in lint_module.lint(tmp_path))
+    import hashlib
+
+    expected = f".claude/skills/shared/SKILL.md: shared copies differ: a={hashlib.sha256(b'same').hexdigest()[:8]}, b={hashlib.sha256(b'different').hexdigest()[:8]}; reinstall with matching versions"
+    assert lint_module.lint(tmp_path) == [expected]
+    roots["b"].write_text("same")
+    shared.write_text("edited")
+    assert lint_module.lint(tmp_path) == [".claude/skills/shared/SKILL.md: differs from a wheel; run atm-bd install a"]
 
 
 def test_template_references_follow_consumer_roots(tmp_path):
@@ -82,3 +86,25 @@ def test_template_references_follow_consumer_roots(tmp_path):
     assert count == 2
     assert len(findings) == 1
     assert ".atm-bd/demo/formulas/flow.toml.j2:2: docs/missing.j2: not found" in findings[0]
+
+
+def test_distinct_profile_paths_do_not_conflict(tmp_path, monkeypatch):
+    import tomlkit
+
+    record = tmp_path / ".atm-bd/installed.toml"
+    record.parent.mkdir()
+    record.write_text(tomlkit.dumps({"atm-bd": {"plugins": {"a": {}, "b": {}}}}))
+    paths = {}
+    for name in ("a", "b"):
+        root = tmp_path / f"wheel-{name}"
+        root.mkdir()
+        source = root / "source.md"
+        source.write_text(name)
+        rel = f".claude/skills/{name}/SKILL.md"
+        target = tmp_path / rel
+        target.parent.mkdir(parents=True)
+        target.write_text(name)
+        paths[name] = (root, rel, source)
+    monkeypatch.setattr(lint_module, "_assets", lambda repo, name: paths[name][0])
+    monkeypatch.setattr(lint_module, "_inventory", lambda root, name: {paths[name][1]: paths[name][2]})
+    assert lint_module.lint(tmp_path) == []
