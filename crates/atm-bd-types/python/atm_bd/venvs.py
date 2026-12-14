@@ -5,7 +5,6 @@ from __future__ import annotations
 import hashlib
 import importlib.metadata
 import json
-import os
 import re
 import runpy
 import subprocess
@@ -38,18 +37,16 @@ def environment(dist: str, version: str, home: Path | None = None) -> Path:
 
 def _matches(python: Path, name: str, version: str) -> bool:
     try:
-        env = {key: value for key, value in os.environ.items() if key != "PYTHONPATH"}
         result = subprocess.run(
             [
                 str(python),
-                "-c",
+                "-Ec",
                 "import importlib.metadata as m,sys; sys.exit(m.version(sys.argv[1]) != sys.argv[2])",
                 name,
                 version,
             ],
             capture_output=True,
             check=False,
-            env=env,
         )
         return result.returncode == 0
     except OSError:

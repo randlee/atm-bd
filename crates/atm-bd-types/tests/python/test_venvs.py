@@ -7,8 +7,7 @@ from atm_bd import venvs
 from atm_bd.cron_errors import CommandFailure
 
 
-def test_matches_ignores_ambient_pythonpath(tmp_path, monkeypatch):
-    import os
+def test_matches_ignores_python_environment(tmp_path, monkeypatch):
     import subprocess
 
     monkeypatch.setenv("PYTHONPATH", "/stale/site-packages")
@@ -22,8 +21,8 @@ def test_matches_ignores_ambient_pythonpath(tmp_path, monkeypatch):
     python = tmp_path / "bin/python"
     assert venvs._matches(python, "hexide-bd", "0.1.15")
     assert len(calls) == 1
-    assert calls[0][1]["env"]["PATH"] == os.environ["PATH"]
-    assert "PYTHONPATH" not in calls[0][1]["env"]
+    assert "-Ec" in calls[0][0]
+    assert "env" not in calls[0][1]
 
 
 def test_release_and_prerelease_versions_have_separate_environments(tmp_path):
