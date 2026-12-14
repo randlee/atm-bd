@@ -4,21 +4,27 @@
 
 ATM task hooks filter `task.assign`, `task.start`, and `task.close`; a cron
 entry serves scheduled `cron.tick` and optional `cron.stop` calls. The
-atm-bd-lite manifest declares those three task hooks and its cron script in
+atm-bd-lite manifest declares its three task hooks and cron script in
 `[hooks]` and `cron` (`plugins/atm-bd-lite/profile.toml:5-11`; ATM Task Hooks,
-“Overview”; ATM Cron Schedules, “Module request and replies”).
+“Overview”; ATM Cron Schedules, “Module request and replies”). The Lite test
+reads those declarations to enumerate its launcher fixtures
+(`plugins/atm-bd-lite/tests/test_entry_failures.py:12-18`).
 
 `atm-bd install` copies the profile skill into the repository's harness skill
-directories (`crates/atm-bd-types/python/atm_bd/plugins.py:564-576,752`). At
-phase start, atm-bd registers task modules from
-`.claude/skills/<profile>/scripts/<hook>.py` and the cron module from that
-directory (`crates/atm-bd-types/python/atm_bd/profile.py:98-108`). ATM stores
-each registration's `module_path`, phase, cwd, timeout, and custom data; cwd is
-the registered process working directory (ATM Task Hooks, “Configuring task
-hooks” and “Registering and disabling”; ATM Cron Schedules, “Start, inspect,
-and stop schedules”). Registrations are team-scoped; cwd is not a repository
-filter, and ATM runs the module from its registered cwd (ATM Task Hooks,
-“Scope and precedence”).
+directories (`crates/atm-bd-types/python/atm_bd/plugins.py:564-576,752`). A
+profile's own start implementation supplies the script names it registers. For
+atm-bd-lite, `HOOK_SCRIPTS` maps each task event to its launcher filename, and
+`PhaseProfile.start` registers those launchers plus `atm-bd-cron.py`
+(`crates/atm-bd-types/python/atm_bd_lite/__init__.py:14-18,56-61`). The base
+`CoreProfile.start` instead looks for generic `<hook>.py` files and `cron.py`;
+that naming applies when a profile uses the base implementation
+(`crates/atm-bd-types/python/atm_bd/profile.py:98-108`). ATM stores each
+registration's `module_path`, phase, cwd, timeout, and custom data; cwd is the
+registered process working directory (ATM Task Hooks, “Configuring task hooks”
+and “Registering and disabling”; ATM Cron Schedules, “Start, inspect, and stop
+schedules”). Registrations are team-scoped; cwd is not a repository filter,
+and ATM runs the module from its registered cwd (ATM Task Hooks, “Scope and
+precedence”).
 
 ## Requests and replies
 
@@ -72,7 +78,10 @@ fields (ATM Task Hooks, “Doctor”). If the helper returns `None`, continue wi
 the ordinary event. atm-bd-lite already calls it in its shared launcher before
 version checks (`plugins/atm-bd-lite/scripts/atm_bd_bootstrap.py:29-39`). A
 profile whose hook scripts do not otherwise import `atm_bd` must import and
-call this public entry point itself.
+call this public entry point itself. If an atm-bd-lite launcher cannot start
+the worker for a doctor request, its fallback replies with `success: false`, a
+typed error message, and an empty findings list
+(`plugins/atm-bd-lite/scripts/atm_bd_refusal.py:8-17`).
 
 ## Deterministic testing
 
