@@ -1,0 +1,83 @@
+<section xmlns="http://www.w3.org/1999/xhtml" class="section unit unit-anchor" id="anchor-ANC-133">
+  <div class="section-head">
+    <h2>ANC-133 <span class="status status-locked">locked</span></h2>
+    <div class="section-actions" role="group" aria-label="Copy anchor data">
+      <button type="button" class="icon-button" title="Copy JSON" data-copy-text="{
+  &quot;bead&quot;: &quot;&quot;,
+  &quot;bead_url&quot;: &quot;&quot;,
+  &quot;changes&quot;: [],
+  &quot;exclusions&quot;: [
+    {
+      &quot;added&quot;: false,
+      &quot;item&quot;: &quot;abd-r2-1&quot;,
+      &quot;item_url&quot;: &quot;&quot;,
+      &quot;reason&quot;: &quot;Governed by plan item A4, outside phase r2&#x27;s sprint scope; this sprint writes the A2 and A6 records only.&quot;
+    },
+    {
+      &quot;added&quot;: false,
+      &quot;item&quot;: &quot;abd-r2-3&quot;,
+      &quot;item_url&quot;: &quot;&quot;,
+      &quot;reason&quot;: &quot;Governed by plan item A4, outside phase r2&#x27;s sprint scope; this sprint adds profile-bases (A6) only.&quot;
+    },
+    {
+      &quot;added&quot;: false,
+      &quot;item&quot;: &quot;abd-r2-4&quot;,
+      &quot;item_url&quot;: &quot;&quot;,
+      &quot;reason&quot;: &quot;Not touched: this sprint only makes an unreadable phase file refuse with a remedy and adds one phase-scoped Bd read; it does not change where identity, team or paths come from.&quot;
+    }
+  ],
+  &quot;fixtures_after&quot;: &quot;-&quot;,
+  &quot;fixtures_before&quot;: &quot;-&quot;,
+  &quot;history&quot;: [],
+  &quot;id&quot;: &quot;ANC-133&quot;,
+  &quot;questions_default&quot;: &quot;-&quot;,
+  &quot;questions_tuned&quot;: &quot;-&quot;,
+  &quot;quote&quot;: &quot;Rand 14:25 answering arch-ai&#x27;s settings table: &#x27;1. committed 2. committed 3. yes 4. yes 5. yes ATM_TEAM is actual variable.  I don&#x27;t know about TMPDIR,not something I pay attention to 6. cron absolutely should be a setting.  global (default). ... 7. yes&#x27; (rows: 1 phase file .atm-bd/phase-&lt;p&gt;.toml committed or local?; 2 install record .atm-bd/installed.toml committed?; 3 profile definition settings all package defaults overridable through .atm-bd/&lt;profile&gt;/&lt;profile&gt;.toml?; 4 team settings .atm.toml and ATM roster left with ATM?; 5 environment variables (ATM_IDENTITY, ATM_TEAM, task scratch/worktree paths) left as environment only?; 6 hard-coded values to become settings, cron schedule every minute; 7 interpreter .atm-bd/python gitignored, keep per machine?)&quot;,
+  &quot;removed_exclusions&quot;: [],
+  &quot;statement&quot;: &quot;atm-bd must take ATM_IDENTITY, ATM_TEAM and the task scratch and worktree paths only from the process environment and must not store them in any file.&quot;,
+  &quot;status&quot;: &quot;locked&quot;,
+  &quot;status_before&quot;: &quot;locked&quot;,
+  &quot;tuning&quot;: [],
+  &quot;version_before&quot;: &quot;1&quot;,
+  &quot;version_now&quot;: &quot;1&quot;
+}">{}</button>
+      <button type="button" class="icon-button" title="Copy Context" data-copy-text="Anchor ANC-133 (locked v1 -&gt; locked v1)
+Statement: atm-bd must take ATM_IDENTITY, ATM_TEAM and the task scratch and worktree paths only from the process environment and must not store them in any file.
+Quote: Rand 14:25 answering arch-ai&#x27;s settings table: &#x27;1. committed 2. committed 3. yes 4. yes 5. yes ATM_TEAM is actual variable.  I don&#x27;t know about TMPDIR,not something I pay attention to 6. cron absolutely should be a setting.  global (default). ... 7. yes&#x27; (rows: 1 phase file .atm-bd/phase-&lt;p&gt;.toml committed or local?; 2 install record .atm-bd/installed.toml committed?; 3 profile definition settings all package defaults overridable through .atm-bd/&lt;profile&gt;/&lt;profile&gt;.toml?; 4 team settings .atm.toml and ATM roster left with ATM?; 5 environment variables (ATM_IDENTITY, ATM_TEAM, task scratch/worktree paths) left as environment only?; 6 hard-coded values to become settings, cron schedule every minute; 7 interpreter .atm-bd/python gitignored, keep per machine?)
+Fixture checks: - -&gt; -.
+Questions: default - -&gt; tuned - oracle cases.
+Excluded for abd-r2-1: Governed by plan item A4, outside phase r2&#x27;s sprint scope; this sprint writes the A2 and A6 records only.
+Excluded for abd-r2-3: Governed by plan item A4, outside phase r2&#x27;s sprint scope; this sprint adds profile-bases (A6) only.
+Excluded for abd-r2-4: Not touched: this sprint only makes an unreadable phase file refuse with a remedy and adds one phase-scoped Bd read; it does not change where identity, team or paths come from.">&#x2398;</button>
+    </div>
+  </div>
+  <p class="statement">atm-bd must take ATM_IDENTITY, ATM_TEAM and the task scratch and worktree paths only from the process environment and must not store them in any file.</p>
+  <p class="quote">&#x201C;Rand 14:25 answering arch-ai&#x27;s settings table: &#x27;1. committed 2. committed 3. yes 4. yes 5. yes ATM_TEAM is actual variable.  I don&#x27;t know about TMPDIR,not something I pay attention to 6. cron absolutely should be a setting.  global (default). ... 7. yes&#x27; (rows: 1 phase file .atm-bd/phase-&lt;p&gt;.toml committed or local?; 2 install record .atm-bd/installed.toml committed?; 3 profile definition settings all package defaults overridable through .atm-bd/&lt;profile&gt;/&lt;profile&gt;.toml?; 4 team settings .atm.toml and ATM roster left with ATM?; 5 environment variables (ATM_IDENTITY, ATM_TEAM, task scratch/worktree paths) left as environment only?; 6 hard-coded values to become settings, cron schedule every minute; 7 interpreter .atm-bd/python gitignored, keep per machine?)&#x201D;</p>
+
+  <table class="scores">
+    <thead><tr><th scope="col"></th><th scope="col">Before</th><th scope="col">Now</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Status</th><td>locked</td><td>locked</td></tr>
+      <tr><th scope="row">Version</th><td>1</td><td>1</td></tr>
+      <tr><th scope="row">Fixture checks (expected verdicts)</th><td>-</td><td>-</td></tr>
+      <tr><th scope="row">Questions: oracle cases matched (default, tuned)</th><td>-</td><td>-</td></tr>
+    </tbody>
+  </table>
+
+
+  <h3>Record changes</h3>
+  <p class="small">Text unchanged.</p>
+
+
+  <details open="open">
+    <summary>Exclusions (3)</summary>
+    <table>
+      <thead><tr><th scope="col">Item</th><th scope="col">Reason</th><th scope="col">Change</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">abd-r2-1</th><td>Governed by plan item A4, outside phase r2&#x27;s sprint scope; this sprint writes the A2 and A6 records only.</td><td>kept</td></tr>
+        <tr><th scope="row">abd-r2-3</th><td>Governed by plan item A4, outside phase r2&#x27;s sprint scope; this sprint adds profile-bases (A6) only.</td><td>kept</td></tr>
+        <tr><th scope="row">abd-r2-4</th><td>Not touched: this sprint only makes an unreadable phase file refuse with a remedy and adds one phase-scoped Bd read; it does not change where identity, team or paths come from.</td><td>kept</td></tr>
+      </tbody>
+    </table>
+  </details>
+</section>

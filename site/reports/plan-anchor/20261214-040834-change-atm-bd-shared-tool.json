@@ -1,0 +1,2822 @@
+{
+  "anchors": [
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-2",
+          "item_url": "",
+          "reason": "Governed by plan item A7, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-6",
+          "item_url": "",
+          "reason": "Governed by plan item A7, outside phase r2's sprint scope; this sprint deletes unused Rust types only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-001",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "atm hook/cron functions return atm command[] with atm commands.",
+      "removed_exclusions": [],
+      "statement": "Each cron function and each ATM hook function of a profile must return its actions as a list of ATM commands.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-4",
+          "item_url": "",
+          "reason": "Not touched: this sprint only makes an unreadable phase file refuse with a remedy and adds one phase-scoped Bd read; it writes no phase or task state."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-5",
+          "item_url": "",
+          "reason": "No phase r2 plan item touches this; this sprint adds --exclude-label anchor to three agent templates only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-6",
+          "item_url": "",
+          "reason": "No phase r2 plan item touches this; this sprint deletes unused Rust types only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-002",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Tracking state in files is a recipient for overcomplication.",
+      "removed_exclusions": [],
+      "statement": "The atm-bd tool must not write phase state or task state to a file.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-2",
+          "item_url": "",
+          "reason": "Governed by plan item A7, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-6",
+          "item_url": "",
+          "reason": "Governed by plan item A7, outside phase r2's sprint scope; this sprint deletes unused Rust types only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-003",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "the phase hook must identify that the current phase is running the profile(s) it is created for.",
+      "removed_exclusions": [],
+      "statement": "A phase hook must check that the phase it is called for runs a profile the hook was created for.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-1",
+          "item_url": "",
+          "reason": "Governed by plan item A5, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A5, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-4",
+          "item_url": "",
+          "reason": "Not touched: this sprint only makes an unreadable phase file refuse with a remedy and adds one phase-scoped Bd read; it does not change atm-bd verify --phase."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-6",
+          "item_url": "",
+          "reason": "Governed by plan item A5, outside phase r2's sprint scope; this sprint deletes unused Rust types only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-7",
+          "item_url": "",
+          "reason": "Governed by plan item A5, outside phase r2's sprint scope; this sprint moves CLI helpers into core modules only, with no behavior change."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-004",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "I think validation needs to move to a 'atm-bd verify --phase <x>' subcommand.  This would allow a 'plug-in' to call custom validation code.",
+      "removed_exclusions": [],
+      "statement": "Plan validation must run through the subcommand `atm-bd verify --phase <x>`.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-005",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "start w/ 100 for cron, 100 for close hook.",
+      "removed_exclusions": [],
+      "statement": "The close hook of an atm-bd profile must contain at most 150 lines.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "2",
+      "version_now": "2"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-6",
+          "item_url": "",
+          "reason": "Governed by plan item A5, outside phase r2's sprint scope; this sprint deletes unused Rust types only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-7",
+          "item_url": "",
+          "reason": "Governed by plan item A5, outside phase r2's sprint scope; this sprint moves CLI helpers into core modules only, with no behavior change."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-006",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "I think validation needs to move to a 'atm-bd verify --phase <x>' subcommand.  This would allow a 'plug-in' to call custom validation code.",
+      "removed_exclusions": [],
+      "statement": "The subcommand `atm-bd verify --phase <x>` must allow a profile plug-in to run its own validation code.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A0, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-4",
+          "item_url": "",
+          "reason": "A fix citing an existing record, adding none: REQ-ABD-0063 line 26 already requires the plan bead read to use the shared bd module (ANC-143/144/145), which this sprint's Bd method implements."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-6",
+          "item_url": "",
+          "reason": "Governed by plan item A0, outside phase r2's sprint scope; this sprint deletes unused Rust types only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-7",
+          "item_url": "",
+          "reason": "Governed by plan item A0, outside phase r2's sprint scope; this sprint moves CLI helpers into core modules only, with no behavior change."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-007",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "I don't want it 'moved' w/out getting records in place first.",
+      "removed_exclusions": [],
+      "statement": "Code must not be moved into the atm-bd repository before the REQ and ADR records for that code are in place in the atm-bd repository.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-008",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "start w/ 100 for cron, 100 for close hook.",
+      "removed_exclusions": [],
+      "statement": "The cron of an atm-bd profile must not exceed 100 lines.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-1",
+          "item_url": "",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-2",
+          "item_url": "",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-5",
+          "item_url": "",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-7",
+          "item_url": "",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint moves CLI helpers into core modules only, with no behavior change."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-009",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Avoid the temptation to write a bunch of additional config files/python to manage.",
+      "removed_exclusions": [],
+      "statement": "Supporting a profile in the atm-bd tool must not add configuration files to manage.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-4",
+          "item_url": "",
+          "reason": "Not touched: this sprint only makes an unreadable phase file refuse with a remedy and adds one phase-scoped Bd read; it does not change DAG discovery."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-5",
+          "item_url": "",
+          "reason": "No phase r2 plan item touches this; this sprint adds --exclude-label anchor to three agent templates only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-010",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "The software should auto-discover as much as possible (including DAG).",
+      "removed_exclusions": [],
+      "statement": "The atm-bd tool must auto-discover the dependency graph (DAG) of a phase.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-2",
+          "item_url": "",
+          "reason": "Governed by plan item F1, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-4",
+          "item_url": "",
+          "reason": "Not touched: this sprint only makes an unreadable phase file refuse with a remedy and adds one phase-scoped Bd read; it does not change queues, cron or console behavior for any profile."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-5",
+          "item_url": "",
+          "reason": "Governed by plan item F1, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-6",
+          "item_url": "",
+          "reason": "Governed by plan item F1, outside phase r2's sprint scope; this sprint deletes unused Rust types only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-7",
+          "item_url": "",
+          "reason": "Governed by plan item F1, outside phase r2's sprint scope; this sprint moves CLI helpers into core modules only, with no behavior change."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-011",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Note:  atm-bd queries sub command shows state of project today (and for hexide).  queries, cron and console sub command all need to be supported in hexide.",
+      "removed_exclusions": [],
+      "statement": "The atm-bd `queues`, `cron` and `console` subcommands must all work for a phase that runs a hexide profile.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-012",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Do not copy the mess from atm-bd without an architecture review first",
+      "removed_exclusions": [],
+      "statement": "Code from atm-bd-orchestration's queues, cron and console must not be copied into atm-bd without a prior architecture review of that code.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-1",
+          "item_url": "",
+          "reason": "No phase r2 plan item touches this; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-2",
+          "item_url": "",
+          "reason": "No phase r2 plan item touches this; this sprint changes the A2 install layout only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "No phase r2 plan item touches this; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-4",
+          "item_url": "",
+          "reason": "Not touched: this sprint only makes an unreadable phase file refuse with a remedy and adds one phase-scoped Bd read; it does not change how the profile line is read."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-013",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "`profile = \"hexide-lite\"` or `profile = \"hexide-swarm\"` <-- yes",
+      "removed_exclusions": [],
+      "statement": "A phase file must select its orchestration with a line of the form `profile = \"<name>\"`, for example `profile = \"hexide-lite\"` or `profile = \"hexide-swarm\"`.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-014",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "I think the next this we will want to port to atm-bd is the pydantic models that are used for validation.  We should port these are they are first w/ the same version as atm-bd.",
+      "removed_exclusions": [],
+      "statement": "The pydantic models used for validation must first be ported to atm-bd as they are, with the same version as atm-bd.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-2",
+          "item_url": "",
+          "reason": "This code sprint writes no ADR or REQ; A2's records are sprint r2-1's (raptor template there)."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "This code sprint writes no ADR or REQ; A6's records are sprint r2-1's (raptor template there)."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-015",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Remember all adr/req created with raptor template and pass judge-jev quality from the start.",
+      "removed_exclusions": [],
+      "statement": "Every ADR and REQ in the atm-bd repository must be created with the record template of the randlee/raptor repository.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-2",
+          "item_url": "",
+          "reason": "This code sprint writes no ADR or REQ; A2's records are sprint r2-1's, which must pass judge-jev before this merges."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A0, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-016",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Remember all adr/req created with raptor template and pass judge-jev quality from the start.",
+      "removed_exclusions": [],
+      "statement": "Every ADR and REQ in the atm-bd repository must pass the `quality` check of the judge-jev skill before the pull request that adds it is merged.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-1",
+          "item_url": "",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-2",
+          "item_url": "",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-5",
+          "item_url": "",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-019",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "The profile which is currently running MUST pick the role when 'atm-bd instructions' is called based on the environment variables (ATM_TEAM, ATM_IDENTITY), and what phases are currently in progress.",
+      "removed_exclusions": [],
+      "statement": "atm-bd instructions must select the role text it returns using the ATM_TEAM and ATM_IDENTITY environment variables and the phases currently in progress.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-1",
+          "item_url": "",
+          "reason": "atm-bd instructions role lines are plan item A3; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-2",
+          "item_url": "",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-5",
+          "item_url": "",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-021",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "a) one or more roles may be in use at the same time.  (these should be deduplicated).  instructions should include what profile they are associated with.",
+      "removed_exclusions": [],
+      "statement": "Every role line that atm-bd instructions returns must name the profile the role belongs to.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-025",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "we do not want any formulas, roles, outside of a directory structure that includes <profile> in path.",
+      "removed_exclusions": [],
+      "statement": "Every formula file and role file installed or read by atm-bd must sit under a directory path that contains the name of the profile, or of the profile-base (ANC-146), that owns it.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "2",
+      "version_now": "2"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-2",
+          "item_url": "",
+          "reason": "Governed by plan item A6, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-054",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "shared templates (shared between hexide-bd-lite and -swarm? / 13:15 'yes, anchor these decisions.' (accepting arch-ai's proposal) / 12:11 'we should consider supporting profile-bases ... hexide-bd is a profile-base (not a end-user profile)'",
+      "removed_exclusions": [],
+      "statement": "When a profile declares a profile-base, atm-bd install must write the formula and template files that the profile-base provides to .atm-bd/<profile-base>/ and not to .atm-bd/<profile>/.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-2",
+          "item_url": "",
+          "reason": "Governed by plan item A6, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-5",
+          "item_url": "",
+          "reason": "Governed by plan item A6, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-055",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "10:45 'if plugins/hexide-bd-lite and plugins/hexide-bd-swarm both defined the same file, this would be a conflict that atm-bd lint must pick-up. if plugins/hexide-bd-lite and plugins/hexide-bd defined the same file, this would be a conflict that atm-bd lint must pick up.' / 13:15 'yes, anchor these decisions.' (accepting arch-ai's proposal)",
+      "removed_exclusions": [],
+      "statement": "atm-bd lint must report a conflict when two profiles, or a profile and its profile-base, both provide a file at the same installed path.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-5",
+          "item_url": "",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-056",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "ok, so if they land in a single folder, how is that folder resolved? / 13:15 'yes, anchor these decisions.' (accepting arch-ai's proposal)",
+      "removed_exclusions": [],
+      "statement": "atm-bd install must write each template file that only one profile provides to .atm-bd/<profile>/templates/ in the repository.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-057",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "ok, so if they land in a single folder, how is that folder resolved? / 13:15 'yes, anchor these decisions.' (accepting arch-ai's proposal)",
+      "removed_exclusions": [],
+      "statement": "atm-bd install must record a checksum for each formula file and template file it writes under .atm-bd/.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-2",
+          "item_url": "",
+          "reason": "Governed by plan item A6, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-058",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "shared templates (shared between hexide-bd-lite and -swarm? / 13:15 'yes, anchor these decisions.' (accepting arch-ai's proposal)",
+      "removed_exclusions": [],
+      "statement": "When atm-bd install installs a profile that declares a profile-base, it must also install that profile-base's formula and template files.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-2",
+          "item_url": "",
+          "reason": "Governed by plan item A6, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-059",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "shared templates (shared between hexide-bd-lite and -swarm? / 13:15 'yes, anchor these decisions.' (accepting arch-ai's proposal)",
+      "removed_exclusions": [],
+      "statement": "After atm-bd install has installed two profiles that declare the same profile-base, the repository must contain exactly one copy of each formula and template file that the profile-base provides.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-1",
+          "item_url": "",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-2",
+          "item_url": "",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-061",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Rand 12:22: \"the team isn't trusted to build an install hook installer. so important /plan-anchor for role. role should be in one location AND additional information should be allowed added. The profile which is currently running MUST pick the role when 'atm-bd instructions' is called based on the environment variables (ATM_TEAM, ATM_IDENTITY), and what phases are currently in progress. so the complication is: a) one or more roles may be in use at the same time. (these should be deduplicated). instructions should include what profile they are associated with. (I already approved a design with this). Additionally, repo must be able to add info to one or more roles (more info injected at startup) both at a plug-in level or globally.\" / Rand 12:37: \"the repo additions to role would also apply to role info for roles not defined in in the profile. i.e. publisher is not mentioned in any skills today, but his role is very important.\" / accepted proposal (arch-ai, 12:40 PT): Profile role file, one copy, harness-neutral: .atm-bd/<profile>/roles/<file>, written by atm-bd install. Repo role text for any roster role (including publisher): .atm/roles/<role>.md. Repo role text for one profile, used only while that profile's phase is active: .atm/roles/<profile>/<role>.md. atm-bd instructions reads all three. / Rand 12:40: \"Accept\"",
+      "removed_exclusions": [],
+      "statement": "When a repository contains .atm/roles/<role>.md, atm-bd instructions run for an agent whose role is <role> must include the text of that file.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-1",
+          "item_url": "",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-2",
+          "item_url": "",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-5",
+          "item_url": "",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-062",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Rand 12:22: \"the team isn't trusted to build an install hook installer. so important /plan-anchor for role. role should be in one location AND additional information should be allowed added. The profile which is currently running MUST pick the role when 'atm-bd instructions' is called based on the environment variables (ATM_TEAM, ATM_IDENTITY), and what phases are currently in progress. so the complication is: a) one or more roles may be in use at the same time. (these should be deduplicated). instructions should include what profile they are associated with. (I already approved a design with this). Additionally, repo must be able to add info to one or more roles (more info injected at startup) both at a plug-in level or globally.\"",
+      "removed_exclusions": [],
+      "statement": "When two or more in-progress phases select the same role file, atm-bd instructions must include that role file's text only once in its output.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-1",
+          "item_url": "",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-2",
+          "item_url": "",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-5",
+          "item_url": "",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-7",
+          "item_url": "",
+          "reason": "Governed by plan item A3 (role text); this sprint moves CLI helpers into core modules only, with no behavior change."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-063",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Rand 11:52: \"files like .claude/role/ <-- these are defined differently per profile. Also every role would need repo-specific extensions. I would also think roles are NOT harness specific.\" / Rand 12:22: \"the team isn't trusted to build an install hook installer. so important /plan-anchor for role. role should be in one location AND additional information should be allowed added. The profile which is currently running MUST pick the role when 'atm-bd instructions' is called based on the environment variables (ATM_TEAM, ATM_IDENTITY), and what phases are currently in progress. so the complication is: a) one or more roles may be in use at the same time. (these should be deduplicated). instructions should include what profile they are associated with. (I already approved a design with this). Additionally, repo must be able to add info to one or more roles (more info injected at startup) both at a plug-in level or globally.\"",
+      "removed_exclusions": [],
+      "statement": "The role text that atm-bd instructions prints for an agent must not depend on which harness (claude, codex or cursor) the agent runs in.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-1",
+          "item_url": "",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-2",
+          "item_url": "",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-064",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Rand 12:22: \"the team isn't trusted to build an install hook installer. so important /plan-anchor for role. role should be in one location AND additional information should be allowed added. The profile which is currently running MUST pick the role when 'atm-bd instructions' is called based on the environment variables (ATM_TEAM, ATM_IDENTITY), and what phases are currently in progress. so the complication is: a) one or more roles may be in use at the same time. (these should be deduplicated). instructions should include what profile they are associated with. (I already approved a design with this). Additionally, repo must be able to add info to one or more roles (more info injected at startup) both at a plug-in level or globally.\" / Rand 12:37: \"the repo additions to role would also apply to role info for roles not defined in in the profile. i.e. publisher is not mentioned in any skills today, but his role is very important.\" / accepted proposal (arch-ai, 12:40 PT): Profile role file, one copy, harness-neutral: .atm-bd/<profile>/roles/<file>, written by atm-bd install. Repo role text for any roster role (including publisher): .atm/roles/<role>.md. Repo role text for one profile, used only while that profile's phase is active: .atm/roles/<profile>/<role>.md. atm-bd instructions reads all three. / Rand 12:40: \"Accept\"",
+      "removed_exclusions": [],
+      "statement": "When a repository contains .atm/roles/<role>.md, atm-bd instructions run for an agent whose role is <role> must include that file's text whether or not any phase is in progress.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-065",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Rand 13:12: \"so regardless, we need to reduce the # of templates to a single set on repo at a minimum.\" / Rand 12:11: \"we do not want any formulas, roles, outside of a directory structure that includes <profile> in path.\" / accepted proposal (arch-ai, 13:14 PT): The one set lives in .atm-bd/<profile>/formulas/ and .atm-bd/<profile>/templates/, written by atm-bd install with checksums. / Rand 13:15: \"yes, anchor these decisions.\"",
+      "removed_exclusions": [],
+      "statement": "atm-bd install must write each formula file that only one profile provides to .atm-bd/<profile>/formulas/ in the repository.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-1",
+          "item_url": "",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-2",
+          "item_url": "",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-5",
+          "item_url": "",
+          "reason": "Governed by plan item A3, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-066",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Rand 12:22: \"the team isn't trusted to build an install hook installer. so important /plan-anchor for role. role should be in one location AND additional information should be allowed added. The profile which is currently running MUST pick the role when 'atm-bd instructions' is called based on the environment variables (ATM_TEAM, ATM_IDENTITY), and what phases are currently in progress. so the complication is: a) one or more roles may be in use at the same time. (these should be deduplicated). instructions should include what profile they are associated with. (I already approved a design with this). Additionally, repo must be able to add info to one or more roles (more info injected at startup) both at a plug-in level or globally.\" / Rand 12:37: \"the repo additions to role would also apply to role info for roles not defined in in the profile. i.e. publisher is not mentioned in any skills today, but his role is very important.\" / accepted proposal (arch-ai, 12:40 PT): Profile role file, one copy, harness-neutral: .atm-bd/<profile>/roles/<file>, written by atm-bd install. Repo role text for any roster role (including publisher): .atm/roles/<role>.md. Repo role text for one profile, used only while that profile's phase is active: .atm/roles/<profile>/<role>.md. atm-bd instructions reads all three. / Rand 12:40: \"Accept\"",
+      "removed_exclusions": [],
+      "statement": "When a repository contains .atm/roles/<profile>/<role>.md, atm-bd instructions run for an agent whose role is <role> must include that file's text only while a phase of <profile> is in progress.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-075",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "1. yes must duplicate  (Q: does each harness need its own SKILL.md in its own folder: .claude/skills/, .codex/skills/, .cursor/skills/?)",
+      "removed_exclusions": [],
+      "statement": "atm-bd install must write each profile skill's SKILL.md into the skills folder of every supported harness (.claude/skills/, .codex/skills/, .cursor/skills/).",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-076",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "2. yes must duplicate  (Q: agent files .claude/agents/*.md, same question, the harness loads them)",
+      "removed_exclusions": [],
+      "statement": "atm-bd install must write a copy of each profile agent file into an agents/ folder inside every supported harness folder (.claude/, .codex/ and .cursor/).",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-1",
+          "item_url": "",
+          "reason": "Governed by plan item A7, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-2",
+          "item_url": "",
+          "reason": "Governed by plan item A7, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A7, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-7",
+          "item_url": "",
+          "reason": "Governed by plan item A7, outside phase r2's sprint scope; this sprint moves CLI helpers into core modules only, with no behavior change."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-078",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "4. can we run from wheel? environment must be set per call from repo/team settings, but code should stay in wheel",
+      "removed_exclusions": [],
+      "statement": "Each hook or cron invocation must set its environment from the repository and team settings at the time of that call.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-079",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "arch-ai 13:24 (question): \"References: the extra docs a skill points to. These likely follow the template rule: one set in .atm-bd/<profile>/, named by path from SKILL.md.\" / Rand 13:27: \"3. yes, consolidate in profile or profile-base\"",
+      "removed_exclusions": [],
+      "statement": "atm-bd install must consolidate each skill's reference files in the repository under .atm-bd/<profile>/ or .atm-bd/<profile-base>/.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-2",
+          "item_url": "",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-4",
+          "item_url": "",
+          "reason": "[provider] settings are plan item A4; this sprint only makes an unreadable phase file refuse and adds one phase-scoped Bd read."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-5",
+          "item_url": "",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-085",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "arch-ai (question): \"The phase file's [provider] block (GitHub commands) is probably per repo, not per phase.\" / Rand 13:35: \"yes [provider] is per repo\"",
+      "removed_exclusions": [],
+      "statement": "The [provider] settings (the GitHub commands) must be set once per repository, not in each phase file.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-7",
+          "item_url": "",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint moves CLI helpers into core modules only, with no behavior change."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-091",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "not what I want:  So the \"override\" is a hand-edited copy of a profile file that install merges back in. (arch-ai described: policy params live in .claude/skills/<profile>/policy.toml [params]; atm-bd install keeps the team's hand edits when it rewrites the file, plugins.py:32-40)",
+      "removed_exclusions": [],
+      "statement": "Repository overrides of profile settings must not work by atm-bd install merging hand edits of an installed profile file back into that file on reinstall.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-1",
+          "item_url": "",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-2",
+          "item_url": "",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-4",
+          "item_url": "",
+          "reason": "Not touched: this sprint only makes an unreadable phase file refuse with a remedy and adds one phase-scoped Bd read; it does not touch install or upgrade."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-092",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "I am not too concerned w/ repos overriding anything.  checks for what is overidden should be done at upgrade time. (answering arch-ai: should each profile declare an allow-list of keys repos may override via sc-config accepts?)",
+      "removed_exclusions": [],
+      "statement": "When atm-bd install upgrades a profile in a repository, it must check which of that profile's settings the repository overrides and list each overridden setting in its output.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-093",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "yes, add this repo-level implementation setting. (accepting arch-ai 13:44: the repo's .atm-bd/<profile>/<profile>.toml names implementation = \"<module>:<Class>\"; the module may be a file the repo commits, e.g. under .atm-bd/<profile>/, holding a subclass of the profile; the upgrade reports it as an override (ANC-087); delete the setting and file once the fixed package is published)",
+      "removed_exclusions": [],
+      "statement": "atm-bd must construct a profile from the class named by the repository setting implementation = \"<module>:<Class>\" in .atm-bd/<profile>/<profile>.toml when that setting is present, instead of the class from the installed package's entry point.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-2",
+          "item_url": "",
+          "reason": "Governed by plan item A5, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-094",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "yes, add this repo-level implementation setting. (accepting arch-ai 13:44: the repo's .atm-bd/<profile>/<profile>.toml names implementation = \"<module>:<Class>\"; the module may be a file the repo commits, e.g. under .atm-bd/<profile>/, holding a subclass of the profile; the upgrade reports it as an override (ANC-087); delete the setting and file once the fixed package is published)",
+      "removed_exclusions": [],
+      "statement": "The module named by a repository implementation setting may be a file committed in the repository under .atm-bd/<profile>/, and atm-bd must be able to import it from there.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-1",
+          "item_url": "",
+          "reason": "Governed by plan item A5, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-095",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "yes, add this repo-level implementation setting. (accepting arch-ai 13:44: the repo's .atm-bd/<profile>/<profile>.toml names implementation = \"<module>:<Class>\"; the module may be a file the repo commits, e.g. under .atm-bd/<profile>/, holding a subclass of the profile; the upgrade reports it as an override (ANC-087); delete the setting and file once the fixed package is published)",
+      "removed_exclusions": [],
+      "statement": "When atm-bd install upgrades a profile in a repository that sets implementation for that profile, it must report the implementation setting as an override.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-1",
+          "item_url": "",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-2",
+          "item_url": "",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-105",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Rand 14:01: \"installer never touches '.local.'.  .local overrides should be listed  Installer will warn before overwriting and overwrite w/ --force (or equivalent)\" (answering arch-ai 13:47: who owns what in .atm-bd/<profile>/ (install-written files vs the team's <profile>.toml, .local.toml, implementation module), and what install does at upgrade when an installed file's checksum no longer matches because it was hand-edited; today install replaces it and prints '<file> was edited locally; replaced.')",
+      "removed_exclusions": [],
+      "statement": "atm-bd install must list the settings that '.local.' files in the repository override.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-106",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Rand 14:01: \"installer never touches '.local.'.  .local overrides should be listed  Installer will warn before overwriting and overwrite w/ --force (or equivalent)\" (answering arch-ai 13:47: who owns what in .atm-bd/<profile>/ (install-written files vs the team's <profile>.toml, .local.toml, implementation module), and what install does at upgrade when an installed file's checksum no longer matches because it was hand-edited; today install replaces it and prints '<file> was edited locally; replaced.')",
+      "removed_exclusions": [],
+      "statement": "Before atm-bd install replaces an installed file that was edited after atm-bd install wrote it, atm-bd install must print a warning that names that file.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-107",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Rand 14:01: \"installer never touches '.local.'.  .local overrides should be listed  Installer will warn before overwriting and overwrite w/ --force (or equivalent)\" (answering arch-ai 13:47: who owns what in .atm-bd/<profile>/ (install-written files vs the team's <profile>.toml, .local.toml, implementation module), and what install does at upgrade when an installed file's checksum no longer matches because it was hand-edited; today install replaces it and prints '<file> was edited locally; replaced.')",
+      "removed_exclusions": [],
+      "statement": "When run with its force option (--force or an equivalent flag), atm-bd install must replace installed files that were edited after atm-bd install wrote them.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-2",
+          "item_url": "",
+          "reason": "Governed by plan item A6/H1, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-116",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Rand 14:09 on arch-ai's profile-base proposal (Declaring: profile.toml gets base = \"hexide-bd\"; Install: writes the base to .atm-bd/hexide-bd/ once; Uninstall: keeps the base while any installed profile still names it; Lint: a file in both base and profile is a conflict): '* Declaring: `profile.toml` gets `base = \"hexide-bd\"`. ... * Install: writes the base when install OR upgrade.  all profiles using a shared base are upgraded together (i.e. you can not upgrade hexide-bd-lite and hexide-bd-swarm separately on computer or on repo.  You can install one on repo OR both.) * Uninstall:  agree * Lint:  agree'",
+      "removed_exclusions": [],
+      "statement": "A profile that has a profile-base must declare it with base = \"<profile-base>\" in its profile.toml.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-2",
+          "item_url": "",
+          "reason": "Governed by plan item A6/H1, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-5",
+          "item_url": "",
+          "reason": "Governed by plan item A6/H1, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-117",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Rand 14:09 on arch-ai's profile-base proposal (Declaring: profile.toml gets base = \"hexide-bd\"; Install: writes the base to .atm-bd/hexide-bd/ once; Uninstall: keeps the base while any installed profile still names it; Lint: a file in both base and profile is a conflict): '* Declaring: `profile.toml` gets `base = \"hexide-bd\"`. ... * Install: writes the base when install OR upgrade.  all profiles using a shared base are upgraded together (i.e. you can not upgrade hexide-bd-lite and hexide-bd-swarm separately on computer or on repo.  You can install one on repo OR both.) * Uninstall:  agree * Lint:  agree'",
+      "removed_exclusions": [],
+      "statement": "atm-bd must write the profile-base whenever it installs or upgrades a profile that uses that profile-base.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-2",
+          "item_url": "",
+          "reason": "Governed by plan item A6/H1, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-5",
+          "item_url": "",
+          "reason": "Governed by plan item A6/H1, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-118",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Rand 14:09 on arch-ai's profile-base proposal (Declaring: profile.toml gets base = \"hexide-bd\"; Install: writes the base to .atm-bd/hexide-bd/ once; Uninstall: keeps the base while any installed profile still names it; Lint: a file in both base and profile is a conflict): '* Declaring: `profile.toml` gets `base = \"hexide-bd\"`. ... * Install: writes the base when install OR upgrade.  all profiles using a shared base are upgraded together (i.e. you can not upgrade hexide-bd-lite and hexide-bd-swarm separately on computer or on repo.  You can install one on repo OR both.) * Uninstall:  agree * Lint:  agree'",
+      "removed_exclusions": [],
+      "statement": "atm-bd must upgrade all profiles that share a profile-base together and must not upgrade one of them separately, whether on a computer or in a repository.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-2",
+          "item_url": "",
+          "reason": "Governed by plan item A4/A6, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-5",
+          "item_url": "",
+          "reason": "Governed by plan item A4/A6, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-7",
+          "item_url": "",
+          "reason": "Governed by plan items A4/A6; this sprint moves CLI helpers into core modules only, with no behavior change."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-119",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Rand 14:09 on arch-ai's profile-base proposal (Declaring: profile.toml gets base = \"hexide-bd\"; Install: writes the base to .atm-bd/hexide-bd/ once; Uninstall: keeps the base while any installed profile still names it; Lint: a file in both base and profile is a conflict): '* Declaring: `profile.toml` gets `base = \"hexide-bd\"`. ... * Install: writes the base when install OR upgrade.  all profiles using a shared base are upgraded together (i.e. you can not upgrade hexide-bd-lite and hexide-bd-swarm separately on computer or on repo.  You can install one on repo OR both.) * Uninstall:  agree * Lint:  agree'",
+      "removed_exclusions": [],
+      "statement": "atm-bd install must allow a repository to have either one or several of the profiles that share a profile-base installed.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-1",
+          "item_url": "",
+          "reason": "Deferred at Rand's direction: there is no uninstall command, so ANC-120 is not exercised in this phase (plan A6)."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-2",
+          "item_url": "",
+          "reason": "Deferred at Rand's direction: there is no uninstall command, so ANC-120 is not exercised in this phase (plan A6)."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Deferred at Rand's direction: there is no uninstall command, so ANC-120 is not exercised in this phase (plan A6)."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-120",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Rand 14:09 on arch-ai's profile-base proposal (Declaring: profile.toml gets base = \"hexide-bd\"; Install: writes the base to .atm-bd/hexide-bd/ once; Uninstall: keeps the base while any installed profile still names it; Lint: a file in both base and profile is a conflict): '* Declaring: `profile.toml` gets `base = \"hexide-bd\"`. ... * Install: writes the base when install OR upgrade.  all profiles using a shared base are upgraded together (i.e. you can not upgrade hexide-bd-lite and hexide-bd-swarm separately on computer or on repo.  You can install one on repo OR both.) * Uninstall:  agree * Lint:  agree'",
+      "removed_exclusions": [],
+      "statement": "When atm-bd uninstalls a profile, it must keep the files of that profile's profile-base while another installed profile in the repository declares the same profile-base.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-5",
+          "item_url": "",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-121",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Rand 13:12: \"so regardless, we need to reduce the # of templates to a single set on repo at a minimum. I don't know how path would get resolved if templates were in wheel either.\" / Rand 14:21: 'lock anchors' (Rand locked this anchor directly)",
+      "removed_exclusions": [],
+      "statement": "A repository must contain only a single set of a profile's formula and template files, not one set per harness folder.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-5",
+          "item_url": "",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-122",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Rand 13:12: \"so regardless, we need to reduce the # of templates to a single set on repo at a minimum.\" / Rand 13:14: \"we need to call sc-compose from skills/agents w/ a template\" / accepted proposal (arch-ai, 13:14 PT): Templates go in the repo as one set, and skills and agents call them by a path relative to the repo. / Rand 13:15: \"yes, anchor these decisions.\" / Rand 14:21: 'lock anchors' (Rand locked this anchor directly)",
+      "removed_exclusions": [],
+      "statement": "A profile's skill or agent files must call sc-compose with a template path relative to the repository root that names a template file in the repository.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A2/A8, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-5",
+          "item_url": "",
+          "reason": "Governed by plan item A2/A8, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-123",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Rand 13:12: \"so regardless, we need to reduce the # of templates to a single set on repo at a minimum.\" / Rand 13:14: \"we need to call sc-compose from skills/agents w/ a template\" / Rand 13:14: \"same thing with 'atm task assign'\" / accepted proposal (arch-ai, 13:14 PT): Templates go in the repo as one set, and skills and agents call them by a path relative to the repo. / Rand 13:15: \"yes, anchor these decisions.\" / Rand 14:21: 'lock anchors' (Rand locked this anchor directly)",
+      "removed_exclusions": [],
+      "statement": "A profile's skill or agent files must call atm task assign with a template path relative to the repository root that names a template file in the repository.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-5",
+          "item_url": "",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-124",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Rand 13:14: \"ok, so if they land in a single folder, how is that folder resolved?\" / accepted proposal (arch-ai, 13:14 PT): Commit the installed files under .atm-bd/<profile>/, and have tools resolve from the repo root. / Rand 13:15: \"yes, anchor these decisions.\" / Rand 14:21: 'lock anchors' (Rand locked this anchor directly)",
+      "removed_exclusions": [],
+      "statement": "Formula and template files that atm-bd install writes under .atm-bd/ must be tracked by git in the repository so they can be committed.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-125",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Rand 14:01: \"installer never touches '.local.'.  .local overrides should be listed  Installer will warn before overwriting and overwrite w/ --force (or equivalent)\" (answering arch-ai 13:47: who owns what in .atm-bd/<profile>/ (install-written files vs the team's <profile>.toml, .local.toml, implementation module), and what install does at upgrade when an installed file's checksum no longer matches because it was hand-edited; today install replaces it and prints '<file> was edited locally; replaced.') / Rand 14:21: 'lock anchors' (Rand locked this anchor directly)",
+      "removed_exclusions": [],
+      "statement": "atm-bd install must not touch any '.local.' file: it must not write, overwrite or delete a file whose name contains '.local.'.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A2, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-126",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Rand 14:01: \"installer never touches '.local.'.  .local overrides should be listed  Installer will warn before overwriting and overwrite w/ --force (or equivalent)\" (answering arch-ai 13:47: who owns what in .atm-bd/<profile>/ (install-written files vs the team's <profile>.toml, .local.toml, implementation module), and what install does at upgrade when an installed file's checksum no longer matches because it was hand-edited; today install replaces it and prints '<file> was edited locally; replaced.') / Rand 14:21: 'lock anchors' (Rand locked this anchor directly)",
+      "removed_exclusions": [],
+      "statement": "atm-bd install must overwrite an installed file that was edited after installation only when run with --force or an equivalent option.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A2/A3, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-127",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "quality-policy.md is a repo requirement maintained by the repo.  it is mandetory for quality-mgr based workflows. (context: atm-bd install prints '<file> was edited locally; replaced. Put repo-specific rules in quality-policy.md.', plugins.py:587) / Rand 14:21: 'lock anchors' (Rand locked this anchor directly)",
+      "removed_exclusions": [],
+      "statement": "atm-bd install must not write a repository's quality-policy.md.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-128",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "quality-policy.md is a repo requirement maintained by the repo.  it is mandetory for quality-mgr based workflows. / Rand 14:21: 'Note:  missing `quality-policy.md` should warn' / Rand 14:21: 'lock anchors' (Rand locked this anchor directly)",
+      "removed_exclusions": [],
+      "statement": "When a repository whose workflow uses the quality-mgr role has no quality-policy.md, atm-bd must print a warning that names the missing quality-policy.md.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-1",
+          "item_url": "",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-2",
+          "item_url": "",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-4",
+          "item_url": "",
+          "reason": "This sprint only reads the phase file and refuses when it is unreadable; whether phase files are tracked by git is plan item A4."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-129",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Rand 14:25 answering arch-ai's settings table: '1. committed 2. committed 3. yes 4. yes 5. yes ATM_TEAM is actual variable.  I don't know about TMPDIR,not something I pay attention to 6. cron absolutely should be a setting.  global (default). ... 7. yes' (rows: 1 phase file .atm-bd/phase-<p>.toml committed or local?; 2 install record .atm-bd/installed.toml committed?; 3 profile definition settings all package defaults overridable through .atm-bd/<profile>/<profile>.toml?; 4 team settings .atm.toml and ATM roster left with ATM?; 5 environment variables (ATM_IDENTITY, ATM_TEAM, task scratch/worktree paths) left as environment only?; 6 hard-coded values to become settings, cron schedule every minute; 7 interpreter .atm-bd/python gitignored, keep per machine?)",
+      "removed_exclusions": [],
+      "statement": "Phase files .atm-bd/phase-<p>.toml must be tracked by git in the repository.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-1",
+          "item_url": "",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-2",
+          "item_url": "",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-130",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Rand 14:25 answering arch-ai's settings table: '1. committed 2. committed 3. yes 4. yes 5. yes ATM_TEAM is actual variable.  I don't know about TMPDIR,not something I pay attention to 6. cron absolutely should be a setting.  global (default). ... 7. yes' (rows: 1 phase file .atm-bd/phase-<p>.toml committed or local?; 2 install record .atm-bd/installed.toml committed?; 3 profile definition settings all package defaults overridable through .atm-bd/<profile>/<profile>.toml?; 4 team settings .atm.toml and ATM roster left with ATM?; 5 environment variables (ATM_IDENTITY, ATM_TEAM, task scratch/worktree paths) left as environment only?; 6 hard-coded values to become settings, cron schedule every minute; 7 interpreter .atm-bd/python gitignored, keep per machine?)",
+      "removed_exclusions": [],
+      "statement": ".atm-bd/installed.toml must be tracked by git in the repository.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-1",
+          "item_url": "",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-2",
+          "item_url": "",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-4",
+          "item_url": "",
+          "reason": "Profile definition settings and their overrides are plan item A4; this sprint only makes an unreadable phase file refuse and adds one phase-scoped Bd read."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-5",
+          "item_url": "",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-7",
+          "item_url": "",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint moves CLI helpers into core modules only, with no behavior change."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-131",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Rand 14:25 answering arch-ai's settings table: '1. committed 2. committed 3. yes 4. yes 5. yes ATM_TEAM is actual variable.  I don't know about TMPDIR,not something I pay attention to 6. cron absolutely should be a setting.  global (default). ... 7. yes' (rows: 1 phase file .atm-bd/phase-<p>.toml committed or local?; 2 install record .atm-bd/installed.toml committed?; 3 profile definition settings all package defaults overridable through .atm-bd/<profile>/<profile>.toml?; 4 team settings .atm.toml and ATM roster left with ATM?; 5 environment variables (ATM_IDENTITY, ATM_TEAM, task scratch/worktree paths) left as environment only?; 6 hard-coded values to become settings, cron schedule every minute; 7 interpreter .atm-bd/python gitignored, keep per machine?)",
+      "removed_exclusions": [],
+      "statement": "Profile definition settings (stages, hooks, templates, cron, close_types, roles, policy params) must come from the profile's package as defaults that a repository can override in .atm-bd/<profile>/<profile>.toml.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-7",
+          "item_url": "",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint moves CLI helpers into core modules only, with no behavior change."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-132",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Rand 14:25 answering arch-ai's settings table: '1. committed 2. committed 3. yes 4. yes 5. yes ATM_TEAM is actual variable.  I don't know about TMPDIR,not something I pay attention to 6. cron absolutely should be a setting.  global (default). ... 7. yes' (rows: 1 phase file .atm-bd/phase-<p>.toml committed or local?; 2 install record .atm-bd/installed.toml committed?; 3 profile definition settings all package defaults overridable through .atm-bd/<profile>/<profile>.toml?; 4 team settings .atm.toml and ATM roster left with ATM?; 5 environment variables (ATM_IDENTITY, ATM_TEAM, task scratch/worktree paths) left as environment only?; 6 hard-coded values to become settings, cron schedule every minute; 7 interpreter .atm-bd/python gitignored, keep per machine?)",
+      "removed_exclusions": [],
+      "statement": "atm-bd must read team settings (default_team, identity, welcome message, roster max_tasks) from .atm.toml and the ATM roster and must not store them in its own files.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-1",
+          "item_url": "",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-4",
+          "item_url": "",
+          "reason": "Not touched: this sprint only makes an unreadable phase file refuse with a remedy and adds one phase-scoped Bd read; it does not change where identity, team or paths come from."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-133",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Rand 14:25 answering arch-ai's settings table: '1. committed 2. committed 3. yes 4. yes 5. yes ATM_TEAM is actual variable.  I don't know about TMPDIR,not something I pay attention to 6. cron absolutely should be a setting.  global (default). ... 7. yes' (rows: 1 phase file .atm-bd/phase-<p>.toml committed or local?; 2 install record .atm-bd/installed.toml committed?; 3 profile definition settings all package defaults overridable through .atm-bd/<profile>/<profile>.toml?; 4 team settings .atm.toml and ATM roster left with ATM?; 5 environment variables (ATM_IDENTITY, ATM_TEAM, task scratch/worktree paths) left as environment only?; 6 hard-coded values to become settings, cron schedule every minute; 7 interpreter .atm-bd/python gitignored, keep per machine?)",
+      "removed_exclusions": [],
+      "statement": "atm-bd must take ATM_IDENTITY, ATM_TEAM and the task scratch and worktree paths only from the process environment and must not store them in any file.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-2",
+          "item_url": "",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-134",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Rand 14:25 answering arch-ai's settings table: '1. committed 2. committed 3. yes 4. yes 5. yes ATM_TEAM is actual variable.  I don't know about TMPDIR,not something I pay attention to 6. cron absolutely should be a setting.  global (default). ... 7. yes' (rows: 1 phase file .atm-bd/phase-<p>.toml committed or local?; 2 install record .atm-bd/installed.toml committed?; 3 profile definition settings all package defaults overridable through .atm-bd/<profile>/<profile>.toml?; 4 team settings .atm.toml and ATM roster left with ATM?; 5 environment variables (ATM_IDENTITY, ATM_TEAM, task scratch/worktree paths) left as environment only?; 6 hard-coded values to become settings, cron schedule every minute; 7 interpreter .atm-bd/python gitignored, keep per machine?)",
+      "removed_exclusions": [],
+      "statement": "The phase cron schedule must be a setting with a global default value, not a value fixed in code.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-135",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Rand 14:25 answering arch-ai's settings table: '1. committed 2. committed 3. yes 4. yes 5. yes ATM_TEAM is actual variable.  I don't know about TMPDIR,not something I pay attention to 6. cron absolutely should be a setting.  global (default). ... 7. yes' (rows: 1 phase file .atm-bd/phase-<p>.toml committed or local?; 2 install record .atm-bd/installed.toml committed?; 3 profile definition settings all package defaults overridable through .atm-bd/<profile>/<profile>.toml?; 4 team settings .atm.toml and ATM roster left with ATM?; 5 environment variables (ATM_IDENTITY, ATM_TEAM, task scratch/worktree paths) left as environment only?; 6 hard-coded values to become settings, cron schedule every minute; 7 interpreter .atm-bd/python gitignored, keep per machine?)",
+      "removed_exclusions": [],
+      "statement": ".atm-bd/python must hold a per-machine interpreter path and must not be tracked by git.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-1",
+          "item_url": "",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-2",
+          "item_url": "",
+          "reason": "Drop-ins are plan item A8, which waits for the sc-compose release; until then ANC-140 requires repo copies, which this sprint keeps."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-5",
+          "item_url": "",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-137",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "if we add drop-in (which we could do now), we could add the wheel when it was installed so templates could be removed from repo.  we should probably allow an on-template repo to 'override the wheel' so teams wouldn't get stranded w/ broken code.",
+      "removed_exclusions": [],
+      "statement": "When atm-bd install installs or upgrades a profile, it must register the installed package's template folders with sc-compose through a drop-in, so those templates need no copy in the repository.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-1",
+          "item_url": "",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-2",
+          "item_url": "",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-5",
+          "item_url": "",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-138",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "if we add drop-in (which we could do now), we could add the wheel when it was installed so templates could be removed from repo.  we should probably allow an on-template repo to 'override the wheel' so teams wouldn't get stranded w/ broken code.",
+      "removed_exclusions": [],
+      "statement": "When a repository contains a template with the same name as a template in the installed package, sc-compose must use the repository's template.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-1",
+          "item_url": "",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-2",
+          "item_url": "",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-5",
+          "item_url": "",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-7",
+          "item_url": "",
+          "reason": "Governed by plan item A8; this sprint moves CLI helpers into core modules only, with no behavior change."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-139",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "anything that sc-compose cli or wheel uses can move.  Don't remove anything from repo until sc-compose is tested post release.  you can add drop-in and the ANC-138 override logic now. (answering arch-ai: do formulas move to the package the same way, and do atm task assign templates stay in the repo, since drop-ins don't reach ATM?)",
+      "removed_exclusions": [],
+      "statement": "Formula and template files that are rendered by the sc-compose CLI or the sc-compose Python package may be referenced from the installed profile package instead of a repository copy.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-1",
+          "item_url": "",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint writes the A2 and A6 records only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-2",
+          "item_url": "",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint changes the A2 install layout only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-5",
+          "item_url": "",
+          "reason": "Governed by plan item A8, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-140",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "anything that sc-compose cli or wheel uses can move.  Don't remove anything from repo until sc-compose is tested post release.  you can add drop-in and the ANC-138 override logic now. (answering arch-ai: do formulas move to the package the same way, and do atm task assign templates stay in the repo, since drop-ins don't reach ATM?)",
+      "removed_exclusions": [],
+      "statement": "atm-bd install must keep writing repository copies of formula and template files until sc-compose's drop-in support has been tested after its release.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-141",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Rand 14:25: 'can we make the timeouts settings?' / Rand 15:19 asked arch-ai to stop sending him decisions ('why are there endless decisions for me pending...'); arch-ai decided 'Timeouts become settings with global defaults, the same as the cron schedule'",
+      "removed_exclusions": [],
+      "statement": "The atm-bd timeouts for ATM commands, phase start and stop, and subprocess calls must be settings with global default values, not values fixed in code.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-5",
+          "item_url": "",
+          "reason": "Governed by plan item A5/A7, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-6",
+          "item_url": "",
+          "reason": "Governed by plan item A5/A7, outside phase r2's sprint scope; this sprint deletes unused Rust types only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-143",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "you don't fucking query all beads in the database, we learned that months ago (re abd-ho4y: atm-bd 0.25.14 start ran one bd show over all 1,609 beads in the shared Dolt database and timed out)",
+      "removed_exclusions": [],
+      "statement": "No atm-bd or profile command may read every bead in the beads database; each bd query must be limited to the beads of the phase or bead it is working on.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A5, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-6",
+          "item_url": "",
+          "reason": "Governed by plan item A5, outside phase r2's sprint scope; this sprint deletes unused Rust types only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-144",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "I can tell you it must filter on phase plus filter out anchors.  well known query that was most likely in the common call that got replaced by direct sc-compose call",
+      "removed_exclusions": [],
+      "statement": "A bd query for a phase's beads must select the beads labeled with that phase and exclude beads labeled anchor.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-3",
+          "item_url": "",
+          "reason": "Governed by plan item A5/A7, outside phase r2's sprint scope; this sprint adds profile-bases (A6) only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-5",
+          "item_url": "",
+          "reason": "Governed by plan item A5/A7, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
+        },
+        {
+          "added": false,
+          "item": "abd-r2-7",
+          "item_url": "",
+          "reason": "Governed by plan item A5/A7, outside phase r2's sprint scope; this sprint moves CLI helpers into core modules only, with no behavior change."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-145",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "everything that is doing 'bd list' needs to go through a single call.",
+      "removed_exclusions": [],
+      "statement": "Every 'bd list' call in atm-bd and its profiles must go through one shared function; no other code may invoke 'bd list' directly.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-146",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Rand 12:11: 'we do not want any formulas, roles, outside of a directory structure that includes <profile> in path. Note: I think we should consider supporting profile-bases. i.e. files shared between profiles i.e. hexide-bd is a profile-base (not a end-user profile), but it is installed and files would live there shared by hexide-bd-lite and hexide-bd-swarm' / Rand 13:15 accepted profile-bases ('yes, anchor these decisions')",
+      "removed_exclusions": [],
+      "statement": "A repository must contain exactly one copy of each role file: at .atm-bd/<profile>/roles/<file> for a role file one profile provides, or at .atm-bd/<profile-base>/roles/<file> for a role file shared through a profile-base.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "abd-r2-5",
+          "item_url": "",
+          "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-147",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "i did not change the rule to 10 seconds.  i had arch-hex evaluate calls that were expected to return in < 10 seconds.  i do not want to fail fast.  I have repeatidly told the danger of 'fail fast'",
+      "removed_exclusions": [],
+      "statement": "atm-bd must not shorten the timeout of a bd call in order to fail fast; a bd call is made fast by limiting the beads it reads, not by lowering its timeout.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "1",
+      "version_now": "1"
+    },
+    {
+      "bead": "abd-o3y3",
+      "bead_url": "",
+      "changes": [
+        {
+          "after": "atm-bd prereleases exist for hexide-bd to build and test against, and for atm-bd to verify atm-bd-lite under actual phase conditions; a prerelease is not a release gate.",
+          "before": "",
+          "field": "statement"
+        },
+        {
+          "after": "changes how atm-bd prereleases are produced or used by hexide-bd",
+          "before": "",
+          "field": "scope"
+        },
+        {
+          "after": "locked",
+          "before": "",
+          "field": "status"
+        },
+        {
+          "after": "directive",
+          "before": "",
+          "field": "kind"
+        },
+        {
+          "after": "i could give a shit about prerelease / prerelease is just to build something hexide-bd (what we actually want to use) can be ready 2 minutes after wheel lands",
+          "before": "",
+          "field": "quote"
+        }
+      ],
+      "exclusions": [
+        {
+          "added": true,
+          "item": "abd-rp-1.group-dev",
+          "item_url": "",
+          "reason": "rp-1 changes no prerelease production, consumption, or release-gate behavior; it only cites ANC-148 as a constraint that no prerelease becomes a release gate."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [
+        {
+          "at": "2026-12-13T03:44:17+00:00",
+          "detail": "status: locked",
+          "event": "created"
+        },
+        {
+          "at": "2026-12-13T18:10:56+00:00",
+          "detail": "fields: [\"statement\"]; previous_statement: atm-bd prereleases exist so hexide-bd can build and test against upcoming atm-bd changes and release within minutes of the atm-bd wheel landing on PyPI; a prerelease is not a release gate.",
+          "event": "updated"
+        },
+        {
+          "at": "2026-12-14T04:03:35+00:00",
+          "detail": "item: abd-rp-1.group-dev; reason: rp-1 changes no prerelease production, consumption, or release-gate behavior; it only cites ANC-148 as a constraint that no prerelease becomes a release gate.; replaced: false",
+          "event": "excluded"
+        }
+      ],
+      "id": "ANC-148",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "i could give a shit about prerelease / prerelease is just to build something hexide-bd (what we actually want to use) can be ready 2 minutes after wheel lands",
+      "removed_exclusions": [],
+      "statement": "atm-bd prereleases exist for hexide-bd to build and test against, and for atm-bd to verify atm-bd-lite under actual phase conditions; a prerelease is not a release gate.",
+      "status": "locked",
+      "status_before": "absent",
+      "tuning": [],
+      "version_before": "-",
+      "version_now": "2"
+    },
+    {
+      "bead": "abd-hqjk",
+      "bead_url": "",
+      "changes": [
+        {
+          "after": "A cancelled phase's report must document the work completed and issues encountered, including why.",
+          "before": "",
+          "field": "statement"
+        },
+        {
+          "after": "phase report generation for cancelled phases",
+          "before": "",
+          "field": "scope"
+        },
+        {
+          "after": "locked",
+          "before": "",
+          "field": "status"
+        },
+        {
+          "after": "directive",
+          "before": "",
+          "field": "kind"
+        },
+        {
+          "after": "Cancelling a phase is NO EXCUSE to not generate the report. The phase-report is the only documentation of what work was done in the phase and what issues were encountered and why.",
+          "before": "",
+          "field": "quote"
+        },
+        {
+          "after": "Cancel a phase with completed and failed work; inspect its report for the completed work, encountered issues, and reasons.",
+          "before": "",
+          "field": "deterministic_check"
+        },
+        {
+          "after": "The cancellation handler generates a phase report recording the completed work, encountered issues, and their reasons, and a regression test verifies those fields in the generated report.",
+          "before": "",
+          "field": "fixture pass"
+        },
+        {
+          "after": "The cancellation report says only that the phase was cancelled and omits the completed work and encountered issues.",
+          "before": "",
+          "field": "fixture fail"
+        }
+      ],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [
+        {
+          "at": "2026-12-14T03:43:08+00:00",
+          "detail": "status: locked",
+          "event": "created"
+        },
+        {
+          "at": "2026-12-14T03:43:36+00:00",
+          "detail": "fields: [\"fixtures\"]",
+          "event": "updated"
+        },
+        {
+          "at": "2026-12-14T03:43:57+00:00",
+          "detail": "beads: {\"anchor\": \"abd-hqjk\", \"plan_questions\": \"abd-hqjk.1\", \"dev_questions\": \"abd-hqjk.2\"}",
+          "event": "beads_set"
+        },
+        {
+          "at": "2026-12-14T03:47:53+00:00",
+          "detail": "fields: [\"fixtures\"]",
+          "event": "updated"
+        }
+      ],
+      "id": "ANC-149",
+      "questions_default": "7/11",
+      "questions_tuned": "11/11",
+      "quote": "Cancelling a phase is NO EXCUSE to not generate the report. The phase-report is the only documentation of what work was done in the phase and what issues were encountered and why.",
+      "removed_exclusions": [],
+      "statement": "A cancelled phase's report must document the work completed and issues encountered, including why.",
+      "status": "locked",
+      "status_before": "absent",
+      "tuning": [
+        {
+          "accepted": true,
+          "default": 7,
+          "source": "docs/plans/atm-bd-shared-tool/anchor-runs/abd-rp-1-ANC-149-v3/result.json",
+          "total": 11,
+          "tuned": 11
+        }
+      ],
+      "version_before": "-",
+      "version_now": "3"
+    }
+  ],
+  "baseline_rev": "origin/integrate/phase-rp",
+  "commit": "f03ce1fe",
+  "drift_review": {
+    "acceptable_choices": [],
+    "compared": "Compared the rp-1 task and acceptance criteria, the changed REQ-ABD-0052 text, new REQ-ABD-0081, ANC-148/149 and their provenance, and the deletion scope against the current locked anchors and repository guidance.",
+    "confirmations": [
+      {
+        "area": "REQ-ABD-0052",
+        "note": "The three edits replace the atm-bd-version path variable with the repository's [project].version value, preserving the report location and output requirements."
+      },
+      {
+        "area": "REQ-ABD-0081",
+        "note": "The new requirement covers the report folder, report check, cancellation report, pinned versions, venv selection, and no downgrade as specified by the task. Jev passed the authored record."
+      },
+      {
+        "area": "ANC-148",
+        "note": "The locked role anchor's statement and provenance are copied unchanged. The rp-1 development exclusion uses the lead's exact reason and correctly treats this item as not applicable."
+      },
+      {
+        "area": "ANC-149",
+        "note": "The anchor preserves the exact 09:43 quote and makes its report obligations observable without adding implementation or release-gate requirements."
+      },
+      {
+        "area": "rp-1 implementation scope",
+        "note": "The duplicate renderer, template, registration, test, and fixtures are removed while the phase_report.py collector remains. ci.yml is not edited; budget adjustment remains for phase end."
+      },
+      {
+        "area": "Other relayed rulings",
+        "note": "Rulings relayed as items 1-3 and G7 are not represented as direct Rand quotes or added as rp-1 anchors."
+      }
+    ],
+    "findings": [],
+    "not_reviewed": "No unrelated phase-rp items or requirements were reviewed.",
+    "reviewed_at": "2026-12-14",
+    "schema": "plan-anchoring/drift-review/1"
+  },
+  "gate": "dev",
+  "generated_at": "2026-12-14 04:08 UTC",
+  "items": [
+    {
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "anchor_id": "ANC-148",
+          "reason": "rp-1 changes no prerelease production, consumption, or release-gate behavior; it only cites ANC-148 as a constraint that no prerelease becomes a release gate."
+        }
+      ],
+      "first": {
+        "created_at": "2026-12-14T03:55:34+00:00",
+        "excluded": [
+          {
+            "anchor_id": "ANC-148",
+            "reason": "rp-1 changes no prerelease production, consumption, or release-gate behavior; it only cites ANC-148 as a constraint that no prerelease becomes a release gate."
+          }
+        ],
+        "failing": [],
+        "pass": false,
+        "run_id": "dev-20261214T035534Z-abd-rp-1.group-dev",
+        "score": "0/1",
+        "status": "fail"
+      },
+      "id": "abd-rp-1.group-dev",
+      "last": {
+        "created_at": "2026-12-14T04:00:19+00:00",
+        "excluded": [
+          {
+            "anchor_id": "ANC-148",
+            "reason": "rp-1 changes no prerelease production, consumption, or release-gate behavior; it only cites ANC-148 as a constraint that no prerelease becomes a release gate."
+          }
+        ],
+        "failing": [],
+        "pass": true,
+        "run_id": "dev-20261214T040019Z-abd-rp-1.group-dev",
+        "score": "1/1",
+        "status": "pass"
+      },
+      "runs": 4,
+      "status": "pass",
+      "text_note": "",
+      "text_source": "bd",
+      "title": "rp-1: dev",
+      "trail": [
+        {
+          "created_at": "2026-12-14T03:55:34+00:00",
+          "excluded": [
+            {
+              "anchor_id": "ANC-148",
+              "reason": "rp-1 changes no prerelease production, consumption, or release-gate behavior; it only cites ANC-148 as a constraint that no prerelease becomes a release gate."
+            }
+          ],
+          "failing": [],
+          "pass": false,
+          "run_id": "dev-20261214T035534Z-abd-rp-1.group-dev",
+          "score": "0/1",
+          "status": "fail"
+        },
+        {
+          "created_at": "2026-12-14T03:56:05+00:00",
+          "excluded": [
+            {
+              "anchor_id": "ANC-148",
+              "reason": "rp-1 changes no prerelease production, consumption, or release-gate behavior; it only cites ANC-148 as a constraint that no prerelease becomes a release gate."
+            }
+          ],
+          "failing": [],
+          "pass": false,
+          "run_id": "dev-20261214T035605Z-abd-rp-1.group-dev",
+          "score": "0/1",
+          "status": "fail"
+        },
+        {
+          "created_at": "2026-12-14T03:56:49+00:00",
+          "excluded": [
+            {
+              "anchor_id": "ANC-148",
+              "reason": "rp-1 changes no prerelease production, consumption, or release-gate behavior; it only cites ANC-148 as a constraint that no prerelease becomes a release gate."
+            }
+          ],
+          "failing": [
+            "ANC-149"
+          ],
+          "pass": false,
+          "run_id": "dev-20261214T035649Z-abd-rp-1.group-dev",
+          "score": "0/1",
+          "status": "fail"
+        },
+        {
+          "created_at": "2026-12-14T04:00:19+00:00",
+          "excluded": [
+            {
+              "anchor_id": "ANC-148",
+              "reason": "rp-1 changes no prerelease production, consumption, or release-gate behavior; it only cites ANC-148 as a constraint that no prerelease becomes a release gate."
+            }
+          ],
+          "failing": [],
+          "pass": true,
+          "run_id": "dev-20261214T040019Z-abd-rp-1.group-dev",
+          "score": "1/1",
+          "status": "pass"
+        }
+      ],
+      "url": ""
+    }
+  ],
+  "plan": "atm-bd-shared-tool",
+  "schema": "plan-anchoring/change-report/1",
+  "status": "PASS",
+  "tracker": "bd",
+  "warnings": []
+}

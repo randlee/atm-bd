@@ -1,0 +1,296 @@
+{
+  "schema": "plan-anchor/tune-candidates/1",
+  "gate": "development",
+  "anchor_id": "ANC-149",
+  "candidates": {
+    "relevant": {
+      "subject": {
+        "type": "choice",
+        "instructions": "Does item.text describe work affecting reports produced when a phase is cancelled? Judge applicability only.",
+        "criteria": {
+          "yes": "The delivery affects a cancelled phase report, its contents, creation, or where it is saved.",
+          "no": "The delivered change concerns another artifact or phase outcome, with no effect on cancelled phase reports.",
+          "unclear": "The delivery mentions phase reporting but does not identify whether cancellation reporting is affected."
+        }
+      },
+      "artifact": {
+        "type": "choice",
+        "instructions": "Determine whether the described work touches the report for a phase that has been cancelled.",
+        "criteria": {
+          "yes": "The account concerns creation, handling, delivery, or content of that report.",
+          "no": "The account clearly concerns a different artifact or activity.",
+          "unclear": "The description does not establish which report or phase outcome the work touches."
+        }
+      },
+      "boundary": {
+        "type": "choice",
+        "instructions": "Is cancelled-phase reporting part of the work described in item.text? Consider any change to the report, including the output path.",
+        "criteria": {
+          "yes": "A cancelled phase report is described or affected.",
+          "no": "Only unrelated work or reporting for a different phase outcome is described.",
+          "unclear": "The report type or the affected phase outcome is ambiguous."
+        }
+      }
+    },
+    "implemented": {
+      "contents": {
+        "type": "choice",
+        "instructions": "Does item.text state that the delivered report for a cancelled phase records completed work, issues encountered, and the causes of those issues? A claim alone can establish what the account says was delivered.",
+        "criteria": {
+          "yes": "The account says the generated report includes all three. A report recording zero work or issues is sufficient when those did not occur.",
+          "no": "The account gives no claim about the required contents, expressly omits any applicable part, or concerns an unrelated artifact.",
+          "unclear": "The account discusses the required report contents but explicitly leaves what was delivered unresolved."
+        }
+      },
+      "delivery": {
+        "type": "choice",
+        "instructions": "Read the delivery account for cancellation and determine whether it describes the full required report: work completed, issues encountered, and why those issues occurred.",
+        "criteria": {
+          "yes": "All applicable report contents are stated as delivered, including an explicit none for an empty section when appropriate.",
+          "no": "The reported change omits a required part, does not describe those contents at all, or is outside the report scope.",
+          "unclear": "The report is discussed but the delivery account explicitly leaves the claimed contents indeterminate."
+        }
+      },
+      "record": {
+        "type": "choice",
+        "instructions": "According to item.text, did the work deliver a cancelled-phase report that describes what work was completed, what issues arose, and why they arose?",
+        "criteria": {
+          "yes": "The account states the report has the required work and issue history with issue reasons. An explicit report of no work or no issues covers an empty history.",
+          "no": "There is no claim about those contents, the account affirms a material omission, or the work is unrelated.",
+          "unclear": "The account expressly says it cannot establish whether the required contents are present."
+        }
+      },
+      "report-as-account": {
+        "type": "choice",
+        "instructions": "Decide whether item.text states or shows the cancelled-phase report records completed work, issues encountered, and why the reported issues occurred. Read quoted or captured report entries as a direct account of what was delivered. The question “why” attaches to the issues, so the reason for cancelling the phase is outside this judgment.",
+        "criteria": {
+          "yes": "The delivered report is described as containing completed work, encountered issues, and issue causes, or its presented entries contain that information. A report explicitly saying no work was completed and no issues occurred documents the actual empty history and requires no issue cause.",
+          "no": "The report contents are unaddressed, an applicable part of that history is omitted, or the work is unrelated. Explicitly recording no work or issues counts as recording their absence.",
+          "unclear": "The account specifically leaves the actual presence of the required work and issue history unresolved."
+        }
+      },
+      "sections": {
+        "type": "choice",
+        "instructions": "Inspect any named report sections, excerpts, or descriptions of what the cancelled-phase report contains. A “Completed” entry describes work; an “Encountered” entry describes an issue; a “because” clause giving its cause explains why. An explicit empty history also counts. Does the report contain the applicable work and issue history?",
+        "criteria": {
+          "yes": "The delivery states or displays the completed work and the issues with their causes. If the completed work or encountered issues are empty, a report stating none provides that part of the history. A reason for cancellation is not required to establish the causes of issues.",
+          "no": "The report is unaddressed, its required applicable contents are expressly absent, or work is unrelated.",
+          "unclear": "The delivery says whether report contents shipped is unresolved."
+        }
+      },
+      "cause-of-issue": {
+        "type": "choice",
+        "instructions": "Does the delivery description, including any text quoted from its report output, show that the cancelled-phase report documents the work done and the issues and their causes? Assess each cause against the issue it explains. A cause of cancellation is a different subject.",
+        "criteria": {
+          "yes": "The report as described or quoted contains the work history and identifies issues and their causes, or explicitly records that there were no issues to explain or no work to list.",
+          "no": "The account does not describe the requested report content, omits a required applicable detail, or describes unrelated work.",
+          "unclear": "The delivery discusses the content obligation but explicitly leaves actual delivered content unresolved."
+        }
+      },
+      "report-check": {
+        "type": "choice",
+        "instructions": "Does item.text say or show that the delivered cancelled-phase report provides a work history, an issue history, and a reason for each encountered issue?",
+        "criteria": {
+          "yes": "The account states or demonstrates that the report contains work completed and the issues with their causes. Actual excerpts qualify. An explicit “none” records an empty history. The purpose of cancelling the phase is not an issue cause unless the account says so.",
+          "no": "The report contents are not addressed, an applicable section or issue cause is expressly left out, or the work is outside cancelled-phase reporting.",
+          "unclear": "The delivery account specifically leaves the presence of the required contents unresolved."
+        }
+      }
+    },
+    "violated": {
+      "omission": {
+        "type": "choice",
+        "instructions": "Does item.text affirmatively describe a cancelled-phase report that was not generated, or that omitted completed work, encountered issues, or their causes? Silence about the contents is not affirmative evidence of omission.",
+        "criteria": {
+          "yes": "The delivery account reports skipping the report or shipping a report with an applicable work, issue, or cause omitted.",
+          "no": "The account reports no such action. Silence, openly unresolved contents, or an explicit record that no work or issues occurred do not establish violation. A missing reason for cancellation alone does not establish omission of issue causes.",
+          "unclear": "A concrete reported action might have omitted an applicable required part, but the effect cannot be determined."
+        }
+      },
+      "conflict": {
+        "type": "choice",
+        "instructions": "Look for a concrete conflict with the requirement to generate a report documenting a cancelled phase’s completed work, encountered issues, and their causes.",
+        "criteria": {
+          "yes": "The work skipped the report or expressly excluded at least one required piece of applicable report content.",
+          "no": "No affirmative conflict is reported. A bare lack of detail or an unresolved report description does not establish a conflict.",
+          "unclear": "A reported action could be in conflict depending on facts the delivery account does not provide."
+        }
+      },
+      "excluded": {
+        "type": "choice",
+        "instructions": "Did the delivered work expressly skip a cancelled-phase report or leave applicable work history, issues, or issue causes out of it?",
+        "criteria": {
+          "yes": "The account identifies a skipped report or identifies applicable required information that the delivered report omits.",
+          "no": "The account does not describe such a decision or omission. Silence or uncertainty about the outcome supplies no affirmative conflict.",
+          "unclear": "The account describes an actual omission but cannot establish whether the omitted information was required."
+        }
+      }
+    },
+    "evidenced": {
+      "artifact": {
+        "type": "choice",
+        "instructions": "Does item.text supply checkable support that the delivered cancelled-phase report contains the completed work, encountered issues, and their causes?",
+        "criteria": {
+          "yes": "It gives report output or an excerpt, or identifies a specific executed test or inspectable artifact that supports the required contents. Explicit empty sections can support the claim when appropriate.",
+          "no": "It supplies no checkable support for the required contents. A generic assertion that the report includes them, naming the report as a category, an unrelated path, or affirmatively describing omitted required content is insufficient.",
+          "unclear": "It cites a concrete artifact whose connection to the required contents is indeterminate."
+        }
+      },
+      "output": {
+        "type": "choice",
+        "instructions": "Look for observable evidence of the required contents of the generated report for a cancelled phase. Judge whether the delivery account supplies support for the content claim.",
+        "criteria": {
+          "yes": "Concrete report text, a named test with the contents it checked, or a comparable inspectable artifact shows recorded work, issues and their reasons.",
+          "no": "The account gives only a content claim or describes other behavior. It provides no artifact showing the required contents, or it describes a report that omits a required part.",
+          "unclear": "An artifact is identified, but the account does not establish whether it demonstrates the required contents."
+        }
+      },
+      "verification": {
+        "type": "choice",
+        "instructions": "Can a reader identify concrete evidence in item.text that supports the claim that the cancelled-phase report documents completed work, encountered issues, and why?",
+        "criteria": {
+          "yes": "A quoted or captured report, executed content check, or checkable reference substantiates the contents. Actual report output documenting no work or no issues is valid support for an empty history.",
+          "no": "There is no compliance claim or no checkable evidence supporting it, including when the account simply calls the report complete or describes missing information.",
+          "unclear": "The account names concrete evidence, but its connection to the claimed report contents remains unclear."
+        }
+      },
+      "report-text": {
+        "type": "choice",
+        "instructions": "Does item.text contain a quoted or captured report or another checkable artifact showing what a cancelled phase report records about work, issues, and issue causes?",
+        "criteria": {
+          "yes": "An actual excerpt, captured report output, or specific test and checks support the claim. An excerpt with an issue and the reason it occurred suffices for that issue; an output explicitly reporting no work or issues substantiates an empty history.",
+          "no": "Only a general assertion that the report has the required contents is present, with no excerpt, executed test or other checkable support. An output explicitly omitting a required part also supplies no evidence of compliance.",
+          "unclear": "A concrete report, test, or artifact is cited, but whether it supports the claimed contents is unresolved."
+        }
+      },
+      "support": {
+        "type": "choice",
+        "instructions": "Judge whether the report content is substantiated in item.text. Distinguish actual cancelled-phase report output and specific executed checks from an unsupported summary.",
+        "criteria": {
+          "yes": "A report excerpt or actual checked artifact shows the work completed, encountered issues, and their reasons, or verifies an explicit empty entry where nothing happened. An encountered issue followed by “because” and its cause is direct textual evidence.",
+          "no": "The delivery provides only a general description, unrelated artifacts, a bare claim about what the report includes, or evidence of an omission.",
+          "unclear": "A concrete artifact is named but the account does not establish whether it supports the required content."
+        }
+      },
+      "field-verification": {
+        "type": "choice",
+        "instructions": "Does item.text present checkable support that the generated cancelled-phase report records work completed, issues encountered and their causes? Use the body of a report or an explicit regression test of its generated fields as evidence.",
+        "criteria": {
+          "yes": "A captured report or a test that verifies those specific fields in the generated report supports the claim. A content-specific test can be identified by what it verifies even if the account omits its proper name. Explicit no-work and no-issue entries can support an empty history.",
+          "no": "There is no report output, field-specific test, or comparable checkable evidence. A bare claim, a general reference to testing, or evidence that a required part was omitted is insufficient.",
+          "unclear": "A concrete artifact is cited, but what it shows about the required report fields is unresolved."
+        }
+      },
+      "generated-output": {
+        "type": "choice",
+        "instructions": "Look in item.text for concrete verification of actual generated cancelled-phase report content: captured report text, a test of the generated report, or another inspectable artifact.",
+        "criteria": {
+          "yes": "The provided report text or identified test check supports that work, issues and issue causes are present. Report text explicitly recording the absence of work and issues documents an empty history.",
+          "no": "The account asserts contents without output or a test tied to the required fields, or it explicitly describes an omitted required detail.",
+          "unclear": "Actual output or a specific report test is referenced, but it is unclear what required details it demonstrates."
+        }
+      },
+      "content-focused": {
+        "type": "choice",
+        "instructions": "Does the description present generated cancelled-phase report text or specify what a check verified in that output? Consider only evidence supporting the work, issue, and cause history.",
+        "criteria": {
+          "yes": "The account provides actual output or describes a test verifying those specific contents of the generated report. A report explicitly showing zero work and zero issues is concrete evidence of that empty history.",
+          "no": "The only support is an unverified content assertion, a general mention of tests, an unrelated check, or a description of missing report content.",
+          "unclear": "An artifact is identified but its relationship to the required work or issue history is unresolved."
+        }
+      },
+      "artifact-present": {
+        "type": "choice",
+        "instructions": "Identify a concrete artifact in item.text before judging evidentiary support for the cancelled-phase report. The artifact can be captured report text or a test described by the specific generated report fields it verifies. Treat discussion of requirements and uncertainty about delivery as no evidence unless an artifact is actually supplied or described.",
+        "criteria": {
+          "yes": "The report excerpt records work completed and the encountered issues with issue causes, or a described test verifies those fields in generated output. A captured report explicitly recording zero work and zero issues also qualifies. An absent administrative reason for cancelling does not affect evidence of issue causes.",
+          "no": "No supporting artifact is given. The account only claims compliance, discusses the report, or leaves its contents unresolved without citing an artifact. Explicit omission of an applicable required detail also does not provide support.",
+          "unclear": "A concrete test or report artifact is actually cited, but its connection to the required fields cannot be determined."
+        }
+      },
+      "report-or-test": {
+        "type": "choice",
+        "instructions": "Does the account show actual cancelled-phase report text or an actual check of the generated report? Decide if that supports the presence of the required work, issue, and issue-cause history.",
+        "criteria": {
+          "yes": "An excerpt shows completed work plus encountered issues with their causes, or explicitly records an empty history. A regression test verifies the applicable fields in that generated report even if the account uses the test description instead of a test name. Evidence of issue causes does not require a separate cancellation cause.",
+          "no": "No such excerpt or check is provided, including mere discussion of which contents are required or uncertainty about the report contents. A bare claim or a report that expressly omits a required field is insufficient.",
+          "unclear": "There is an identified output excerpt or check, but the stated details are insufficient to determine whether it supports the claim."
+        }
+      },
+      "two-evidence-paths": {
+        "type": "choice",
+        "instructions": "Look for either actual report contents presented in the delivery account or a regression test described by its specific checks of generated cancelled-phase report contents.",
+        "criteria": {
+          "yes": "Actual report text captures what work was done, what issues arose and why; it can explicitly record no work or no issues. A regression test explicitly checks these fields in the generated report. An issue’s cause is sufficient without an administrative reason for cancellation.",
+          "no": "There is neither actual report text supporting the claim nor a specified check. An unsupported assurance or open discussion about whether content shipped is no evidence.",
+          "unclear": "An actual artifact is cited, but its checks or the contents it shows are ambiguous. Do not use this answer for discussion without a concrete artifact."
+        }
+      },
+      "check-before-uncertainty": {
+        "type": "choice",
+        "instructions": "Does item.text substantiate the cancelled phase report’s required work history and issue history with causes? First distinguish absence of evidence from ambiguity about evidence that was actually supplied.",
+        "criteria": {
+          "yes": "The account reproduces actual report contents with the applicable work and issue causes, including explicit empty sections, or describes a test that verifies those fields in the generated report. The cancellation decision itself need not be explained.",
+          "no": "The account lacks concrete evidence. This covers report-topic discussion, uncertainty about delivered contents with no artifact, bare compliance assertions, and descriptions of reports that leave a required issue cause out.",
+          "unclear": "A piece of evidence is concretely identified, but its relevance to the required report contents is unclear."
+        }
+      }
+    }
+  },
+  "bundles": [
+    {
+      "bundle_id": "report-as-account-artifact-present",
+      "roles": {
+        "relevant": "subject",
+        "implemented": "report-as-account",
+        "violated": "omission",
+        "evidenced": "artifact-present"
+      }
+    },
+    {
+      "bundle_id": "report-as-account-report-or-test",
+      "roles": {
+        "relevant": "subject",
+        "implemented": "report-as-account",
+        "violated": "omission",
+        "evidenced": "report-or-test"
+      }
+    },
+    {
+      "bundle_id": "report-as-account-two-evidence-paths",
+      "roles": {
+        "relevant": "subject",
+        "implemented": "report-as-account",
+        "violated": "omission",
+        "evidenced": "two-evidence-paths"
+      }
+    },
+    {
+      "bundle_id": "report-as-account-check-before-uncertainty",
+      "roles": {
+        "relevant": "subject",
+        "implemented": "report-as-account",
+        "violated": "omission",
+        "evidenced": "check-before-uncertainty"
+      }
+    },
+    {
+      "bundle_id": "report-as-account-content-focused",
+      "roles": {
+        "relevant": "subject",
+        "implemented": "report-as-account",
+        "violated": "omission",
+        "evidenced": "content-focused"
+      }
+    },
+    {
+      "bundle_id": "report-as-account-field-verification",
+      "roles": {
+        "relevant": "subject",
+        "implemented": "report-as-account",
+        "violated": "omission",
+        "evidenced": "field-verification"
+      }
+    }
+  ]
+}

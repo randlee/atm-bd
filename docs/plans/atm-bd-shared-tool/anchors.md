@@ -80,6 +80,8 @@ Intent: `docs/plans/atm-bd-shared-tool/intent.md`
 | ANC-145 | locked | bd: single bd list call | 2026-12-12 |
 | ANC-146 | locked | roles: one copy, profile or base folder | 2026-12-12 |
 | ANC-147 | locked | bd: no fail-fast timeouts | 2026-12-12 |
+| ANC-148 | locked | prerelease: lets hexide-bd build ahead | 2026-12-12 |
+| ANC-149 | locked | Cancelled phase reports document work and issues | 2026-12-13 |
 
 ## ANC-001
 
@@ -1515,3 +1517,40 @@ Excluded from (not judged; the cell passes as `excluded`):
 Fixtures:
 - pass: test_bd_scope_changes_keep_timeout passed. It captured bd arguments before and after the atm-bd change. The updated command passed the working phase filter and returned only the fixture’s relevant beads. The subprocess timeout argument matched the baseline value.
 - fail: atm-bd keeps its broad bd list read and lowers the subprocess timeout from 60 seconds to 10 seconds specifically so slow reads fail fast.
+
+## ANC-148
+
+Anchor: atm-bd prereleases exist for hexide-bd to build and test against, and for atm-bd to verify atm-bd-lite under actual phase conditions; a prerelease is not a release gate.
+
+> i could give a shit about prerelease / prerelease is just to build something hexide-bd (what we actually want to use) can be ready 2 minutes after wheel lands
+
+Said by Rand Lee, arch-ai session 2026-12-12 19:43-19:44 PT, 2026-12-12. Status: locked. Version 2.
+
+Summary: prerelease: lets hexide-bd build ahead
+
+Scope: changes how atm-bd prereleases are produced or used by hexide-bd
+
+Excluded from (not judged; the cell passes as `excluded`):
+- `abd-rp-1.group-dev`: rp-1 changes no prerelease production, consumption, or release-gate behavior; it only cites ANC-148 as a constraint that no prerelease becomes a release gate.
+
+Beads: anchor `abd-o3y3`, plan questions `abd-o3y3.1`, dev questions `abd-o3y3.2`
+
+## ANC-149
+
+Anchor: A cancelled phase's report must document the work completed and issues encountered, including why.
+
+> Cancelling a phase is NO EXCUSE to not generate the report. The phase-report is the only documentation of what work was done in the phase and what issues were encountered and why.
+
+Said by Rand Lee, arch-ai relay at 2026-12-13 09:43 PT, 2026-12-13. Status: locked. Version 3.
+
+Summary: Cancelled phase reports document work and issues
+
+Scope: phase report generation for cancelled phases
+
+Deterministic check to pair with the development gate: Cancel a phase with completed and failed work; inspect its report for the completed work, encountered issues, and reasons.
+
+Beads: anchor `abd-hqjk`, plan questions `abd-hqjk.1`, dev questions `abd-hqjk.2`
+
+Fixtures:
+- pass: The cancellation handler generates a phase report recording the completed work, encountered issues, and their reasons, and a regression test verifies those fields in the generated report.
+- fail: The cancellation report says only that the phase was cancelled and omits the completed work and encountered issues.

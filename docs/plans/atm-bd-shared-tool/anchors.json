@@ -16323,6 +16323,122 @@
           "reason": "Governed by plan item A4, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only."
         }
       ]
+    },
+    {
+      "id": "ANC-148",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "atm-bd prereleases exist for hexide-bd to build and test against, and for atm-bd to verify atm-bd-lite under actual phase conditions; a prerelease is not a release gate.",
+      "quote": "i could give a shit about prerelease / prerelease is just to build something hexide-bd (what we actually want to use) can be ready 2 minutes after wheel lands",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-12",
+      "context": "arch-ai session 2026-12-12 19:43-19:44 PT",
+      "summary": "prerelease: lets hexide-bd build ahead",
+      "scope": "changes how atm-bd prereleases are produced or used by hexide-bd",
+      "deterministic_check": "",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 2,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": "abd-o3y3",
+        "plan_questions": "abd-o3y3.1",
+        "dev_questions": "abd-o3y3.2"
+      },
+      "history": [
+        {
+          "at": "2026-12-13T03:44:17+00:00",
+          "event": "created",
+          "status": "locked"
+        },
+        {
+          "at": "2026-12-13T18:10:56+00:00",
+          "event": "updated",
+          "fields": [
+            "statement"
+          ],
+          "previous_statement": "atm-bd prereleases exist so hexide-bd can build and test against upcoming atm-bd changes and release within minutes of the atm-bd wheel landing on PyPI; a prerelease is not a release gate."
+        },
+        {
+          "at": "2026-12-14T04:03:35+00:00",
+          "event": "excluded",
+          "item": "abd-rp-1.group-dev",
+          "reason": "rp-1 changes no prerelease production, consumption, or release-gate behavior; it only cites ANC-148 as a constraint that no prerelease becomes a release gate.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "abd-rp-1.group-dev",
+          "reason": "rp-1 changes no prerelease production, consumption, or release-gate behavior; it only cites ANC-148 as a constraint that no prerelease becomes a release gate."
+        }
+      ]
+    },
+    {
+      "id": "ANC-149",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "A cancelled phase's report must document the work completed and issues encountered, including why.",
+      "quote": "Cancelling a phase is NO EXCUSE to not generate the report. The phase-report is the only documentation of what work was done in the phase and what issues were encountered and why.",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-13",
+      "context": "arch-ai relay at 2026-12-13 09:43 PT",
+      "summary": "Cancelled phase reports document work and issues",
+      "scope": "phase report generation for cancelled phases",
+      "deterministic_check": "Cancel a phase with completed and failed work; inspect its report for the completed work, encountered issues, and reasons.",
+      "fixtures": {
+        "pass": [
+          "The cancellation handler generates a phase report recording the completed work, encountered issues, and their reasons, and a regression test verifies those fields in the generated report."
+        ],
+        "fail": [
+          "The cancellation report says only that the phase was cancelled and omits the completed work and encountered issues."
+        ]
+      },
+      "question_overrides": {},
+      "version": 3,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": "abd-hqjk",
+        "plan_questions": "abd-hqjk.1",
+        "dev_questions": "abd-hqjk.2"
+      },
+      "history": [
+        {
+          "at": "2026-12-14T03:43:08+00:00",
+          "event": "created",
+          "status": "locked"
+        },
+        {
+          "at": "2026-12-14T03:43:36+00:00",
+          "event": "updated",
+          "fields": [
+            "fixtures"
+          ]
+        },
+        {
+          "at": "2026-12-14T03:43:57+00:00",
+          "event": "beads_set",
+          "beads": {
+            "anchor": "abd-hqjk",
+            "plan_questions": "abd-hqjk.1",
+            "dev_questions": "abd-hqjk.2"
+          }
+        },
+        {
+          "at": "2026-12-14T03:47:53+00:00",
+          "event": "updated",
+          "fields": [
+            "fixtures"
+          ]
+        }
+      ]
     }
   ]
 }
