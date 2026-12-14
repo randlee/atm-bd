@@ -11,6 +11,8 @@ from pathlib import Path
 
 from atm_bd import __version__, cli
 
+from .cron_errors import CommandFailure
+
 
 def failure_report(root: Path, version: str, profile: str, kind: str, error: object) -> None:
     directory = root / "site" / "reports" / version / profile
@@ -53,7 +55,7 @@ def main() -> int:
         return 1
     try:
         version = cli._reports_version(root, args.pyproject)
-    except cli.CommandFailure as error:
+    except CommandFailure as error:
         print(error, file=sys.stderr)
         return 1
     profiles = sorted(cli.plugins.registry())

@@ -240,7 +240,7 @@ def build_announcements() -> int:
     rows: list[tuple[dt.date | None, str, pathlib.Path]] = []
     for md in sorted(SITE.glob("announcements/*.md")):
         text = md.read_text(encoding="utf-8")
-        title = (TITLE.search(text).group(1) if TITLE.search(text) else md.stem).strip()
+        title = (match.group(1) if (match := TITLE.search(text)) else md.stem).strip()
         when = None
         if m := RELEASED.search(text):
             try:

@@ -208,7 +208,7 @@ def verify(
         validate = getattr(loaded.profile, "validate_plan", None)
         if not callable(validate):
             raise CommandFailure("PLAN_VALIDATION_UNAVAILABLE: profile has no static plan checks")
-        findings = validate(loaded.context, beads)
+        findings = cast(list[Finding], validate(loaded.context, beads))
         print(
             "Plan mode checks: model, branch, stack, index and profile attachment; live roster, version and bd skipped."
         )
