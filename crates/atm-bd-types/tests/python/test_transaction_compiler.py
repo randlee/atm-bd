@@ -516,6 +516,12 @@ Work.
         assert "references/task.xml.j2" in model["preprocess"]["files"]
         assert any(edge["to"] == "bead:work" for edge in model["edges"])
         assert not model["issues"]
+    own_references = registry["beta"] / "references"
+    own_references.mkdir()
+    (own_references / "task.xml.j2").write_text(template + "\n`bd list -l stage:missing --json`\n")
+    assert cli.compile_profile("beta", repo) == 1
+    assert cli.compile_profile("alpha", repo) == 0
+    (own_references / "task.xml.j2").unlink()
     (owner / "references/task.xml.j2").write_text(template + "\n`bd list -l stage:missing --json`\n")
     assert cli.compile_profile("beta", repo) == 1
     model = json.loads((repo / "site/reports" / cli._reports_version() / "beta/compiler.json").read_text())
