@@ -231,7 +231,7 @@ def test_reinstall_reports_each_edited_file_before_replacement(environment, monk
     rust_hashes = document["languages"]["rust"]["sha256"]
     assert profile_hashes[".claude/skills/example/SKILL.md"] == hashlib.sha256(b"profile").hexdigest()
     assert rust_hashes[".codex/agents/qa.md"] == hashlib.sha256(b"agent 1.0.0").hexdigest()
-    plugins.install("example", repo, rust=True, force=True)
+    plugins.install("example", repo, rust=True)
     assert profile.read_text() == "profile" and rust.read_text() == "agent 1.0.0"
 
 

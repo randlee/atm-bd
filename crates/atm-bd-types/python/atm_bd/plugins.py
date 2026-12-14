@@ -392,7 +392,7 @@ def _copy_tree(
     shutil.copytree(source, target, dirs_exist_ok=True, copy_function=copy_file, ignore=skipped)
 
 
-def _check_agent_registries(repo: Path, preserved: dict[str, str] | None = None) -> None:
+def _check_agent_registries(repo: Path) -> None:
     for harness in HARNESS_DIRS:
         root = repo / harness
         path = root / "agents/registry.yaml"
@@ -420,11 +420,7 @@ def _check_agent_registries(repo: Path, preserved: dict[str, str] | None = None)
             registered[name] = agent.resolve()
             changed = True
         if changed:
-            relative = path.relative_to(repo).as_posix()
-            if relative in (preserved or {}):
-                print(f"{relative} was edited locally; kept. Use --force to replace it.")
-            else:
-                path.write_text(yaml.safe_dump(document, sort_keys=False, allow_unicode=True), encoding="utf-8")
+            path.write_text(yaml.safe_dump(document, sort_keys=False, allow_unicode=True), encoding="utf-8")
 
 
 SHARED_TEMPLATES = Path(__file__).resolve().parent / "templates"
@@ -575,17 +571,13 @@ def _sha256(path: Path) -> str:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def _record_hashes(
-    repo: Path, manifest, preserved: dict[str, str] | None = None, untrusted: set[str] | None = None
-) -> None:
-    hashes = {}
-    for relative in sorted(_recorded_paths(manifest.get("files"))):
-        for path in _destinations(repo, relative):
-            if path.is_file():
-                relative_path = path.relative_to(repo).as_posix()
-                if relative_path not in (untrusted or set()):
-                    hashes[relative_path] = (preserved or {}).get(relative_path) or _sha256(path)
-    manifest["sha256"] = hashes
+def _record_hashes(repo: Path, manifest) -> None:
+    manifest["sha256"] = {
+        path.relative_to(repo).as_posix(): _sha256(path)
+        for relative in sorted(_recorded_paths(manifest.get("files")))
+        for path in _destinations(repo, relative)
+        if path.is_file()
+    }
 
 
 def _apply_install(
@@ -596,7 +588,6 @@ def _apply_install(
     document,
     packages: list[marketplace.Package],
     records: list[dict],
-    force: bool = False,
     base_source: tuple[str, str, Path] | None = None,
 ) -> None:
     section = document["atm-bd"]
@@ -607,7 +598,6 @@ def _apply_install(
         raise TypeError(f"invalid plugin manifest for {name}")
     old_paths = _recorded_paths(previous.get("files"))
     shared = section.get("shared", {})
-    preserved: dict[str, str] = {}
 
     def copy_guard(source, destination, *args):
         if not destination.resolve().is_relative_to(repo.resolve()):
@@ -654,11 +644,11 @@ def _apply_install(
             )
     registries = [repo / harness / "agents/registry.yaml" for harness in HARNESS_DIRS]
     before = {path: path.read_bytes() if path.is_file() else None for path in registries}
-    _check_agent_registries(repo, preserved)
+    _check_agent_registries(repo)
     if isinstance(shared, dict) and isinstance(shared.get("sha256"), dict):
         for path in registries:
             relative = path.relative_to(repo).as_posix()
-            if path.is_file() and relative not in preserved:
+            if path.is_file():
                 shared["sha256"][relative] = _sha256(path)
     if "agents/registry.yaml" in old_paths or any(
         path.is_file() and path.read_bytes() != before[path] for path in registries
@@ -669,10 +659,10 @@ def _apply_install(
     manifests[name] = manifest
     _record_hashes(repo, manifest)
     for package in packages:
-        _record_hashes(repo, languages[package.language], preserved)
+        _record_hashes(repo, languages[package.language])
 
 
-def install_shared_assets(repo: Path, profile: str, *, force: bool = False) -> None:
+def install_shared_assets(repo: Path, profile: str) -> None:
     """Install kit entry points per harness and kit data once under .atm-bd."""
     (repo / ".atm-bd/pour").mkdir(parents=True, exist_ok=True)
     root = Path(__file__).parent
@@ -711,7 +701,7 @@ def install_shared_assets(repo: Path, profile: str, *, force: bool = False) -> N
     record.write_text(tomlkit.dumps(document), encoding="utf-8")
 
 
-def install(name: str, repo: Path, *, rust: bool = False, ref: str | None = None, force: bool = False) -> None:
+def install(name: str, repo: Path, *, rust: bool = False, ref: str | None = None) -> None:
     """Copy the profile's files into `repo` and record them in `.atm-bd/installed.toml`."""
     plugins = registry()
     if name not in plugins:
@@ -772,7 +762,6 @@ def install(name: str, repo: Path, *, rust: bool = False, ref: str | None = None
                 document,
                 packages,
                 copies,
-                force,
                 (base, package, base_root) if base and base_root else None,
             )
         record.parent.mkdir(parents=True, exist_ok=True)

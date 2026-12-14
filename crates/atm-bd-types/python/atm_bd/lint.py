@@ -68,18 +68,13 @@ def _references(repo: Path, paths: dict[str, tuple[Path, str]]) -> tuple[list[st
             matches += [(m.group(1), True) for m in re.finditer(patterns[1], line)]
             if file.suffix in {".j2", ".toml"}:
                 for match in re.finditer(r"--template\s+([^\s\"']+)|template\s*=\s*[\"']([^\"']+)[\"']", line):
-                    matches.append((match.group(1) or match.group(2), "repo" if match.group(1) else "profile"))
+                    matches.append((match.group(1) or match.group(2), True if match.group(1) else "profile"))
             for value, root_relative in matches:
                 value = value.split("#", 1)[0]
                 if not value or re.search(r"[<>*$~]|\{\{|^[a-zA-Z][a-zA-Z0-9+.-]*:|^/", value):
                     continue
-                root = (
-                    repo / ".atm-bd" / source[1]
-                    if root_relative == "profile"
-                    else repo
-                    if root_relative
-                    else file.parent
-                )
+                roots = {"profile": repo / ".atm-bd" / source[1], True: repo, False: file.parent}
+                root = roots[root_relative]
                 target = (root / value).resolve()
                 if not target.is_relative_to(repo.resolve()):
                     continue

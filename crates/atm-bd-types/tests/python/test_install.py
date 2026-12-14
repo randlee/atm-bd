@@ -448,7 +448,7 @@ def test_install_role_manifest_copies_roles_with_hashes_and_preserves_drift(
     capsys.readouterr()
     _install_with_shared("example", repo)
     assert (roles / "qa.md").read_text() == "qa"
-    _install_with_shared("example", repo, force=True)
+    _install_with_shared("example", repo)
     assert (roles / "qa.md").read_text() == "qa"
     (source / "roles.toml").write_text('[roles]\narchitect = "skills/example/roles/architect.md"\n')
     _install_with_shared("example", repo)
