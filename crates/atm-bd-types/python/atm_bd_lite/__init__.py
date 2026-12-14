@@ -78,13 +78,13 @@ class PhaseProfile(CoreProfile):
         assert ctx.config is not None
         repo, phase = ctx.beads_repo, ctx.config.phase
         envelope = {"team": ctx.team, "caller": {"identity": ctx.identity}}
-        templates = Path(__file__).parent / "assets/skills/atm-bd-lite"
+        templates = repo / ".atm-bd/atm-bd-lite"
         _, skips = assign_actions(
             envelope,
             Bd(repo).ready(phase),
             templates,
             "atm-bd-lite.cron",
-            extra_values=lambda _bead: {"templates": str(templates / "templates")},
+            extra_values=lambda _bead: {"templates": ".atm-bd/atm-bd-lite/templates"},
         )
         return [skip["body"] for skip in skips]
 

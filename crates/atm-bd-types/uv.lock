@@ -4,7 +4,7 @@ requires-python = ">=3.11"
 
 [[package]]
 name = "atm-bd"
-version = "0.25.24"
+version = "0.25.25"
 source = { editable = "." }
 dependencies = [
     { name = "packaging" },

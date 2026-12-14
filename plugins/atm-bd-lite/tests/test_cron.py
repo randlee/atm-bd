@@ -34,7 +34,7 @@ def setup_template(tmp_path, monkeypatch):
     home.mkdir(exist_ok=True)
     monkeypatch.setenv("HOME", str(home))
     monkeypatch.chdir(tmp_path)
-    directory = tmp_path / "templates"
+    directory = tmp_path / ".atm-bd/atm-bd-lite/templates"
     directory.mkdir(parents=True)
     (directory / "work.xml.j2").write_text("{{ task_id }}")
     (tmp_path / "profile.toml").write_text('close_types = ["molecule", "task"]\n')
@@ -130,7 +130,7 @@ def test_ready_and_parent_queries_are_exactly_phase_scoped(tmp_path, monkeypatch
 
 def test_dev_assignment_does_not_read_phase_provider(tmp_path, monkeypatch):
     setup_template(tmp_path, monkeypatch)
-    (tmp_path / "templates/dev.xml.j2").write_text("{{ task_id }}")
+    (tmp_path / ".atm-bd/atm-bd-lite/templates/dev.xml.j2").write_text("{{ task_id }}")
     (tmp_path / ".atm-bd").mkdir(exist_ok=True)
     (tmp_path / ".atm-bd/phase-p1.toml").write_text(
         '[provider]\ncreate = "invalid config"\n'
@@ -143,6 +143,18 @@ def test_dev_assignment_does_not_read_phase_provider(tmp_path, monkeypatch):
         "explicit_values"
     ]
     assert values["task_id"] == "dev" and "provider" not in values
+    assert values["templates"] == ".atm-bd/atm-bd-lite/templates"
+    source = result["atm-action"][0]["request"]["message_source"]["Template"]
+    assert (
+        Path(source["canonical_template_path"])
+        == tmp_path / ".atm-bd/atm-bd-lite/templates/dev.xml.j2"
+    )
+    import sc_compose
+
+    assert (
+        sc_compose.render_template(bytes(source["raw_file_bytes"]).decode(), values)
+        == "dev"
+    )
 
 
 def test_tick_shares_twenty_eight_second_deadline_with_every_pass(
@@ -224,7 +236,7 @@ def test_bd_read_failure_is_refused(tmp_path, monkeypatch):
 
 def test_failed_assignment_does_not_block_next_bead(tmp_path, monkeypatch):
     setup_template(tmp_path, monkeypatch)
-    broken_path = tmp_path / "templates/broken.xml.j2"
+    broken_path = tmp_path / ".atm-bd/atm-bd-lite/templates/broken.xml.j2"
     broken_path.write_text("{{ task_id }}")
     broken = bead(
         "broken", assignee="dev", metadata={"template": "templates/broken.xml.j2"}
