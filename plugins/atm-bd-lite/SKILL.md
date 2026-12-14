@@ -1,6 +1,6 @@
 ---
 name: atm-bd-lite
-version: 0.25.26
+version: 0.25.27
 description: Lightweight ATM Beads profile with task hooks and QA, without a sanity stage.
 ---
 
