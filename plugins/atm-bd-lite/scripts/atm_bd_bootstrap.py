@@ -81,7 +81,9 @@ def launch(entry):
             raise ValueError(f"{interpreter_file} has no absolute Python interpreter")
         if not os.path.isfile(interpreter) or not os.access(interpreter, os.X_OK):
             raise ValueError(f"recorded interpreter is unavailable: {interpreter}")
-        os.execv(interpreter, [interpreter, str(Path(__file__).resolve()), "--worker", entry])
+        os.execv(
+            interpreter, [interpreter, str(Path(__file__).resolve()), "--worker", entry]
+        )
     except BaseException as error:  # noqa: BLE001 - entry failures must return a reply
         try:
             expected = _version()

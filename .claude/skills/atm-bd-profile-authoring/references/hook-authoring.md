@@ -1,15 +1,81 @@
-# Shared hook doctor protocol
+# Writing ATM task hooks
 
-Call `atm_bd.hook_protocol.answer_doctor(request)` first in each hook's main,
-before profile checks, version lookups or other work. Pass the raw JSON request
-or its parsed mapping. For a doctor request it returns the ATM protocol reply
-`{"success": true, "message": "ok", "findings": []}`; for other requests it
-returns `None`, so normal hook handling can continue.
+## Events and installation
 
-Return the reply promptly, within the hook's configured ATM deadline. A hook
-that does not reply before its deadline is reported as `ATM_HOOK_TIMEOUT`.
-The doctor path must not perform `bd` queries or other profile validation.
+ATM task hooks filter `task.assign`, `task.start`, and `task.close`; a cron
+entry serves scheduled `cron.tick` and optional `cron.stop` calls. The
+atm-bd-lite manifest declares those three task hooks and its cron script in
+`[hooks]` and `cron` (`plugins/atm-bd-lite/profile.toml:5-11`; ATM Task Hooks,
+“Overview”; ATM Cron Schedules, “Module request and replies”).
 
-The `atm-bd-lite` launcher already calls this entry point in its shared
-bootstrap. A profile whose hooks do not otherwise import `atm_bd` must import
-and call this entry point from each hook that ATM may probe.
+`atm-bd install` copies the profile skill into the repository's harness skill
+directories (`crates/atm-bd-types/python/atm_bd/plugins.py:564-576,752`). At
+phase start, atm-bd registers task modules from
+`.claude/skills/<profile>/scripts/<hook>.py` and the cron module from that
+directory (`crates/atm-bd-types/python/atm_bd/profile.py:98-108`). ATM stores
+each registration's module path, phase, cwd, timeout, and custom data; cwd is
+the registered process working directory (ATM Task Hooks, “Configuring task
+hooks” and “Registering and disabling”; ATM Cron Schedules, “Start, inspect,
+and stop schedules”). Registrations are team-scoped; cwd is not a repository
+filter, and ATM runs the module from its registered cwd (ATM Task Hooks,
+“Scope and precedence”).
+
+## Requests and replies
+
+ATM starts the module with the hook name as an argument and sends one JSON
+object on stdin. Task requests contain `schema_version`, `hook`, `team`,
+`phase`, `caller`, `request`, and `custom`; the `request` fields depend on the
+task event (ATM Task Hooks, “Usage” / “The request”). Cron requests carry
+`cron.tick` or `cron.stop` and schedule data (ATM Cron Schedules, “Module
+request and replies”).
+
+Task hook replies are one JSON object: `pass-through`, `not-applicable`,
+`handled` with `atm-action`, or `refused` with a message. ATM runs the original
+task for `pass-through`, tries the next hook for `not-applicable`, executes
+actions for `handled`, and blocks the command for `refused` (ATM Task Hooks,
+“The reply”). A refusal should identify the typed error and remedy; the Lite
+fallback emits `result: refused` with that message (for example,
+`plugins/atm-bd-lite/scripts/atm_bd_refusal.py:8-17`). Cron tick uses the same
+result forms; cron stop returns a `stop` boolean (ATM Cron Schedules, “Module
+request and replies” and “Stop and lifecycle notices”).
+
+## Deadlines and launcher
+
+Declare one `TIMEOUT_MS` in each task hook module. ATM reads it when registering
+the hook and enforces a maximum of 2,500 ms; the cron may declare
+`CRON_TIMEOUT_MS`, which ATM caps at 30,000 ms (ATM Task Hooks, “The module”;
+ATM Cron Schedules, “Start, inspect, and stop schedules”). The atm-bd-lite
+launchers set those values to 2,500 ms and 30,000 ms respectively
+(`plugins/atm-bd-lite/scripts/atm-bd-task-hook.py:7`;
+`plugins/atm-bd-lite/scripts/atm-bd-cron.py:7`). Doctor uses the registered
+module's deadline too; a late or missing response is `ATM_HOOK_TIMEOUT` (ATM
+Task Hooks, “Doctor” and “Errors”).
+
+The atm-bd-lite entry scripts call `atm_bd_bootstrap.launch` and use the
+refusal helper if launch fails (`plugins/atm-bd-lite/scripts/atm-bd-task-hook.py:9-19`,
+`plugins/atm-bd-lite/scripts/atm_bd_refusal.py:8-17`). The launcher reads the
+interpreter from `.atm-bd/python` and executes itself in `--worker` mode
+(`plugins/atm-bd-lite/scripts/atm_bd_bootstrap.py:74-90`; ATM Task Hooks,
+“Platforms”). Handle a doctor request before event-specific profile work. The
+atm-bd-lite bootstrap does this before version checks and dispatching the
+implementation (`plugins/atm-bd-lite/scripts/atm_bd_bootstrap.py:25-52`).
+
+## Doctor requests
+
+Call the public `atm_bd.hook_protocol.answer_doctor(request)` first in a hook
+or cron main. It returns `{"success": true, "message": "ok", "findings": []}`
+for `hook: doctor`, and `None` for other requests (`crates/atm-bd-types/python/atm_bd/hook_protocol.py:6-14`). ATM requires `success` and `message`; findings are
+optional and use the documented severity, code, message, and optional remedy
+fields (ATM Task Hooks, “Doctor”). If the helper returns `None`, continue with
+the ordinary event. atm-bd-lite already calls it in its shared launcher before
+version checks (`plugins/atm-bd-lite/scripts/atm_bd_bootstrap.py:29-39`). A
+profile whose hook scripts do not otherwise import `atm_bd` must import and
+call this public entry point itself.
+
+## Deterministic testing
+
+Derive the test entries from `profile.toml`, pass a fixed doctor JSON request to
+each launcher, and assert the exact reply; the atm-bd-lite test does this for
+every declared hook and cron entry (`plugins/atm-bd-lite/tests/test_entry_failures.py:12-19,122-138`). Drive the request directly, without sleeps or
+elapsed-time assertions; a missing or malformed reply is already an ATM hook
+failure (ATM Task Hooks, “Doctor” and “Errors”).

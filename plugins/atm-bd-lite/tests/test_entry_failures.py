@@ -16,7 +16,9 @@ REGISTERED_ENTRIES = [
     *PROFILE_DATA.get("hooks", {}).values(),
     PROFILE_DATA["cron"],
 ]
-ENTRIES = {Path(entry).name: f"{Path(entry).stem}-impl.py" for entry in REGISTERED_ENTRIES}
+ENTRIES = {
+    Path(entry).name: f"{Path(entry).stem}-impl.py" for entry in REGISTERED_ENTRIES
+}
 
 
 def install_scripts(tmp_path, manifest_version=None):
@@ -33,7 +35,9 @@ def install_scripts(tmp_path, manifest_version=None):
 @pytest.mark.parametrize("entry", ENTRIES)
 @pytest.mark.parametrize("failure", ["missing_import", "handler", "version"])
 def test_entry_failure_returns_typed_refusal_and_logs(tmp_path, entry, failure):
-    scripts, expected = install_scripts(tmp_path, "99.0.0" if failure == "version" else None)
+    scripts, expected = install_scripts(
+        tmp_path, "99.0.0" if failure == "version" else None
+    )
     fake = tmp_path / "fake"
     fake.mkdir()
     if failure == "missing_import":
@@ -42,7 +46,9 @@ def test_entry_failure_returns_typed_refusal_and_logs(tmp_path, entry, failure):
         (fake / "atm_bd/cron_collect.py").write_text("")
         (fake / "atm_bd_types.py").write_text("")
     elif failure == "handler":
-        (scripts / ENTRIES[entry]).write_text('raise RuntimeError("controlled handler failure")\n')
+        (scripts / ENTRIES[entry]).write_text(
+            'raise RuntimeError("controlled handler failure")\n'
+        )
     env = {**os.environ, "HOME": str(tmp_path), "PYTHONPATH": str(fake)}
     result = subprocess.run(
         [sys.executable, str(scripts / entry)],
@@ -83,7 +89,9 @@ def test_failed_cron_stop_preserves_schedule(tmp_path):
 def test_missing_bootstrap_returns_refusal(tmp_path, entry):
     script = tmp_path / entry
     script.write_bytes((SOURCE / entry).read_bytes())
-    (tmp_path / "atm_bd_refusal.py").write_bytes((SOURCE / "atm_bd_refusal.py").read_bytes())
+    (tmp_path / "atm_bd_refusal.py").write_bytes(
+        (SOURCE / "atm_bd_refusal.py").read_bytes()
+    )
     result = subprocess.run(
         [sys.executable, str(script)],
         cwd=tmp_path,
@@ -94,7 +102,10 @@ def test_missing_bootstrap_returns_refusal(tmp_path, entry):
     )
     reply = json.loads(result.stdout)
     assert result.returncode == 0 and reply["result"] == "refused"
-    assert "PHASE_CONFIG_INVALID" in reply["message"] and "atm-bd install atm-bd-lite" in reply["message"]
+    assert (
+        "PHASE_CONFIG_INVALID" in reply["message"]
+        and "atm-bd install atm-bd-lite" in reply["message"]
+    )
     assert "PHASE_CONFIG_INVALID" in result.stderr and "Traceback" not in result.stderr
 
 
@@ -116,7 +127,9 @@ def test_next_tick_after_failure_is_executed(tmp_path):
     assert json.loads(run().stdout)["result"] == "refused"
     impl.write_text('print(\'{"result":"pass-through"}\')\n')
     result = run()
-    assert result.returncode == 0 and json.loads(result.stdout)["result"] == "pass-through"
+    assert (
+        result.returncode == 0 and json.loads(result.stdout)["result"] == "pass-through"
+    )
 
 
 @pytest.mark.parametrize("entry", ENTRIES)
