@@ -1,8 +1,4 @@
-"""Shared phase-report data: beads, bead history, ATM tasks, discrepancies, warnings -> phase.json dict.
-
-Copied from the existing phase collector; only globals became parameters. No chart code here;
-layout() and render() live in phase_report_layout.
-"""
+"""Collect phase data from beads, ATM tasks, discrepancies, and warnings into phase.json."""
 # pyright: strict
 
 from __future__ import annotations
