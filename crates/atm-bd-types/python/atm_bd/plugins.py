@@ -430,7 +430,7 @@ SHARED_SKILL = "atm-beads"
 def _copy_skills(
     root: Path, repo: Path, copied: set[str], copier, owner: str | None, excluded: frozenset[Path]
 ) -> None:
-    kinds = {"formulas", "templates"} | ({"resources"} if owner else set())
+    kinds = {"formulas", "templates", "resources"}
     for skill in sorted(root.iterdir()) if root.is_dir() else ():
         if not skill.is_dir():
             continue

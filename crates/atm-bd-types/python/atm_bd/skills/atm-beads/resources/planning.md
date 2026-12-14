@@ -7,7 +7,7 @@ under the container. The dependency edges are the order. There is no phase plan 
 in sync: `bd show <bead>` is the plan.
 
 Shape the sprints with
-[`atm-beads-plan-guidelines.md`](atm-beads-plan-guidelines.md). Where it says
+`.atm-bd/atm-beads/resources/atm-beads-plan-guidelines.md`. Where it says
 "sprint doc", write the same content into the sprint bead as below. The
 stack rules below override the guidelines' track stacks.
 
@@ -21,9 +21,9 @@ edit them as planning proceeds. The selected profile owns the execution graph.
 
 | Bead | Template | Id |
 | --- | --- | --- |
-| phase root | [`plan-root.json.j2`](../../../../.atm-bd/atm-beads/templates/plan-root.json.j2) | `<prefix>-phase-<x>` |
-| stack ledger | [`stack-bead.json.j2`](../../../../.atm-bd/atm-beads/templates/stack-bead.json.j2) | `<prefix>-phase-<x>.stack` |
-| sprint container | [`sprint-bead.json.j2`](../../../../.atm-bd/atm-beads/templates/sprint-bead.json.j2) | `<prefix>-<x>-<n>` |
+| phase root | [`plan-root.json.j2`](../templates/plan-root.json.j2) | `<prefix>-phase-<x>` |
+| stack ledger | [`stack-bead.json.j2`](../templates/stack-bead.json.j2) | `<prefix>-phase-<x>.stack` |
+| sprint container | [`sprint-bead.json.j2`](../templates/sprint-bead.json.j2) | `<prefix>-<x>-<n>` |
 
 1. Run `bd doctor --json`, then identify the phase root, lead, integration branch,
    sprint boundaries and dependencies from the user's source and repository.

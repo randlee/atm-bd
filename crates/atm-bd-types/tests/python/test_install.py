@@ -118,8 +118,8 @@ def test_install_copies_local_plugin_assets(tmp_path: Path, monkeypatch) -> None
     assert (repo / ".claude/skills/example/SKILL.md").read_text() == "skill"
     for harness in plugins.HARNESS_DIRS:
         assert (repo / harness / "skills/atm-beads/SKILL.md").is_file()
-        assert (repo / harness / "skills/atm-beads/resources").is_dir()
-    assert (repo / ".claude/skills/atm-beads/resources/planning.md").is_file()
+        assert not (repo / harness / "skills/atm-beads/resources").exists()
+    assert (repo / ".atm-bd/atm-beads/resources/planning.md").is_file()
     assert (repo / ".atm-bd/atm-beads/templates/pr-create.md.j2").read_bytes() == (
         plugins.SHARED_TEMPLATES / "pr-create.md.j2"
     ).read_bytes()
