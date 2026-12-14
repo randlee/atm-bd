@@ -15,6 +15,7 @@ def layout(tmp_path, monkeypatch):
         "SKILL.md": "---\nversion: 1.0\n---\nskill",
         "scripts/cron.py": "script",
         "templates/dev.md.j2": "template-v1",
+        "direct.j2": "top-level",
         "formulas/flow.toml.j2": "formula",
         "resources/reference.md": "reference",
         "resources/user.local.toml": "do not install",
@@ -37,7 +38,7 @@ def test_profile_data_installed_once_harness_entrypoints_and_checksums(layout):
     _, repo = layout
     plugins.install("demo", repo)
     data = repo / ".atm-bd/demo"
-    for name in ("formulas/flow.toml.j2", "roles/dev.md"):
+    for name in ("formulas/flow.toml.j2", "roles/dev.md", "templates/dev.md.j2", "templates/direct.j2"):
         assert (data / name).is_file()
     for harness in plugins.HARNESS_DIRS:
         assert (repo / harness / "skills/demo/SKILL.md").is_file()
@@ -48,7 +49,7 @@ def test_profile_data_installed_once_harness_entrypoints_and_checksums(layout):
     assert not list(repo.rglob("*.local.*"))
     assert not list(repo.rglob("quality-policy.md"))
     manifest = tomllib.loads((repo / ".atm-bd/installed.toml").read_text())["atm-bd"]["plugins"]["demo"]
-    for name in ("formulas/flow.toml.j2", "roles/dev.md"):
+    for name in ("formulas/flow.toml.j2", "roles/dev.md", "templates/dev.md.j2", "templates/direct.j2"):
         path = data / name
         assert manifest["sha256"][path.relative_to(repo).as_posix()] == hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -104,7 +105,7 @@ def test_installed_single_copy_data_can_be_tracked(layout):
     tracked = subprocess.run(
         ["git", "ls-files"], cwd=repo, check=True, text=True, capture_output=True
     ).stdout.splitlines()
-    for name in ("formulas/flow.toml.j2", "roles/dev.md"):
+    for name in ("formulas/flow.toml.j2", "roles/dev.md", "templates/dev.md.j2", "templates/direct.j2"):
         assert f".atm-bd/demo/{name}" in tracked
     assert all("/skills/demo/templates/" not in path for path in tracked)
     assert ".atm-bd/python" not in tracked

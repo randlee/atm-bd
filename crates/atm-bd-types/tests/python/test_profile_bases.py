@@ -68,6 +68,12 @@ def test_install_and_shared_base_sources(tmp_path: Path, monkeypatch) -> None:
     plugins.record_install(repo, "a", "1.0", bead_prefix="t")
     assert (repo / ".atm-bd/common/formulas/common.toml").read_text() == "formula"
     assert (repo / ".atm-bd/common/roles/dev.md").read_text() == "role"
+    template = repo / ".atm-bd/common/templates/a.j2"
+    assert template.read_text() == "template"
+    import tomllib
+
+    manifest = tomllib.loads((repo / ".atm-bd/installed.toml").read_text())["atm-bd"]["plugins"]["a"]
+    assert manifest["sha256"][".atm-bd/common/templates/a.j2"] == plugins._sha256(template)
     assert not (repo / ".atm-bd/a/formulas/common.toml").exists()
     assert not (repo / ".atm-bd/common/templates/user.local.j2").exists()
     local = repo / ".atm-bd/common/templates/user.local.j2"

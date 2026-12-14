@@ -434,7 +434,7 @@ SHARED_SKILL = "atm-beads"
 def _copy_skills(
     root: Path, repo: Path, copied: set[str], copier, owner: str | None, excluded: frozenset[Path]
 ) -> None:
-    kinds = {"formulas"}
+    kinds = {"formulas", "templates"}
     for skill in sorted(root.iterdir()) if root.is_dir() else ():
         if not skill.is_dir():
             continue
@@ -447,6 +447,11 @@ def _copy_skills(
             copier(policy, dest / "policy.toml")
             copied.add((dest / "policy.toml").relative_to(repo).as_posix())
         templates = sorted(skill.glob("*.j2"))
+        for template in templates:
+            target = dest / "templates" / template.name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            copier(template, target)
+            copied.add(target.relative_to(repo).as_posix())
         skip = (
             frozenset((skill / kind).resolve() for kind in {*kinds, "templates"})
             | frozenset(p.resolve() for p in templates)
@@ -471,7 +476,7 @@ def _copy_assets(root: Path, repo: Path, roles: dict[str, Path], records: list[d
 
     role_sources = frozenset(source.resolve() for source in roles.values())
     _copy_skills(root / "skills", repo, copied, copy_file, profile, role_sources)
-    for kind in ("formulas",):
+    for kind in ("formulas", "templates"):
         _copy_tree(root / kind, repo / ".atm-bd" / profile / kind, repo, copied, copy_file, role_sources)
     for harness in HARNESS_DIRS:
         _copy_tree(root / "agents", repo / harness / "agents", repo / harness, copied, copy_file)

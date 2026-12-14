@@ -220,7 +220,7 @@ def test_lite_queue_warnings_resolve_installed_skill_template(setup, monkeypatch
 
     from atm_bd_lite import PhaseProfile
 
-    template = tmp_path / ".claude/skills/atm-bd-lite/templates/land-assignment.xml.j2"
+    template = tmp_path / ".atm-bd/atm-bd-lite/templates/land-assignment.xml.j2"
     template.parent.mkdir(parents=True)
     template.write_text("{{ task_id }}")
     monkeypatch.setattr(
