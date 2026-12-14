@@ -143,7 +143,7 @@ macro_rules! error_ids {
             ComposeFailed = "COMPOSE_FAILED", ComposeTimeout = "COMPOSE_TIMEOUT",
             ComposeTemplateOutsideRepo = "COMPOSE_TEMPLATE_OUTSIDE_REPO",
             MarketplaceUnavailable = "MARKETPLACE_UNAVAILABLE", MarketplaceInvalid = "MARKETPLACE_INVALID",
-            LanguageUnavailable = "LANGUAGE_UNAVAILABLE",
+            LanguageUnavailable = "LANGUAGE_UNAVAILABLE", QualityPolicyMissing = "QUALITY_POLICY_MISSING",
         }
     };
 }

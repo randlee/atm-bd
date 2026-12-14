@@ -146,8 +146,8 @@ def test_install_bundled_lite(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setenv("ATM_HOME", str(tmp_path / "atm-home"))
     monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
     install_sc_gh_stack(tmp_path)
-    assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
     write_quality_policy(tmp_path)  # per-repo document the QA role requires
+    assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
     assert cli.main(["lint", "--profile", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
     assert (tmp_path / ".claude/skills/atm-bd-lite/SKILL.md").is_file()
     assert (tmp_path / ".claude/skills/atm-bd-lite/profile.toml").is_file()
@@ -476,6 +476,7 @@ def test_profiles_with_overlapping_role_keys_install_distinct_basenames_once(tmp
         return copy_file(source, destination)
 
     monkeypatch.setattr(plugins.shutil, "copy2", track_shared_copy)
+    write_quality_policy(repo)
     _install_with_shared("atm-bd-lite", repo)
     _install_with_shared("neutral-fixture", repo)
     for source in plugins.role_files("atm-bd-lite").values():
@@ -717,8 +718,8 @@ def test_fresh_lite_install_lints_without_dangling_kit_references(tmp_path: Path
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
     install_sc_gh_stack(tmp_path)
-    assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
     write_quality_policy(tmp_path)  # per-repo document the QA role requires
+    assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
     monkeypatch.chdir(tmp_path)
     assert cli.main(["lint", "--profile", "atm-bd-lite"]) == 0, capsys.readouterr().err
 
@@ -753,3 +754,15 @@ def test_install_into_repo_without_pyproject_uses_atm_bd_version(tmp_path):
     (tmp_path / ".git").mkdir()
     assert not (tmp_path / "pyproject.toml").exists()
     assert cli._reports_version(tmp_path) == f"v{__version__}"
+
+
+def test_install_refuses_quality_mgr_profile_without_quality_policy(tmp_path):
+    from atm_bd import marketplace
+    from atm_bd_types import ErrorId
+
+    (tmp_path / ".git").mkdir()
+    with pytest.raises(marketplace.MarketplaceError) as caught:
+        plugins.install("atm-bd-lite", tmp_path)
+    assert caught.value.refusal.id == ErrorId.QUALITY_POLICY_MISSING
+    assert "Add .claude/project/quality-policy.md" in str(caught.value)
+    assert not (tmp_path / ".atm-bd/installed.toml").exists()
