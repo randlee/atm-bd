@@ -516,6 +516,15 @@ Work.
         assert "references/task.xml.j2" in model["preprocess"]["files"]
         assert any(edge["to"] == "bead:work" for edge in model["edges"])
         assert not model["issues"]
+    # A profile-specific role map takes precedence over the shared base map,
+    # matching the installer's profile role resolution.
+    base = registry["alpha"].parent / "bases/common"
+    (base / "roles.toml").write_text('[roles]\nother = "roles/other.md"\n')
+    (base / "roles").mkdir()
+    (base / "roles/other.md").write_text("# Other\n")
+    assert cli.compile_profile("alpha", repo) == 0
+    alpha_model = json.loads((repo / "site/reports" / cli._reports_version() / "alpha/compiler.json").read_text())
+    assert {row["role"] for row in alpha_model["preprocess"]["roles"]} == {"worker"}
     own_references = registry["beta"] / "references"
     own_references.mkdir()
     (own_references / "task.xml.j2").write_text(template + "\n`bd list -l stage:missing --json`\n")
@@ -529,3 +538,11 @@ Work.
     (owner / "roles.toml").unlink()
     with pytest.raises(cli.plugins.ProfileUnavailable, match="no roles.toml"):
         cli.compile_profile("beta", repo)
+    beta_base = registry["beta"].parent / "bases/common"
+    (beta_base / "roles.toml").write_text('[roles]\nworker = "roles/base-worker.md"\n')
+    (beta_base / "roles").mkdir()
+    (beta_base / "roles/base-worker.md").write_text("# Base worker\n")
+    (own_references / "task.xml.j2").write_text(template)
+    assert cli.compile_profile("beta", repo) == 0
+    beta_model = json.loads((repo / "site/reports" / cli._reports_version() / "beta/compiler.json").read_text())
+    assert beta_model["preprocess"]["roles"][0]["file"] == "roles/base-worker.md"

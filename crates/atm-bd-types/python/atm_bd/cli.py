@@ -484,7 +484,12 @@ def compile_profile(name: str, cwd: Path, *, pyproject: Path | None = None) -> i
                     if peer != root and config.is_file() and tomllib.loads(config.read_text()).get("base") == base:
                         providers.append(peer)
             owner = next(
-                (p for p in ([base_root] if base_root else []) + providers if (p / "roles.toml").is_file()), root
+                (
+                    p
+                    for p in [root] + ([base_root] if base_root else []) + providers[1:]
+                    if (p / "roles.toml").is_file()
+                ),
+                root,
             )
             if base and base_root is None:
                 raise ValueError(f"{name}: profile base {base} is missing")

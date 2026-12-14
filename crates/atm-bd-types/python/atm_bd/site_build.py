@@ -152,15 +152,8 @@ def build_reports() -> int:
 {nav("../" * len(profile.relative_to(SITE).parts))}
 {listing}"""
             (profile / "index.html").write_text(page(f"{profile.name} reports", profile_body), encoding="utf-8")
-        profiles_text = (
-            "\n".join(
-                f'<li><a href="{html.escape(version.relative_to(reports).as_posix())}/{html.escape(profile.name)}/index.html">'
-                f"{html.escape(profile.name)}</a></li>"
-                for profile in profiles
-            )
-            or '<li class="empty">No profile reports.</li>'
-        )
         version_link = html.escape(version.relative_to(reports).as_posix())
+        profiles_text = profile_links.replace('href="', f'href="{version_link}/')
         cards.append(
             f'<section class="card"><h2><a href="{version_link}/index.html">'
             f"{html.escape(version.relative_to(reports).as_posix())}</a></h2><ul>{profiles_text}</ul></section>"

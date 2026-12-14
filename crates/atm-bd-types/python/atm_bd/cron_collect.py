@@ -103,10 +103,7 @@ def _atm(args, deadline, *, identity=None, team=None):
             env["ATM_TEAM"] = team
     try:
         timeout = _timeout_for(cmd, deadline)
-        if env is None:
-            result = _command(cmd, Path.cwd(), timeout=timeout)
-        else:
-            result = _command(cmd, Path.cwd(), timeout=timeout, env=env)
+        result = _command(cmd, Path.cwd(), timeout=timeout, env=env)
         return json.loads(result)
     except (OSError, subprocess.SubprocessError, ValueError) as error:
         line = shlex.join(cmd)
