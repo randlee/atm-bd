@@ -7,7 +7,6 @@ import html
 import json
 import os
 import re
-import shlex
 import shutil
 import subprocess
 import sys
@@ -18,9 +17,18 @@ from pathlib import Path
 from typing import cast
 
 from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, Refusal, TaskState
-from packaging.version import InvalidVersion, Version
+from packaging.version import Version
 
-from . import START_STOP_COMMAND_TIMEOUT_SECONDS, atm, instructions, phase, plugins, repo_config, transaction_compiler
+from . import (
+    START_STOP_COMMAND_TIMEOUT_SECONDS,
+    atm,
+    instructions,
+    phase,
+    plugins,
+    repo_config,
+    transaction_compiler,
+    venvs,
+)
 from .bd import Bd, BdError
 from .cron_collect import collect_tasks
 from .cron_errors import CommandFailure, CronFailure
@@ -30,63 +38,6 @@ from .profile import _load_profile, _Loaded, context
 
 def _refusal(id: ErrorId, hook: Hook, **context: str) -> CommandFailure:
     return CommandFailure(Refusal(id, **context).message(hook))
-
-
-def _check_installed_version(beads_repo: Path, *, override: bool, plugin_name: str = "<plugin>") -> None:
-    if override:
-        return
-    path = beads_repo / ".atm-bd" / "installed.toml"
-    value = None
-    record_exists = False
-    try:
-        with path.open("rb") as source:
-            value = tomllib.load(source)
-            record_exists = True
-    except FileNotFoundError:
-        pass
-    except (OSError, tomllib.TOMLDecodeError) as error:
-        raise _refusal(ErrorId.PHASE_CONFIG_INVALID, Hook.START, cause=f"cannot read {path}: {error}") from error
-    section = value.get("atm-bd") if isinstance(value, dict) else None
-    installed = section.get("version") if isinstance(section, dict) else None
-    if record_exists and not isinstance(installed, str):
-        raise _refusal(ErrorId.PHASE_CONFIG_INVALID, Hook.START, cause=f"{path} must contain [atm-bd] version")
-    from . import __version__
-
-    versions = {"installed": installed or "missing", "current": __version__ or "unknown"}
-    where = {"plugin": plugin_name, "repo": shlex.quote(str(beads_repo.resolve()))}
-    mismatch = _refusal(ErrorId.ATM_BD_VERSION_MISMATCH, Hook.START, **versions, **where)
-    if installed is None or __version__ is None:
-        raise mismatch
-    try:
-        if Version(installed) < Version(__version__):
-            raise mismatch
-    except InvalidVersion as error:
-        raise _refusal(ErrorId.PHASE_CONFIG_INVALID, Hook.START, cause=f"invalid version in {path}: {error}") from error
-
-
-def _record_installed_python(beads_repo: Path) -> tuple[bytes, bytes | None]:
-    record = beads_repo / ".atm-bd" / "installed.toml"
-    interpreter_file = record.parent / "python"
-    try:
-        previous = record.read_bytes()
-        try:
-            previous_interpreter = interpreter_file.read_bytes()
-        except FileNotFoundError:
-            previous_interpreter = None
-    except OSError as error:
-        cause = f"cannot read the installed atm-bd record: {error}; remedy: run `atm-bd install`"
-        raise _refusal(ErrorId.PHASE_CONFIG_INVALID, Hook.START, cause=cause) from error
-    try:
-        plugins.record_python(beads_repo)
-    except (OSError, ValueError, TypeError) as error:
-        try:
-            plugins.restore(record, previous)
-            plugins.restore(interpreter_file, previous_interpreter)
-        except OSError as restore_error:
-            error = RuntimeError(f"{error}; restoring installed record failed: {restore_error}")
-        cause = f"cannot record the atm-bd interpreter: {error}; remedy: run `atm-bd install`"
-        raise _refusal(ErrorId.PHASE_CONFIG_INVALID, Hook.START, cause=cause) from error
-    return previous, previous_interpreter
 
 
 def plan_export(phase_name: str, *, cwd: Path | None = None) -> None:
@@ -154,10 +105,20 @@ def _preflight(loaded: _Loaded, *, override: bool, command: str, report: list | 
     lines: list[tuple[str, bool]] = [] if report is None else report
     config, beads_repo = loaded.config, loaded.context.beads_repo
     try:
+        selected = venvs.skill_version(beads_repo, config.plugin.profile) if command == "start" else None
+        if selected is not None:
+            available = venvs.distribution(config.plugin.profile)
+            if Version(selected) < Version(available.version):
+                warning = f"PROFILE_VERSION_OLDER: {config.plugin.profile} {selected} is older than {available.version}"
+                if not override:
+                    raise CommandFailure(f"{warning}; use --override to continue")
+                print(warning, file=sys.stderr)
+            floor = venvs.floor_warning(beads_repo, config.plugin.profile, available)
+            if floor:
+                print(floor, file=sys.stderr)
         phase_lead_finding = atm.validate_phase_lead(config, beads_repo)
         if phase_lead_finding is not None and phase_lead_finding.id != ErrorId.PHASE_LEAD_NOT_ON_TEAM:
             raise CommandFailure(phase_lead_finding.message(Hook.START))
-        _check_installed_version(beads_repo, override=override, plugin_name=config.plugin.profile)
         try:
             findings = loaded.profile.validate(loaded.context)
         except CommandFailure:
@@ -225,22 +186,14 @@ def start(phase_name: str, *, cwd: Path | None = None, override: bool = False, a
         raise CommandFailure(f"{message} Run atm-bd start as {config.phase_lead}.")
     loaded = _load_profile(config, beads_repo, argv)
     _preflight(loaded, override=override, command="start")
-    previous_installed_record = None
     try:
         commands = loaded.profile.start(loaded.context)
-        previous_installed_record = _record_installed_python(beads_repo)
         _run(commands, loaded, Hook.START)
     except Exception as error:
-        try:
-            undo = [*atm.stop_commands(config.phase), *loaded.profile.stop(loaded.context)]
-            rollback = atm.run_commands(undo, config.team, config.phase, beads_repo)
-            if rollback is not None:
-                raise CommandFailure(f"{error}\nRollback failed: {rollback.message(Hook.START)}") from error
-        finally:
-            if previous_installed_record is not None:
-                record = beads_repo / ".atm-bd" / "installed.toml"
-                plugins.restore(record, previous_installed_record[0])
-                plugins.restore(record.parent / "python", previous_installed_record[1])
+        undo = [*atm.stop_commands(config.phase), *loaded.profile.stop(loaded.context)]
+        rollback = atm.run_commands(undo, config.team, config.phase, beads_repo)
+        if rollback is not None:
+            raise CommandFailure(f"{error}\nRollback failed: {rollback.message(Hook.START)}") from error
         raise
 
 
@@ -372,14 +325,14 @@ def install(name: str, repo: Path, argv: Sequence[str] = (), *, pyproject: Path 
         previous = record.read_bytes() if record.exists() else None
         document = tomllib.loads(previous.decode("utf-8")) if previous is not None else {}
         entry = document.get("atm-bd", {}).get("plugins", {}).get(name)
-        old = entry.get("version") if entry is not None else None
+        old = venvs.skill_version(repo, name)
         source = plugins.registry()[name] / "profile.toml"
         incoming = tomllib.loads(source.read_text(encoding="utf-8"))["version"]
         if not isinstance(incoming, str) or (old is not None and not isinstance(old, str)):
             raise ValueError("versions must be strings")
         new_version = Version(incoming)
         old_version = Version(old) if old is not None else None
-        if old_version is not None and new_version.major < old_version.major:
+        if old_version is not None and new_version < old_version:
             raise _refusal(
                 ErrorId.PROFILE_DOWNGRADE,
                 Hook.START,
@@ -404,6 +357,7 @@ def install(name: str, repo: Path, argv: Sequence[str] = (), *, pyproject: Path 
         plugins.install_shared_assets(repo, name)
         plugins.record_install(repo, name, incoming, bead_prefix=bead_prefix)
         _write_install_report(name, repo, pyproject) if pyproject else _write_install_report(name, repo)
+        (repo / ".atm-bd/python").unlink(missing_ok=True)
     except Exception:
         plugins.restore(record, previous)
         raise
@@ -613,6 +567,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     cancel_parser.add_argument("--reason", required=True)
     install_parser = commands.add_parser("install")
     install_parser.add_argument("plugin")
+    install_parser.add_argument("profile_version", nargs="?")
     install_parser.add_argument("--repo", type=Path, default=Path.cwd())
     install_parser.add_argument("--pyproject", type=Path)
     commands.add_parser("profiles")
@@ -675,6 +630,20 @@ def main(argv: Sequence[str] | None = None) -> int:
             for line in instructions.resolve(Path.cwd(), args.harness, args.identity, session):
                 print(line)
         else:
+            dist = venvs.distribution(args.plugin)
+            selected = args.profile_version or venvs.latest_released(dist.metadata["Name"])
+            selected = str(Version(selected))
+            previous = venvs.skill_version(args.repo, args.plugin)
+            if previous is not None and Version(selected) < Version(previous):
+                raise CommandFailure(
+                    f"PROFILE_DOWNGRADE: {args.plugin} {previous} -> {selected}; select {previous} or newer"
+                )
+            python = venvs.ensure(dist, selected)
+            if Path(sys.prefix).resolve() != python.parent.parent.resolve():
+                command = [str(python), "-m", "atm_bd.cli", "install", args.plugin, selected, "--repo", str(args.repo)]
+                if args.pyproject:
+                    command += ["--pyproject", str(args.pyproject)]
+                return subprocess.run([*command, *rest], check=False).returncode
             install(args.plugin, args.repo, rest, pyproject=args.pyproject)  # never the global session hooks
     except Exception as error:  # noqa: BLE001 - CLI failures are standard text errors with nonzero status.
         print(str(error), file=sys.stderr)

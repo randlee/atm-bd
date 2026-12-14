@@ -14,6 +14,77 @@ agents:
   sc-git-worktree-update:
     version: 0.12.0
     path: .claude/agents/sc-git-worktree-update.md
+  anchor-cleanup-proposer:
+    path: agents/anchor-cleanup-proposer.md
+    generated_by: atm-bd
+    version: 0.16.1
+  anchor-plan-review:
+    path: agents/anchor-plan-review.md
+    generated_by: atm-bd
+    version: 0.16.1
+  anchor-sprint-review:
+    path: agents/anchor-sprint-review.md
+    generated_by: atm-bd
+    version: 0.16.1
+  anchor-tuning:
+    path: agents/anchor-tuning.md
+    generated_by: atm-bd
+    version: 0.16.1
+  crates-io-publisher:
+    path: agents/crates-io-publisher.md
+    generated_by: atm-bd
+    version: 0.1.0
+  github-release-publisher:
+    path: agents/github-release-publisher.md
+    generated_by: atm-bd
+    version: 0.1.0
+  homebrew-publisher:
+    path: agents/homebrew-publisher.md
+    generated_by: atm-bd
+    version: 0.1.0
+  jev-fix-proposer:
+    path: agents/jev-fix-proposer.md
+    generated_by: atm-bd
+    version: 0.12.12
+  npm-publisher:
+    path: agents/npm-publisher.md
+    generated_by: atm-bd
+    version: 0.1.0
+  publisher-channel-protocol:
+    path: agents/publisher-channel-protocol.md
+    generated_by: atm-bd
+  publisher:
+    path: agents/publisher.md
+    generated_by: atm-bd
+    version: 1.6.6
+  pypi-publisher:
+    path: agents/pypi-publisher.md
+    generated_by: atm-bd
+    version: 0.1.0
+  req-author:
+    path: agents/req-author.md
+    generated_by: atm-bd
+    version: 0.12.12
+  scoop-publisher:
+    path: agents/scoop-publisher.md
+    generated_by: atm-bd
+    version: 0.1.0
+  winget-publisher:
+    path: agents/winget-publisher.md
+    generated_by: atm-bd
+    version: 0.1.0
+  ceremony-qa:
+    path: agents/ceremony-qa.md
+    generated_by: atm-bd
+    version: 0.2.0
+  critical-plan-reviewer:
+    path: agents/critical-plan-reviewer.md
+    generated_by: atm-bd
+    version: 0.2.1
+  plan-scope-reviewer:
+    path: agents/plan-scope-reviewer.md
+    generated_by: atm-bd
+    version: 0.4.3
 skills:
   sc-git-worktree:
     version: 0.12.0

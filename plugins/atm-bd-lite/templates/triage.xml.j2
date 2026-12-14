@@ -3,9 +3,9 @@ name: lite-triage-assignment
 version: 1.1.0
 description: Lead triage of one QA round's findings into fixes. Same task shape as triage-assignment.xml.j2 (phase-end triage).
 format: xml
-required_variables: [task_id, phase, profile]
+required_variables: [templates, task_id, phase, profile]
 metadata:
-  examples: {default: {task_id: example, phase: example, profile: example}}
+  examples: {default: {templates: /example/templates, task_id: example, phase: example, profile: example}}
   type: triage-assignment
 ---
 <atm-task id="{{ task_id }}" mode="lite-sprint-triage">
@@ -39,9 +39,9 @@ Done when every finding of this round is closed against a fix, and every blockin
 set -e
 TRIAGE_VARS="${TMPDIR:-/tmp}/triage-close-{{ task_id | string | cdata_escape }}.json"
 printf '%s\n' '{"fixes":["<fix id>"]}' > "$TRIAGE_VARS"
-atm compose --template .atm-bd/atm-bd-lite/templates/triage-close.md.j2 --vars "$TRIAGE_VARS" >/dev/null
+atm compose --template {{ templates | string | cdata_escape }}/triage-close.md.j2 --vars "$TRIAGE_VARS" >/dev/null
 bd close {{ task_id | string | cdata_escape }}
-atm task close {{ task_id | string | cdata_escape }} completed --template .atm-bd/atm-bd-lite/templates/triage-close.md.j2 --vars "$TRIAGE_VARS"
+atm task close {{ task_id | string | cdata_escape }} completed --template {{ templates | string | cdata_escape }}/triage-close.md.j2 --vars "$TRIAGE_VARS"
 ```
 ]]></step>
   </steps>

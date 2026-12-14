@@ -18,7 +18,14 @@ def test_triage_uses_a_validated_vars_file_before_closing(tmp_path):
         pytest.skip("ATM_TEST_ATM or atm on PATH is required")
     variables = tmp_path / "assignment.json"
     variables.write_text(
-        json.dumps({"task_id": "test", "phase": "p", "profile": "atm-bd-lite"})
+        json.dumps(
+            {
+                "templates": "/wheel/templates",
+                "task_id": "test",
+                "phase": "p",
+                "profile": "atm-bd-lite",
+            }
+        )
     )
     result = subprocess.run(
         [
@@ -125,7 +132,14 @@ def test_rendered_triage_instructs_lead_to_link_and_record_stack(tmp_path):
         pytest.skip("ATM_TEST_ATM or atm on PATH is required")
     variables = tmp_path / "vars.json"
     variables.write_text(
-        json.dumps({"task_id": "triage", "phase": "p1", "profile": "lite"})
+        json.dumps(
+            {
+                "templates": "/wheel/templates",
+                "task_id": "triage",
+                "phase": "p1",
+                "profile": "lite",
+            }
+        )
     )
     result = subprocess.run(
         [

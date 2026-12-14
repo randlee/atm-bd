@@ -3,13 +3,13 @@ name: lite-phase-land
 version: 0.2.0
 description: Phase landing assignment.
 format: xml
-required_variables: [task_id, phase, worktree_path]
+required_variables: [templates, task_id, phase, worktree_path]
 defaults:
   assigned_by: ""
   base_branch: develop
   integration_branch: ""
 metadata:
-  examples: {default: {task_id: example, phase: p1, worktree_path: example}}
+  examples: {default: {templates: /example/templates, task_id: example, phase: p1, worktree_path: example}}
 ---
 <atm-task id="{{ task_id }}" mode="lite-phase-land">
   <worktree><![CDATA[{{ worktree_path | string | cdata_escape }}]]></worktree>
@@ -63,7 +63,7 @@ SHA=$(git -C '{{ worktree_path | string | cdata_escape }}' rev-parse HEAD)
 bd close {{ task_id | string | cdata_escape }}
 VARS="${TMPDIR:-/tmp}/{{ task_id | string | cdata_escape }}-land-close.json"
 jq -cn --arg sha "$SHA" '{sha:$sha}' > "$VARS"
-atm task close {{ task_id | string | cdata_escape }} completed --template .atm-bd/atm-bd-lite/templates/land-close.md.j2 --vars "$VARS"
+atm task close {{ task_id | string | cdata_escape }} completed --template {{ templates | string | cdata_escape }}/land-close.md.j2 --vars "$VARS"
 ```
 ]]></step>
   </steps>

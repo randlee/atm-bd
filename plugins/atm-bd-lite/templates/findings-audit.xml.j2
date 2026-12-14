@@ -3,9 +3,9 @@ name: lite-phase-findings-audit
 version: 1.0.0
 description: Reconcile phase finding dispositions against the integration head.
 format: xml
-required_variables: [task_id, phase, worktree_path, base_commit, repo, pr_number, branch, commit]
+required_variables: [templates, task_id, phase, worktree_path, base_commit, repo, pr_number, branch, commit]
 metadata:
-  examples: {default: {task_id: example, phase: example, worktree_path: example, base_commit: example,
+  examples: {default: {templates: /example/templates, task_id: example, phase: example, worktree_path: example, base_commit: example,
     repo: example, pr_number: 1, branch: example, commit: example}}
 ---
 <atm-review id="{{ task_id }}" phase="{{ phase }}">
@@ -16,7 +16,7 @@ OPEN=$(bd list -l 'phase-{{ phase | string | cdata_escape }}' --exclude-label an
 bd close {{ task_id | string | cdata_escape }}
 VARS="${TMPDIR:-/tmp}/{{ task_id | string | cdata_escape }}-audit-close.json"
 jq -cn --argjson open "$OPEN" '{open:$open}' > "$VARS"
-atm task close {{ task_id | string | cdata_escape }} completed --template .atm-bd/atm-bd-lite/templates/audit-close.md.j2 --vars "$VARS"
+atm task close {{ task_id | string | cdata_escape }} completed --template {{ templates | string | cdata_escape }}/audit-close.md.j2 --vars "$VARS"
 ```
 ]]></instructions>
 </atm-review>

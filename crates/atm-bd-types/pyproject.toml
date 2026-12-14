@@ -13,6 +13,12 @@ dependencies = [
     "tomlkit>=0.13",
 ]
 
+[project.urls]
+Homepage = "https://github.com/randlee/atm-bd"
+
+[project.entry-points."atm_bd.plugins"]
+atm-bd-lite = "atm_bd_lite:PhaseProfile"
+
 [project.scripts]
 atm-bd = "atm_bd.cli:main"
 

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import subprocess
-import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -32,7 +31,7 @@ def scratch(tmp_path, monkeypatch):
     """A repo whose phase names the `plain` profile; atm commands are recorded."""
     files = tmp_path / "plain-package" / "assets"
     (files / "skills" / "plain").mkdir(parents=True)
-    (files / "skills" / "plain" / "SKILL.md").write_text("skill", encoding="utf-8")
+    (files / "skills" / "plain" / "SKILL.md").write_text("---\nversion: 1.0\n---\nskill", encoding="utf-8")
     (files / "profile.toml").write_text('version = "1.0"\n')
     repo = tmp_path / "repo"
     repo.mkdir()
@@ -82,8 +81,7 @@ def test_core_records_the_install_when_the_profile_installs_its_own_way(scratch,
     assert cli.main(["install", "plain"]) == 0, capsys.readouterr().err
     for harness in plugins.HARNESS_DIRS:
         assert (scratch.repo / harness / "skills/atm-beads/SKILL.md").is_file()
-    cli._check_installed_version(scratch.repo, override=False)
-    assert (scratch.repo / ".atm-bd" / "python").read_text(encoding="utf-8").strip() == sys.executable
+    assert not (scratch.repo / ".atm-bd" / "python").exists()
     assert cli.main(["verify", "--phase", "sample"]) == 0, capsys.readouterr().err
 
 

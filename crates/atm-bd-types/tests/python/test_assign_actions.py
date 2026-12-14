@@ -207,7 +207,7 @@ def test_lite_queue_warnings_use_dispatch_skips(monkeypatch, tmp_path):
     monkeypatch.setattr("atm_bd_lite.Bd.ready", lambda self, phase: [{"id": "queued"}])
     monkeypatch.setattr(
         "atm_bd_lite.assign_actions",
-        lambda *args: ([], [{"body": "CAPACITY_EXCEEDED: queued dev 2/2; Close stale ATM tasks"}]),
+        lambda *args, **kwargs: ([], [{"body": "CAPACITY_EXCEEDED: queued dev 2/2; Close stale ATM tasks"}]),
     )
     ctx = SimpleNamespace(
         config=SimpleNamespace(phase="p"), beads_repo=tmp_path, team="team", identity="lead", profile="atm-bd-lite"

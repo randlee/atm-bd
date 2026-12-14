@@ -1,35 +1,41 @@
 """Profile-base conflict checks use paths rather than file contents."""
 
-import hashlib
 from pathlib import Path
 
 from atm_bd.lint import lint
 
 
-def test_lint_compares_paths_not_contents(tmp_path: Path) -> None:
-    lines = ["[atm-bd]\n"]
-    for name, filename, text in (("a", "shared.j2", "first"), ("b", "shared.j2", "second")):
-        relative = f".atm-bd/{name}/templates/{filename}"
-        path = tmp_path / relative
-        path.parent.mkdir(parents=True, exist_ok=True)
+def test_lint_compares_paths_not_contents(tmp_path: Path, monkeypatch) -> None:
+    from atm_bd import lint as lint_module
+
+    inventories = {}
+    for name, text in (("a", "first"), ("b", "second")):
+        skill = tmp_path / ".claude/skills" / name / "SKILL.md"
+        skill.parent.mkdir(parents=True)
+        skill.write_text("skill")
+        path = tmp_path / ".atm-bd" / name / "formulas/shared.toml"
+        path.parent.mkdir(parents=True)
         path.write_text(text)
-        digest = hashlib.sha256(text.encode()).hexdigest()
-        lines.append(f'[atm-bd.plugins.{name}.sha256]\n"{relative}" = "{digest}"\n')
-    (tmp_path / ".atm-bd/installed.toml").write_text("".join(lines))
+        inventories[name] = {str(path.relative_to(tmp_path)): path}
+    monkeypatch.setattr(lint_module, "_assets", lambda repo, name: Path(name))
+    monkeypatch.setattr(lint_module, "_inventory", lambda root, name: inventories[name])
     assert any("a, b" in finding for finding in lint(tmp_path))
 
 
-def test_lint_reports_base_profile_conflict(tmp_path: Path) -> None:
-    digest = hashlib.sha256(b"content").hexdigest()
+def test_lint_reports_base_profile_conflict(tmp_path: Path, monkeypatch) -> None:
+    from atm_bd import lint as lint_module
+
+    skill = tmp_path / ".claude/skills/a/SKILL.md"
+    skill.parent.mkdir(parents=True)
+    skill.write_text("skill")
+    inventory = {}
     for owner in ("base", "a"):
-        path = tmp_path / ".atm-bd" / owner / "templates" / "same.j2"
-        path.parent.mkdir(parents=True, exist_ok=True)
+        path = tmp_path / ".atm-bd" / owner / "formulas/same.toml"
+        path.parent.mkdir(parents=True)
         path.write_text("content")
-    (tmp_path / ".atm-bd/installed.toml").write_text(
-        '[atm-bd.plugins.a]\nfiles = [".atm-bd/base/templates/same.j2"]\n[atm-bd.plugins.a.sha256]\n'
-        f'".atm-bd/a/templates/same.j2" = "{digest}"\n'
-        f'".atm-bd/base/templates/same.j2" = "{digest}"\n'
-    )
+        inventory[str(path.relative_to(tmp_path))] = path
+    monkeypatch.setattr(lint_module, "_assets", lambda repo, name: Path(name))
+    monkeypatch.setattr(lint_module, "_inventory", lambda root, name: inventory)
     assert any("provided by a, base base" in item for item in lint(tmp_path))
 
 

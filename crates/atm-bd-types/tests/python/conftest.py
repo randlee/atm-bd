@@ -75,3 +75,27 @@ def report_version_for_unrelated_repository_tests(request, monkeypatch):
         from atm_bd import cli
 
         monkeypatch.setattr(cli, "_reports_version", lambda *_args, **_kwargs: "v1.2.3")
+
+
+@pytest.fixture(autouse=True)
+def local_version_environment_for_legacy_cli_fixtures(request, monkeypatch):
+    """Keep unrelated CLI tests local; version selection is tested in test_venvs."""
+    if request.path.name in {
+        "test_cli.py",
+        "test_core_profile.py",
+        "test_install.py",
+        "test_install_layout.py",
+        "test_marketplace.py",
+    }:
+        import sys
+        from types import SimpleNamespace
+
+        from atm_bd import lint, plugins, venvs
+
+        monkeypatch.setattr(lint, "_assets", lambda repo, name: plugins.registry()[name])
+        monkeypatch.setattr(
+            venvs, "distribution", lambda name: SimpleNamespace(metadata={"Name": name}, version="0.25.20")
+        )
+        monkeypatch.setattr(venvs, "latest_released", lambda name: "1.0" if name == "demo" else "0.25.20")
+        monkeypatch.setattr(venvs, "ensure", lambda dist, version: Path(sys.prefix) / "bin/python")
+        monkeypatch.setattr(venvs, "floor_warning", lambda *_: None)

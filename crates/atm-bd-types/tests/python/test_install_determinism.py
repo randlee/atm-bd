@@ -69,5 +69,7 @@ def test_install_never_copies_or_records_bytecode(tmp_path, monkeypatch):
     manifest = record["atm-bd"]["plugins"]["example"]
     assert all("__pycache__" not in path and not path.endswith(".pyc") for path in manifest["files"])
     assert all("__pycache__" not in path and not path.endswith(".pyc") for path in manifest["sha256"])
-    assert all(not list((repo / harness).rglob("__pycache__")) for harness in plugins.HARNESS_DIRS)
-    assert all(not list((repo / harness).rglob("*.pyc")) for harness in plugins.HARNESS_DIRS)
+    assert all((repo / harness / old_cache).read_bytes() == b"previous install" for harness in plugins.HARNESS_DIRS)
+    assert all(
+        not (repo / harness / "skills/example/scripts/standalone.pyc").exists() for harness in plugins.HARNESS_DIRS
+    )

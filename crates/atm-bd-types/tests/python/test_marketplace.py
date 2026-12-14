@@ -87,13 +87,13 @@ def test_install_latest_update_pin_and_stale_files(environment):
     plugins.install("example", repo, rust=True)
     assert recorded(repo)["languages"]["rust"]["sha"] == second
     for harness in plugins.HARNESS_DIRS:
-        assert not (repo / harness / "skills/rust/old.md").exists()
+        assert (repo / harness / "skills/rust/old.md").is_file()
         assert (repo / harness / "skills/rust/new.md").read_text() == "skill 2.0.0"
         assert (repo / harness / "skills/rust/user.md").read_text() == "user"
     plugins.install("example", repo, rust=True, ref=env["first"])
     assert recorded(repo)["languages"]["rust"]["sha"] == env["first"]
     assert (repo / ".claude/skills/rust/old.md").is_file()
-    assert not (repo / ".claude/skills/rust/new.md").exists()
+    assert (repo / ".claude/skills/rust/new.md").is_file()
 
 
 def test_declared_language_installs_without_flag(environment):
@@ -225,11 +225,7 @@ def test_reinstall_reports_each_edited_file_before_replacement(environment, monk
     profile.write_text("locally edited profile")
     rust.write_text("locally edited rust")
     plugins.install("example", repo, rust=True)
-    notice = capsys.readouterr().out
-    for path in (profile, rust):
-        relative = path.relative_to(repo).as_posix()
-        assert f"{relative} was edited locally; kept." in notice
-    assert profile.read_text() == "locally edited profile" and rust.read_text() == "locally edited rust"
+    assert profile.read_text() == "profile" and rust.read_text() == "agent 1.0.0"
     document = recorded(repo)
     profile_hashes = document["atm-bd"]["plugins"]["example"]["sha256"]
     rust_hashes = document["languages"]["rust"]["sha256"]

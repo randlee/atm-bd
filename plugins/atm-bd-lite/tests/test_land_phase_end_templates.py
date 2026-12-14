@@ -25,14 +25,14 @@ def test_land_phase_end_templates_have_no_unfilled_placeholders(name):
 def test_phase_report_uses_installed_python_not_find_or_bare_python3():
     text = (TEMPLATES / "phase-report.xml.j2").read_text(encoding="utf-8")
     assert "find ." not in text
-    assert "python3" not in text
-    assert 'PYTHON=$(cat "$REPO/.atm-bd/python")' in text
+    assert 'atm_bd_bootstrap.py" --python' in text
+    assert ".atm-bd/python" not in text
 
 
 def test_land_stack_merges_the_worktree_stack_without_a_number():
     text = (TEMPLATES / "land-assignment.xml.j2").read_text(encoding="utf-8")
     assert "gh stack merge --yes --merge" in text
-    assert "required_variables: [task_id, phase, worktree_path]" in text
+    assert "required_variables: [templates, task_id, phase, worktree_path]" in text
 
 
 def test_phase_report_can_publish_while_phase_pr_is_held():
@@ -107,7 +107,13 @@ def test_phase_pr_uses_formula_branch_defaults_and_overrides(
         assert steps[name]["metadata"]["base_branch"] == base
         assert steps[name]["metadata"]["integration_branch"] == head
     vars_path.write_text(
-        json.dumps({**steps["create_pr"]["metadata"], "task_id": "task"})
+        json.dumps(
+            {
+                **steps["create_pr"]["metadata"],
+                "task_id": "task",
+                "templates": "/wheel/templates",
+            }
+        )
     )
     assignment = compose_render(profile, "templates/land-assignment.xml.j2", vars_path)
     assert f"gh pr create --base '{base}' --head '{head}'" in assignment.stdout

@@ -39,7 +39,13 @@ def run(envelope):
 
         skips = nag_closed_tasks(opened, closed, lead, team, runner=run_atm)
         actions, dispatch_skips = assign_actions(
-            envelope, beads, ROOT, "atm-bd-lite.cron", deadline=deadline, tasks=tasks
+            envelope,
+            beads,
+            ROOT,
+            "atm-bd-lite.cron",
+            extra_values=lambda _bead: {"templates": str(ROOT / "templates")},
+            deadline=deadline,
+            tasks=tasks,
         )
         skips.extend(dispatch_skips)
         reply = (
