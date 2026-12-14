@@ -233,6 +233,24 @@ def stop(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()) 
     _run(loaded.profile.stop(loaded.context), loaded, Hook.STOP)
 
 
+
+def cancel(phase_name: str, reason: str, *, cwd: Path | None = None, runner=None) -> None:
+    config, repo = _config(phase_name, cwd)
+    raw = phase._raw(repo / ".atm-bd" / f"phase-{phase_name}.toml")
+    if isinstance(raw, Refusal):
+        raise CommandFailure(raw.message(Hook.START))
+    root = raw.get("root")
+    if not isinstance(root, str) or not root:
+        raise CommandFailure("PHASE_CONFIG_INVALID: phase file needs root")
+    bd = Bd(repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS, runner=runner)
+    beads = bd.phase(config.phase)
+    reports = {b["id"] for b in beads if (b.get("metadata") or {}).get("action") == "phase_report" and b.get("status") != "closed"}
+    if not reports:
+        raise CommandFailure("PHASE_REPORT_MISSING: attach the phase-end report before cancelling")
+    ids = sorted((b["id"] for b in beads if b.get("status") != "closed" and b["id"] != root and b["id"] not in reports), key=len, reverse=True)
+    if ids:
+        bd.run(["close", *ids, "--reason", f"Cancelled: {reason}", "--json"])
+
 def console(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()) -> int:
     loaded = _load(phase_name, cwd, argv)
     return int(loaded.profile.console(loaded.context))
@@ -308,7 +326,7 @@ def queues(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()
     return json.dumps({"must_fix": must_fix, "report": status, "running": running, "warnings": warnings, **report})
 
 
-def install(name: str, repo: Path, argv: Sequence[str] = ()) -> None:
+def install(name: str, repo: Path, argv: Sequence[str] = (), *, pyproject: Path | None = None) -> None:
     try:
         profile = plugins.resolve(name, repo)
     except plugins.ProfileUnavailable as error:
@@ -349,7 +367,7 @@ def install(name: str, repo: Path, argv: Sequence[str] = ()) -> None:
         )
         plugins.install_shared_assets(repo, name)
         plugins.record_install(repo, name, incoming, bead_prefix=bead_prefix)
-        _write_install_report(name, repo)
+        _write_install_report(name, repo, pyproject) if pyproject else _write_install_report(name, repo)
     except Exception:
         plugins.restore(record, previous)
         raise
@@ -375,7 +393,7 @@ def install(name: str, repo: Path, argv: Sequence[str] = ()) -> None:
         if peer is None:
             break
         try:
-            install(peer, repo)
+            install(peer, repo, pyproject=pyproject)
         except Exception as error:
             raise CommandFailure(
                 f"Shared-base upgrade failed for {peer}: {error}; run atm-bd install {peer} to finish the shared-base upgrade"
@@ -388,15 +406,15 @@ def install(name: str, repo: Path, argv: Sequence[str] = ()) -> None:
         print("Agent instructions:\n" + "\n\n".join(cast(list[str], instructions)))
 
 
-def _reports_version() -> str:
-    from . import __version__
+def _reports_version(repo: Path | None = None, pyproject: Path | None = None) -> str:
+    path = (repo or Path.cwd()) / (pyproject or Path("pyproject.toml"))
+    try:
+        return f"v{Version(tomllib.loads(path.read_text(encoding='utf-8'))['project']['version'])}"
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        raise CommandFailure(f"REPORT_VERSION_INVALID: {path}: {error}; supply --pyproject <path>") from error
 
-    if not __version__:
-        raise CommandFailure("cannot write versioned reports: atm-bd version is unknown")
-    return f"v{Version(__version__)}"
 
-
-def _write_install_report(name: str, repo: Path) -> Path:
+def _write_install_report(name: str, repo: Path, pyproject: Path | None = None) -> Path:
     record = tomllib.loads((repo / ".atm-bd" / "installed.toml").read_text(encoding="utf-8"))
     section = record["atm-bd"]
     plugin = section["plugins"][name]
@@ -416,7 +434,7 @@ def _write_install_report(name: str, repo: Path) -> Path:
         f"<table><thead><tr><th>Installed file</th><th>SHA-256</th></tr></thead><tbody>{rows}</tbody></table>"
         "</body></html>\n"
     )
-    path = repo / "site" / "reports" / _reports_version() / name / "install.html"
+    path = repo / "site" / "reports" / _reports_version(repo, pyproject) / name / "install.html"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(report, encoding="utf-8")
     return path
@@ -428,14 +446,16 @@ def profiles() -> list[str]:
     for name, root in sorted(plugins.registry().items()):
         try:
             with (root / "profile.toml").open("rb") as source:
-                version = tomllib.load(source).get("version", "unknown")
+                manifest = tomllib.load(source)
+                name = manifest.get("name", name)
+                version = manifest.get("version", "unknown")
         except (OSError, ValueError) as error:
             version = f"unknown ({error})"
         lines.append(f"{name} {version}")
     return lines
 
 
-def compile_profile(name: str, cwd: Path) -> int:
+def compile_profile(name: str, cwd: Path, *, pyproject: Path | None = None) -> int:
     """Run the alignment compiler on a profile: the cwd if its profile.toml names it, else the installed package."""
     here = cwd / "profile.toml"
     named = here.is_file() and tomllib.loads(here.read_text()).get("name") == name
@@ -477,7 +497,7 @@ def compile_profile(name: str, cwd: Path) -> int:
     from . import __version__
 
     model["version"] = __version__ or ""
-    report_dir = repo / "site" / "reports" / _reports_version() / name
+    report_dir = repo / "site" / "reports" / _reports_version(repo, pyproject) / name
     report_dir.mkdir(parents=True, exist_ok=True)
     model_file = report_dir / "compiler.json"
     model_file.write_text(json.dumps(model, indent=2) + "\n", encoding="utf-8")
@@ -553,11 +573,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         "is not running. `warnings` holds non-blocking findings. Then the bd-ready beads not yet dispatched "
         "(`ready`), the other queues, and `idle_agents`: team members with no task assigned. Exits 0."
     )
+    commands.choices["stop"].add_argument("--reason")
+    cancel_parser = commands.add_parser("cancel")
+    cancel_parser.add_argument("--phase", required=True)
+    cancel_parser.add_argument("--reason", required=True)
     install_parser = commands.add_parser("install")
     install_parser.add_argument("plugin")
     install_parser.add_argument("--repo", type=Path, default=Path.cwd())
+    install_parser.add_argument("--pyproject", type=Path)
     commands.add_parser("profiles")
-    commands.add_parser("compile").add_argument("plugin")
+    compile_parser = commands.add_parser("compile")
+    compile_parser.add_argument("plugin")
+    compile_parser.add_argument("--pyproject", type=Path)
     instructions_parser = commands.add_parser("instructions")
     instructions_parser.add_argument("--identity")
     session_parser = commands.add_parser("session-start")
@@ -582,6 +609,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             plan_export(args.phase)
         elif args.command == "stop":
             stop(args.phase, argv=rest)
+        elif args.command == "cancel":
+            cancel(args.phase, args.reason)
         elif args.command == "console":
             return console(args.phase, argv=rest)
         elif args.command == "cron":
@@ -589,7 +618,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         elif args.command == "queues":
             print(queues(args.phase, argv=rest))
         elif args.command == "compile":
-            return compile_profile(args.plugin, Path.cwd())
+            return compile_profile(args.plugin, Path.cwd(), pyproject=args.pyproject)
         elif args.command == "lint":
             from .lint import lint
 
@@ -612,7 +641,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             for line in instructions.resolve(Path.cwd(), args.harness, args.identity, session):
                 print(line)
         else:
-            install(args.plugin, args.repo, rest)  # never the global session hooks: atm-bd install-hooks does that
+            install(args.plugin, args.repo, rest, pyproject=args.pyproject)  # never the global session hooks
     except Exception as error:  # noqa: BLE001 - CLI failures are standard text errors with nonzero status.
         print(str(error), file=sys.stderr)
         return 1

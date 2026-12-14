@@ -5,15 +5,17 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
+import tomllib
 from pathlib import Path
 
-GENERATE = "python3 scripts/generate-release-reports.py"
+GENERATE = "python3 -m atm_bd.release_reports"
 
 
 def profiles(root: Path) -> list[str]:
     directory = root / "plugins"
     return sorted(
-        path.name
+        tomllib.loads((path / "profile.toml").read_text(encoding="utf-8"))["name"]
         for path in directory.iterdir()
         if path.is_dir() and (path / "profile.toml").is_file()
     )
@@ -39,6 +41,16 @@ def check(root: Path, version: str) -> str | None:
         if not isinstance(issues, list) or issues:
             count = len(issues) if isinstance(issues, list) else "unknown"
             return f"RELEASE_REPORT_ISSUES: {directory / 'compiler.json'} has {count} issue(s); run: {GENERATE}"
+    try:
+        tag = subprocess.run(["git", "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", "HEAD"], cwd=root, check=True, capture_output=True, text=True).stdout.strip()
+        added = subprocess.run(["git", "diff", "--name-only", "--diff-filter=A", tag, "HEAD", "--", ".atm-bd/phase-*.toml"], cwd=root, check=True, capture_output=True, text=True).stdout.splitlines()
+    except (OSError, subprocess.CalledProcessError) as error:
+        return f"PHASE_REPORT_GIT_ERROR: cannot identify phases since previous release: {error}"
+    for item in added:
+        phase = Path(item).stem.removeprefix("phase-")
+        reports = root.glob(f"site/reports/v*/*/phase-{phase}")
+        if not any((p / "index.html").is_file() and (p / "phase.json").is_file() for p in reports):
+            return f"PHASE_REPORT_MISSING: phase-{phase} needs index.html and phase.json"
     return None
 
 

@@ -1,5 +1,7 @@
 # Profile pour hook
 
+Commit `.atm-bd/phase-<phase>.toml` when pouring the phase.
+
 After the shared `/atm-beads` plan has been reviewed and its phase root, stack
 ledger and sprint containers exist, the phase lead attaches this profile's
 execution graph. Run all commands from the phase repository. The installed
