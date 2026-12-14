@@ -21,8 +21,27 @@ def test_matches_ignores_python_environment(tmp_path, monkeypatch):
     python = tmp_path / "bin/python"
     assert venvs._matches(python, "hexide-bd", "0.1.15")
     assert len(calls) == 1
-    assert "-Ec" in calls[0][0]
+    assert "-Ic" in calls[0][0]
     assert "env" not in calls[0][1]
+
+
+def test_matches_ignores_stale_egg_info_in_working_directory(tmp_path, monkeypatch):
+    import sys
+    import venv
+
+    monkeypatch.chdir(tmp_path)
+    stale = tmp_path / "atm_bd.egg-info"
+    stale.mkdir()
+    (stale / "PKG-INFO").write_text("Metadata-Version: 2.1\nName: atm-bd\nVersion: 0.0.1\n")
+
+    environment = tmp_path / "managed-venv"
+    venv.EnvBuilder(with_pip=False).create(environment)
+    site_packages = environment / "lib" / f"python{sys.version_info.major}.{sys.version_info.minor}" / "site-packages"
+    dist_info = site_packages / "atm_bd-1.2.3.dist-info"
+    dist_info.mkdir()
+    (dist_info / "METADATA").write_text("Metadata-Version: 2.1\nName: atm-bd\nVersion: 1.2.3\n")
+
+    assert venvs._matches(environment / "bin/python", "atm-bd", "1.2.3")
 
 
 def test_release_and_prerelease_versions_have_separate_environments(tmp_path):
@@ -92,12 +111,15 @@ def test_floor_warning_uses_selected_profile_distribution_requirements(tmp_path,
     metadata["Name"] = "profile"
     dist = SimpleNamespace(metadata=metadata)
     monkeypatch.setattr(venvs.runpy, "run_path", lambda path: {"selected": lambda repo, profile: "/venv/bin/python"})
-    monkeypatch.setattr(
-        venvs.subprocess,
-        "run",
-        lambda args, **kwargs: subprocess.CompletedProcess(args, 0, json.dumps(["1.0", ["atm-bd>=2.0"]]), ""),
-    )
+    commands = []
+
+    def run(args, **kwargs):
+        commands.append(args)
+        return subprocess.CompletedProcess(args, 0, json.dumps(["1.0", ["atm-bd>=2.0"]]), "")
+
+    monkeypatch.setattr(venvs.subprocess, "run", run)
     assert "PROFILE_FLOOR_UNMET" in venvs.floor_warning(tmp_path, "profile", dist)
+    assert commands[0][1] == "-Ic"
 
 
 def test_builtin_profile_entry_point_is_not_duplicated(monkeypatch):

@@ -1,5 +1,6 @@
 """Installed profile lint compares copied files with the selected wheel."""
 
+from pathlib import Path
 from types import SimpleNamespace
 
 from atm_bd import lint as lint_module
@@ -33,6 +34,22 @@ def test_lint_names_modified_installed_copy_without_install_record(tmp_path, mon
     assert len(findings) == 1
     assert ".codex/skills/example/SKILL.md" in findings[0]
     assert "differs from example wheel" in findings[0]
+
+
+def test_assets_probe_uses_isolated_python(tmp_path, monkeypatch):
+    import subprocess
+
+    commands = []
+    monkeypatch.setattr(lint_module.runpy, "run_path", lambda _path: {"selected": lambda *_args: "/venv/bin/python"})
+
+    def run(args, **kwargs):
+        commands.append(args)
+        return subprocess.CompletedProcess(args, 0, "/venv/assets\n", "")
+
+    monkeypatch.setattr(lint_module.subprocess, "run", run)
+
+    assert lint_module._assets(tmp_path, "demo") == Path("/venv/assets")
+    assert commands[0][1] == "-Ic"
 
 
 def test_references_report_line_and_remedy(tmp_path):
