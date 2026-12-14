@@ -20,7 +20,7 @@ defaults:
   "issue_type": "task",
   "status": "open",
   "priority": 1,
-  "description": {{ ("Run `.claude/skills/plan-hardening/steps/step-" ~ step ~ ".md`, cycle " ~ cycle ~ ", routed to " ~ route_to ~ ".") | tojson }},
+  "description": {{ ("Run `.atm-bd/plan-hardening/steps/step-" ~ step ~ ".md`, cycle " ~ cycle ~ ", routed to " ~ route_to ~ ".") | tojson }},
   "labels": {{ ["phase-" ~ phase, "stage:plan-hardening", "step:" ~ step] | tojson }},
   "dependencies": [
     {"issue_id": {{ id | tojson }}, "depends_on_id": {{ root | tojson }}, "type": "parent-child"}{% for b in blocked_by %},

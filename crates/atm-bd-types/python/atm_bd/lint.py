@@ -15,11 +15,19 @@ def lint(repo: Path, profile: str | None = None) -> list[str]:
     plugins = tomllib.loads((repo / ".atm-bd/installed.toml").read_text())["atm-bd"].get("plugins", {})
     if profile and profile not in plugins:
         return [f".atm-bd/installed.toml: profile {profile} is not installed. Fix: atm-bd install {profile}"]
-    out, owners, names = [], {}, {p.name for h in HARNESS_DIRS for p in (repo / h).rglob("*") if p.is_file()}
+    out, owners, names = (
+        [],
+        {},
+        {p.name for root in (*HARNESS_DIRS, ".atm-bd") for p in (repo / root).rglob("*") if p.is_file()},
+    )
     for name, entry in plugins.items():
         hashes = entry.get("sha256", {})
         for rel, want in hashes.items():
-            owners.setdefault((rel.split("/")[0], want), set()).add(name)
+            parts = Path(rel).parts
+            if len(parts) > 3 and parts[0] in HARNESS_DIRS and parts[1:3] == ("skills", name):
+                owners.setdefault((parts[0], *parts[3:]), set()).add(name)
+            elif len(parts) > 2 and parts[0] == ".atm-bd":
+                owners.setdefault((".atm-bd", *parts[2:]), set()).add(name if parts[1] == name else f"base {parts[1]}")
             path = repo / rel
             if profile not in (None, name):
                 continue
@@ -31,7 +39,9 @@ def lint(repo: Path, profile: str | None = None) -> list[str]:
             text = path.read_text(errors="replace")
             text = sc_compose.parse_template_document(text).body if path.suffix == ".j2" else text
             for ref in sorted(set(REF.findall(text))):
-                exists = any((d / ref).exists() for d in (path.parent, *path.parent.parents) if repo in (d, *d.parents))
+                exists = (repo / ".atm-bd" / name / ref).exists() or any(
+                    (d / ref).exists() for d in (path.parent, *path.parent.parents) if repo in (d, *d.parents)
+                )
                 if not exists and ("/" in ref or ref not in names):
                     out.append(f"{rel}: names {ref}, which is not in the repo. Fix: correct the path or install it")
         skills = (
@@ -44,9 +54,12 @@ def lint(repo: Path, profile: str | None = None) -> list[str]:
             for p in sorted(skills)
             if p.is_file() and "__pycache__" not in p.parts and p.relative_to(repo).as_posix() not in hashes
         ]
-    out.extend(
-        f"{h}/skills: the same file is installed by {', '.join(sorted(n))}. Fix: install it once under {h}/skills/atm-beads/"
-        for (h, _), n in owners.items()
-        if len(n) > 1 and profile in (None, *n)
-    )
+    for (h, *path), n in owners.items():
+        if len(n) > 1 and (profile is None or profile in n or any(x.startswith("base ") for x in n)):
+            if h == ".atm-bd":
+                out.append(f"{'/'.join(path)}: provided by {', '.join(sorted(n))}")
+            else:
+                out.append(
+                    f"{h}/skills: the same file is installed by {', '.join(sorted(n))}. Fix: install it once under {h}/skills/atm-beads/"
+                )
     return out

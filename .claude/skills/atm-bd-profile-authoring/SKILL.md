@@ -20,3 +20,5 @@ Use this reference when authoring a profile or adding repository-specific conten
 | Settings | [references/settings.md](references/settings.md) |
 | Profile bases | [references/profile-bases.md](references/profile-bases.md) |
 | Quality policy | [references/quality-policy.md](references/quality-policy.md) |
+
+For the shared hook doctor protocol, see [hook authoring](references/hook-authoring.md).

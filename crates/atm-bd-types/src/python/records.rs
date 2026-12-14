@@ -1,4 +1,4 @@
-//! Frozen Python records for the cron facts, actions, profile and the framework's view and tick types.
+//! Frozen Python records for the cron facts, actions and profile.
 //!
 //! Each record wraps its contract struct; the constructor takes every field in order, getters convert back, and
 //! the stub (`@_record class ...`) is generated from the same field list and each field's `Conv::py_type`.
@@ -9,10 +9,6 @@ use std::ffi::CString;
 
 use super::conv::{conv_wrapper, Conv};
 use super::record_stub;
-use crate::framework::{
-    ActionOutcome, CommandResult, Decision, PhaseView, Policy, TickResult, ViewAction, ViewRow,
-    ViewSprint, ViewStep, ViewTask,
-};
 use crate::phase_config::{PhaseConfig, Plugin, PluginSettings};
 use crate::plugin::{
     Action, Assign as ActionAssign, AssignVars, Bead, BeadId, BranchName, CollectError, Finding,
@@ -458,104 +454,5 @@ record! {
         policy: String,
         cron: Option<String> = None => "None",
         close_types: Vec<String> = Vec::new() => "...",
-    }
-}
-
-record! {
-    PyPolicy = Policy as "Policy" in "atm_bd_types",
-    doc Some("policy.toml, loaded before any read: POLICY_BAD_PARAMS (a param neither int nor text), PROFILE_MISMATCH.");
-    { profile: String, params: Params, notify_template: String }
-}
-
-record! {
-    PyViewRow = ViewRow as "ViewRow" in "atm_bd_types", doc None;
-    { queue: String, key: String, bead_id: Option<String>, text: String, since: Option<i64> }
-}
-
-record! {
-    PyDecision = Decision as "Decision" in "atm_bd_types",
-    doc Some("One tick's decide result after dedupe: actions to execute; Reports already sent stay rows only.");
-    { actions: Vec<Action>, rows: Vec<ViewRow> }
-}
-
-record! {
-    PyViewStep = ViewStep as "ViewStep" in "atm_bd_types", doc None;
-    {
-        bead_id: String,
-        stage: crate::plugin::Stage,
-        status: crate::plugin::Status,
-        assignee: Option<String>,
-        ready: bool,
-    }
-}
-
-record! {
-    PyViewSprint = ViewSprint as "ViewSprint" in "atm_bd_types", doc None;
-    { id: String, title: String, status: crate::plugin::Status, depends_on: Vec<String>, steps: Vec<ViewStep> }
-}
-
-record! {
-    PyViewTask = ViewTask as "ViewTask" in "atm_bd_types", doc None;
-    { task_id: String, assignee: String, state: crate::plugin::TaskState, reminders: u32, since: Option<i64> }
-}
-
-record! {
-    PyViewAction = ViewAction as "ViewAction" in "atm_bd_types", doc Some("outcome None: planned, not executed.");
-    {
-        kind: crate::framework::ActionKind,
-        to: String,
-        bead_id: Option<String>,
-        key: String,
-        outcome: Option<crate::framework::OutcomeKind>,
-    }
-}
-
-record! {
-    PyPhaseView = PhaseView as "PhaseView" in "atm_bd_types", doc None;
-    {
-        phase: String,
-        root_id: String,
-        root_closed: bool,
-        lead: String,
-        generated_at: i64,
-        sprints: Vec<ViewSprint>,
-        tasks: Vec<ViewTask>,
-        rows: Vec<ViewRow>,
-        actions: Vec<ViewAction>,
-        top_ci: Option<crate::plugin::CheckState>,
-        errors: Vec<CollectError>,
-    }
-}
-
-record! {
-    PyActionOutcome = ActionOutcome as "ActionOutcome" in "atm_bd_types", doc None;
-    { action: Action, kind: crate::framework::OutcomeKind, failure: Option<crate::plugin::Refusal> }
-}
-
-record! {
-    PyTickResult = TickResult as "TickResult" in "atm_bd_types", doc None;
-    { facts: PhaseFacts, decision: Decision, view: PhaseView, outcomes: Vec<ActionOutcome> }
-}
-
-record! {
-    PyCommandResult = CommandResult as "CommandResult" in "atm_bd_types", doc None;
-    { code: i32, stdout: String, stderr: String }
-}
-
-/// The framework's ports: a `CommandRunner` and a `BeadsCache`, both Python objects.
-#[pyclass(frozen, name = "Ports", module = "atm_bd_types")]
-#[derive(Debug)]
-pub(crate) struct PyPorts {
-    #[pyo3(get)]
-    runner: Py<PyAny>,
-    #[pyo3(get)]
-    cache: Py<PyAny>,
-}
-
-#[pymethods]
-impl PyPorts {
-    #[new]
-    fn new(runner: Py<PyAny>, cache: Py<PyAny>) -> Self {
-        PyPorts { runner, cache }
     }
 }

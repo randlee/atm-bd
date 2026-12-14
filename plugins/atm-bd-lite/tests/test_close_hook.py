@@ -46,8 +46,10 @@ def test_commit_stages_require_valid_evidence_and_close(stage, key, tmp_path):
     assert [action["command"] for action in actions] == ["task.close", "cron.trigger"]
 
 
-def test_commit_stage_refuses_missing_or_invalid_evidence(tmp_path):
-    reply, _ = invoke(tmp_path, "stage:dev", {}, values={"head": "not-a-commit"})
+@pytest.mark.parametrize("stage", ["stage:dev", "stage:fix", "stage:land"])
+@pytest.mark.parametrize("head", [None, "not-a-commit"])
+def test_commit_stage_refuses_missing_or_invalid_evidence(stage, head, tmp_path):
+    reply, _ = invoke(tmp_path, stage, {}, values={"head": head})
     refused(reply, "FIX_EVIDENCE")
 
 

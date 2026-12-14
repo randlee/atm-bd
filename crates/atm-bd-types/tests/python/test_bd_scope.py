@@ -142,3 +142,33 @@ def test_shared_runner_reports_command_and_parse_failures():
     ):
         with pytest.raises(BdError, match="bd command failed"):
             Bd(runner=lambda *args, result=result, **kwargs: result).phase("p")
+
+
+def test_plan_beads_use_scoped_shared_reads():
+    import subprocess
+
+    from atm_bd.bd import Bd
+
+    calls = []
+
+    def runner(args, **kwargs):
+        calls.append(args)
+        payload = '[{"id":"child","parent":"parent"}]' if args[1:3] == ["--readonly", "list"] else '[{"id":"parent"}]'
+        return subprocess.CompletedProcess(args, 0, payload, "")
+
+    rows = Bd(runner=runner).plan_beads("p")
+    assert [row["id"] for row in rows] == ["child", "parent"]
+    assert calls[0] == [
+        "bd",
+        "--readonly",
+        "list",
+        "-l",
+        "phase-p",
+        "--exclude-label",
+        "anchor",
+        "--all",
+        "-n",
+        "0",
+        "--json",
+    ]
+    assert calls[1][1:4] == ["list", "--id", "parent"]
