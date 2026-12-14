@@ -18,10 +18,9 @@ def test_release_and_prerelease_versions_have_separate_environments(tmp_path):
 def test_latest_ignores_prereleases_and_incomplete_environments(tmp_path, monkeypatch):
     monkeypatch.setattr(venvs, "_matches", lambda python, name, version: True)
     for version in ("1.0.0", "1.3.0", "2.0.0rc1"):
-        python = venvs.interpreter("thing", version, tmp_path)
+        python = venvs.environment("thing", version, tmp_path) / "bin/python"
         python.parent.mkdir(parents=True)
         python.write_text("")
-        (python.parent.parent / ".complete").touch()
     assert venvs.latest_released("thing", tmp_path) == "1.3.0"
     with pytest.raises(CommandFailure, match="PROFILE_VERSION_UNAVAILABLE"):
         venvs.latest_released("missing", tmp_path)
@@ -61,9 +60,9 @@ def test_named_version_tries_pypi_then_verified_github_wheel(tmp_path, monkeypat
             return subprocess.CompletedProcess(args, 0)
         if args[0] == "gh":
             directory = Path(args[args.index("--dir") + 1])
-            if args[args.index("--pattern") + 1] == "*.whl":
+            if "*.whl" in args:
                 (directory / "example-1.0rc1-py3-none-any.whl").write_bytes(b"wheel")
-            else:
+            if "checksums.txt" in args:
                 digest = hashlib.sha256(b"wheel").hexdigest()
                 (directory / "checksums.txt").write_text(f"{digest}  example-1.0rc1-py3-none-any.whl\n")
             return subprocess.CompletedProcess(args, 0)
@@ -76,7 +75,6 @@ def test_named_version_tries_pypi_then_verified_github_wheel(tmp_path, monkeypat
     assert python == tmp_path / ".local/share/atm-bd/dogfood/example-1.0rc1/bin/python"
     assert any("example==1.0rc1" in call and "--find-links" not in call for call in calls)
     assert any("--find-links" in call and "example==1.0rc1" in call for call in calls)
-    assert (python.parent.parent / ".complete").is_file()
 
 
 def test_floor_warning_uses_selected_profile_distribution_requirements(tmp_path, monkeypatch):
