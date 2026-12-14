@@ -1,0 +1,11 @@
+phase = "b"
+team = "atm-bd"
+phase-lead = "ab-lead"
+lead = "ab-lead"
+root = "abd-phase-b"
+plan = "plans/phase-b/phase-b.jsonl"
+integration_branch = "integrate/phase-b"
+
+[plugin]
+profile = "atm-bd-lite"
+repo = "randlee/atm-bd"
