@@ -25,6 +25,7 @@ def _fixture(root: Path) -> Path:
 
 
 def test_release_report_gate_passes_and_names_missing_or_failing_reports(tmp_path, monkeypatch):
+    monkeypatch.setattr(check_release_reports, "profiles", lambda root: ["atm-bd-lite", "second-profile"])
     monkeypatch.setattr(check_release_reports.subprocess, "run", lambda *a, **k: type("Result", (), {"stdout": ""})())
     root = _fixture(tmp_path)
     assert check_release_reports.check(root, "1.2.3") is None
@@ -45,7 +46,8 @@ def test_release_report_gate_passes_and_names_missing_or_failing_reports(tmp_pat
     )
 
 
-def test_phase_report_required_for_new_phase_file(tmp_path):
+def test_phase_report_required_for_new_phase_file(tmp_path, monkeypatch):
+    monkeypatch.setattr(check_release_reports, "profiles", lambda root: ["atm-bd-lite", "second-profile"])
     root = _fixture(tmp_path)
     def git(*args):
         subprocess.run(["git", *args], cwd=root, check=True, capture_output=True)
@@ -59,6 +61,7 @@ def test_phase_report_required_for_new_phase_file(tmp_path):
     (root / ".atm-bd/phase-example.toml").write_text('phase = "example"\n')
     git("add", ".atm-bd/phase-example.toml")
     git("commit", "-m", "phase")
+    git("tag", "v1.2.3")
     assert "PHASE_REPORT_MISSING" in check_release_reports.check(root, "1.2.3")
     report = root / "site/reports/v1.2.3/atm-bd-lite/phase-example"
     report.mkdir(parents=True)

@@ -6,19 +6,15 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
-import tomllib
 from pathlib import Path
 
 GENERATE = "python3 -m atm_bd.release_reports"
 
 
 def profiles(root: Path) -> list[str]:
-    directory = root / "plugins"
-    return sorted(
-        tomllib.loads((path / "profile.toml").read_text(encoding="utf-8"))["name"]
-        for path in directory.iterdir()
-        if path.is_dir() and (path / "profile.toml").is_file()
-    )
+    from atm_bd.plugins import specs
+
+    return sorted(specs())
 
 
 def check(root: Path, version: str) -> str | None:
@@ -42,7 +38,7 @@ def check(root: Path, version: str) -> str | None:
             count = len(issues) if isinstance(issues, list) else "unknown"
             return f"RELEASE_REPORT_ISSUES: {directory / 'compiler.json'} has {count} issue(s); run: {GENERATE}"
     try:
-        tag = subprocess.run(["git", "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", "HEAD"], cwd=root, check=True, capture_output=True, text=True).stdout.strip()
+        tag = subprocess.run(["git", "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", "--exclude", version_dir, "HEAD"], cwd=root, check=True, capture_output=True, text=True).stdout.strip()
         added = subprocess.run(["git", "diff", "--name-only", "--diff-filter=A", tag, "HEAD", "--", ".atm-bd/phase-*.toml"], cwd=root, check=True, capture_output=True, text=True).stdout.splitlines()
     except (OSError, subprocess.CalledProcessError) as error:
         return f"PHASE_REPORT_GIT_ERROR: cannot identify phases since previous release: {error}"

@@ -922,4 +922,8 @@ def test_lite_validation_calls_core(monkeypatch, tmp_path):
     sentinel = [Finding("core finding", False)]
     monkeypatch.setattr(atm_bd_lite, "require_skills", lambda _repo: None)
     monkeypatch.setattr(CoreProfile, "validate", lambda self, ctx: sentinel)
-    assert atm_bd_lite.PhaseProfile().validate(SimpleNamespace(beads_repo=tmp_path)) == sentinel
+    monkeypatch.setattr(atm_bd_lite.phase, "_raw", lambda _: {})
+    assert (
+        atm_bd_lite.PhaseProfile().validate(SimpleNamespace(beads_repo=tmp_path, config=SimpleNamespace(phase="p")))
+        == sentinel
+    )

@@ -102,15 +102,14 @@ def plan_export(phase_name: str, *, cwd: Path | None = None) -> None:
     if not isinstance(root, str) or not root or not isinstance(plan, str):
         raise CommandFailure("PHASE_CONFIG_INVALID: phase file needs root and plan")
     try:
-        graph = build_graph(
-            root,
-            getattr(profile, "container_stage", "sprint"),
-            Bd(repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS).plan_beads(phase_name, root=root),
-        )
+        beads = Bd(repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS).plan_beads(phase_name, root=root)
+        graph = build_graph(root, getattr(profile, "container_stage", "sprint"), beads)
         index, dag = export_graph(repo, phase_name, plan, graph)
+        bead_export = index.with_name(f"phase-{phase_name}.beads.jsonl")
+        bead_export.write_text("".join(json.dumps(row, sort_keys=True) + "\n" for row in beads), encoding="utf-8")
     except (OSError, TypeError, ValueError) as error:
         raise CommandFailure(f"PHASE_BEADS_INVALID: cannot export plan: {error}") from error
-    print(f"Wrote {index} and {dag}")
+    print(f"Wrote {index}, {dag} and {bead_export}")
 
 
 def _config(phase_name: str, cwd: Path | None) -> tuple[PhaseConfig, Path]:
@@ -184,8 +183,37 @@ def _preflight(loaded: _Loaded, *, override: bool, command: str, report: list | 
         raise CommandFailure(_addressed(str(error), config, command)) from error
 
 
-def verify(phase_name: str, *, cwd: Path | None = None, override: bool = False, argv: Sequence[str] = ()) -> None:
-    _preflight(_load(phase_name, cwd, argv), override=override, command="verify")
+def verify(
+    phase_name: str,
+    *,
+    cwd: Path | None = None,
+    override: bool = False,
+    argv: Sequence[str] = (),
+    plan: Path | None = None,
+) -> None:
+    if plan is None:
+        _preflight(_load(phase_name, cwd, argv), override=override, command="verify")
+    else:
+        repo = (Path.cwd() if cwd is None else cwd).resolve()
+        config_path = repo / ".atm-bd" / f"phase-{phase_name}.toml"
+        try:
+            loaded = _load(phase_name, repo, argv)
+            beads = [
+                json.loads(line) for line in (repo / plan).read_text(encoding="utf-8").splitlines() if line.strip()
+            ]
+        except (OSError, ValueError, CommandFailure) as error:
+            raise CommandFailure(
+                f"PLAN_INPUT_INVALID: {config_path} or {repo / plan}: {error}; pour the phase and run atm-bd plan-export --phase {phase_name}"
+            ) from error
+        validate = getattr(loaded.profile, "validate_plan", None)
+        if not callable(validate):
+            raise CommandFailure("PLAN_VALIDATION_UNAVAILABLE: profile has no static plan checks")
+        findings = validate(loaded.context, beads)
+        print(
+            "Plan mode checks: model, branch, stack, index and profile attachment; live roster, version and bd skipped."
+        )
+        if findings:
+            raise CommandFailure("\n".join(finding.id for finding in findings))
     print(f"phase {phase_name}: valid")
 
 
@@ -233,7 +261,6 @@ def stop(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()) 
     _run(loaded.profile.stop(loaded.context), loaded, Hook.STOP)
 
 
-
 def cancel(phase_name: str, reason: str, *, cwd: Path | None = None, runner=None) -> None:
     config, repo = _config(phase_name, cwd)
     raw = phase._raw(repo / ".atm-bd" / f"phase-{phase_name}.toml")
@@ -242,14 +269,23 @@ def cancel(phase_name: str, reason: str, *, cwd: Path | None = None, runner=None
     root = raw.get("root")
     if not isinstance(root, str) or not root:
         raise CommandFailure("PHASE_CONFIG_INVALID: phase file needs root")
-    bd = Bd(repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS, runner=runner)
+    bd = Bd(repo, runner=runner)
     beads = bd.phase(config.phase)
-    reports = {b["id"] for b in beads if (b.get("metadata") or {}).get("action") == "phase_report" and b.get("status") != "closed"}
+    reports = {
+        b["id"]
+        for b in beads
+        if (b.get("metadata") or {}).get("action") == "phase_report" and b.get("status") != "closed"
+    }
     if not reports:
         raise CommandFailure("PHASE_REPORT_MISSING: attach the phase-end report before cancelling")
-    ids = sorted((b["id"] for b in beads if b.get("status") != "closed" and b["id"] != root and b["id"] not in reports), key=len, reverse=True)
+    ids = sorted(
+        (b["id"] for b in beads if b.get("status") != "closed" and b["id"] != root and b["id"] not in reports),
+        key=len,
+        reverse=True,
+    )
     if ids:
         bd.run(["close", *ids, "--reason", f"Cancelled: {reason}", "--json"])
+
 
 def console(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()) -> int:
     loaded = _load(phase_name, cwd, argv)
@@ -446,9 +482,7 @@ def profiles() -> list[str]:
     for name, root in sorted(plugins.registry().items()):
         try:
             with (root / "profile.toml").open("rb") as source:
-                manifest = tomllib.load(source)
-                name = manifest.get("name", name)
-                version = manifest.get("version", "unknown")
+                version = tomllib.load(source).get("version", "unknown")
         except (OSError, ValueError) as error:
             version = f"unknown ({error})"
         lines.append(f"{name} {version}")
@@ -567,6 +601,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         commands.add_parser(name).add_argument("--phase", required=True)
     for name in ("start", "verify"):
         commands.choices[name].add_argument("--override", action="store_true")
+    commands.choices["verify"].add_argument("--plan", type=Path)
     commands.choices["queues"].description = (
         "Status report for the phase-lead, the user or an oversight agent, as one JSON object. `must_fix` comes "
         "first: each error of the `verify` check with its remedy; fix them now. `running` is false when the phase "
@@ -604,7 +639,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "start":
             start(args.phase, override=args.override, argv=rest)
         elif args.command == "verify":
-            verify(args.phase, override=args.override, argv=rest)
+            verify(args.phase, override=args.override, argv=rest, plan=args.plan)
         elif args.command == "plan-export":
             plan_export(args.phase)
         elif args.command == "stop":

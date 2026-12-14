@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from atm_bd import atm
+from atm_bd import atm, phase
 from atm_bd.bd import Bd
 from atm_bd.cron_collect import assign_actions
 from atm_bd.cron_errors import CommandFailure
-from atm_bd.profile import CoreProfile, PhaseContext
+from atm_bd.profile import CoreProfile, PhaseContext, missing_attach
 from atm_bd_types import AtmCommand, ErrorId, Finding, Refusal
 
 HOOK_SCRIPTS = {
@@ -43,7 +43,36 @@ class PhaseProfile(CoreProfile):
 
     def validate(self, ctx: PhaseContext) -> list[Finding]:
         require_skills(ctx.beads_repo)
-        return super().validate(ctx)
+        findings = super().validate(ctx)
+        assert ctx.config is not None
+        raw = phase._raw(ctx.beads_repo / ".atm-bd" / f"phase-{ctx.config.phase}.toml")
+        if isinstance(raw, dict) and (root := raw.get("root")):
+            finding = missing_attach(
+                Bd(ctx.beads_repo).phase(ctx.config.phase, include_closed=True),
+                root=root,
+                ref="end",
+                error_id="PHASE_END_MISSING",
+                remedy="run sc-compose bead attach --request <phase-end-request.json> --json to pour lite-phase-end",
+            )
+            if finding:
+                findings.append(finding)
+        return findings
+
+    def validate_plan(self, ctx: PhaseContext, beads: list[dict]) -> list[Finding]:
+        findings = super().validate_plan(ctx, beads)
+        assert ctx.config is not None
+        raw = phase._raw(ctx.beads_repo / ".atm-bd" / f"phase-{ctx.config.phase}.toml")
+        if isinstance(raw, dict) and (root := raw.get("root")):
+            finding = missing_attach(
+                beads,
+                root=root,
+                ref="end",
+                error_id="PHASE_END_MISSING",
+                remedy="run sc-compose bead attach --request <phase-end-request.json> --json to pour lite-phase-end",
+            )
+            if finding:
+                findings.append(finding)
+        return findings
 
     def queue_warnings(self, ctx: PhaseContext) -> list[str]:
         assert ctx.config is not None

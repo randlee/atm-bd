@@ -118,19 +118,13 @@ def collect(
                     when = None
                 label = m.group(3).replace("-", " ").replace("_", " ").title()
         out.append((path, when, seq, label))
-    out.sort(
-        key=lambda t: (t[1] is not None, t[1] or dt.datetime.min, t[2]), reverse=True
-    )
+    out.sort(key=lambda t: (t[1] is not None, t[1] or dt.datetime.min, t[2]), reverse=True)
     return out
 
 
 def build_reports() -> int:
     reports = SITE / "reports"
-    versions = [
-        path
-        for path in reports.iterdir()
-        if path.is_dir() and SEMVER.fullmatch(path.name)
-    ]
+    versions = [path for path in reports.iterdir() if path.is_dir() and SEMVER.fullmatch(path.name)]
     versions.sort(key=lambda path: semver_key(path.name), reverse=True)
     cards = []
     report_count = 0
@@ -148,26 +142,16 @@ def build_reports() -> int:
     <ul>
 {profile_links}
     </ul>"""
-        (version / "index.html").write_text(
-            page(version.name, version_body), encoding="utf-8"
-        )
+        (version / "index.html").write_text(page(version.name, version_body), encoding="utf-8")
         for profile in profiles:
             items = profile_reports(profile)
             report_count += len(items)
-            entries = "\n".join(
-                report_entry(path, label, profile) for path, label in items
-            )
-            listing = (
-                f"    <ul>\n{entries}\n    </ul>"
-                if entries
-                else '    <p class="empty">No reports yet.</p>'
-            )
+            entries = "\n".join(report_entry(path, label, profile) for path, label in items)
+            listing = f"    <ul>\n{entries}\n    </ul>" if entries else '    <p class="empty">No reports yet.</p>'
             profile_body = f"""    <h1>{html.escape(profile.name)} reports</h1>
 {nav("../" * len(profile.relative_to(SITE).parts))}
 {listing}"""
-            (profile / "index.html").write_text(
-                page(f"{profile.name} reports", profile_body), encoding="utf-8"
-            )
+            (profile / "index.html").write_text(page(f"{profile.name} reports", profile_body), encoding="utf-8")
         profiles_text = (
             "\n".join(
                 f'<li><a href="{html.escape(version.relative_to(reports).as_posix())}/{html.escape(profile.name)}/index.html">'
@@ -198,9 +182,7 @@ def semver_key(value: str) -> tuple:
     major, minor, patch = (int(match.group(i)) for i in (1, 2, 3))
     prerelease = match.group(4)
     identifiers = tuple(
-        (0, int(part)) if part.isdigit() else (1, part)
-        for part in (prerelease or "").split(".")
-        if part
+        (0, int(part)) if part.isdigit() else (1, part) for part in (prerelease or "").split(".") if part
     )
     return major, minor, patch, (0, identifiers) if prerelease else (1, ())
 
@@ -210,45 +192,29 @@ def is_generated_index(path: pathlib.Path) -> bool:
 
 
 def profile_reports(profile: pathlib.Path) -> list[tuple[pathlib.Path, str]]:
-    folders = {
-        index.parent
-        for index in profile.rglob("index.html")
-        if not is_generated_index(index)
-    }
-    items = [
-        (folder / "index.html", report_title(folder / "index.html", folder.name))
-        for folder in folders
-    ]
+    folders = {index.parent for index in profile.rglob("index.html") if not is_generated_index(index)}
+    items = [(folder / "index.html", report_title(folder / "index.html", folder.name)) for folder in folders]
     items.extend(
         (path, report_title(path, path.stem))
         for path in profile.rglob("*.html")
-        if path.name != "index.html"
-        and not any(folder in path.parents for folder in folders)
+        if path.name != "index.html" and not any(folder in path.parents for folder in folders)
     )
     return sorted(items, key=lambda item: item[0].relative_to(profile).as_posix())
 
 
 def report_title(path: pathlib.Path, fallback: str) -> str:
     match = HTML_TITLE.search(path.read_text(encoding="utf-8"))
-    return (
-        html.unescape(match.group(1).strip())
-        if match
-        else fallback.replace("-", " ").title()
-    )
+    return html.unescape(match.group(1).strip()) if match else fallback.replace("-", " ").title()
 
 
 def report_entry(path: pathlib.Path, label: str, profile: pathlib.Path) -> str:
-    return (
-        f'<li><a href="{html.escape(path.relative_to(profile).as_posix())}">'
-        f"{html.escape(label)}</a></li>"
-    )
+    return f'<li><a href="{html.escape(path.relative_to(profile).as_posix())}">{html.escape(label)}</a></li>'
 
 
 def build_diagrams() -> int:
     items = collect("diagrams/**/*.html")
     items.extend(
-        (p, when, seq, p.parent.name.replace("-", " "))
-        for p, when, seq, _label in collect("examples/*/report.html")
+        (p, when, seq, p.parent.name.replace("-", " ")) for p, when, seq, _label in collect("examples/*/report.html")
     )
     if items:
         entries = "\n".join(
@@ -266,9 +232,7 @@ def build_diagrams() -> int:
 {nav()}
 {listing}
     <footer>Generated from <code>site/diagrams/</code> and <code>site/examples/</code>.</footer>"""
-    (SITE / "diagrams" / "index.html").write_text(
-        page("Diagrams", body), encoding="utf-8"
-    )
+    (SITE / "diagrams" / "index.html").write_text(page("Diagrams", body), encoding="utf-8")
     return len(items)
 
 
@@ -288,11 +252,7 @@ def build_announcements() -> int:
     if rows:
         entries = "\n".join(
             f'      <li><a href="{html.escape(md.with_suffix(".html").name)}">{html.escape(title)}</a>'
-            + (
-                f' <span class="sub">{when:%B} {when.day}, {when.year}</span>'
-                if when
-                else ""
-            )
+            + (f' <span class="sub">{when:%B} {when.day}, {when.year}</span>' if when else "")
             + "</li>"
             for when, title, md in rows
         )
@@ -304,9 +264,7 @@ def build_announcements() -> int:
 {nav()}
 {listing}
     <footer>Generated from <code>site/announcements/*.md</code>.</footer>"""
-    (SITE / "announcements" / "index.html").write_text(
-        page("Announcements", body), encoding="utf-8"
-    )
+    (SITE / "announcements" / "index.html").write_text(page("Announcements", body), encoding="utf-8")
     return len(rows)
 
 
@@ -332,9 +290,7 @@ def render_markdown_to_html(md: pathlib.Path) -> None:
                 in_list = True
             out.append(f"      <li>{inline(html.escape(line[2:]))}</li>")
         elif line.startswith(">"):
-            out.append(
-                f"    <blockquote>{inline(html.escape(line.lstrip('> ')))}</blockquote>"
-            )
+            out.append(f"    <blockquote>{inline(html.escape(line.lstrip('> ')))}</blockquote>")
         else:
             out.append(f"    <p>{inline(html.escape(line))}</p>")
     if in_list:
@@ -364,9 +320,7 @@ def main() -> None:
     n_reports = build_reports()
     n_diagrams = build_diagrams()
     n_ann = build_announcements()
-    print(
-        f"OK: {n_reports} report(s), {n_diagrams} diagram(s), {n_ann} announcement(s)"
-    )
+    print(f"OK: {n_reports} report(s), {n_diagrams} diagram(s), {n_ann} announcement(s)")
 
 
 if __name__ == "__main__":

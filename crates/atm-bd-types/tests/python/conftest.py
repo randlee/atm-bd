@@ -56,3 +56,22 @@ def install_sc_gh_stack(repo: Path) -> None:
     reference = repo / ".claude/skills/sc-gh-stack/references/recipe-link.md"
     reference.parent.mkdir()
     reference.write_text("Recipe link reference.\n", encoding="utf-8")
+
+
+@pytest.fixture(autouse=True)
+def report_version_for_unrelated_repository_tests(request, monkeypatch):
+    """Legacy repository fixtures do not model the report-version input."""
+    if request.path.name in {
+        "test_cli.py",
+        "test_core_profile.py",
+        "test_install.py",
+        "test_install_determinism.py",
+        "test_install_layout.py",
+        "test_marketplace.py",
+        "test_profile_install_upgrade.py",
+        "test_repo_config_roles.py",
+        "test_transaction_compiler.py",
+    }:
+        from atm_bd import cli
+
+        monkeypatch.setattr(cli, "_reports_version", lambda *_args, **_kwargs: "v1.2.3")

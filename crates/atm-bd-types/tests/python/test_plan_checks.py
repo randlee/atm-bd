@@ -417,13 +417,14 @@ def test_plan_export_requires_top_level_bead_root(tmp_path, monkeypatch):
     monkeypatch.setattr(bd.Bd, "plan_beads", lambda *_args, **_kwargs: [])
     roots = []
     monkeypatch.setattr(cli, "build_graph", lambda root, *_: roots.append(root) or {})
-    monkeypatch.setattr(cli, "export_graph", lambda *_: ("index", "dag"))
+    monkeypatch.setattr(cli, "export_graph", lambda *_: (tmp_path / "index", tmp_path / "dag"))
     with pytest.raises(cron_errors.CommandFailure, match="phase file needs root and plan"):
         cli.plan_export("y", cwd=tmp_path)
     assert not roots
     phase["root"] = "root-bead"
     cli.plan_export("y", cwd=tmp_path)
     assert roots == ["root-bead"]
+    assert (tmp_path / "phase-y.beads.jsonl").read_text() == ""
 
 
 def test_verify_reads_closed_phase_beads_and_unlabelled_stack(tmp_path, monkeypatch):

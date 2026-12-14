@@ -7,15 +7,12 @@ import argparse
 import html
 import json
 import sys
-import tomllib
 from pathlib import Path
 
 from atm_bd import __version__, cli
 
 
-def failure_report(
-    root: Path, version: str, profile: str, kind: str, error: object
-) -> None:
+def failure_report(root: Path, version: str, profile: str, kind: str, error: object) -> None:
     directory = root / "site" / "reports" / version / profile
     directory.mkdir(parents=True, exist_ok=True)
     message = str(error)
@@ -31,10 +28,7 @@ def failure_report(
         return
     issue = {"status": "REPORT GENERATION FAILED", "where": profile, "message": message}
     (directory / "compiler.json").write_text(
-        json.dumps(
-            {"profile": profile, "version": __version__, "issues": [issue]}, indent=2
-        )
-        + "\n",
+        json.dumps({"profile": profile, "version": __version__, "issues": [issue]}, indent=2) + "\n",
         encoding="utf-8",
     )
     (directory / "compiler.html").write_text(
@@ -57,13 +51,12 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
-    version = cli._reports_version(root, args.pyproject)
-    source_profiles = {
-        tomllib.loads((path / "profile.toml").read_text())["name"]
-        for path in (root / "plugins").iterdir()
-        if (path / "profile.toml").is_file()
-    }
-    profiles = sorted(source_profiles | set(cli.plugins.registry()))
+    try:
+        version = cli._reports_version(root, args.pyproject)
+    except cli.CommandFailure as error:
+        print(error, file=sys.stderr)
+        return 1
+    profiles = sorted(cli.plugins.registry())
     if not profiles:
         print(
             "cannot generate release reports: no profiles are installed or shipped",

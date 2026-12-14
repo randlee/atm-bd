@@ -276,6 +276,9 @@ jobs:
             --manifest "${RELEASE_ARTIFACT_MANIFEST}" \
             --workspace-toml '${{ steps.build_plan.outputs.workspace_toml }}'
 
+      - name: Install report tools
+        run: python3 -m pip install ./crates/atm-bd-types
+
       - id: reports
         name: Verify committed reports for every shipped profile
         if: ${{ always() && steps.meta.outcome == 'success' }}

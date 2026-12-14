@@ -75,6 +75,12 @@ def _config(ctx: PhaseContext) -> PhaseConfig:
     return ctx.config
 
 
+def missing_attach(beads: list[dict], *, root: str, ref: str, error_id: str, remedy: str) -> Finding | None:
+    if any(str(bead.get("id", "")).startswith(f"{root}.{ref}-") for bead in beads):
+        return None
+    return Finding(f"{error_id}: {remedy}", True)
+
+
 class CoreProfile:
     """Every method's core default."""
 
@@ -109,6 +115,38 @@ class CoreProfile:
 
     def stop(self, ctx: PhaseContext) -> list[AtmCommand]:
         return []  # the core disables the phase's hooks and ends its crons before calling this
+
+    def validate_plan(self, ctx: PhaseContext, beads: list[dict]) -> list[Finding]:
+        from atm_bd_types import Refusal
+
+        from .plan_checks import PlanChecks
+        from .plan_graph import build_graph, read_index
+
+        config, repo = _config(ctx), ctx.beads_repo
+        raw = phase._raw(repo / ".atm-bd" / f"phase-{config.phase}.toml")
+        if isinstance(raw, Refusal) or not isinstance(raw.get("root"), str):
+            raise CommandFailure(f"PHASE_CONFIG_INVALID: phase-{config.phase}.toml needs root; pour the phase")
+        settings = {**(raw.get("plugin") or {}), "root": raw["root"]}
+        plan = raw.get("plan") or ""
+        index, errors = read_index(repo, plan) if plan else ([], ["phase file needs a plan index path"])
+        graph = build_graph(raw["root"], self.container_stage, beads)
+        checks = PlanChecks(
+            config.phase,
+            settings,
+            beads,
+            config.integration_branch or "",
+            [],
+            graph,
+            self.container_stage,
+            repo,
+            plan,
+            index,
+            errors,
+        )
+        checkers = {**CoreProfile.plan_checks, **self.plan_checks}
+        return [
+            Finding(issue, True) for key, checker in checkers.items() if key != "reviewers" for issue in checker(checks)
+        ]
 
     def validate(self, ctx: PhaseContext) -> list[Finding]:
         from atm_bd_types import Refusal

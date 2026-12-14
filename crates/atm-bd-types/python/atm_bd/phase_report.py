@@ -228,7 +228,6 @@ def collect(beads_dir: Path, team: str, phase: str, root: str) -> Row:
             "title": b.get("title", ""),
             "description": b.get("description", ""),
             "status": b.get("status", ""),
-            "close_reason": b.get("close_reason", ""),
             "created_at": b.get("created_at"),
             "closed_at": b.get("closed_at"),
             "children": children.get(b["id"], []),
