@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Phase r2 report</title>
+  <style>
+body { font: 16px/1.5 system-ui, sans-serif; margin: 2rem auto; max-width: 1100px; padding: 0 1rem; color: #172033; }
+.meta { color: #596579; }
+table { border-collapse: collapse; width: 100%; margin: 1rem 0 2rem; }
+th, td { border: 1px solid #cbd5e1; padding: .55rem; text-align: left; vertical-align: top; }
+.red { color: #991b1b; background: #fee2e2; }
+    h1, h2 { line-height: 1.2; }
+    .track { position: relative; min-width: 420px; height: 1.6rem; background: repeating-linear-gradient(90deg,#f1f5f9 0,#f1f5f9 9.8%,#dbe3ed 10%); }
+    .bar { position: absolute; height: 1.3rem; top: .15rem; overflow: hidden; background: #2563eb; color: white; text-decoration: none; white-space: nowrap; border-radius: 3px; padding-left: .3rem; box-sizing: border-box; }
+    .warn { background: #fff7ed; color: #9a3412; }
+    code { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <h1>Phase r2 report</h1>
+  <p class="meta">Team atm-bd · generated 2026-12-14T02:39:21.229684Z · 10 sprints · 41 discrepancies · 0 warnings</p>
+  <h2>Sprint timeline</h2>
+  <table>
+    <thead><tr><th>Sprint</th><th>Status</th><th>First assignment → sprint close</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><a href="sprint-abd-phase-r2.end-fixes.html">Triage and fix phase findings</a><br /><code>abd-phase-r2.end-fixes</code></th><td>closed</td><td><div class="track"><a class="bar" href="sprint-abd-phase-r2.end-fixes.html" style="left:98.43%;width:1.55%" title="">abd-phase-r2.end-fixes</a></div></td></tr>
+      <tr><th scope="row"><a href="sprint-abd-r2-1.html">r2-1: REQ/ADR records for A2 and A6</a><br /><code>abd-r2-1</code></th><td>closed</td><td><div class="track"><a class="bar" href="sprint-abd-r2-1.html" style="left:1.7%;width:24.99%" title="Write the REQ records for A2 (install layout: ANC-146, 121, 124, 056, 065, 079, 025, 075, 076, 122, 123, 057, 106, 107, 126, 125, 127, 128) and A6 (profile-bases: ANC-116, 054, 058, 059, 117, 118, 119, 055; ANC-120 deferred, no uninstall), numbered from REQ-ABD-0069 on, plus one ADR from ADR-ABD-0008 on, in the files this sprint owns. Plan source: ~/.config/atm/share/atm-bd/file-reorg-plan.md sections A2 and A6. Raptor template, one REQ per anchor group in plan order, each restating its locked anchor and adding nothing. Does not close A0.1&#x27;s A3/A4/A7 records. Source bead: abd-jcrc.1.
+
+Plan text, copied verbatim from file-reorg-plan.md rev 3:
+
+### A2. Install layout (`plugins.py` install, `registry()`, users of `HARNESS_DIRS`)
+
+- **Roles:** one copy, at `.atm-bd/&lt;profile&gt;/roles/&lt;file&gt;` or, when shared, `.atm-bd/&lt;profile-base&gt;/roles/&lt;file&gt;`, and none in the harness `roles/` folders (ANC-146, 025).
+- **Formulas, templates and references:** one set under `.atm-bd/&lt;profile&gt;/` or `.atm-bd/&lt;profile-base&gt;/`, committed (ANC-121, 124, 056, 065, 079, 025).
+- **`SKILL.md` and agent files:** one copy per harness folder (ANC-075, 076). They name templates by a path from the repo root (ANC-122, 123).
+- **Checksums:** recorded for every file install writes (ANC-057).
+- **Edited files:** on reinstall or upgrade, print a warning naming the file and keep it; replace it only with `--force` (ANC-106, 107, 126). This replaces today&#x27;s &quot;was edited locally; replaced&quot; behavior, including its stale hint (`plugins.py:575-589`).
+- **Never written:** `*.local.*` files (ANC-125) and `quality-policy.md` (ANC-127).
+- **Missing quality policy:** if a quality-mgr repo has no `quality-policy.md`, print a warning naming it (ANC-128).
+- **Migration:** upgrade deletes an old per-harness copy only if its sha256 matches the manifest. For an edited copy it prints the ANC-106 warning and deletes it only with `--force`. It lists every copy it deleted.
+
+DONE, one check per anchor, in a scratch repo:
+- `git ls-files` shows the layout (146, 121, 124, 056, 065, 079).
+- Each harness folder has its `SKILL.md` and agent files (075, 076), and the template paths they name resolve from the repo root (122, 123).
+- The manifest has a checksum for every written file (057).
+- An edited file → warning, file kept; `--force` → replaced (106, 107, 126).
+- A pre-existing `.local.` file and `quality-policy.md` are byte-identical after install (125, 127).
+- A missing `quality-policy.md` → warning (128).
+- An edited old copy survives the migration without `--force`.
+
+
+### A6. Profile-bases
+
+- Declared with `base = &quot;&lt;base&gt;&quot;` in `profile.toml` (ANC-116). A base is files only, with no class.
+- Written to `.atm-bd/&lt;base&gt;/`, one copy, on both install and upgrade (ANC-054, 058, 059, 117).
+- **Roles shared by the profiles live in the base:** `.atm-bd/&lt;base&gt;/roles/` (ANC-025: the path names the profile-base). A3&#x27;s `atm-bd instructions` reads a profile&#x27;s own roles first, then its base&#x27;s roles, labeled with the profile in use (arch-ai, arch-hex finding 36).
+- Profiles that share a base upgrade together; upgrading one alone either upgrades all of them or is refused (ANC-118).
+- A repo may have one or several of them installed (ANC-119).
+- Lint reports a file that&#x27;s in both the base and a profile, or in two profiles (ANC-055).
+- **No uninstall command** (at Rand&#x27;s direction). ANC-120 stays locked but deferred: it isn&#x27;t exercised until an uninstall command exists, and the gate doesn&#x27;t count it as covered.
+
+DONE, with a fixture package of one base and two profiles:
+- `base =` in `profile.toml` is what declares the base (116).
+- Installing one profile also installs its base (058), into `.atm-bd/&lt;base&gt;/` and not `.atm-bd/&lt;profile&gt;/` (054).
+- A repo with only one of the profiles installed is valid (119).
+- Install one, then both: one base copy (059).
+- Upgrading rewrites the base files (117).
+- Upgrading one alone either upgrades both or is refused (118).
+- A conflicting file is reported by lint (055).
+
+
+
+Governing anchors (statements copied verbatim from anchors.json):
+- ANC-025: Every formula file and role file installed or read by atm-bd must sit under a directory path that contains the name of the profile, or of the profile-base (ANC-146), that owns it.
+- ANC-054: When a profile declares a profile-base, atm-bd install must write the formula and template files that the profile-base provides to .atm-bd/&lt;profile-base&gt;/ and not to .atm-bd/&lt;profile&gt;/.
+- ANC-055: atm-bd lint must report a conflict when two profiles, or a profile and its profile-base, both provide a file at the same installed path.
+- ANC-056: atm-bd install must write each template file that only one profile provides to .atm-bd/&lt;profile&gt;/templates/ in the repository.
+- ANC-057: atm-bd install must record a checksum for each formula file and template file it writes under .atm-bd/.
+- ANC-058: When atm-bd install installs a profile that declares a profile-base, it must also install that profile-base&#x27;s formula and template files.
+- ANC-059: After atm-bd install has installed two profiles that declare the same profile-base, the repository must contain exactly one copy of each formula and template file that the profile-base provides.
+- ANC-065: atm-bd install must write each formula file that only one profile provides to .atm-bd/&lt;profile&gt;/formulas/ in the repository.
+- ANC-075: atm-bd install must write each profile skill&#x27;s SKILL.md into the skills folder of every supported harness (.claude/skills/, .codex/skills/, .cursor/skills/).
+- ANC-076: atm-bd install must write a copy of each profile agent file into an agents/ folder inside every supported harness folder (.claude/, .codex/ and .cursor/).
+- ANC-079: atm-bd install must consolidate each skill&#x27;s reference files in the repository under .atm-bd/&lt;profile&gt;/ or .atm-bd/&lt;profile-base&gt;/.
+- ANC-106: Before atm-bd install replaces an installed file that was edited after atm-bd install wrote it, atm-bd install must print a warning that names that file.
+- ANC-107: When run with its force option (--force or an equivalent flag), atm-bd install must replace installed files that were edited after atm-bd install wrote them.
+- ANC-116: A profile that has a profile-base must declare it with base = &quot;&lt;profile-base&gt;&quot; in its profile.toml.
+- ANC-117: atm-bd must write the profile-base whenever it installs or upgrades a profile that uses that profile-base.
+- ANC-118: atm-bd must upgrade all profiles that share a profile-base together and must not upgrade one of them separately, whether on a computer or in a repository.
+- ANC-119: atm-bd install must allow a repository to have either one or several of the profiles that share a profile-base installed.
+- ANC-121: A repository must contain only a single set of a profile&#x27;s formula and template files, not one set per harness folder.
+- ANC-122: A profile&#x27;s skill or agent files must call sc-compose with a template path relative to the repository root that names a template file in the repository.
+- ANC-123: A profile&#x27;s skill or agent files must call atm task assign with a template path relative to the repository root that names a template file in the repository.
+- ANC-124: Formula and template files that atm-bd install writes under .atm-bd/ must be tracked by git in the repository so they can be committed.
+- ANC-125: atm-bd install must not touch any &#x27;.local.&#x27; file: it must not write, overwrite or delete a file whose name contains &#x27;.local.&#x27;.
+- ANC-126: atm-bd install must overwrite an installed file that was edited after installation only when run with --force or an equivalent option.
+- ANC-127: atm-bd install must not write a repository&#x27;s quality-policy.md.
+- ANC-128: When a repository whose workflow uses the quality-mgr role has no quality-policy.md, atm-bd must print a warning that names the missing quality-policy.md.
+- ANC-146: A repository must contain exactly one copy of each role file: at .atm-bd/&lt;profile&gt;/roles/&lt;file&gt; for a role file one profile provides, or at .atm-bd/&lt;profile-base&gt;/roles/&lt;file&gt; for a role file shared through a profile-base.
+
+Plan-review and gate notes:
+arch-hex n17: A2&#x27;s records cite ANC-146, not retired ANC-060.
+A3&#x27;s records are outside this sprint; atm-bd instructions role lines naming the owning profile (ANC-021) are A3&#x27;s. Reinstall keeps an edited file and never merges hand edits back in (ANC-091).
+
+">abd-r2-1</a></div></td></tr>
+      <tr><th scope="row"><a href="sprint-abd-r2-2.html">r2-2: A2 install layout</a><br /><code>abd-r2-2</code></th><td>closed</td><td><div class="track"><a class="bar" href="sprint-abd-r2-2.html" style="left:26.7%;width:42.39%" title="Implement plan A2 (~/.config/atm/share/atm-bd/file-reorg-plan.md): roles one copy under .atm-bd/&lt;profile&gt;/roles or .atm-bd/&lt;profile-base&gt;/roles; formulas, templates and references one committed set under .atm-bd/&lt;profile&gt;/; SKILL.md and agents one copy per harness folder naming templates by repo-root path; checksums for every written file; edited file -&gt; warning and kept, replaced only with --force (replaces plugins.py:575-589); never write *.local.* or quality-policy.md; missing quality-policy.md -&gt; warning; migration deletes an old copy only on sha256 match. Includes review-wave1 F12/F13. requirements become sprint 1&#x27;s REQ ids when they merge. Source bead: abd-24a6.
+
+Plan text, copied verbatim from file-reorg-plan.md rev 3:
+
+### A2. Install layout (`plugins.py` install, `registry()`, users of `HARNESS_DIRS`)
+
+- **Roles:** one copy, at `.atm-bd/&lt;profile&gt;/roles/&lt;file&gt;` or, when shared, `.atm-bd/&lt;profile-base&gt;/roles/&lt;file&gt;`, and none in the harness `roles/` folders (ANC-146, 025).
+- **Formulas, templates and references:** one set under `.atm-bd/&lt;profile&gt;/` or `.atm-bd/&lt;profile-base&gt;/`, committed (ANC-121, 124, 056, 065, 079, 025).
+- **`SKILL.md` and agent files:** one copy per harness folder (ANC-075, 076). They name templates by a path from the repo root (ANC-122, 123).
+- **Checksums:** recorded for every file install writes (ANC-057).
+- **Edited files:** on reinstall or upgrade, print a warning naming the file and keep it; replace it only with `--force` (ANC-106, 107, 126). This replaces today&#x27;s &quot;was edited locally; replaced&quot; behavior, including its stale hint (`plugins.py:575-589`).
+- **Never written:** `*.local.*` files (ANC-125) and `quality-policy.md` (ANC-127).
+- **Missing quality policy:** if a quality-mgr repo has no `quality-policy.md`, print a warning naming it (ANC-128).
+- **Migration:** upgrade deletes an old per-harness copy only if its sha256 matches the manifest. For an edited copy it prints the ANC-106 warning and deletes it only with `--force`. It lists every copy it deleted.
+
+DONE, one check per anchor, in a scratch repo:
+- `git ls-files` shows the layout (146, 121, 124, 056, 065, 079).
+- Each harness folder has its `SKILL.md` and agent files (075, 076), and the template paths they name resolve from the repo root (122, 123).
+- The manifest has a checksum for every written file (057).
+- An edited file → warning, file kept; `--force` → replaced (106, 107, 126).
+- A pre-existing `.local.` file and `quality-policy.md` are byte-identical after install (125, 127).
+- A missing `quality-policy.md` → warning (128).
+- An edited old copy survives the migration without `--force`.
+
+
+
+Governing anchors (statements copied verbatim from anchors.json):
+- ANC-025: Every formula file and role file installed or read by atm-bd must sit under a directory path that contains the name of the profile, or of the profile-base (ANC-146), that owns it.
+- ANC-056: atm-bd install must write each template file that only one profile provides to .atm-bd/&lt;profile&gt;/templates/ in the repository.
+- ANC-057: atm-bd install must record a checksum for each formula file and template file it writes under .atm-bd/.
+- ANC-065: atm-bd install must write each formula file that only one profile provides to .atm-bd/&lt;profile&gt;/formulas/ in the repository.
+- ANC-075: atm-bd install must write each profile skill&#x27;s SKILL.md into the skills folder of every supported harness (.claude/skills/, .codex/skills/, .cursor/skills/).
+- ANC-076: atm-bd install must write a copy of each profile agent file into an agents/ folder inside every supported harness folder (.claude/, .codex/ and .cursor/).
+- ANC-079: atm-bd install must consolidate each skill&#x27;s reference files in the repository under .atm-bd/&lt;profile&gt;/ or .atm-bd/&lt;profile-base&gt;/.
+- ANC-106: Before atm-bd install replaces an installed file that was edited after atm-bd install wrote it, atm-bd install must print a warning that names that file.
+- ANC-107: When run with its force option (--force or an equivalent flag), atm-bd install must replace installed files that were edited after atm-bd install wrote them.
+- ANC-121: A repository must contain only a single set of a profile&#x27;s formula and template files, not one set per harness folder.
+- ANC-122: A profile&#x27;s skill or agent files must call sc-compose with a template path relative to the repository root that names a template file in the repository.
+- ANC-123: A profile&#x27;s skill or agent files must call atm task assign with a template path relative to the repository root that names a template file in the repository.
+- ANC-124: Formula and template files that atm-bd install writes under .atm-bd/ must be tracked by git in the repository so they can be committed.
+- ANC-125: atm-bd install must not touch any &#x27;.local.&#x27; file: it must not write, overwrite or delete a file whose name contains &#x27;.local.&#x27;.
+- ANC-126: atm-bd install must overwrite an installed file that was edited after installation only when run with --force or an equivalent option.
+- ANC-127: atm-bd install must not write a repository&#x27;s quality-policy.md.
+- ANC-128: When a repository whose workflow uses the quality-mgr role has no quality-policy.md, atm-bd must print a warning that names the missing quality-policy.md.
+- ANC-146: A repository must contain exactly one copy of each role file: at .atm-bd/&lt;profile&gt;/roles/&lt;file&gt; for a role file one profile provides, or at .atm-bd/&lt;profile-base&gt;/roles/&lt;file&gt; for a role file shared through a profile-base.
+
+Plan-review and gate notes:
+arch-hex 59: hook/cron scripts stay at .claude/skills/&lt;profile&gt;/scripts until A7 (profile.py:77, atm_bd_lite/__init__.py:49). arch-hex 61: r2-2 does not edit cli.py; any cli.py install change is routed through r2-7. arch-hex n17: A2&#x27;s records cite ANC-146, not retired ANC-060.
+Exact paths: templates used by one profile go to .atm-bd/&lt;profile&gt;/templates/ and formulas to .atm-bd/&lt;profile&gt;/formulas/; files a profile-base provides go to .atm-bd/&lt;profile-base&gt;/templates/ and /formulas/ (A6). This code PR merges only after sprint r2-1&#x27;s REQ/ADR records have merged with judge-jev quality PASS (ANC-007, ANC-016).
+
+">abd-r2-2</a></div></td></tr>
+      <tr><th scope="row"><a href="sprint-abd-r2-3.html">r2-3: A6 profile-bases</a><br /><code>abd-r2-3</code></th><td>closed</td><td><div class="track"><a class="bar" href="sprint-abd-r2-3.html" style="left:69.09%;width:21.22%" title="Implement plan A6: base = &quot;&lt;base&gt;&quot; in profile.toml; base written once to .atm-bd/&lt;base&gt;/ on install and upgrade; shared roles in the base; profiles sharing a base upgrade together or the upgrade is refused; lint reports a file in both base and profile or in two profiles. No uninstall (ANC-120 deferred). Source bead: abd-ny4t.
+
+Plan text, copied verbatim from file-reorg-plan.md rev 3:
+
+### A6. Profile-bases
+
+- Declared with `base = &quot;&lt;base&gt;&quot;` in `profile.toml` (ANC-116). A base is files only, with no class.
+- Written to `.atm-bd/&lt;base&gt;/`, one copy, on both install and upgrade (ANC-054, 058, 059, 117).
+- **Roles shared by the profiles live in the base:** `.atm-bd/&lt;base&gt;/roles/` (ANC-025: the path names the profile-base). A3&#x27;s `atm-bd instructions` reads a profile&#x27;s own roles first, then its base&#x27;s roles, labeled with the profile in use (arch-ai, arch-hex finding 36).
+- Profiles that share a base upgrade together; upgrading one alone either upgrades all of them or is refused (ANC-118).
+- A repo may have one or several of them installed (ANC-119).
+- Lint reports a file that&#x27;s in both the base and a profile, or in two profiles (ANC-055).
+- **No uninstall command** (at Rand&#x27;s direction). ANC-120 stays locked but deferred: it isn&#x27;t exercised until an uninstall command exists, and the gate doesn&#x27;t count it as covered.
+
+DONE, with a fixture package of one base and two profiles:
+- `base =` in `profile.toml` is what declares the base (116).
+- Installing one profile also installs its base (058), into `.atm-bd/&lt;base&gt;/` and not `.atm-bd/&lt;profile&gt;/` (054).
+- A repo with only one of the profiles installed is valid (119).
+- Install one, then both: one base copy (059).
+- Upgrading rewrites the base files (117).
+- Upgrading one alone either upgrades both or is refused (118).
+- A conflicting file is reported by lint (055).
+
+
+
+Governing anchors (statements copied verbatim from anchors.json):
+- ANC-025: Every formula file and role file installed or read by atm-bd must sit under a directory path that contains the name of the profile, or of the profile-base (ANC-146), that owns it.
+- ANC-054: When a profile declares a profile-base, atm-bd install must write the formula and template files that the profile-base provides to .atm-bd/&lt;profile-base&gt;/ and not to .atm-bd/&lt;profile&gt;/.
+- ANC-055: atm-bd lint must report a conflict when two profiles, or a profile and its profile-base, both provide a file at the same installed path.
+- ANC-058: When atm-bd install installs a profile that declares a profile-base, it must also install that profile-base&#x27;s formula and template files.
+- ANC-059: After atm-bd install has installed two profiles that declare the same profile-base, the repository must contain exactly one copy of each formula and template file that the profile-base provides.
+- ANC-116: A profile that has a profile-base must declare it with base = &quot;&lt;profile-base&gt;&quot; in its profile.toml.
+- ANC-117: atm-bd must write the profile-base whenever it installs or upgrades a profile that uses that profile-base.
+- ANC-118: atm-bd must upgrade all profiles that share a profile-base together and must not upgrade one of them separately, whether on a computer or in a repository.
+- ANC-119: atm-bd install must allow a repository to have either one or several of the profiles that share a profile-base installed.
+
+Plan-review and gate notes:
+Skill reference files a base provides consolidate under .atm-bd/&lt;base&gt;/ as well (ANC-079). Install and upgrade of a base never write or change *.local.* files (ANC-125). This code PR merges only after sprint r2-1&#x27;s records have merged (ANC-015).
+
+">abd-r2-3</a></div></td></tr>
+      <tr><th scope="row"><a href="sprint-abd-r2-4.html">r2-4: unreadable phase file refuses; Bd method for r2-7</a><br /><code>abd-r2-4</code></th><td>closed</td><td><div class="track"><a class="bar" href="sprint-abd-r2-4.html" style="left:15.31%;width:7.26%" title="Review W1 F23: phase._raw returns a typed Refusal with a remedy instead of {} when the phase file cannot be read or parsed. Also adds the Bd method in bd.py where cli._plan_beads lands, for r2-7 (arch-hex 60): a phase-scoped read (bd ready/list -l phase-&lt;x&gt; --exclude-label anchor), the same shape as today&#x27;s call. arch-ai ruling 12-12: no timeout is added or changed here. F5&#x27;s default bound moves into A4 (abd-n5of) as a setting with a global default (ANC-141); no constant in code, and no fail-fast timeout (ANC-147). Source bead: abd-0g3v.
+">abd-r2-4</a></div></td></tr>
+      <tr><th scope="row"><a href="sprint-abd-r2-5.html">r2-5: templates&#x27; bd queries exclude anchor beads</a><br /><code>abd-r2-5</code></th><td>closed</td><td><div class="track"><a class="bar" href="sprint-abd-r2-5.html" style="left:1.87%;width:1.33%" title="Review W1 F7: every bd list/ready in agent templates gets --exclude-label anchor (ANC-144); triage&#x27;s read gets -n 0. Source bead: abd-fien.">abd-r2-5</a></div></td></tr>
+      <tr><th scope="row"><a href="sprint-abd-r2-6.html">r2-6: delete unused Rust Phase BO types</a><br /><code>abd-r2-6</code></th><td>closed</td><td><div class="track"><a class="bar" href="sprint-abd-r2-6.html" style="left:1.62%;width:1.21%" title="arch-ai decision 12-12 (F21): delete the unused Phase BO types (~250 lines). Consumer search in atm-bd, hexide-bd and atm-core goes in the PR body. If any build breaks, stop and report to ab-lead. Source bead: abd-9zjg.">abd-r2-6</a></div></td></tr>
+      <tr><th scope="row"><a href="sprint-abd-r2-7.html">r2-7: core never imports the CLI</a><br /><code>abd-r2-7</code></th><td>closed</td><td><div class="track"><a class="bar" href="sprint-abd-r2-7.html" style="left:22.58%;width:2.67%" title="Review W1 F8/F19/F20: A5&#x27;s CoreProfile.validate imports cli helpers; move them to core, one restore() helper. ~21 lines. Source bead: abd-9upk.
+
+Plan-review and gate notes:
+arch-hex 60: _load_profile moves to profile.py (not plugins.py); _plan_beads lands as a Bd method in bd.py, done by r2-4 first; r2-7 follows r2-4, not r2-3.
+Behavior is unchanged: implementation modules under .atm-bd/&lt;profile&gt;/ still import as A5 shipped them (ANC-094); the moved _plan_beads query keeps bd ready/list -l phase-&lt;x&gt; --exclude-label anchor (ANC-144).
+">abd-r2-7</a></div></td></tr>
+      <tr><th scope="row"><a href="sprint-abd-r2-8.html">r2-8: atm command timeout and nag sender identity</a><br /><code>abd-r2-8</code></th><td>closed</td><td><div class="track"><a class="bar" href="sprint-abd-r2-8.html" style="left:76.06%;width:7.44%" title="Fix sprint added to phase r2 by re-planning (arch-ai 13 Dec, &quot;Go on both one-line fixes, inside phase r2&quot;). Text copied verbatim:
+&quot;(1) abd-itp7: raise COMMAND_TIMEOUT_SECONDS (atm_bd/__init__.py:7) so &#x27;atm members&#x27; (2.77s) fits. ANC-147 forbids only shortening bd timeouts; no fail-fast timeouts.
+(2) abd-jhgb: the nag bridge sends as the phase lead&#x27;s identity, not cron@tool.
+Each fix gets a test, and in the same PR file an atm-core issue for each (atm members latency; cron@tool send refusal / native reminder), linked at the workaround per CLAUDE.md.&quot;
+
+Base: nag.py (0.25.19/0.25.20) is on develop, not yet on integrate/phase-r2. Cut the branch from the current stack top and merge origin/develop into it first, so the fix applies to the shipped nag.py.
+Governing anchor (verbatim): ANC-147: atm-bd must not shorten the timeout of a bd call in order to fail fast; a bd call is made fast by limiting the beads it reads, not by lowering its timeout.
+Does not close: r2-3 (profile-bases), the end-fixes items.
+">abd-r2-8</a></div></td></tr>
+      <tr><th scope="row"><a href="sprint-abd-r2-9.html">r2-9: hooks answer ATM&#x27;s doctor call</a><br /><code>abd-r2-9</code></th><td>closed</td><td><div class="track"><a class="bar" href="sprint-abd-r2-9.html" style="left:88.85%;width:8.33%" title="Sprint added to phase r2 by re-planning (Rand 16:28 PT via arch-ai, msg 01M9RZ735DHH8NDER05BW3AEP3). Source bead: abd-3uau. Rand, verbatim: &quot;This must be fixed at atm-bd: atm-bd-lite&#x27;s scripts only handle real task events and never answer the health check&quot;.
+arch-ai scope, verbatim: &quot;Fix it once, in the shared atm-bd hook/cron entry that every profile&#x27;s scripts go through (lite and hexide), so any hook answers ATM&#x27;s doctor call per the atm hook protocol without per-script code. Test: each registered hook, given a doctor request, replies within its deadline (deterministic, no sleeps), and &#x27;atm doctor --team atm-bd&#x27; shows no ATM_HOOK_TIMEOUT.&quot;
+Evidence (fenix@atm-dev, atm-core#2712): on atm 1.7.2, &#x27;atm doctor --team atm-bd&#x27; gets ATM_HOOK_TIMEOUT from atm-bd-cron.py (2735 ms), atm-bd-task-assign-hook.py and atm-bd-task-hook.py (2499 ms each). Reproduce: atm doctor --team atm-bd --json | jq .hooks.
+The doctor reply lives in shared atm_bd code that every profile&#x27;s hook and cron entry reaches (not in each lite script), so hexide gets it through atm-bd. No new cron behavior and no bd query (Rand 16:03: cron is dispatch only); answering doctor is protocol, not a cron check.
+
+Added by Rand (13 Dec, direct): &quot;This needs to be documented as part of atm-bd-profile-authoring skill on a references/hook-arthoring.md (or similar)&quot;. Write .claude/skills/atm-bd-profile-authoring/references/hook-authoring.md: how a profile&#x27;s hook and cron entry scripts answer ATM&#x27;s doctor call through the public atm_bd entry point this sprint adds (its name, how to call it first in a hook&#x27;s main, what it replies, and the deadline), that lite&#x27;s hooks go through it already, and that a profile whose hooks don&#x27;t import atm_bd (e.g. its own module entry) must call it. Link it from SKILL.md and references/references.md, and keep the kit neutral (no profile names besides atm-bd-lite).
+
+Added by Rand (13 Dec, direct): &quot;The hook-authoring page should detail all info necessary to create &#x27;atm task&#x27; hooks&quot;. So hook-authoring.md is a complete guide to writing atm task hooks: the events (task.assign, task.start, task.close, and the cron schedule entry), how a hook is registered and where (profile.toml/settings, module_path, cwd, timeout_ms), the request each event receives and the reply it must give (protocol fields, success and refusal shapes, deadlines), the doctor call, the launcher/bootstrap pattern with its Python 3.8 compatibility and refusal fallback, the copy-first rule for entry scripts, and how to test a hook deterministically. Every fact comes from the code or atm&#x27;s own docs (cite the source), with nothing invented.
+">abd-r2-9</a></div></td></tr>
+    </tbody>
+  </table>
+  <p><a href="all-sprints.html">All sprint task details</a></p>
+  <h2>Discrepancies</h2>
+  <table class="red"><thead><tr><th>Kind</th><th>Bead</th><th>Task</th><th>Detail</th></tr></thead><tbody>
+    <tr><td>task-never-started</td><td>abd-phase-r2.end-fixes.fix2-triage</td><td>abd-phase-r2.end-fixes.fix2-triage</td><td>task has no start event</td></tr>
+    <tr><td>task-never-started</td><td>abd-phase-r2.end-complete_pr</td><td>abd-phase-r2.end-complete_pr</td><td>task has no start event</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-r2-2.group-triage</td><td>abd-r2-2.group-triage</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-r2-8-qa-2</td><td>abd-r2-8-qa-2</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-r2-2.fix1-triage</td><td>abd-r2-2.fix1-triage</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-r2-3.group-triage</td><td>abd-r2-3.group-triage</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-r2-8.fix1-triage</td><td>abd-r2-8.fix1-triage</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-r2-3-qa-4</td><td>abd-r2-3-qa-4</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-r2-8-qa-3</td><td>abd-r2-8-qa-3</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-r2-9.group-triage</td><td>abd-r2-9.group-triage</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-r2-7-qa-2</td><td>abd-r2-7-qa-2</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-r2-4-qa-1</td><td>abd-r2-4-qa-1</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-phase-r2.end-fixes-qa-1</td><td>abd-phase-r2.end-fixes-qa-1</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-r2-3.fix2-triage</td><td>abd-r2-3.fix2-triage</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-r2-4-qa-3</td><td>abd-r2-4-qa-3</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-r2-4-qa-4</td><td>abd-r2-4-qa-4</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-r2-4-qa-2</td><td>abd-r2-4-qa-2</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-r2-9.fix1-triage</td><td>abd-r2-9.fix1-triage</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-phase-r2.end-create_pr</td><td>abd-phase-r2.end-create_pr</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-r2-2-qa-3</td><td>abd-r2-2-qa-3</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-r2-8.group-triage</td><td>abd-r2-8.group-triage</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-r2-8-qa-5</td><td>abd-r2-8-qa-5</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-r2-3-qa-3</td><td>abd-r2-3-qa-3</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-r2-8-qa-6</td><td>abd-r2-8-qa-6</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-r2-3-qa-1</td><td>abd-r2-3-qa-1</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-r2-8-qa-4</td><td>abd-r2-8-qa-4</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-r2-3-qa-2</td><td>abd-r2-3-qa-2</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-r2-1.group-triage</td><td>abd-r2-1.group-triage</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-r2-9-qa-4</td><td>abd-r2-9-qa-4</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-r2-9-qa-3</td><td>abd-r2-9-qa-3</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-r2-2-qa-2</td><td>abd-r2-2-qa-2</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-r2-9-qa-1</td><td>abd-r2-9-qa-1</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-r2-1-qa-1</td><td>abd-r2-1-qa-1</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-r2-2-qa-4</td><td>abd-r2-2-qa-4</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-r2-2-qa-1</td><td>abd-r2-2-qa-1</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-r2-7-qa-1</td><td>abd-r2-7-qa-1</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-phase-r2.end-fixes.fix1-triage</td><td>abd-phase-r2.end-fixes.fix1-triage</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-r2-4.group-triage</td><td>abd-r2-4.group-triage</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-r2-9-qa-2</td><td>abd-r2-9-qa-2</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-r2-3.fix1-triage</td><td>abd-r2-3.fix1-triage</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-r2-8-qa-1</td><td>abd-r2-8-qa-1</td><td>bead is closed without a task close</td></tr>
+  </tbody></table>
+  <h2>Cron warnings</h2>
+  <table class="warn"><thead><tr><th>At</th><th>Code</th><th>Text</th></tr></thead><tbody>
+    <tr><td colspan="3">None</td></tr>
+  </tbody></table>
+</body>
+</html>

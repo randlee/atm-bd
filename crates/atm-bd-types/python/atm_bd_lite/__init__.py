@@ -6,8 +6,8 @@ from pathlib import Path
 
 from atm_bd import atm
 from atm_bd.bd import Bd
-from atm_bd.cli import CommandFailure
 from atm_bd.cron_collect import assign_actions
+from atm_bd.cron_errors import CommandFailure
 from atm_bd.profile import CoreProfile, PhaseContext
 from atm_bd_types import AtmCommand, ErrorId, Finding, Refusal
 

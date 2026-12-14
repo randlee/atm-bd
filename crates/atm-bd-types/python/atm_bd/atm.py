@@ -59,6 +59,7 @@ def _members(team: str | None, phase: str, cwd: Path, runner: CommandRunner | No
     """The team's roster rows from one bounded `atm members --json`."""
     args = ["atm", "members", *(("--team", team) if team else ()), "--json"]
     env = {**os.environ, **({"ATM_TEAM": team} if team else {}), **({"ATM_IDENTITY": identity} if identity else {})}
+    # Workaround for https://github.com/randlee/atm-core/issues/2712: team roster reads take 2.77s.
     result = run_command(
         args, cwd=cwd, phase=phase, error_id=ErrorId.ATM_UNAVAILABLE, timeout=COMMAND_TIMEOUT_SECONDS,
         runner=runner, env=env,

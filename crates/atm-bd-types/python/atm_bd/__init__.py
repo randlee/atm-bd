@@ -4,7 +4,7 @@ from importlib.metadata import PackageNotFoundError, version
 
 from .relations import relations
 
-COMMAND_TIMEOUT_SECONDS = 2.5
+COMMAND_TIMEOUT_SECONDS = 5.0
 START_STOP_COMMAND_TIMEOUT_SECONDS = 30
 
 try:

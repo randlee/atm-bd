@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shlex
 import subprocess
 import time
@@ -21,8 +22,8 @@ from atm_bd.bd import Bd
 from atm_bd.cron_errors import CronFailure, start_failure
 
 
-def _command(args: list[str], repo: Path, *, timeout: float | None = 8) -> str:
-    result = subprocess.run(args, cwd=repo, capture_output=True, text=True, check=False, timeout=timeout)
+def _command(args: list[str], repo: Path, *, timeout: float | None = 8, env: dict[str, str] | None = None) -> str:
+    result = subprocess.run(args, cwd=repo, capture_output=True, text=True, check=False, timeout=timeout, env=env)
     if result.returncode:
         raise ValueError(f"{' '.join(args[:3])}: {result.stderr.strip() or result.stdout.strip()}")
     return result.stdout
@@ -91,10 +92,22 @@ def close_parents(phase: str, profile_root: Path, deadline: float | None = None)
             closed.append(row["id"])
 
 
-def _atm(args, deadline):
+def _atm(args, deadline, *, identity=None, team=None):
     cmd = ["atm", *args]
+    env = None
+    if identity is not None or team is not None:
+        env = os.environ.copy()
+        if identity is not None:
+            env["ATM_IDENTITY"] = identity
+        if team is not None:
+            env["ATM_TEAM"] = team
     try:
-        return json.loads(_command(cmd, Path.cwd(), timeout=_timeout_for(cmd, deadline)))
+        timeout = _timeout_for(cmd, deadline)
+        if env is None:
+            result = _command(cmd, Path.cwd(), timeout=timeout)
+        else:
+            result = _command(cmd, Path.cwd(), timeout=timeout, env=env)
+        return json.loads(result)
     except (OSError, subprocess.SubprocessError, ValueError) as error:
         line = shlex.join(cmd)
         raise CronFailure(

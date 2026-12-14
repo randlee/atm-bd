@@ -215,6 +215,23 @@ def test_lite_queue_warnings_use_dispatch_skips(monkeypatch, tmp_path):
     assert "CAPACITY_EXCEEDED" in PhaseProfile().queue_warnings(ctx)[0]
 
 
+def test_lite_queue_warnings_resolve_installed_skill_template(setup, monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    from atm_bd_lite import PhaseProfile
+
+    template = tmp_path / ".claude/skills/atm-bd-lite/templates/land-assignment.xml.j2"
+    template.parent.mkdir(parents=True)
+    template.write_text("{{ task_id }}")
+    monkeypatch.setattr(
+        "atm_bd_lite.Bd.ready", lambda self, phase: [bead("land", template="templates/land-assignment.xml.j2")]
+    )
+    ctx = SimpleNamespace(
+        config=SimpleNamespace(phase="p"), beads_repo=tmp_path, team="team", identity="lead", profile="atm-bd-lite"
+    )
+    assert PhaseProfile().queue_warnings(ctx) == []
+
+
 def test_missing_required_vars_skip_bad_bead_and_keep_good(setup, monkeypatch):
     _, run = setup
 

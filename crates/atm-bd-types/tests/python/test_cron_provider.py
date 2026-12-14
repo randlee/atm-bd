@@ -32,8 +32,9 @@ def test_a_full_phase_file_with_a_provider_section_loads(tmp_path):
 def test_provider_defaults_to_gh_when_absent(tmp_path):
     from atm_bd.phase import GH_PROVIDER, provider
 
-    assert provider(tmp_path, "x") == GH_PROVIDER
-    assert provider(tmp_path, "x")["create"].startswith("gh pr create")
+    repo = phase(tmp_path, "")
+    assert provider(repo, "x") == GH_PROVIDER
+    assert provider(repo, "x")["create"].startswith("gh pr create")
 
 
 def test_provider_reads_custom_create_command(tmp_path):

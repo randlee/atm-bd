@@ -36,6 +36,8 @@ def scratch(tmp_path, monkeypatch):
     (files / "profile.toml").write_text('version = "1.0"\n')
     repo = tmp_path / "repo"
     repo.mkdir()
+    (repo / ".atm-bd").mkdir()
+    (repo / ".atm-bd" / "phase-sample.toml").write_text('phase = "sample"\n')
     cfg, sent = config(tmp_path), []
     monkeypatch.setenv("ATM_IDENTITY", "lead")
     monkeypatch.chdir(repo)
@@ -44,7 +46,6 @@ def scratch(tmp_path, monkeypatch):
     monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: cfg)
     monkeypatch.setattr(cli.phase, "load_identity_for_stop", lambda *_: ("sample", "test-team"))
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
-    monkeypatch.setattr(cli, "_validate_beads", lambda *_: None)
     monkeypatch.setattr(
         atm, "_run", lambda args, *_: sent.append(args) or subprocess.CompletedProcess(args, 0, "[]", "")
     )
