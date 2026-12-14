@@ -385,7 +385,7 @@ def test_real_bd_ready_scope_and_failure(tmp_path, monkeypatch):
             return {"members": [{"name": "dev", "extra": {"max_tasks": 1}}]}
         return bd(*args[1:])
 
-    def command(args, repo, *, timeout=None):
+    def command(args, repo, *, timeout=None, env=None):
         assert args[0] == "atm"
         return json.dumps(read(*args, timeout=timeout))
 
