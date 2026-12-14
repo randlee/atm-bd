@@ -179,6 +179,7 @@ def test_install_bundled_lite(tmp_path: Path, monkeypatch, capsys) -> None:
     assert not (tmp_path / ".claude/project/quality-policy.md").exists()
     assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
     assert "Missing quality policy:" in capsys.readouterr().out
+    assert (tmp_path / ".atm-bd/atm-bd-lite/resources/pour.md").is_file()
     write_quality_policy(tmp_path)
     assert cli.main(["lint", "--profile", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
     assert (tmp_path / ".claude/skills/atm-bd-lite/SKILL.md").is_file()
@@ -758,6 +759,7 @@ def test_fresh_lite_install_lints_without_dangling_kit_references(tmp_path: Path
     assert not (tmp_path / ".claude/project/quality-policy.md").exists()
     assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
     assert "Missing quality policy:" in capsys.readouterr().out
+    assert (tmp_path / ".atm-bd/atm-bd-lite/resources/pour.md").is_file()
     write_quality_policy(tmp_path)
     monkeypatch.chdir(tmp_path)
     assert cli.main(["lint", "--profile", "atm-bd-lite"]) == 0, capsys.readouterr().err

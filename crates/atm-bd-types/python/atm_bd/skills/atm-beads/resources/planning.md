@@ -43,7 +43,7 @@ edit them as planning proceeds. The selected profile owns the execution graph.
    Check that each ID is unused before creating it; inspect an existing root
    rather than overwriting it. Preserve the phase file's existing settings.
 3. Run `/plan-hardening` on the phase beads before dispatch. Read `.atm-bd/phase-<x>.toml` for `[plugin].profile`; its installed skill's
-   `resources/pour.md` documents the profile's pour hook. Follow that reference to
+   `.atm-bd/<profile>/resources/pour.md` documents the profile's pour hook. Follow that reference to
    attach the execution graph and inspect its receipt.
 4. Set the phase file's `plan` to `plans/phase-<x>/phase-<x>.jsonl`. Run
    `atm-bd plan-export --phase <x>` to export the console index and DAG from
