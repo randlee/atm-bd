@@ -1,14 +1,14 @@
-# Requirement: atm-bd start refuses a repo that is out of date
+# Requirement: atm-bd start checks profile versions
 
 **Status:** Draft  
-**Version:** 0.3.2  
+**Version:** 0.4.0  
 **Created:** 2026-12-03  
-**Last Updated:** 2026-12-05  
+**Last Updated:** 2026-12-13  
 **Owner:** Rand Lee  
 
 ---
 
-## REQ-ABD-0025: atm-bd start refuses a repo that is out of date
+## REQ-ABD-0025: atm-bd start checks profile versions
 
 **Status:** Draft  
 
@@ -16,21 +16,21 @@
 
 **MUST statements:**
 
-- atm-bd start MUST refuse with the version mismatch error when the repo is out of date.
-- atm-bd start MUST skip the installed-record version check when it is given --override.
+- When a profile's version in the repository's `SKILL.md` is older than the installed version of that profile, `atm-bd start` MUST print a warning.
+- When a profile's version in the repository's `SKILL.md` is older than the installed version of that profile, `atm-bd start` MUST refuse to proceed unless `--override` is supplied.
+- When the atm-bd version in a profile's virtual environment is below that profile's minimum required atm-bd version, `atm-bd start` MUST print one line reporting the mismatch.
 
 ### Rationale
 
-Rand Lee (Q28, 16:10): atm-bd start blocks on any out-of-date version, because agents ignore warnings (Q30); the refusal uses ErrorId ATM_BD_VERSION_MISMATCH and the runnable remedy `atm-bd install <plugin> --repo <repo>`. When the plugin and repo are known from the phase config, the remedy names them; otherwise it keeps `<plugin>` and `<repo>`. A repo with no installed record counts as out of date, and the command overwrites the repo's installed files and writes the record. `--override` lets a user run an out-of-date repo on purpose. The check concerns the atm-bd version only; extension versions are ADR-ABD-0006 open question 3. A record newer than the machine atm-bd, of a higher major version or a higher version within the same major, is not covered here (ADR-ABD-0006 open question 2).
+The repository selects a profile version through its `SKILL.md`. A newer installed profile can require attention before starting, while `--override` allows the operator to proceed. The profile's minimum atm-bd version identifies an incompatible runtime without using `.atm-bd/installed.toml` as a start gate.
 
 ### Success Criteria
 
 **Acceptance Criteria:**
 
-- [ ] With machine atm-bd 2.0.0 and an installed record of atm-bd 1.4.0, and with machine atm-bd 1.6.1 and an installed record of atm-bd 1.6.0, use a phase config naming plugin `atm-bd-lite` and its repo path, run `atm-bd start`, and verify each refuses with ErrorId ATM_BD_VERSION_MISMATCH and remedy `atm-bd install atm-bd-lite --repo <repo>` using that repo's path.
-- [ ] In a repo with no `.atm-bd/installed.toml`, use a phase config naming plugin `atm-bd-lite`, run `atm-bd start`, and verify it refuses with ErrorId ATM_BD_VERSION_MISMATCH and remedy `atm-bd install atm-bd-lite --repo <repo>` using that repo's path; run that command, then run `atm-bd start` and verify it makes no version refusal and runs its start checks. Also run `atm-bd start --override` before install and verify it makes no version refusal and runs its start checks.
-- [ ] With machine atm-bd 1.6.1 and an installed record of atm-bd 1.6.0, run `atm-bd start --override` and verify it makes no version refusal and runs its start checks.
-- [ ] With machine atm-bd 1.6.0 and an installed record of atm-bd 1.6.0, run `atm-bd start` and verify it makes no version refusal.
+- [ ] Install a profile whose installed version is newer than the repository's `SKILL.md` version. Run `atm-bd start` without `--override` and verify it prints a warning and refuses to proceed; repeat with `--override` and verify the warning is printed and the version check permits start to proceed.
+- [ ] Run `atm-bd start` with the atm-bd version in the profile's virtual environment below the profile's minimum required atm-bd version, and verify it prints one line reporting the mismatch.
+- [ ] Remove `.atm-bd/installed.toml` and verify its absence alone does not make `atm-bd start` refuse on an installed-record version check.
 
 ### Dependencies
 
@@ -41,7 +41,7 @@ Rand Lee (Q28, 16:10): atm-bd start blocks on any out-of-date version, because a
 
 ### Implementation Notes
 
-Source: Rand Lee's Q28 rulings (3 Dec 2026, rulings-1120 entries 15:26, 15:51 and 16:10): "we should use semver for breaking changes"; every repo with atm-bd, hexide-bd or a future extension must be brought to the most recent version when the machine's binaries or wheel upgrade, per repo, not once per computer; notifying alpha-prime@hermes is part of the release process, not the product; atm-bd start blocks on any out-of-date version, with an --override flag. The file `.atm-bd/installed.toml` and the `--override` flag remain approved. Revised by Rand Lee's rule as given by arch-ai (3 Dec 2026, 17:05): a repo with no `.atm-bd/installed.toml` makes atm-bd start refuse with ATM_BD_VERSION_MISMATCH and remedy `atm-bd install`, which writes the record; `--override` still skips the check. Rand Lee later clarified that install overwrites installed files; there is no backup behavior.
+Source: Rand's approved G7-4 and G7-5 rulings in `share/atm-bd/plan-final-reports-and-pinning.md`, 13 Dec 2026. G7-4 removes the installed-record start gate and `ATM_BD_VERSION_MISMATCH`; G7-5 specifies the profile-version warning, `--override`, and the one-line minimum-version message. The profile's minimum requirement is read through `importlib.metadata.requires`.
 
 ### Related Documents
 

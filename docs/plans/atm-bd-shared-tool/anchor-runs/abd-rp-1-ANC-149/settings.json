@@ -1,0 +1,18 @@
+{
+  "data": {
+    "allow_remote_judge": true,
+    "anchor_tracker": "bd",
+    "issue_url_template": null,
+    "plan_dir": "docs/plans/atm-bd-shared-tool",
+    "repo_guidelines_path": null,
+    "reports_dir": "site/reports/plan-anchor",
+    "repository_root": "/private/var/folders/3q/0f7c3v_j6ps28gtz8xfz99km0000gn/T/atm-bd-worktree-abd-rp-1.group-dev",
+    "schema_version": 1,
+    "settings_inherited": false,
+    "settings_path": "/private/var/folders/3q/0f7c3v_j6ps28gtz8xfz99km0000gn/T/atm-bd-worktree-abd-rp-1.group-dev/.sc/plan-anchor/settings.yaml",
+    "settings_present": true,
+    "settings_relpath": ".sc/plan-anchor/settings.yaml"
+  },
+  "error": null,
+  "success": true
+}

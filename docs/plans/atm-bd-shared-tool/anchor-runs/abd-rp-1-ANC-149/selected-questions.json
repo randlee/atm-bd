@@ -1,0 +1,41 @@
+{
+  "digest": "98806ac25b95c89ee6912e6cf69f02e6be3fae12139d97142699cf28548dea98",
+  "questions": {
+    "evidenced": {
+      "type": "choice",
+      "instructions": "Does item.text contain a quoted or captured report or another checkable artifact showing what a cancelled phase report records about work, issues, and issue causes?",
+      "criteria": {
+        "yes": "An actual excerpt, captured report output, or specific test and checks support the claim. An excerpt with an issue and the reason it occurred suffices for that issue; an output explicitly reporting no work or issues substantiates an empty history.",
+        "no": "Only a general assertion that the report has the required contents is present, with no excerpt, executed test or other checkable support. An output explicitly omitting a required part also supplies no evidence of compliance.",
+        "unclear": "A concrete report, test, or artifact is cited, but whether it supports the claimed contents is unresolved."
+      }
+    },
+    "implemented": {
+      "type": "choice",
+      "instructions": "Decide whether item.text states or shows the cancelled-phase report records completed work, issues encountered, and why the reported issues occurred. Read quoted or captured report entries as a direct account of what was delivered. The question “why” attaches to the issues, so the reason for cancelling the phase is outside this judgment.",
+      "criteria": {
+        "yes": "The delivered report is described as containing completed work, encountered issues, and issue causes, or its presented entries contain that information. A report explicitly saying no work was completed and no issues occurred documents the actual empty history and requires no issue cause.",
+        "no": "The report contents are unaddressed, an applicable part of that history is omitted, or the work is unrelated. Explicitly recording no work or issues counts as recording their absence.",
+        "unclear": "The account specifically leaves the actual presence of the required work and issue history unresolved."
+      }
+    },
+    "relevant": {
+      "type": "choice",
+      "instructions": "Does item.text describe work affecting reports produced when a phase is cancelled? Judge applicability only.",
+      "criteria": {
+        "yes": "The delivery affects a cancelled phase report, its contents, creation, or where it is saved.",
+        "no": "The delivered change concerns another artifact or phase outcome, with no effect on cancelled phase reports.",
+        "unclear": "The delivery mentions phase reporting but does not identify whether cancellation reporting is affected."
+      }
+    },
+    "violated": {
+      "type": "choice",
+      "instructions": "Does item.text affirmatively describe a cancelled-phase report that was not generated, or that omitted completed work, encountered issues, or their causes? Silence about the contents is not affirmative evidence of omission.",
+      "criteria": {
+        "yes": "The delivery account reports skipping the report or shipping a report with an applicable work, issue, or cause omitted.",
+        "no": "The account reports no such action. Silence, openly unresolved contents, or an explicit record that no work or issues occurred do not establish violation. A missing reason for cancellation alone does not establish omission of issue causes.",
+        "unclear": "A concrete reported action might have omitted an applicable required part, but the effect cannot be determined."
+      }
+    }
+  }
+}

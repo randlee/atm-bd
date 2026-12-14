@@ -34,15 +34,12 @@ def setup_template(tmp_path, monkeypatch):
     home.mkdir(exist_ok=True)
     monkeypatch.setenv("HOME", str(home))
     monkeypatch.chdir(tmp_path)
-    # Installed layout: templates under .atm-bd/<profile>/, profile.toml in the skill dir.
-    directory = tmp_path / ".atm-bd" / "atm-bd-lite" / "templates"
+    directory = tmp_path / "templates"
     directory.mkdir(parents=True)
     (directory / "work.xml.j2").write_text("{{ task_id }}")
-    skill = tmp_path / ".claude" / "skills" / "atm-bd-lite"
-    skill.mkdir(parents=True)
-    (skill / "profile.toml").write_text('close_types = ["molecule", "task"]\n')
+    (tmp_path / "profile.toml").write_text('close_types = ["molecule", "task"]\n')
     monkeypatch.setattr(cron_collect, "_check_template", lambda *_: None)
-    monkeypatch.setattr(cron, "ROOT", skill)
+    monkeypatch.setattr(cron, "ROOT", tmp_path)
     monkeypatch.setattr(cron, "close_parents", lambda *_args, **_kwargs: [])
     monkeypatch.setattr(
         cron_collect,
@@ -133,7 +130,7 @@ def test_ready_and_parent_queries_are_exactly_phase_scoped(tmp_path, monkeypatch
 
 def test_dev_assignment_does_not_read_phase_provider(tmp_path, monkeypatch):
     setup_template(tmp_path, monkeypatch)
-    (tmp_path / ".atm-bd/atm-bd-lite/templates/dev.xml.j2").write_text("{{ task_id }}")
+    (tmp_path / "templates/dev.xml.j2").write_text("{{ task_id }}")
     (tmp_path / ".atm-bd").mkdir(exist_ok=True)
     (tmp_path / ".atm-bd/phase-p1.toml").write_text(
         '[provider]\ncreate = "invalid config"\n'
@@ -227,7 +224,7 @@ def test_bd_read_failure_is_refused(tmp_path, monkeypatch):
 
 def test_failed_assignment_does_not_block_next_bead(tmp_path, monkeypatch):
     setup_template(tmp_path, monkeypatch)
-    broken_path = tmp_path / ".atm-bd/atm-bd-lite/templates/broken.xml.j2"
+    broken_path = tmp_path / "templates/broken.xml.j2"
     broken_path.write_text("{{ task_id }}")
     broken = bead(
         "broken", assignee="dev", metadata={"template": "templates/broken.xml.j2"}
@@ -492,26 +489,3 @@ def test_open_tasks_are_batched_across_phases_for_nags(tmp_path, monkeypatch):
     assert batches == [["other-bead", "qa-task"]]
     assert [task["task_id"] for task in seen[0][0]] == ["qa-task", "other-task"]
     assert seen[0][2:] == ("lead", "team")
-
-
-def test_cron_reads_templates_from_installed_profile_dir(tmp_path, monkeypatch):
-    setup_template(tmp_path, monkeypatch)
-    roots = []
-
-    def assign(
-        envelope,
-        beads,
-        root,
-        assigned_by,
-        *,
-        extra_values=None,
-        deadline=None,
-        tasks=None,
-    ):
-        roots.append(root)
-        return [], []
-
-    monkeypatch.setattr(cron, "assign_actions", assign)
-    monkeypatch.setattr(cron.Bd, "ready", lambda self, phase: [])
-    cron.run(envelope())
-    assert roots == [tmp_path / ".atm-bd" / "atm-bd-lite"]

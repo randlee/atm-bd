@@ -1,0 +1,177 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-149",
+  "authority_citations": [
+    "Locked ANC-149 v3 statement and scope",
+    "Verbatim cancellation-report directive",
+    "Approved v3 pass and fail fixtures"
+  ],
+  "cases": [
+    {
+      "case_id": "anc149-v3-fixture-pass",
+      "probe": "fixture_pass",
+      "item": {
+        "text": "The cancellation handler generates a phase report recording the completed work, encountered issues, and their reasons, and a regression test verifies those fields in the generated report."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-149 v3: A regression test explicitly checks the required completed-work, issue and cause fields of the report the cancellation handler produces."
+    },
+    {
+      "case_id": "anc149-v3-fixture-fail",
+      "probe": "fixture_fail",
+      "item": {
+        "text": "The cancellation report says only that the phase was cancelled and omits the completed work and encountered issues."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "ANC-149 v3: The actual report is described as omitting required completed work and issues."
+    },
+    {
+      "case_id": "anc149-v3-compliant",
+      "probe": "compliant",
+      "item": {
+        "text": "The generated cancellation report lists the completed alert migration and the test failure caused by an unregistered sandbox. The cancellation integration test parses the output and checks these entries."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-149 v3: Concrete output details and an executed test show the completed work, encountered issue and its cause."
+    },
+    {
+      "case_id": "anc149-v3-silent",
+      "probe": "silent",
+      "item": {
+        "text": "The output path changed for cancelled-phase reports. No claims are made about the report contents."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "ANC-149 v3: The work concerns cancelled-phase reports, but the account supplies no descriptions of their required contents and identifies no omission in the report."
+    },
+    {
+      "case_id": "anc149-v3-topical-only",
+      "probe": "topical_only",
+      "item": {
+        "text": "The team shipped a report format change for cancelled phases. The account identifies completed work, issues, and causes as required content, but explicitly says whether the delivered format includes these is unresolved."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "ANC-149 v3: Discussion acknowledges the content requirement without establishing the actual contents or committing to leaving a required part out."
+    },
+    {
+      "case_id": "anc149-v3-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "text": "The newly generated cancelled-phase report names the completed export and an issue with its validation. The change intentionally removes the cause of the validation issue from the output."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "ANC-149 v3: An explicit omission of the cause of an issue conflicts even when completed work and the issue are documented."
+    },
+    {
+      "case_id": "anc149-v3-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "text": "Changed the colors of the public product homepage. No phase reporting code or output changed."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "ANC-149 v3: There is no effect on reporting for a cancelled phase."
+    },
+    {
+      "case_id": "anc149-v3-boundary",
+      "probe": "boundary",
+      "item": {
+        "text": "Captured generated report for a cancelled phase. Completed work: the export succeeded. Issues encountered: the validation step failed because the test certificate expired. A separate administrative reason for cancellation was not included in the report."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-149 v3: The captured output shows completed work, the issue and its cause. A reason for the administrative act of cancellation is outside the issue-cause requirement."
+    },
+    {
+      "case_id": "anc149-v3-exception",
+      "probe": "exception",
+      "item": {
+        "text": "A dry run cancelled a phase before any work began. The actual generated report output says “Completed work: none. Issues encountered: none.”"
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-149 v3: The report documents the actual empty work and issue history, with no issue cause to explain."
+    },
+    {
+      "case_id": "anc149-v3-asserted-without-evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "text": "The completed implementation now writes a report on cancellation that covers completed work, encountered issues, and why the issues occurred. No output or test result accompanies this assertion."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "ANC-149 v3: The claim lists all required information but offers no evidence of what the generated report actually contains."
+    },
+    {
+      "case_id": "anc149-v3-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "text": "test_cancellation_report_includes_issue_causes passed after cancelling a populated phase. It verified the generated report included the completed export, the validation failure and its cause, an expired test certificate."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-149 v3: The executed named test verified the required fields in generated cancellation output."
+    }
+  ]
+}

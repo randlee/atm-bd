@@ -3,11 +3,11 @@ name: lite-phase-triage
 version: 0.3.0
 description: Phase-lead triage of review and audit findings.
 format: xml
-required_variables: [task_id, worktree_path, phase]
+required_variables: [templates, task_id, worktree_path, phase]
 defaults:
   assigned_by: ""
 metadata:
-  examples: {default: {task_id: example, worktree_path: example, phase: example}}
+  examples: {default: {templates: /example/templates, task_id: example, worktree_path: example, phase: example}}
 ---
 <atm-task id="{{ task_id }}" mode="lite-phase-triage">
   <worktree><![CDATA[{{ worktree_path | string | cdata_escape }}]]></worktree>
@@ -30,7 +30,7 @@ fi
 FIXES=$(printf '%s' "$CHILDREN" | jq -c '[.[].id]')
 FIXES_VARS="${TMPDIR:-/tmp}/{{ task_id | string | cdata_escape }}-fixes.json"
 jq -cn --argjson fixes "$FIXES" '{fixes:$fixes}' > "$FIXES_VARS"
-atm task close {{ task_id | string | cdata_escape }} completed --template .atm-bd/atm-bd-lite/templates/triage-close.md.j2 --vars "$FIXES_VARS"
+atm task close {{ task_id | string | cdata_escape }} completed --template {{ templates | string | cdata_escape }}/triage-close.md.j2 --vars "$FIXES_VARS"
 ```
 ]]></step>
   </steps>

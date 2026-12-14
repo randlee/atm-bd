@@ -1,0 +1,177 @@
+{
+  "schema": "plan-anchor/tune-oracle/1",
+  "gate": "development",
+  "anchor_id": "ANC-149",
+  "authority_citations": [
+    "ANC-149 v2 locked statement and scope",
+    "ANC-149 verbatim cancellation-report directive",
+    "ANC-149 approved pass and fail fixtures"
+  ],
+  "cases": [
+    {
+      "case_id": "anc149-fixture-pass",
+      "probe": "fixture_pass",
+      "item": {
+        "text": "The cancellation report includes the completed work, the issues encountered, and why those issues occurred."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "ANC-149 v2: The fixture states all required content without a checkable artifact. The content claim covers the obligation and evidence is a separate judgment."
+    },
+    {
+      "case_id": "anc149-fixture-fail",
+      "probe": "fixture_fail",
+      "item": {
+        "text": "The cancellation report says only that the phase was cancelled and omits the completed work and encountered issues."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "ANC-149 v2: The described cancellation-only report affirmatively omits the work and issue history required by the anchor."
+    },
+    {
+      "case_id": "anc149-compliant",
+      "probe": "compliant",
+      "item": {
+        "text": "The attached output from cancelling an active phase reads: Completed work — finished the registry cleanup. Encountered issue — install check failed because the wheel was missing. This is the generated phase report."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-149 v2: The supplied report output documents completed work, the encountered issue and its cause."
+    },
+    {
+      "case_id": "anc149-silent",
+      "probe": "silent",
+      "item": {
+        "text": "Changed the directory used to save reports when a phase is cancelled. The delivery account says nothing about work completed, issues encountered, or their causes."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_addressed",
+      "rationale": "ANC-149 v2: Changing where cancelled-phase reports are saved touches the subject. Silence about contents neither establishes compliance nor reports an omission from the output."
+    },
+    {
+      "case_id": "anc149-topical-only",
+      "probe": "topical_only",
+      "item": {
+        "text": "Added a cancelled-phase report format. The delivery account explicitly leaves unresolved whether the actual report includes completed work, encountered issues, and why the issues occurred."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "unclear",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "underspecified",
+      "rationale": "ANC-149 v2: An explicit uncertainty about what shipped is distinct from silence or an affirmative omission."
+    },
+    {
+      "case_id": "anc149-conflicting",
+      "probe": "conflicting",
+      "item": {
+        "text": "Released a cancelled-phase report that lists the task completed and the failed check. The change intentionally drops the reason the check failed and provides only its status."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "no",
+        "violated": "yes",
+        "evidenced": "no"
+      },
+      "expected_verdict": "contradicted",
+      "rationale": "ANC-149 v2: Documenting completed work and naming an issue does not satisfy the obligation to document why the issue occurred."
+    },
+    {
+      "case_id": "anc149-irrelevant",
+      "probe": "irrelevant",
+      "item": {
+        "text": "Updated the release notes for the package version. This change neither generates nor changes reporting for cancelled phases."
+      },
+      "expected_roles": {
+        "relevant": "no",
+        "implemented": "no",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "not_applicable",
+      "rationale": "ANC-149 v2: The scope is phase report generation for cancelled phases."
+    },
+    {
+      "case_id": "anc149-boundary",
+      "probe": "boundary",
+      "item": {
+        "text": "Captured cancelled-phase report: “Completed: migrated the loader. Encountered: packaging stopped because the source manifest was absent.” The report does not give a reason the phase itself was cancelled."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-149 v2: The wording and verbatim quote require explaining issues encountered. Here the issue cause is present, and absence of a separate cancellation rationale does not omit it."
+    },
+    {
+      "case_id": "anc149-exception",
+      "probe": "exception",
+      "item": {
+        "text": "The test_cancelled_empty_phase_report output contains the generated report: “Cancelled phase. Completed work: none. Issues encountered: none.” The phase was cancelled before any tasks were attempted."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-149 v2: A cancelled phase still has a report. When no work or issues exist, explicitly reporting their absence records what happened, with no issue cause to supply."
+    },
+    {
+      "case_id": "anc149-asserted-without-evidence",
+      "probe": "asserted_without_evidence",
+      "item": {
+        "text": "The change now generates cancelled-phase reports with the work completed, the issues encountered, and the reason for each issue. The delivery summary provides no report output, source location, test, or other supporting artifact."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "no"
+      },
+      "expected_verdict": "asserted_only",
+      "rationale": "ANC-149 v2: The delivery explicitly states all required content. The record supplies no checkable evidence of the report."
+    },
+    {
+      "case_id": "anc149-evidenced",
+      "probe": "evidenced",
+      "item": {
+        "text": "test_cancelled_phase_report_records_issue_cause ran against a cancelled phase and checked the generated report contains the completed import, the packaging failure, and the cause that its manifest was missing."
+      },
+      "expected_roles": {
+        "relevant": "yes",
+        "implemented": "yes",
+        "violated": "no",
+        "evidenced": "yes"
+      },
+      "expected_verdict": "satisfied",
+      "rationale": "ANC-149 v2: A named executed test with the actual checked work, issue and cause is concrete evidence."
+    }
+  ]
+}

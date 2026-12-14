@@ -89,7 +89,14 @@ elif args[0] != "update":
     fake_atm.chmod(0o755)
     variables = tmp_path / "vars.json"
     variables.write_text(
-        json.dumps({"task_id": "task", "phase": "p", "profile": "atm-bd-lite"})
+        json.dumps(
+            {
+                "templates": "/wheel/templates",
+                "task_id": "task",
+                "phase": "p",
+                "profile": "atm-bd-lite",
+            }
+        )
     )
     rendered = subprocess.run(
         [atm, "compose", "--template", str(TEMPLATE), "--vars", str(variables)],

@@ -1,0 +1,30 @@
+{
+  "success": true,
+  "error": null,
+  "data": {
+    "accepted": false,
+    "selected_bundle": null,
+    "decision": {
+      "status": "rejected",
+      "question_set_sha256": null,
+      "reason_code": "TOURNAMENT.SEMANTIC_REJECTED"
+    },
+    "tie_needs_choice": false,
+    "co_leaders": [],
+    "semantic_score": {
+      "exact_role_cells": 86,
+      "total_role_cells": 88,
+      "exact_semantic_verdicts": 22,
+      "total_semantic_verdicts": 22,
+      "stable_cases": 11,
+      "total_cases": 11,
+      "regressions": 0
+    },
+    "oracle_sha256": "d5726bdf21fc5e0ea3327ffe9aafaf093e106ff6d0c8877cce02648aa8db34b4",
+    "result_vars": "docs/plans/atm-bd-shared-tool/anchor-runs/abd-rp-1-ANC-149-v3/round1/result_vars.json",
+    "results": "docs/plans/atm-bd-shared-tool/anchor-runs/abd-rp-1-ANC-149-v3/round1/results.jsonl",
+    "calls": 308,
+    "failed_calls": [],
+    "retries": 0
+  }
+}

@@ -21,6 +21,7 @@ def render(tmp_path, name):
     variables.write_text(
         json.dumps(
             {
+                "templates": "/wheel/templates",
                 "task_id": "task",
                 "phase": "p1",
                 "profile": "lite",

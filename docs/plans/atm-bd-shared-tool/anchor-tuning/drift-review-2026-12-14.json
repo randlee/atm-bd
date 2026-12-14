@@ -1,0 +1,34 @@
+{
+  "schema": "plan-anchoring/drift-review/1",
+  "reviewed_at": "2026-12-14",
+  "compared": "Compared the rp-1 task and acceptance criteria, the changed REQ-ABD-0052 text, new REQ-ABD-0081, ANC-148/149 and their provenance, and the deletion scope against the current locked anchors and repository guidance.",
+  "not_reviewed": "No unrelated phase-rp items or requirements were reviewed.",
+  "findings": [],
+  "acceptable_choices": [],
+  "confirmations": [
+    {
+      "area": "REQ-ABD-0052",
+      "note": "The three edits replace the atm-bd-version path variable with the repository's [project].version value, preserving the report location and output requirements."
+    },
+    {
+      "area": "REQ-ABD-0081",
+      "note": "The new requirement covers the report folder, report check, cancellation report, pinned versions, venv selection, and no downgrade as specified by the task. Jev passed the authored record."
+    },
+    {
+      "area": "ANC-148",
+      "note": "The locked role anchor's statement and provenance are copied unchanged. The rp-1 development exclusion uses the lead's exact reason and correctly treats this item as not applicable."
+    },
+    {
+      "area": "ANC-149",
+      "note": "The anchor preserves the exact 09:43 quote and makes its report obligations observable without adding implementation or release-gate requirements."
+    },
+    {
+      "area": "rp-1 implementation scope",
+      "note": "The duplicate renderer, template, registration, test, and fixtures are removed while the phase_report.py collector remains. ci.yml is not edited; budget adjustment remains for phase end."
+    },
+    {
+      "area": "Other relayed rulings",
+      "note": "Rulings relayed as items 1-3 and G7 are not represented as direct Rand quotes or added as rp-1 anchors."
+    }
+  ]
+}

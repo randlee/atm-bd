@@ -49,7 +49,7 @@ for sprint in sprints:
     end = time(sprint.get("closed_at")) or stamp
     left, width = position(start, end, low, span)
     phase_sprints.append({**sprint, "left": left, "width": width, "href": f"sprint-{slug(sprint['id'])}.html"})
-phase_context = {**base, "sprints": phase_sprints, "discrepancies": data["discrepancies"], "warnings": data["warnings"]}
+phase_context = {**base, "sprints": phase_sprints, "discrepancies": data["discrepancies"], "warnings": data["warnings"], "cancelled": [{"id": k, "reason": v.get("close_reason")} for k, v in data["beads"].items() if (v.get("close_reason") or "").startswith("Cancelled: ")]}
 (target / "phase-view.json").write_text(json.dumps(phase_context), encoding="utf-8")
 role_order = {name: index for index, name in enumerate(("phase-lead", "architect", "dev", "qa", "sanity"))}
 colors = {"dev", "qa", "fix", "land", "review", "audit", "triage", "sanity"}

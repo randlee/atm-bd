@@ -128,7 +128,6 @@ def test_preflight_reads_live_beads_and_reports_invalid_reviewer(tmp_path, monke
     monkeypatch.setattr(plan_graph, "build_graph", lambda *_: {"index": [], "nodes": [], "edges": []})
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
     monkeypatch.setattr(cli.atm, "_members", lambda *_: [{"name": "qa"}])
-    monkeypatch.setattr(cli, "_check_installed_version", lambda *_args, **_kwargs: None)
     calls = []
 
     def command(args, **_kwargs):
@@ -246,7 +245,6 @@ def test_profile_overrides_named_plan_checks_and_container_stage(tmp_path, monke
     monkeypatch.setattr(bd.Bd, "plan_beads", lambda *_args, **_kwargs: [])
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
     monkeypatch.setattr(cli.atm, "_members", lambda *_: [])
-    monkeypatch.setattr(cli, "_check_installed_version", lambda *_args, **_kwargs: None)
     monkeypatch.setattr(plan_graph, "read_index", lambda *_: ([], []))
 
     def graph(_root, stage, _rows):
@@ -388,7 +386,6 @@ def test_preflight_skips_plan_checks_when_only_plugin_worktree_root_exists(tmp_p
     profile = SimpleNamespace(validate=lambda ctx: validated.append(ctx) or [], start=lambda _: [])
     loaded = profile_module._Loaded(config, profile, SimpleNamespace(beads_repo=tmp_path))
     monkeypatch.setattr(cli.phase, "_raw", lambda _: {"plugin": {"root": "/worktrees/phase-y"}})
-    monkeypatch.setattr(cli, "_check_installed_version", lambda *_a, **_k: None)
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
     monkeypatch.setattr(
         bd.Bd, "plan_beads", lambda *_args, **_kwargs: (_ for _ in ()).throw(AssertionError("unexpected plan check"))
@@ -397,7 +394,6 @@ def test_preflight_skips_plan_checks_when_only_plugin_worktree_root_exists(tmp_p
     monkeypatch.setattr(cli, "_config", lambda *_: (config, tmp_path))
     monkeypatch.setattr(cli, "_load_profile", lambda *_: loaded)
     monkeypatch.setattr(cli, "_load", lambda *_: loaded)
-    monkeypatch.setattr(cli, "_record_installed_python", lambda *_: (b"", None))
     monkeypatch.setattr(cli, "_run", lambda *_: None)
     cli.start("y", cwd=tmp_path)
     cli.verify("y", cwd=tmp_path)
@@ -417,13 +413,14 @@ def test_plan_export_requires_top_level_bead_root(tmp_path, monkeypatch):
     monkeypatch.setattr(bd.Bd, "plan_beads", lambda *_args, **_kwargs: [])
     roots = []
     monkeypatch.setattr(cli, "build_graph", lambda root, *_: roots.append(root) or {})
-    monkeypatch.setattr(cli, "export_graph", lambda *_: ("index", "dag"))
+    monkeypatch.setattr(cli, "export_graph", lambda *_: (tmp_path / "index", tmp_path / "dag"))
     with pytest.raises(cron_errors.CommandFailure, match="phase file needs root and plan"):
         cli.plan_export("y", cwd=tmp_path)
     assert not roots
     phase["root"] = "root-bead"
     cli.plan_export("y", cwd=tmp_path)
     assert roots == ["root-bead"]
+    assert (tmp_path / "phase-y.beads.jsonl").read_text() == ""
 
 
 def test_verify_reads_closed_phase_beads_and_unlabelled_stack(tmp_path, monkeypatch):
@@ -474,7 +471,6 @@ def test_verify_reads_closed_phase_beads_and_unlabelled_stack(tmp_path, monkeypa
     monkeypatch.setattr(plan_graph, "read_index", lambda *_: ([], []))
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
     monkeypatch.setattr(cli.atm, "_members", lambda *_: [])
-    monkeypatch.setattr(cli, "_check_installed_version", lambda *_a, **_k: None)
     monkeypatch.setattr(cli, "_config", lambda *_: (config, tmp_path))
     monkeypatch.setattr(cli, "_load_profile", lambda *_: loaded)
     monkeypatch.setattr(subprocess, "run", lambda *args, **kwargs: subprocess.CompletedProcess(args, 0, "", ""))

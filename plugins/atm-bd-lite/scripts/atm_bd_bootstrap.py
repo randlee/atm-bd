@@ -37,20 +37,16 @@ def _worker(entry):
                 print(json.dumps(reply))
                 return
         expected = _version()
-        from importlib.metadata import version
+        import atm_bd_lite
 
-        actual = version("atm-bd")
-        if actual != expected:
-            _refuse(
-                f"installed scripts {expected} use atm-bd library {actual}",
-                expected,
-                kind,
-                "ATM_BD_VERSION_MISMATCH",
-            )
-            return
+        script = (
+            Path(atm_bd_lite.__file__).parent
+            / "assets/skills/atm-bd-lite/scripts"
+            / entry
+        )
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
-            runpy.run_path(str(Path(__file__).with_name(entry)), run_name="__main__")
+            runpy.run_path(str(script), run_name="__main__")
         raw = output.getvalue().strip()
         reply = json.loads(raw)
         if not isinstance(reply, dict):
@@ -73,14 +69,14 @@ def _worker(entry):
         _refuse(f"{type(error).__name__}: {error}", expected, kind)
 
 
+def selected_python():
+    helper = Path.cwd() / ".claude/skills/atm-beads/scripts/profile-python.py"
+    return str(runpy.run_path(str(helper))["selected"](Path.cwd(), "atm-bd-lite"))
+
+
 def launch(entry):
-    interpreter_file = Path.cwd() / ".atm-bd" / "python"
     try:
-        interpreter = interpreter_file.read_text(encoding="utf-8").strip()
-        if not interpreter or not Path(interpreter).is_absolute():
-            raise ValueError(f"{interpreter_file} has no absolute Python interpreter")
-        if not os.path.isfile(interpreter) or not os.access(interpreter, os.X_OK):
-            raise ValueError(f"recorded interpreter is unavailable: {interpreter}")
+        interpreter = selected_python()
         os.execv(
             interpreter, [interpreter, str(Path(__file__).resolve()), "--worker", entry]
         )
@@ -93,4 +89,7 @@ def launch(entry):
 
 
 if __name__ == "__main__":
-    _worker(sys.argv[2])
+    if sys.argv[1:] == ["--python"]:
+        print(selected_python())
+    else:
+        _worker(sys.argv[2])

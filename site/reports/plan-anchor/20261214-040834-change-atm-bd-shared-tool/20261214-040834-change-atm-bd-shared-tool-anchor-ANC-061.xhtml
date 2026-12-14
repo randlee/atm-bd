@@ -1,0 +1,83 @@
+<section xmlns="http://www.w3.org/1999/xhtml" class="section unit unit-anchor" id="anchor-ANC-061">
+  <div class="section-head">
+    <h2>ANC-061 <span class="status status-locked">locked</span></h2>
+    <div class="section-actions" role="group" aria-label="Copy anchor data">
+      <button type="button" class="icon-button" title="Copy JSON" data-copy-text="{
+  &quot;bead&quot;: &quot;&quot;,
+  &quot;bead_url&quot;: &quot;&quot;,
+  &quot;changes&quot;: [],
+  &quot;exclusions&quot;: [
+    {
+      &quot;added&quot;: false,
+      &quot;item&quot;: &quot;abd-r2-1&quot;,
+      &quot;item_url&quot;: &quot;&quot;,
+      &quot;reason&quot;: &quot;Governed by plan item A3, outside phase r2&#x27;s sprint scope; this sprint writes the A2 and A6 records only.&quot;
+    },
+    {
+      &quot;added&quot;: false,
+      &quot;item&quot;: &quot;abd-r2-2&quot;,
+      &quot;item_url&quot;: &quot;&quot;,
+      &quot;reason&quot;: &quot;Governed by plan item A3, outside phase r2&#x27;s sprint scope; this sprint changes the A2 install layout only.&quot;
+    },
+    {
+      &quot;added&quot;: false,
+      &quot;item&quot;: &quot;abd-r2-3&quot;,
+      &quot;item_url&quot;: &quot;&quot;,
+      &quot;reason&quot;: &quot;Governed by plan item A3, outside phase r2&#x27;s sprint scope; this sprint adds profile-bases (A6) only.&quot;
+    }
+  ],
+  &quot;fixtures_after&quot;: &quot;-&quot;,
+  &quot;fixtures_before&quot;: &quot;-&quot;,
+  &quot;history&quot;: [],
+  &quot;id&quot;: &quot;ANC-061&quot;,
+  &quot;questions_default&quot;: &quot;-&quot;,
+  &quot;questions_tuned&quot;: &quot;-&quot;,
+  &quot;quote&quot;: &quot;Rand 12:22: \&quot;the team isn&#x27;t trusted to build an install hook installer. so important /plan-anchor for role. role should be in one location AND additional information should be allowed added. The profile which is currently running MUST pick the role when &#x27;atm-bd instructions&#x27; is called based on the environment variables (ATM_TEAM, ATM_IDENTITY), and what phases are currently in progress. so the complication is: a) one or more roles may be in use at the same time. (these should be deduplicated). instructions should include what profile they are associated with. (I already approved a design with this). Additionally, repo must be able to add info to one or more roles (more info injected at startup) both at a plug-in level or globally.\&quot; / Rand 12:37: \&quot;the repo additions to role would also apply to role info for roles not defined in in the profile. i.e. publisher is not mentioned in any skills today, but his role is very important.\&quot; / accepted proposal (arch-ai, 12:40 PT): Profile role file, one copy, harness-neutral: .atm-bd/&lt;profile&gt;/roles/&lt;file&gt;, written by atm-bd install. Repo role text for any roster role (including publisher): .atm/roles/&lt;role&gt;.md. Repo role text for one profile, used only while that profile&#x27;s phase is active: .atm/roles/&lt;profile&gt;/&lt;role&gt;.md. atm-bd instructions reads all three. / Rand 12:40: \&quot;Accept\&quot;&quot;,
+  &quot;removed_exclusions&quot;: [],
+  &quot;statement&quot;: &quot;When a repository contains .atm/roles/&lt;role&gt;.md, atm-bd instructions run for an agent whose role is &lt;role&gt; must include the text of that file.&quot;,
+  &quot;status&quot;: &quot;locked&quot;,
+  &quot;status_before&quot;: &quot;locked&quot;,
+  &quot;tuning&quot;: [],
+  &quot;version_before&quot;: &quot;1&quot;,
+  &quot;version_now&quot;: &quot;1&quot;
+}">{}</button>
+      <button type="button" class="icon-button" title="Copy Context" data-copy-text="Anchor ANC-061 (locked v1 -&gt; locked v1)
+Statement: When a repository contains .atm/roles/&lt;role&gt;.md, atm-bd instructions run for an agent whose role is &lt;role&gt; must include the text of that file.
+Quote: Rand 12:22: &quot;the team isn&#x27;t trusted to build an install hook installer. so important /plan-anchor for role. role should be in one location AND additional information should be allowed added. The profile which is currently running MUST pick the role when &#x27;atm-bd instructions&#x27; is called based on the environment variables (ATM_TEAM, ATM_IDENTITY), and what phases are currently in progress. so the complication is: a) one or more roles may be in use at the same time. (these should be deduplicated). instructions should include what profile they are associated with. (I already approved a design with this). Additionally, repo must be able to add info to one or more roles (more info injected at startup) both at a plug-in level or globally.&quot; / Rand 12:37: &quot;the repo additions to role would also apply to role info for roles not defined in in the profile. i.e. publisher is not mentioned in any skills today, but his role is very important.&quot; / accepted proposal (arch-ai, 12:40 PT): Profile role file, one copy, harness-neutral: .atm-bd/&lt;profile&gt;/roles/&lt;file&gt;, written by atm-bd install. Repo role text for any roster role (including publisher): .atm/roles/&lt;role&gt;.md. Repo role text for one profile, used only while that profile&#x27;s phase is active: .atm/roles/&lt;profile&gt;/&lt;role&gt;.md. atm-bd instructions reads all three. / Rand 12:40: &quot;Accept&quot;
+Fixture checks: - -&gt; -.
+Questions: default - -&gt; tuned - oracle cases.
+Excluded for abd-r2-1: Governed by plan item A3, outside phase r2&#x27;s sprint scope; this sprint writes the A2 and A6 records only.
+Excluded for abd-r2-2: Governed by plan item A3, outside phase r2&#x27;s sprint scope; this sprint changes the A2 install layout only.
+Excluded for abd-r2-3: Governed by plan item A3, outside phase r2&#x27;s sprint scope; this sprint adds profile-bases (A6) only.">&#x2398;</button>
+    </div>
+  </div>
+  <p class="statement">When a repository contains .atm/roles/&lt;role&gt;.md, atm-bd instructions run for an agent whose role is &lt;role&gt; must include the text of that file.</p>
+  <p class="quote">&#x201C;Rand 12:22: &quot;the team isn&#x27;t trusted to build an install hook installer. so important /plan-anchor for role. role should be in one location AND additional information should be allowed added. The profile which is currently running MUST pick the role when &#x27;atm-bd instructions&#x27; is called based on the environment variables (ATM_TEAM, ATM_IDENTITY), and what phases are currently in progress. so the complication is: a) one or more roles may be in use at the same time. (these should be deduplicated). instructions should include what profile they are associated with. (I already approved a design with this). Additionally, repo must be able to add info to one or more roles (more info injected at startup) both at a plug-in level or globally.&quot; / Rand 12:37: &quot;the repo additions to role would also apply to role info for roles not defined in in the profile. i.e. publisher is not mentioned in any skills today, but his role is very important.&quot; / accepted proposal (arch-ai, 12:40 PT): Profile role file, one copy, harness-neutral: .atm-bd/&lt;profile&gt;/roles/&lt;file&gt;, written by atm-bd install. Repo role text for any roster role (including publisher): .atm/roles/&lt;role&gt;.md. Repo role text for one profile, used only while that profile&#x27;s phase is active: .atm/roles/&lt;profile&gt;/&lt;role&gt;.md. atm-bd instructions reads all three. / Rand 12:40: &quot;Accept&quot;&#x201D;</p>
+
+  <table class="scores">
+    <thead><tr><th scope="col"></th><th scope="col">Before</th><th scope="col">Now</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Status</th><td>locked</td><td>locked</td></tr>
+      <tr><th scope="row">Version</th><td>1</td><td>1</td></tr>
+      <tr><th scope="row">Fixture checks (expected verdicts)</th><td>-</td><td>-</td></tr>
+      <tr><th scope="row">Questions: oracle cases matched (default, tuned)</th><td>-</td><td>-</td></tr>
+    </tbody>
+  </table>
+
+
+  <h3>Record changes</h3>
+  <p class="small">Text unchanged.</p>
+
+
+  <details open="open">
+    <summary>Exclusions (3)</summary>
+    <table>
+      <thead><tr><th scope="col">Item</th><th scope="col">Reason</th><th scope="col">Change</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">abd-r2-1</th><td>Governed by plan item A3, outside phase r2&#x27;s sprint scope; this sprint writes the A2 and A6 records only.</td><td>kept</td></tr>
+        <tr><th scope="row">abd-r2-2</th><td>Governed by plan item A3, outside phase r2&#x27;s sprint scope; this sprint changes the A2 install layout only.</td><td>kept</td></tr>
+        <tr><th scope="row">abd-r2-3</th><td>Governed by plan item A3, outside phase r2&#x27;s sprint scope; this sprint adds profile-bases (A6) only.</td><td>kept</td></tr>
+      </tbody>
+    </table>
+  </details>
+</section>
