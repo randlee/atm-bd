@@ -398,6 +398,10 @@ def install(name: str, repo: Path, argv: Sequence[str] = (), *, pyproject: Path 
 
 def _reports_version(repo: Path | None = None, pyproject: Path | None = None) -> str:
     path = (repo or Path.cwd()) / (pyproject or Path("pyproject.toml"))
+    from . import __version__
+
+    if pyproject is None and not path.is_file() and __version__:  # consumer repo: no pyproject
+        return f"v{Version(__version__)}"
     try:
         return f"v{Version(tomllib.loads(path.read_text(encoding='utf-8'))['project']['version'])}"
     except (OSError, ValueError, KeyError, TypeError) as error:
