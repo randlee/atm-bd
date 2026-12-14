@@ -369,6 +369,15 @@ jobs:
             exit 1
           fi
 
+      - id: consumer_preflight
+        name: Run consumer publish preflight checks
+        if: ${{ always() }}
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/run-consumer-preflight.sh
+
       - id: downstream_profiles
         name: Require downstream profiles CI on release head
         if: ${{ always() }}
@@ -378,15 +387,6 @@ jobs:
         run: |
           gh api "repos/${{ github.repository }}/commits/${{ github.sha }}/check-runs?per_page=100" \
             --jq '[.check_runs[] | select(.name == "downstream-profiles")] | sort_by(.started_at) | last | .conclusion' | grep -Fx success
-
-      - id: consumer_preflight
-        name: Run consumer publish preflight checks
-        if: ${{ always() }}
-        continue-on-error: true
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: bash .github/scripts/run-consumer-preflight.sh
 
       - id: package_checks
         name: Run dependency-aware package checks
