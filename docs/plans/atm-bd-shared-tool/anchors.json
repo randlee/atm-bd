@@ -3590,8 +3590,8 @@
           }
         }
       },
-      "version": 1,
-      "status": "locked",
+      "version": 2,
+      "status": "retired",
       "promoted_to": null,
       "beads": {
         "anchor": null,
@@ -3617,6 +3617,12 @@
           "item": "abd-r2-5",
           "reason": "Governed by plan item A6, outside phase r2's sprint scope; this sprint adds --exclude-label anchor to three agent templates only.",
           "replaced": false
+        },
+        {
+          "at": "2026-12-14T15:47:00+00:00",
+          "event": "retired",
+          "replaced_by": "REQ-ABD-0080",
+          "reason": "Superseded by Rand 2026-12-14 07:47 PT (relayed by arch-ai, message 01M9TKTQ6VXHHN287SW2NW2VJP): 'This won't work: and that no two profiles own the same file. I tell you this every time you list it. There are shared files.' A path written by several profiles is a shared file; lint checks only that its copies are byte-identical (REQ-ABD-0080 v0.3.0)."
         }
       ],
       "exclude": [

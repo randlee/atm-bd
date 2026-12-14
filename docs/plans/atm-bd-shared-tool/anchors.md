@@ -26,7 +26,7 @@ Intent: `docs/plans/atm-bd-shared-tool/intent.md`
 | ANC-021 | locked | role: Every role line that atm-bd instructions returns must name t | 2026-12-12 |
 | ANC-025 | locked | role: Every formula file and role file installed or read by atm-bd | 2026-12-12 |
 | ANC-054 | locked | templates: shared files in base folder | 2026-12-12 |
-| ANC-055 | locked | templates: lint conflict on duplicate | 2026-12-12 |
+| ANC-055 | retired | templates: lint conflict on duplicate | 2026-12-12 |
 | ANC-056 | locked | templates: template folder per profile | 2026-12-12 |
 | ANC-057 | locked | templates: checksum per installed file | 2026-12-12 |
 | ANC-058 | locked | templates: base installed with profile | 2026-12-12 |
@@ -430,7 +430,7 @@ Anchor: When a profile declares a profile-base, atm-bd install must write the fo
 
 > shared templates (shared between hexide-bd-lite and -swarm? / 13:15 'yes, anchor these decisions.' (accepting arch-ai's proposal) / 12:11 'we should consider supporting profile-bases ... hexide-bd is a profile-base (not a end-user profile)'
 
-Said by Rand Lee, arch-ai session 2026-12-12 PT (formulas/templates), 2026-12-12. Status: locked. Version 1.
+Said by Rand Lee, arch-ai session 2026-12-12 PT (formulas/templates), 2026-12-12. Status: retired. Version 2. Superseded by Rand 2026-12-14 07:47 PT (relayed by arch-ai, message 01M9TKTQ6VXHHN287SW2NW2VJP): 'This won't work: and that no two profiles own the same file. I tell you this every time you list it. There are shared files.' A path written by several profiles is a shared file; lint checks only that its copies are byte-identical (REQ-ABD-0080 v0.3.0).
 
 Summary: templates: shared files in base folder
 

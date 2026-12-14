@@ -1,11 +1,11 @@
-"""Profile-base conflict checks use paths rather than file contents."""
+"""Profile-base checks distinguish actual repository paths."""
 
 from pathlib import Path
 
 from atm_bd.lint import lint
 
 
-def test_lint_compares_paths_not_contents(tmp_path: Path, monkeypatch) -> None:
+def test_lint_keeps_distinct_profile_paths_separate(tmp_path: Path, monkeypatch) -> None:
     from atm_bd import lint as lint_module
 
     inventories = {}
@@ -19,10 +19,10 @@ def test_lint_compares_paths_not_contents(tmp_path: Path, monkeypatch) -> None:
         inventories[name] = {str(path.relative_to(tmp_path)): path}
     monkeypatch.setattr(lint_module, "_assets", lambda repo, name: Path(name))
     monkeypatch.setattr(lint_module, "_inventory", lambda root, name: inventories[name])
-    assert any("a, b" in finding for finding in lint(tmp_path))
+    assert lint(tmp_path) == []
 
 
-def test_lint_reports_base_profile_conflict(tmp_path: Path, monkeypatch) -> None:
+def test_lint_keeps_base_and_profile_paths_separate(tmp_path: Path, monkeypatch) -> None:
     from atm_bd import lint as lint_module
 
     skill = tmp_path / ".claude/skills/a/SKILL.md"
@@ -36,7 +36,7 @@ def test_lint_reports_base_profile_conflict(tmp_path: Path, monkeypatch) -> None
         inventory[str(path.relative_to(tmp_path))] = path
     monkeypatch.setattr(lint_module, "_assets", lambda repo, name: Path(name))
     monkeypatch.setattr(lint_module, "_inventory", lambda root, name: inventory)
-    assert any("provided by a, base base" in item for item in lint(tmp_path))
+    assert lint(tmp_path) == []
 
 
 def test_install_and_shared_base_sources(tmp_path: Path, monkeypatch) -> None:

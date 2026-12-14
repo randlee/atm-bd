@@ -103,52 +103,34 @@ def lint(repo: Path, profile: str | None = None, *, report_count: bool = False) 
         }
     if profile and profile not in names:
         return [f"PROFILE_NOT_INSTALLED: {profile}; run atm-bd install {profile}"]
-    shared = set(section.get("shared", {}).get("files", []))
     out, owners, files = [], {}, {}
     for name in sorted(names):
         try:
             root = _assets(repo, name)
             inventory = _inventory(root, name)
-            config = root / "profile.toml"
-            base = tomllib.loads(config.read_text()).get("base") if config.is_file() else None
         except (OSError, ValueError, importlib.metadata.PackageNotFoundError) as error:
             out.append(str(error))
             continue
         for rel, source in inventory.items():
-            parts = Path(rel).parts
-            shared_rel = "/".join(parts[1:]) if parts[0] in plugins.HARNESS_DIRS else rel
-            is_shared = shared_rel in shared or bool(base and parts[:2] == (".atm-bd", base))
-            if len(parts) > 3 and parts[0] in plugins.HARNESS_DIRS and parts[1:3] == ("skills", name):
-                key = (parts[0], *parts[3:])
-            elif len(parts) > 2 and parts[0] == ".atm-bd":
-                key = (".atm-bd", *parts[2:])
-            else:
-                key = tuple(parts)
-            owner = f"base {parts[1]}" if len(parts) > 2 and parts[0] == ".atm-bd" and parts[1] != name else name
-            owners.setdefault(key, []).append((owner, is_shared, source, name))
+            owners.setdefault(rel, []).append((name, source))
             files[rel] = (source, name)
-            if profile not in (None, name):
-                continue
-            target = repo / rel
-            if not target.is_file():
-                out.append(f"{rel}: missing from {name}; run atm-bd install {name}")
-            elif target.read_bytes() != source.read_bytes():
-                out.append(f"{rel}: differs from {name} wheel; run atm-bd install {name}")
-    for key, writers in sorted(owners.items()):
-        if len({owner for owner, _, _, _ in writers}) < 2 and len({name for _, _, _, name in writers}) < 2:
+    for rel, writers in sorted(owners.items()):
+        if profile and profile not in {name for name, _ in writers}:
             continue
-        if profile and profile not in {name for _, _, _, name in writers}:
+        if len(writers) > 1 and len({source.read_bytes() for _, source in writers}) > 1:
+            hashes = {name: hashlib.sha256(source.read_bytes()).hexdigest()[:8] for name, source in writers}
+            out.append(
+                f"{rel}: shared copies differ: "
+                + ", ".join(f"{name}={digest}" for name, digest in sorted(hashes.items()))
+                + "; reinstall with matching versions"
+            )
             continue
-        if all(shared for _, shared, _, _ in writers):
-            hashes = {name: hashlib.sha256(path.read_bytes()).hexdigest()[:8] for _, _, path, name in writers}
-            if len(set(hashes.values())) > 1:
-                out.append(
-                    f"{'/'.join(key)}: shared copies differ: "
-                    + ", ".join(f"{n}={h}" for n, h in sorted(hashes.items()))
-                    + "; reinstall with matching versions"
-                )
-        else:
-            out.append(f"{'/'.join(key)}: provided by " + ", ".join(sorted({owner for owner, _, _, _ in writers})))
+        name, source = next(((name, source) for name, source in writers if name == profile), writers[0])
+        target = repo / rel
+        if not target.is_file():
+            out.append(f"{rel}: missing from {name}; run atm-bd install {name}")
+        elif target.read_bytes() != source.read_bytes():
+            out.append(f"{rel}: differs from {name} wheel; run atm-bd install {name}")
     refs, count = _references(repo, files)
     if report_count:
         print(f"References checked: {count}", file=sys.stderr)
