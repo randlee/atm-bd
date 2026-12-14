@@ -7,3 +7,21 @@
 <urn:judge-jev:attachment:atm-bd/REQ-ABD-0080/profile-base> a jj:Attachment ;
     jj:definition <urn:judge-jev:definition:profile-base> ;
     jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0080> .
+
+<urn:judge-jev:definition:abd-0080-installed-profile> a jj:Definition ; jj:term "installed profile" ;
+    jj:text "An installed profile is a profile that has a folder `.atm-bd/<name>/` and an entry in the repository's install record." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0080.md" ;
+    jj:attachedTo <urn:judge-jev:attachment:atm-bd/REQ-ABD-0080/installed-profile> .
+<urn:judge-jev:attachment:atm-bd/REQ-ABD-0080/installed-profile> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0080> .
+
+<urn:judge-jev:definition:abd-0080-shared-path> a jj:Definition ; jj:term "shared path" ;
+    jj:text "A shared path of a profile is a path that the profile lists in the `files` key of its `[atm-bd.shared]` table, or that it installs from its profile-base." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0080.md" ;
+    jj:attachedTo <urn:judge-jev:attachment:atm-bd/REQ-ABD-0080/shared-path> .
+<urn:judge-jev:attachment:atm-bd/REQ-ABD-0080/shared-path> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0080> .
+
+<urn:judge-jev:definition:abd-0080-profile-owned-path> a jj:Definition ; jj:term "profile-owned path" ;
+    jj:text "A profile-owned path of a profile is a path that the profile installs and that is not a shared path of that profile." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0080.md" ;
+    jj:attachedTo <urn:judge-jev:attachment:atm-bd/REQ-ABD-0080/profile-owned-path> .
+<urn:judge-jev:attachment:atm-bd/REQ-ABD-0080/profile-owned-path> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0080> .

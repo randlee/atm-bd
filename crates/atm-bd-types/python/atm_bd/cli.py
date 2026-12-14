@@ -615,7 +615,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         elif args.command == "lint":
             from .lint import lint
 
-            findings = lint(args.repo, args.profile)
+            findings = lint(args.repo, args.profile, report_count=True)
             print("\n".join(findings)) if findings else None
             return int(bool(findings))
         elif args.command == "profiles":

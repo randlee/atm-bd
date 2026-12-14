@@ -91,7 +91,7 @@ def test_migrate_legacy_files_only_if_recorded_hash_matches(layout):
     plugins.install("demo", repo)
     assert not first.exists() and not second.exists()
     assert (repo / ".atm-bd/demo/roles/dev.md").read_text() == "role"
-    plugins.install("demo", repo, force=True)
+    plugins.install("demo", repo)
     assert not second.exists()
 
 
@@ -119,7 +119,7 @@ def test_existing_policy_and_local_files_are_never_changed(layout):
     for path in (repo / ".claude/skills/demo/config.local.toml", repo / ".claude/project/quality-policy.md"):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(b"user content")
-    plugins.install("demo", repo, force=True)
+    plugins.install("demo", repo)
     assert (repo / ".claude/skills/demo/config.local.toml").read_bytes() == b"user content"
     assert (repo / ".claude/project/quality-policy.md").read_bytes() == b"user content"
     assert not (repo / ".atm-bd/demo/quality-policy.md").exists()
@@ -150,7 +150,7 @@ def test_quality_manager_without_policy_prints_named_warning(layout, capsys):
     assert not (repo / ".claude/project/quality-policy.md").exists()
 
 
-def test_command_force_replaces_profile_and_shared_edits(layout, monkeypatch):
+def test_command_replaces_profile_and_shared_edits(layout, monkeypatch):
     from atm_bd import cli
     from atm_bd.profile import CoreProfile
 
@@ -166,7 +166,7 @@ def test_command_force_replaces_profile_and_shared_edits(layout, monkeypatch):
     shared.write_text("edited")
     assert cli.main(["install", "demo", "--repo", str(repo)]) == 0
     assert profile.read_text() == "role" and shared.read_bytes() == original
-    assert cli.main(["install", "demo", "--repo", str(repo), "--force"]) == 0
+    assert cli.main(["install", "demo", "--repo", str(repo)]) == 0
     assert profile.read_text() == "role" and shared.read_bytes() == original
 
 
