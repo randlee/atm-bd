@@ -13,6 +13,12 @@ from atm_bd.profile import CoreProfile
 from conftest import install_sc_gh_stack
 
 
+def write_quality_policy(repo: Path) -> None:
+    policy = repo / ".claude/project/quality-policy.md"
+    policy.parent.mkdir(parents=True, exist_ok=True)
+    policy.write_text("# Repository Quality Policy\n")
+
+
 def _shared_path(path: str) -> bool:
     return path.startswith(("skills/atm-beads/", "skills/plan-hardening/")) or path in {
         "agents/registry.yaml",
@@ -143,6 +149,7 @@ def test_install_bundled_lite(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
     install_sc_gh_stack(tmp_path)
     assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
+    write_quality_policy(tmp_path)  # per-repo document the QA role requires
     assert cli.main(["lint", "--profile", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
     assert (tmp_path / ".claude/skills/atm-bd-lite/SKILL.md").is_file()
     assert (tmp_path / ".claude/skills/atm-bd-lite/profile.toml").is_file()
@@ -724,5 +731,6 @@ def test_fresh_lite_install_lints_without_dangling_kit_references(tmp_path: Path
     monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
     install_sc_gh_stack(tmp_path)
     assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
+    write_quality_policy(tmp_path)  # per-repo document the QA role requires
     monkeypatch.chdir(tmp_path)
     assert cli.main(["lint", "--profile", "atm-bd-lite"]) == 0, capsys.readouterr().err
