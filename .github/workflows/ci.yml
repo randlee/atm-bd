@@ -53,6 +53,7 @@ jobs:
           export HOME="$RUNNER_TEMP/clean-home"
           mkdir -p "$HOME" "$RUNNER_TEMP/scratch"
           git init -q "$RUNNER_TEMP/scratch"
+          printf '[project]\nname = "ci"\nversion = "1.0.0"\n' > "$RUNNER_TEMP/scratch/pyproject.toml"
           git -C "$RUNNER_TEMP/scratch" config user.name CI
           git -C "$RUNNER_TEMP/scratch" config user.email ci@example.test
           (cd "$RUNNER_TEMP/scratch" && bd init --non-interactive --prefix ci --skip-agents --skip-hooks)
@@ -165,7 +166,19 @@ jobs:
           test -x "$ATM_TEST_ATM"
           uv run --frozen --no-sync pytest -q --ignore=tests/python/test_pyright.py tests/python ../../plugins/atm-bd-lite/tests
       - name: Compile atm-bd-lite (fails on any compiler issue)
-        run: uv run --frozen --no-sync --directory "$GITHUB_WORKSPACE" --project crates/atm-bd-types atm-bd compile atm-bd-lite </dev/null
+        run: uv run --frozen --no-sync --directory "$GITHUB_WORKSPACE" --project crates/atm-bd-types atm-bd compile atm-bd-lite --pyproject crates/atm-bd-types/pyproject.toml </dev/null
+      - name: Verify committed phase exports
+        working-directory: .
+        shell: bash
+        run: |
+          while IFS= read -r config; do
+            phase="${config##*/phase-}"
+            phase="${phase%.toml}"
+            plan="plans/phase-${phase}/phase-${phase}.beads.jsonl"
+            if test -f "$plan"; then
+              uv run --project crates/atm-bd-types --frozen --no-sync atm-bd verify --phase "$phase" --plan "$plan"
+            fi
+          done < <(git ls-files '.atm-bd/phase-*.toml')
       - name: Ruff
         run: uv run --frozen --no-sync ruff check .
       - name: Pyright atm_bd package
