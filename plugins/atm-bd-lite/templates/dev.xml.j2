@@ -153,7 +153,8 @@ TOP=$(printf '%s' "$META" | jq -er '.layers[-1].branch // .trunk')
 PR=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')
 test -n "$PR" && test "$PR" != null
 PR_BASE=$(gh pr view "$PR" --json baseRefName --jq '.baseRefName')
-if [ "$PR_BASE" != "$TOP" ]; then printf 'Stack top moved from %s to %s; rebase and update the PR before closing.\n' "$PR_BASE" "$TOP" >&2; exit 1; fi
+TARGET=$(printf '%s' "$ROW" | jq -r '.metadata.pr_target // empty')
+if [ "$PR_BASE" != "$TOP" ] && [ "$PR_BASE" != "$TARGET" ]; then printf 'Stack top moved from %s to %s; rebase and update the PR before closing.\n' "$PR_BASE" "$TOP" >&2; exit 1; fi
 HEAD=$(git -C "$WORKTREE" rev-parse HEAD)
 UPDATED=$(printf '%s' "$META" | jq --arg branch "$BRANCH" --arg head "$HEAD" --arg base "$TOP" --argjson pr "$PR" '.layers += [{branch:$branch,head:$head,pr:$pr,base:$base}]')
 bd update "$STACK" --if-assignee "$ATM_IDENTITY" --metadata "$UPDATED"

@@ -417,3 +417,75 @@ case "$3" in branch) echo integrate/phase;; rev-parse) echo {SHA};; *) exit 2;; 
             "branch": "integrate/phase",
             "commit": SHA,
         }
+
+
+@pytest.mark.parametrize(
+    ("pr_base", "accepted"),
+    [("integrate/phase-x", True), ("develop", True), ("unrelated", False)],
+)
+def test_dev_close_accepts_pr_on_sprint_pr_target(tmp_path, pr_base, accepted):
+    import os
+
+    template = Path(__file__).resolve().parents[1] / "templates/dev.xml.j2"
+    text = template.read_text()
+    anchor = text.index("TARGET=$(printf '%s' \"$ROW\"")
+    start = text.rfind("```bash\n", 0, anchor) + len("```bash\n")
+    end = text.index("```", start)
+    block = text[start:end].replace(
+        "{{ templates | string | cdata_escape }}", "/wheel/templates"
+    )
+    block = "set -euo pipefail\n" + block[block.index("TARGET=$(printf") :]
+    stack, qa = tmp_path / "stack.json", tmp_path / "qa.json"
+    stack.write_text("{}")
+    qa.write_text("{}")
+    binary = tmp_path / "bin"
+    binary.mkdir()
+    for name, body in {
+        "bd": """case "$1 $2" in
+  "show qa") printf '[{"metadata":%s}]\\n' "$(cat "$QA_FILE")" ;;
+  "update stack") printf '%s' "$6" > "$STACK_FILE" ;;
+  "update qa") printf '%s' "$4" > "$QA_FILE" ;;
+  "close dev") ;;
+  *) exit 2 ;;
+esac""",
+        "git": f"printf '%s\\n' {SHA}",
+        "atm": ":",
+    }.items():
+        (binary / name).write_text(f"#!/bin/sh\n{body}\n")
+        (binary / name).chmod(0o755)
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    row = {"metadata": {"qa_bead": "qa", "pr_target": "integrate/phase-x"}}
+    env = {
+        **os.environ,
+        "PATH": f"{binary}:{os.environ['PATH']}",
+        "STACK_FILE": str(stack),
+        "QA_FILE": str(qa),
+        "ROW": json.dumps(row),
+        "META": json.dumps({"trunk": "develop", "layers": []}),
+        "TOP": "develop" if pr_base == "develop" else "feature/other-sprint",
+        "PR_BASE": pr_base,
+        "PR": "42",
+        "BRANCH": "feature/x",
+        "STACK": "stack",
+        "REPO": "org/repo",
+        "WORKTREE": str(tmp_path),
+        "TASK_ID": "dev",
+        "SCRATCH": str(scratch),
+        "ATM_IDENTITY": "dev",
+    }
+    result = subprocess.run(
+        ["bash", "-c", block], env=env, capture_output=True, text=True, check=False
+    )
+    if not accepted:
+        assert result.returncode == 1
+        assert "Stack top moved from unrelated to feature/other-sprint" in result.stderr
+        assert json.loads(qa.read_text()) == {}
+        assert json.loads(stack.read_text()) == {}
+        return
+    assert result.returncode == 0, result.stderr
+    layers = json.loads(stack.read_text())["layers"]
+    assert layers == [
+        {"branch": "feature/x", "head": SHA, "pr": 42, "base": env["TOP"]}
+    ]
+    assert json.loads(qa.read_text())["pr_number"] == 42
