@@ -795,3 +795,31 @@ def test_install_into_repo_without_pyproject_uses_atm_bd_version(tmp_path):
     (tmp_path / ".git").mkdir()
     assert not (tmp_path / "pyproject.toml").exists()
     assert cli._reports_version(tmp_path) == f"v{__version__}"
+
+
+def test_upgrade_removes_recorded_legacy_resources_only(tmp_path, monkeypatch):
+    source, repo = tmp_path / "plugin", tmp_path / "repo"
+    repo.mkdir()
+    (source / "skills/example/resources").mkdir(parents=True)
+    (source / "skills/example/resources/pour.md").write_text("new")
+    monkeypatch.setattr(plugins, "registry", lambda: {"example": source})
+    monkeypatch.setattr(plugins, "resolve", lambda _name, _repo: CoreProfile())
+    monkeypatch.setattr(plugins, "__version__", "0.24.0")
+    (repo / ".atm-bd").mkdir()
+    (repo / ".atm-bd/installed.toml").write_text(
+        '[atm-bd.plugins.example]\nfiles = ["skills/example/resources/pour.md"]\n'
+        '[atm-bd.shared]\nfiles = ["skills/atm-beads/resources/planning.md"]\n'
+    )
+    for harness in plugins.HARNESS_DIRS:
+        for skill, filename in (("example", "pour.md"), ("atm-beads", "planning.md")):
+            folder = repo / harness / "skills" / skill / "resources"
+            folder.mkdir(parents=True)
+            (folder / filename).write_text("old")
+            (folder / "user.md").write_text("keep")
+    _install_with_shared("example", repo)
+    for harness in plugins.HARNESS_DIRS:
+        for skill, filename in (("example", "pour.md"), ("atm-beads", "planning.md")):
+            folder = repo / harness / "skills" / skill / "resources"
+            assert not (folder / filename).exists()
+            assert (folder / "user.md").read_text() == "keep"
+    assert (repo / ".atm-bd/example/resources/pour.md").read_text() == "new"

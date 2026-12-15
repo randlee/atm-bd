@@ -45,7 +45,11 @@ def test_triage_uses_a_validated_vars_file_before_closing(tmp_path):
     command = step.text
     assert 'printf \'%s\\n\' \'{"fixes":["<fix id>"]}\' > "$TRIAGE_VARS"' in command
     assert command.count('--vars "$TRIAGE_VARS"') == 2
-    assert command.index("atm compose") < command.index("bd close test") < command.index("atm task close test")
+    assert (
+        command.index("atm compose")
+        < command.index("bd close test")
+        < command.index("atm task close test")
+    )
     assert "set -e" in command
 
     values = tmp_path / "triage-close.json"
@@ -77,7 +81,9 @@ def installed_pour(tmp_path, monkeypatch):
 
 def test_pour_names_existing_policy_and_project_validation_sources(installed_pour):
     guidance = installed_pour.read_text()
-    assert "`policy_path` to the installed `.atm-bd/atm-bd-lite/policy.toml`" in guidance
+    assert (
+        "`policy_path` to the installed `.atm-bd/atm-bd-lite/policy.toml`" in guidance
+    )
     assert "repository's documented lint or validation" in guidance
     assert "README, CONTRIBUTING guide, or CI workflow" in guidance
     assert '`lint_command` to the empty string (`""`)' in guidance
@@ -95,7 +101,9 @@ def test_pour_parent_check_stops_for_stale_request(tmp_path, case, installed_pou
         json.dumps(
             {
                 "parent": "live",
-                "compose_variables": {"parent": "old" if case == "mismatch" else "live"},
+                "compose_variables": {
+                    "parent": "old" if case == "mismatch" else "live"
+                },
             }
         )
     )

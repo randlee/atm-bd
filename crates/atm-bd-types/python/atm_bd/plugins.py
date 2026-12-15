@@ -280,15 +280,12 @@ def _recorded_paths(value: object) -> set[str]:
     if not isinstance(value, list):
         return set()
     paths = set()
+    allowed = (*RECORD_KINDS, ".atm-bd", *HARNESS_DIRS)
     for item in value:
-        if not isinstance(item, str):
-            continue
-        path = PurePosixPath(item)
-        parts = path.parts
-        if path.is_absolute() or ".." in parts or "\\" in item or len(parts) < 2:
-            continue
-        if parts[0] in (*RECORD_KINDS, ".atm-bd", *HARNESS_DIRS):
-            paths.add(path.as_posix())
+        if isinstance(item, str) and "\\" not in item:
+            path = PurePosixPath(item)
+            if len(parts := path.parts) > 1 and ".." not in parts and parts[0] in allowed:
+                paths.add(path.as_posix())
     return paths
 
 
@@ -608,12 +605,15 @@ def _apply_install(
     legacy_roles = {path.name for path in roles.values()}
     if base_source:
         legacy_roles.update(path.name for path in (base_source[2] / "roles").glob("*") if path.is_file())
+    legacy_resources = old_paths | _recorded_paths(shared.get("files") if isinstance(shared, dict) else None)
+    prefixes = tuple(f"skills/{skill}/resources/" for skill in (name, SHARED_SKILL))
     for harness in HARNESS_DIRS:
-        for role in sorted(legacy_roles):
-            for legacy in (repo / harness / "roles" / role, repo / harness / "skills" / name / "roles" / role):
-                if legacy.parent.resolve().is_relative_to(repo.resolve()) and (legacy.is_file() or legacy.is_symlink()):
-                    legacy.unlink()
-                    print(f"Removed legacy role {legacy.relative_to(repo)}")
+        old = [repo / harness / p for p in sorted(legacy_resources) if p.startswith(prefixes)]
+        old += [repo / harness / d / r for r in sorted(legacy_roles) for d in ("roles", f"skills/{name}/roles")]
+        for legacy in old:
+            if legacy.parent.resolve().is_relative_to(repo.resolve()) and (legacy.is_file() or legacy.is_symlink()):
+                legacy.unlink()
+                print(f"Removed legacy file {legacy.relative_to(repo)}")
     if base_source:
         base, package, source = base_source
 
