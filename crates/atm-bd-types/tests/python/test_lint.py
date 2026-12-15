@@ -47,6 +47,76 @@ def test_lint_uses_install_record_to_name_modified_copy(tmp_path, monkeypatch):
     assert lint_module.lint(repo) == ["PROFILE_NOT_INSTALLED: no profiles; run atm-bd install <profile>"]
 
 
+def test_lint_checks_recorded_codex_and_cursor_files(tmp_path):
+    for harness in (".codex", ".cursor"):
+        repo = tmp_path / harness[1:]
+        rel = f"{harness}/skills/demo/SKILL.md"
+        target = repo / rel
+        target.parent.mkdir(parents=True)
+        content = "[dangling](missing.md)\n"
+        target.write_text(content)
+        _record(repo, {"demo": {rel: hashlib.sha256(content.encode()).hexdigest()}})
+
+        findings = lint_module.lint(repo)
+        assert any(rel in finding and "missing.md: not found" in finding for finding in findings)
+
+        target.unlink()
+        assert any("missing from demo" in finding for finding in lint_module.lint(repo))
+
+        target.write_text("modified\n")
+        assert any("differs from demo wheel" in finding for finding in lint_module.lint(repo))
+
+
+def test_repo_supplied_quality_policy_has_add_remedy(tmp_path):
+    rel = ".atm-bd/atm-bd-lite/roles/quality-mgr.atm-bd.md"
+    source = tmp_path / rel
+    source.parent.mkdir(parents=True)
+    source.write_text("Read `.claude/project/quality-policy.md` before every review.\n")
+
+    findings, count = lint_module._references(tmp_path, {rel: (source, "atm-bd-lite")})
+
+    assert count == 1
+    assert len(findings) == 1
+    assert findings[0].startswith(f"REFERENCE_NOT_FOUND:\n{rel}:1:")
+    assert findings[0].endswith("add .claude/project/quality-policy.md (the repo's quality policy)")
+
+
+def test_missing_pour_uses_install_record_for_remedy(tmp_path):
+    from tomlkit import dumps
+
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    skill = ".claude/skills/atm-beads/SKILL.md"
+    pour = ".atm-bd/demo/resources/pour.md"
+    skill_path = repo / skill
+    skill_path.parent.mkdir(parents=True)
+    skill_path.write_text("skill\n")
+    document = {
+        "atm-bd": {
+            "plugins": {"demo": {"sha256": {pour: hashlib.sha256(b"wheel").hexdigest()}}},
+            "shared": {"sha256": {skill: hashlib.sha256(b"skill\n").hexdigest()}},
+        }
+    }
+    record = repo / ".atm-bd/installed.toml"
+    record.parent.mkdir()
+    record.write_text(dumps(document))
+
+    findings = lint_module.lint(repo)
+    assert f"POUR_FILE_MISSING: demo: {pour} not found; run atm-bd install demo" in findings
+
+    document["atm-bd"]["plugins"]["demo"]["sha256"].clear()
+    manifest = ".atm-bd/demo/profile.toml"
+    manifest_path = repo / manifest
+    manifest_path.parent.mkdir(parents=True)
+    manifest_path.write_text("version = '1.0'\n")
+    document["atm-bd"]["plugins"]["demo"]["sha256"][manifest] = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+    record.write_text(dumps(document))
+    assert (
+        f"POUR_FILE_MISSING: demo: {pour} not found; add resources/pour.md to the demo profile wheel"
+        in lint_module.lint(repo)
+    )
+
+
 def test_references_report_line_and_remedy(tmp_path):
     file = tmp_path / ".claude/skills/demo/SKILL.md"
     file.parent.mkdir(parents=True)

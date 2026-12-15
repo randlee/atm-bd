@@ -116,7 +116,7 @@ def _installed_files(
         if profile and name not in {profile, "atm-bd"}:
             continue
         for relative, digest in entry.get("sha256", {}).items():
-            if relative.startswith((".atm-bd/", ".claude/")):
+            if relative.startswith(".atm-bd/") or Path(relative).parts[0] in plugins.HARNESS_DIRS:
                 files.setdefault(relative, []).append((repo / relative, name, digest))
     return files
 
@@ -141,14 +141,16 @@ def lint(repo: Path, profile: str | None = None, *, report_count: bool = False) 
             out.append(f"{rel}: missing from {name}; run atm-bd install {name}")
         elif hashlib.sha256(target.read_bytes()).hexdigest() != digest:
             out.append(f"{rel}: differs from {name} wheel; run atm-bd install {name}")
-    references = {
-        rel: (writers[0][0], writers[0][1])
-        for rel, writers in installed.items()
-        if rel.startswith((".atm-bd/", ".claude/skills/"))
-    }
+    references = {r: w[0][:2] for r, w in installed.items() if r.split("/")[0] in (".atm-bd", *plugins.HARNESS_DIRS)}
     names = {owner for writers in all_installed.values() for _, owner, _ in writers} - {"atm-bd"}
     known_paths = {relative for relative, writers in all_installed.items() if writers[0][0].is_file()}
     refs, count = _references(repo, references, names, known_paths)
+    for name in names if any(rel.endswith("/skills/atm-beads/SKILL.md") for rel in all_installed) else ():
+        if profile in (None, name) and not (repo / (pour := f".atm-bd/{name}/resources/pour.md")).is_file():
+            remedy = (
+                "run atm-bd install {}" if pour in all_installed else "add resources/pour.md to the {} profile wheel"
+            )
+            out.append(f"POUR_FILE_MISSING: {name}: {pour} not found; {remedy.format(name)}")
     if report_count:
         print(f"References checked: {count}", file=sys.stderr)
     return out + refs
