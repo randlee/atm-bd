@@ -51,17 +51,17 @@ def _copy_file(source, destination, repo, records, origin, source_root, profile,
         original = _read_agent_registry(destination, profile)
         incoming = _read_agent_registry(source, profile)
         before = yaml.safe_dump(original, sort_keys=False, allow_unicode=True)
-        merged = _merge_agent_registry(original, incoming, source)
-        after = yaml.safe_dump(merged, sort_keys=False, allow_unicode=True)
+        after = yaml.safe_dump(_merge_agent_registry(original, incoming, source), sort_keys=False, allow_unicode=True)
         if before != after:
             destination.write_text(after, encoding="utf-8")
     else:
         shutil.copy2(source, destination)
+    src, root = Path(source).absolute(), Path(source_root).absolute()
     records.append(
         {
             "destination": destination.relative_to(repo).as_posix(),
             "origin": origin,
-            "source": Path(source).resolve().relative_to(Path(source_root).resolve()).as_posix(),
+            "source": src.relative_to(root if src.is_relative_to(root) else root.resolve()).as_posix(),
             "profile": profile,
             "how": how,
             "sha256": hashlib.sha256(destination.read_bytes()).hexdigest(),
@@ -432,7 +432,7 @@ def _copy_skills(
         if not skill.is_dir():
             continue
         dest = repo / ".atm-bd" / (owner or skill.name)
-        for kind in sorted(kinds | {"resources"}):
+        for kind in sorted(kinds):
             _copy_tree(skill / kind, dest / kind, repo, copied, copier, excluded)
         policy = skill / "policy.toml"
         if policy.is_file():

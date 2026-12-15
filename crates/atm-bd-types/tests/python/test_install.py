@@ -42,6 +42,36 @@ def test_copy_file_records_source_across_venv_symlink(tmp_path):
     assert records[0]["source"] == "templates/example.j2"
 
 
+def test_editable_profile_installs_symlinked_assets_and_records_source(tmp_path, monkeypatch):
+    package = tmp_path / "package"
+    assets = package / "assets"
+    assets.mkdir(parents=True)
+    skills = package / "skills/example"
+    (skills / "formulas").mkdir(parents=True)
+    (skills / "SKILL.md").write_text("skill")
+    (skills / "formulas/flow.toml").write_text("formula")
+    (assets / "skills").symlink_to(package / "skills", target_is_directory=True)
+    (assets / "profile.toml").write_text('version = "1.0"\n')
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    dist = SimpleNamespace(metadata={"Name": "example"}, version="1.0")
+    monkeypatch.setattr(plugins, "registry", lambda: {"example": assets})
+    monkeypatch.setattr(plugins, "entry_points", lambda **_kwargs: [SimpleNamespace(name="example", dist=dist)])
+    monkeypatch.setattr(plugins, "__version__", "1.0")
+    copies = []
+    original = plugins._copy_file
+
+    def record_copy(*args):
+        result = original(*args)
+        copies.append(args[3][-1])
+        return result
+
+    monkeypatch.setattr(plugins, "_copy_file", record_copy)
+    plugins.install("example", repo)
+    assert (repo / ".atm-bd/example/formulas/flow.toml").read_text() == "formula"
+    assert any(r["source"] == "skills/example/formulas/flow.toml" for r in copies)
+
+
 def write_quality_policy(repo: Path) -> None:
     policy = repo / ".claude/project/quality-policy.md"
     policy.parent.mkdir(parents=True, exist_ok=True)
