@@ -13,7 +13,7 @@ d:installed-profile-file-0082 a jj:Definition ; jj:term "installed profile file"
 a:ipf-0082 a jj:Attachment ; jj:record r:REQ-ABD-0082 .
 
 d:reference-0082 a jj:Definition ; jj:term "reference" ;
-    jj:text "A reference is a repository path named in an installed profile file by a markdown link `[text](target)` whose target is not a URL or `#anchor`, by a code span whose first segment is `.atm-bd/`, `.claude/`, `.codex/`, `.cursor/`, `docs/` or `scripts/`, or by a `--template <path>` argument or `template = \"<path>\"` key. Placeholders (`<...>`, `{{ ... }}`, `$VAR`, `*`) and paths inside ```text or ```console blocks are not references." ;
+    jj:text "A reference is a repository path named in an installed profile file by a markdown link `[text](target)` whose target is not a URL or `#anchor`, by a code span whose first segment is `.atm-bd/`, `.claude/`, `.codex/`, `.cursor/`, `<harness>/`, `docs/` or `scripts/`, or by a `--template <path>` argument or `template = \"<path>\"` key. A path containing `<harness>` or `<profile>` is a reference. Other placeholders (`<...>`, `{{ ... }}`, `$VAR`, `*`) and paths inside ```text or ```console blocks are not references." ;
     jj:source "docs/atm-bd/requirements/REQ-ABD-0082.md" ; jj:attachedTo a:ref-0082 .
 a:ref-0082 a jj:Attachment ; jj:record r:REQ-ABD-0082 .
 
@@ -31,3 +31,27 @@ d:source-file-0082 a jj:Definition ; jj:term "source file" ;
     jj:text "The source file of an installed profile file is the file in the profile wheel it was installed from." ;
     jj:source "docs/atm-bd/requirements/REQ-ABD-0082.md" ; jj:attachedTo a:sf-0082 .
 a:sf-0082 a jj:Attachment ; jj:record r:REQ-ABD-0082 .
+
+<urn:judge-jev:attachment:atm-bd/REQ-ABD-0082/installed-profile> a jj:Attachment ;
+    jj:definition <urn:judge-jev:definition:abd-0080-installed-profile> ;
+    jj:record r:REQ-ABD-0082 .
+
+d:placeholder-reference-0082 a jj:Definition ; jj:term "placeholder reference" ;
+    jj:text "A placeholder reference is a reference whose path contains `<harness>` or `<profile>`." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0082.md" ; jj:attachedTo a:pr-0082 .
+a:pr-0082 a jj:Attachment ; jj:record r:REQ-ABD-0082 .
+
+d:expansion-0082 a jj:Definition ; jj:term "expansion" ;
+    jj:text "An expansion of a placeholder reference is its path with `<harness>` replaced by the harness folder of the installed profile file that contains it and `<profile>` replaced by the name of one installed profile; a path with `<profile>` has one expansion per installed profile." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0082.md" ; jj:attachedTo a:exp-0082 .
+a:exp-0082 a jj:Attachment ; jj:record r:REQ-ABD-0082 .
+
+d:harness-folder-0082 a jj:Definition ; jj:term "harness folder" ;
+    jj:text "The harness folder of a file is `.claude`, `.codex` or `.cursor`, whichever top-level folder of the repository contains that file." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0082.md" ; jj:attachedTo a:hf-0082 .
+a:hf-0082 a jj:Attachment ; jj:record r:REQ-ABD-0082 .
+
+d:atm-beads-skill-0082 a jj:Definition ; jj:term "atm-beads skill" ;
+    jj:text "The atm-beads skill is the `atm-beads` skill that atm-bd provides and `atm-bd install` writes into a profile's harness folders." ;
+    jj:source "crates/atm-bd-types/python/atm_bd/skills/atm-beads" ; jj:attachedTo a:ab-0082 .
+a:ab-0082 a jj:Attachment ; jj:record r:REQ-ABD-0082 .
