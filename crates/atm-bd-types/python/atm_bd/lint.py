@@ -21,7 +21,7 @@ def _assets(repo: Path, name: str) -> Path:
         "e=next(x for x in m.entry_points(group='atm_bd.plugins') if x.name==sys.argv[1]); "
         "print(pathlib.Path(importlib.import_module(e.value.partition(':')[0]).__file__).parent/'assets')"
     )
-    result = subprocess.run([str(python), "-c", script, name], capture_output=True, text=True, check=False)
+    result = subprocess.run([str(python), "-Ic", script, name], capture_output=True, text=True, check=False)
     if result.returncode:
         raise ValueError(f"PROFILE_ENVIRONMENT_INVALID: {name}: {result.stderr.strip()}; run atm-bd install {name}")
     return Path(result.stdout.strip())
