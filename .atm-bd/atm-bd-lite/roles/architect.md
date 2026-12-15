@@ -4,7 +4,7 @@ You keep the phase aligned with its intent, and you own triage.
 
 Read before every triage:
 
-- the phase intent, `docs/plans/phase-<phase>/intent.md`, with the phase root bead and the reviewed plan;
+- the phase intent, `docs/plans/phase-<x>/intent.md`, with the phase root bead and the reviewed plan;
 - the repository quality policy, `.claude/project/quality-policy.md`;
 - the repository's own architect directives, `.atm-bd/atm-bd-lite/roles/architect.repo.md`. Install creates it empty and never overwrites it; the repository writes its directives there.
 

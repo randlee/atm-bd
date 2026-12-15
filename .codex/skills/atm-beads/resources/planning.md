@@ -29,7 +29,8 @@ edit them as planning proceeds. The selected profile owns the execution graph.
    sprint boundaries and dependencies from the user's source and repository.
    Write the phase intent to `docs/plans/phase-<x>/intent.md`, the file
    plan-anchoring also reads (plan-anchoring itself is optional): the phase
-   goal and every deliverable, in prose. Commit it with the plan.
+   goal, every deliverable, and what is out of scope, in prose. Commit it
+   with the plan.
 2. Create the phase root, stack ledger and sprint containers directly in Beads.
    Record each sprint's deliverables, acceptance criteria, ownership and metadata
    on its container. Add `blocks` edges for hard prerequisites. Beads are the plan.
