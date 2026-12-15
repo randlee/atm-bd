@@ -11,8 +11,6 @@ Sources:
   site/examples/*/report.html recorded example reports, published in place
   site/announcements/*.md     announcement sources: "# Title — Subtitle" and a
                               "**Released:** Month D, YYYY" line
-
-Usage: python3 scripts/build-site.py
 """
 
 from __future__ import annotations
@@ -24,8 +22,7 @@ import pathlib
 import posixpath
 import re
 
-ROOT = pathlib.Path.cwd()
-SITE = ROOT / "site"
+SITE = pathlib.Path.cwd() / "site"
 
 # Two naming schemes are in use across the fleet: the contract is
 # YYYYMMDD-HHMMSS-name, but repos that publish one run per day use
@@ -126,8 +123,7 @@ def build_reports() -> int:
     reports = SITE / "reports"
     versions = [path for path in reports.iterdir() if path.is_dir() and SEMVER.fullmatch(path.name)]
     versions.sort(key=lambda path: semver_key(path.name), reverse=True)
-    cards = []
-    report_count = 0
+    cards, phases, report_count = [], [], 0
     for version in versions:
         profiles = sorted(path for path in version.iterdir() if path.is_dir())
         profile_links = (
@@ -144,6 +140,7 @@ def build_reports() -> int:
     </ul>"""
         (version / "index.html").write_text(page(version.name, version_body), encoding="utf-8")
         for profile in profiles:
+            phases.extend(path.relative_to(reports) for path in profile.glob("phase-*/index.html"))
             items = profile_reports(profile)
             report_count += len(items)
             entries = "\n".join(report_entry(path, label, profile) for path, label in items)
@@ -158,7 +155,11 @@ def build_reports() -> int:
             f'<section class="card"><h2><a href="{version_link}/index.html">'
             f"{html.escape(version.relative_to(reports).as_posix())}</a></h2><ul>{profiles_text}</ul></section>"
         )
+    phases.sort(key=lambda rel: (semver_key(rel.parts[0]), rel.parts[2]), reverse=True)
+    rows = [html.escape(r.as_posix()) for r in phases]
+    links = "".join(f'<li><a href="{r}">{r.removesuffix("/index.html").replace("/", " · ")}</a></li>' for r in rows)
     listing = "\n".join(cards) or '    <p class="empty">No reports yet.</p>'
+    listing = f"<h2>Phase reports</h2><ul>{links}</ul>\n{listing}" if links else listing
     body = f"""    <h1>Reports</h1>
     <p class="sub">Release reports, newest version first.</p>
 {nav()}
@@ -300,11 +301,10 @@ def inline(text: str) -> str:
 
 
 def main() -> None:
-    global ROOT, SITE
+    global SITE
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=pathlib.Path, default=pathlib.Path.cwd())
-    ROOT = parser.parse_args().root.resolve()
-    SITE = ROOT / "site"
+    SITE = parser.parse_args().root.resolve() / "site"
     for sub in ("reports", "diagrams", "announcements"):
         (SITE / sub).mkdir(parents=True, exist_ok=True)
     (SITE / ".nojekyll").touch()
