@@ -1,0 +1,644 @@
+{
+  "phase": "b",
+  "team": "atm-bd",
+  "root": "abd-phase-b",
+  "generated_at": "2026-12-15T12:15:43.947992Z",
+  "sprints": [
+    {
+      "id": "abd-b-1",
+      "title": "b-1: verify-bead-models",
+      "description": "- **Branch:** `sprint/b-1-verify-bead-models`\n- **PR target:** `integrate/phase-b`\n- **Layer:** 1\n- **Difficulty:** hard\n- **Relation:** root\n- **Closure:** integration. Target boundary: the atm_bd shared layer, verify. The work runs end to end through `atm-bd verify`, with bd faked in tests.\n- **Worktree:** `/Users/randlee/github/atm-bd-worktrees/sprint/b-1-verify-bead-models`\n- **Labels:** `phase-b`, `stage:sprint`, `stack:phase-b`\n- **Title:** `b-1: verify-bead-models`\n- **Stack ledger:** `abd-phase-b.stack`, with trunk `integrate/phase-b`, `stack_number` null and `layers` `[]`.\n\n**Copy source.** Copy these from atm-bd-orchestration `plugins/atm-bd-orchestration/skills/atm-beads/scripts/` as is:\n- `bead_schema.py` (379 lines);\n- `validate-plan` (436 lines);\n- `plan_contract.py` (69 lines).\n\nChange only what is needed to run them inside the `atm_bd` package:\n- module paths;\n- the `bd` and `atm` calls go through `atm_bd.bd.Bd` and `atm_bd.atm`.\n\n## Deliverables\n\n1. **`atm_bd/bead_models.py`.** This is `bead_schema.py` copied as is. It lives in the shared layer, so every profile inherits it. Lite gets its own bead model without the sanity `CloseFields` (`sanity_bead`, `max_sanity_rounds`) (Q1, Rand 23:18: \"yes\"); verify selects the model by the phase's profile.\n2. **`atm-bd verify --phase <x>` runs the seven validate-plan checks, all as failures:**\n   1. every phase bead is validated against its pydantic model, and the plan file against its schema;\n   2. every plan sprint has its sprint bead;\n   3. there is no unlisted sprint bead;\n   4. the phase file's `integration_branch` equals the root's;\n   5. every `depends_on` has a poured `blocks` edge;\n   6. the stack bead is present, with the root as its parent and the integration branch as its trunk;\n   7. QA `reviewers_round1` lists registered identities.\n3. **`bd doctor` must PASS.** A doctor error is a failure, not a warning (Rand 13:13-13:17). Today it is only the warning \"PLAN WARNING: bd doctor could not complete\".\n4. **Closed beads are validated too.** worktree, branch, commit and pr are required wherever they exist in the bead's lifecycle (Rand 13:13-13:17).\n5. **Each failure prints `id: field: problem`, plus the remedy**, as a typed refusal (PHASE_BEADS_INVALID). Tests assert both the error and the remedy.\n6. **The hand-written field checks in `plan_checks.py` that the port replaces are deleted:** `check_model` field checks, `check_branch`, `check_stack` and `check_reviewers`. That is about \u221290 lines. The DAG and index checks stay.\n7. **The 8 published JSON schemas in `atm-beads/schemas/` are generated from the models.** A test asserts each one equals `model_json_schema()`.\n8. **Deterministic tests.** For each of the seven checks and for doctor: one passing case and one planted failure. Inputs are fixture bead JSON, bd is faked, and there are no sleeps.\n\n9. **`atm_bd/plan_contract.py`.** This is `plan_contract.py` copied as is; validate-plan imports it.\n10. **New record REQ-ABD-0084, filed by this sprint and passed by judge-jev** (planning.md \"New Ids\"). It covers the pydantic bead validation, bd doctor as a failure, and the closed-bead fields. It cites Rand's 19:22 and 13:13-13:17 rulings.\n11. **Commit and PR are mandatory for QA** (Q2, Rand 23:18, verbatim: \"commit and pr are mandatory for qa. dev/fix agent must supply git#/pr# as evidence (should supply stack evidence from stack bead)\"):\n    - verify fails a QA bead missing `commit` or `pr`;\n    - the dev and fix close steps require the agent to supply the commit sha and PR number as evidence, read from the phase's stack bead (the layer for its branch);\n    - verify checks that the supplied commit and PR match that stack-bead layer;\n    - agents write their own beads (hooks write none); the templates use single `bd` commands, no bash.\n\n### validate-plan inventory (Rand: \"it needs all these checks\")\n\n| validate-plan item | b-1 |\n|---|---|\n| checks 1-7 | ported, as failures |\n| bd doctor errors (a warning in the source) | ported as a failure (Rand 13:13-13:17) |\n| other warnings (top-level open non-epics, plan-time assignee, sanity dev_bead, not poured) | ported as warnings |\n| `--file`/`--beads` and before_import | ported, as verify options |\n| `--ci` offline mode | ported (Q3, Rand 23:18: yes); rp-2's verify CI step is deleted and CI calls the ported `--ci` |\n| `--no-doctor` | ported for tests only |",
+      "status": "open",
+      "created_at": "2026-12-14T15:15:20Z",
+      "closed_at": null,
+      "children": [
+        "abd-b-1.group-dev",
+        "abd-b-1.group-qa",
+        "abd-b-1.group-triage"
+      ],
+      "blocked_hours": 0.0
+    },
+    {
+      "id": "abd-b-2",
+      "title": "b-2: shared-plan-hardening",
+      "description": "Rand (19:41 PT, via arch-ai), verbatim: \"the plan-hardening skill should get installed for hexide-bd-* profiles. It should be written to be NOT for a particular orchestration pattern.\"\n\n## Deliverables\n\n1. **Installed for every profile.** The shared atm_bd install copies `atm_bd/skills/plan-hardening` for every profile, hexide-bd-lite and -swarm included, not only atm-bd-lite. Find the current lite-only wiring and move it to the shared install path; no profile names appear in atm-bd code.\n2. **Pattern-neutral text.** Rewrite `SKILL.md`, `steps/`, `references/` and the `*.xml.j2` and `*.md.j2` files so no step assumes an orchestration pattern. No sprint, wave or sanity wording in the steps (SKILL.md has 14 such words today); use \"plan item\" and \"plan\".\n3. **One `profile.toml` key** (Rand approved 19:49 PT via arch-ai; this replaces both the extension point and the fixed-name rule). Each profile's existing `profile.toml` gains `plan_guidelines = \"<path relative to profile.toml>\"`. plan-hardening reads `profile` from the phase file it hardens, opens that profile's `profile.toml` and follows `plan_guidelines`. Its text names no profile and no file. A missing key or file is a typed refusal that names the path. atm-bd-lite points at its existing `atm-beads-plan-guidelines.md`, keeping that name. hexide-bd-lite and -swarm both point at the one shared hexide guidelines file, in hexide's repo.\n4. **Tests.** Install for two fake profiles puts the skill in both. A test runs plan-hardening's guidelines lookup for every installed profile. A missing `plan_guidelines` key or file is refused with an error id, the path and the remedy. A grep test finds no sprint, wave or sanity in `steps/` or `SKILL.md`.\n",
+      "status": "open",
+      "created_at": "2026-12-14T15:15:20Z",
+      "closed_at": null,
+      "children": [
+        "abd-b-2.group-dev",
+        "abd-b-2.group-qa",
+        "abd-b-2.group-triage"
+      ],
+      "blocked_hours": 0.0
+    }
+  ],
+  "tasks": [
+    {
+      "task_id": "abd-b-1.group-dev",
+      "bead_id": "abd-b-1.group-dev",
+      "sprint_id": "abd-b-1",
+      "type": "dev",
+      "agent": "tally",
+      "role": "dev",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-14T15:17:20.633734+00:00",
+      "started_at": "2026-12-14T15:19:05.549409+00:00",
+      "closed_at": "2026-12-14T16:10:27.824899+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-b-1.group-qa",
+      "bead_id": "abd-b-1.group-qa",
+      "sprint_id": "abd-b-1",
+      "type": "qa",
+      "agent": "ab-quality",
+      "role": "qa",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-14T16:10:28.836492+00:00",
+      "started_at": "2026-12-14T16:10:32.227802+00:00",
+      "closed_at": "2026-12-14T16:16:24.411060+00:00",
+      "outcome": "completed"
+    }
+  ],
+  "beads": {
+    "abd-6ctf": {
+      "title": "atm-bd: public names for cross-module ports; one stale-peers check",
+      "description": "Post-phase-rpt aggressive review at atm-bd origin/develop dd6bc0f. A-5: cron_collect._atm, phase._raw, repo_config._prefix and plugins._installed_bases/_copy_assets/_role_manifest/_copy_tree are used across modules; make them public (needed for atm-bd#369). A-4: cli.py:365-390 re-implements _base_source's base-hash comparison; add plugins.stale_peers and use it from both.",
+      "status": "open",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-b",
+        "stage:finding"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-14T09:10:03.502Z",
+          "id": "abd-6ctf",
+          "l": "2026-12-15T12:10:47.414Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-7yml": {
+      "title": "atm-bd: small duplicates (phase load, launcher constants, lite validate, cron_collect env, install report)",
+      "description": "Post-phase-rpt aggressive review at atm-bd origin/develop dd6bc0f. B-4 phase.load_identity_for_stop re-implements _raw. B-5: unread TIMEOUT_MS/CRON_TIMEOUT_MS in 4 lite launchers. B-6: atm_bd_lite validate/validate_plan share _end_missing. B-8: cron_collect._atm env branch. B-9: one report_page for the install report and failure_report. B-10: cli.py:359 ternary, the duplicated PROFILE_DOWNGRADE check, plugins.py:456 set. B-7: site_build profile list built twice, and BANNER names scripts/build-site.py.",
+      "status": "open",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-b",
+        "stage:finding"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-14T09:10:04.747Z",
+          "id": "abd-7yml",
+          "l": "2026-12-15T12:10:47.414Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-b-1": {
+      "title": "b-1: verify-bead-models",
+      "description": "- **Branch:** `sprint/b-1-verify-bead-models`\n- **PR target:** `integrate/phase-b`\n- **Layer:** 1\n- **Difficulty:** hard\n- **Relation:** root\n- **Closure:** integration. Target boundary: the atm_bd shared layer, verify. The work runs end to end through `atm-bd verify`, with bd faked in tests.\n- **Worktree:** `/Users/randlee/github/atm-bd-worktrees/sprint/b-1-verify-bead-models`\n- **Labels:** `phase-b`, `stage:sprint`, `stack:phase-b`\n- **Title:** `b-1: verify-bead-models`\n- **Stack ledger:** `abd-phase-b.stack`, with trunk `integrate/phase-b`, `stack_number` null and `layers` `[]`.\n\n**Copy source.** Copy these from atm-bd-orchestration `plugins/atm-bd-orchestration/skills/atm-beads/scripts/` as is:\n- `bead_schema.py` (379 lines);\n- `validate-plan` (436 lines);\n- `plan_contract.py` (69 lines).\n\nChange only what is needed to run them inside the `atm_bd` package:\n- module paths;\n- the `bd` and `atm` calls go through `atm_bd.bd.Bd` and `atm_bd.atm`.\n\n## Deliverables\n\n1. **`atm_bd/bead_models.py`.** This is `bead_schema.py` copied as is. It lives in the shared layer, so every profile inherits it. Lite gets its own bead model without the sanity `CloseFields` (`sanity_bead`, `max_sanity_rounds`) (Q1, Rand 23:18: \"yes\"); verify selects the model by the phase's profile.\n2. **`atm-bd verify --phase <x>` runs the seven validate-plan checks, all as failures:**\n   1. every phase bead is validated against its pydantic model, and the plan file against its schema;\n   2. every plan sprint has its sprint bead;\n   3. there is no unlisted sprint bead;\n   4. the phase file's `integration_branch` equals the root's;\n   5. every `depends_on` has a poured `blocks` edge;\n   6. the stack bead is present, with the root as its parent and the integration branch as its trunk;\n   7. QA `reviewers_round1` lists registered identities.\n3. **`bd doctor` must PASS.** A doctor error is a failure, not a warning (Rand 13:13-13:17). Today it is only the warning \"PLAN WARNING: bd doctor could not complete\".\n4. **Closed beads are validated too.** worktree, branch, commit and pr are required wherever they exist in the bead's lifecycle (Rand 13:13-13:17).\n5. **Each failure prints `id: field: problem`, plus the remedy**, as a typed refusal (PHASE_BEADS_INVALID). Tests assert both the error and the remedy.\n6. **The hand-written field checks in `plan_checks.py` that the port replaces are deleted:** `check_model` field checks, `check_branch`, `check_stack` and `check_reviewers`. That is about \u221290 lines. The DAG and index checks stay.\n7. **The 8 published JSON schemas in `atm-beads/schemas/` are generated from the models.** A test asserts each one equals `model_json_schema()`.\n8. **Deterministic tests.** For each of the seven checks and for doctor: one passing case and one planted failure. Inputs are fixture bead JSON, bd is faked, and there are no sleeps.\n\n9. **`atm_bd/plan_contract.py`.** This is `plan_contract.py` copied as is; validate-plan imports it.\n10. **New record REQ-ABD-0084, filed by this sprint and passed by judge-jev** (planning.md \"New Ids\"). It covers the pydantic bead validation, bd doctor as a failure, and the closed-bead fields. It cites Rand's 19:22 and 13:13-13:17 rulings.\n11. **Commit and PR are mandatory for QA** (Q2, Rand 23:18, verbatim: \"commit and pr are mandatory for qa. dev/fix agent must supply git#/pr# as evidence (should supply stack evidence from stack bead)\"):\n    - verify fails a QA bead missing `commit` or `pr`;\n    - the dev and fix close steps require the agent to supply the commit sha and PR number as evidence, read from the phase's stack bead (the layer for its branch);\n    - verify checks that the supplied commit and PR match that stack-bead layer;\n    - agents write their own beads (hooks write none); the templates use single `bd` commands, no bash.\n\n### validate-plan inventory (Rand: \"it needs all these checks\")\n\n| validate-plan item | b-1 |\n|---|---|\n| checks 1-7 | ported, as failures |\n| bd doctor errors (a warning in the source) | ported as a failure (Rand 13:13-13:17) |\n| other warnings (top-level open non-epics, plan-time assignee, sanity dev_bead, not poured) | ported as warnings |\n| `--file`/`--beads` and before_import | ported, as verify options |\n| `--ci` offline mode | ported (Q3, Rand 23:18: yes); rp-2's verify CI step is deleted and CI calls the ported `--ci` |\n| `--no-doctor` | ported for tests only |",
+      "status": "open",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-b",
+        "stack:phase-b",
+        "stage:sprint"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-14T15:15:20.355Z",
+          "id": "abd-b-1",
+          "l": "2026-12-15T12:10:47.414Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-b-1-qa1-f1": {
+      "title": "b-1 blocking: rust Profile struct requires manifest fields the PR removed",
+      "description": "plugin::tests::lite_profile_parses_and_its_scripts_exist fails: profile.toml parses: missing field stages. The PR removed stages, policy, cron, [hooks] and [templates] from plugins/atm-bd-lite/profile.toml, but the Rust Profile struct requires them and the test asserts 3 hooks and a cron script.\n\n## Deliverables\n1. Drop the unused fields from the Rust Profile struct and rewrite the test to the new manifest, or keep the entries; rerun rust.\n\n## Evidence\ncrates/atm-bd-types/src/plugin.rs:19-31,305; rust check on b42dccd\n\nFixed on a new layer at the top of stack phase-b. QA verifies the fix after its sanity check; the sanity check judges only the acceptance criteria below.",
+      "status": "open",
+      "close_reason": "",
+      "type": "bug",
+      "labels": [
+        "phase-b",
+        "severity:blocking",
+        "stack:phase-b",
+        "stage:finding"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-14T16:16:15.425Z",
+          "id": "abd-b-1-qa1-f1",
+          "l": "2026-12-15T12:10:47.414Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-b-1-qa1-f2": {
+      "title": "b-1 blocking: test_cron fake command rejects env keyword",
+      "description": "plugins/atm-bd-lite/tests/test_cron.py::test_real_bd_ready_scope_and_failure fails with TypeError: command() got an unexpected keyword argument env (python check: 1 failed, 509 passed).\n\n## Deliverables\n1. Make the fake accept the keyword, or stop passing it; rerun python.\n\n## Evidence\nplugins/atm-bd-lite/tests/test_cron.py test_real_bd_ready_scope_and_failure; python check on b42dccd\n\nFixed on a new layer at the top of stack phase-b. QA verifies the fix after its sanity check; the sanity check judges only the acceptance criteria below.",
+      "status": "open",
+      "close_reason": "",
+      "type": "bug",
+      "labels": [
+        "phase-b",
+        "severity:blocking",
+        "stack:phase-b",
+        "stage:finding"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-14T16:16:15.425Z",
+          "id": "abd-b-1-qa1-f2",
+          "l": "2026-12-15T12:10:47.414Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-b-1.group-dev": {
+      "title": "b-1: dev",
+      "description": "Dev work for sprint b-1. The deliverables and acceptance criteria are on the sprint container abd-b-1.",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-b",
+        "stack:phase-b",
+        "stage:dev"
+      ],
+      "claimed_by": "tally",
+      "started_at": "2026-12-14T15:19:05Z",
+      "closed_at": "2026-12-14T16:10:27Z",
+      "history": [
+        {
+          "assignee": "tally",
+          "f": "2026-12-14T16:10:27.22Z",
+          "id": "abd-b-1.group-dev",
+          "l": "2026-12-15T12:10:47.414Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "tally",
+          "f": "2026-12-14T15:19:04.922Z",
+          "id": "abd-b-1.group-dev",
+          "l": "2026-12-14T16:10:26.568Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "tally",
+          "f": "2026-12-14T15:15:48.78Z",
+          "id": "abd-b-1.group-dev",
+          "l": "2026-12-14T15:19:03.33Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-b-1.group-qa": {
+      "title": "b-1: QA round 1",
+      "description": "QA round 1 of abd-b-1.group-dev (sprint b-1), after its checked task closes.",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-b",
+        "stack:phase-b",
+        "stage:qa"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": "2026-12-14T16:16:21Z",
+      "history": [
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-14T16:16:21.203Z",
+          "id": "abd-b-1.group-qa",
+          "l": "2026-12-15T12:10:47.414Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-14T15:15:48.78Z",
+          "id": "abd-b-1.group-qa",
+          "l": "2026-12-14T16:16:16.59Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-b-1.group-triage": {
+      "title": "b-1: triage",
+      "description": "Triage every finding filed by abd-b-1.group-qa into as few fixes as possible.",
+      "status": "open",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-b",
+        "stack:phase-b",
+        "stage:triage"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-14T15:15:48.78Z",
+          "id": "abd-b-1.group-triage",
+          "l": "2026-12-15T12:10:47.414Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-b-2": {
+      "title": "b-2: shared-plan-hardening",
+      "description": "Rand (19:41 PT, via arch-ai), verbatim: \"the plan-hardening skill should get installed for hexide-bd-* profiles. It should be written to be NOT for a particular orchestration pattern.\"\n\n## Deliverables\n\n1. **Installed for every profile.** The shared atm_bd install copies `atm_bd/skills/plan-hardening` for every profile, hexide-bd-lite and -swarm included, not only atm-bd-lite. Find the current lite-only wiring and move it to the shared install path; no profile names appear in atm-bd code.\n2. **Pattern-neutral text.** Rewrite `SKILL.md`, `steps/`, `references/` and the `*.xml.j2` and `*.md.j2` files so no step assumes an orchestration pattern. No sprint, wave or sanity wording in the steps (SKILL.md has 14 such words today); use \"plan item\" and \"plan\".\n3. **One `profile.toml` key** (Rand approved 19:49 PT via arch-ai; this replaces both the extension point and the fixed-name rule). Each profile's existing `profile.toml` gains `plan_guidelines = \"<path relative to profile.toml>\"`. plan-hardening reads `profile` from the phase file it hardens, opens that profile's `profile.toml` and follows `plan_guidelines`. Its text names no profile and no file. A missing key or file is a typed refusal that names the path. atm-bd-lite points at its existing `atm-beads-plan-guidelines.md`, keeping that name. hexide-bd-lite and -swarm both point at the one shared hexide guidelines file, in hexide's repo.\n4. **Tests.** Install for two fake profiles puts the skill in both. A test runs plan-hardening's guidelines lookup for every installed profile. A missing `plan_guidelines` key or file is refused with an error id, the path and the remedy. A grep test finds no sprint, wave or sanity in `steps/` or `SKILL.md`.\n",
+      "status": "open",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-b",
+        "stack:phase-b",
+        "stage:sprint"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-14T15:15:20.355Z",
+          "id": "abd-b-2",
+          "l": "2026-12-15T12:10:47.414Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-b-2.group-dev": {
+      "title": "b-2: dev",
+      "description": "Dev work for sprint b-2. The deliverables and acceptance criteria are on the sprint container abd-b-2.",
+      "status": "open",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-b",
+        "stack:phase-b",
+        "stage:dev"
+      ],
+      "claimed_by": "ledger",
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "ledger",
+          "f": "2026-12-14T15:15:50.87Z",
+          "id": "abd-b-2.group-dev",
+          "l": "2026-12-15T12:10:47.414Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-b-2.group-qa": {
+      "title": "b-2: QA round 1",
+      "description": "QA round 1 of abd-b-2.group-dev (sprint b-2), after its checked task closes.",
+      "status": "open",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-b",
+        "stack:phase-b",
+        "stage:qa"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-14T15:15:50.87Z",
+          "id": "abd-b-2.group-qa",
+          "l": "2026-12-15T12:10:47.414Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-b-2.group-triage": {
+      "title": "b-2: triage",
+      "description": "Triage every finding filed by abd-b-2.group-qa into as few fixes as possible.",
+      "status": "open",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-b",
+        "stack:phase-b",
+        "stage:triage"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-14T15:15:50.87Z",
+          "id": "abd-b-2.group-triage",
+          "l": "2026-12-15T12:10:47.414Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-g2y8": {
+      "title": "atm-bd venvs: dead interpreter()/.complete, one gh download, environment() in use_running",
+      "description": "Post-phase-rpt aggressive review at atm-bd origin/develop dd6bc0f. B-1: venvs.interpreter has no caller, and .complete is written but never read. B-2: two gh release download calls become one with two --pattern. B-3 (defect): use_running builds venvs/<name>-<V> even for a prerelease; use environment().",
+      "status": "open",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-b",
+        "stage:finding"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-14T09:10:04.176Z",
+          "id": "abd-g2y8",
+          "l": "2026-12-15T12:10:47.414Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-b": {
+      "title": "phase-b: verify ports orchestration's validate-plan",
+      "description": "Source: Rand 19:22 PT (via arch-ai), verbatim: \"I literally said to copy this for atm-bd-lite, it needs all these checks.\" Rulings 13:13-13:17 (bd doctor must PASS; closed beads validated). Design input: arch-hex `bead-schema-design.md`.\n\n- Phase id: `b`. Rand's ruling (19:17 PT, via arch-ai) is that the next atm-bd phase takes `b`, confirmed against bd. The epics in bd are dog1, r2 and rp, all from before the naming rule. 'a' was briefly used for the reverted rename of rp, so it is not reused.\n- Root: `abd-phase-b`.\n- Integration branch: `integrate/phase-b`.\n- Profile: atm-bd-lite.\n\nThe phase has two sprints, b-1 then b-2, each one agent's work (Rand, 13 Dec: \"If one agent can do the work, then it's one sprint\"). Root `abd-phase-b` is an epic with no parent, like `abd-phase-rp`. Model class for both sprints: opus.\n\n| Sprint | Branch | Relation | Layer | PR target | Difficulty |\n|---|---|---|---|---|---|\n| b-1 | `sprint/b-1-verify-bead-models` | root | 1 | `integrate/phase-b` | hard |\n| b-2 | `sprint/b-2-shared-plan-hardening` | must_follow b-1 | 2 | `sprint/b-1-verify-bead-models` | normal |",
+      "status": "open",
+      "close_reason": "",
+      "type": "epic",
+      "labels": [
+        "phase-b",
+        "scope:epic"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-14T15:15:20.355Z",
+          "id": "abd-phase-b",
+          "l": "2026-12-15T12:10:47.414Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-b.end-complete_pr": {
+      "title": "Complete phase PR",
+      "description": "",
+      "status": "open",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-b",
+        "stage:land"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-14T15:15:53.443Z",
+          "id": "abd-phase-b.end-complete_pr",
+          "l": "2026-12-15T12:10:47.414Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-b.end-create_pr": {
+      "title": "Open phase PR",
+      "description": "",
+      "status": "open",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-b",
+        "stage:land"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-14T15:15:53.443Z",
+          "id": "abd-phase-b.end-create_pr",
+          "l": "2026-12-15T12:10:47.414Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-b.end-findings_audit": {
+      "title": "Findings audit",
+      "description": "",
+      "status": "open",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-b",
+        "stage:audit"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-14T15:15:53.443Z",
+          "id": "abd-phase-b.end-findings_audit",
+          "l": "2026-12-15T12:10:47.414Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-b.end-fixes": {
+      "title": "Triage and fix phase findings",
+      "description": "",
+      "status": "open",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-b",
+        "stage:triage"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-14T15:15:53.443Z",
+          "id": "abd-phase-b.end-fixes",
+          "l": "2026-12-15T12:10:47.414Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-b.end-land_stack": {
+      "title": "Land stack",
+      "description": "",
+      "status": "open",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-b",
+        "stage:land"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-14T15:15:53.443Z",
+          "id": "abd-phase-b.end-land_stack",
+          "l": "2026-12-15T12:10:47.414Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-b.end-phase_report": {
+      "title": "Collect and publish phase report",
+      "description": "",
+      "status": "open",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-b",
+        "stage:land"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-14T15:15:53.443Z",
+          "id": "abd-phase-b.end-phase_report",
+          "l": "2026-12-15T12:10:47.414Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-b.end-phase_review": {
+      "title": "Phase-end review",
+      "description": "",
+      "status": "open",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-b",
+        "stage:review"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-14T15:15:53.443Z",
+          "id": "abd-phase-b.end-phase_review",
+          "l": "2026-12-15T12:10:47.414Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-b.stack": {
+      "title": "phase-b: stack",
+      "description": "",
+      "status": "open",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-b",
+        "stage:stack"
+      ],
+      "claimed_by": "tally",
+      "started_at": "2026-12-14T15:19:03Z",
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "",
+          "f": "2026-12-14T15:19:06.363Z",
+          "id": "abd-phase-b.stack",
+          "l": "2026-12-15T12:10:47.414Z",
+          "status": "open"
+        },
+        {
+          "assignee": "tally",
+          "f": "2026-12-14T15:19:03.33Z",
+          "id": "abd-phase-b.stack",
+          "l": "2026-12-14T16:10:27.22Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": null,
+          "f": "2026-12-14T15:15:20.355Z",
+          "id": "abd-phase-b.stack",
+          "l": "2026-12-14T15:16:49.173Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-sip8": {
+      "title": "atm-bd-lite: delete unread profile.toml keys and policy.toml params",
+      "description": "Post-phase-rpt aggressive review at atm-bd origin/develop dd6bc0f. A-3: profile.toml stages/policy/cron/[hooks]/[templates]/[params] have no reader. HOOK_SCRIPTS in atm_bd_lite/__init__.py duplicates the hook names. Keep one copy, and fix the SKILL.md sentence about policy.toml.",
+      "status": "open",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-b",
+        "stage:finding"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-14T09:10:02.952Z",
+          "id": "abd-sip8",
+          "l": "2026-12-15T12:10:47.414Z",
+          "status": "open"
+        }
+      ]
+    }
+  },
+  "discrepancies": [],
+  "warnings": []
+}

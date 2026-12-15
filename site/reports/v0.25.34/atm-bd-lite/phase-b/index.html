@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Phase b report</title>
+  <style>
+body { font: 16px/1.5 system-ui, sans-serif; margin: 2rem auto; max-width: 1100px; padding: 0 1rem; color: #172033; }
+.meta { color: #596579; }
+table { border-collapse: collapse; width: 100%; margin: 1rem 0 2rem; }
+th, td { border: 1px solid #cbd5e1; padding: .55rem; text-align: left; vertical-align: top; }
+.red { color: #991b1b; background: #fee2e2; }
+    h1, h2 { line-height: 1.2; }
+    .track { position: relative; min-width: 420px; height: 1.6rem; background: repeating-linear-gradient(90deg,#f1f5f9 0,#f1f5f9 9.8%,#dbe3ed 10%); }
+    .bar { position: absolute; height: 1.3rem; top: .15rem; overflow: hidden; background: #2563eb; color: white; text-decoration: none; white-space: nowrap; border-radius: 3px; padding-left: .3rem; box-sizing: border-box; }
+    .warn { background: #fff7ed; color: #9a3412; }
+    code { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <h1>Phase b report</h1>
+  <p class="meta">Team atm-bd · generated 2026-12-15T12:15:43.947992Z · 2 sprints · 0 discrepancies · 0 warnings</p>
+  <h2>Sprint timeline</h2>
+  <table>
+    <thead><tr><th>Sprint</th><th>Status</th><th>First assignment → sprint close</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><a href="sprint-abd-b-1.html">b-1: verify-bead-models</a><br /><code>abd-b-1</code></th><td>open</td><td><div class="track"><a class="bar" href="sprint-abd-b-1.html" style="left:0.16%;width:99.84%" title="- **Branch:** `sprint/b-1-verify-bead-models`
+- **PR target:** `integrate/phase-b`
+- **Layer:** 1
+- **Difficulty:** hard
+- **Relation:** root
+- **Closure:** integration. Target boundary: the atm_bd shared layer, verify. The work runs end to end through `atm-bd verify`, with bd faked in tests.
+- **Worktree:** `/Users/randlee/github/atm-bd-worktrees/sprint/b-1-verify-bead-models`
+- **Labels:** `phase-b`, `stage:sprint`, `stack:phase-b`
+- **Title:** `b-1: verify-bead-models`
+- **Stack ledger:** `abd-phase-b.stack`, with trunk `integrate/phase-b`, `stack_number` null and `layers` `[]`.
+
+**Copy source.** Copy these from atm-bd-orchestration `plugins/atm-bd-orchestration/skills/atm-beads/scripts/` as is:
+- `bead_schema.py` (379 lines);
+- `validate-plan` (436 lines);
+- `plan_contract.py` (69 lines).
+
+Change only what is needed to run them inside the `atm_bd` package:
+- module paths;
+- the `bd` and `atm` calls go through `atm_bd.bd.Bd` and `atm_bd.atm`.
+
+## Deliverables
+
+1. **`atm_bd/bead_models.py`.** This is `bead_schema.py` copied as is. It lives in the shared layer, so every profile inherits it. Lite gets its own bead model without the sanity `CloseFields` (`sanity_bead`, `max_sanity_rounds`) (Q1, Rand 23:18: &quot;yes&quot;); verify selects the model by the phase&#x27;s profile.
+2. **`atm-bd verify --phase &lt;x&gt;` runs the seven validate-plan checks, all as failures:**
+   1. every phase bead is validated against its pydantic model, and the plan file against its schema;
+   2. every plan sprint has its sprint bead;
+   3. there is no unlisted sprint bead;
+   4. the phase file&#x27;s `integration_branch` equals the root&#x27;s;
+   5. every `depends_on` has a poured `blocks` edge;
+   6. the stack bead is present, with the root as its parent and the integration branch as its trunk;
+   7. QA `reviewers_round1` lists registered identities.
+3. **`bd doctor` must PASS.** A doctor error is a failure, not a warning (Rand 13:13-13:17). Today it is only the warning &quot;PLAN WARNING: bd doctor could not complete&quot;.
+4. **Closed beads are validated too.** worktree, branch, commit and pr are required wherever they exist in the bead&#x27;s lifecycle (Rand 13:13-13:17).
+5. **Each failure prints `id: field: problem`, plus the remedy**, as a typed refusal (PHASE_BEADS_INVALID). Tests assert both the error and the remedy.
+6. **The hand-written field checks in `plan_checks.py` that the port replaces are deleted:** `check_model` field checks, `check_branch`, `check_stack` and `check_reviewers`. That is about −90 lines. The DAG and index checks stay.
+7. **The 8 published JSON schemas in `atm-beads/schemas/` are generated from the models.** A test asserts each one equals `model_json_schema()`.
+8. **Deterministic tests.** For each of the seven checks and for doctor: one passing case and one planted failure. Inputs are fixture bead JSON, bd is faked, and there are no sleeps.
+
+9. **`atm_bd/plan_contract.py`.** This is `plan_contract.py` copied as is; validate-plan imports it.
+10. **New record REQ-ABD-0084, filed by this sprint and passed by judge-jev** (planning.md &quot;New Ids&quot;). It covers the pydantic bead validation, bd doctor as a failure, and the closed-bead fields. It cites Rand&#x27;s 19:22 and 13:13-13:17 rulings.
+11. **Commit and PR are mandatory for QA** (Q2, Rand 23:18, verbatim: &quot;commit and pr are mandatory for qa. dev/fix agent must supply git#/pr# as evidence (should supply stack evidence from stack bead)&quot;):
+    - verify fails a QA bead missing `commit` or `pr`;
+    - the dev and fix close steps require the agent to supply the commit sha and PR number as evidence, read from the phase&#x27;s stack bead (the layer for its branch);
+    - verify checks that the supplied commit and PR match that stack-bead layer;
+    - agents write their own beads (hooks write none); the templates use single `bd` commands, no bash.
+
+### validate-plan inventory (Rand: &quot;it needs all these checks&quot;)
+
+| validate-plan item | b-1 |
+|---|---|
+| checks 1-7 | ported, as failures |
+| bd doctor errors (a warning in the source) | ported as a failure (Rand 13:13-13:17) |
+| other warnings (top-level open non-epics, plan-time assignee, sanity dev_bead, not poured) | ported as warnings |
+| `--file`/`--beads` and before_import | ported, as verify options |
+| `--ci` offline mode | ported (Q3, Rand 23:18: yes); rp-2&#x27;s verify CI step is deleted and CI calls the ported `--ci` |
+| `--no-doctor` | ported for tests only |">abd-b-1</a></div></td></tr>
+      <tr><th scope="row"><a href="sprint-abd-b-2.html">b-2: shared-plan-hardening</a><br /><code>abd-b-2</code></th><td>open</td><td><div class="track"><a class="bar" href="sprint-abd-b-2.html" style="left:0.0%;width:100.0%" title="Rand (19:41 PT, via arch-ai), verbatim: &quot;the plan-hardening skill should get installed for hexide-bd-* profiles. It should be written to be NOT for a particular orchestration pattern.&quot;
+
+## Deliverables
+
+1. **Installed for every profile.** The shared atm_bd install copies `atm_bd/skills/plan-hardening` for every profile, hexide-bd-lite and -swarm included, not only atm-bd-lite. Find the current lite-only wiring and move it to the shared install path; no profile names appear in atm-bd code.
+2. **Pattern-neutral text.** Rewrite `SKILL.md`, `steps/`, `references/` and the `*.xml.j2` and `*.md.j2` files so no step assumes an orchestration pattern. No sprint, wave or sanity wording in the steps (SKILL.md has 14 such words today); use &quot;plan item&quot; and &quot;plan&quot;.
+3. **One `profile.toml` key** (Rand approved 19:49 PT via arch-ai; this replaces both the extension point and the fixed-name rule). Each profile&#x27;s existing `profile.toml` gains `plan_guidelines = &quot;&lt;path relative to profile.toml&gt;&quot;`. plan-hardening reads `profile` from the phase file it hardens, opens that profile&#x27;s `profile.toml` and follows `plan_guidelines`. Its text names no profile and no file. A missing key or file is a typed refusal that names the path. atm-bd-lite points at its existing `atm-beads-plan-guidelines.md`, keeping that name. hexide-bd-lite and -swarm both point at the one shared hexide guidelines file, in hexide&#x27;s repo.
+4. **Tests.** Install for two fake profiles puts the skill in both. A test runs plan-hardening&#x27;s guidelines lookup for every installed profile. A missing `plan_guidelines` key or file is refused with an error id, the path and the remedy. A grep test finds no sprint, wave or sanity in `steps/` or `SKILL.md`.
+">abd-b-2</a></div></td></tr>
+    </tbody>
+  </table>
+  <p><a href="all-sprints.html">All sprint task details</a></p>
+  <h2>Discrepancies</h2>
+  <table class="red"><thead><tr><th>Kind</th><th>Bead</th><th>Task</th><th>Detail</th></tr></thead><tbody>
+    <tr><td colspan="4">None</td></tr>
+  </tbody></table>
+  <h2>Cancelled beads</h2>
+  <table><thead><tr><th>Bead</th><th>Reason</th></tr></thead><tbody>
+    <tr><td colspan="2">None</td></tr>
+  </tbody></table>
+  <h2>Cron warnings</h2>
+  <table class="warn"><thead><tr><th>At</th><th>Code</th><th>Text</th></tr></thead><tbody>
+    <tr><td colspan="3">None</td></tr>
+  </tbody></table>
+</body>
+</html>
