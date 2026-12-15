@@ -11,8 +11,6 @@ Sources:
   site/examples/*/report.html recorded example reports, published in place
   site/announcements/*.md     announcement sources: "# Title — Subtitle" and a
                               "**Released:** Month D, YYYY" line
-
-Usage: python3 scripts/build-site.py
 """
 
 from __future__ import annotations
@@ -20,6 +18,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import html
+import json
 import pathlib
 import posixpath
 import re
@@ -27,9 +26,7 @@ import re
 ROOT = pathlib.Path.cwd()
 SITE = ROOT / "site"
 
-# Two naming schemes are in use across the fleet: the contract is
-# YYYYMMDD-HHMMSS-name, but repos that publish one run per day use
-# YYYYMMDD-<sequence>-name. Both must date correctly or the index sorts randomly.
+# Fleet naming schemes, both must date correctly: YYYYMMDD-HHMMSS-name and YYYYMMDD-<sequence>-name.
 STAMP = re.compile(r"^(\d{8})-(\d{6})-(.+)$")
 DAY_SEQ = re.compile(r"^(\d{8})-(\d+)-(.+)$")
 RELEASED = re.compile(r"\*\*Released:\*\*\s*([A-Z][a-z]+ \d{1,2}, \d{4})")
@@ -88,11 +85,7 @@ def nav(prefix: str = "../") -> str:
 def collect(
     pattern_glob: str,
 ) -> list[tuple[pathlib.Path, dt.datetime | None, int, str]]:
-    """Date-stamped files under SITE, newest first. Undated files sort last.
-
-    Returns (path, when, sequence, label). The sequence breaks ties between runs
-    published on the same day under the YYYYMMDD-<seq>-name scheme.
-    """
+    """Date-stamped (path, when, same-day sequence, label) under SITE, newest first; undated last."""
     out: list[tuple[pathlib.Path, dt.datetime | None, int, str]] = []
     for path in sorted(SITE.glob(pattern_glob)):
         if path.name == "index.html" or path.suffix != ".html":
@@ -126,8 +119,7 @@ def build_reports() -> int:
     reports = SITE / "reports"
     versions = [path for path in reports.iterdir() if path.is_dir() and SEMVER.fullmatch(path.name)]
     versions.sort(key=lambda path: semver_key(path.name), reverse=True)
-    cards = []
-    report_count = 0
+    cards, phases, report_count = [], [], 0
     for version in versions:
         profiles = sorted(path for path in version.iterdir() if path.is_dir())
         profile_links = (
@@ -144,9 +136,13 @@ def build_reports() -> int:
     </ul>"""
         (version / "index.html").write_text(page(version.name, version_body), encoding="utf-8")
         for profile in profiles:
+            phases.extend(path.relative_to(reports) for path in profile.glob("phase-*/index.html"))
             items = profile_reports(profile)
             report_count += len(items)
-            entries = "\n".join(report_entry(path, label, profile) for path, label in items)
+            entries = "\n".join(
+                f'<li><a href="{html.escape(p.relative_to(profile).as_posix())}">{html.escape(label)}</a></li>'
+                for p, label in items
+            )
             listing = f"    <ul>\n{entries}\n    </ul>" if entries else '    <p class="empty">No reports yet.</p>'
             profile_body = f"""    <h1>{html.escape(profile.name)} reports</h1>
 {nav("../" * len(profile.relative_to(SITE).parts))}
@@ -158,7 +154,9 @@ def build_reports() -> int:
             f'<section class="card"><h2><a href="{version_link}/index.html">'
             f"{html.escape(version.relative_to(reports).as_posix())}</a></h2><ul>{profiles_text}</ul></section>"
         )
+    phases.sort(key=lambda rel: (semver_key(rel.parts[0]), rel.parts[2]), reverse=True)
     listing = "\n".join(cards) or '    <p class="empty">No reports yet.</p>'
+    listing = f"<h2>Phase reports</h2>{''.join(map(phase_card, phases))}\n{listing}" if phases else listing
     body = f"""    <h1>Reports</h1>
     <p class="sub">Release reports, newest version first.</p>
 {nav()}
@@ -166,6 +164,14 @@ def build_reports() -> int:
     <footer>Generated from <code>site/reports/&lt;version&gt;/</code>.</footer>"""
     (reports / "index.html").write_text(page("Reports", body), encoding="utf-8")
     return report_count
+
+
+def phase_card(rel: pathlib.Path) -> str:
+    meta = SITE / "reports" / rel.parent / "phase.json"
+    facts = json.loads(meta.read_text(encoding="utf-8")) if meta.is_file() else {}
+    extra = [f"{len(facts.get('sprints', []))} sprint(s)"] * ("sprints" in facts) + [facts.get("generated_at", "")]
+    text = " · ".join([*rel.parts[:2], *filter(None, extra)])
+    return f'<a href="{html.escape(rel.as_posix())}"><section class="card"><h2>{html.escape(rel.parts[2])}</h2>{html.escape(text)}</section></a>'
 
 
 def semver_key(value: str) -> tuple:
@@ -200,10 +206,6 @@ def report_title(path: pathlib.Path, fallback: str) -> str:
     return html.unescape(match.group(1).strip()) if match else fallback.replace("-", " ").title()
 
 
-def report_entry(path: pathlib.Path, label: str, profile: pathlib.Path) -> str:
-    return f'<li><a href="{html.escape(path.relative_to(profile).as_posix())}">{html.escape(label)}</a></li>'
-
-
 def build_diagrams() -> int:
     items = collect("diagrams/**/*.html")
     items.extend(
@@ -216,10 +218,7 @@ def build_diagrams() -> int:
         )
         listing = f"    <ul>\n{entries}\n    </ul>"
     else:
-        listing = (
-            '    <p class="empty">No diagrams yet. Exported diagrams (self-contained '
-            "HTML, e.g. from a graph or Mermaid render) belong in <code>site/diagrams/</code>.</p>"
-        )
+        listing = '    <p class="empty">No diagrams yet. Export HTML diagrams to <code>site/diagrams/</code>.</p>'
     body = f"""    <h1>Diagrams</h1>
     <p class="sub">Architecture and flow diagrams as browsable HTML.</p>
 {nav()}

@@ -1,0 +1,1126 @@
+{
+  "phase": "r35",
+  "team": "atm-bd",
+  "root": "abd-phase-r35",
+  "generated_at": "2026-12-15T18:11:59.700928Z",
+  "sprints": [
+    {
+      "id": "abd-r35-1",
+      "title": "r35-1: compile installed profiles (Fixes #404)",
+      "description": "Carries abd-bbi6 (ledger, done on branch fix/abd-bbi6-compile-profile-path, unreviewed). Compile reads profile.toml from the profile's installed assets dir and collects task.close routes from the profile package root named by its atm_bd.plugins entry point, tests excluded (Fixes #404). No hard-coded names. Proof: lite, hexide-bd 0.1.17 lite+swarm and orchestration compile with 0 NO-HANDLER after install in an empty repo. Urgent: hexide CI red on 0.25.34.",
+      "status": "closed",
+      "created_at": "2026-12-15T15:09:27Z",
+      "closed_at": "2026-12-15T16:21:24Z",
+      "children": [
+        "abd-r35-1.group-dev",
+        "abd-r35-1.group-qa",
+        "abd-r35-1.group-triage"
+      ],
+      "blocked_hours": 0.0
+    },
+    {
+      "id": "abd-r35-2",
+      "title": "r35-2: requires.toml skill requirements",
+      "description": "Carries abd-v9sy.3 (tally, worktree required-repo-files, local; PR #398). Each skill ships requires.toml ([[file]], [[skill]], [[runtime]]); typed serde schema via sc-config; install/lint/compile read installed tables; no central list or constants. Apply ab-quality's 8 size cuts (bead abd-v9sy.3 notes). Line delta reported; keep every test. Unblocks hexide phase b lint gate (6 REFERENCE_NOT_FOUND docs/architecture.md).",
+      "status": "deferred",
+      "created_at": "2026-12-15T15:09:29Z",
+      "closed_at": null,
+      "children": [
+        "abd-r35-2.group-dev",
+        "abd-r35-2.group-qa",
+        "abd-r35-2.group-triage"
+      ],
+      "blocked_hours": 0.0
+    },
+    {
+      "id": "abd-r35-3",
+      "title": "r35-3: CLAUDE.md/AGENTS.md cron-only work mandate",
+      "description": "Rand 12-15 via hex-lead (mirrors hexide-bd#291). Add to line 1 of CLAUDE.md and AGENTS.md (identical): 'Agents take work only as beads assigned by a started phase'\\''s cron, never from direct messages.' Docs only.",
+      "status": "deferred",
+      "created_at": "2026-12-15T15:09:30Z",
+      "closed_at": null,
+      "children": [
+        "abd-r35-3.group-dev",
+        "abd-r35-3.group-qa",
+        "abd-r35-3.group-triage"
+      ],
+      "blocked_hours": 0.0
+    }
+  ],
+  "tasks": [
+    {
+      "task_id": "abd-r35-1.group-dev",
+      "bead_id": "abd-r35-1.group-dev",
+      "sprint_id": "abd-r35-1",
+      "type": "dev",
+      "agent": "ledger",
+      "role": "dev",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-15T15:11:09.937654+00:00",
+      "started_at": "2026-12-15T15:15:26.083038+00:00",
+      "closed_at": "2026-12-15T15:38:59.229913+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-r35-2.group-dev",
+      "bead_id": "abd-r35-2.group-dev",
+      "sprint_id": "abd-r35-2",
+      "type": "dev",
+      "agent": "tally",
+      "role": "dev",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-15T15:11:10.250745+00:00",
+      "started_at": "2026-12-15T15:11:50.185621+00:00",
+      "closed_at": "2026-12-15T16:13:18.408834+00:00",
+      "outcome": "cancelled"
+    },
+    {
+      "task_id": "abd-r35-3.group-dev",
+      "bead_id": "abd-r35-3.group-dev",
+      "sprint_id": "abd-r35-3",
+      "type": "dev",
+      "agent": "ledger",
+      "role": "dev",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-15T15:11:10.564701+00:00",
+      "started_at": "2026-12-15T15:39:49.162464+00:00",
+      "closed_at": "2026-12-15T15:48:31.881339+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-r35-1.group-qa",
+      "bead_id": "abd-r35-1.group-qa",
+      "sprint_id": "abd-r35-1",
+      "type": "qa",
+      "agent": "ab-quality",
+      "role": "qa",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-15T15:37:09.748819+00:00",
+      "started_at": "2026-12-15T15:37:14.923055+00:00",
+      "closed_at": "2026-12-15T16:20:51.762302+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-r35-3.group-qa",
+      "bead_id": "abd-r35-3.group-qa",
+      "sprint_id": "abd-r35-3",
+      "type": "qa",
+      "agent": "ab-quality",
+      "role": "qa",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-15T15:48:33.041324+00:00",
+      "started_at": "2026-12-15T16:20:56.025458+00:00",
+      "closed_at": "2026-12-15T16:21:07.353247+00:00",
+      "outcome": "cancelled"
+    },
+    {
+      "task_id": "abd-r35-1.group-triage",
+      "bead_id": "abd-r35-1.group-triage",
+      "sprint_id": "abd-r35-1",
+      "type": "triage",
+      "agent": "ab-lead",
+      "role": "phase-lead",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-15T16:20:52.837998+00:00",
+      "started_at": "2026-12-15T16:21:17.992030+00:00",
+      "closed_at": "2026-12-15T16:21:22.959692+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-xnh7",
+      "bead_id": "abd-xnh7",
+      "sprint_id": null,
+      "type": "fix",
+      "agent": "ab-quality",
+      "role": "qa",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-15T17:14:32.676851+00:00",
+      "started_at": "2026-12-15T16:21:15.360582+00:00",
+      "closed_at": "2026-12-15T17:19:12.867866+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-r35.end-land_stack",
+      "bead_id": "abd-phase-r35.end-land_stack",
+      "sprint_id": null,
+      "type": "land",
+      "agent": "ab-lead",
+      "role": "phase-lead",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-15T17:27:05.597191+00:00",
+      "started_at": "2026-12-15T17:27:11.571299+00:00",
+      "closed_at": "2026-12-15T17:27:46.108201+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-r35.end-create_pr",
+      "bead_id": "abd-phase-r35.end-create_pr",
+      "sprint_id": null,
+      "type": "land",
+      "agent": "ab-lead",
+      "role": "phase-lead",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-15T17:27:46.682161+00:00",
+      "started_at": "2026-12-15T17:27:57Z",
+      "closed_at": "2026-12-15T17:27:58.290661+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-r35.end-findings_audit",
+      "bead_id": "abd-phase-r35.end-findings_audit",
+      "sprint_id": null,
+      "type": "audit",
+      "agent": "ab-quality",
+      "role": "qa",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-15T17:27:58.854381+00:00",
+      "started_at": "2026-12-15T17:28:04.008115+00:00",
+      "closed_at": "2026-12-15T17:28:36.453579+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-r35.end-phase_review",
+      "bead_id": "abd-phase-r35.end-phase_review",
+      "sprint_id": null,
+      "type": "review",
+      "agent": "ab-quality",
+      "role": "qa",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-15T17:27:59.163879+00:00",
+      "started_at": "2026-12-15T17:28:46.448183+00:00",
+      "closed_at": "2026-12-15T17:29:36.648232+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-r35.end-fixes",
+      "bead_id": "abd-phase-r35.end-fixes",
+      "sprint_id": null,
+      "type": "triage",
+      "agent": "ab-lead",
+      "role": "phase-lead",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-15T17:29:37.560123+00:00",
+      "started_at": "2026-12-15T17:30:17.422150+00:00",
+      "closed_at": "2026-12-15T17:30:17.616966+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-r35.end-complete_pr",
+      "bead_id": "abd-phase-r35.end-complete_pr",
+      "sprint_id": null,
+      "type": "land",
+      "agent": "ab-lead",
+      "role": "phase-lead",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-15T17:30:09.969104+00:00",
+      "started_at": "2026-12-15T17:30:26.326866+00:00",
+      "closed_at": "2026-12-15T17:43:05.880692+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-r35.end-phase_report",
+      "bead_id": "abd-phase-r35.end-phase_report",
+      "sprint_id": null,
+      "type": "land",
+      "agent": "ab-lead",
+      "role": "phase-lead",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-15T17:30:18.250275+00:00",
+      "started_at": "2026-12-15T17:43:11.908715+00:00",
+      "closed_at": null,
+      "outcome": "active"
+    },
+    {
+      "task_id": "abd-cgn7",
+      "bead_id": "abd-cgn7",
+      "sprint_id": null,
+      "type": "fix",
+      "agent": "ab-quality",
+      "role": "qa",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-15T18:01:03.737305+00:00",
+      "started_at": "2026-12-15T17:48:41.134718+00:00",
+      "closed_at": "2026-12-15T18:06:28.058659+00:00",
+      "outcome": "completed"
+    }
+  ],
+  "beads": {
+    "abd-cgn7": {
+      "title": "r35 fix: phase report shows deferred sprints/beads with their deferral reason",
+      "description": "",
+      "status": "closed",
+      "close_reason": "Merged #423 038bccd0",
+      "type": "bug",
+      "labels": [
+        "phase-r35",
+        "stage:fix"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": "2026-12-15T17:44:01Z",
+      "closed_at": "2026-12-15T18:11:40Z",
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-15T18:11:40.592Z",
+          "id": "abd-cgn7",
+          "l": "2026-12-15T18:11:40.592Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-15T17:44:00.553Z",
+          "id": "abd-cgn7",
+          "l": "2026-12-15T18:01:03.483Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-15T17:43:58.243Z",
+          "id": "abd-cgn7",
+          "l": "2026-12-15T17:43:59.875Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-r35": {
+      "title": "Phase r35: release 0.25.35 (compile fixes, requires.toml)",
+      "description": "One phase per release (Rand 12-15). Plan: ~/.config/atm/share/atm-bd/plan-phase-v0.25.35.md (Rand 'Yes' 12-15). Release 0.25.35 after phase PR merge; phase-end publishes the report.",
+      "status": "open",
+      "close_reason": "",
+      "type": "epic",
+      "labels": [
+        "phase-r35",
+        "scope:epic"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-15T15:08:58.787Z",
+          "id": "abd-phase-r35",
+          "l": "2026-12-15T18:11:40.592Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-r35.end-complete_pr": {
+      "title": "Complete phase PR",
+      "description": "",
+      "status": "closed",
+      "close_reason": "Merged #421 into develop: 3bece0b1add27acab87f135d6c360f170669c953",
+      "type": "task",
+      "labels": [
+        "phase-r35",
+        "stage:land"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": "2026-12-15T17:30:27Z",
+      "closed_at": "2026-12-15T17:43:06Z",
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-15T17:43:05.639Z",
+          "id": "abd-phase-r35.end-complete_pr",
+          "l": "2026-12-15T18:11:40.592Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-15T17:30:27.098Z",
+          "id": "abd-phase-r35.end-complete_pr",
+          "l": "2026-12-15T17:30:27.098Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-15T15:10:18.571Z",
+          "id": "abd-phase-r35.end-complete_pr",
+          "l": "2026-12-15T17:29:58.419Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-r35.end-create_pr": {
+      "title": "Open phase PR",
+      "description": "",
+      "status": "closed",
+      "close_reason": "Phase PR #421",
+      "type": "task",
+      "labels": [
+        "phase-r35",
+        "stage:land"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": "2026-12-15T17:27:57Z",
+      "closed_at": "2026-12-15T17:27:58Z",
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-15T17:27:58.066Z",
+          "id": "abd-phase-r35.end-create_pr",
+          "l": "2026-12-15T18:11:40.592Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-15T17:27:57.04Z",
+          "id": "abd-phase-r35.end-create_pr",
+          "l": "2026-12-15T17:27:57.04Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-15T15:10:18.571Z",
+          "id": "abd-phase-r35.end-create_pr",
+          "l": "2026-12-15T17:27:55.843Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-r35.end-findings_audit": {
+      "title": "Findings audit",
+      "description": "",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-r35",
+        "stage:audit"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": "2026-12-15T17:28:36Z",
+      "history": [
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-15T17:28:36.19Z",
+          "id": "abd-phase-r35.end-findings_audit",
+          "l": "2026-12-15T18:11:40.592Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-15T15:10:18.571Z",
+          "id": "abd-phase-r35.end-findings_audit",
+          "l": "2026-12-15T17:27:58.066Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-r35.end-fixes": {
+      "title": "Triage and fix phase findings",
+      "description": "",
+      "status": "closed",
+      "close_reason": "Triage: 2 findings, both call=decision (Rand rulings), 0 fixes; table on #421 issuecomment-7743819573",
+      "type": "task",
+      "labels": [
+        "phase-r35",
+        "stage:triage"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": "2026-12-15T17:29:52Z",
+      "closed_at": "2026-12-15T17:29:58Z",
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-15T17:29:58.419Z",
+          "id": "abd-phase-r35.end-fixes",
+          "l": "2026-12-15T18:11:40.592Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-15T17:29:52.492Z",
+          "id": "abd-phase-r35.end-fixes",
+          "l": "2026-12-15T17:29:52.492Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-15T15:10:18.571Z",
+          "id": "abd-phase-r35.end-fixes",
+          "l": "2026-12-15T17:29:48.627Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-r35.end-land_stack": {
+      "title": "Land stack",
+      "description": "",
+      "status": "closed",
+      "close_reason": "Stack landed: sole layer #406 merged 986b7a48 into integrate/phase-r35 (arch-ai APPROVED); fixes #418 fc5a50bf, #420 3fc1f1a2 merged on same trunk",
+      "type": "task",
+      "labels": [
+        "phase-r35",
+        "stage:land"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": "2026-12-15T17:27:17Z",
+      "closed_at": "2026-12-15T17:27:17Z",
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-15T17:27:17.557Z",
+          "id": "abd-phase-r35.end-land_stack",
+          "l": "2026-12-15T18:11:40.592Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-15T17:27:16.752Z",
+          "id": "abd-phase-r35.end-land_stack",
+          "l": "2026-12-15T17:27:16.752Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-15T15:10:18.571Z",
+          "id": "abd-phase-r35.end-land_stack",
+          "l": "2026-12-15T17:26:49.783Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-r35.end-phase_report": {
+      "title": "Collect and publish phase report",
+      "description": "",
+      "status": "in_progress",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-r35",
+        "stage:land"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": "2026-12-15T17:43:13Z",
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-15T17:43:12.81Z",
+          "id": "abd-phase-r35.end-phase_report",
+          "l": "2026-12-15T18:11:40.592Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-15T15:10:18.571Z",
+          "id": "abd-phase-r35.end-phase_report",
+          "l": "2026-12-15T17:43:05.639Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-r35.end-phase_review": {
+      "title": "Phase-end review",
+      "description": "",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-r35",
+        "stage:review"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": "2026-12-15T17:29:35Z",
+      "history": [
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-15T17:29:34.976Z",
+          "id": "abd-phase-r35.end-phase_review",
+          "l": "2026-12-15T18:11:40.592Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-15T15:10:18.571Z",
+          "id": "abd-phase-r35.end-phase_review",
+          "l": "2026-12-15T17:28:36.19Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-r35.stack": {
+      "title": "phase r35 stack",
+      "description": "",
+      "status": "open",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-r35",
+        "stage:stack"
+      ],
+      "claimed_by": "tally",
+      "started_at": "2026-12-15T15:14:41Z",
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "",
+          "f": "2026-12-15T15:14:44.052Z",
+          "id": "abd-phase-r35.stack",
+          "l": "2026-12-15T18:11:40.592Z",
+          "status": "open"
+        },
+        {
+          "assignee": "tally",
+          "f": "2026-12-15T15:14:41.309Z",
+          "id": "abd-phase-r35.stack",
+          "l": "2026-12-15T15:40:22.079Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": null,
+          "f": "2026-12-15T15:09:03.887Z",
+          "id": "abd-phase-r35.stack",
+          "l": "2026-12-15T15:12:25.556Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-r35-1": {
+      "title": "r35-1: compile installed profiles (Fixes #404)",
+      "description": "Carries abd-bbi6 (ledger, done on branch fix/abd-bbi6-compile-profile-path, unreviewed). Compile reads profile.toml from the profile's installed assets dir and collects task.close routes from the profile package root named by its atm_bd.plugins entry point, tests excluded (Fixes #404). No hard-coded names. Proof: lite, hexide-bd 0.1.17 lite+swarm and orchestration compile with 0 NO-HANDLER after install in an empty repo. Urgent: hexide CI red on 0.25.34.",
+      "status": "closed",
+      "close_reason": "children closed",
+      "type": "task",
+      "labels": [
+        "phase-r35",
+        "stack:phase-r35",
+        "stage:sprint"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": "2026-12-15T16:21:24Z",
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-15T16:21:23.963Z",
+          "id": "abd-r35-1",
+          "l": "2026-12-15T18:11:40.592Z",
+          "status": "closed"
+        },
+        {
+          "assignee": null,
+          "f": "2026-12-15T15:09:27.23Z",
+          "id": "abd-r35-1",
+          "l": "2026-12-15T16:21:22.715Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-r35-1.group-dev": {
+      "title": "r35-1: dev",
+      "description": "Dev work for sprint r35-1. The deliverables and acceptance criteria are on the sprint container abd-r35-1.",
+      "status": "closed",
+      "close_reason": "PR #406 is rebased and pushed at 7804d370. Local Python tests, Ruff, Pyright, format checks, and the corrected 6,346 line budget pass. The orchestration 0.22.1 raw diagnostics are in the bead notes: 0 NO-HANDLER; 36 render errors (same missing metadata.examples condition exists in the published release report) and 66 empty-consumer missing references. These are unrelated to the runtime-manifest/package-root route change. Closing for QA review as directed.\n",
+      "type": "task",
+      "labels": [
+        "phase-r35",
+        "stack:phase-r35",
+        "stage:dev"
+      ],
+      "claimed_by": "ledger",
+      "started_at": "2026-12-15T15:12:22Z",
+      "closed_at": "2026-12-15T15:35:27Z",
+      "history": [
+        {
+          "assignee": "ledger",
+          "f": "2026-12-15T15:35:26.97Z",
+          "id": "abd-r35-1.group-dev",
+          "l": "2026-12-15T18:11:40.592Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ledger",
+          "f": "2026-12-15T15:12:22.191Z",
+          "id": "abd-r35-1.group-dev",
+          "l": "2026-12-15T15:34:41.153Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "",
+          "f": "2026-12-15T15:12:25.556Z",
+          "id": "abd-r35-1.group-dev",
+          "l": "2026-12-15T15:14:44.052Z",
+          "status": "open"
+        },
+        {
+          "assignee": "ledger",
+          "f": "2026-12-15T15:09:58.84Z",
+          "id": "abd-r35-1.group-dev",
+          "l": "2026-12-15T15:11:49.36Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-r35-1.group-qa": {
+      "title": "r35-1: QA round 1",
+      "description": "QA round 1 of abd-r35-1.group-dev (sprint r35-1), after its checked task closes.",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-r35",
+        "stack:phase-r35",
+        "stage:qa"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": "2026-12-15T16:20:51Z",
+      "history": [
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-15T16:20:51.432Z",
+          "id": "abd-r35-1.group-qa",
+          "l": "2026-12-15T18:11:40.592Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-15T15:09:58.84Z",
+          "id": "abd-r35-1.group-qa",
+          "l": "2026-12-15T16:18:56.978Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-r35-1.group-triage": {
+      "title": "r35-1: triage",
+      "description": "Triage every finding filed by abd-r35-1.group-qa into as few fixes as possible.",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-r35",
+        "stack:phase-r35",
+        "stage:triage"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": "2026-12-15T16:21:22Z",
+      "closed_at": "2026-12-15T16:21:23Z",
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-15T16:21:22.715Z",
+          "id": "abd-r35-1.group-triage",
+          "l": "2026-12-15T18:11:40.592Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-15T16:21:21.864Z",
+          "id": "abd-r35-1.group-triage",
+          "l": "2026-12-15T16:21:21.864Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-15T15:09:58.84Z",
+          "id": "abd-r35-1.group-triage",
+          "l": "2026-12-15T16:21:08.362Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-r35-2": {
+      "title": "r35-2: requires.toml skill requirements",
+      "description": "Carries abd-v9sy.3 (tally, worktree required-repo-files, local; PR #398). Each skill ships requires.toml ([[file]], [[skill]], [[runtime]]); typed serde schema via sc-config; install/lint/compile read installed tables; no central list or constants. Apply ab-quality's 8 size cuts (bead abd-v9sy.3 notes). Line delta reported; keep every test. Unblocks hexide phase b lint gate (6 REFERENCE_NOT_FOUND docs/architecture.md).",
+      "status": "deferred",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-r35",
+        "stack:phase-r35",
+        "stage:sprint"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-15T16:09:07.902Z",
+          "id": "abd-r35-2",
+          "l": "2026-12-15T18:11:40.592Z",
+          "status": "deferred"
+        },
+        {
+          "assignee": null,
+          "f": "2026-12-15T15:09:28.86Z",
+          "id": "abd-r35-2",
+          "l": "2026-12-15T16:09:07.198Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-r35-2.group-dev": {
+      "title": "r35-2: dev",
+      "description": "Dev work for sprint r35-2. The deliverables and acceptance criteria are on the sprint container abd-r35-2.",
+      "status": "deferred",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-r35",
+        "stack:phase-r35",
+        "stage:dev"
+      ],
+      "claimed_by": "tally",
+      "started_at": "2026-12-15T15:11:49Z",
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "",
+          "f": "2026-12-15T16:13:21.711Z",
+          "id": "abd-r35-2.group-dev",
+          "l": "2026-12-15T18:11:40.592Z",
+          "status": "deferred"
+        },
+        {
+          "assignee": "tally",
+          "f": "2026-12-15T15:11:49.36Z",
+          "id": "abd-r35-2.group-dev",
+          "l": "2026-12-15T16:09:12.667Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "tally",
+          "f": "2026-12-15T15:10:00.764Z",
+          "id": "abd-r35-2.group-dev",
+          "l": "2026-12-15T15:10:41.05Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-r35-2.group-qa": {
+      "title": "r35-2: QA round 1",
+      "description": "QA round 1 of abd-r35-2.group-dev (sprint r35-2), after its checked task closes.",
+      "status": "deferred",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-r35",
+        "stack:phase-r35",
+        "stage:qa"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-15T16:09:08.529Z",
+          "id": "abd-r35-2.group-qa",
+          "l": "2026-12-15T18:11:40.592Z",
+          "status": "deferred"
+        },
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-15T15:10:00.764Z",
+          "id": "abd-r35-2.group-qa",
+          "l": "2026-12-15T16:09:07.902Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-r35-2.group-triage": {
+      "title": "r35-2: triage",
+      "description": "Triage every finding filed by abd-r35-2.group-qa into as few fixes as possible.",
+      "status": "deferred",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-r35",
+        "stack:phase-r35",
+        "stage:triage"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-15T16:09:09.167Z",
+          "id": "abd-r35-2.group-triage",
+          "l": "2026-12-15T18:11:40.592Z",
+          "status": "deferred"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-15T15:10:00.764Z",
+          "id": "abd-r35-2.group-triage",
+          "l": "2026-12-15T16:09:08.529Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-r35-3": {
+      "title": "r35-3: CLAUDE.md/AGENTS.md cron-only work mandate",
+      "description": "Rand 12-15 via hex-lead (mirrors hexide-bd#291). Add to line 1 of CLAUDE.md and AGENTS.md (identical): 'Agents take work only as beads assigned by a started phase'\\''s cron, never from direct messages.' Docs only.",
+      "status": "deferred",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-r35",
+        "stack:phase-r35",
+        "stage:sprint"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-15T16:09:09.983Z",
+          "id": "abd-r35-3",
+          "l": "2026-12-15T18:11:40.592Z",
+          "status": "deferred"
+        },
+        {
+          "assignee": null,
+          "f": "2026-12-15T15:09:30.275Z",
+          "id": "abd-r35-3",
+          "l": "2026-12-15T16:09:09.167Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-r35-3.group-dev": {
+      "title": "r35-3: dev",
+      "description": "Dev work for sprint r35-3. The deliverables and acceptance criteria are on the sprint container abd-r35-3.",
+      "status": "closed",
+      "close_reason": "PR #413: https://github.com/randlee/atm-bd/pull/413, branch docs/abd-r35-3-mandate, head 8f254348a770d117935807b67e495cd8358d8825, base integrate/phase-r35. Validation: 518 Python tests passed, 2 skipped; Ruff, Pyright (0 errors), Ruff format check, docs equality/copy assertions, line-budget test (3 passed), and line budget (6346/6346) passed. Local CI committed-phase verification fails with: `abd-r35-3: acceptance_criteria is required`, `abd-r35-2: acceptance_criteria is required`, `abd-r35-1: acceptance_criteria is required`. `plans/phase-r35/phase-r35.beads.jsonl` and `.atm-bd/phase-r35.toml` are unchanged from origin/integrate/phase-r35; no plan changes were made because this assignment is docs-only. At handoff, GitHub CI checks python, clean-install, release-tooling are in progress; line-budget, diagram-pages, rust are green. This pre-existing phase-export validation issue is unrelated to these docs edits.\n",
+      "type": "task",
+      "labels": [
+        "phase-r35",
+        "stack:phase-r35",
+        "stage:dev"
+      ],
+      "claimed_by": "ledger",
+      "started_at": "2026-12-15T15:39:49Z",
+      "closed_at": "2026-12-15T15:48:06Z",
+      "history": [
+        {
+          "assignee": "ledger",
+          "f": "2026-12-15T15:48:05.897Z",
+          "id": "abd-r35-3.group-dev",
+          "l": "2026-12-15T18:11:40.592Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ledger",
+          "f": "2026-12-15T15:39:48.78Z",
+          "id": "abd-r35-3.group-dev",
+          "l": "2026-12-15T15:48:05.25Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "ledger",
+          "f": "2026-12-15T15:10:02.884Z",
+          "id": "abd-r35-3.group-dev",
+          "l": "2026-12-15T15:39:38.617Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-r35-3.group-qa": {
+      "title": "r35-3: QA round 1",
+      "description": "QA round 1 of abd-r35-3.group-dev (sprint r35-3), after its checked task closes.",
+      "status": "deferred",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-r35",
+        "stack:phase-r35",
+        "stage:qa"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "",
+          "f": "2026-12-15T16:21:08.362Z",
+          "id": "abd-r35-3.group-qa",
+          "l": "2026-12-15T18:11:40.592Z",
+          "status": "deferred"
+        },
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-15T16:09:10.718Z",
+          "id": "abd-r35-3.group-qa",
+          "l": "2026-12-15T16:20:51.432Z",
+          "status": "deferred"
+        },
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-15T15:10:02.884Z",
+          "id": "abd-r35-3.group-qa",
+          "l": "2026-12-15T16:09:09.983Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-r35-3.group-triage": {
+      "title": "r35-3: triage",
+      "description": "Triage every finding filed by abd-r35-3.group-qa into as few fixes as possible.",
+      "status": "deferred",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-r35",
+        "stack:phase-r35",
+        "stage:triage"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-15T16:09:11.419Z",
+          "id": "abd-r35-3.group-triage",
+          "l": "2026-12-15T18:11:40.592Z",
+          "status": "deferred"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-15T15:10:02.884Z",
+          "id": "abd-r35-3.group-triage",
+          "l": "2026-12-15T16:09:10.718Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-xm2w": {
+      "title": "r35 fix: lite dev close rebases onto a moved stack top; stacking stays with the phase lead",
+      "description": "Rand 12-15: patch locally, fix bead, background agent. Bug: plugins/atm-bd-lite/templates/dev.xml.j2:155 refuses close when PR base != stack top; with parallel sprints the second dev to close (r35-1, #406) fails before writing QA pr_number (QA then TEMPLATE_RENDER_FAILED missing pr_number). Fix: accept PR base == stack top OR == the dev bead's metadata.pr_target; then append the layer and write QA repo/pr_number/branch/commit as today. Test: a dev close whose PR targets pr_target while the stack top is another sprint's branch records the layer and pr_number; a PR on an unrelated base still refuses with the remedy.",
+      "status": "deferred",
+      "close_reason": "",
+      "type": "bug",
+      "labels": [
+        "phase-r35",
+        "stage:fix"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": "2026-12-15T15:40:16Z",
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-15T16:09:12.009Z",
+          "id": "abd-xm2w",
+          "l": "2026-12-15T18:11:40.592Z",
+          "status": "deferred"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-15T15:40:15.649Z",
+          "id": "abd-xm2w",
+          "l": "2026-12-15T16:09:11.419Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-15T15:39:37.146Z",
+          "id": "abd-xm2w",
+          "l": "2026-12-15T15:39:49.999Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-xnh7": {
+      "title": "r35 fix: site reports index lists every phase report directly, newest first",
+      "description": "Rand 08:16 PT via arch-ai: the reports index lists 34 version pages and no phase reports; phase reports are only reachable via index > version > atm-bd-lite. Fix atm_bd.site_build (run by pages.yml) so the reports index lists every phase report (site/reports/<version>/<profile>/phase-<x>/) directly, newest first, like hexide's index lists phase-rpt. Deterministic test from a fixture site tree.",
+      "status": "closed",
+      "close_reason": "Merged #418 (fc5a50bf) cards + #420 (3fc1f1a2) findings triage table; QA PASS, CI green, arch-ai APPROVED",
+      "type": "bug",
+      "labels": [
+        "phase-r35",
+        "stage:fix"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": "2026-12-15T16:18:32Z",
+      "closed_at": "2026-12-15T17:26:50Z",
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-15T17:26:49.783Z",
+          "id": "abd-xnh7",
+          "l": "2026-12-15T18:11:40.592Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-15T16:18:31.77Z",
+          "id": "abd-xnh7",
+          "l": "2026-12-15T17:14:32.433Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-15T16:18:30.124Z",
+          "id": "abd-xnh7",
+          "l": "2026-12-15T16:18:31.27Z",
+          "status": "open"
+        }
+      ]
+    }
+  },
+  "discrepancies": [
+    {
+      "kind": "task-closed-bead-open",
+      "bead_id": "abd-r35-2.group-dev",
+      "task_id": "abd-r35-2.group-dev",
+      "detail": "deferred"
+    },
+    {
+      "kind": "task-closed-bead-open",
+      "bead_id": "abd-r35-3.group-qa",
+      "task_id": "abd-r35-3.group-qa",
+      "detail": "deferred"
+    },
+    {
+      "kind": "claim-agent-mismatch",
+      "bead_id": "abd-xnh7",
+      "task_id": "abd-xnh7",
+      "detail": "claimed by ab-lead; task agent ab-quality"
+    },
+    {
+      "kind": "claim-agent-mismatch",
+      "bead_id": "abd-cgn7",
+      "task_id": "abd-cgn7",
+      "detail": "claimed by ab-lead; task agent ab-quality"
+    }
+  ],
+  "warnings": [],
+  "findings": {
+    "sections": [],
+    "ratio": {
+      "findings": 0,
+      "triaged": 0,
+      "fix_calls": 0,
+      "fix_beads": 0,
+      "per_fix": "not recorded"
+    }
+  },
+  "deferred": [
+    {
+      "id": "abd-r35-2",
+      "title": "r35-2: requires.toml skill requirements",
+      "reason": "Rand 08:08 PT (via arch-ai): r35 cut to r35-1 so the phase finishes overnight; moved to the next phase"
+    },
+    {
+      "id": "abd-r35-3",
+      "title": "r35-3: CLAUDE.md/AGENTS.md cron-only work mandate",
+      "reason": "Rand 08:08 PT (via arch-ai): r35 cut to r35-1 so the phase finishes overnight; moved to the next phase"
+    },
+    {
+      "id": "abd-xm2w",
+      "title": "r35 fix: lite dev close rebases onto a moved stack top; stacking stays with the phase lead",
+      "reason": "Rand 08:08 PT (via arch-ai): r35 cut to r35-1 so the phase finishes overnight; moved to the next phase"
+    }
+  ]
+}
