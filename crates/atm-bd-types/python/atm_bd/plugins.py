@@ -481,9 +481,7 @@ def _copy_assets(root: Path, repo: Path, roles: dict[str, Path], records: list[d
             continue
         destination = repo / ".atm-bd" / profile / "roles" / source.name
         if not destination.resolve().is_relative_to(repo.resolve()):
-            raise RoleManifestError(
-                profile, root / "roles.toml", f"role {source.name!r} destination is outside the repo"
-            )
+            raise RoleManifestError(profile, root / "roles.toml", f"role {source.name!r} lands outside the repo")
         destination.parent.mkdir(parents=True, exist_ok=True)
         copy_file(source, destination)
         copied.add(destination.relative_to(repo).as_posix())
