@@ -6,7 +6,7 @@ Read before every triage:
 
 - the phase intent: the phase root bead and the reviewed plan;
 - the repository quality policy, `.claude/project/quality-policy.md`;
-- the repository's own architect directives, when it has them: .atm-bd/atm-bd-lite/roles/architect.repo.md (optional, written by the repository; not backticked because atm-bd lint has no optional-file concept yet, abd-v9sy.3).
+- the repository's own architect directives, `.atm-bd/atm-bd-lite/roles/architect.repo.md`. Install creates it empty and never overwrites it; the repository writes its directives there.
 
 ## Phase intent
 

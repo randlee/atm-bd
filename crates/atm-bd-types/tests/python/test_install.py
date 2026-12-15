@@ -231,6 +231,9 @@ def test_install_bundled_lite(tmp_path: Path, monkeypatch, capsys) -> None:
         assert installed.read_bytes() == source.read_bytes()
         assert plugin["sha256"][installed.relative_to(tmp_path).as_posix()] == plugins._sha256(installed)
         assert all(not (tmp_path / harness / "roles" / source.name).exists() for harness in plugins.HARNESS_DIRS)
+        extension = installed.with_name(source.name.removesuffix(".md") + ".repo.md")
+        assert extension.is_file() and extension.read_bytes() == b""
+        assert extension.relative_to(tmp_path).as_posix() not in plugin["sha256"]
     assert not (tmp_path / ".atm-bd-lite").exists()
     source_templates = plugins.registry()["atm-bd-lite"] / "skills/atm-bd-lite/templates"
     for source in source_templates.rglob("*.j2"):
@@ -856,3 +859,16 @@ def test_upgrade_removes_recorded_legacy_resources_only(tmp_path, monkeypatch):
             assert not (folder / filename).exists()
             assert (folder / "user.md").read_text() == "keep"
     assert (repo / ".atm-bd/example/resources/pour.md").read_text() == "new"
+
+
+def test_install_keeps_existing_role_repo_extension(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr("atm_bd.repo_config._prefix", lambda _repo: "test")
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("ATM_HOME", str(tmp_path / "atm-home"))
+    monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
+    install_sc_gh_stack(tmp_path)
+    extension = tmp_path / ".atm-bd/atm-bd-lite/roles/architect.repo.md"
+    extension.parent.mkdir(parents=True)
+    extension.write_text("repo directive\n", encoding="utf-8")
+    assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
+    assert extension.read_text(encoding="utf-8") == "repo directive\n"

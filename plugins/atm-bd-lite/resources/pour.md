@@ -25,7 +25,9 @@ Populate `compose_variables` from the reviewed plan and installed configuration:
 - `stack_bead` is the phase root's stack ledger ID; `checked_title` is the
   sprint title and `phase_feature` the phase root title.
 - The team comes from `.atm-bd/phase-<phase>.toml`. `architect` is
-  `[plugin].architect` in that file, or its `lead` when not set. `dev` and `qa` are
+  `[plugin].architect` in that file; when not set, the team's roster member
+  with role `architect` (`atm members --team <team> --json`); when there is
+  none, the phase `lead`. `dev` and `qa` are
   member identities in the team's roster. Use a named developer from the
   sprint source when present, otherwise choose a dev member; the profile's
   policy `dev_agent` and `qa_agent` provide defaults when configured.
