@@ -1,10 +1,10 @@
 ---
 metadata:
   examples:
-    default: {phase: p1, team: example, generated_at: "2026-01-01T00:00:00Z", sprints: [], discrepancies: [], warnings: [], cancelled: []}
+    default: {phase: p1, team: example, generated_at: "2026-01-01T00:00:00Z", sprints: [], triage: [], triage_ratio: {findings: 0, triaged: 0, fix_calls: 0, fix_beads: 0, per_fix: "not recorded"}, discrepancies: [], warnings: [], cancelled: []}
   name: lite-phase-report
   description: Phase summary, sprint timeline, discrepancies, and warnings.
-required_variables: [phase, team, generated_at, sprints, discrepancies, warnings, cancelled]
+required_variables: [triage, triage_ratio, phase, team, generated_at, sprints, discrepancies, warnings, cancelled]
 ---
 <!DOCTYPE html>
 <html lang="en">
@@ -36,6 +36,20 @@ required_variables: [phase, team, generated_at, sprints, discrepancies, warnings
     </tbody>
   </table>
   <p><a href="all-sprints.html">All sprint task details</a></p>
+{% macro ratio(n) %}<p>{{ n.findings }} findings · {{ n.triaged }} triaged · {{ n.fix_calls }} fix calls · {{ n.fix_beads }} distinct fix beads · {{ n.per_fix }} findings per fix bead</p>{% endmacro %}
+  <h2>Findings triage</h2>
+  {{ ratio(triage_ratio) }}
+{% for section in triage %}
+  <h3>{{ section.id | e }}</h3>
+  {{ ratio(section.ratio) }}
+  <table><thead><tr><th>Finding</th><th>Call</th><th>Fix bead or reason</th><th>Decided by</th></tr></thead><tbody>
+{% for t in section.triage %}
+    <tr><td><code>{{ t.finding | e }}</code></td><td>{{ t.call | e }}</td><td>{{ (t.fix_bead or t.reason) | e }}</td><td>{{ t.decided_by | e }}</td></tr>
+{% endfor %}
+  </tbody></table>
+{% else %}
+  <p>No findings were found for this phase.</p>
+{% endfor %}
 @<lite-report-discrepancies.html.j2>
   <h2>Cancelled beads</h2>
   <table><thead><tr><th>Bead</th><th>Reason</th></tr></thead><tbody>

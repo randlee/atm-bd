@@ -191,6 +191,43 @@ def discrepancies(
     return found
 
 
+NA = "not recorded"
+TRIAGE = ("finding", "call", "fix_bead", "reason", "decided_by")
+
+
+def gap(kind: str, bead_id: str, detail: str) -> Row:
+    return {"kind": kind, "bead_id": bead_id, "task_id": "", "detail": detail}
+
+
+def ratio(rows: list[Row]) -> Row:
+    n, beads, calls = len(rows), len({r["fix_bead"] for r in rows if r["fix_bead"]}), [r["call"] for r in rows]
+    counts = (n, n - calls.count(NA), calls.count("fix"), beads, round(n / beads, 2) if beads else NA)
+    return dict(zip(("findings", "triaged", "fix_calls", "fix_beads", "per_fix"), counts, strict=True))
+
+
+def findings(by_id: dict[str, Row], sprints: list[str], sprint_of: Callable[[str | None], str | None]) -> Row:
+    """hexide triage[] rows per sprint then phase-end; old beads: call not recorded, close reason, 'fix <id>' bead."""
+    out: dict[str, list[Row]] = {i: [] for i in [*sprints, "phase-end"]}
+    gaps: list[Row] = []
+    for i, b in sorted((i, b) for i, b in by_id.items() if stage(b) == "finding"):
+        m: Row = b.get("metadata") or {}
+        why: str = b.get("close_reason") or NA
+        old = re.match(r"fix\s+(\S+)", why)
+        key = str(m.get("sprint_bead") if m.get("sprint_bead") in out else sprint_of(b.get("parent")) or "phase-end")
+        fix = m.get("triage_fix_bead") or (old and old[1])
+        got = (m.get("triage_call") or NA, fix, m.get("triage_reason") or why, m.get("triage_bead") or NA)
+        out[key].append(dict(zip(TRIAGE, (i, *got), strict=True)))
+        if b.get("status") == "closed" and not m.get("triage_reason"):
+            gaps.append(gap("finding-closed-no-triage-reason", i, f"no triage_reason; {why}"))
+    rows: list[Row] = [{"id": k, "triage": v, "ratio": ratio(v)} for k, v in out.items() if v]
+    gaps += [
+        gap("sprint-one-fix-per-finding", r["id"], "1:1")
+        for r in rows
+        if 2 < r["ratio"]["findings"] == r["ratio"]["fix_beads"]
+    ]
+    return {"sections": rows, "ratio": ratio([t for v in out.values() for t in v]), "gaps": gaps}
+
+
 def collect(beads_dir: Path, team: str, phase: str, root: str) -> Row:
     """Return the phase.json dict: phase, team, root, generated_at, sprints, tasks, beads, discrepancies, warnings."""
     by_id = load_beads(beads_dir, phase)
@@ -260,6 +297,7 @@ def collect(beads_dir: Path, team: str, phase: str, root: str) -> Row:
         return parent
 
     task_list = tasks(task_rows, events, task_beads, sprint_of, roster)
+    triage = findings(by_id, [s["id"] for s in sprints], sprint_of)
     epoch = os.environ.get("SOURCE_DATE_EPOCH")
     generated = dt.datetime.fromtimestamp(int(epoch), dt.UTC) if epoch else dt.datetime.now(dt.UTC)
     return {
@@ -270,6 +308,7 @@ def collect(beads_dir: Path, team: str, phase: str, root: str) -> Row:
         "sprints": sprints,
         "tasks": task_list,
         "beads": out_beads,
-        "discrepancies": discrepancies(task_list, by_id, sprints, events, task_beads),
+        "discrepancies": discrepancies(task_list, by_id, sprints, events, task_beads) + triage.pop("gaps"),
         "warnings": warnings(phase),
+        "findings": triage,
     }
