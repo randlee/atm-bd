@@ -19,12 +19,12 @@ th, td { border: 1px solid #cbd5e1; padding: .55rem; text-align: left; vertical-
 </head>
 <body>
   <h1>Phase b report</h1>
-  <p class="meta">Team atm-bd · generated 2026-12-15T12:15:43.947992Z · 2 sprints · 0 discrepancies · 0 warnings</p>
+  <p class="meta">Team atm-bd · generated 2026-12-15T18:12:05.450664Z · 2 sprints · 23 discrepancies · 1 warnings</p>
   <h2>Sprint timeline</h2>
   <table>
     <thead><tr><th>Sprint</th><th>Status</th><th>First assignment → sprint close</th></tr></thead>
     <tbody>
-      <tr><th scope="row"><a href="sprint-abd-b-1.html">b-1: verify-bead-models</a><br /><code>abd-b-1</code></th><td>open</td><td><div class="track"><a class="bar" href="sprint-abd-b-1.html" style="left:0.16%;width:99.84%" title="- **Branch:** `sprint/b-1-verify-bead-models`
+      <tr><th scope="row"><a href="sprint-abd-b-1.html">b-1: verify-bead-models</a><br /><code>abd-b-1</code></th><td>closed</td><td><div class="track"><a class="bar" href="sprint-abd-b-1.html" style="left:0.13%;width:99.86%" title="- **Branch:** `sprint/b-1-verify-bead-models`
 - **PR target:** `integrate/phase-b`
 - **Layer:** 1
 - **Difficulty:** hard
@@ -80,7 +80,7 @@ Change only what is needed to run them inside the `atm_bd` package:
 | `--file`/`--beads` and before_import | ported, as verify options |
 | `--ci` offline mode | ported (Q3, Rand 23:18: yes); rp-2&#x27;s verify CI step is deleted and CI calls the ported `--ci` |
 | `--no-doctor` | ported for tests only |">abd-b-1</a></div></td></tr>
-      <tr><th scope="row"><a href="sprint-abd-b-2.html">b-2: shared-plan-hardening</a><br /><code>abd-b-2</code></th><td>open</td><td><div class="track"><a class="bar" href="sprint-abd-b-2.html" style="left:0.0%;width:100.0%" title="Rand (19:41 PT, via arch-ai), verbatim: &quot;the plan-hardening skill should get installed for hexide-bd-* profiles. It should be written to be NOT for a particular orchestration pattern.&quot;
+      <tr><th scope="row"><a href="sprint-abd-b-2.html">b-2: shared-plan-hardening</a><br /><code>abd-b-2</code></th><td>closed</td><td><div class="track"><a class="bar" href="sprint-abd-b-2.html" style="left:0.0%;width:100.0%" title="Rand (19:41 PT, via arch-ai), verbatim: &quot;the plan-hardening skill should get installed for hexide-bd-* profiles. It should be written to be NOT for a particular orchestration pattern.&quot;
 
 ## Deliverables
 
@@ -92,17 +92,77 @@ Change only what is needed to run them inside the `atm_bd` package:
     </tbody>
   </table>
   <p><a href="all-sprints.html">All sprint task details</a></p>
+  <h2>Findings triage</h2>
+  <p>6 findings · 0 triaged · 0 fix calls · 0 distinct fix beads · not recorded findings per fix bead</p>
+  <h3>abd-b-1</h3>
+  <p>2 findings · 0 triaged · 0 fix calls · 0 distinct fix beads · not recorded findings per fix bead</p>
+  <table><thead><tr><th>Finding</th><th>Call</th><th>Fix bead or reason</th><th>Decided by</th></tr></thead><tbody>
+    <tr><td><code>abd-b-1-qa1-f1</code></td><td>not recorded</td><td>Cancelled: Rand 08:16 PT: close old phases; b-1/b-2 stalled since 12-14; report published in #407</td><td>not recorded</td></tr>
+    <tr><td><code>abd-b-1-qa1-f2</code></td><td>not recorded</td><td>Cancelled: Rand 08:16 PT: close old phases; b-1/b-2 stalled since 12-14; report published in #407</td><td>not recorded</td></tr>
+  </tbody></table>
+  <h3>phase-end</h3>
+  <p>4 findings · 0 triaged · 0 fix calls · 0 distinct fix beads · not recorded findings per fix bead</p>
+  <table><thead><tr><th>Finding</th><th>Call</th><th>Fix bead or reason</th><th>Decided by</th></tr></thead><tbody>
+    <tr><td><code>abd-6ctf</code></td><td>not recorded</td><td>Cancelled: Rand 08:16 PT: close old phases; b-1/b-2 stalled since 12-14; report published in #407</td><td>not recorded</td></tr>
+    <tr><td><code>abd-7yml</code></td><td>not recorded</td><td>Cancelled: Rand 08:16 PT: close old phases; b-1/b-2 stalled since 12-14; report published in #407</td><td>not recorded</td></tr>
+    <tr><td><code>abd-g2y8</code></td><td>not recorded</td><td>Cancelled: Rand 08:16 PT: close old phases; b-1/b-2 stalled since 12-14; report published in #407</td><td>not recorded</td></tr>
+    <tr><td><code>abd-sip8</code></td><td>not recorded</td><td>Cancelled: Rand 08:16 PT: close old phases; b-1/b-2 stalled since 12-14; report published in #407</td><td>not recorded</td></tr>
+  </tbody></table>
   <h2>Discrepancies</h2>
   <table class="red"><thead><tr><th>Kind</th><th>Bead</th><th>Task</th><th>Detail</th></tr></thead><tbody>
-    <tr><td colspan="4">None</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-b-2.group-triage</td><td>abd-b-2.group-triage</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-phase-b.end-phase_review</td><td>abd-phase-b.end-phase_review</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-phase-b.end-land_stack</td><td>abd-phase-b.end-land_stack</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-6ctf</td><td>abd-6ctf</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-phase-b.end-complete_pr</td><td>abd-phase-b.end-complete_pr</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-b-1-qa1-f2</td><td>abd-b-1-qa1-f2</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-b-1-qa1-f1</td><td>abd-b-1-qa1-f1</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-g2y8</td><td>abd-g2y8</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-sip8</td><td>abd-sip8</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-b-2.group-qa</td><td>abd-b-2.group-qa</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-7yml</td><td>abd-7yml</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-phase-b.end-fixes</td><td>abd-phase-b.end-fixes</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-phase-b.end-create_pr</td><td>abd-phase-b.end-create_pr</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-phase-b.end-findings_audit</td><td>abd-phase-b.end-findings_audit</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-b-1.group-triage</td><td>abd-b-1.group-triage</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-phase-b.end-phase_report</td><td>abd-phase-b.end-phase_report</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-b-2.group-dev</td><td>abd-b-2.group-dev</td><td>bead is closed without a task close</td></tr>
+    <tr><td>finding-closed-no-triage-reason</td><td>abd-6ctf</td><td></td><td>no triage_reason; Cancelled: Rand 08:16 PT: close old phases; b-1/b-2 stalled since 12-14; report published in #407</td></tr>
+    <tr><td>finding-closed-no-triage-reason</td><td>abd-7yml</td><td></td><td>no triage_reason; Cancelled: Rand 08:16 PT: close old phases; b-1/b-2 stalled since 12-14; report published in #407</td></tr>
+    <tr><td>finding-closed-no-triage-reason</td><td>abd-b-1-qa1-f1</td><td></td><td>no triage_reason; Cancelled: Rand 08:16 PT: close old phases; b-1/b-2 stalled since 12-14; report published in #407</td></tr>
+    <tr><td>finding-closed-no-triage-reason</td><td>abd-b-1-qa1-f2</td><td></td><td>no triage_reason; Cancelled: Rand 08:16 PT: close old phases; b-1/b-2 stalled since 12-14; report published in #407</td></tr>
+    <tr><td>finding-closed-no-triage-reason</td><td>abd-g2y8</td><td></td><td>no triage_reason; Cancelled: Rand 08:16 PT: close old phases; b-1/b-2 stalled since 12-14; report published in #407</td></tr>
+    <tr><td>finding-closed-no-triage-reason</td><td>abd-sip8</td><td></td><td>no triage_reason; Cancelled: Rand 08:16 PT: close old phases; b-1/b-2 stalled since 12-14; report published in #407</td></tr>
   </tbody></table>
   <h2>Cancelled beads</h2>
   <table><thead><tr><th>Bead</th><th>Reason</th></tr></thead><tbody>
-    <tr><td colspan="2">None</td></tr>
+    <tr><td>abd-6ctf</td><td>Cancelled: Rand 08:16 PT: close old phases; b-1/b-2 stalled since 12-14; report published in #407</td></tr>
+    <tr><td>abd-7yml</td><td>Cancelled: Rand 08:16 PT: close old phases; b-1/b-2 stalled since 12-14; report published in #407</td></tr>
+    <tr><td>abd-b-1</td><td>Cancelled: Rand 08:16 PT: close old phases; b-1/b-2 stalled since 12-14; report published in #407</td></tr>
+    <tr><td>abd-b-1-qa1-f1</td><td>Cancelled: Rand 08:16 PT: close old phases; b-1/b-2 stalled since 12-14; report published in #407</td></tr>
+    <tr><td>abd-b-1-qa1-f2</td><td>Cancelled: Rand 08:16 PT: close old phases; b-1/b-2 stalled since 12-14; report published in #407</td></tr>
+    <tr><td>abd-b-1.group-triage</td><td>Cancelled: Rand 08:16 PT: close old phases; b-1/b-2 stalled since 12-14; report published in #407</td></tr>
+    <tr><td>abd-b-2</td><td>Cancelled: Rand 08:16 PT: close old phases; b-1/b-2 stalled since 12-14</td></tr>
+    <tr><td>abd-b-2.group-dev</td><td>Cancelled: Rand 08:16 PT: close old phases; b-1/b-2 stalled since 12-14</td></tr>
+    <tr><td>abd-b-2.group-qa</td><td>Cancelled: Rand 08:16 PT: close old phases; b-1/b-2 stalled since 12-14</td></tr>
+    <tr><td>abd-b-2.group-triage</td><td>Cancelled: Rand 08:16 PT: close old phases; b-1/b-2 stalled since 12-14</td></tr>
+    <tr><td>abd-g2y8</td><td>Cancelled: Rand 08:16 PT: close old phases; b-1/b-2 stalled since 12-14; report published in #407</td></tr>
+    <tr><td>abd-phase-b.end-complete_pr</td><td>Cancelled: Rand 08:16 PT: close old phases; b-1/b-2 stalled since 12-14</td></tr>
+    <tr><td>abd-phase-b.end-create_pr</td><td>Cancelled: Rand 08:16 PT: close old phases; b-1/b-2 stalled since 12-14</td></tr>
+    <tr><td>abd-phase-b.end-findings_audit</td><td>Cancelled: Rand 08:16 PT: close old phases; b-1/b-2 stalled since 12-14</td></tr>
+    <tr><td>abd-phase-b.end-fixes</td><td>Cancelled: Rand 08:16 PT: close old phases; b-1/b-2 stalled since 12-14</td></tr>
+    <tr><td>abd-phase-b.end-land_stack</td><td>Cancelled: Rand 08:16 PT: close old phases; b-1/b-2 stalled since 12-14</td></tr>
+    <tr><td>abd-phase-b.end-phase_review</td><td>Cancelled: Rand 08:16 PT: close old phases; b-1/b-2 stalled since 12-14</td></tr>
+    <tr><td>abd-phase-b.stack</td><td>Cancelled: Rand 08:16 PT: close old phases; b-1/b-2 stalled since 12-14; report published in #407</td></tr>
+    <tr><td>abd-sip8</td><td>Cancelled: Rand 08:16 PT: close old phases; b-1/b-2 stalled since 12-14; report published in #407</td></tr>
+  </tbody></table>
+  <h2>Deferred</h2>
+  <table><thead><tr><th>Bead</th><th>Title</th><th>Reason</th></tr></thead><tbody>
+    <tr><td colspan="3">None</td></tr>
   </tbody></table>
   <h2>Cron warnings</h2>
   <table class="warn"><thead><tr><th>At</th><th>Code</th><th>Text</th></tr></thead><tbody>
-    <tr><td colspan="3">None</td></tr>
+    <tr><td>2026-12-15T14:51:47.391049Z</td><td>ATM_HOOK_EXIT</td><td>HOOK.EXIT: exit 1: or to execution of &#x27;hexide_bd.simple_cron&#x27;; this may result in unpredictable behaviour CRON_FAILED step=close: BdError(&quot;bd command failed: bd --readonly list -l phase-b --exclude-label anchor --all -n 0 --json: Command &#x27;[&#x27;bd&#x27;, &#x27;--readonly&#x27;, &#x27;list&#x27;, &#x27;-l&#x27;, &#x27;phase-b&#x27;, &#x27;--exclude-label&#x27;, &#x27;anchor&#x27;, &#x27;--all&#x27;, &#x27;-n&#x27;, &#x27;0&#x27;, &#x27;--json&#x27;]&#x27; timed out after 27.999785542022437 seconds. Run `bd --readonly list -l phase-b --exclude-label anchor --all -n 0 --json` in the repo; check bd is on PATH and the phase beads db opens.&quot;) Recovery: Fix the hook module so it starts and exits with a valid reply, then retry.</td></tr>
   </tbody></table>
 </body>
 </html>

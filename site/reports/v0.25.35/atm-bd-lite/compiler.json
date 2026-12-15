@@ -1,0 +1,11 @@
+{
+  "profile": "atm-bd-lite",
+  "version": "0.25.35",
+  "issues": [
+    {
+      "status": "REPORT GENERATION FAILED",
+      "where": "atm-bd-lite",
+      "message": "PLUGIN_UNAVAILABLE: plugin=atm-bd-lite, reason=profile is not installed in this repository Install the package that provides the atm-bd-lite profile into this interpreter (/Users/randlee/github/atm-bd-worktrees/phase-report-r35/crates/atm-bd-types/.venv/bin/python), then run `atm-bd install atm-bd-lite`. Installed profiles: atm-bd-lite."
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Phase r35 report</title>
+  <style>
+body { font: 16px/1.5 system-ui, sans-serif; margin: 2rem auto; max-width: 1100px; padding: 0 1rem; color: #172033; }
+.meta { color: #596579; }
+table { border-collapse: collapse; width: 100%; margin: 1rem 0 2rem; }
+th, td { border: 1px solid #cbd5e1; padding: .55rem; text-align: left; vertical-align: top; }
+.red { color: #991b1b; background: #fee2e2; }
+    h1, h2 { line-height: 1.2; }
+    .track { position: relative; min-width: 420px; height: 1.6rem; background: repeating-linear-gradient(90deg,#f1f5f9 0,#f1f5f9 9.8%,#dbe3ed 10%); }
+    .bar { position: absolute; height: 1.3rem; top: .15rem; overflow: hidden; background: #2563eb; color: white; text-decoration: none; white-space: nowrap; border-radius: 3px; padding-left: .3rem; box-sizing: border-box; }
+    .warn { background: #fff7ed; color: #9a3412; }
+    code { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <h1>Phase r35 report</h1>
+  <p class="meta">Team atm-bd · generated 2026-12-15T18:11:59.700928Z · 3 sprints · 4 discrepancies · 0 warnings</p>
+  <h2>Sprint timeline</h2>
+  <table>
+    <thead><tr><th>Sprint</th><th>Status</th><th>First assignment → sprint close</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><a href="sprint-abd-r35-1.html">r35-1: compile installed profiles (Fixes #404)</a><br /><code>abd-r35-1</code></th><td>closed</td><td><div class="track"><a class="bar" href="sprint-abd-r35-1.html" style="left:0.94%;width:38.48%" title="Carries abd-bbi6 (ledger, done on branch fix/abd-bbi6-compile-profile-path, unreviewed). Compile reads profile.toml from the profile&#x27;s installed assets dir and collects task.close routes from the profile package root named by its atm_bd.plugins entry point, tests excluded (Fixes #404). No hard-coded names. Proof: lite, hexide-bd 0.1.17 lite+swarm and orchestration compile with 0 NO-HANDLER after install in an empty repo. Urgent: hexide CI red on 0.25.34.">abd-r35-1</a></div></td></tr>
+      <tr><th scope="row"><a href="sprint-abd-r35-2.html">r35-2: requires.toml skill requirements</a><br /><code>abd-r35-2</code></th><td>deferred</td><td><div class="track"><a class="bar" href="sprint-abd-r35-2.html" style="left:0.94%;width:99.06%" title="Carries abd-v9sy.3 (tally, worktree required-repo-files, local; PR #398). Each skill ships requires.toml ([[file]], [[skill]], [[runtime]]); typed serde schema via sc-config; install/lint/compile read installed tables; no central list or constants. Apply ab-quality&#x27;s 8 size cuts (bead abd-v9sy.3 notes). Line delta reported; keep every test. Unblocks hexide phase b lint gate (6 REFERENCE_NOT_FOUND docs/architecture.md).">abd-r35-2</a></div></td></tr>
+      <tr><th scope="row"><a href="sprint-abd-r35-3.html">r35-3: CLAUDE.md/AGENTS.md cron-only work mandate</a><br /><code>abd-r35-3</code></th><td>deferred</td><td><div class="track"><a class="bar" href="sprint-abd-r35-3.html" style="left:0.95%;width:99.05%" title="Rand 12-15 via hex-lead (mirrors hexide-bd#291). Add to line 1 of CLAUDE.md and AGENTS.md (identical): &#x27;Agents take work only as beads assigned by a started phase&#x27;\&#x27;&#x27;s cron, never from direct messages.&#x27; Docs only.">abd-r35-3</a></div></td></tr>
+    </tbody>
+  </table>
+  <p><a href="all-sprints.html">All sprint task details</a></p>
+  <h2>Findings triage</h2>
+  <p>0 findings · 0 triaged · 0 fix calls · 0 distinct fix beads · not recorded findings per fix bead</p>
+  <p>No findings were found for this phase.</p>
+  <h2>Discrepancies</h2>
+  <table class="red"><thead><tr><th>Kind</th><th>Bead</th><th>Task</th><th>Detail</th></tr></thead><tbody>
+    <tr><td>task-closed-bead-open</td><td>abd-r35-2.group-dev</td><td>abd-r35-2.group-dev</td><td>deferred</td></tr>
+    <tr><td>task-closed-bead-open</td><td>abd-r35-3.group-qa</td><td>abd-r35-3.group-qa</td><td>deferred</td></tr>
+    <tr><td>claim-agent-mismatch</td><td>abd-xnh7</td><td>abd-xnh7</td><td>claimed by ab-lead; task agent ab-quality</td></tr>
+    <tr><td>claim-agent-mismatch</td><td>abd-cgn7</td><td>abd-cgn7</td><td>claimed by ab-lead; task agent ab-quality</td></tr>
+  </tbody></table>
+  <h2>Cancelled beads</h2>
+  <table><thead><tr><th>Bead</th><th>Reason</th></tr></thead><tbody>
+    <tr><td colspan="2">None</td></tr>
+  </tbody></table>
+  <h2>Deferred</h2>
+  <table><thead><tr><th>Bead</th><th>Title</th><th>Reason</th></tr></thead><tbody>
+    <tr><td>abd-r35-2</td><td>r35-2: requires.toml skill requirements</td><td>Rand 08:08 PT (via arch-ai): r35 cut to r35-1 so the phase finishes overnight; moved to the next phase</td></tr>
+    <tr><td>abd-r35-3</td><td>r35-3: CLAUDE.md/AGENTS.md cron-only work mandate</td><td>Rand 08:08 PT (via arch-ai): r35 cut to r35-1 so the phase finishes overnight; moved to the next phase</td></tr>
+    <tr><td>abd-xm2w</td><td>r35 fix: lite dev close rebases onto a moved stack top; stacking stays with the phase lead</td><td>Rand 08:08 PT (via arch-ai): r35 cut to r35-1 so the phase finishes overnight; moved to the next phase</td></tr>
+  </tbody></table>
+  <h2>Cron warnings</h2>
+  <table class="warn"><thead><tr><th>At</th><th>Code</th><th>Text</th></tr></thead><tbody>
+    <tr><td colspan="3">None</td></tr>
+  </tbody></table>
+</body>
+</html>
