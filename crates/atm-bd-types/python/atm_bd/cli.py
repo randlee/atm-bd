@@ -7,10 +7,8 @@ import html
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
-import tempfile
 import tomllib
 from collections.abc import Sequence
 from pathlib import Path
@@ -447,49 +445,70 @@ def profiles() -> list[str]:
     return lines
 
 
+def _runtime_route_root(name: str, repo: Path) -> Path:
+    version = venvs.skill_version(repo, name)
+    dist = venvs.distribution(name)
+    if version is None:
+        raise CommandFailure(f"PROFILE_ENVIRONMENT_INVALID: run `atm-bd install {name}`")
+    environment = venvs.environment(dist.metadata["Name"], version)
+    entry = next((item for item in dist.entry_points if item.group == "atm_bd.plugins" and item.name == name), None)
+    if entry is None:
+        raise CommandFailure(f"PROFILE_ENVIRONMENT_INVALID: run `atm-bd install {name}`")
+    module = entry.value.partition(":")[0].split(".")[0]
+    site = next((environment / "lib").glob("python*/site-packages"))
+    root = site / module / "assets" / "skills" / name / "scripts"
+    if not venvs._matches(environment / "bin/python", dist.metadata["Name"], version) or not root.is_dir():
+        raise CommandFailure(f"PROFILE_ENVIRONMENT_INVALID: run `atm-bd install {name} {version}`")
+    return root
+
+
 def compile_profile(name: str, cwd: Path, *, pyproject: Path | None = None) -> int:
-    """Run the alignment compiler on a profile: the cwd if its profile.toml names it, else the installed package."""
-    here = cwd / "profile.toml"
-    named = here.is_file() and tomllib.loads(here.read_text()).get("name") == name
-    candidates = [cwd] if named else sorted((cwd / "plugins").glob("*/"))
-    roots = {}
-    for candidate in candidates:
-        source = candidate / "profile.toml"
-        if source.is_file() and (tomllib.loads(source.read_text()).get("name") == name or candidate.name == name):
-            roots[name] = candidate
-    installed = name not in roots
-    root = plugins.registry().get(name) if installed else roots[name]
-    if root is None or not root.is_dir():
-        raise plugins.ProfileUnavailable(name, "profile source is not available in the repository or installed package")
-    location = cwd if installed else root
-    repo = next((p for p in (location, *location.parents) if (p / ".git").exists()), cwd)
-    nested = root / "skills" / name
-    if installed and nested.is_dir() and not (root / "formulas").is_dir():
-        with tempfile.TemporaryDirectory(prefix="atm-bd-profile-") as scratch:
-            staged = Path(scratch) / "source"
-            shutil.copytree(nested, staged, ignore=shutil.ignore_patterns("tests", "diagrams", "__pycache__"))
-            for item in ("profile.toml", "roles.toml"):
-                if (root / item).is_file():
-                    shutil.copy2(root / item, staged / item)
-            if (root / "roles").is_dir():
-                shutil.copytree(
-                    root / "roles",
-                    staged / "roles",
-                    dirs_exist_ok=True,
-                    ignore=shutil.ignore_patterns("tests", "diagrams", "__pycache__"),
-                )
-            scripts = staged / "scripts"
-            if scripts.is_dir() and not (staged / "skills" / name / "scripts").exists():
-                (staged / "skills" / name).mkdir(parents=True, exist_ok=True)
-                (staged / "skills" / name / "scripts").symlink_to(scripts, target_is_directory=True)
-            model = transaction_compiler.compile_transactions(staged, route_root=root.parent)
-    else:
-        model = transaction_compiler.compile_transactions(root, route_root=root.parent if installed else None)
-    model["root"] = f"installed/{name}" if installed else root.resolve().relative_to(repo.resolve()).as_posix()
+    """Compile only the selected profile's recorded files installed in this repository."""
+    from . import lint
+
+    installed = lint._installed_files(cwd, name, include_shared=False)
+    reference_files = lint._installed_files(cwd, name)
+    all_installed = lint._installed_files(cwd)
+    profile_path = cwd / ".claude" / "skills" / name / "profile.toml"
+    if not installed or not profile_path.is_file():
+        raise plugins.ProfileUnavailable(name, "profile.toml is not installed in this repository")
+    route_root = _runtime_route_root(name, cwd)
+    assets = route_root.parents[2]
+    roles_path = assets / "roles.toml"
+    if not roles_path.is_file():
+        raise plugins.ProfileUnavailable(name, "roles.toml is missing from the selected profile environment")
+    sources = {"profile.toml": profile_path, "roles.toml": roles_path}
+    for relative in sorted(installed):
+        path = Path(relative)
+        parts = path.parts
+        if parts[0] == ".atm-bd" and len(parts) > 2:
+            logical = Path(*parts[2:])
+        elif parts[:3] == (".claude", "skills", name) and len(parts) > 3:
+            logical = Path(*parts[3:])
+        else:
+            continue
+        if logical.parts[0] == "scripts":
+            logical = Path("skills", name, *logical.parts)
+        if logical.parts[0] in {"formulas", "templates", "roles", "references", "scripts", "skills"}:
+            sources[logical.as_posix()] = cwd / relative
+    model = transaction_compiler.compile_transactions(
+        cwd,
+        route_root=route_root,
+        sources=sources,
+    )
+    references = {rel: writers[0][:2] for rel, writers in reference_files.items()}
+    names = {owner for writers in all_installed.values() for _, owner, _ in writers} - {"atm-bd"}
+    known_paths = {relative for relative, writers in all_installed.items() if writers[0][0].is_file()}
+    refs, _ = lint._references(cwd, references, names, known_paths)
+    model["issues"].extend(
+        {"status": "MISSING REFERENCE", "where": finding.split(": ", 1)[0], "message": finding.split(": ", 1)[1]}
+        for finding in refs
+    )
+    model["root"] = f"installed/{name}"
     from . import __version__
 
     model["version"] = __version__ or ""
-    report_dir = repo / "site" / "reports" / _reports_version(repo, pyproject) / name
+    report_dir = cwd / "site" / "reports" / _reports_version(cwd, pyproject) / name
     report_dir.mkdir(parents=True, exist_ok=True)
     model_file = report_dir / "compiler.json"
     model_file.write_text(json.dumps(model, indent=2) + "\n", encoding="utf-8")

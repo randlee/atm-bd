@@ -22,6 +22,12 @@ from atm_bd.bd import Bd
 from atm_bd.cron_errors import CronFailure, start_failure
 
 
+def resolve_template(root: Path, template: str) -> Path | None:
+    root = Path(root).resolve()
+    path = (root / template).resolve()
+    return path if path.is_relative_to(root) else None
+
+
 def _command(args: list[str], repo: Path, *, timeout: float | None = 8, env: dict[str, str] | None = None) -> str:
     result = subprocess.run(args, cwd=repo, capture_output=True, text=True, check=False, timeout=timeout, env=env)
     if result.returncode:
@@ -165,8 +171,8 @@ def assign_actions(
             if not template:
                 skips.append({"kind": "error", "body": f"skipped {bead['id']}: no template"})
                 continue
-            path = (root / template).resolve()
-            if not path.is_relative_to(root):
+            path = resolve_template(root, template)
+            if path is None:
                 skips.append({"kind": "error", "body": f"skipped {bead['id']}: template is outside template_root"})
                 continue
             if not path.is_file():

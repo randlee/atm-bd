@@ -1,10 +1,20 @@
 """Installed profile lint compares copied files with the selected wheel."""
 
-from pathlib import Path
+import hashlib
 from types import SimpleNamespace
 
 from atm_bd import lint as lint_module
 from atm_bd import plugins
+
+
+def _record(repo, profiles):
+    import tomlkit
+
+    installed = tomlkit.document()
+    installed["atm-bd"] = {"plugins": {name: {"sha256": hashes} for name, hashes in profiles.items()}}
+    record = repo / ".atm-bd/installed.toml"
+    record.parent.mkdir(parents=True, exist_ok=True)
+    record.write_text(tomlkit.dumps(installed))
 
 
 def _install(repo, source, name, monkeypatch):
@@ -18,48 +28,60 @@ def _install(repo, source, name, monkeypatch):
     dist = SimpleNamespace(metadata={"Name": name}, version="1.2.3")
     monkeypatch.setattr(plugins, "registry", lambda: {name: source})
     monkeypatch.setattr(plugins, "entry_points", lambda **kwargs: [SimpleNamespace(name=name, dist=dist)])
-    monkeypatch.setattr(lint_module, "_assets", lambda repo, selected: source)
     plugins.install(name, repo)
+    plugins.record_install(repo, name, "1.2.3", bead_prefix="test")
 
 
-def test_lint_names_modified_installed_copy_without_install_record(tmp_path, monkeypatch):
+def test_lint_uses_install_record_to_name_modified_copy(tmp_path, monkeypatch):
     repo = tmp_path / "repo"
     repo.mkdir()
     _install(repo, tmp_path / "wheel", "example", monkeypatch)
-    (repo / ".atm-bd/installed.toml").unlink()
     assert lint_module.lint(repo) == []
-    edited = repo / ".codex/skills/example/SKILL.md"
+    edited = repo / ".claude/skills/example/SKILL.md"
     edited.write_text("locally edited\n")
     findings = lint_module.lint(repo)
     assert len(findings) == 1
-    assert ".codex/skills/example/SKILL.md" in findings[0]
+    assert ".claude/skills/example/SKILL.md" in findings[0]
     assert "differs from example wheel" in findings[0]
+    (repo / ".atm-bd/installed.toml").unlink()
+    assert lint_module.lint(repo) == ["PROFILE_NOT_INSTALLED: no profiles; run atm-bd install <profile>"]
 
 
-def test_assets_probe_uses_isolated_python(tmp_path, monkeypatch):
-    import subprocess
+def test_lint_does_not_probe_profile_assets(tmp_path, monkeypatch):
+    repo = tmp_path / "repo"
+    rel = ".claude/skills/demo/SKILL.md"
+    target = repo / rel
+    target.parent.mkdir(parents=True)
+    content = "# Demo\n"
+    target.write_text(content)
+    _record(repo, {"demo": {rel: hashlib.sha256(content.encode()).hexdigest()}})
 
-    commands = []
-    monkeypatch.setattr(lint_module.runpy, "run_path", lambda _path: {"selected": lambda *_args: "/venv/bin/python"})
+    def forbidden(*_args, **_kwargs):
+        raise AssertionError("lint must read the install record, not probe profile assets")
 
-    def run(args, **kwargs):
-        commands.append(args)
-        return subprocess.CompletedProcess(args, 0, "/venv/assets\n", "")
-
-    monkeypatch.setattr(lint_module.subprocess, "run", run)
-
-    assert lint_module._assets(tmp_path, "demo") == Path("/venv/assets")
-    assert commands[0][1] == "-Ic"
+    monkeypatch.setattr(plugins, "registry", forbidden)
+    monkeypatch.setattr(plugins, "entry_points", forbidden)
+    assert lint_module.lint(repo) == []
 
 
-def test_references_report_line_and_remedy(tmp_path):
-    file = tmp_path / ".claude/skills/demo/SKILL.md"
-    file.parent.mkdir(parents=True)
-    file.write_text("# Demo\n[missing](missing.md)\n```text\n[example](ignore.md)\n```\n")
-    result, count = lint_module._references(tmp_path, {str(file.relative_to(tmp_path)): (file, "demo")})
-    assert count == 1
-    assert len(result) == 1
-    assert ".claude/skills/demo/SKILL.md:2: missing.md: not found; fix the reference" in result[0]
+def test_lint_checks_recorded_codex_and_cursor_files(tmp_path):
+    for harness in (".codex", ".cursor"):
+        repo = tmp_path / harness[1:]
+        rel = f"{harness}/skills/demo/SKILL.md"
+        target = repo / rel
+        target.parent.mkdir(parents=True)
+        content = "[dangling](missing.md)\n"
+        target.write_text(content)
+        _record(repo, {"demo": {rel: hashlib.sha256(content.encode()).hexdigest()}})
+
+        findings = lint_module.lint(repo)
+        assert any(rel in finding and "missing.md: not found" in finding for finding in findings)
+
+        target.unlink()
+        assert any("missing from demo" in finding for finding in lint_module.lint(repo))
+
+        target.write_text("modified\n")
+        assert any("differs from demo wheel" in finding for finding in lint_module.lint(repo))
 
 
 def test_repo_supplied_quality_policy_has_add_remedy(tmp_path):
@@ -74,6 +96,52 @@ def test_repo_supplied_quality_policy_has_add_remedy(tmp_path):
     assert len(findings) == 1
     assert findings[0].startswith(f"REFERENCE_NOT_FOUND:\n{rel}:1:")
     assert findings[0].endswith("add .claude/project/quality-policy.md (the repo's quality policy)")
+
+
+def test_missing_pour_uses_install_record_for_remedy(tmp_path):
+    from tomlkit import dumps
+
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    skill = ".claude/skills/atm-beads/SKILL.md"
+    pour = ".atm-bd/demo/resources/pour.md"
+    skill_path = repo / skill
+    skill_path.parent.mkdir(parents=True)
+    skill_path.write_text("skill\n")
+    document = {
+        "atm-bd": {
+            "plugins": {"demo": {"sha256": {pour: hashlib.sha256(b"wheel").hexdigest()}}},
+            "shared": {"sha256": {skill: hashlib.sha256(b"skill\n").hexdigest()}},
+        }
+    }
+    record = repo / ".atm-bd/installed.toml"
+    record.parent.mkdir()
+    record.write_text(dumps(document))
+
+    findings = lint_module.lint(repo)
+    assert f"POUR_FILE_MISSING: demo: {pour} not found; run atm-bd install demo" in findings
+
+    document["atm-bd"]["plugins"]["demo"]["sha256"].clear()
+    manifest = ".atm-bd/demo/profile.toml"
+    manifest_path = repo / manifest
+    manifest_path.parent.mkdir(parents=True)
+    manifest_path.write_text("version = '1.0'\n")
+    document["atm-bd"]["plugins"]["demo"]["sha256"][manifest] = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+    record.write_text(dumps(document))
+    assert (
+        f"POUR_FILE_MISSING: demo: {pour} not found; add resources/pour.md to the demo profile wheel"
+        in lint_module.lint(repo)
+    )
+
+
+def test_references_report_line_and_remedy(tmp_path):
+    file = tmp_path / ".claude/skills/demo/SKILL.md"
+    file.parent.mkdir(parents=True)
+    file.write_text("# Demo\n[missing](missing.md)\n```text\n[example](ignore.md)\n```\n")
+    result, count = lint_module._references(tmp_path, {str(file.relative_to(tmp_path)): (file, "demo")})
+    assert count == 1
+    assert len(result) == 1
+    assert ".claude/skills/demo/SKILL.md:2: missing.md: not found; fix the reference" in result[0]
 
 
 def test_shared_copies_identical_or_conflicting(tmp_path, monkeypatch):
@@ -92,17 +160,30 @@ def test_shared_copies_identical_or_conflicting(tmp_path, monkeypatch):
     shared.write_text("same")
     record = tmp_path / ".atm-bd/installed.toml"
     record.parent.mkdir()
-    record.write_text(tomlkit.dumps({"atm-bd": {"plugins": {"a": {}, "b": {}}}}))
-    monkeypatch.setattr(lint_module, "_assets", lambda repo, name: roots[name].parent)
-    monkeypatch.setattr(lint_module, "_inventory", lambda root, name: {".claude/skills/shared/SKILL.md": roots[name]})
+    record.write_text(
+        tomlkit.dumps(
+            {
+                "atm-bd": {
+                    "plugins": {
+                        "a": {"sha256": {".claude/skills/shared/SKILL.md": hashlib.sha256(b"same").hexdigest()}},
+                        "b": {"sha256": {".claude/skills/shared/SKILL.md": hashlib.sha256(b"same").hexdigest()}},
+                    }
+                }
+            }
+        )
+    )
     assert lint_module.lint(tmp_path) == []
     roots["b"].write_text("different")
-    import hashlib
-
+    document = tomlkit.parse(record.read_text())
+    entries = document["atm-bd"]["plugins"]
+    entries["b"]["sha256"][".claude/skills/shared/SKILL.md"] = hashlib.sha256(b"different").hexdigest()
+    record.write_text(tomlkit.dumps(document))
     expected = f".claude/skills/shared/SKILL.md: shared copies differ: a={hashlib.sha256(b'same').hexdigest()[:8]}, b={hashlib.sha256(b'different').hexdigest()[:8]}; reinstall with matching versions"
     assert lint_module.lint(tmp_path) == [expected]
     roots["b"].write_text("same")
+    document["atm-bd"]["plugins"]["b"]["sha256"][".claude/skills/shared/SKILL.md"] = hashlib.sha256(b"same").hexdigest()
     shared.write_text("edited")
+    record.write_text(tomlkit.dumps(document))
     assert lint_module.lint(tmp_path) == [".claude/skills/shared/SKILL.md: differs from a wheel; run atm-bd install a"]
 
 
@@ -119,12 +200,92 @@ def test_template_references_follow_consumer_roots(tmp_path):
     assert ".atm-bd/demo/formulas/flow.toml.j2:2: docs/missing.j2: not found" in findings[0]
 
 
+def test_metadata_template_resolves_from_installed_skill_files(tmp_path):
+    formula = tmp_path / ".atm-bd/common/formulas/flow.formula.toml.j2"
+    formula.parent.mkdir(parents=True)
+    formula.write_text('template = "references/task.xml.j2"\n')
+    template = tmp_path / ".claude/skills/demo/references/task.xml.j2"
+    template.parent.mkdir(parents=True)
+    template.write_text("installed template")
+    rel_formula = formula.relative_to(tmp_path).as_posix()
+    rel_template = template.relative_to(tmp_path).as_posix()
+    files = {rel_formula: (formula, "demo"), rel_template: (template, "demo")}
+    assert lint_module._references(tmp_path, files) == ([], 1)
+    template.unlink()
+    findings, count = lint_module._references(tmp_path, files)
+    assert count == 1
+    assert findings == [
+        f"REFERENCE_NOT_FOUND:\n{rel_formula}:1: references/task.xml.j2: not found; run atm-bd install demo"
+    ]
+
+
+def test_shared_base_template_resolves_from_another_installed_profile(tmp_path):
+    formula = tmp_path / ".atm-bd/shared/formulas/flow.formula.toml.j2"
+    formula.parent.mkdir(parents=True)
+    formula.write_text('template = "references/task.xml.j2"\n')
+    template = tmp_path / ".claude/skills/lite/references/task.xml.j2"
+    template.parent.mkdir(parents=True)
+    template.write_text("installed template")
+    rel_formula = formula.relative_to(tmp_path).as_posix()
+    rel_template = template.relative_to(tmp_path).as_posix()
+
+    findings, count = lint_module._references(
+        tmp_path,
+        {rel_formula: (formula, "swarm")},
+        known_paths={rel_formula, rel_template},
+    )
+
+    assert findings == []
+    assert count == 1
+
+
+def test_placeholders_expand_profiles_and_every_harness(tmp_path):
+    rel = ".atm-bd/a/templates/triage.xml.j2"
+    file = tmp_path / rel
+    file.parent.mkdir(parents=True)
+    file.write_text("`.atm-bd/<profile>/resources/pour.md`\n`<harness>/skills/x/SKILL.md`\n")
+    (tmp_path / ".atm-bd/a/resources").mkdir(parents=True)
+    (tmp_path / ".atm-bd/a/resources/pour.md").write_text("a")
+    claude = tmp_path / ".claude/skills/x/SKILL.md"
+    claude.parent.mkdir(parents=True)
+    claude.write_text("ok")
+    paths = {rel: (file, "a")}
+
+    findings, count = lint_module._references(tmp_path, paths, {"a", "b"})
+
+    assert count == 5
+    assert len(findings) == 3
+    assert any(".atm-bd/b/resources/pour.md: not found" in finding for finding in findings)
+    assert any(".codex/skills/x/SKILL.md: not found" in finding for finding in findings)
+    assert any(".cursor/skills/x/SKILL.md: not found" in finding for finding in findings)
+    for harness in (".codex", ".cursor"):
+        target = tmp_path / harness / "skills/x/SKILL.md"
+        target.parent.mkdir(parents=True)
+        target.write_text("ok")
+    (tmp_path / ".atm-bd/b/resources").mkdir(parents=True)
+    (tmp_path / ".atm-bd/b/resources/pour.md").write_text("b")
+    assert lint_module._references(tmp_path, paths, {"a", "b"}) == ([], 5)
+
+
+def test_unknown_harness_placeholder_reports_error_id_and_remedy(tmp_path):
+    rel = "unknown/skills/demo/SKILL.md"
+    source = tmp_path / rel
+    source.parent.mkdir(parents=True)
+    source.write_text("`<harness>/skills/x/SKILL.md`\n")
+
+    findings, count = lint_module._references(tmp_path, {rel: (source, "demo")})
+
+    assert count == 0
+    assert len(findings) == 1
+    assert findings[0].startswith(f"HARNESS_UNKNOWN: {rel}:1:")
+    assert findings[0].endswith(f"fix reference in {source}")
+
+
 def test_distinct_profile_paths_do_not_conflict(tmp_path, monkeypatch):
-    import tomlkit
 
     record = tmp_path / ".atm-bd/installed.toml"
     record.parent.mkdir()
-    record.write_text(tomlkit.dumps({"atm-bd": {"plugins": {"a": {}, "b": {}}}}))
+    manifests = {}
     paths = {}
     for name in ("a", "b"):
         root = tmp_path / f"wheel-{name}"
@@ -136,91 +297,6 @@ def test_distinct_profile_paths_do_not_conflict(tmp_path, monkeypatch):
         target.parent.mkdir(parents=True)
         target.write_text(name)
         paths[name] = (root, rel, source)
-    monkeypatch.setattr(lint_module, "_assets", lambda repo, name: paths[name][0])
-    monkeypatch.setattr(lint_module, "_inventory", lambda root, name: {paths[name][1]: paths[name][2]})
+        manifests[name] = {rel: hashlib.sha256(name.encode()).hexdigest()}
+    _record(tmp_path, manifests)
     assert lint_module.lint(tmp_path) == []
-
-
-def test_placeholder_expansions_check_every_profile_and_source_harness(tmp_path):
-    file = tmp_path / ".codex/skills/demo/SKILL.md"
-    file.parent.mkdir(parents=True)
-    file.write_text("`.atm-bd/<profile>/resources/pour.md`\n`<harness>/skills/x/SKILL.md`\n")
-    for name in ("a", "b"):
-        (tmp_path / f".atm-bd/{name}/resources").mkdir(parents=True)
-    (tmp_path / ".atm-bd/a/resources/pour.md").write_text("ok")
-    claude = tmp_path / ".claude/skills/x/SKILL.md"
-    claude.parent.mkdir(parents=True)
-    claude.write_text("ok")
-    paths = {str(file.relative_to(tmp_path)): (file, "a")}
-    findings, count = lint_module._references(tmp_path, paths, {"a", "b"})
-    assert count == 3
-    assert len(findings) == 2
-    assert all(f.startswith("REFERENCE_NOT_FOUND:\n") for f in findings)
-    assert any(".atm-bd/b/resources/pour.md: not found; fix the reference in" in f for f in findings)
-    assert any(".codex/skills/x/SKILL.md: not found; fix the reference in" in f for f in findings)
-    (tmp_path / ".atm-bd/b/resources/pour.md").write_text("ok")
-    codex = tmp_path / ".codex/skills/x/SKILL.md"
-    codex.parent.mkdir(parents=True)
-    codex.write_text("ok")
-    assert lint_module._references(tmp_path, paths, {"a", "b"}) == ([], 3)
-
-
-def test_unknown_harness_placeholder_reports_error_id_and_remedy(tmp_path):
-    rel = "unknown/skills/demo/SKILL.md"
-    source = tmp_path / rel
-    source.parent.mkdir(parents=True)
-    source.write_text("`<harness>/skills/x/SKILL.md`\n")
-    findings, count = lint_module._references(tmp_path, {rel: (source, "demo")})
-
-    assert count == 0
-    assert len(findings) == 1
-    assert findings[0].startswith(f"HARNESS_UNKNOWN: {rel}:1:")
-    assert findings[0].endswith(f"fix reference in {source}")
-
-
-def test_missing_pour_has_typed_error_and_wheel_remedy(tmp_path, monkeypatch, capsys):
-    record = tmp_path / ".atm-bd/installed.toml"
-    record.parent.mkdir()
-    record.write_text("[atm-bd.plugins.a]\n[atm-bd.plugins.b]\n")
-    roots = {}
-    for name in ("a", "b"):
-        root = tmp_path / f"wheel-{name}"
-        root.mkdir()
-        shared = root / "SKILL.md"
-        shared.write_text("skill")
-        pour = root / "pour.md"
-        pour.write_text("pour")
-        roots[name] = (root, shared, pour)
-    shared_target = tmp_path / ".codex/skills/atm-beads/SKILL.md"
-    shared_target.parent.mkdir(parents=True)
-    shared_target.write_text("skill")
-    target = tmp_path / ".atm-bd/a/resources/pour.md"
-    target.parent.mkdir(parents=True)
-    target.write_text("pour")
-    monkeypatch.setattr(lint_module, "_assets", lambda repo, name: roots[name][0])
-    monkeypatch.setattr(
-        lint_module,
-        "_inventory",
-        lambda root, name: {
-            ".codex/skills/atm-beads/SKILL.md": roots[name][1],
-            f".atm-bd/{name}/resources/pour.md": roots[name][2],
-        },
-    )
-    from atm_bd import cli
-
-    assert cli.main(["lint", "--repo", str(tmp_path)]) == 1
-    assert (
-        "POUR_FILE_MISSING: b: .atm-bd/b/resources/pour.md not found; run atm-bd install b" in capsys.readouterr().out
-    )
-    monkeypatch.setattr(
-        lint_module,
-        "_inventory",
-        lambda root, name: {
-            ".codex/skills/atm-beads/SKILL.md": roots[name][1],
-        },
-    )
-    findings = lint_module.lint(tmp_path)
-    assert (
-        "POUR_FILE_MISSING: b: .atm-bd/b/resources/pour.md not found; add resources/pour.md to the b profile wheel"
-        in findings
-    )
