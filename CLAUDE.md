@@ -1,3 +1,4 @@
+Agents take work only as beads assigned by a started phase's cron, never from direct messages.
 All work in this repository is done through the `atm-bd-lite` profile: plan it with the `/atm-bd-lite` planning skill. All work is done through a phase, and its phase-end report is mandatory, even for closed or cancelled phases.
 
 Every GitHub comment, review, pull request description, and issue comment you post must end with a separate final line in this form, replacing both placeholders with your ATM identity and team: `-- <ATM_IDENTITY>@<ATM_TEAM>`.

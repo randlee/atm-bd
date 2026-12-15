@@ -19,3 +19,12 @@ echo "ATM_IDENTITY=[$ATM_IDENTITY] BEADS_ACTOR=[$BEADS_ACTOR] ATM_TEAM=[$ATM_TEA
 
 When `BEADS_ACTOR` holds a wrong value, do not claim, close or create beads
 until it is fixed: the actor recorded on the bead would be wrong.
+
+## Stale phase hooks
+
+For every phase that is not running, run `atm-bd stop --phase <phase>` to deactivate its hooks.
+Check `atm doctor` under Hooks and `atm hook list` for inactive rows.
+
+Stopped or finished phase hooks are stale and must be removed. Today, `atm-bd stop` only disables
+them, leaving inactive rows, because ATM has no remove command. See
+[atm-core#2720](https://github.com/randlee/atm-core/issues/2720).
