@@ -1,0 +1,5 @@
+[roles]
+lead = "roles/lead.md"
+dev = "roles/dev.md"
+qa = "roles/quality-mgr.atm-bd.md"
+architect = "roles/architect.md"

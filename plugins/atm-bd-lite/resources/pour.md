@@ -24,7 +24,8 @@ Populate `compose_variables` from the reviewed plan and installed configuration:
   `pr_target` and `priority` come from the sprint container and its plan.
 - `stack_bead` is the phase root's stack ledger ID; `checked_title` is the
   sprint title and `phase_feature` the phase root title.
-- `lead` and team come from `.atm-bd/phase-<phase>.toml`; `dev` and `qa` are
+- The team comes from `.atm-bd/phase-<phase>.toml`. `architect` is
+  `[plugin].architect` in that file, or its `lead` when not set. `dev` and `qa` are
   member identities in the team's roster. Use a named developer from the
   sprint source when present, otherwise choose a dev member; the profile's
   policy `dev_agent` and `qa_agent` provide defaults when configured.
@@ -68,7 +69,7 @@ profile hook; there is no extra execution stage.
 Attach the phase-end formula once under the phase root using the same request
 shape, the template `.atm-bd/atm-bd-lite/formulas/phase-end.formula.toml.j2`,
 `formula_name` `lite-phase-end`, and a stable `ref` such as `end`. Its compose
-variables are `phase`, `lead`, `qa`, `worktree`, `base_commit`, `parent`, and
+variables are `phase`, `lead`, `architect`, `qa`, `worktree`, `base_commit`, `parent`, and
 `ref`; take the base commit from the reviewed integration branch. Set optional
 `base_branch` and `integration_branch` when they differ from `develop` and
 `integrate/phase-<phase>`, respectively. Preview and

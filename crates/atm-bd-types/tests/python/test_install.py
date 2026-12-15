@@ -223,7 +223,7 @@ def test_install_bundled_lite(tmp_path: Path, monkeypatch, capsys) -> None:
     assert not (tmp_path / ".beads/formulas").exists()
     assert (tmp_path / ".atm-bd/atm-beads/templates/pr-create.md.j2").is_file()
     role_names = {path.name for path in plugins.role_files("atm-bd-lite").values()}
-    assert role_names == {"lead.md", "dev.md", "quality-mgr.atm-bd.md"}
+    assert role_names == {"lead.md", "dev.md", "quality-mgr.atm-bd.md", "architect.md"}
     record = tomllib.loads((tmp_path / ".atm-bd/installed.toml").read_text())
     plugin = record["atm-bd"]["plugins"]["atm-bd-lite"]
     for source in plugins.role_files("atm-bd-lite").values():

@@ -1,12 +1,12 @@
 ---
 name: finding-group
-version: 6.2.0
+version: 6.3.0
 description: Beads formula for the fix and QA tasks of one blocking finding, attached under its sprint container. bead-groups supplies every variable.
 format: toml
 required_variables:
   - dev
   - qa
-  - lead
+  - architect
   - parent
   - ref
   - finding_ref
@@ -37,7 +37,7 @@ metadata:
     default:
       dev: dev
       qa: qa
-      lead: lead
+      architect: architect
       parent: p1.sprint-1
       ref: finding-1-r1
       finding_ref: finding-1
@@ -157,7 +157,7 @@ description = "Triage every finding filed by {{{ parent }}}.{{{ ref }}}-qa into 
 type = "task"
 priority = {{{ priority }}}
 labels = ["phase-{{{ phase }}}", "stack:{{{ stack }}}", "stage:triage"]
-assignee = "{{{ lead }}}"
+assignee = "{{{ architect }}}"
 needs = ["qa"]
 
 [steps.metadata]

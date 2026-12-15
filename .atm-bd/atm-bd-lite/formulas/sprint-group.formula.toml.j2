@@ -1,12 +1,12 @@
 ---
 name: sprint-group
-version: 4.3.0
+version: 4.4.0
 description: Beads formula for the dev and QA tasks of one sprint, attached under its sprint container. bead-groups supplies every variable.
 format: toml
 required_variables:
   - dev
   - qa
-  - lead
+  - architect
   - parent
   - ref
   - phase
@@ -29,7 +29,7 @@ metadata:
     default:
       dev: dev
       qa: qa
-      lead: lead
+      architect: architect
       parent: p1.sprint-1
       ref: sprint-1
       phase: p1
@@ -124,7 +124,7 @@ description = "Triage every finding filed by {{{ parent }}}.{{{ ref }}}-qa into 
 type = "task"
 priority = {{{ priority }}}
 labels = ["phase-{{{ phase }}}", "stack:{{{ stack }}}", "stage:triage"]
-assignee = "{{{ lead }}}"
+assignee = "{{{ architect }}}"
 needs = ["qa"]
 
 [steps.metadata]

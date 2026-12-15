@@ -1,0 +1,48 @@
+---
+name: lite-triage-assignment
+version: 1.2.0
+description: Architect triage of one QA round's findings into fixes. Same task shape as triage-assignment.xml.j2 (phase-end triage).
+format: xml
+required_variables: [templates, task_id, phase, profile]
+metadata:
+  examples: {default: {templates: /example/templates, task_id: example, phase: example, profile: example}}
+  type: triage-assignment
+---
+<atm-task id="{{ task_id }}" mode="lite-sprint-triage">
+  <phase>{{ phase | string }}</phase>
+  <profile>{{ profile | string }}</profile>
+  <steps>
+    <step id="a"><![CDATA[`bd update {{ task_id | string | cdata_escape }} --claim`, then `atm task start {{ task_id | string | cdata_escape }}`. Follow `.atm-bd/atm-bd-lite/roles/architect.md`.]]></step>
+    <step id="b"><![CDATA[Read this bead's `metadata.qa_bead` and `metadata.sprint_bead`, and every finding that QA bead filed:
+```bash
+bd show {{ task_id | string | cdata_escape }} --json
+bd list -l phase-{{ phase | string | cdata_escape }} --exclude-label anchor -l stage:finding -n 0 --json
+```
+Before triaging findings, the triage owner is the single stack writer. Read this triage bead's `metadata.qa_bead`, then read that QA bead's `metadata.stack_bead`, `repo`, `pr_number`, `branch`, and `commit`. Read the stack ledger's `metadata.trunk`, `stack_number`, and ordered `layers`. Follow the installed `.claude/skills/sc-gh-stack/references/recipe-link.md` for pre-link checks and verification; do not vendor or replace the recipe.
+
+- First layer: when this is the sole sprint PR, record it as layer 1 with `stack_number` null. Do not run `gh stack link`; it requires at least two PRs.
+- Second layer: from the checked-out sprint branch, create the stack with `gh stack link --base <trunk> <pr1> <pr2>` in ledger order; verify the link and record the stack number it returns.
+- Third and later layers: append with `gh stack link <stack#> <pr>` using the recorded stack number; verify the link and retain the returned stack number. If the PR is already linked, verify it rather than linking it again.
+
+Record the stack number and this PR's layer on the phase stack ledger before closing triage. Serialize the ledger read/update using `bd update <stack_bead> --if-assignee '' --assignee "$ATM_IDENTITY" --status in_progress`, then re-read its metadata. Preserve existing metadata and layers; if this PR is already in `layers`, verify its branch, head and base rather than append a duplicate. Otherwise append `{branch, head, pr, base}` using the verified PR and parent. Update with `bd update <stack_bead> --if-assignee "$ATM_IDENTITY" --metadata <updated-json>`, then release the lock with `bd update <stack_bead> --if-assignee "$ATM_IDENTITY" --assignee '' --status open`, including on failure. If linking, verification, or recording fails, report the evidence and do not close triage.
+
+Group the findings (metadata.qa_bead = this round's QA bead) into as few fixes as possible: one fix per module or root cause, never one per finding.
+Pour each fix with the finding-group formula (type fix, same shape as a sprint: fix + QA + triage). For a fix that covers a blocking finding, make the fix block the sprint; a fix covering only non-blocking findings blocks nothing. Then close each covered finding, naming its fix:
+```bash
+sc-compose bead pour .atm-bd/atm-bd-lite/formulas/finding-group.formula.toml.j2 --request <fix-request.json> --json
+bd dep add <sprint_bead> --blocked-by <fix>
+bd close <finding> --reason "fix <fix>"
+```
+Done when every finding of this round is closed against a fix, and every blocking finding's fix blocks the sprint.]]></step>
+    <step id="c"><![CDATA[Prepare a JSON vars file naming every fix poured (use `{"fixes":[]}` when the round had no findings). Replace the example fix IDs with the actual IDs. Validate the rendered report before closing the bead, then close the bead and the task in that order, as the task-close hook requires:
+```bash
+set -e
+TRIAGE_VARS="${TMPDIR:-/tmp}/triage-close-{{ task_id | string | cdata_escape }}.json"
+printf '%s\n' '{"fixes":["<fix id>"]}' > "$TRIAGE_VARS"
+atm compose --template {{ templates | string | cdata_escape }}/triage-close.md.j2 --vars "$TRIAGE_VARS" >/dev/null
+bd close {{ task_id | string | cdata_escape }}
+atm task close {{ task_id | string | cdata_escape }} completed --template {{ templates | string | cdata_escape }}/triage-close.md.j2 --vars "$TRIAGE_VARS"
+```
+]]></step>
+  </steps>
+</atm-task>
