@@ -474,10 +474,9 @@ def compile_profile(name: str, cwd: Path, *, pyproject: Path | None = None) -> i
     route_root = _runtime_route_root(name, cwd)
     assets = route_root.parents[2]
     profile_path = assets / "profile.toml"
-    if not profile_path.is_file():
-        raise plugins.ProfileUnavailable(name, "profile.toml is missing from the selected profile environment")
-    if not (assets / "roles.toml").is_file():
-        raise plugins.ProfileUnavailable(name, "roles.toml is missing from the selected profile environment")
+    if not profile_path.is_file() or not (assets / "roles.toml").is_file():
+        missing = "profile.toml" if not profile_path.is_file() else "roles.toml"
+        raise plugins.ProfileUnavailable(name, f"{missing} is missing from the selected profile environment")
     sources = {"profile.toml": profile_path, "roles.toml": assets / "roles.toml"}
     for relative in sorted(installed):
         path = Path(relative)
