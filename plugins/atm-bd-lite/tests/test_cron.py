@@ -314,6 +314,10 @@ def test_real_bd_ready_scope_and_failure(tmp_path, monkeypatch):
     executable = os.environ.get("ATM_TEST_BD")
     if not executable:
         pytest.skip("ATM_TEST_BD is required for the real-bd integration test")
+    import tempfile
+
+    # bd init only ever runs in this test's temp folder with BEADS_/DOLT_/BD_ settings stripped.
+    assert tmp_path.resolve().is_relative_to(Path(tempfile.gettempdir()).resolve())
     setup_template(tmp_path, monkeypatch)
     home = tmp_path / "home"
     home.mkdir(exist_ok=True)

@@ -1,15 +1,15 @@
 ---
 name: lite-phase-end
-version: 2.0.0
+version: 2.1.0
 description: Land the phase stack, review, fix findings, and complete the phase PR.
 format: toml
-required_variables: [phase, lead, qa, worktree, base_commit, parent, ref]
+required_variables: [phase, lead, architect, qa, worktree, base_commit, parent, ref]
 defaults:
   base_branch: develop
   integration_branch: ""
 metadata:
   examples:
-    default: {phase: "p1", lead: "lead", qa: "qa", worktree: "/w", base_commit: "abc", parent: "p1", ref: "end"}
+    default: {phase: "p1", lead: "lead", architect: "architect", qa: "qa", worktree: "/w", base_commit: "abc", parent: "p1", ref: "end"}
 ---
 formula = "lite-phase-end"
 description = "Phase {{ phase }} end."
@@ -74,7 +74,7 @@ base_commit = "{{ base_commit }}"
 id = "fixes"
 title = "Triage and fix phase findings"
 labels = ["phase-{{ phase }}", "stage:triage"]
-assignee = "{{ lead }}"
+assignee = "{{ architect }}"
 needs = ["phase_review", "findings_audit"]
 [steps.metadata]
 template = "templates/triage-assignment.xml.j2"
