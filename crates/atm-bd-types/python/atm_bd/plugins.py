@@ -17,7 +17,7 @@ import tomlkit
 import yaml
 from atm_bd_types import ErrorId, PhaseProfile, Refusal
 
-from . import __version__, marketplace
+from . import __version__, marketplace, requirements
 
 HARNESS_DIRS = (".claude", ".codex", ".cursor")
 ASSET_KINDS = ("skills", "agents", "references")
@@ -665,8 +665,9 @@ def _apply_install(
 
 def install_shared_assets(repo: Path, profile: str) -> None:
     """Install kit entry points per harness and kit data once under .atm-bd."""
-    (repo / ".atm-bd/pour").mkdir(parents=True, exist_ok=True)
     root = Path(__file__).parent
+    requirements.check_install(repo, requirements.source_skills([root / "skills"]), HARNESS_DIRS)
+    (repo / ".atm-bd/pour").mkdir(parents=True, exist_ok=True)
     record = repo / ".atm-bd" / "installed.toml"
     document = tomlkit.parse(record.read_text(encoding="utf-8")) if record.exists() else tomlkit.document()
     section = document.setdefault("atm-bd", tomlkit.table())
@@ -711,10 +712,7 @@ def install(name: str, repo: Path, *, rust: bool = False, ref: str | None = None
         raise ValueError(f"target repository does not exist: {repo}")
     root = plugins[name]
     roles = _role_manifest(root, name)
-    if any("quality-mgr" in role or "quality-mgr" in path.name for role, path in roles.items()):
-        policy = repo / ".claude" / "project" / "quality-policy.md"
-        if not policy.is_file():
-            print(f"Missing quality policy: {policy}")
+    requirements.check_install(repo, requirements.source_skills([root / "skills"]), HARNESS_DIRS)
     selected = _declared_languages(root, name) | ({"rust"} if rust else set())
     if ref is not None and not selected:
         raise marketplace.MarketplaceError(

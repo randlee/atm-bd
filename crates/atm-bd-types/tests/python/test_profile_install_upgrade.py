@@ -112,6 +112,8 @@ def test_unversioned_and_failed_upgrade(tmp_path, monkeypatch, capsys):
 
 
 def test_legacy_profile_falls_back_to_install_and_prints_no_instructions(tmp_path, monkeypatch, capsys):
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs/architecture.md").write_text("Architecture")
     root = tmp_path / "profile"
     root.mkdir()
     (root / "profile.toml").write_text('version = "2.0"\n')

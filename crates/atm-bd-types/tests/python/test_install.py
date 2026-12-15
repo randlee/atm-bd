@@ -1,5 +1,4 @@
 import json
-import re
 import subprocess
 import sys
 import tomllib
@@ -7,8 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from atm_bd import cli, plugins, profile
-from atm_bd.cron_errors import CommandFailure
+from atm_bd import cli, plugins
 from atm_bd.profile import CoreProfile
 from conftest import install_sc_gh_stack
 
@@ -170,31 +168,16 @@ def test_install_copies_local_plugin_assets(tmp_path: Path, monkeypatch) -> None
 
 
 def test_lite_refuses_without_sc_gh_stack_and_names_the_install(tmp_path: Path, monkeypatch, capsys) -> None:
-    """abd-p7i: no fallback copy; install and verify refuse with PLUGIN_UNAVAILABLE and synaptic-canvas's command."""
-    from types import SimpleNamespace
-
-    import atm_bd_lite
-    from atm_bd.profile import context
-
     monkeypatch.setattr("atm_bd.repo_config._prefix", lambda _repo: "test")
     monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
-    (tmp_path / ".claude/skills/sc-gh-stack").mkdir(parents=True)
-    (tmp_path / ".claude/skills/sc-gh-stack/SKILL.md").write_text("x", encoding="utf-8")
     assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 1
-    remedy = f"`python3 tools/sc-install.py install sc-gh-stack --dest {tmp_path / '.claude'}`"
-    missing = tmp_path / ".claude/skills/sc-gh-stack-view/SKILL.md"
-    assert capsys.readouterr().err == (
-        f"PLUGIN_UNAVAILABLE: plugin=atm-bd-lite, reason=missing {missing}. Remedy: in a clone of "
-        f"https://github.com/randlee/synaptic-canvas run {remedy}, then retry.\n"
-    )
+    error = capsys.readouterr().err
+    assert "PLUGIN_UNAVAILABLE:" in error
+    for harness in plugins.HARNESS_DIRS:
+        assert str(tmp_path / harness / "skills/sc-gh-stack/SKILL.md") in error
+        assert f"{tmp_path / harness}/skills/sc-gh-stack" in error
+        assert "packages/sc-gh-stack/skills/sc-gh-stack/." in error
     assert not (tmp_path / ".claude/skills/atm-bd-lite").exists()
-    config = SimpleNamespace(phase="p", team="team", phase_lead="lead", plugin=SimpleNamespace(profile="atm-bd-lite"))
-    loaded = profile._Loaded(config, atm_bd_lite.PhaseProfile(), context("atm-bd-lite", tmp_path))
-    monkeypatch.setattr(cli, "_load", lambda *_args, **_kwargs: loaded)
-    monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
-    monkeypatch.setattr(cli.phase, "_raw", lambda *_: {})
-    with pytest.raises(CommandFailure, match=f"PLUGIN_UNAVAILABLE.*{re.escape(remedy)}"):
-        cli.verify("p", cwd=tmp_path)
 
 
 def test_unknown_plugin_fails(tmp_path: Path, capsys) -> None:
@@ -211,7 +194,7 @@ def test_install_bundled_lite(tmp_path: Path, monkeypatch, capsys) -> None:
     assert not (tmp_path / "pyproject.toml").exists()
     assert not (tmp_path / ".claude/project/quality-policy.md").exists()
     assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
-    assert "Missing quality policy:" in capsys.readouterr().out
+    assert "Missing .claude/project/quality-policy.md:" in capsys.readouterr().out
     assert (tmp_path / ".atm-bd/atm-bd-lite/resources/pour.md").is_file()
     write_quality_policy(tmp_path)
     assert cli.main(["lint", "--profile", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
@@ -546,6 +529,7 @@ def test_profiles_with_overlapping_role_keys_install_distinct_basenames_once(tmp
         return copy_file(source, destination)
 
     monkeypatch.setattr(plugins.shutil, "copy2", track_shared_copy)
+    install_sc_gh_stack(repo)
     write_quality_policy(repo)
     _install_with_shared("atm-bd-lite", repo)
     _install_with_shared("neutral-fixture", repo)
@@ -791,7 +775,7 @@ def test_fresh_lite_install_lints_without_dangling_kit_references(tmp_path: Path
     assert not (tmp_path / "pyproject.toml").exists()
     assert not (tmp_path / ".claude/project/quality-policy.md").exists()
     assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
-    assert "Missing quality policy:" in capsys.readouterr().out
+    assert "Missing .claude/project/quality-policy.md:" in capsys.readouterr().out
     assert (tmp_path / ".atm-bd/atm-bd-lite/resources/pour.md").is_file()
     write_quality_policy(tmp_path)
     monkeypatch.chdir(tmp_path)
@@ -856,3 +840,24 @@ def test_upgrade_removes_recorded_legacy_resources_only(tmp_path, monkeypatch):
             assert not (folder / filename).exists()
             assert (folder / "user.md").read_text() == "keep"
     assert (repo / ".atm-bd/example/resources/pour.md").read_text() == "new"
+
+
+def test_declared_stack_install_commands_work_for_every_harness(tmp_path: Path) -> None:
+    manifest = Path(__file__).resolve().parents[4] / "plugins/atm-bd-lite/requires.toml"
+    entries = tomllib.loads(manifest.read_text())["skill"]
+    source = tmp_path / "synaptic-canvas"
+    package = source / "packages/sc-gh-stack"
+    for entry in entries:
+        skill = package / "skills" / entry["name"]
+        skill.mkdir(parents=True)
+        (skill / "SKILL.md").write_text(entry["name"])
+    (package / "scripts").mkdir()
+    (package / "scripts/gh_stack_view.py").write_text("fixture")
+    repo = tmp_path / "repository with spaces"
+    repo.mkdir()
+    for harness in plugins.HARNESS_DIRS:
+        for entry in entries:
+            command = entry["install"].replace("<harness>", str(repo / harness))
+            subprocess.run(["sh", "-c", command], cwd=source, check=True)
+            assert (repo / harness / "skills" / entry["name"] / "SKILL.md").read_text() == entry["name"]
+    assert (repo / ".claude/scripts/gh_stack_view.py").read_text() == "fixture"

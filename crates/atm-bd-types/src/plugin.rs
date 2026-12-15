@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 pub use crate::hook::{
     AssignTransition, Bead, BeadId, BeadPatch, BeadStore, BranchName, CloseTransition, Ctx,
@@ -31,6 +31,76 @@ pub struct Profile {
     pub cron: Option<String>,
     #[serde(default)]
     pub close_types: Vec<String>,
+}
+
+/// Optional per-skill requirements, read from the adjacent `requires.toml`.
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+#[serde(default)]
+pub struct SkillRequirements {
+    pub file: Vec<RequiredFile>,
+    pub skill: Vec<RequiredSkill>,
+    pub runtime: Vec<RuntimePath>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct RequiredFile {
+    pub path: String,
+    pub why: String,
+    pub reference: Option<String>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct RequiredSkill {
+    pub name: String,
+    pub install: String,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct RuntimePath {
+    pub path: String,
+}
+
+/// Load and validate a skill's optional requirements table.
+pub fn load_skill_requirements(path: &std::path::Path) -> Result<SkillRequirements, String> {
+    let invalid = |detail: &str| {
+        format!(
+            "REQUIREMENTS_INVALID: {}: {detail}; fix the skill's requires.toml",
+            path.display()
+        )
+    };
+    if !path.exists() {
+        return Ok(SkillRequirements::default());
+    }
+    let requirements: SkillRequirements = sc_config::Layers::new()
+        .push(sc_config::FileSource::new(path))
+        .load()
+        .map_err(|error| invalid(&error.to_string()))?;
+    for file in &requirements.file {
+        if file.path.is_empty() || file.why.is_empty() {
+            return Err(invalid("invalid [[file]]"));
+        }
+        if let Some(reference) = &file.reference {
+            if reference.starts_with('/') || reference.split('/').any(|part| part == "..") {
+                return Err(invalid("invalid reference; use a skill-relative path"));
+            }
+        }
+    }
+    for skill in &requirements.skill {
+        if skill.name.is_empty()
+            || skill.name == "."
+            || skill.name == ".."
+            || skill.name.contains('/')
+            || skill.install.is_empty()
+        {
+            return Err(invalid(
+                "invalid [[skill]]; use a skill directory name and install command",
+            ));
+        }
+    }
+    if requirements.runtime.iter().any(|item| item.path.is_empty()) {
+        return Err(invalid("invalid [[runtime]]"));
+    }
+    Ok(requirements)
 }
 
 /// One member per collector.
@@ -269,6 +339,33 @@ mod tests {
     use std::path::Path;
 
     use super::*;
+
+    #[test]
+    fn skill_requirements_are_optional_typed_and_validated() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("requires.toml");
+        assert!(load_skill_requirements(&path).unwrap().file.is_empty());
+        std::fs::write(&path, "[[file]]\npath = 'docs/a.md'\nwhy = 'context'\nreference = 'resources/a.md'\n[[skill]]\nname = 'dep'\ninstall = 'install <harness>'\n[[runtime]]\npath = '.atm-bd/*.db'\n").unwrap();
+        let table = load_skill_requirements(&path).unwrap();
+        assert_eq!(table.file[0].reference.as_deref(), Some("resources/a.md"));
+        assert_eq!(table.skill[0].name, "dep");
+        assert_eq!(table.runtime[0].path, ".atm-bd/*.db");
+        for invalid in [
+            "[[file]",
+            "[[file]]\npath = ''\nwhy = 'x'",
+            "[[file]]\npath = 'x'\nwhy = 'x'\nreference = '../x'",
+            "[[skill]]\nname = '../x'\ninstall = 'x'",
+            "[[runtime]]\npath = ''",
+        ] {
+            std::fs::write(&path, invalid).unwrap();
+            let error = load_skill_requirements(&path).unwrap_err();
+            assert!(
+                error.contains("REQUIREMENTS_INVALID:")
+                    && error.contains("fix the skill's requires.toml"),
+                "{error}"
+            );
+        }
+    }
 
     #[test]
     fn a_profile_overriding_nothing_has_all_eight_methods() {

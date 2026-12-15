@@ -1,0 +1,13 @@
+# Manual package copy until https://github.com/randlee/synaptic-canvas/issues/158 is fixed.
+[[skill]]
+name = "sc-gh-stack"
+install = 'mkdir -p "<harness>/skills/sc-gh-stack" "<harness>/../.claude/scripts" && cp -R packages/sc-gh-stack/skills/sc-gh-stack/. "<harness>/skills/sc-gh-stack/" && cp packages/sc-gh-stack/scripts/*.py "<harness>/../.claude/scripts/"'
+
+[[skill]]
+name = "sc-gh-stack-view"
+install = 'mkdir -p "<harness>/skills/sc-gh-stack-view" "<harness>/../.claude/scripts" && cp -R packages/sc-gh-stack/skills/sc-gh-stack-view/. "<harness>/skills/sc-gh-stack-view/" && cp packages/sc-gh-stack/scripts/*.py "<harness>/../.claude/scripts/"'
+
+[[file]]
+path = ".claude/project/quality-policy.md"
+why = "The repository quality policy is required for review."
+reference = "resources/quality-policy-reference.md"

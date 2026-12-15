@@ -18,7 +18,7 @@ metadata:
 bd show {{ task_id | string | cdata_escape }} --json
 bd list -l phase-{{ phase | string | cdata_escape }} --exclude-label anchor -l stage:finding -n 0 --json
 ```
-Before triaging findings, the phase lead is the single stack writer. Read this triage bead's `metadata.qa_bead`, then read that QA bead's `metadata.stack_bead`, `repo`, `pr_number`, `branch`, and `commit`. Read the stack ledger's `metadata.trunk`, `stack_number`, and ordered `layers`. Follow the installed `.claude/skills/sc-gh-stack/references/recipe-link.md` for pre-link checks and verification; do not vendor or replace the recipe.
+Before triaging findings, the phase lead is the single stack writer. Read this triage bead's `metadata.qa_bead`, then read that QA bead's `metadata.stack_bead`, `repo`, `pr_number`, `branch`, and `commit`. Read the stack ledger's `metadata.trunk`, `stack_number`, and ordered `layers`. Follow the installed `<harness>/skills/sc-gh-stack/references/recipe-link.md` for pre-link checks and verification; do not vendor or replace the recipe.
 
 - First layer: when this is the sole sprint PR, record it as layer 1 with `stack_number` null. Do not run `gh stack link`; it requires at least two PRs.
 - Second layer: from the checked-out sprint branch, create the stack with `gh stack link --base <trunk> <pr1> <pr2>` in ledger order; verify the link and record the stack number it returns.

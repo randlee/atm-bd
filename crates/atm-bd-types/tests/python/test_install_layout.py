@@ -167,6 +167,9 @@ def test_quality_manager_without_policy_prints_named_warning(layout, capsys):
     source, repo = layout
     (source / "roles/quality-mgr.md").write_text("quality")
     (source / "roles.toml").write_text('[roles]\nqa = "roles/quality-mgr.md"\n')
+    (source / "skills/demo/requires.toml").write_text(
+        '[[file]]\npath = ".claude/project/quality-policy.md"\nwhy = "Review policy"\n'
+    )
     plugins.install("demo", repo)
     assert ".claude/project/quality-policy.md" in capsys.readouterr().out
     assert not (repo / ".claude/project/quality-policy.md").exists()

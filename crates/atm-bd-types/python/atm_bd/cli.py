@@ -24,6 +24,7 @@ from . import (
     phase,
     plugins,
     repo_config,
+    requirements,
     transaction_compiler,
     venvs,
 )
@@ -499,7 +500,12 @@ def compile_profile(name: str, cwd: Path, *, pyproject: Path | None = None) -> i
     references = {rel: writers[0][:2] for rel, writers in reference_files.items()}
     names = {owner for writers in all_installed.values() for _, owner, _ in writers} - {"atm-bd"}
     known_paths = {relative for relative, writers in all_installed.items() if writers[0][0].is_file()}
-    refs, _ = lint._references(cwd, references, names, known_paths)
+    tables = requirements.installed(cwd, plugins.HARNESS_DIRS)
+    missing = requirements.required_files(cwd, tables)
+    model["issues"].extend(
+        {"status": "REQUIREMENT_FILE_MISSING", "where": name, "message": item["diagnostic"]} for item in missing
+    )
+    refs, _ = lint._references(cwd, references, names, known_paths, tables, missing)
     model["issues"].extend(
         {"status": "MISSING REFERENCE", "where": finding.split(": ", 1)[0], "message": finding.split(": ", 1)[1]}
         for finding in refs

@@ -35,6 +35,7 @@ The compiler's findings identify missing transactions and evidence that somethin
 **Related:**
 
 - REQ-ABD-0040
+- REQ-ABD-0083
 
 ### Implementation Notes
 
@@ -45,3 +46,4 @@ Source: Rand's bead `abd-l7i`, input (3): “Compiler finds evidence something i
 **Requirements:**
 
 - REQ-ABD-0040
+- REQ-ABD-0083
