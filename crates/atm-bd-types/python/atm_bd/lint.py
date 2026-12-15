@@ -1,5 +1,3 @@
-"""Compare installed profile files to their selected wheel, and report path conflicts."""
-
 import hashlib
 import importlib.metadata
 import re
@@ -11,6 +9,8 @@ import tomllib
 from pathlib import Path
 
 from . import plugins
+
+_REMEDIES = {".claude/project/quality-policy.md": "add .claude/project/quality-policy.md (the repo's quality policy)"}
 
 
 def _assets(repo: Path, name: str) -> Path:
@@ -83,9 +83,9 @@ def _references(repo: Path, paths: dict[str, tuple[Path, str]], names: set[str] 
                         continue
                     count += 1
                     if not target.exists():
-                        relative = target.relative_to(repo.resolve()).as_posix()
-                        owner = paths.get(relative)
-                        remedy = f"run atm-bd install {owner[1]}" if owner else f"fix the reference in {source[0]}"
+                        owner = paths.get(target.relative_to(repo.resolve()).as_posix())
+                        fallback = f"run atm-bd install {owner[1]}" if owner else f"fix the reference in {source[0]}"
+                        remedy = _REMEDIES.get(expanded, fallback)
                         findings.append(f"REFERENCE_NOT_FOUND:\n{rel}:{line_no}: {expanded}: not found; {remedy}")
     return findings, count
 

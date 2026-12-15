@@ -62,6 +62,20 @@ def test_references_report_line_and_remedy(tmp_path):
     assert ".claude/skills/demo/SKILL.md:2: missing.md: not found; fix the reference" in result[0]
 
 
+def test_repo_supplied_quality_policy_has_add_remedy(tmp_path):
+    rel = ".atm-bd/atm-bd-lite/roles/quality-mgr.atm-bd.md"
+    source = tmp_path / rel
+    source.parent.mkdir(parents=True)
+    source.write_text("Read `.claude/project/quality-policy.md` before every review.\n")
+
+    findings, count = lint_module._references(tmp_path, {rel: (source, "atm-bd-lite")})
+
+    assert count == 1
+    assert len(findings) == 1
+    assert findings[0].startswith(f"REFERENCE_NOT_FOUND:\n{rel}:1:")
+    assert findings[0].endswith("add .claude/project/quality-policy.md (the repo's quality policy)")
+
+
 def test_shared_copies_identical_or_conflicting(tmp_path, monkeypatch):
     import tomlkit
 
