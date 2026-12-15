@@ -53,3 +53,47 @@ def test_unknown_root_is_refused_with_remedy(fixture_env: Path) -> None:
         phase_report.collect(fixture_env, "atm-bd", "p7", "nope")
     assert "nope" in err.value.reason
     assert err.value.remedy == "pass the id of an existing phase root bead"
+
+
+def test_findings_triage_rows_ratios_and_discrepancies() -> None:
+    beads = {b["id"]: b for b in json.loads((FIXTURE / "findings-beads.json").read_text())}
+    report = phase_report.findings(beads, ["s1"], lambda p: p if p == "s1" else None)
+    sprint, end = report["sections"]
+    assert sprint["triage"][:2] == [
+        {
+            "finding": "s1-f1",
+            "call": "fix",
+            "fix_bead": "fx1",
+            "reason": "src/p.py:12 strips tabs",
+            "decided_by": "end-fixes",
+        },
+        {
+            "finding": "s1-f2",
+            "call": "not recorded",
+            "fix_bead": "fx2",
+            "reason": "fix fx2",
+            "decided_by": "not recorded",
+        },
+    ]
+    assert sprint["ratio"] == {"findings": 3, "triaged": 2, "fix_calls": 2, "fix_beads": 3, "per_fix": 1.0}
+    assert end["id"] == "phase-end"
+    assert end["triage"] == [
+        {
+            "finding": "s2-f1",
+            "call": "declined",
+            "fix_bead": None,
+            "reason": "duplicate of s1-f1 at src/p.py:12",
+            "decided_by": "end-fixes",
+        }
+    ]
+    assert end["ratio"] == {"findings": 1, "triaged": 1, "fix_calls": 0, "fix_beads": 0, "per_fix": "not recorded"}
+    assert report["ratio"] == {"findings": 4, "triaged": 3, "fix_calls": 2, "fix_beads": 3, "per_fix": 1.33}
+    assert report["gaps"] == [
+        {
+            "kind": "finding-closed-no-triage-reason",
+            "bead_id": "s1-f2",
+            "task_id": "",
+            "detail": "no triage_reason; fix fx2",
+        },
+        {"kind": "sprint-one-fix-per-finding", "bead_id": "s1", "task_id": "", "detail": "1:1"},
+    ]
