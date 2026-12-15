@@ -175,7 +175,8 @@ def test_lite_refuses_without_sc_gh_stack_and_names_the_install(tmp_path: Path, 
     assert "PLUGIN_UNAVAILABLE:" in error
     for harness in plugins.HARNESS_DIRS:
         assert str(tmp_path / harness / "skills/sc-gh-stack/SKILL.md") in error
-        assert f"python3 tools/sc-install.py install sc-gh-stack --dest {tmp_path / harness}" in error
+        assert f"{tmp_path / harness}/skills/sc-gh-stack" in error
+        assert "packages/sc-gh-stack/skills/sc-gh-stack/." in error
     assert not (tmp_path / ".claude/skills/atm-bd-lite").exists()
 
 
@@ -839,3 +840,24 @@ def test_upgrade_removes_recorded_legacy_resources_only(tmp_path, monkeypatch):
             assert not (folder / filename).exists()
             assert (folder / "user.md").read_text() == "keep"
     assert (repo / ".atm-bd/example/resources/pour.md").read_text() == "new"
+
+
+def test_declared_stack_install_commands_work_for_every_harness(tmp_path: Path) -> None:
+    manifest = Path(__file__).resolve().parents[4] / "plugins/atm-bd-lite/requires.toml"
+    entries = tomllib.loads(manifest.read_text())["skill"]
+    source = tmp_path / "synaptic-canvas"
+    package = source / "packages/sc-gh-stack"
+    for entry in entries:
+        skill = package / "skills" / entry["name"]
+        skill.mkdir(parents=True)
+        (skill / "SKILL.md").write_text(entry["name"])
+    (package / "scripts").mkdir()
+    (package / "scripts/gh_stack_view.py").write_text("fixture")
+    repo = tmp_path / "repository with spaces"
+    repo.mkdir()
+    for harness in plugins.HARNESS_DIRS:
+        for entry in entries:
+            command = entry["install"].replace("<harness>", str(repo / harness))
+            subprocess.run(["sh", "-c", command], cwd=source, check=True)
+            assert (repo / harness / "skills" / entry["name"] / "SKILL.md").read_text() == entry["name"]
+    assert (repo / ".claude/scripts/gh_stack_view.py").read_text() == "fixture"

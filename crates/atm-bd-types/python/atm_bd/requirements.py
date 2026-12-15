@@ -28,7 +28,7 @@ def check_install(repo: Path, skills: list[Path], harnesses: tuple[str, ...]) ->
             target = repo / harness / "skills" / entry["name"] / "SKILL.md"
             if not target.is_file():
                 command = entry["install"].replace("<harness>", str(repo / harness))
-                missing.append(f"{skill.name}: missing {target}; run {command}")
+                missing.append(f"{skill.name}: missing {target}; from its source checkout run {command}")
     if missing:
         raise ValueError("PLUGIN_UNAVAILABLE: " + "; ".join(missing))
     for finding in required_files(repo, tables, source=True):
