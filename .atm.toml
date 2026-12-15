@@ -84,3 +84,15 @@ layout = "even-horizontal"
 name = "terminal"
 command = ""
 dir = "/Users/randlee/github/atm-bd"
+
+[[rmux.windows]]
+name = "arch-ab"
+layout = "tiled"
+
+[[rmux.windows.panes]]
+name = "arch-ab"
+alias = "arch-ab"
+model = "opus"
+color = "blue"
+dir = "/Users/randlee/github/atm-bd"
+env = { ATM_IDENTITY = "arch-ab", ATM_TEAM = "atm-bd", CLAUDE_CODE_TASK_LIST_ID = "atm-bd" }
