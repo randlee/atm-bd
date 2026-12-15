@@ -815,38 +815,7 @@
       "ev": "routes ['triage']"
     }
   ],
-  "issues": [
-    {
-      "status": "MISSING REFERENCE",
-      "where": "REFERENCE_NOT_FOUND:\n.claude/agents/plan-scope-reviewer.md:134",
-      "message": "docs/architecture.md: not found; fix the reference in /Users/randlee/github/atm-bd-worktrees/phase-report-r35/.claude/agents/plan-scope-reviewer.md"
-    },
-    {
-      "status": "MISSING REFERENCE",
-      "where": "REFERENCE_NOT_FOUND:\n.claude/agents/plan-scope-reviewer.md:171",
-      "message": "docs/architecture.md: not found; fix the reference in /Users/randlee/github/atm-bd-worktrees/phase-report-r35/.claude/agents/plan-scope-reviewer.md"
-    },
-    {
-      "status": "MISSING REFERENCE",
-      "where": "REFERENCE_NOT_FOUND:\n.codex/agents/plan-scope-reviewer.md:134",
-      "message": "docs/architecture.md: not found; fix the reference in /Users/randlee/github/atm-bd-worktrees/phase-report-r35/.codex/agents/plan-scope-reviewer.md"
-    },
-    {
-      "status": "MISSING REFERENCE",
-      "where": "REFERENCE_NOT_FOUND:\n.codex/agents/plan-scope-reviewer.md:171",
-      "message": "docs/architecture.md: not found; fix the reference in /Users/randlee/github/atm-bd-worktrees/phase-report-r35/.codex/agents/plan-scope-reviewer.md"
-    },
-    {
-      "status": "MISSING REFERENCE",
-      "where": "REFERENCE_NOT_FOUND:\n.cursor/agents/plan-scope-reviewer.md:134",
-      "message": "docs/architecture.md: not found; fix the reference in /Users/randlee/github/atm-bd-worktrees/phase-report-r35/.cursor/agents/plan-scope-reviewer.md"
-    },
-    {
-      "status": "MISSING REFERENCE",
-      "where": "REFERENCE_NOT_FOUND:\n.cursor/agents/plan-scope-reviewer.md:171",
-      "message": "docs/architecture.md: not found; fix the reference in /Users/randlee/github/atm-bd-worktrees/phase-report-r35/.cursor/agents/plan-scope-reviewer.md"
-    }
-  ],
+  "issues": [],
   "graphs": [
     {
       "name": "formula:formulas/finding-group.formula.toml.j2",
