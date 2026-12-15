@@ -1,0 +1,12 @@
+[[skill]]
+name = "sc-gh-stack"
+install = "python3 tools/sc-install.py install sc-gh-stack --dest <harness>"
+
+[[skill]]
+name = "sc-gh-stack-view"
+install = "python3 tools/sc-install.py install sc-gh-stack --dest <harness>"
+
+[[file]]
+path = ".claude/project/quality-policy.md"
+why = "The repository quality policy is required for review."
+reference = "resources/quality-policy-reference.md"

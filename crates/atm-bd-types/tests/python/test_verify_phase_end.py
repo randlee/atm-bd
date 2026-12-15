@@ -9,7 +9,6 @@ from atm_bd_lite import PhaseProfile
 
 def test_lite_validate_reports_missing_phase_end(tmp_path, monkeypatch):
     ctx = SimpleNamespace(config=SimpleNamespace(phase="p"), beads_repo=tmp_path)
-    monkeypatch.setattr("atm_bd_lite.require_skills", lambda repo: None)
     monkeypatch.setattr(CoreProfile, "validate", lambda self, ctx: [])
     monkeypatch.setattr("atm_bd_lite.phase._raw", lambda path: {"root": "p-root"})
     monkeypatch.setattr("atm_bd_lite.Bd.phase", lambda self, phase, **kwargs: [{"id": "p-root"}])

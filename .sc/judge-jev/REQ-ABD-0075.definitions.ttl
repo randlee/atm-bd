@@ -2,20 +2,20 @@
 @prefix d: <urn:judge-jev:definition:> .
 @prefix a: <urn:judge-jev:attachment:> .
 
-d:quality-mgr-role a jj:Definition ;
-    jj:term "quality-mgr role" ;
-    jj:text "The role named quality-mgr in a workflow that requires a repository quality policy file." ;
-    jj:source "docs/plans/atm-bd-shared-tool/anchors.json" ;
-    jj:attachedTo a:quality-mgr-role .
-
-a:quality-mgr-role a jj:Attachment ;
-    jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0075> .
-
 d:quality-policy-file a jj:Definition ;
     jj:term "quality-policy.md" ;
-    jj:text "The repository-maintained quality policy file required for quality-mgr-based workflows." ;
+    jj:text "The repository-maintained quality policy file required when the atm-bd-lite skill is installed." ;
     jj:source "docs/plans/atm-bd-shared-tool/anchors.json" ;
     jj:attachedTo a:quality-policy-file .
 
 a:quality-policy-file a jj:Attachment ;
+    jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0075> .
+
+d:plan-hardening-0075 a jj:Definition ;
+    jj:term "plan-hardening" ;
+    jj:text "The plan-hardening skill that atm-bd install writes into the harness folders." ;
+    jj:source "crates/atm-bd-types/python/atm_bd/skills/plan-hardening/SKILL.md" ;
+    jj:attachedTo a:plan-hardening-0075 .
+
+a:plan-hardening-0075 a jj:Attachment ;
     jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0075> .

@@ -90,7 +90,12 @@ def test_repo_supplied_quality_policy_has_add_remedy(tmp_path):
     source.parent.mkdir(parents=True)
     source.write_text("Read `.claude/project/quality-policy.md` before every review.\n")
 
-    findings, count = lint_module._references(tmp_path, {rel: (source, "atm-bd-lite")})
+    remedy = "add .claude/project/quality-policy.md (the repo's quality policy)"
+    findings, count = lint_module._references(
+        tmp_path,
+        {rel: (source, "atm-bd-lite")},
+        missing=[{"path": ".claude/project/quality-policy.md", "remedy": remedy}],
+    )
 
     assert count == 1
     assert len(findings) == 1
@@ -299,4 +304,62 @@ def test_distinct_profile_paths_do_not_conflict(tmp_path, monkeypatch):
         paths[name] = (root, rel, source)
         manifests[name] = {rel: hashlib.sha256(name.encode()).hexdigest()}
     _record(tmp_path, manifests)
+    assert lint_module.lint(tmp_path) == []
+
+
+def test_command_arguments_runtime_globs_and_skill_relative_references(tmp_path):
+    from atm_bd import requirements
+
+    skill = tmp_path / ".claude/skills/demo"
+    skill.mkdir(parents=True)
+    (skill / "requires.toml").write_text('[[runtime]]\npath = ".atm-bd/demo/*.sqlite3"\n')
+    (skill / "helper.md").write_text("helper")
+    nested = skill / "references/guide.md"
+    nested.parent.mkdir()
+    nested.write_text(
+        "[helper](helper.md)\n`.atm-bd/demo/cache.sqlite3 --flag value`\n`.atm-bd/demo/missing.txt --flag`\n"
+    )
+    tables = requirements.installed(tmp_path, plugins.HARNESS_DIRS)
+    findings, count = lint_module._references(
+        tmp_path, {str(nested.relative_to(tmp_path)): (nested, "demo")}, tables=tables
+    )
+    assert count == 3
+    assert len(findings) == 1
+    assert ".atm-bd/demo/missing.txt: not found" in findings[0]
+
+
+def test_invalid_skill_requirements_are_typed_and_optional(tmp_path):
+    import pytest
+    from atm_bd_types._native import _load_skill_requirements
+
+    assert not _load_skill_requirements(str(tmp_path / "requires.toml"))["file"]
+    (tmp_path / "requires.toml").write_text("[[file]\n")
+    with pytest.raises(ValueError, match="REQUIREMENTS_INVALID:.*fix the skill's requires.toml"):
+        _load_skill_requirements(str(tmp_path / "requires.toml"))
+
+
+def test_missing_required_files_have_typed_errors_and_remedies(tmp_path):
+    skill = tmp_path / ".claude/skills/demo"
+    skill.mkdir(parents=True)
+    entry = skill / "SKILL.md"
+    entry.write_text("demo")
+    (skill / "requires.toml").write_text(
+        '[[file]]\npath = "docs/architecture.md"\nwhy = "Architecture routing"\n'
+        '[[file]]\npath = ".claude/project/quality-policy.md"\nwhy = "Review policy"\n'
+        'reference = "resources/quality-policy-reference.md"\n'
+    )
+    _record(tmp_path, {"demo": {".claude/skills/demo/SKILL.md": hashlib.sha256(b"demo").hexdigest()}})
+    findings = lint_module.lint(tmp_path)
+    assert any(
+        f.startswith("REQUIREMENT_FILE_MISSING: demo: docs/architecture.md") and "add docs/architecture.md" in f
+        for f in findings
+    )
+    assert any(
+        "REQUIREMENT_FILE_MISSING: demo: .claude/project/quality-policy.md" in f and "quality-policy-reference.md" in f
+        for f in findings
+    )
+    for path in ("docs/architecture.md", ".claude/project/quality-policy.md"):
+        target = tmp_path / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("guidance")
     assert lint_module.lint(tmp_path) == []

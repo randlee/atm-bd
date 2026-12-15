@@ -846,7 +846,6 @@ def test_repo_profile_override_drives_start_and_verify(tmp_path, monkeypatch):
 
 def test_lite_validation_calls_core(monkeypatch, tmp_path):
     sentinel = [Finding("core finding", False)]
-    monkeypatch.setattr(atm_bd_lite, "require_skills", lambda _repo: None)
     monkeypatch.setattr(CoreProfile, "validate", lambda self, ctx: sentinel)
     monkeypatch.setattr(atm_bd_lite.phase, "_raw", lambda _: {})
     assert (

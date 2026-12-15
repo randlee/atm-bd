@@ -1,0 +1,3 @@
+[[file]]
+path = "docs/architecture.md"
+why = "Must be present and contain routing info to all records and important architecture info on repo."

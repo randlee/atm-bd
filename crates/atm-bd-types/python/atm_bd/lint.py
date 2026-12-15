@@ -6,10 +6,8 @@ import sys
 import tomllib
 from pathlib import Path
 
-from . import plugins
+from . import plugins, requirements
 from .cron_collect import resolve_template
-
-_REMEDIES = {".claude/project/quality-policy.md": "add .claude/project/quality-policy.md (the repo's quality policy)"}
 
 
 def _installed_reference(repo: Path, value: str, paths: set[str]) -> Path | None:
@@ -28,8 +26,11 @@ def _references(
     paths: dict[str, tuple[Path, str]],
     names: set[str] | None = None,
     known_paths: set[str] | None = None,
+    tables=(),
+    missing=(),
 ) -> tuple[list[str], int]:
     findings, count = [], 0
+    remedies = {item["path"]: item["remedy"] for item in missing}
     names = names or {owner for _, owner in paths.values()} - {"atm-bd"}
     patterns = (r"\[[^]\n]+\]\(([^)]+)\)", r"`((?:\.atm-bd|\.claude|\.codex|\.cursor|<harness>|docs|scripts)/[^`]+)`")
     for rel, source in sorted(paths.items()):
@@ -47,7 +48,9 @@ def _references(
             if example:
                 continue
             matches: list[tuple[str, bool | str]] = [(m.group(1), False) for m in re.finditer(patterns[0], line)]
-            matches += [(m.group(1), True) for m in re.finditer(patterns[1], line)]
+            matches += [
+                (m.group(1).split()[0], True) for m in re.finditer(patterns[1], line) if " ~ " not in m.group(1)
+            ]
             if file.suffix in {".j2", ".toml"}:
                 for match in re.finditer(r"--template\s+([^\s\"']+)|template\s*=\s*[\"']([^\"']+)[\"']", line):
                     value = match.group(1) or match.group(2)
@@ -85,29 +88,51 @@ def _references(
                         ):
                             continue
                         target = resolve_template(root, expanded)
+                        parts = Path(rel).parts
+                        skill = (
+                            parts[2]
+                            if len(parts) > 2 and parts[0] in plugins.HARNESS_DIRS and parts[1] == "skills"
+                            else source[1]
+                        )
+                        if root_relative is False and (target is None or not target.exists()):
+                            roots = (
+                                [repo / parts[0] / "skills" / skill, repo]
+                                if parts and parts[0] in plugins.HARNESS_DIRS
+                                else [repo]
+                            )
+                            target = next(
+                                (
+                                    candidate
+                                    for base in roots
+                                    if (candidate := resolve_template(base, expanded)) and candidate.exists()
+                                ),
+                                target,
+                            )
                         if known_paths and root_relative == "profile" and expanded.startswith("references/"):
                             target = _installed_reference(repo, expanded, known_paths) or target
                         if target is None:
                             continue
                         count += 1
                         relative = target.relative_to(repo.resolve()).as_posix()
-                        if not target.exists():
+                        if not target.exists() and not requirements.runtime(tables, skill, expanded):
                             owner = paths.get(relative)
                             fallback = (
                                 f"run atm-bd install {owner[1]}" if owner else f"fix the reference in {source[0]}"
                             )
-                            remedy = _REMEDIES.get(expanded, fallback)
+                            remedy = remedies.get(expanded, fallback)
                             findings.append(f"REFERENCE_NOT_FOUND:\n{rel}:{line_no}: {expanded}: not found; {remedy}")
     return findings, count
 
 
 def _installed_files(
-    repo: Path, profile: str | None = None, *, include_shared: bool = True
+    repo: Path, profile: str | None = None, *, include_shared: bool = True, section: dict | None = None
 ) -> dict[str, list[tuple[Path, str, str]]]:
     record = repo / ".atm-bd/installed.toml"
     if not record.is_file():
         return {}
-    section = tomllib.loads(record.read_text(encoding="utf-8")).get("atm-bd", {})
+    if section is None:
+        section = tomllib.loads(record.read_text(encoding="utf-8")).get("atm-bd", {})
+    section = section or {}
     entries = list(section.get("plugins", {}).items())
     if include_shared:
         entries.append(("atm-bd", section.get("shared", {})))
@@ -122,8 +147,10 @@ def _installed_files(
 
 
 def lint(repo: Path, profile: str | None = None, *, report_count: bool = False) -> list[str]:
-    installed = _installed_files(repo, profile)
-    all_installed = _installed_files(repo)
+    record = repo / ".atm-bd/installed.toml"
+    section = tomllib.loads(record.read_text()).get("atm-bd", {}) if record.is_file() else {}
+    installed = _installed_files(repo, profile, section=section)
+    all_installed = _installed_files(repo, section=section)
     if not installed and (profile or not (repo / ".atm-bd/installed.toml").is_file()):
         return [f"PROFILE_NOT_INSTALLED: {profile or 'no profiles'}; run atm-bd install {profile or '<profile>'}"]
     out = []
@@ -144,7 +171,10 @@ def lint(repo: Path, profile: str | None = None, *, report_count: bool = False) 
     references = {r: w[0][:2] for r, w in installed.items() if r.split("/")[0] in (".atm-bd", *plugins.HARNESS_DIRS)}
     names = {owner for writers in all_installed.values() for _, owner, _ in writers} - {"atm-bd"}
     known_paths = {relative for relative, writers in all_installed.items() if writers[0][0].is_file()}
-    refs, count = _references(repo, references, names, known_paths)
+    tables = requirements.installed(repo, plugins.HARNESS_DIRS)
+    missing = requirements.required_files(repo, tables, owners=section.get("plugins", {}))
+    out.extend(item["diagnostic"] for item in missing)
+    refs, count = _references(repo, references, names, known_paths, tables, missing)
     for name in names if any(rel.endswith("/skills/atm-beads/SKILL.md") for rel in all_installed) else ():
         if profile in (None, name) and not (repo / (pour := f".atm-bd/{name}/resources/pour.md")).is_file():
             remedy = (

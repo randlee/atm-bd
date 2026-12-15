@@ -50,13 +50,15 @@ def pass_report() -> str:
 
 
 def install_sc_gh_stack(repo: Path) -> None:
-    """Stand in for synaptic-canvas's sc-gh-stack install: the two SKILL.md files atm-bd-lite requires."""
-    for name in ("sc-gh-stack", "sc-gh-stack-view"):
-        (repo / ".claude" / "skills" / name).mkdir(parents=True)
-        (repo / ".claude" / "skills" / name / "SKILL.md").write_text(f"name: {name}\n", encoding="utf-8")
-    reference = repo / ".claude/skills/sc-gh-stack/references/recipe-link.md"
-    reference.parent.mkdir()
-    reference.write_text("Recipe link reference.\n", encoding="utf-8")
+    """Stand in for synaptic-canvas's sc-gh-stack install in each harness."""
+    for harness in (".claude", ".codex", ".cursor"):
+        for name in ("sc-gh-stack", "sc-gh-stack-view"):
+            skill = repo / harness / "skills" / name
+            skill.mkdir(parents=True, exist_ok=True)
+            (skill / "SKILL.md").write_text(f"name: {name}\n", encoding="utf-8")
+        reference = repo / harness / "skills/sc-gh-stack/references/recipe-link.md"
+        reference.parent.mkdir(parents=True, exist_ok=True)
+        reference.write_text("Recipe link reference.\n", encoding="utf-8")
 
 
 @pytest.fixture(autouse=True)
@@ -105,7 +107,7 @@ def source_profile_assets_for_install_tests(request, monkeypatch, tmp_path):
         shutil.copytree(source / name, assets / name)
     skill = assets / "skills/atm-bd-lite"
     skill.mkdir(parents=True)
-    for name in ("SKILL.md", "README.md", "GRAPH.md", "policy.toml"):
+    for name in ("SKILL.md", "README.md", "GRAPH.md", "policy.toml", "requires.toml"):
         shutil.copy2(source / name, skill / name)
     (skill / "profile.toml").write_text(profile)
     for name in ("scripts", "resources"):

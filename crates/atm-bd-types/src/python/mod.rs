@@ -71,6 +71,13 @@ fn stub_text(module: &str) -> PyResult<String> {
     }
 }
 
+#[pyfunction]
+fn _load_skill_requirements<'py>(py: Python<'py>, path: &str) -> PyResult<Bound<'py, PyAny>> {
+    let requirements = crate::plugin::load_skill_requirements(std::path::Path::new(path))
+        .map_err(pyo3::exceptions::PyValueError::new_err)?;
+    pythonize::pythonize(py, &requirements).map_err(Into::into)
+}
+
 #[pymodule]
 fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     use enums::*;
@@ -129,5 +136,6 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(phase_file, m)?)?;
     m.add_function(wrap_pyfunction!(load_phase_config_py, m)?)?;
     m.add_function(wrap_pyfunction!(stub_text, m)?)?;
+    m.add_function(wrap_pyfunction!(_load_skill_requirements, m)?)?;
     Ok(())
 }

@@ -1,0 +1,14 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d: <urn:judge-jev:definition:> .
+@prefix a: <urn:judge-jev:attachment:> .
+@prefix r: <urn:raptor:repo:atm-bd#> .
+
+d:abd-0083-requirements-table a jj:Definition ; jj:term "requirements table" ;
+    jj:text "A requirements table is a `requires.toml` file beside a skill's `SKILL.md`. Its `[[file]]` entries contain `path`, `why`, and optional `reference` naming a copy shipped in the skill; its `[[skill]]` entries contain `name` and an `install` command with `<harness>`; its `[[runtime]]` entries contain a `path` glob for files created at run time." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0083.md" ; jj:attachedTo a:abd-0083-table .
+a:abd-0083-table a jj:Attachment ; jj:record r:REQ-ABD-0083 .
+
+d:abd-0083-reference-order a jj:Definition ; jj:term "reference resolution order" ;
+    jj:text "Try a relative reference from the containing file's folder, then its skill folder. For a file under `.atm-bd/<profile>/`, also try `<harness>/skills/<profile>/` for the reading harness." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0083.md" ; jj:attachedTo a:abd-0083-order .
+a:abd-0083-order a jj:Attachment ; jj:record r:REQ-ABD-0083 .

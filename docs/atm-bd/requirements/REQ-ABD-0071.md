@@ -20,15 +20,17 @@ Copies of profile skills and agents, and template paths named by those files.
 
 - Each profile skill's `SKILL.md` MUST be installed in the `skills/` directory of each supported harness.
 - A copy of each profile agent file MUST be installed in `agents/` inside each supported harness.
+- When atm-bd installs a skill that supplies `requires.toml`, it MUST install that file beside the skill's `SKILL.md` in each supported harness.
 - A profile skill or agent that calls `sc-compose` MUST use a repo-root-relative path naming a repository template.
 
 ### Rationale
 
-The copies let each supported harness use the profile skills and agents, whose template references resolve from the repository root. ATM task-assignment template paths are covered by REQ-ABD-0068.
+The copies let each supported harness use the profile skills and agents, whose template references resolve from the repository root. A skill with requirements supplies its own `requires.toml`; skills without requirements may omit it. ATM task-assignment template paths are covered by REQ-ABD-0068.
 
 ### Success Criteria
 
-- Review the installed files and paths named by profile skills and agents against the three statements above.
+- Review the installed files and paths named by profile skills and agents against the four statements above.
+- Install a skill with `requires.toml`; verify each supported harness has that file beside the skill’s `SKILL.md`.
 
 ### Related Documents
 
