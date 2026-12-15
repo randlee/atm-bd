@@ -398,6 +398,34 @@ def test_compile_reads_the_installed_profile_and_ignores_source_poison(tmp_path,
     assert not (repo / "fixture-package/site").exists()
 
 
+def test_compile_and_lint_check_the_same_recorded_agent_references(tmp_path, monkeypatch):
+    import hashlib
+
+    import tomlkit
+    from atm_bd import lint
+
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _install_fixture(FIXTURE, repo, monkeypatch)
+    rel = ".codex/agents/check.md"
+    agent = repo / rel
+    agent.parent.mkdir(parents=True)
+    content = "[missing](not-installed.md)\n"
+    agent.write_text(content)
+    record = repo / ".atm-bd/installed.toml"
+    document = tomlkit.parse(record.read_text())
+    manifest = document["atm-bd"]["plugins"]["mini"]
+    manifest["files"].append(rel)
+    manifest["sha256"][rel] = hashlib.sha256(content.encode()).hexdigest()
+    record.write_text(tomlkit.dumps(document))
+
+    assert cli.compile_profile("mini", repo) == 1
+    compiler = json.loads((repo / "site/reports" / cli._reports_version(repo) / "mini/compiler.json").read_text())
+    lint_findings = lint.lint(repo, "mini")
+    assert len(compiler["issues"]) == len(lint_findings)
+    assert any("not-installed.md: not found" in finding for finding in lint_findings)
+
+
 def test_compile_refuses_source_and_package_fallbacks(tmp_path, monkeypatch, capsys):
     source = tmp_path / "local"
     source.mkdir()

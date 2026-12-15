@@ -468,6 +468,7 @@ def compile_profile(name: str, cwd: Path, *, pyproject: Path | None = None) -> i
 
     installed = lint._installed_files(cwd, name, include_shared=False)
     reference_files = lint._installed_files(cwd, name)
+    all_installed = lint._installed_files(cwd)
     profile_path = cwd / ".claude" / "skills" / name / "profile.toml"
     if not installed or not profile_path.is_file():
         raise plugins.ProfileUnavailable(name, "profile.toml is not installed in this repository")
@@ -495,12 +496,10 @@ def compile_profile(name: str, cwd: Path, *, pyproject: Path | None = None) -> i
         route_root=route_root,
         sources=sources,
     )
-    references = {
-        rel: (writers[0][0], writers[0][1])
-        for rel, writers in reference_files.items()
-        if Path(rel).parts[1:2] != ("agents",)
-    }
-    refs, _ = lint._references(cwd, references)
+    references = {rel: writers[0][:2] for rel, writers in reference_files.items()}
+    names = {owner for writers in all_installed.values() for _, owner, _ in writers} - {"atm-bd"}
+    known_paths = {relative for relative, writers in all_installed.items() if writers[0][0].is_file()}
+    refs, _ = lint._references(cwd, references, names, known_paths)
     model["issues"].extend(
         {"status": "MISSING REFERENCE", "where": finding.split(": ", 1)[0], "message": finding.split(": ", 1)[1]}
         for finding in refs
