@@ -120,7 +120,8 @@ def _references(
                                 f"run atm-bd install {owner[1]}" if owner else f"fix the reference in {source[0]}"
                             )
                             remedy = remedies.get(expanded, fallback)
-                            findings.append(f"REFERENCE_NOT_FOUND:\n{rel}:{line_no}: {expanded}: not found; {remedy}")
+                            kind = "REQUIREMENT_FILE_MISSING" if expanded in remedies else "REFERENCE_NOT_FOUND"
+                            findings.append(f"{kind}:\n{rel}:{line_no}: {expanded}: not found; {remedy}")
     return findings, count
 
 

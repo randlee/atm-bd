@@ -99,7 +99,7 @@ def test_repo_supplied_quality_policy_has_add_remedy(tmp_path):
 
     assert count == 1
     assert len(findings) == 1
-    assert findings[0].startswith(f"REFERENCE_NOT_FOUND:\n{rel}:1:")
+    assert findings[0].startswith(f"REQUIREMENT_FILE_MISSING:\n{rel}:1:")
     assert findings[0].endswith("add .claude/project/quality-policy.md (the repo's quality policy)")
 
 
@@ -363,3 +363,19 @@ def test_missing_required_files_have_typed_errors_and_remedies(tmp_path):
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text("guidance")
     assert lint_module.lint(tmp_path) == []
+
+
+def test_required_file_references_keep_lines_without_generic_reference_errors(tmp_path):
+    paths = {}
+    for harness in plugins.HARNESS_DIRS:
+        rel = f"{harness}/agents/reviewer.md"
+        file = tmp_path / rel
+        file.parent.mkdir(parents=True)
+        file.write_text("Read `docs/architecture.md`.\nRead `docs/architecture.md` again.\n")
+        paths[rel] = (file, "demo")
+    missing = [{"path": "docs/architecture.md", "remedy": "add docs/architecture.md"}]
+    findings, count = lint_module._references(tmp_path, paths, missing=missing)
+    assert count == 6 and len(findings) == 6
+    assert all(f.startswith("REQUIREMENT_FILE_MISSING:\n") for f in findings)
+    assert all("docs/architecture.md: not found; add docs/architecture.md" in f for f in findings)
+    assert not any("REFERENCE_NOT_FOUND" in f for f in findings)
