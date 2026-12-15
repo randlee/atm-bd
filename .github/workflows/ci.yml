@@ -55,6 +55,8 @@ jobs:
           git init -q "$RUNNER_TEMP/scratch"
           mkdir -p "$RUNNER_TEMP/scratch/.claude/project"  # no pyproject.toml: a non-Python consumer repo
           printf '# Repository Quality Policy\n' > "$RUNNER_TEMP/scratch/.claude/project/quality-policy.md"
+          mkdir -p "$RUNNER_TEMP/scratch/docs"
+          printf '# Architecture and record routing\n\nRepository requirements and architecture decisions are in docs/atm-bd/requirements/ and docs/atm-bd/adr/.\n' > "$RUNNER_TEMP/scratch/docs/architecture.md"
           git -C "$RUNNER_TEMP/scratch" config user.name CI
           git -C "$RUNNER_TEMP/scratch" config user.email ci@example.test
           (cd "$RUNNER_TEMP/scratch" && bd init --non-interactive --prefix ci --skip-agents --skip-hooks)
