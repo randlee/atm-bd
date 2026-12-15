@@ -1,0 +1,7 @@
+[
+  {"id": "s1", "labels": ["stage:sprint"]},
+  {"id": "s1-f1", "status": "closed", "labels": ["stage:finding"], "metadata": {"sprint_bead": "s1", "triage_call": "fix", "triage_fix_bead": "fx1", "triage_reason": "src/p.py:12 strips tabs", "triage_bead": "end-fixes"}},
+  {"id": "s1-f2", "status": "closed", "close_reason": "fix fx2", "labels": ["stage:finding"], "metadata": {"sprint_bead": "s1"}},
+  {"id": "s1-f3", "status": "closed", "labels": ["stage:finding"], "metadata": {"sprint_bead": "s1", "triage_call": "fix", "triage_fix_bead": "fx3", "triage_reason": "src/q.py:4 off by one", "triage_bead": "end-fixes"}},
+  {"id": "s2-f1", "status": "open", "labels": ["stage:finding"], "metadata": {"triage_call": "declined", "triage_reason": "duplicate of s1-f1 at src/p.py:12", "triage_bead": "end-fixes"}}
+]

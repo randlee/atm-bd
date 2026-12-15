@@ -2,7 +2,7 @@
   "phase": "r2",
   "team": "atm-bd",
   "root": "abd-phase-r2",
-  "generated_at": "2026-12-14T02:39:21.229684Z",
+  "generated_at": "2026-12-15T17:13:47.390974Z",
   "sprints": [
     {
       "id": "abd-phase-r2.end-fixes",
@@ -903,9 +903,9 @@
       "role": "phase-lead",
       "assigner": "ab-lead",
       "assigned_at": "2026-12-14T02:39:11.880531+00:00",
-      "started_at": null,
-      "closed_at": null,
-      "outcome": "assigned"
+      "started_at": "2026-12-14T02:39:51.668913+00:00",
+      "closed_at": "2026-12-14T02:55:10.005796+00:00",
+      "outcome": "completed"
     },
     {
       "task_id": "abd-phase-r2.end-phase_report",
@@ -917,28 +917,36 @@
       "assigner": "ab-lead",
       "assigned_at": "2026-12-14T02:39:11.885157+00:00",
       "started_at": "2026-12-14T02:39:14.009870+00:00",
-      "closed_at": null,
-      "outcome": "active"
+      "closed_at": "2026-12-14T02:39:35.062765+00:00",
+      "outcome": "completed"
     }
   ],
   "beads": {
     "abd-phase-r2": {
       "title": "phase-r2: reorg wave 2 (A2, A6, review-wave1 fixes) toward P1",
       "description": "Reorg wave 2 on atm-bd-lite, toward GitHub prerelease P1 (abd-a60z). Sprints: 1 A2+A6 records; 2 A2 install layout; 3 A6 profile-bases; 4 bounded bd/atm reads; 5 template anchor exclusion; 6 delete unused Rust Phase BO types; 7 core never imports CLI. Scope approved by arch-ai 12-12.",
-      "status": "open",
+      "status": "closed",
+      "close_reason": "Phase finished; report published (site/reports/v0.25.2x/atm-bd-lite/phase-*); closed per Rand 08:16 PT",
       "type": "epic",
       "labels": [
         "phase-r2"
       ],
       "claimed_by": null,
       "started_at": null,
-      "closed_at": null,
+      "closed_at": "2026-12-15T16:17:56Z",
       "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-15T16:17:57.117Z",
+          "id": "abd-phase-r2",
+          "l": "2026-12-15T16:31:19.051Z",
+          "status": "closed"
+        },
         {
           "assignee": null,
           "f": "2026-12-13T07:14:38.14Z",
           "id": "abd-phase-r2",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:16:11.581Z",
           "status": "open"
         }
       ]
@@ -947,6 +955,7 @@
       "title": "cron: an unassigned ready bead is skipped silently; an open finding blocks its sprint's fix beads unseen",
       "description": "Root cause of the r2 stall, 22:31Z-23:17Z on 13 Dec. QA finding abd-r2-8-qa-6 (opened 22:31:34Z, awaiting an arch-ai ruling) blocks abd-r2-8. bd treats every child of a blocked parent as not ready, so abd-r2-8.fix2-fix and fix1-triage never appeared in 'bd ready -l phase-r2' (atm-bd-cron-impl.py:25, bd.py:68). qa-6 itself was ready but has no assignee, and assign_actions drops it with a bare continue at cron_collect.py:153, with no skip line logged, so the stall was silent. Fix: assign_actions reports every unassigned ready bead as a skip naming it, with remedy 'bd update <id> --assignee <lead>'. Deterministic test: assign_actions with fixed beads=[unassigned finding], tasks=[], stubbed _roster/_atm; assert one skip naming it with the remedy and no actions. Not included: stale in_progress detection (a new cron item, needs Rand's approval). abd-9e5z is related but not proven the same cause; suspected the lead's task cap at cron_collect.py:173.",
       "status": "closed",
+      "close_reason": "PR #337 opened against fix/r2-8-r1",
       "type": "bug",
       "labels": [
         "phase-r2"
@@ -959,7 +968,7 @@
           "assignee": "ledger",
           "f": "2026-12-13T23:48:41.682Z",
           "id": "abd-phase-r2.1",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -989,6 +998,7 @@
       "title": "ANC-147 'evidenced' question: answer not-applicable when a change touches no bd call",
       "description": "Follow-up to abd-r2-8-qa-6 (arch-ai ruling 01M9RVMT3MR4W8SECGAP5RFE5A). Retune ANC-147's evidenced question so it answers not-applicable when the change touches no bd call; it must still fail on any change that lowers a bd timeout. Calibrate with the anchor-tuning flow: a positive case (r2-8: atm-only timeout raise, runs dev-20261213T222647Z-abd-r2-8, -2, dev-20261213T222648Z-abd-r2-8) and a planted negative (a change lowering a bd timeout).",
       "status": "closed",
+      "close_reason": "Not done, per arch-ai ruling (c) (01M9S30NWG9FJZGDCDRC86YYM8): ANC-147 and its tuning history stay as they are; no runner change, no digest protocol, no follow-up. arch-ai rules N/A per sprint when a change touches no bd call.",
       "type": "task",
       "labels": [
         "phase-r2"
@@ -1001,7 +1011,7 @@
           "assignee": "",
           "f": "2026-12-14T01:35:07.573Z",
           "id": "abd-phase-r2.2",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -1037,7 +1047,8 @@
     "abd-phase-r2.end-complete_pr": {
       "title": "Complete phase PR",
       "description": "",
-      "status": "open",
+      "status": "closed",
+      "close_reason": "#342 merged to develop at 58b26712",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -1045,13 +1056,20 @@
       ],
       "claimed_by": "ab-lead",
       "started_at": null,
-      "closed_at": null,
+      "closed_at": "2026-12-14T02:55:10Z",
       "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-14T02:55:09.719Z",
+          "id": "abd-phase-r2.end-complete_pr",
+          "l": "2026-12-15T16:31:19.051Z",
+          "status": "closed"
+        },
         {
           "assignee": "ab-lead",
           "f": "2026-12-13T07:16:00.09Z",
           "id": "abd-phase-r2.end-complete_pr",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-14T02:39:52.502Z",
           "status": "open"
         }
       ]
@@ -1060,6 +1078,7 @@
       "title": "Open phase PR",
       "description": "",
       "status": "closed",
+      "close_reason": "phase PR #342 open at 14c6e8e4fa7c8e73ff872f249c91a9595ee8f858",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -1073,7 +1092,7 @@
           "assignee": "ab-lead",
           "f": "2026-12-14T02:20:04.923Z",
           "id": "abd-phase-r2.end-create_pr",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -1089,6 +1108,7 @@
       "title": "Findings audit",
       "description": "",
       "status": "closed",
+      "close_reason": "Closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -1102,7 +1122,7 @@
           "assignee": "ab-quality",
           "f": "2026-12-14T02:21:17.904Z",
           "id": "abd-phase-r2.end-findings_audit",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -1118,6 +1138,7 @@
       "title": "Triage and fix phase findings",
       "description": "",
       "status": "closed",
+      "close_reason": "fixes #344+#345 merged at 21609fa",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -1131,7 +1152,7 @@
           "assignee": "ab-lead",
           "f": "2026-12-14T02:39:05.613Z",
           "id": "abd-phase-r2.end-fixes",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -1147,6 +1168,7 @@
       "title": "r2-end blocking: The fix drops the sha check for stage:dev and stage:land closes and deletes their tests, but REQ-ABL-0035 requires FIX_EVIDENCE for dev, fix and land closes with a non-40-hex sha (and REQ-ABL-0036 expects it for dev). No record change or judge-jev run id is in the PR, and the cause of the land_stack refusal is not named.",
       "description": "The fix drops the sha check for stage:dev and stage:land closes and deletes their tests, but REQ-ABL-0035 requires FIX_EVIDENCE for dev, fix and land closes with a non-40-hex sha (and REQ-ABL-0036 expects it for dev). No record change or judge-jev run id is in the PR, and the cause of the land_stack refusal is not named.\n\n## Deliverables\n1. Keep the sha check for dev, fix and land; restore the dev/land test cases; make the land step's close carry head or sha (or fix the template/doc that says what to pass). Or have arch-ai rule a record change and change REQ-ABL-0035/0036 with a judge-jev PASS run id. Name the actual cause in the PR body.\n\n## Evidence\nplugins/atm-bd-lite/scripts/atm-bd-task-hook-impl.py match arms\nplugins/atm-bd-lite/tests/test_close_hook.py\ndocs/atm-bd-lite/requirements/REQ-ABL-0035.md:19,29-31\ndocs/atm-bd-lite/requirements/REQ-ABL-0036.md:31-32\n\nFixed on a new layer at the top of stack phase-r2. QA verifies the fix after its sanity check; the sanity check judges only the acceptance criteria below.",
       "status": "closed",
+      "close_reason": "fix fix2",
       "type": "bug",
       "labels": [
         "phase-r2",
@@ -1162,7 +1184,7 @@
           "assignee": null,
           "f": "2026-12-14T02:31:41.31Z",
           "id": "abd-phase-r2.end-fixes-qa-1",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -1178,6 +1200,7 @@
       "title": "r2-end: fix abd-phase-r2-lead-1: queues reads templates from .atm-bd/<profile>; land task close demands fix evidence",
       "description": "Fix blocking finding abd-phase-r2-lead-1 (round 1), filed by ab-lead in abd-r2-9.fix1-qa.\n\nRemedy: Two defects found at r2 phase end (ab-lead, at 14c6e8e4fa7c8e73ff872f249c91a9595ee8f858). (1) atm_bd_lite/__init__.py queue_warnings passes repo/.atm-bd/<profile> as template_root, but bead templates are relative to the installed skill dir, as cron uses (atm-bd-cron-impl.py ROOT); queues warns template not found: templates/land-assignment.xml.j2. Use the root cron uses. (2) atm task close abd-phase-r2.end-land_stack is refused with FIX_EVIDENCE though it is a land step; apply that check only to fix beads. A deterministic test for each.\n\nCommit the fix on the sprint's stack, then close this bead. The filing reviewer's verification follows.\n\n## Deliverables\n1. Two defects found at r2 phase end (ab-lead, at 14c6e8e4fa7c8e73ff872f249c91a9595ee8f858). (1) atm_bd_lite/__init__.py queue_warnings passes repo/.atm-bd/<profile> as template_root, but bead templates are relative to the installed skill dir, as cron uses (atm-bd-cron-impl.py ROOT); queues warns template not found: templates/land-assignment.xml.j2. Use the root cron uses. (2) atm task close abd-phase-r2.end-land_stack is refused with FIX_EVIDENCE though it is a land step; apply that check only to fix beads. A deterministic test for each.",
       "status": "closed",
+      "close_reason": "PR #344 head 8930df7ebcbf9a8a69ad68201c6ecd639fd9c15e; 500 tests passed, 2 skipped.",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -1192,7 +1215,7 @@
           "assignee": "tally",
           "f": "2026-12-14T02:25:38.022Z",
           "id": "abd-phase-r2.end-fixes.fix1-fix",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -1215,6 +1238,7 @@
       "title": "r2-end: verify the fix of abd-phase-r2-lead-1",
       "description": "Fix verification of abd-phase-r2.end-fixes.fix1-fix for finding abd-phase-r2-lead-1, by its filing reviewer ab-lead only, after its checked task closes.",
       "status": "closed",
+      "close_reason": "Closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -1229,7 +1253,7 @@
           "assignee": "ab-quality",
           "f": "2026-12-14T02:30:06.192Z",
           "id": "abd-phase-r2.end-fixes.fix1-qa",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -1245,6 +1269,7 @@
       "title": "r2-end: triage",
       "description": "Triage every finding filed by abd-phase-r2.end-fixes.fix1-qa into as few fixes as possible.",
       "status": "closed",
+      "close_reason": "fix fix2",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -1259,7 +1284,7 @@
           "assignee": "ab-lead",
           "f": "2026-12-14T02:30:32.722Z",
           "id": "abd-phase-r2.end-fixes.fix1-triage",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -1275,6 +1300,7 @@
       "title": "r2-end: fix abd-phase-r2.end-fixes.fix1-qa finding 1: defect (2) fix narrows the close-hook sha check that REQ-ABL-0035 requires",
       "description": "Fix blocking finding abd-phase-r2.end-fixes.fix1-qa finding 1 (round 1), filed by ab-quality in abd-r2-9.fix1-qa.\n\nRemedy: Revert the atm-bd-task-hook-impl.py change and restore the stage:dev and stage:land cases in test_close_hook.py, so dev, fix and land closes keep the REQ-ABL-0035 sha check. Keep defect (1). Root cause of the land_stack refusal (ab-lead): the lead closed the land step with free text and then with {\"fixed\": sha}, not with the head/sha field the check reads; the check was correct. State that in the PR body. No record change.\n\nCommit the fix on the sprint's stack, then close this bead. The filing reviewer's verification follows.\n\n## Deliverables\n1. Revert the atm-bd-task-hook-impl.py change and restore the stage:dev and stage:land cases in test_close_hook.py, so dev, fix and land closes keep the REQ-ABL-0035 sha check. Keep defect (1). Root cause of the land_stack refusal (ab-lead): the lead closed the land step with free text and then with {\"fixed\": sha}, not with the head/sha field the check reads; the check was correct. State that in the PR body. No record change.",
       "status": "closed",
+      "close_reason": "PR #345 head 8c1ec75ff1ee11b0127c44854c41b8fb27608554; 60 focused tests passed.",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -1289,7 +1315,7 @@
           "assignee": "tally",
           "f": "2026-12-14T02:34:01.181Z",
           "id": "abd-phase-r2.end-fixes.fix2-fix",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -1319,6 +1345,7 @@
       "title": "r2-end: verify the fix of abd-phase-r2.end-fixes.fix1-qa finding 1",
       "description": "Fix verification of abd-phase-r2.end-fixes.fix2-fix for finding abd-phase-r2.end-fixes.fix1-qa finding 1, by its filing reviewer ab-quality only, after its checked task closes.",
       "status": "closed",
+      "close_reason": "Closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -1333,7 +1360,7 @@
           "assignee": "ab-quality",
           "f": "2026-12-14T02:37:44.758Z",
           "id": "abd-phase-r2.end-fixes.fix2-qa",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -1349,6 +1376,7 @@
       "title": "r2-end: triage",
       "description": "Triage every finding filed by abd-phase-r2.end-fixes.fix2-qa into as few fixes as possible.",
       "status": "closed",
+      "close_reason": "QA PASS #345 at 8c1ec75ff1ee11b0127c44854c41b8fb27608554",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -1363,7 +1391,7 @@
           "assignee": "ab-lead",
           "f": "2026-12-14T02:37:53.402Z",
           "id": "abd-phase-r2.end-fixes.fix2-triage",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -1379,6 +1407,7 @@
       "title": "Land stack",
       "description": "",
       "status": "closed",
+      "close_reason": "stack #338 landed in integrate/phase-r2 at 14c6e8e4fa7c8e73ff872f249c91a9595ee8f858; phase PR #342",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -1392,7 +1421,7 @@
           "assignee": "ab-lead",
           "f": "2026-12-14T02:19:55.476Z",
           "id": "abd-phase-r2.end-land_stack",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -1407,7 +1436,8 @@
     "abd-phase-r2.end-phase_report": {
       "title": "Collect and publish phase report",
       "description": "",
-      "status": "open",
+      "status": "closed",
+      "close_reason": "report 061aefdb166fd64e6030a561ca52728238c7733f",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -1415,8 +1445,15 @@
       ],
       "claimed_by": "ab-lead",
       "started_at": null,
-      "closed_at": null,
+      "closed_at": "2026-12-14T02:39:30Z",
       "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-14T02:39:29.982Z",
+          "id": "abd-phase-r2.end-phase_report",
+          "l": "2026-12-15T16:31:19.051Z",
+          "status": "closed"
+        },
         {
           "assignee": "ab-lead",
           "f": "2026-12-13T07:16:00.09Z",
@@ -1430,6 +1467,7 @@
       "title": "Phase-end review",
       "description": "",
       "status": "closed",
+      "close_reason": "Closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -1443,7 +1481,7 @@
           "assignee": "ab-quality",
           "f": "2026-12-14T02:20:56.558Z",
           "id": "abd-phase-r2.end-phase_review",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -1459,6 +1497,7 @@
       "title": "r2-1: REQ/ADR records for A2 and A6",
       "description": "Write the REQ records for A2 (install layout: ANC-146, 121, 124, 056, 065, 079, 025, 075, 076, 122, 123, 057, 106, 107, 126, 125, 127, 128) and A6 (profile-bases: ANC-116, 054, 058, 059, 117, 118, 119, 055; ANC-120 deferred, no uninstall), numbered from REQ-ABD-0069 on, plus one ADR from ADR-ABD-0008 on, in the files this sprint owns. Plan source: ~/.config/atm/share/atm-bd/file-reorg-plan.md sections A2 and A6. Raptor template, one REQ per anchor group in plan order, each restating its locked anchor and adding nothing. Does not close A0.1's A3/A4/A7 records. Source bead: abd-jcrc.1.\n\nPlan text, copied verbatim from file-reorg-plan.md rev 3:\n\n### A2. Install layout (`plugins.py` install, `registry()`, users of `HARNESS_DIRS`)\n\n- **Roles:** one copy, at `.atm-bd/<profile>/roles/<file>` or, when shared, `.atm-bd/<profile-base>/roles/<file>`, and none in the harness `roles/` folders (ANC-146, 025).\n- **Formulas, templates and references:** one set under `.atm-bd/<profile>/` or `.atm-bd/<profile-base>/`, committed (ANC-121, 124, 056, 065, 079, 025).\n- **`SKILL.md` and agent files:** one copy per harness folder (ANC-075, 076). They name templates by a path from the repo root (ANC-122, 123).\n- **Checksums:** recorded for every file install writes (ANC-057).\n- **Edited files:** on reinstall or upgrade, print a warning naming the file and keep it; replace it only with `--force` (ANC-106, 107, 126). This replaces today's \"was edited locally; replaced\" behavior, including its stale hint (`plugins.py:575-589`).\n- **Never written:** `*.local.*` files (ANC-125) and `quality-policy.md` (ANC-127).\n- **Missing quality policy:** if a quality-mgr repo has no `quality-policy.md`, print a warning naming it (ANC-128).\n- **Migration:** upgrade deletes an old per-harness copy only if its sha256 matches the manifest. For an edited copy it prints the ANC-106 warning and deletes it only with `--force`. It lists every copy it deleted.\n\nDONE, one check per anchor, in a scratch repo:\n- `git ls-files` shows the layout (146, 121, 124, 056, 065, 079).\n- Each harness folder has its `SKILL.md` and agent files (075, 076), and the template paths they name resolve from the repo root (122, 123).\n- The manifest has a checksum for every written file (057).\n- An edited file \u2192 warning, file kept; `--force` \u2192 replaced (106, 107, 126).\n- A pre-existing `.local.` file and `quality-policy.md` are byte-identical after install (125, 127).\n- A missing `quality-policy.md` \u2192 warning (128).\n- An edited old copy survives the migration without `--force`.\n\n\n### A6. Profile-bases\n\n- Declared with `base = \"<base>\"` in `profile.toml` (ANC-116). A base is files only, with no class.\n- Written to `.atm-bd/<base>/`, one copy, on both install and upgrade (ANC-054, 058, 059, 117).\n- **Roles shared by the profiles live in the base:** `.atm-bd/<base>/roles/` (ANC-025: the path names the profile-base). A3's `atm-bd instructions` reads a profile's own roles first, then its base's roles, labeled with the profile in use (arch-ai, arch-hex finding 36).\n- Profiles that share a base upgrade together; upgrading one alone either upgrades all of them or is refused (ANC-118).\n- A repo may have one or several of them installed (ANC-119).\n- Lint reports a file that's in both the base and a profile, or in two profiles (ANC-055).\n- **No uninstall command** (at Rand's direction). ANC-120 stays locked but deferred: it isn't exercised until an uninstall command exists, and the gate doesn't count it as covered.\n\nDONE, with a fixture package of one base and two profiles:\n- `base =` in `profile.toml` is what declares the base (116).\n- Installing one profile also installs its base (058), into `.atm-bd/<base>/` and not `.atm-bd/<profile>/` (054).\n- A repo with only one of the profiles installed is valid (119).\n- Install one, then both: one base copy (059).\n- Upgrading rewrites the base files (117).\n- Upgrading one alone either upgrades both or is refused (118).\n- A conflicting file is reported by lint (055).\n\n\n\nGoverning anchors (statements copied verbatim from anchors.json):\n- ANC-025: Every formula file and role file installed or read by atm-bd must sit under a directory path that contains the name of the profile, or of the profile-base (ANC-146), that owns it.\n- ANC-054: When a profile declares a profile-base, atm-bd install must write the formula and template files that the profile-base provides to .atm-bd/<profile-base>/ and not to .atm-bd/<profile>/.\n- ANC-055: atm-bd lint must report a conflict when two profiles, or a profile and its profile-base, both provide a file at the same installed path.\n- ANC-056: atm-bd install must write each template file that only one profile provides to .atm-bd/<profile>/templates/ in the repository.\n- ANC-057: atm-bd install must record a checksum for each formula file and template file it writes under .atm-bd/.\n- ANC-058: When atm-bd install installs a profile that declares a profile-base, it must also install that profile-base's formula and template files.\n- ANC-059: After atm-bd install has installed two profiles that declare the same profile-base, the repository must contain exactly one copy of each formula and template file that the profile-base provides.\n- ANC-065: atm-bd install must write each formula file that only one profile provides to .atm-bd/<profile>/formulas/ in the repository.\n- ANC-075: atm-bd install must write each profile skill's SKILL.md into the skills folder of every supported harness (.claude/skills/, .codex/skills/, .cursor/skills/).\n- ANC-076: atm-bd install must write a copy of each profile agent file into an agents/ folder inside every supported harness folder (.claude/, .codex/ and .cursor/).\n- ANC-079: atm-bd install must consolidate each skill's reference files in the repository under .atm-bd/<profile>/ or .atm-bd/<profile-base>/.\n- ANC-106: Before atm-bd install replaces an installed file that was edited after atm-bd install wrote it, atm-bd install must print a warning that names that file.\n- ANC-107: When run with its force option (--force or an equivalent flag), atm-bd install must replace installed files that were edited after atm-bd install wrote them.\n- ANC-116: A profile that has a profile-base must declare it with base = \"<profile-base>\" in its profile.toml.\n- ANC-117: atm-bd must write the profile-base whenever it installs or upgrades a profile that uses that profile-base.\n- ANC-118: atm-bd must upgrade all profiles that share a profile-base together and must not upgrade one of them separately, whether on a computer or in a repository.\n- ANC-119: atm-bd install must allow a repository to have either one or several of the profiles that share a profile-base installed.\n- ANC-121: A repository must contain only a single set of a profile's formula and template files, not one set per harness folder.\n- ANC-122: A profile's skill or agent files must call sc-compose with a template path relative to the repository root that names a template file in the repository.\n- ANC-123: A profile's skill or agent files must call atm task assign with a template path relative to the repository root that names a template file in the repository.\n- ANC-124: Formula and template files that atm-bd install writes under .atm-bd/ must be tracked by git in the repository so they can be committed.\n- ANC-125: atm-bd install must not touch any '.local.' file: it must not write, overwrite or delete a file whose name contains '.local.'.\n- ANC-126: atm-bd install must overwrite an installed file that was edited after installation only when run with --force or an equivalent option.\n- ANC-127: atm-bd install must not write a repository's quality-policy.md.\n- ANC-128: When a repository whose workflow uses the quality-mgr role has no quality-policy.md, atm-bd must print a warning that names the missing quality-policy.md.\n- ANC-146: A repository must contain exactly one copy of each role file: at .atm-bd/<profile>/roles/<file> for a role file one profile provides, or at .atm-bd/<profile-base>/roles/<file> for a role file shared through a profile-base.\n\nPlan-review and gate notes:\narch-hex n17: A2's records cite ANC-146, not retired ANC-060.\nA3's records are outside this sprint; atm-bd instructions role lines naming the owning profile (ANC-021) are A3's. Reinstall keeps an edited file and never merges hand edits back in (ANC-091).\n\n",
       "status": "closed",
+      "close_reason": "children closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -1473,7 +1512,7 @@
           "assignee": null,
           "f": "2026-12-13T12:25:30.102Z",
           "id": "abd-r2-1",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -1489,6 +1528,7 @@
       "title": "r2-1 blocking: Dev gate fails in all three runs, 17 of 26 A2/A6 anchor cells: the PR text says each anchor has exactly one REQ owner but never maps anchor to record, so the judge cannot tie ANC-054 to REQ-ABD-0077 and similar. The records themselves restate their anchors faithfully.",
       "description": "Dev gate fails in all three runs, 17 of 26 A2/A6 anchor cells: the PR text says each anchor has exactly one REQ owner but never maps anchor to record, so the judge cannot tie ANC-054 to REQ-ABD-0077 and similar. The records themselves restate their anchors faithfully.\n\n## Deliverables\n1. Add an anchor-to-record table to the PR text (anchor, owning REQ id, the MUST sentence that restates it; ANC-123 stays with REQ-ABD-0068; ANC-120 deferred with no owner) and rerun the gate three times; or record an arch-ai ruling that the dev gate does not apply to a records-only sprint.\n\n## Evidence\ndev-20261213T104115Z-abd-r2-1\ndev-20261213T104119Z-abd-r2-1\ndev-20261213T104124Z-abd-r2-1\n17 of 26 cells failing per run (underspecified 0.13-0.58 on ANC-054/056/058/059/065/116/118/123/124/075/076)\nPR 322 head 8fc97e3\n\nFixed on a new layer at the top of stack phase-r2. QA verifies the fix after its sanity check; the sanity check judges only the acceptance criteria below.",
       "status": "closed",
+      "close_reason": "Resolved by arch-ai ruling (a): the dev gate doesn't apply to a records-only sprint; runs dev-20261213T105111Z/105116Z/105120Z-abd-r2-1; condition written on abd-r2-2/abd-r2-3",
       "type": "bug",
       "labels": [
         "phase-r2",
@@ -1504,7 +1544,7 @@
           "assignee": null,
           "f": "2026-12-13T12:25:10.161Z",
           "id": "abd-r2-1-qa-1",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -1520,6 +1560,7 @@
       "title": "r2-1: dev",
       "description": "Dev work for sprint r2-1. The deliverables and acceptance criteria are on the sprint container abd-r2-1.",
       "status": "closed",
+      "close_reason": "Closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -1534,7 +1575,7 @@
           "assignee": "ledger",
           "f": "2026-12-13T10:40:02.283Z",
           "id": "abd-r2-1.group-dev",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -1550,6 +1591,7 @@
       "title": "r2-1: QA round 1",
       "description": "QA round 1 of abd-r2-1.group-dev (sprint r2-1), after its checked task closes.",
       "status": "closed",
+      "close_reason": "Closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -1564,7 +1606,7 @@
           "assignee": "ab-quality",
           "f": "2026-12-13T10:42:01.977Z",
           "id": "abd-r2-1.group-qa",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -1580,6 +1622,7 @@
       "title": "r2-1: triage",
       "description": "Triage every finding filed by abd-r2-1.group-qa into as few fixes as possible.",
       "status": "closed",
+      "close_reason": "Only finding (gate) resolved by arch-ai ruling; records QA PASS at a7d237d",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -1594,7 +1637,7 @@
           "assignee": "ab-lead",
           "f": "2026-12-13T12:25:10.977Z",
           "id": "abd-r2-1.group-triage",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -1610,6 +1653,7 @@
       "title": "r2-2: A2 install layout",
       "description": "Implement plan A2 (~/.config/atm/share/atm-bd/file-reorg-plan.md): roles one copy under .atm-bd/<profile>/roles or .atm-bd/<profile-base>/roles; formulas, templates and references one committed set under .atm-bd/<profile>/; SKILL.md and agents one copy per harness folder naming templates by repo-root path; checksums for every written file; edited file -> warning and kept, replaced only with --force (replaces plugins.py:575-589); never write *.local.* or quality-policy.md; missing quality-policy.md -> warning; migration deletes an old copy only on sha256 match. Includes review-wave1 F12/F13. requirements become sprint 1's REQ ids when they merge. Source bead: abd-24a6.\n\nPlan text, copied verbatim from file-reorg-plan.md rev 3:\n\n### A2. Install layout (`plugins.py` install, `registry()`, users of `HARNESS_DIRS`)\n\n- **Roles:** one copy, at `.atm-bd/<profile>/roles/<file>` or, when shared, `.atm-bd/<profile-base>/roles/<file>`, and none in the harness `roles/` folders (ANC-146, 025).\n- **Formulas, templates and references:** one set under `.atm-bd/<profile>/` or `.atm-bd/<profile-base>/`, committed (ANC-121, 124, 056, 065, 079, 025).\n- **`SKILL.md` and agent files:** one copy per harness folder (ANC-075, 076). They name templates by a path from the repo root (ANC-122, 123).\n- **Checksums:** recorded for every file install writes (ANC-057).\n- **Edited files:** on reinstall or upgrade, print a warning naming the file and keep it; replace it only with `--force` (ANC-106, 107, 126). This replaces today's \"was edited locally; replaced\" behavior, including its stale hint (`plugins.py:575-589`).\n- **Never written:** `*.local.*` files (ANC-125) and `quality-policy.md` (ANC-127).\n- **Missing quality policy:** if a quality-mgr repo has no `quality-policy.md`, print a warning naming it (ANC-128).\n- **Migration:** upgrade deletes an old per-harness copy only if its sha256 matches the manifest. For an edited copy it prints the ANC-106 warning and deletes it only with `--force`. It lists every copy it deleted.\n\nDONE, one check per anchor, in a scratch repo:\n- `git ls-files` shows the layout (146, 121, 124, 056, 065, 079).\n- Each harness folder has its `SKILL.md` and agent files (075, 076), and the template paths they name resolve from the repo root (122, 123).\n- The manifest has a checksum for every written file (057).\n- An edited file \u2192 warning, file kept; `--force` \u2192 replaced (106, 107, 126).\n- A pre-existing `.local.` file and `quality-policy.md` are byte-identical after install (125, 127).\n- A missing `quality-policy.md` \u2192 warning (128).\n- An edited old copy survives the migration without `--force`.\n\n\n\nGoverning anchors (statements copied verbatim from anchors.json):\n- ANC-025: Every formula file and role file installed or read by atm-bd must sit under a directory path that contains the name of the profile, or of the profile-base (ANC-146), that owns it.\n- ANC-056: atm-bd install must write each template file that only one profile provides to .atm-bd/<profile>/templates/ in the repository.\n- ANC-057: atm-bd install must record a checksum for each formula file and template file it writes under .atm-bd/.\n- ANC-065: atm-bd install must write each formula file that only one profile provides to .atm-bd/<profile>/formulas/ in the repository.\n- ANC-075: atm-bd install must write each profile skill's SKILL.md into the skills folder of every supported harness (.claude/skills/, .codex/skills/, .cursor/skills/).\n- ANC-076: atm-bd install must write a copy of each profile agent file into an agents/ folder inside every supported harness folder (.claude/, .codex/ and .cursor/).\n- ANC-079: atm-bd install must consolidate each skill's reference files in the repository under .atm-bd/<profile>/ or .atm-bd/<profile-base>/.\n- ANC-106: Before atm-bd install replaces an installed file that was edited after atm-bd install wrote it, atm-bd install must print a warning that names that file.\n- ANC-107: When run with its force option (--force or an equivalent flag), atm-bd install must replace installed files that were edited after atm-bd install wrote them.\n- ANC-121: A repository must contain only a single set of a profile's formula and template files, not one set per harness folder.\n- ANC-122: A profile's skill or agent files must call sc-compose with a template path relative to the repository root that names a template file in the repository.\n- ANC-123: A profile's skill or agent files must call atm task assign with a template path relative to the repository root that names a template file in the repository.\n- ANC-124: Formula and template files that atm-bd install writes under .atm-bd/ must be tracked by git in the repository so they can be committed.\n- ANC-125: atm-bd install must not touch any '.local.' file: it must not write, overwrite or delete a file whose name contains '.local.'.\n- ANC-126: atm-bd install must overwrite an installed file that was edited after installation only when run with --force or an equivalent option.\n- ANC-127: atm-bd install must not write a repository's quality-policy.md.\n- ANC-128: When a repository whose workflow uses the quality-mgr role has no quality-policy.md, atm-bd must print a warning that names the missing quality-policy.md.\n- ANC-146: A repository must contain exactly one copy of each role file: at .atm-bd/<profile>/roles/<file> for a role file one profile provides, or at .atm-bd/<profile-base>/roles/<file> for a role file shared through a profile-base.\n\nPlan-review and gate notes:\narch-hex 59: hook/cron scripts stay at .claude/skills/<profile>/scripts until A7 (profile.py:77, atm_bd_lite/__init__.py:49). arch-hex 61: r2-2 does not edit cli.py; any cli.py install change is routed through r2-7. arch-hex n17: A2's records cite ANC-146, not retired ANC-060.\nExact paths: templates used by one profile go to .atm-bd/<profile>/templates/ and formulas to .atm-bd/<profile>/formulas/; files a profile-base provides go to .atm-bd/<profile-base>/templates/ and /formulas/ (A6). This code PR merges only after sprint r2-1's REQ/ADR records have merged with judge-jev quality PASS (ANC-007, ANC-016).\n\n",
       "status": "closed",
+      "close_reason": "children closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -1624,7 +1668,7 @@
           "assignee": null,
           "f": "2026-12-13T20:39:17.285Z",
           "id": "abd-r2-2",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -1640,6 +1684,7 @@
       "title": "r2-2 blocking: Dev gate fails 3 of 3 identically on 9 of the 26 A2/A6 anchors (ANC-054, 055, 058, 059, 116-119 and the profile-base half of ANC-146): they need the profile-base work assigned to abd-r2-3, which this PR does not carry. The r2-1 ruling forbids excluding them here.",
       "description": "Dev gate fails 3 of 3 identically on 9 of the 26 A2/A6 anchors (ANC-054, 055, 058, 059, 116-119 and the profile-base half of ANC-146): they need the profile-base work assigned to abd-r2-3, which this PR does not carry. The r2-1 ruling forbids excluding them here.\n\n## Deliverables\n1. arch-ai rules: either these 9 cells are judged on abd-r2-3's gate (recorded as a no-exclusion condition on that bead) or the profile-base behavior moves into this PR. A cell cannot be waived by QA.\n\n## Evidence\ndev-20261213T124646Z-abd-r2-2\ndev-20261213T124651Z-abd-r2-2\ndev-20261213T124655Z-abd-r2-2\nANC-054 055 058 059 116 117 118 119 146\n\nFixed on a new layer at the top of stack phase-r2. QA verifies the fix after its sanity check; the sanity check judges only the acceptance criteria below.",
       "status": "closed",
+      "close_reason": "arch-ai ruling: r2-2 is judged on its 17 anchors; the 9 profile-base anchors (054,055,058,059,116-119, ANC-146 base half) are judged on r2-3 with no exclusions",
       "type": "bug",
       "labels": [
         "phase-r2",
@@ -1655,7 +1700,7 @@
           "assignee": null,
           "f": "2026-12-13T17:17:15.281Z",
           "id": "abd-r2-2-qa-1",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -1671,6 +1716,7 @@
       "title": "r2-2 blocking: line-budget is red: the tree counts 6181 against --budget 6094, +87.",
       "description": "line-budget is red: the tree counts 6181 against --budget 6094, +87.\n\n## Deliverables\n1. Sweep and delete unused or duplicated code first (copier=None defaults, duplicated shared_kinds and copy guards between _copy_assets and install_shared_assets), recount, then ask arch-ai to approve any remaining raise.\n\n## Evidence\nmerged tree counts 6181\nci.yml --budget 6094\nline-budget check red on edf6782\n\nFixed on a new layer at the top of stack phase-r2. QA verifies the fix after its sanity check; the sanity check judges only the acceptance criteria below.",
       "status": "closed",
+      "close_reason": "fix abd-r2-2.fix1-fix (budget 6174 approved by arch-ai)",
       "type": "bug",
       "labels": [
         "phase-r2",
@@ -1686,7 +1732,7 @@
           "assignee": null,
           "f": "2026-12-13T17:17:14.147Z",
           "id": "abd-r2-2-qa-2",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -1702,6 +1748,7 @@
       "title": "r2-2 blocking: clean-install fails: ci.yml still asserts a role copy in every harness roles/ folder, but A2 installs roles once under .atm-bd/<profile>/roles/.",
       "description": "clean-install fails: ci.yml still asserts a role copy in every harness roles/ folder, but A2 installs roles once under .atm-bd/<profile>/roles/.\n\n## Deliverables\n1. Change the assertion to one test -f .atm-bd/atm-bd-lite/roles/quality-mgr.atm-bd.md plus test ! -e for each harness roles/quality-mgr.atm-bd.md, and get the whole clean-install step green.\n\n## Evidence\nclean-install red on edf6782 and 0b5ca06\nci.yml clean-install step: test -f $harness/roles/quality-mgr.atm-bd.md\nANC-146\n\nFixed on a new layer at the top of stack phase-r2. QA verifies the fix after its sanity check; the sanity check judges only the acceptance criteria below.",
       "status": "closed",
+      "close_reason": "fix abd-r2-2.fix2-fix",
       "type": "bug",
       "labels": [
         "phase-r2",
@@ -1717,7 +1764,7 @@
           "assignee": null,
           "f": "2026-12-13T20:29:25.107Z",
           "id": "abd-r2-2-qa-3",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -1733,6 +1780,7 @@
       "title": "r2-2 blocking: Dev gate flips 2 of 3 on identical input: ANC-124 (git tracking) is evidenced only by an unnamed scratch git ls-files; the PR text never names the test.",
       "description": "Dev gate flips 2 of 3 on identical input: ANC-124 (git tracking) is evidenced only by an unnamed scratch git ls-files; the PR text never names the test.\n\n## Deliverables\n1. Add the test name test_installed_single_copy_data_can_be_tracked and what it asserts (git add then ls-files shows .atm-bd/<profile>/{formulas,templates}) to the #328 body; rerun the gate three times. A flip needs an arch-ai ruling; QA cannot waive it.\n\n## Evidence\ndev-20261213T171937Z-abd-r2-2\ndev-20261213T171939Z-abd-r2-2\ndev-20261213T171942Z-abd-r2-2\nANC-124 evidenced unclear 0.22-0.30\n\nFixed on a new layer at the top of stack phase-r2. QA verifies the fix after its sanity check; the sanity check judges only the acceptance criteria below.",
       "status": "closed",
+      "close_reason": "fix abd-r2-2.fix2-fix",
       "type": "bug",
       "labels": [
         "phase-r2",
@@ -1748,7 +1796,7 @@
           "assignee": null,
           "f": "2026-12-13T20:29:26.163Z",
           "id": "abd-r2-2-qa-4",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -1764,6 +1812,7 @@
       "title": "r2-2: fix abd-r2-2-qa-2: line budget 6174 (arch-ai approved)",
       "description": "Fix blocking finding abd-r2-2-qa-2 (round 1), filed by ab-quality in abd-r2-2.group-qa.\n\nRemedy: Push the local sweep (copier=None fallbacks removed, duplicate skill-copy paths merged) and set --budget 6174 in ci.yml (arch-ai approved +80). abd-r2-2-qa-1 is resolved by arch-ai ruling (the 9 profile-base anchors go to r2-3), so no change for it.\n\nCommit the fix on the sprint's stack, then close this bead. The filing reviewer's verification follows.\n\n## Deliverables\n1. Push the local sweep (copier=None fallbacks removed, duplicate skill-copy paths merged) and set --budget 6174 in ci.yml (arch-ai approved +80). abd-r2-2-qa-1 is resolved by arch-ai ruling (the 9 profile-base anchors go to r2-3), so no change for it.",
       "status": "closed",
+      "close_reason": "Closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -1778,7 +1827,7 @@
           "assignee": "tally",
           "f": "2026-12-13T17:19:07.539Z",
           "id": "abd-r2-2.fix1-fix",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -1801,6 +1850,7 @@
       "title": "r2-2: verify the fix of abd-r2-2-qa-2",
       "description": "Fix verification of abd-r2-2.fix1-fix for finding abd-r2-2-qa-2, by its filing reviewer ab-quality only, after its checked task closes.",
       "status": "closed",
+      "close_reason": "Closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -1815,7 +1865,7 @@
           "assignee": "ab-quality",
           "f": "2026-12-13T17:24:07.745Z",
           "id": "abd-r2-2.fix1-qa",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -1831,6 +1881,7 @@
       "title": "r2-2: triage",
       "description": "Triage every finding filed by abd-r2-2.fix1-qa into as few fixes as possible.",
       "status": "closed",
+      "close_reason": "qa-3, qa-4 -> abd-r2-2.fix2-fix",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -1845,7 +1896,7 @@
           "assignee": "ab-lead",
           "f": "2026-12-13T20:29:26.899Z",
           "id": "abd-r2-2.fix1-triage",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -1861,6 +1912,7 @@
       "title": "r2-2: fix abd-r2-2-qa-3: clean-install asserts the old per-harness role layout; ANC-124 evidence unnamed",
       "description": "Fix blocking finding abd-r2-2-qa-3 (round 1), filed by ab-quality in abd-r2-2.fix1-qa.\n\nRemedy: (1) qa-3: in ci.yml clean-install, replace the per-harness roles/quality-mgr.atm-bd.md assertion with one test -f .atm-bd/atm-bd-lite/roles/quality-mgr.atm-bd.md plus test ! -e for each $harness/roles/quality-mgr.atm-bd.md, and run the clean-install steps to the end (ANC-146). (2) qa-4: add to #328 body: test_installed_single_copy_data_can_be_tracked (tests/python/test_install_layout.py) stages the installed .atm-bd/<profile>/{formulas,templates} with git add and asserts they are tracked (ANC-124).\n\nCommit the fix on the sprint's stack, then close this bead. The filing reviewer's verification follows.\n\n## Deliverables\n1. (1) qa-3: in ci.yml clean-install, replace the per-harness roles/quality-mgr.atm-bd.md assertion with one test -f .atm-bd/atm-bd-lite/roles/quality-mgr.atm-bd.md plus test ! -e for each $harness/roles/quality-mgr.atm-bd.md, and run the clean-install steps to the end (ANC-146). (2) qa-4: add to #328 body: test_installed_single_copy_data_can_be_tracked (tests/python/test_install_layout.py) stages the installed .atm-bd/<profile>/{formulas,templates} with git add and asserts they are tracked (ANC-124).",
       "status": "closed",
+      "close_reason": "Closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -1875,7 +1927,7 @@
           "assignee": "tally",
           "f": "2026-12-13T20:33:54.822Z",
           "id": "abd-r2-2.fix2-fix",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -1898,6 +1950,7 @@
       "title": "r2-2: verify the fix of abd-r2-2-qa-3",
       "description": "Fix verification of abd-r2-2.fix2-fix for finding abd-r2-2-qa-3, by its filing reviewer ab-quality only, after its checked task closes.",
       "status": "closed",
+      "close_reason": "Closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -1912,7 +1965,7 @@
           "assignee": "ab-quality",
           "f": "2026-12-13T20:38:45.935Z",
           "id": "abd-r2-2.fix2-qa",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -1928,6 +1981,7 @@
       "title": "r2-2: triage",
       "description": "Triage every finding filed by abd-r2-2.fix2-qa into as few fixes as possible.",
       "status": "closed",
+      "close_reason": "QA PASS #333 at fd914c9b4803d33e6cb9cbb8171d1c9a146a2eb5, no findings; closed directly because cron doesn't dispatch lead triage (abd-9e5z)",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -1942,7 +1996,7 @@
           "assignee": "ab-lead",
           "f": "2026-12-13T20:39:06.084Z",
           "id": "abd-r2-2.fix2-triage",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -1958,6 +2012,7 @@
       "title": "r2-2: dev",
       "description": "Dev work for sprint r2-2. The deliverables and acceptance criteria are on the sprint container abd-r2-2.",
       "status": "closed",
+      "close_reason": "Closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -1972,7 +2027,7 @@
           "assignee": "tally",
           "f": "2026-12-13T12:45:57.284Z",
           "id": "abd-r2-2.group-dev",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -1995,6 +2050,7 @@
       "title": "r2-2: QA round 1",
       "description": "QA round 1 of abd-r2-2.group-dev (sprint r2-2), after its checked task closes.",
       "status": "closed",
+      "close_reason": "Closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -2009,7 +2065,7 @@
           "assignee": "ab-quality",
           "f": "2026-12-13T12:49:22.555Z",
           "id": "abd-r2-2.group-qa",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -2025,6 +2081,7 @@
       "title": "r2-2: triage",
       "description": "Triage every finding filed by abd-r2-2.group-qa into as few fixes as possible.",
       "status": "closed",
+      "close_reason": "qa-2 -> abd-r2-2.fix1-fix; qa-1 resolved by arch-ai anchor-split ruling",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -2039,7 +2096,7 @@
           "assignee": "ab-lead",
           "f": "2026-12-13T17:17:16.007Z",
           "id": "abd-r2-2.group-triage",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -2055,6 +2112,7 @@
       "title": "r2-3: A6 profile-bases",
       "description": "Implement plan A6: base = \"<base>\" in profile.toml; base written once to .atm-bd/<base>/ on install and upgrade; shared roles in the base; profiles sharing a base upgrade together or the upgrade is refused; lint reports a file in both base and profile or in two profiles. No uninstall (ANC-120 deferred). Source bead: abd-ny4t.\n\nPlan text, copied verbatim from file-reorg-plan.md rev 3:\n\n### A6. Profile-bases\n\n- Declared with `base = \"<base>\"` in `profile.toml` (ANC-116). A base is files only, with no class.\n- Written to `.atm-bd/<base>/`, one copy, on both install and upgrade (ANC-054, 058, 059, 117).\n- **Roles shared by the profiles live in the base:** `.atm-bd/<base>/roles/` (ANC-025: the path names the profile-base). A3's `atm-bd instructions` reads a profile's own roles first, then its base's roles, labeled with the profile in use (arch-ai, arch-hex finding 36).\n- Profiles that share a base upgrade together; upgrading one alone either upgrades all of them or is refused (ANC-118).\n- A repo may have one or several of them installed (ANC-119).\n- Lint reports a file that's in both the base and a profile, or in two profiles (ANC-055).\n- **No uninstall command** (at Rand's direction). ANC-120 stays locked but deferred: it isn't exercised until an uninstall command exists, and the gate doesn't count it as covered.\n\nDONE, with a fixture package of one base and two profiles:\n- `base =` in `profile.toml` is what declares the base (116).\n- Installing one profile also installs its base (058), into `.atm-bd/<base>/` and not `.atm-bd/<profile>/` (054).\n- A repo with only one of the profiles installed is valid (119).\n- Install one, then both: one base copy (059).\n- Upgrading rewrites the base files (117).\n- Upgrading one alone either upgrades both or is refused (118).\n- A conflicting file is reported by lint (055).\n\n\n\nGoverning anchors (statements copied verbatim from anchors.json):\n- ANC-025: Every formula file and role file installed or read by atm-bd must sit under a directory path that contains the name of the profile, or of the profile-base (ANC-146), that owns it.\n- ANC-054: When a profile declares a profile-base, atm-bd install must write the formula and template files that the profile-base provides to .atm-bd/<profile-base>/ and not to .atm-bd/<profile>/.\n- ANC-055: atm-bd lint must report a conflict when two profiles, or a profile and its profile-base, both provide a file at the same installed path.\n- ANC-058: When atm-bd install installs a profile that declares a profile-base, it must also install that profile-base's formula and template files.\n- ANC-059: After atm-bd install has installed two profiles that declare the same profile-base, the repository must contain exactly one copy of each formula and template file that the profile-base provides.\n- ANC-116: A profile that has a profile-base must declare it with base = \"<profile-base>\" in its profile.toml.\n- ANC-117: atm-bd must write the profile-base whenever it installs or upgrades a profile that uses that profile-base.\n- ANC-118: atm-bd must upgrade all profiles that share a profile-base together and must not upgrade one of them separately, whether on a computer or in a repository.\n- ANC-119: atm-bd install must allow a repository to have either one or several of the profiles that share a profile-base installed.\n\nPlan-review and gate notes:\nSkill reference files a base provides consolidate under .atm-bd/<base>/ as well (ANC-079). Install and upgrade of a base never write or change *.local.* files (ANC-125). This code PR merges only after sprint r2-1's records have merged (ANC-015).\n\n",
       "status": "closed",
+      "close_reason": "children closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -2069,7 +2127,7 @@
           "assignee": null,
           "f": "2026-12-14T00:46:29.908Z",
           "id": "abd-r2-3",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -2085,6 +2143,7 @@
       "title": "r2-3 blocking: Profiles sharing a base can never be upgraded once the base bytes change: each upgrade is refused for the other profile's old record, and force does not bypass it. ANC-118 requires upgrading them together.",
       "description": "Profiles sharing a base can never be upgraded once the base bytes change: each upgrade is refused for the other profile's old record, and force does not bypass it. ANC-118 requires upgrading them together.\n\n## Deliverables\n1. Give the together upgrade a path (upgrade every installed sharing profile in one call, or allow it when all are named) and add a test that goes from the refusal to both profiles upgraded with one base copy.\n\n## Evidence\nplugins.py _base_source: Cannot upgrade <name> alone\nreproduced: install a/b then change both base files; install a|b with and without force all refused\ntest_profile_bases.py asserts only the first refusal\nANC-118\n\nFixed on a new layer at the top of stack phase-r2. QA verifies the fix after its sanity check; the sanity check judges only the acceptance criteria below.",
       "status": "closed",
+      "close_reason": "fix abd-r2-3.fix1-fix",
       "type": "bug",
       "labels": [
         "phase-r2",
@@ -2100,7 +2159,7 @@
           "assignee": null,
           "f": "2026-12-14T00:15:45.294Z",
           "id": "abd-r2-3-qa-1",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -2116,6 +2175,7 @@
       "title": "r2-3 blocking: Dev gate fails 3 of 3 identically on ANC-146, ANC-025 and ANC-125: the PR text never says shared roles live in .atm-bd/<base>/roles or that *.local.* files are untouched, though the test asserts both.",
       "description": "Dev gate fails 3 of 3 identically on ANC-146, ANC-025 and ANC-125: the PR text never says shared roles live in .atm-bd/<base>/roles or that *.local.* files are untouched, though the test asserts both.\n\n## Deliverables\n1. Add the roles and *.local.* sentences naming test_install_and_shared_base_sources to the PR body and rerun three times. QA cannot waive a cell.\n\n## Evidence\ndev-20261214T001438Z-abd-r2-3\ndev-20261214T001440Z-abd-r2-3\ndev-20261214T001442Z-abd-r2-3\nANC-146 underspecified 0.35-0.52\nANC-025 underspecified 0.28-0.35\nANC-125 underspecified/asserted_only\n\nFixed on a new layer at the top of stack phase-r2. QA verifies the fix after its sanity check; the sanity check judges only the acceptance criteria below.",
       "status": "closed",
+      "close_reason": "fix abd-r2-3.fix1-fix",
       "type": "bug",
       "labels": [
         "phase-r2",
@@ -2131,7 +2191,7 @@
           "assignee": null,
           "f": "2026-12-14T00:15:46.389Z",
           "id": "abd-r2-3-qa-2",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -2147,6 +2207,7 @@
       "title": "r2-3 blocking: Dev gate fails 4 of 4 on ANC-146 and ANC-025: the PR text states shared roles live in .atm-bd/<base>/roles but not that a profile-only role is installed once at .atm-bd/<profile>/roles/.",
       "description": "Dev gate fails 4 of 4 on ANC-146 and ANC-025: the PR text states shared roles live in .atm-bd/<base>/roles but not that a profile-only role is installed once at .atm-bd/<profile>/roles/.\n\n## Deliverables\n1. Add the sentence that every role is installed once, profile-only under .atm-bd/<profile>/roles and shared under .atm-bd/<base>/roles, citing test_install_and_shared_base_sources and r2-2's once-only layout test (ANC-146, ANC-025); rerun three times. QA cannot waive a cell.\n\n## Evidence\ndev-20261214T003006Z-abd-r2-3\ndev-20261214T003008Z-abd-r2-3\ndev-20261214T003011Z-abd-r2-3\ndev-20261214T003013Z-abd-r2-3\nANC-146 implemented underspecified 0.40-0.50\nANC-025 underspecified 0.33-0.40\n\nFixed on a new layer at the top of stack phase-r2. QA verifies the fix after its sanity check; the sanity check judges only the acceptance criteria below.",
       "status": "closed",
+      "close_reason": "fix abd-r2-3.fix2-fix",
       "type": "bug",
       "labels": [
         "phase-r2",
@@ -2162,7 +2223,7 @@
           "assignee": null,
           "f": "2026-12-14T00:34:15.333Z",
           "id": "abd-r2-3-qa-3",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -2178,6 +2239,7 @@
       "title": "r2-3 blocking: Dev gate fails 4 of 4 on ANC-025 alone: the PR body states the role paths but not that formula files follow the same profile-or-base path rule.",
       "description": "Dev gate fails 4 of 4 on ANC-025 alone: the PR body states the role paths but not that formula files follow the same profile-or-base path rule.\n\n## Deliverables\n1. Add that formulas are installed under .atm-bd/<profile>/formulas and .atm-bd/<base>/formulas, citing the paths test_install_and_shared_base_sources asserts, then rerun; or arch-ai rules ANC-025 judged on r2-2 only. QA cannot waive a cell.\n\n## Evidence\ndev-20261214T004140Z-abd-r2-3\ndev-20261214T004142Z-abd-r2-3\ndev-20261214T004144Z-abd-r2-3\ndev-20261214T004146Z-abd-r2-3\nANC-025 underspecified 0.40-0.52\n\nFixed on a new layer at the top of stack phase-r2. QA verifies the fix after its sanity check; the sanity check judges only the acceptance criteria below.",
       "status": "closed",
+      "close_reason": "fix abd-r2-3.fix3-fix",
       "type": "bug",
       "labels": [
         "phase-r2",
@@ -2193,7 +2255,7 @@
           "assignee": null,
           "f": "2026-12-14T00:42:22.582Z",
           "id": "abd-r2-3-qa-4",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -2209,6 +2271,7 @@
       "title": "r2-3: fix abd-r2-3-qa-1: shared-base profiles can never upgrade together; PR text missing roles and *.local.* evidence",
       "description": "Fix blocking finding abd-r2-3-qa-1 (round 1), filed by ab-quality in abd-r2-3.group-qa.\n\nRemedy: (1) qa-1 (ANC-118): give the together-upgrade a path: when every installed profile sharing the base is upgraded in one call (or all are named), copy the base once and pass; keep refusing a lone upgrade. Add a test from the refusal to both profiles upgraded with one base copy. Stay inside the 6351 budget; if that is not possible, send ab-lead the count (no raise in the PR). (2) qa-2: add to the PR body that shared roles live in .atm-bd/<base>/roles (ANC-025, ANC-146) and that *.local.* files are untouched (ANC-125), naming test_install_and_shared_base_sources; rerun the dev gate three times.\n\nCommit the fix on the sprint's stack, then close this bead. The filing reviewer's verification follows.\n\n## Deliverables\n1. (1) qa-1 (ANC-118): give the together-upgrade a path: when every installed profile sharing the base is upgraded in one call (or all are named), copy the base once and pass; keep refusing a lone upgrade. Add a test from the refusal to both profiles upgraded with one base copy. Stay inside the 6351 budget; if that is not possible, send ab-lead the count (no raise in the PR). (2) qa-2: add to the PR body that shared roles live in .atm-bd/<base>/roles (ANC-025, ANC-146) and that *.local.* files are untouched (ANC-125), naming test_install_and_shared_base_sources; rerun the dev gate three times.",
       "status": "closed",
+      "close_reason": "PR #339 head a46ae808fe2e4413fd96857521055b15895ec25c; three development-gate runs passed.",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -2223,7 +2286,7 @@
           "assignee": "tally",
           "f": "2026-12-14T00:29:30.113Z",
           "id": "abd-r2-3.fix1-fix",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -2246,6 +2309,7 @@
       "title": "r2-3: verify the fix of abd-r2-3-qa-1",
       "description": "Fix verification of abd-r2-3.fix1-fix for finding abd-r2-3-qa-1, by its filing reviewer ab-quality only, after its checked task closes.",
       "status": "closed",
+      "close_reason": "Closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -2260,7 +2324,7 @@
           "assignee": "ab-quality",
           "f": "2026-12-14T00:34:02.44Z",
           "id": "abd-r2-3.fix1-qa",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -2276,6 +2340,7 @@
       "title": "r2-3: triage",
       "description": "Triage every finding filed by abd-r2-3.fix1-qa into as few fixes as possible.",
       "status": "closed",
+      "close_reason": "qa-3 -> fix2",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -2290,7 +2355,7 @@
           "assignee": "ab-lead",
           "f": "2026-12-14T00:34:16.068Z",
           "id": "abd-r2-3.fix1-triage",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -2306,6 +2371,7 @@
       "title": "r2-3: fix abd-r2-3-qa-3: PR text omits profile-only roles at .atm-bd/<profile>/roles",
       "description": "Fix blocking finding abd-r2-3-qa-3 (round 1), filed by ab-quality in abd-r2-3.fix1-qa.\n\nRemedy: qa-3: PR body only, no code push. In #339 body add: every role is installed once, profile-only roles under .atm-bd/<profile>/roles and shared roles under .atm-bd/<base>/roles, citing test_install_and_shared_base_sources and r2-2 once-only layout test test_installed_single_copy_data_can_be_tracked (ANC-146, ANC-025). Rerun the dev gate three times.\n\nCommit the fix on the sprint's stack, then close this bead. The filing reviewer's verification follows.\n\n## Deliverables\n1. qa-3: PR body only, no code push. In #339 body add: every role is installed once, profile-only roles under .atm-bd/<profile>/roles and shared roles under .atm-bd/<base>/roles, citing test_install_and_shared_base_sources and r2-2 once-only layout test test_installed_single_copy_data_can_be_tracked (ANC-146, ANC-025). Rerun the dev gate three times.",
       "status": "closed",
+      "close_reason": "PR #339 body updated; branch-anchor development gate passed three runs.",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -2320,7 +2386,7 @@
           "assignee": "tally",
           "f": "2026-12-14T00:41:19.402Z",
           "id": "abd-r2-3.fix2-fix",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -2343,6 +2409,7 @@
       "title": "r2-3: verify the fix of abd-r2-3-qa-3",
       "description": "Fix verification of abd-r2-3.fix2-fix for finding abd-r2-3-qa-3, by its filing reviewer ab-quality only, after its checked task closes.",
       "status": "closed",
+      "close_reason": "Closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -2357,7 +2424,7 @@
           "assignee": "ab-quality",
           "f": "2026-12-14T00:42:10.572Z",
           "id": "abd-r2-3.fix2-qa",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -2373,6 +2440,7 @@
       "title": "r2-3: triage",
       "description": "Triage every finding filed by abd-r2-3.fix2-qa into as few fixes as possible.",
       "status": "closed",
+      "close_reason": "qa-4 -> fix3",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -2387,7 +2455,7 @@
           "assignee": "ab-lead",
           "f": "2026-12-14T00:42:23.521Z",
           "id": "abd-r2-3.fix2-triage",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -2403,6 +2471,7 @@
       "title": "r2-3: fix abd-r2-3-qa-4: PR text omits formula path rule (ANC-025)",
       "description": "Fix blocking finding abd-r2-3-qa-4 (round 1), filed by ab-quality in abd-r2-3.fix2-qa.\n\nRemedy: qa-4: PR body only, no code push. Add to #339 body that formulas are installed under .atm-bd/<profile>/formulas and .atm-bd/<base>/formulas, citing the paths test_install_and_shared_base_sources asserts (only if the test asserts them; if it does not, tell ab-lead instead of adding the sentence). Rerun the dev gate three times.\n\nCommit the fix on the sprint's stack, then close this bead. The filing reviewer's verification follows.\n\n## Deliverables\n1. qa-4: PR body only, no code push. Add to #339 body that formulas are installed under .atm-bd/<profile>/formulas and .atm-bd/<base>/formulas, citing the paths test_install_and_shared_base_sources asserts (only if the test asserts them; if it does not, tell ab-lead instead of adding the sentence). Rerun the dev gate three times.",
       "status": "closed",
+      "close_reason": "PR #339 formula-path evidence updated; three branch-anchor development-gate runs passed.",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -2417,7 +2486,7 @@
           "assignee": "tally",
           "f": "2026-12-14T00:45:35.711Z",
           "id": "abd-r2-3.fix3-fix",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -2440,6 +2509,7 @@
       "title": "r2-3: verify the fix of abd-r2-3-qa-4",
       "description": "Fix verification of abd-r2-3.fix3-fix for finding abd-r2-3-qa-4, by its filing reviewer ab-quality only, after its checked task closes.",
       "status": "closed",
+      "close_reason": "Closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -2454,7 +2524,7 @@
           "assignee": "ab-quality",
           "f": "2026-12-14T00:46:12.627Z",
           "id": "abd-r2-3.fix3-qa",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -2470,6 +2540,7 @@
       "title": "r2-3: triage",
       "description": "Triage every finding filed by abd-r2-3.fix3-qa into as few fixes as possible.",
       "status": "closed",
+      "close_reason": "QA PASS #339 at a46ae808fe2e4413fd96857521055b15895ec25c",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -2484,7 +2555,7 @@
           "assignee": "ab-lead",
           "f": "2026-12-14T00:46:20.833Z",
           "id": "abd-r2-3.fix3-triage",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -2500,6 +2571,7 @@
       "title": "r2-3: dev",
       "description": "Dev work for sprint r2-3. The deliverables and acceptance criteria are on the sprint container abd-r2-3.",
       "status": "closed",
+      "close_reason": "PR #336 head 784bebe64024a5275cc6b24c3248a85e9b76920c; development gate dev-20261214T001200Z-abd-r2-3 passed.",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -2514,7 +2586,7 @@
           "assignee": "tally",
           "f": "2026-12-14T00:13:43.573Z",
           "id": "abd-r2-3.group-dev",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -2537,6 +2609,7 @@
       "title": "r2-3: QA round 1",
       "description": "QA round 1 of abd-r2-3.group-dev (sprint r2-3), after its checked task closes.",
       "status": "closed",
+      "close_reason": "Closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -2551,7 +2624,7 @@
           "assignee": "ab-quality",
           "f": "2026-12-14T00:15:24.475Z",
           "id": "abd-r2-3.group-qa",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -2567,6 +2640,7 @@
       "title": "r2-3: triage",
       "description": "Triage every finding filed by abd-r2-3.group-qa into as few fixes as possible.",
       "status": "closed",
+      "close_reason": "2 findings -> abd-r2-3.fix1",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -2581,7 +2655,7 @@
           "assignee": "ab-lead",
           "f": "2026-12-14T00:15:47.147Z",
           "id": "abd-r2-3.group-triage",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -2597,6 +2671,7 @@
       "title": "r2-4: unreadable phase file refuses; Bd method for r2-7",
       "description": "Review W1 F23: phase._raw returns a typed Refusal with a remedy instead of {} when the phase file cannot be read or parsed. Also adds the Bd method in bd.py where cli._plan_beads lands, for r2-7 (arch-hex 60): a phase-scoped read (bd ready/list -l phase-<x> --exclude-label anchor), the same shape as today's call. arch-ai ruling 12-12: no timeout is added or changed here. F5's default bound moves into A4 (abd-n5of) as a setting with a global default (ANC-141); no constant in code, and no fail-fast timeout (ANC-147). Source bead: abd-0g3v.\n",
       "status": "closed",
+      "close_reason": "children closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -2611,7 +2686,7 @@
           "assignee": null,
           "f": "2026-12-13T11:37:36.78Z",
           "id": "abd-r2-4",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -2627,6 +2702,7 @@
       "title": "r2-4 blocking: Line-budget ratchet is red: the head counts 6108 non-test Python lines against the inherited budget 6094 (+14).",
       "description": "Line-budget ratchet is red: the head counts 6108 non-test Python lines against the inherited budget 6094 (+14).\n\n## Deliverables\n1. Delete dead code first; a ratchet raise needs arch-ai's approval and is committed on this PR with the recount equal to the approved number.\n\n## Evidence\nPR 321 head 8f79f1b: CI line-budget red\nmerged tree 6108 vs ci.yml --budget 6094 (+14)\n\nFixed on a new layer at the top of stack phase-r2. QA verifies the fix after its sanity check; the sanity check judges only the acceptance criteria below.",
       "status": "closed",
+      "close_reason": "fix abd-r2-4.fix1-fix",
       "type": "bug",
       "labels": [
         "phase-r2",
@@ -2642,7 +2718,7 @@
           "assignee": null,
           "f": "2026-12-13T11:03:02.344Z",
           "id": "abd-r2-4-qa-1",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -2658,6 +2734,7 @@
       "title": "r2-4 blocking: phase._raw now returns a Refusal, but develop's cron-impl calls _raw(...).get('phase-lead'). On the merged tree an unreadable phase file raises AttributeError at every cron tick instead of the typed remedy. This PR's tree lacks the file, so CI cannot see it.",
       "description": "phase._raw now returns a Refusal, but develop's cron-impl calls _raw(...).get('phase-lead'). On the merged tree an unreadable phase file raises AttributeError at every cron tick instead of the typed remedy. This PR's tree lacks the file, so CI cannot see it.\n\n## Deliverables\n1. In atm-bd-cron-impl.py check isinstance(raw, Refusal) and report it as a skip carrying the refusal message (nag skipped, tick continues); add a deterministic test; land it with this layer or the integration merge.\n\n## Evidence\nplugins/atm-bd-lite/scripts/atm-bd-cron-impl.py:34 on develop (#315)\ncrates/atm-bd-types/python/atm_bd/phase.py:22 on this head\ngit merge-tree develop + 8f79f1b merges clean\n\nFixed on a new layer at the top of stack phase-r2. QA verifies the fix after its sanity check; the sanity check judges only the acceptance criteria below.",
       "status": "closed",
+      "close_reason": "fix abd-phase-r2.end-fixes (needs the develop-merged tree; arch-ai agreed)",
       "type": "bug",
       "labels": [
         "phase-r2",
@@ -2673,7 +2750,7 @@
           "assignee": null,
           "f": "2026-12-13T11:03:11.35Z",
           "id": "abd-r2-4-qa-2",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -2689,6 +2766,7 @@
       "title": "r2-4 blocking: Dev gate ANC-141 is underspecified (0.19-0.31, three runs): the PR text says timeout behavior is retained but not that no timeout is added or hard-coded here and that the global-default setting is A4.",
       "description": "Dev gate ANC-141 is underspecified (0.19-0.31, three runs): the PR text says timeout behavior is retained but not that no timeout is added or hard-coded here and that the global-default setting is A4.\n\n## Deliverables\n1. State in the PR text: no timeout is added, lowered or hard-coded; cli._plan_beads keeps START_STOP_COMMAND_TIMEOUT_SECONDS unchanged; the setting with a global default is A4 (abd-n5of, ANC-141). Rerun the gate three times.\n\n## Evidence\ndev-20261213T101753Z-abd-r2-4\ndev-20261213T101754Z-abd-r2-4\ndev-20261213T101755Z-abd-r2-4\nANC-141 underspecified 0.19/0.31/0.24\nabd-n5of\n\nFixed on a new layer at the top of stack phase-r2. QA verifies the fix after its sanity check; the sanity check judges only the acceptance criteria below.",
       "status": "closed",
+      "close_reason": "fix abd-r2-4.fix1-fix",
       "type": "bug",
       "labels": [
         "phase-r2",
@@ -2704,7 +2782,7 @@
           "assignee": null,
           "f": "2026-12-13T11:03:02.967Z",
           "id": "abd-r2-4-qa-3",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -2720,6 +2798,7 @@
       "title": "r2-4 blocking: Dev gate ANC-141 fails 3 of 3 on r2-4 (not_addressed 0.25-0.33) after the qa-3 text fix: r2-4 states plainly that the global-default timeout setting is built in A4, so the cell cannot be satisfied here. qa-1 is verified fixed.",
       "description": "Dev gate ANC-141 fails 3 of 3 on r2-4 (not_addressed 0.25-0.33) after the qa-3 text fix: r2-4 states plainly that the global-default timeout setting is built in A4, so the cell cannot be satisfied here. qa-1 is verified fixed.\n\n## Deliverables\n1. arch-ai rules that ANC-141 is not judged on r2-4 (recorded with these three run ids), on the condition that A4's bead abd-n5of judges ANC-141 and may not exclude it; ab-quality records the ruling and closes this finding.\n\n## Evidence\ndev-20261213T111929Z-abd-r2-4\ndev-20261213T111930Z-abd-r2-4\ndev-20261213T111931Z-abd-r2-4\nANC-141 not_addressed 0.25-0.33\nPR 321 body: timeout setting moves to A4 (abd-n5of)\nPR 323 head 7dc5b67: line-budget fixed, six green\n\nFixed on a new layer at the top of stack phase-r2. QA verifies the fix after its sanity check; the sanity check judges only the acceptance criteria below.",
       "status": "closed",
+      "close_reason": "arch-ai ruling: ANC-141 not judged on r2-4, scope moved to A4 (abd-n5of); runs dev-20261213T111929Z/111930Z/111931Z-abd-r2-4 recorded. -- ab-quality",
       "type": "bug",
       "labels": [
         "phase-r2",
@@ -2735,7 +2814,7 @@
           "assignee": null,
           "f": "2026-12-13T11:34:18.075Z",
           "id": "abd-r2-4-qa-4",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -2751,6 +2830,7 @@
       "title": "r2-4: fix abd-r2-4-qa-1, abd-r2-4-qa-3: line budget +14 and ANC-141 PR text",
       "description": "Fix blocking finding abd-r2-4-qa-1, abd-r2-4-qa-3 (round 1), filed by ab-quality in abd-r2-4.group-qa.\n\nRemedy: (1) qa-1: delete dead code to bring the merged tree back to 6094 or below; if none is safely deletable, report the line-by-line reason to ab-lead for an arch-ai raise. (2) qa-3: in the r2-4 PR (#321) text state that no timeout is added, lowered or hard-coded, that cli._plan_beads keeps START_STOP_COMMAND_TIMEOUT_SECONDS unchanged, and that its global-default setting is A4 (abd-n5of, ANC-141).\n\nCommit the fix on the sprint's stack, then close this bead. The filing reviewer's verification follows.\n\n## Deliverables\n1. (1) qa-1: delete dead code to bring the merged tree back to 6094 or below; if none is safely deletable, report the line-by-line reason to ab-lead for an arch-ai raise. (2) qa-3: in the r2-4 PR (#321) text state that no timeout is added, lowered or hard-coded, that cli._plan_beads keeps START_STOP_COMMAND_TIMEOUT_SECONDS unchanged, and that its global-default setting is A4 (abd-n5of, ANC-141).",
       "status": "closed",
+      "close_reason": "Closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -2765,7 +2845,7 @@
           "assignee": "tally",
           "f": "2026-12-13T11:18:57.381Z",
           "id": "abd-r2-4.fix1-fix",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -2788,6 +2868,7 @@
       "title": "r2-4: verify the fix of abd-r2-4-qa-1, abd-r2-4-qa-3",
       "description": "Fix verification of abd-r2-4.fix1-fix for finding abd-r2-4-qa-1, abd-r2-4-qa-3, by its filing reviewer ab-quality only, after its checked task closes.",
       "status": "closed",
+      "close_reason": "Closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -2802,7 +2883,7 @@
           "assignee": "ab-quality",
           "f": "2026-12-13T11:22:54.475Z",
           "id": "abd-r2-4.fix1-qa",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -2818,6 +2899,7 @@
       "title": "r2-4: triage",
       "description": "Triage every finding filed by abd-r2-4.fix1-qa into as few fixes as possible.",
       "status": "closed",
+      "close_reason": "Fix QA PASS on #323 (7dc5b67); no new findings",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -2832,7 +2914,7 @@
           "assignee": "ab-lead",
           "f": "2026-12-13T11:37:32.177Z",
           "id": "abd-r2-4.fix1-triage",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -2848,6 +2930,7 @@
       "title": "r2-4: dev",
       "description": "Dev work for sprint r2-4. The deliverables and acceptance criteria are on the sprint container abd-r2-4.",
       "status": "closed",
+      "close_reason": "Closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -2862,7 +2945,7 @@
           "assignee": "tally",
           "f": "2026-12-13T10:17:08.791Z",
           "id": "abd-r2-4.group-dev",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -2892,6 +2975,7 @@
       "title": "r2-4: QA round 1",
       "description": "QA round 1 of abd-r2-4.group-dev (sprint r2-4), after its checked task closes.",
       "status": "closed",
+      "close_reason": "Closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -2906,7 +2990,7 @@
           "assignee": "ab-quality",
           "f": "2026-12-13T10:20:59.023Z",
           "id": "abd-r2-4.group-qa",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -2922,6 +3006,7 @@
       "title": "r2-4: triage",
       "description": "Triage every finding filed by abd-r2-4.group-qa into as few fixes as possible.",
       "status": "closed",
+      "close_reason": "Triaged: fix abd-r2-4.fix1-fix (qa-1, qa-3); qa-2 to abd-phase-r2.end-fixes",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -2936,7 +3021,7 @@
           "assignee": "ab-lead",
           "f": "2026-12-13T11:03:11.834Z",
           "id": "abd-r2-4.group-triage",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -2952,6 +3037,7 @@
       "title": "r2-5: templates' bd queries exclude anchor beads",
       "description": "Review W1 F7: every bd list/ready in agent templates gets --exclude-label anchor (ANC-144); triage's read gets -n 0. Source bead: abd-fien.",
       "status": "closed",
+      "close_reason": "children closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -2966,7 +3052,7 @@
           "assignee": null,
           "f": "2026-12-13T07:51:57.635Z",
           "id": "abd-r2-5",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -2982,6 +3068,7 @@
       "title": "r2-5: dev",
       "description": "Dev work for sprint r2-5. The deliverables and acceptance criteria are on the sprint container abd-r2-5.",
       "status": "closed",
+      "close_reason": "Closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -2996,7 +3083,7 @@
           "assignee": "tally",
           "f": "2026-12-13T07:49:33.687Z",
           "id": "abd-r2-5.group-dev",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -3026,6 +3113,7 @@
       "title": "r2-5: QA round 1",
       "description": "QA round 1 of abd-r2-5.group-dev (sprint r2-5), after its checked task closes.",
       "status": "closed",
+      "close_reason": "Closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -3040,7 +3128,7 @@
           "assignee": "ab-quality",
           "f": "2026-12-13T07:51:47.454Z",
           "id": "abd-r2-5.group-qa",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -3056,6 +3144,7 @@
       "title": "r2-5: triage",
       "description": "Triage every finding filed by abd-r2-5.group-qa into as few fixes as possible.",
       "status": "closed",
+      "close_reason": "QA PASS round 1 on #314 (68f2442); no findings filed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -3070,7 +3159,7 @@
           "assignee": "ab-lead",
           "f": "2026-12-13T07:51:56.394Z",
           "id": "abd-r2-5.group-triage",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -3086,6 +3175,7 @@
       "title": "r2-6: delete unused Rust Phase BO types",
       "description": "arch-ai decision 12-12 (F21): delete the unused Phase BO types (~250 lines). Consumer search in atm-bd, hexide-bd and atm-core goes in the PR body. If any build breaks, stop and report to ab-lead. Source bead: abd-9zjg.",
       "status": "closed",
+      "close_reason": "children closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -3100,7 +3190,7 @@
           "assignee": null,
           "f": "2026-12-13T07:47:32.572Z",
           "id": "abd-r2-6",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -3116,6 +3206,7 @@
       "title": "r2-6: dev",
       "description": "Dev work for sprint r2-6. The deliverables and acceptance criteria are on the sprint container abd-r2-6.",
       "status": "closed",
+      "close_reason": "Closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -3130,7 +3221,7 @@
           "assignee": "tally",
           "f": "2026-12-13T07:44:15.432Z",
           "id": "abd-r2-6.group-dev",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -3153,6 +3244,7 @@
       "title": "r2-6: QA round 1",
       "description": "QA round 1 of abd-r2-6.group-dev (sprint r2-6), after its checked task closes.",
       "status": "closed",
+      "close_reason": "Closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -3167,7 +3259,7 @@
           "assignee": "ab-quality",
           "f": "2026-12-13T07:46:40.983Z",
           "id": "abd-r2-6.group-qa",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -3183,6 +3275,7 @@
       "title": "r2-6: triage",
       "description": "Triage every finding filed by abd-r2-6.group-qa into as few fixes as possible.",
       "status": "closed",
+      "close_reason": "QA PASS round 1 on #313 (9c00e48); no findings filed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -3197,7 +3290,7 @@
           "assignee": "ab-lead",
           "f": "2026-12-13T07:47:31.18Z",
           "id": "abd-r2-6.group-triage",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -3213,6 +3306,7 @@
       "title": "r2-7: core never imports the CLI",
       "description": "Review W1 F8/F19/F20: A5's CoreProfile.validate imports cli helpers; move them to core, one restore() helper. ~21 lines. Source bead: abd-9upk.\n\nPlan-review and gate notes:\narch-hex 60: _load_profile moves to profile.py (not plugins.py); _plan_beads lands as a Bd method in bd.py, done by r2-4 first; r2-7 follows r2-4, not r2-3.\nBehavior is unchanged: implementation modules under .atm-bd/<profile>/ still import as A5 shipped them (ANC-094); the moved _plan_beads query keeps bd ready/list -l phase-<x> --exclude-label anchor (ANC-144).\n",
       "status": "closed",
+      "close_reason": "children closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -3227,7 +3321,7 @@
           "assignee": null,
           "f": "2026-12-13T12:08:46.353Z",
           "id": "abd-r2-7",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -3243,6 +3337,7 @@
       "title": "r2-7 blocking: Dev gate fails 3 of 3 on ANC-094 and ANC-145: the PR text copies the bead but never says the repository override still loads (and which test shows it) or that the moved plan read goes only through Bd.run.",
       "description": "Dev gate fails 3 of 3 on ANC-094 and ANC-145: the PR text copies the bead but never says the repository override still loads (and which test shows it) or that the moved plan read goes only through Bd.run.\n\n## Deliverables\n1. Add to the PR body: _load_profile in profile.py still resolves plugins.resolve(name, beads_repo) so a module under .atm-bd/<profile>/ loads as A5 shipped it (ANC-094), covered by test_repo_profile_override_drives_start_and_verify and test_upgrade_reports_repository_implementation_override; and the plan read calls only Bd.phase and Bd.plan_beads through Bd.run, git grep of the bd literal outside tests = bd.py:37 (ANC-145). Rerun the gate three times.\n\n## Evidence\ndev-20261213T115755Z-abd-r2-7\ndev-20261213T115755Z-abd-r2-7-2\ndev-20261213T115758Z-abd-r2-7\nANC-094 underspecified 0.44-0.52\nANC-145 underspecified/not_addressed 0.56-0.66\n\nFixed on a new layer at the top of stack phase-r2. QA verifies the fix after its sanity check; the sanity check judges only the acceptance criteria below.",
       "status": "closed",
+      "close_reason": "verified fixed at 9b5b49b: gate 3/3 dev-20261213T120730Z/120731Z/120731Z-2; ratchet 6094. -- ab-quality",
       "type": "bug",
       "labels": [
         "phase-r2",
@@ -3258,7 +3353,7 @@
           "assignee": null,
           "f": "2026-12-13T12:07:49.005Z",
           "id": "abd-r2-7-qa-1",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -3274,6 +3369,7 @@
       "title": "r2-7 important: The ratchet is slack: the PR deletes about 14 lines so the stack tree counts 6094, but ci.yml still has --budget 6108, leaving 14 lines of headroom.",
       "description": "The ratchet is slack: the PR deletes about 14 lines so the stack tree counts 6094, but ci.yml still has --budget 6108, leaving 14 lines of headroom.\n\n## Deliverables\n1. Set --budget 6094 in ci.yml on this PR (a lowering needs no approval) so the recount equals the budget.\n\n## Evidence\nmerged stack tree counts 6094\nci.yml --budget 6108\nPR 326 head 40ec905\n\nFixed on a new layer at the top of stack phase-r2. QA verifies the fix after its sanity check; the sanity check judges only the acceptance criteria below.",
       "status": "closed",
+      "close_reason": "verified fixed at 9b5b49b: gate 3/3 dev-20261213T120730Z/120731Z/120731Z-2; ratchet 6094. -- ab-quality",
       "type": "bug",
       "labels": [
         "phase-r2",
@@ -3289,7 +3385,7 @@
           "assignee": null,
           "f": "2026-12-13T12:07:51.833Z",
           "id": "abd-r2-7-qa-2",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -3305,6 +3401,7 @@
       "title": "r2-7: dev",
       "description": "Dev work for sprint r2-7. The deliverables and acceptance criteria are on the sprint container abd-r2-7.",
       "status": "closed",
+      "close_reason": "Closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -3319,7 +3416,7 @@
           "assignee": "ledger",
           "f": "2026-12-13T11:54:14.291Z",
           "id": "abd-r2-7.group-dev",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -3342,6 +3439,7 @@
       "title": "r2-7: QA round 1",
       "description": "QA round 1 of abd-r2-7.group-dev (sprint r2-7), after its checked task closes.",
       "status": "closed",
+      "close_reason": "Closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -3356,7 +3454,7 @@
           "assignee": "ab-quality",
           "f": "2026-12-13T11:58:51.566Z",
           "id": "abd-r2-7.group-qa",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -3372,6 +3470,7 @@
       "title": "r2-7: triage",
       "description": "Triage every finding filed by abd-r2-7.group-qa into as few fixes as possible.",
       "status": "closed",
+      "close_reason": "Both findings fixed in-layer on #326 (top, unfrozen); QA PASS at 9b5b49b",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -3386,7 +3485,7 @@
           "assignee": "ab-lead",
           "f": "2026-12-13T12:08:45.279Z",
           "id": "abd-r2-7.group-triage",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -3402,6 +3501,7 @@
       "title": "r2-8: atm command timeout and nag sender identity",
       "description": "Fix sprint added to phase r2 by re-planning (arch-ai 13 Dec, \"Go on both one-line fixes, inside phase r2\"). Text copied verbatim:\n\"(1) abd-itp7: raise COMMAND_TIMEOUT_SECONDS (atm_bd/__init__.py:7) so 'atm members' (2.77s) fits. ANC-147 forbids only shortening bd timeouts; no fail-fast timeouts.\n(2) abd-jhgb: the nag bridge sends as the phase lead's identity, not cron@tool.\nEach fix gets a test, and in the same PR file an atm-core issue for each (atm members latency; cron@tool send refusal / native reminder), linked at the workaround per CLAUDE.md.\"\n\nBase: nag.py (0.25.19/0.25.20) is on develop, not yet on integrate/phase-r2. Cut the branch from the current stack top and merge origin/develop into it first, so the fix applies to the shipped nag.py.\nGoverning anchor (verbatim): ANC-147: atm-bd must not shorten the timeout of a bd call in order to fail fast; a bd call is made fast by limiting the beads it reads, not by lowering its timeout.\nDoes not close: r2-3 (profile-bases), the end-fixes items.\n",
       "status": "closed",
+      "close_reason": "children closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -3416,7 +3516,7 @@
           "assignee": null,
           "f": "2026-12-13T23:27:16.784Z",
           "id": "abd-r2-8",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -3432,6 +3532,7 @@
       "title": "r2-8 blocking: The real ATM rejects the new nag sender: --as lead@team is an invalid identity, and a bare --as must match the ATM_IDENTITY base agent. Every cron nag send would fail with NAG_FAILED; the test fake accepts what ATM refuses.",
       "description": "The real ATM rejects the new nag sender: --as lead@team is an invalid identity, and a bare --as must match the ATM_IDENTITY base agent. Every cron nag send would fail with NAG_FAILED; the test fake accepts what ATM refuses.\n\n## Deliverables\n1. Send as the bare lead with the call's ATM_IDENTITY set to that bare lead (and ATM_TEAM); make the fake reject an @ in --as or identity and a mismatch with the env identity; assert the sender on both send paths against it; keep the atm-core 2713 link.\n\n## Evidence\nnag.py: --as lead@team\nreal atm send --as ab-lead@atm-bd --dry-run: caller identity is invalid\natm send --as ab-lead with ATM_IDENTITY=ab-quality: must use the same base agent\ntest_nag.py fake never validates --as\n\nFixed on a new layer at the top of stack phase-r2. QA verifies the fix after its sanity check; the sanity check judges only the acceptance criteria below.",
       "status": "closed",
+      "close_reason": "fix abd-r2-8.fix1-fix",
       "type": "bug",
       "labels": [
         "phase-r2",
@@ -3447,7 +3548,7 @@
           "assignee": null,
           "f": "2026-12-13T22:13:48.631Z",
           "id": "abd-r2-8-qa-1",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -3463,6 +3564,7 @@
       "title": "r2-8 important: A missing phase lead used to still remind the holder; now nothing is sent, but the test keeps the name saying it still reminds.",
       "description": "A missing phase lead used to still remind the holder; now nothing is sent, but the test keeps the name saying it still reminds.\n\n## Deliverables\n1. Keep the holder reminder or rename the test and state in the PR body that a missing lead now sends nothing.\n\n## Evidence\ntest_missing_lead_still_reminds_holder_and_names_remedy now asserts only a list call\nnag.py raises before the holder send when lead is missing\n\nFixed on a new layer at the top of stack phase-r2. QA verifies the fix after its sanity check; the sanity check judges only the acceptance criteria below.",
       "status": "closed",
+      "close_reason": "fix abd-r2-8.fix1-fix",
       "type": "bug",
       "labels": [
         "phase-r2",
@@ -3478,7 +3580,7 @@
           "assignee": null,
           "f": "2026-12-13T22:13:49.35Z",
           "id": "abd-r2-8-qa-2",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -3494,6 +3596,7 @@
       "title": "r2-8 blocking: line-budget is red: 6246 against --budget 6158, because the develop merge replaced the approved 6174; r2-8 itself adds +3.",
       "description": "line-budget is red: 6246 against --budget 6158, because the develop merge replaced the approved 6174; r2-8 itself adds +3.\n\n## Deliverables\n1. Sweep unused code first, recount, then ask arch-ai to approve the number; QA does not approve raises.\n\n## Evidence\nmerged tree counts 6246\nci.yml --budget 6158\n#333 approved 6174 dropped by the develop merge\ndevelop plus #333 alone counts 6243\n\nFixed on a new layer at the top of stack phase-r2. QA verifies the fix after its sanity check; the sanity check judges only the acceptance criteria below.",
       "status": "closed",
+      "close_reason": "fix abd-r2-8.fix1-fix",
       "type": "bug",
       "labels": [
         "phase-r2",
@@ -3509,7 +3612,7 @@
           "assignee": null,
           "f": "2026-12-13T22:13:50.21Z",
           "id": "abd-r2-8-qa-3",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -3525,6 +3628,7 @@
       "title": "r2-8 blocking: Dev gate fails 3 of 3 on ANC-147: the PR text never states that no bd timeout was shortened.",
       "description": "Dev gate fails 3 of 3 on ANC-147: the PR text never states that no bd timeout was shortened.\n\n## Deliverables\n1. Add to the PR body that COMMAND_TIMEOUT_SECONDS is read only by the atm members call (atm.py:64), has no bd reader, and bd.py is untouched, so ANC-147 holds; rerun three times.\n\n## Evidence\ndev-20261213T221233Z-abd-r2-8\ndev-20261213T221233Z-abd-r2-8-2\ndev-20261213T221234Z-abd-r2-8\nANC-147 asserted_only, evidenced no 0.88\n\nFixed on a new layer at the top of stack phase-r2. QA verifies the fix after its sanity check; the sanity check judges only the acceptance criteria below.",
       "status": "closed",
+      "close_reason": "fix abd-r2-8.fix1-fix",
       "type": "bug",
       "labels": [
         "phase-r2",
@@ -3540,7 +3644,7 @@
           "assignee": null,
           "f": "2026-12-13T22:13:51.286Z",
           "id": "abd-r2-8-qa-4",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -3556,6 +3660,7 @@
       "title": "r2-8 blocking: python is red: pyright rejects the untyped options dict in _atm (timeout and env mixed, then passed with **).",
       "description": "python is red: pyright rejects the untyped options dict in _atm (timeout and env mixed, then passed with **).\n\n## Deliverables\n1. Call _command(cmd, Path.cwd(), timeout=_timeout_for(cmd, deadline), env=env) directly and rerun pyright and the python job.\n\n## Evidence\npython check red on 65eb536\ncron_collect.py:107-108 reportArgumentType\noptions dict mixes float and env dict\n\nFixed on a new layer at the top of stack phase-r2. QA verifies the fix after its sanity check; the sanity check judges only the acceptance criteria below.",
       "status": "closed",
+      "close_reason": "fix abd-r2-8.fix2-fix",
       "type": "bug",
       "labels": [
         "phase-r2",
@@ -3571,7 +3676,7 @@
           "assignee": null,
           "f": "2026-12-13T22:31:49.615Z",
           "id": "abd-r2-8-qa-5",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -3587,6 +3692,7 @@
       "title": "r2-8 blocking: ANC-147 gate fails 3 of 3: its evidenced question asks for evidence that a bd read was narrowed without lowering a timeout, which a change that reads no bead cannot give; the item text already says no bd timeout changed.",
       "description": "ANC-147 gate fails 3 of 3: its evidenced question asks for evidence that a bd read was narrowed without lowering a timeout, which a change that reads no bead cannot give; the item text already says no bd timeout changed.\n\n## Deliverables\n1. arch-ai rules: judge ANC-147 with a question retuned for non-bd changes, or record ANC-147 not applicable to r2-8 with these run ids. QA cannot waive a cell.\n\n## Evidence\ndev-20261213T222647Z-abd-r2-8\ndev-20261213T222647Z-abd-r2-8-2\ndev-20261213T222648Z-abd-r2-8\nANC-147 evidenced no 0.79-0.94\n\nFixed on a new layer at the top of stack phase-r2. QA verifies the fix after its sanity check; the sanity check judges only the acceptance criteria below.",
       "status": "closed",
+      "close_reason": "Not applicable to r2-8 (arch-ai ruling 01M9RVMT3MR4W8SECGAP5RFE5A). ANC-147: 'atm-bd must not shorten the timeout of a bd call in order to fail fast; a bd call is made fast by limiting the beads it reads, not by lowering its timeout.' r2-8 makes no bd call (bd.py untouched). Runs: dev-20261213T222647Z-abd-r2-8, dev-20261213T222647Z-abd-r2-8-2, dev-20261213T222648Z-abd-r2-8.",
       "type": "bug",
       "labels": [
         "phase-r2",
@@ -3602,7 +3708,7 @@
           "assignee": null,
           "f": "2026-12-13T23:26:20.094Z",
           "id": "abd-r2-8-qa-6",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -3618,6 +3724,7 @@
       "title": "r2-8: fix abd-r2-8-qa-1: nag sender rejected by real ATM; holder reminder dropped; budget dropped by merge; ANC-147 not stated",
       "description": "Fix blocking finding abd-r2-8-qa-1 (round 1), filed by ab-quality in abd-r2-8.group-qa.\n\nRemedy: (1) qa-1: send as the bare phase lead with ATM_IDENTITY set to that lead and ATM_TEAM in the call env (never --as lead@team); make the test fake reject an @ in --as or identity and an --as that differs from ATM_IDENTITY; assert the sender on both send paths; keep the atm-core#2713 link. (2) qa-2: keep the holder reminder when the lead is missing (the old behavior the test name states). (3) qa-3: restore the approved --budget 6174 in ci.yml that the develop merge dropped; sweep unused code; report the recount to ab-lead (no raise in the PR; arch-ai approves the number). (4) qa-4: add to the PR body that COMMAND_TIMEOUT_SECONDS is read only by the atm members call (atm.py:64), has no bd reader, and bd.py is untouched, so ANC-147 holds.\n\nCommit the fix on the sprint's stack, then close this bead. The filing reviewer's verification follows.\n\n## Deliverables\n1. (1) qa-1: send as the bare phase lead with ATM_IDENTITY set to that lead and ATM_TEAM in the call env (never --as lead@team); make the test fake reject an @ in --as or identity and an --as that differs from ATM_IDENTITY; assert the sender on both send paths; keep the atm-core#2713 link. (2) qa-2: keep the holder reminder when the lead is missing (the old behavior the test name states). (3) qa-3: restore the approved --budget 6174 in ci.yml that the develop merge dropped; sweep unused code; report the recount to ab-lead (no raise in the PR; arch-ai approves the number). (4) qa-4: add to the PR body that COMMAND_TIMEOUT_SECONDS is read only by the atm members call (atm.py:64), has no bd reader, and bd.py is untouched, so ANC-147 holds.",
       "status": "closed",
+      "close_reason": "Closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -3632,7 +3739,7 @@
           "assignee": "ledger",
           "f": "2026-12-13T22:26:17.882Z",
           "id": "abd-r2-8.fix1-fix",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -3655,6 +3762,7 @@
       "title": "r2-8: verify the fix of abd-r2-8-qa-1",
       "description": "Fix verification of abd-r2-8.fix1-fix for finding abd-r2-8-qa-1, by its filing reviewer ab-quality only, after its checked task closes.",
       "status": "closed",
+      "close_reason": "Closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -3669,7 +3777,7 @@
           "assignee": "ab-quality",
           "f": "2026-12-13T22:31:35.987Z",
           "id": "abd-r2-8.fix1-qa",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -3685,6 +3793,7 @@
       "title": "r2-8: triage",
       "description": "Triage every finding filed by abd-r2-8.fix1-qa into as few fixes as possible.",
       "status": "closed",
+      "close_reason": "qa-5 -> fix2; qa-6 closed N/A (arch-ai ruling)",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -3699,7 +3808,7 @@
           "assignee": "ab-lead",
           "f": "2026-12-13T23:26:24.247Z",
           "id": "abd-r2-8.fix1-triage",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -3715,6 +3824,7 @@
       "title": "r2-8: fix abd-r2-8-qa-5: pyright rejects the mixed options dict in cron_collect._atm",
       "description": "Fix blocking finding abd-r2-8-qa-5 (round 1), filed by ab-quality in abd-r2-8.fix1-qa.\n\nRemedy: qa-5: in cron_collect.py _atm, call _command(cmd, Path.cwd(), timeout=_timeout_for(cmd, deadline), env=env) directly instead of the mixed options dict; rerun pyright and the python job green.\n\nCommit the fix on the sprint's stack, then close this bead. The filing reviewer's verification follows.\n\n## Deliverables\n1. qa-5: in cron_collect.py _atm, call _command(cmd, Path.cwd(), timeout=_timeout_for(cmd, deadline), env=env) directly instead of the mixed options dict; rerun pyright and the python job green.",
       "status": "closed",
+      "close_reason": "Closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -3729,7 +3839,7 @@
           "assignee": "ledger",
           "f": "2026-12-13T23:20:27.779Z",
           "id": "abd-r2-8.fix2-fix",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -3745,6 +3855,7 @@
       "title": "r2-8: verify the fix of abd-r2-8-qa-5",
       "description": "Fix verification of abd-r2-8.fix2-fix for finding abd-r2-8-qa-5, by its filing reviewer ab-quality only, after its checked task closes.",
       "status": "closed",
+      "close_reason": "Closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -3759,7 +3870,7 @@
           "assignee": "ab-quality",
           "f": "2026-12-13T23:27:03.346Z",
           "id": "abd-r2-8.fix2-qa",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -3775,6 +3886,7 @@
       "title": "r2-8: triage",
       "description": "Triage every finding filed by abd-r2-8.fix2-qa into as few fixes as possible.",
       "status": "closed",
+      "close_reason": "QA PASS #335 at b43034b50e2bb080422a78392b88c27de838c1f7",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -3789,7 +3901,7 @@
           "assignee": "ab-lead",
           "f": "2026-12-13T23:27:06.843Z",
           "id": "abd-r2-8.fix2-triage",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -3805,6 +3917,7 @@
       "title": "r2-8: dev",
       "description": "Dev work for sprint r2-8. The deliverables and acceptance criteria are on the sprint container abd-r2-8.",
       "status": "closed",
+      "close_reason": "Closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -3819,7 +3932,7 @@
           "assignee": "ledger",
           "f": "2026-12-13T22:11:27.252Z",
           "id": "abd-r2-8.group-dev",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -3842,6 +3955,7 @@
       "title": "r2-8: QA round 1",
       "description": "QA round 1 of abd-r2-8.group-dev (sprint r2-8), after its checked task closes.",
       "status": "closed",
+      "close_reason": "Closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -3856,7 +3970,7 @@
           "assignee": "ab-quality",
           "f": "2026-12-13T22:13:18.707Z",
           "id": "abd-r2-8.group-qa",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -3872,6 +3986,7 @@
       "title": "r2-8: triage",
       "description": "Triage every finding filed by abd-r2-8.group-qa into as few fixes as possible.",
       "status": "closed",
+      "close_reason": "4 findings -> abd-r2-8.fix1",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -3886,7 +4001,7 @@
           "assignee": "ab-lead",
           "f": "2026-12-13T22:13:52.054Z",
           "id": "abd-r2-8.group-triage",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -3902,6 +4017,7 @@
       "title": "r2-9: hooks answer ATM's doctor call",
       "description": "Sprint added to phase r2 by re-planning (Rand 16:28 PT via arch-ai, msg 01M9RZ735DHH8NDER05BW3AEP3). Source bead: abd-3uau. Rand, verbatim: \"This must be fixed at atm-bd: atm-bd-lite's scripts only handle real task events and never answer the health check\".\narch-ai scope, verbatim: \"Fix it once, in the shared atm-bd hook/cron entry that every profile's scripts go through (lite and hexide), so any hook answers ATM's doctor call per the atm hook protocol without per-script code. Test: each registered hook, given a doctor request, replies within its deadline (deterministic, no sleeps), and 'atm doctor --team atm-bd' shows no ATM_HOOK_TIMEOUT.\"\nEvidence (fenix@atm-dev, atm-core#2712): on atm 1.7.2, 'atm doctor --team atm-bd' gets ATM_HOOK_TIMEOUT from atm-bd-cron.py (2735 ms), atm-bd-task-assign-hook.py and atm-bd-task-hook.py (2499 ms each). Reproduce: atm doctor --team atm-bd --json | jq .hooks.\nThe doctor reply lives in shared atm_bd code that every profile's hook and cron entry reaches (not in each lite script), so hexide gets it through atm-bd. No new cron behavior and no bd query (Rand 16:03: cron is dispatch only); answering doctor is protocol, not a cron check.\n\nAdded by Rand (13 Dec, direct): \"This needs to be documented as part of atm-bd-profile-authoring skill on a references/hook-arthoring.md (or similar)\". Write .claude/skills/atm-bd-profile-authoring/references/hook-authoring.md: how a profile's hook and cron entry scripts answer ATM's doctor call through the public atm_bd entry point this sprint adds (its name, how to call it first in a hook's main, what it replies, and the deadline), that lite's hooks go through it already, and that a profile whose hooks don't import atm_bd (e.g. its own module entry) must call it. Link it from SKILL.md and references/references.md, and keep the kit neutral (no profile names besides atm-bd-lite).\n\nAdded by Rand (13 Dec, direct): \"The hook-authoring page should detail all info necessary to create 'atm task' hooks\". So hook-authoring.md is a complete guide to writing atm task hooks: the events (task.assign, task.start, task.close, and the cron schedule entry), how a hook is registered and where (profile.toml/settings, module_path, cwd, timeout_ms), the request each event receives and the reply it must give (protocol fields, success and refusal shapes, deadlines), the doctor call, the launcher/bootstrap pattern with its Python 3.8 compatibility and refusal fallback, the copy-first rule for entry scripts, and how to test a hook deterministically. Every fact comes from the code or atm's own docs (cite the source), with nothing invented.\n",
       "status": "closed",
+      "close_reason": "children closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -3916,7 +4032,7 @@
           "assignee": null,
           "f": "2026-12-14T02:06:30.033Z",
           "id": "abd-r2-9",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -3932,6 +4048,7 @@
       "title": "r2-9 blocking: The python check is red on the head: ruff format --check would reformat 2 files; the PR contains reformat-only hunks in the bootstrap and test_entry_failures.py.",
       "description": "The python check is red on the head: ruff format --check would reformat 2 files; the PR contains reformat-only hunks in the bootstrap and test_entry_failures.py.\n\n## Deliverables\n1. Revert the reformat-only hunks or format with the repo's ruff so the check passes; keep only the doctor changes.\n\n## Evidence\npython check: ruff format --check, 2 files would be reformatted\nplugins/atm-bd-lite/scripts/atm_bd_bootstrap.py\nplugins/atm-bd-lite/tests/test_entry_failures.py\n\nFixed on a new layer at the top of stack phase-r2. QA verifies the fix after its sanity check; the sanity check judges only the acceptance criteria below.",
       "status": "closed",
+      "close_reason": "fix abd-r2-9.fix1-fix",
       "type": "bug",
       "labels": [
         "phase-r2",
@@ -3947,7 +4064,7 @@
           "assignee": null,
           "f": "2026-12-14T01:17:52.941Z",
           "id": "abd-r2-9-qa-1",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -3963,6 +4080,7 @@
       "title": "r2-9 blocking: hook-authoring.md covers only the doctor call; the bead now requires everything needed to write an atm task hook (events, registration, request/reply protocol and refusals, deadlines, doctor, launcher pattern, deterministic testing), each fact sourced. No fact cites a source and the deadline is not stated.",
       "description": "hook-authoring.md covers only the doctor call; the bead now requires everything needed to write an atm task hook (events, registration, request/reply protocol and refusals, deadlines, doctor, launcher pattern, deterministic testing), each fact sourced. No fact cites a source and the deadline is not stated.\n\n## Deliverables\n1. Expand the page with those sections, each fact with its source (path:line or ATM protocol doc), neutral of profile names except atm-bd-lite; keep the SKILL.md and references.md links.\n\n## Evidence\n.claude/skills/atm-bd-profile-authoring/references/hook-authoring.md (15 lines)\nbead abd-r2-9 scope addition, msg 01M9S1XMMM2ZPWX28C3J04QT5S\n\nFixed on a new layer at the top of stack phase-r2. QA verifies the fix after its sanity check; the sanity check judges only the acceptance criteria below.",
       "status": "closed",
+      "close_reason": "fix abd-r2-9.fix1-fix",
       "type": "bug",
       "labels": [
         "phase-r2",
@@ -3978,7 +4096,7 @@
           "assignee": null,
           "f": "2026-12-14T01:17:53.729Z",
           "id": "abd-r2-9-qa-2",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -3994,6 +4112,7 @@
       "title": "r2-9 blocking: The acceptance output of atm doctor --team atm-bd --json | jq .hooks on a lite install built from the branch is not in the PR body.",
       "description": "The acceptance output of atm doctor --team atm-bd --json | jq .hooks on a lite install built from the branch is not in the PR body.\n\n## Deliverables\n1. Install the branch build in a scratch repo, run the command, paste the output in the PR body; or obtain an arch-ai ruling. QA cannot waive it.\n\n## Evidence\nPR #340 body: doctor evidence remains pending\nbead abd-r2-9 acceptance\n\nFixed on a new layer at the top of stack phase-r2. QA verifies the fix after its sanity check; the sanity check judges only the acceptance criteria below.",
       "status": "closed",
+      "close_reason": "fix abd-r2-9.fix1-fix",
       "type": "bug",
       "labels": [
         "phase-r2",
@@ -4009,7 +4128,7 @@
           "assignee": null,
           "f": "2026-12-14T01:17:54.633Z",
           "id": "abd-r2-9-qa-3",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -4025,6 +4144,7 @@
       "title": "r2-9 blocking: hook-authoring.md says atm-bd registers task modules from scripts/<hook>.py and the cron module from that directory, citing profile.py:98-108; that is the base profile's naming, and atm-bd-lite registers differently-named scripts through atm_bd_lite/__init__.py:60-61. Nothing reads profile.toml [hooks]/cron at registration. A profile author following the page would name files the registration never finds, and the cited source does not support the claim for the lite example.",
       "description": "hook-authoring.md says atm-bd registers task modules from scripts/<hook>.py and the cron module from that directory, citing profile.py:98-108; that is the base profile's naming, and atm-bd-lite registers differently-named scripts through atm_bd_lite/__init__.py:60-61. Nothing reads profile.toml [hooks]/cron at registration. A profile author following the page would name files the registration never finds, and the cited source does not support the claim for the lite example.\n\n## Deliverables\n1. State that the profile's own registration code supplies the script names (lite: atm_bd_lite/__init__.py:60-61), cite it, describe profile.py:98-108 only as the base profile's <hook>.py/cron.py naming, say profile.toml [hooks]/cron is the declaration the lite test reads; add that a launcher refusal on a doctor request returns success false with the typed message (atm_bd_refusal.py:12-14).\n\n## Evidence\n.claude/skills/atm-bd-profile-authoring/references/hook-authoring.md, Events and installation\ncrates/atm-bd-types/python/atm_bd/profile.py:98-108 (base profile: <hook>.py, cron.py)\ncrates/atm-bd-types/python/atm_bd_lite/__init__.py:60-61 (lite HOOK_SCRIPTS and atm-bd-cron.py)\n\nFixed on a new layer at the top of stack phase-r2. QA verifies the fix after its sanity check; the sanity check judges only the acceptance criteria below.",
       "status": "closed",
+      "close_reason": "fix abd-r2-9.fix2-fix",
       "type": "bug",
       "labels": [
         "phase-r2",
@@ -4040,7 +4160,7 @@
           "assignee": null,
           "f": "2026-12-14T01:56:47.403Z",
           "id": "abd-r2-9-qa-4",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -4056,6 +4176,7 @@
       "title": "r2-9: fix abd-r2-9-qa-1: ruff format red; hook-authoring page incomplete; doctor evidence missing",
       "description": "Fix blocking finding abd-r2-9-qa-1 (round 1), filed by ab-quality in abd-r2-9.group-qa.\n\nRemedy: (1) qa-1: revert reformat-only hunks in plugins/atm-bd-lite/scripts/atm_bd_bootstrap.py and plugins/atm-bd-lite/tests/test_entry_failures.py (or format with the repo ruff) so the python check is green; keep only the doctor changes. (2) qa-2 (Rand): expand .claude/skills/atm-bd-profile-authoring/references/hook-authoring.md into a complete guide to writing atm task hooks: events (task.assign/start/close, cron schedule entry), registration (where, module_path, cwd, timeout_ms), request/reply protocol with success and refusal shapes, deadlines, the doctor call and the public entry point, launcher/bootstrap pattern with refusal fallback, deterministic testing. Every fact cites its source (path:line or ATM protocol doc); neutral, naming only atm-bd-lite; keep the SKILL.md and references.md links. (3) qa-3: build the branch, install it into a scratch repo with atm-bd-lite, run 'atm doctor --team atm-bd --json | jq .hooks' there, and paste the output (no ATM_HOOK_TIMEOUT) in the PR body.\n\nCommit the fix on the sprint's stack, then close this bead. The filing reviewer's verification follows.\n\n## Deliverables\n1. (1) qa-1: revert reformat-only hunks in plugins/atm-bd-lite/scripts/atm_bd_bootstrap.py and plugins/atm-bd-lite/tests/test_entry_failures.py (or format with the repo ruff) so the python check is green; keep only the doctor changes. (2) qa-2 (Rand): expand .claude/skills/atm-bd-profile-authoring/references/hook-authoring.md into a complete guide to writing atm task hooks: events (task.assign/start/close, cron schedule entry), registration (where, module_path, cwd, timeout_ms), request/reply protocol with success and refusal shapes, deadlines, the doctor call and the public entry point, launcher/bootstrap pattern with refusal fallback, deterministic testing. Every fact cites its source (path:line or ATM protocol doc); neutral, naming only atm-bd-lite; keep the SKILL.md and references.md links. (3) qa-3: build the branch, install it into a scratch repo with atm-bd-lite, run 'atm doctor --team atm-bd --json | jq .hooks' there, and paste the output (no ATM_HOOK_TIMEOUT) in the PR body.",
       "status": "closed",
+      "close_reason": "PR #341 pushed with scratch-team doctor evidence",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -4070,7 +4191,7 @@
           "assignee": "ledger",
           "f": "2026-12-14T01:55:27.352Z",
           "id": "abd-r2-9.fix1-fix",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -4093,6 +4214,7 @@
       "title": "r2-9: verify the fix of abd-r2-9-qa-1",
       "description": "Fix verification of abd-r2-9.fix1-fix for finding abd-r2-9-qa-1, by its filing reviewer ab-quality only, after its checked task closes.",
       "status": "closed",
+      "close_reason": "Closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -4107,7 +4229,7 @@
           "assignee": "ab-quality",
           "f": "2026-12-14T01:56:36.594Z",
           "id": "abd-r2-9.fix1-qa",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -4123,6 +4245,7 @@
       "title": "r2-9: triage",
       "description": "Triage every finding filed by abd-r2-9.fix1-qa into as few fixes as possible.",
       "status": "closed",
+      "close_reason": "qa-4 -> fix2",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -4137,7 +4260,7 @@
           "assignee": "ab-lead",
           "f": "2026-12-14T01:56:48.279Z",
           "id": "abd-r2-9.fix1-triage",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -4153,6 +4276,7 @@
       "title": "r2-9: fix abd-r2-9-qa-4: hook-authoring.md misstates how hook scripts are registered",
       "description": "Fix blocking finding abd-r2-9-qa-4 (round 1), filed by ab-quality in abd-r2-9.fix1-qa.\n\nRemedy: qa-4, doc only, on the fix/r2-9-r1 branch: in hook-authoring.md state that the profile own registration code supplies the script names (lite: atm_bd_lite/__init__.py:60-61, cite it); describe profile.py:98-108 only as the base profile <hook>.py/cron.py naming; say profile.toml [hooks]/cron is the declaration the lite test reads; add that a launcher refusal on a doctor request returns success false with the typed message (cite atm_bd_refusal.py). Every statement checked against the cited line.\n\nCommit the fix on the sprint's stack, then close this bead. The filing reviewer's verification follows.\n\n## Deliverables\n1. qa-4, doc only, on the fix/r2-9-r1 branch: in hook-authoring.md state that the profile own registration code supplies the script names (lite: atm_bd_lite/__init__.py:60-61, cite it); describe profile.py:98-108 only as the base profile <hook>.py/cron.py naming; say profile.toml [hooks]/cron is the declaration the lite test reads; add that a launcher refusal on a doctor request returns success false with the typed message (cite atm_bd_refusal.py). Every statement checked against the cited line.",
       "status": "closed",
+      "close_reason": "Updated #341 documentation; registration sources and doctor refusal are now accurate",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -4167,7 +4291,7 @@
           "assignee": "ledger",
           "f": "2026-12-14T02:01:06.577Z",
           "id": "abd-r2-9.fix2-fix",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -4183,6 +4307,7 @@
       "title": "r2-9: verify the fix of abd-r2-9-qa-4",
       "description": "Fix verification of abd-r2-9.fix2-fix for finding abd-r2-9-qa-4, by its filing reviewer ab-quality only, after its checked task closes.",
       "status": "closed",
+      "close_reason": "Closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -4197,7 +4322,7 @@
           "assignee": "ab-quality",
           "f": "2026-12-14T02:06:08.478Z",
           "id": "abd-r2-9.fix2-qa",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -4213,6 +4338,7 @@
       "title": "r2-9: triage",
       "description": "Triage every finding filed by abd-r2-9.fix2-qa into as few fixes as possible.",
       "status": "closed",
+      "close_reason": "QA PASS #341 at f04c5a8218b62a3c172ebdfea7387743d9083446",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -4227,7 +4353,7 @@
           "assignee": "ab-lead",
           "f": "2026-12-14T02:06:20.4Z",
           "id": "abd-r2-9.fix2-triage",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -4243,6 +4369,7 @@
       "title": "r2-9: dev",
       "description": "Dev work for sprint r2-9. The deliverables and acceptance criteria are on the sprint container abd-r2-9.",
       "status": "closed",
+      "close_reason": "Closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -4257,7 +4384,7 @@
           "assignee": "ledger",
           "f": "2026-12-14T01:14:11.253Z",
           "id": "abd-r2-9.group-dev",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -4287,6 +4414,7 @@
       "title": "r2-9: QA round 1",
       "description": "QA round 1 of abd-r2-9.group-dev (sprint r2-9), after its checked task closes.",
       "status": "closed",
+      "close_reason": "Closed",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -4301,7 +4429,7 @@
           "assignee": "ab-quality",
           "f": "2026-12-14T01:17:39.032Z",
           "id": "abd-r2-9.group-qa",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -4317,6 +4445,7 @@
       "title": "r2-9: triage",
       "description": "Triage every finding filed by abd-r2-9.group-qa into as few fixes as possible.",
       "status": "closed",
+      "close_reason": "3 findings -> abd-r2-9.fix1",
       "type": "task",
       "labels": [
         "phase-r2",
@@ -4331,7 +4460,7 @@
           "assignee": "ab-lead",
           "f": "2026-12-14T01:17:55.356Z",
           "id": "abd-r2-9.group-triage",
-          "l": "2026-12-14T02:39:05.613Z",
+          "l": "2026-12-15T16:31:19.051Z",
           "status": "closed"
         },
         {
@@ -4352,177 +4481,15 @@
       "detail": "task has no start event"
     },
     {
-      "kind": "task-never-started",
-      "bead_id": "abd-phase-r2.end-complete_pr",
-      "task_id": "abd-phase-r2.end-complete_pr",
-      "detail": "task has no start event"
-    },
-    {
       "kind": "bead-closed-no-task-close",
-      "bead_id": "abd-r2-2.group-triage",
-      "task_id": "abd-r2-2.group-triage",
-      "detail": "bead is closed without a task close"
-    },
-    {
-      "kind": "bead-closed-no-task-close",
-      "bead_id": "abd-r2-8-qa-2",
-      "task_id": "abd-r2-8-qa-2",
-      "detail": "bead is closed without a task close"
-    },
-    {
-      "kind": "bead-closed-no-task-close",
-      "bead_id": "abd-r2-2.fix1-triage",
-      "task_id": "abd-r2-2.fix1-triage",
-      "detail": "bead is closed without a task close"
-    },
-    {
-      "kind": "bead-closed-no-task-close",
-      "bead_id": "abd-r2-3.group-triage",
-      "task_id": "abd-r2-3.group-triage",
-      "detail": "bead is closed without a task close"
-    },
-    {
-      "kind": "bead-closed-no-task-close",
-      "bead_id": "abd-r2-8.fix1-triage",
-      "task_id": "abd-r2-8.fix1-triage",
-      "detail": "bead is closed without a task close"
-    },
-    {
-      "kind": "bead-closed-no-task-close",
-      "bead_id": "abd-r2-3-qa-4",
-      "task_id": "abd-r2-3-qa-4",
-      "detail": "bead is closed without a task close"
-    },
-    {
-      "kind": "bead-closed-no-task-close",
-      "bead_id": "abd-r2-8-qa-3",
-      "task_id": "abd-r2-8-qa-3",
+      "bead_id": "abd-phase-r2.end-fixes.fix1-triage",
+      "task_id": "abd-phase-r2.end-fixes.fix1-triage",
       "detail": "bead is closed without a task close"
     },
     {
       "kind": "bead-closed-no-task-close",
       "bead_id": "abd-r2-9.group-triage",
       "task_id": "abd-r2-9.group-triage",
-      "detail": "bead is closed without a task close"
-    },
-    {
-      "kind": "bead-closed-no-task-close",
-      "bead_id": "abd-r2-7-qa-2",
-      "task_id": "abd-r2-7-qa-2",
-      "detail": "bead is closed without a task close"
-    },
-    {
-      "kind": "bead-closed-no-task-close",
-      "bead_id": "abd-r2-4-qa-1",
-      "task_id": "abd-r2-4-qa-1",
-      "detail": "bead is closed without a task close"
-    },
-    {
-      "kind": "bead-closed-no-task-close",
-      "bead_id": "abd-phase-r2.end-fixes-qa-1",
-      "task_id": "abd-phase-r2.end-fixes-qa-1",
-      "detail": "bead is closed without a task close"
-    },
-    {
-      "kind": "bead-closed-no-task-close",
-      "bead_id": "abd-r2-3.fix2-triage",
-      "task_id": "abd-r2-3.fix2-triage",
-      "detail": "bead is closed without a task close"
-    },
-    {
-      "kind": "bead-closed-no-task-close",
-      "bead_id": "abd-r2-4-qa-3",
-      "task_id": "abd-r2-4-qa-3",
-      "detail": "bead is closed without a task close"
-    },
-    {
-      "kind": "bead-closed-no-task-close",
-      "bead_id": "abd-r2-4-qa-4",
-      "task_id": "abd-r2-4-qa-4",
-      "detail": "bead is closed without a task close"
-    },
-    {
-      "kind": "bead-closed-no-task-close",
-      "bead_id": "abd-r2-4-qa-2",
-      "task_id": "abd-r2-4-qa-2",
-      "detail": "bead is closed without a task close"
-    },
-    {
-      "kind": "bead-closed-no-task-close",
-      "bead_id": "abd-r2-9.fix1-triage",
-      "task_id": "abd-r2-9.fix1-triage",
-      "detail": "bead is closed without a task close"
-    },
-    {
-      "kind": "bead-closed-no-task-close",
-      "bead_id": "abd-phase-r2.end-create_pr",
-      "task_id": "abd-phase-r2.end-create_pr",
-      "detail": "bead is closed without a task close"
-    },
-    {
-      "kind": "bead-closed-no-task-close",
-      "bead_id": "abd-r2-2-qa-3",
-      "task_id": "abd-r2-2-qa-3",
-      "detail": "bead is closed without a task close"
-    },
-    {
-      "kind": "bead-closed-no-task-close",
-      "bead_id": "abd-r2-8.group-triage",
-      "task_id": "abd-r2-8.group-triage",
-      "detail": "bead is closed without a task close"
-    },
-    {
-      "kind": "bead-closed-no-task-close",
-      "bead_id": "abd-r2-8-qa-5",
-      "task_id": "abd-r2-8-qa-5",
-      "detail": "bead is closed without a task close"
-    },
-    {
-      "kind": "bead-closed-no-task-close",
-      "bead_id": "abd-r2-3-qa-3",
-      "task_id": "abd-r2-3-qa-3",
-      "detail": "bead is closed without a task close"
-    },
-    {
-      "kind": "bead-closed-no-task-close",
-      "bead_id": "abd-r2-8-qa-6",
-      "task_id": "abd-r2-8-qa-6",
-      "detail": "bead is closed without a task close"
-    },
-    {
-      "kind": "bead-closed-no-task-close",
-      "bead_id": "abd-r2-3-qa-1",
-      "task_id": "abd-r2-3-qa-1",
-      "detail": "bead is closed without a task close"
-    },
-    {
-      "kind": "bead-closed-no-task-close",
-      "bead_id": "abd-r2-8-qa-4",
-      "task_id": "abd-r2-8-qa-4",
-      "detail": "bead is closed without a task close"
-    },
-    {
-      "kind": "bead-closed-no-task-close",
-      "bead_id": "abd-r2-3-qa-2",
-      "task_id": "abd-r2-3-qa-2",
-      "detail": "bead is closed without a task close"
-    },
-    {
-      "kind": "bead-closed-no-task-close",
-      "bead_id": "abd-r2-1.group-triage",
-      "task_id": "abd-r2-1.group-triage",
-      "detail": "bead is closed without a task close"
-    },
-    {
-      "kind": "bead-closed-no-task-close",
-      "bead_id": "abd-r2-9-qa-4",
-      "task_id": "abd-r2-9-qa-4",
-      "detail": "bead is closed without a task close"
-    },
-    {
-      "kind": "bead-closed-no-task-close",
-      "bead_id": "abd-r2-9-qa-3",
-      "task_id": "abd-r2-9-qa-3",
       "detail": "bead is closed without a task close"
     },
     {
@@ -4539,44 +4506,50 @@
     },
     {
       "kind": "bead-closed-no-task-close",
-      "bead_id": "abd-r2-1-qa-1",
-      "task_id": "abd-r2-1-qa-1",
+      "bead_id": "abd-r2-8.group-triage",
+      "task_id": "abd-r2-8.group-triage",
       "detail": "bead is closed without a task close"
     },
     {
       "kind": "bead-closed-no-task-close",
-      "bead_id": "abd-r2-2-qa-4",
-      "task_id": "abd-r2-2-qa-4",
+      "bead_id": "abd-r2-8-qa-6",
+      "task_id": "abd-r2-8-qa-6",
       "detail": "bead is closed without a task close"
     },
     {
       "kind": "bead-closed-no-task-close",
-      "bead_id": "abd-r2-2-qa-1",
-      "task_id": "abd-r2-2-qa-1",
+      "bead_id": "abd-r2-9.fix1-triage",
+      "task_id": "abd-r2-9.fix1-triage",
       "detail": "bead is closed without a task close"
     },
     {
       "kind": "bead-closed-no-task-close",
-      "bead_id": "abd-r2-7-qa-1",
-      "task_id": "abd-r2-7-qa-1",
+      "bead_id": "abd-r2-3.fix2-triage",
+      "task_id": "abd-r2-3.fix2-triage",
       "detail": "bead is closed without a task close"
     },
     {
       "kind": "bead-closed-no-task-close",
-      "bead_id": "abd-phase-r2.end-fixes.fix1-triage",
-      "task_id": "abd-phase-r2.end-fixes.fix1-triage",
+      "bead_id": "abd-r2-8-qa-2",
+      "task_id": "abd-r2-8-qa-2",
       "detail": "bead is closed without a task close"
     },
     {
       "kind": "bead-closed-no-task-close",
-      "bead_id": "abd-r2-4.group-triage",
-      "task_id": "abd-r2-4.group-triage",
+      "bead_id": "abd-r2-2.group-triage",
+      "task_id": "abd-r2-2.group-triage",
       "detail": "bead is closed without a task close"
     },
     {
       "kind": "bead-closed-no-task-close",
-      "bead_id": "abd-r2-9-qa-2",
-      "task_id": "abd-r2-9-qa-2",
+      "bead_id": "abd-r2-4-qa-4",
+      "task_id": "abd-r2-4-qa-4",
+      "detail": "bead is closed without a task close"
+    },
+    {
+      "kind": "bead-closed-no-task-close",
+      "bead_id": "abd-r2-2.fix1-triage",
+      "task_id": "abd-r2-2.fix1-triage",
       "detail": "bead is closed without a task close"
     },
     {
@@ -4587,10 +4560,605 @@
     },
     {
       "kind": "bead-closed-no-task-close",
+      "bead_id": "abd-r2-9-qa-4",
+      "task_id": "abd-r2-9-qa-4",
+      "detail": "bead is closed without a task close"
+    },
+    {
+      "kind": "bead-closed-no-task-close",
+      "bead_id": "abd-r2-4-qa-2",
+      "task_id": "abd-r2-4-qa-2",
+      "detail": "bead is closed without a task close"
+    },
+    {
+      "kind": "bead-closed-no-task-close",
+      "bead_id": "abd-r2-4-qa-1",
+      "task_id": "abd-r2-4-qa-1",
+      "detail": "bead is closed without a task close"
+    },
+    {
+      "kind": "bead-closed-no-task-close",
+      "bead_id": "abd-r2-2-qa-1",
+      "task_id": "abd-r2-2-qa-1",
+      "detail": "bead is closed without a task close"
+    },
+    {
+      "kind": "bead-closed-no-task-close",
+      "bead_id": "abd-r2-8-qa-5",
+      "task_id": "abd-r2-8-qa-5",
+      "detail": "bead is closed without a task close"
+    },
+    {
+      "kind": "bead-closed-no-task-close",
+      "bead_id": "abd-r2-3-qa-1",
+      "task_id": "abd-r2-3-qa-1",
+      "detail": "bead is closed without a task close"
+    },
+    {
+      "kind": "bead-closed-no-task-close",
       "bead_id": "abd-r2-8-qa-1",
       "task_id": "abd-r2-8-qa-1",
       "detail": "bead is closed without a task close"
+    },
+    {
+      "kind": "bead-closed-no-task-close",
+      "bead_id": "abd-r2-2-qa-3",
+      "task_id": "abd-r2-2-qa-3",
+      "detail": "bead is closed without a task close"
+    },
+    {
+      "kind": "bead-closed-no-task-close",
+      "bead_id": "abd-phase-r2.end-create_pr",
+      "task_id": "abd-phase-r2.end-create_pr",
+      "detail": "bead is closed without a task close"
+    },
+    {
+      "kind": "bead-closed-no-task-close",
+      "bead_id": "abd-r2-8.fix1-triage",
+      "task_id": "abd-r2-8.fix1-triage",
+      "detail": "bead is closed without a task close"
+    },
+    {
+      "kind": "bead-closed-no-task-close",
+      "bead_id": "abd-r2-3-qa-2",
+      "task_id": "abd-r2-3-qa-2",
+      "detail": "bead is closed without a task close"
+    },
+    {
+      "kind": "bead-closed-no-task-close",
+      "bead_id": "abd-r2-3-qa-3",
+      "task_id": "abd-r2-3-qa-3",
+      "detail": "bead is closed without a task close"
+    },
+    {
+      "kind": "bead-closed-no-task-close",
+      "bead_id": "abd-r2-3-qa-4",
+      "task_id": "abd-r2-3-qa-4",
+      "detail": "bead is closed without a task close"
+    },
+    {
+      "kind": "bead-closed-no-task-close",
+      "bead_id": "abd-phase-r2.end-fixes-qa-1",
+      "task_id": "abd-phase-r2.end-fixes-qa-1",
+      "detail": "bead is closed without a task close"
+    },
+    {
+      "kind": "bead-closed-no-task-close",
+      "bead_id": "abd-r2-9-qa-3",
+      "task_id": "abd-r2-9-qa-3",
+      "detail": "bead is closed without a task close"
+    },
+    {
+      "kind": "bead-closed-no-task-close",
+      "bead_id": "abd-r2-3.group-triage",
+      "task_id": "abd-r2-3.group-triage",
+      "detail": "bead is closed without a task close"
+    },
+    {
+      "kind": "bead-closed-no-task-close",
+      "bead_id": "abd-r2-7-qa-1",
+      "task_id": "abd-r2-7-qa-1",
+      "detail": "bead is closed without a task close"
+    },
+    {
+      "kind": "bead-closed-no-task-close",
+      "bead_id": "abd-r2-8-qa-3",
+      "task_id": "abd-r2-8-qa-3",
+      "detail": "bead is closed without a task close"
+    },
+    {
+      "kind": "bead-closed-no-task-close",
+      "bead_id": "abd-r2-1-qa-1",
+      "task_id": "abd-r2-1-qa-1",
+      "detail": "bead is closed without a task close"
+    },
+    {
+      "kind": "bead-closed-no-task-close",
+      "bead_id": "abd-r2-4.group-triage",
+      "task_id": "abd-r2-4.group-triage",
+      "detail": "bead is closed without a task close"
+    },
+    {
+      "kind": "bead-closed-no-task-close",
+      "bead_id": "abd-r2-2-qa-4",
+      "task_id": "abd-r2-2-qa-4",
+      "detail": "bead is closed without a task close"
+    },
+    {
+      "kind": "bead-closed-no-task-close",
+      "bead_id": "abd-r2-9-qa-2",
+      "task_id": "abd-r2-9-qa-2",
+      "detail": "bead is closed without a task close"
+    },
+    {
+      "kind": "bead-closed-no-task-close",
+      "bead_id": "abd-r2-4-qa-3",
+      "task_id": "abd-r2-4-qa-3",
+      "detail": "bead is closed without a task close"
+    },
+    {
+      "kind": "bead-closed-no-task-close",
+      "bead_id": "abd-r2-7-qa-2",
+      "task_id": "abd-r2-7-qa-2",
+      "detail": "bead is closed without a task close"
+    },
+    {
+      "kind": "bead-closed-no-task-close",
+      "bead_id": "abd-r2-1.group-triage",
+      "task_id": "abd-r2-1.group-triage",
+      "detail": "bead is closed without a task close"
+    },
+    {
+      "kind": "bead-closed-no-task-close",
+      "bead_id": "abd-r2-8-qa-4",
+      "task_id": "abd-r2-8-qa-4",
+      "detail": "bead is closed without a task close"
+    },
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-phase-r2.end-fixes-qa-1",
+      "task_id": "",
+      "detail": "no triage_reason; fix fix2"
+    },
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-r2-1-qa-1",
+      "task_id": "",
+      "detail": "no triage_reason; Resolved by arch-ai ruling (a): the dev gate doesn't apply to a records-only sprint; runs dev-20261213T105111Z/105116Z/105120Z-abd-r2-1; condition written on abd-r2-2/abd-r2-3"
+    },
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-r2-2-qa-1",
+      "task_id": "",
+      "detail": "no triage_reason; arch-ai ruling: r2-2 is judged on its 17 anchors; the 9 profile-base anchors (054,055,058,059,116-119, ANC-146 base half) are judged on r2-3 with no exclusions"
+    },
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-r2-2-qa-2",
+      "task_id": "",
+      "detail": "no triage_reason; fix abd-r2-2.fix1-fix (budget 6174 approved by arch-ai)"
+    },
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-r2-2-qa-3",
+      "task_id": "",
+      "detail": "no triage_reason; fix abd-r2-2.fix2-fix"
+    },
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-r2-2-qa-4",
+      "task_id": "",
+      "detail": "no triage_reason; fix abd-r2-2.fix2-fix"
+    },
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-r2-3-qa-1",
+      "task_id": "",
+      "detail": "no triage_reason; fix abd-r2-3.fix1-fix"
+    },
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-r2-3-qa-2",
+      "task_id": "",
+      "detail": "no triage_reason; fix abd-r2-3.fix1-fix"
+    },
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-r2-3-qa-3",
+      "task_id": "",
+      "detail": "no triage_reason; fix abd-r2-3.fix2-fix"
+    },
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-r2-3-qa-4",
+      "task_id": "",
+      "detail": "no triage_reason; fix abd-r2-3.fix3-fix"
+    },
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-r2-4-qa-1",
+      "task_id": "",
+      "detail": "no triage_reason; fix abd-r2-4.fix1-fix"
+    },
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-r2-4-qa-2",
+      "task_id": "",
+      "detail": "no triage_reason; fix abd-phase-r2.end-fixes (needs the develop-merged tree; arch-ai agreed)"
+    },
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-r2-4-qa-3",
+      "task_id": "",
+      "detail": "no triage_reason; fix abd-r2-4.fix1-fix"
+    },
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-r2-4-qa-4",
+      "task_id": "",
+      "detail": "no triage_reason; arch-ai ruling: ANC-141 not judged on r2-4, scope moved to A4 (abd-n5of); runs dev-20261213T111929Z/111930Z/111931Z-abd-r2-4 recorded. -- ab-quality"
+    },
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-r2-7-qa-1",
+      "task_id": "",
+      "detail": "no triage_reason; verified fixed at 9b5b49b: gate 3/3 dev-20261213T120730Z/120731Z/120731Z-2; ratchet 6094. -- ab-quality"
+    },
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-r2-7-qa-2",
+      "task_id": "",
+      "detail": "no triage_reason; verified fixed at 9b5b49b: gate 3/3 dev-20261213T120730Z/120731Z/120731Z-2; ratchet 6094. -- ab-quality"
+    },
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-r2-8-qa-1",
+      "task_id": "",
+      "detail": "no triage_reason; fix abd-r2-8.fix1-fix"
+    },
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-r2-8-qa-2",
+      "task_id": "",
+      "detail": "no triage_reason; fix abd-r2-8.fix1-fix"
+    },
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-r2-8-qa-3",
+      "task_id": "",
+      "detail": "no triage_reason; fix abd-r2-8.fix1-fix"
+    },
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-r2-8-qa-4",
+      "task_id": "",
+      "detail": "no triage_reason; fix abd-r2-8.fix1-fix"
+    },
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-r2-8-qa-5",
+      "task_id": "",
+      "detail": "no triage_reason; fix abd-r2-8.fix2-fix"
+    },
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-r2-8-qa-6",
+      "task_id": "",
+      "detail": "no triage_reason; Not applicable to r2-8 (arch-ai ruling 01M9RVMT3MR4W8SECGAP5RFE5A). ANC-147: 'atm-bd must not shorten the timeout of a bd call in order to fail fast; a bd call is made fast by limiting the beads it reads, not by lowering its timeout.' r2-8 makes no bd call (bd.py untouched). Runs: dev-20261213T222647Z-abd-r2-8, dev-20261213T222647Z-abd-r2-8-2, dev-20261213T222648Z-abd-r2-8."
+    },
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-r2-9-qa-1",
+      "task_id": "",
+      "detail": "no triage_reason; fix abd-r2-9.fix1-fix"
+    },
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-r2-9-qa-2",
+      "task_id": "",
+      "detail": "no triage_reason; fix abd-r2-9.fix1-fix"
+    },
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-r2-9-qa-3",
+      "task_id": "",
+      "detail": "no triage_reason; fix abd-r2-9.fix1-fix"
+    },
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-r2-9-qa-4",
+      "task_id": "",
+      "detail": "no triage_reason; fix abd-r2-9.fix2-fix"
     }
   ],
-  "warnings": []
+  "warnings": [],
+  "findings": {
+    "sections": [
+      {
+        "id": "abd-phase-r2.end-fixes",
+        "triage": [
+          {
+            "finding": "abd-phase-r2.end-fixes-qa-1",
+            "call": "not recorded",
+            "fix_bead": "fix2",
+            "reason": "fix fix2",
+            "decided_by": "not recorded"
+          }
+        ],
+        "ratio": {
+          "findings": 1,
+          "triaged": 0,
+          "fix_calls": 0,
+          "fix_beads": 1,
+          "per_fix": 1.0
+        }
+      },
+      {
+        "id": "abd-r2-1",
+        "triage": [
+          {
+            "finding": "abd-r2-1-qa-1",
+            "call": "not recorded",
+            "fix_bead": null,
+            "reason": "Resolved by arch-ai ruling (a): the dev gate doesn't apply to a records-only sprint; runs dev-20261213T105111Z/105116Z/105120Z-abd-r2-1; condition written on abd-r2-2/abd-r2-3",
+            "decided_by": "not recorded"
+          }
+        ],
+        "ratio": {
+          "findings": 1,
+          "triaged": 0,
+          "fix_calls": 0,
+          "fix_beads": 0,
+          "per_fix": "not recorded"
+        }
+      },
+      {
+        "id": "abd-r2-2",
+        "triage": [
+          {
+            "finding": "abd-r2-2-qa-1",
+            "call": "not recorded",
+            "fix_bead": null,
+            "reason": "arch-ai ruling: r2-2 is judged on its 17 anchors; the 9 profile-base anchors (054,055,058,059,116-119, ANC-146 base half) are judged on r2-3 with no exclusions",
+            "decided_by": "not recorded"
+          },
+          {
+            "finding": "abd-r2-2-qa-2",
+            "call": "not recorded",
+            "fix_bead": "abd-r2-2.fix1-fix",
+            "reason": "fix abd-r2-2.fix1-fix (budget 6174 approved by arch-ai)",
+            "decided_by": "not recorded"
+          },
+          {
+            "finding": "abd-r2-2-qa-3",
+            "call": "not recorded",
+            "fix_bead": "abd-r2-2.fix2-fix",
+            "reason": "fix abd-r2-2.fix2-fix",
+            "decided_by": "not recorded"
+          },
+          {
+            "finding": "abd-r2-2-qa-4",
+            "call": "not recorded",
+            "fix_bead": "abd-r2-2.fix2-fix",
+            "reason": "fix abd-r2-2.fix2-fix",
+            "decided_by": "not recorded"
+          }
+        ],
+        "ratio": {
+          "findings": 4,
+          "triaged": 0,
+          "fix_calls": 0,
+          "fix_beads": 2,
+          "per_fix": 2.0
+        }
+      },
+      {
+        "id": "abd-r2-3",
+        "triage": [
+          {
+            "finding": "abd-r2-3-qa-1",
+            "call": "not recorded",
+            "fix_bead": "abd-r2-3.fix1-fix",
+            "reason": "fix abd-r2-3.fix1-fix",
+            "decided_by": "not recorded"
+          },
+          {
+            "finding": "abd-r2-3-qa-2",
+            "call": "not recorded",
+            "fix_bead": "abd-r2-3.fix1-fix",
+            "reason": "fix abd-r2-3.fix1-fix",
+            "decided_by": "not recorded"
+          },
+          {
+            "finding": "abd-r2-3-qa-3",
+            "call": "not recorded",
+            "fix_bead": "abd-r2-3.fix2-fix",
+            "reason": "fix abd-r2-3.fix2-fix",
+            "decided_by": "not recorded"
+          },
+          {
+            "finding": "abd-r2-3-qa-4",
+            "call": "not recorded",
+            "fix_bead": "abd-r2-3.fix3-fix",
+            "reason": "fix abd-r2-3.fix3-fix",
+            "decided_by": "not recorded"
+          }
+        ],
+        "ratio": {
+          "findings": 4,
+          "triaged": 0,
+          "fix_calls": 0,
+          "fix_beads": 3,
+          "per_fix": 1.33
+        }
+      },
+      {
+        "id": "abd-r2-4",
+        "triage": [
+          {
+            "finding": "abd-r2-4-qa-1",
+            "call": "not recorded",
+            "fix_bead": "abd-r2-4.fix1-fix",
+            "reason": "fix abd-r2-4.fix1-fix",
+            "decided_by": "not recorded"
+          },
+          {
+            "finding": "abd-r2-4-qa-2",
+            "call": "not recorded",
+            "fix_bead": "abd-phase-r2.end-fixes",
+            "reason": "fix abd-phase-r2.end-fixes (needs the develop-merged tree; arch-ai agreed)",
+            "decided_by": "not recorded"
+          },
+          {
+            "finding": "abd-r2-4-qa-3",
+            "call": "not recorded",
+            "fix_bead": "abd-r2-4.fix1-fix",
+            "reason": "fix abd-r2-4.fix1-fix",
+            "decided_by": "not recorded"
+          },
+          {
+            "finding": "abd-r2-4-qa-4",
+            "call": "not recorded",
+            "fix_bead": null,
+            "reason": "arch-ai ruling: ANC-141 not judged on r2-4, scope moved to A4 (abd-n5of); runs dev-20261213T111929Z/111930Z/111931Z-abd-r2-4 recorded. -- ab-quality",
+            "decided_by": "not recorded"
+          }
+        ],
+        "ratio": {
+          "findings": 4,
+          "triaged": 0,
+          "fix_calls": 0,
+          "fix_beads": 2,
+          "per_fix": 2.0
+        }
+      },
+      {
+        "id": "abd-r2-7",
+        "triage": [
+          {
+            "finding": "abd-r2-7-qa-1",
+            "call": "not recorded",
+            "fix_bead": null,
+            "reason": "verified fixed at 9b5b49b: gate 3/3 dev-20261213T120730Z/120731Z/120731Z-2; ratchet 6094. -- ab-quality",
+            "decided_by": "not recorded"
+          },
+          {
+            "finding": "abd-r2-7-qa-2",
+            "call": "not recorded",
+            "fix_bead": null,
+            "reason": "verified fixed at 9b5b49b: gate 3/3 dev-20261213T120730Z/120731Z/120731Z-2; ratchet 6094. -- ab-quality",
+            "decided_by": "not recorded"
+          }
+        ],
+        "ratio": {
+          "findings": 2,
+          "triaged": 0,
+          "fix_calls": 0,
+          "fix_beads": 0,
+          "per_fix": "not recorded"
+        }
+      },
+      {
+        "id": "abd-r2-8",
+        "triage": [
+          {
+            "finding": "abd-r2-8-qa-1",
+            "call": "not recorded",
+            "fix_bead": "abd-r2-8.fix1-fix",
+            "reason": "fix abd-r2-8.fix1-fix",
+            "decided_by": "not recorded"
+          },
+          {
+            "finding": "abd-r2-8-qa-2",
+            "call": "not recorded",
+            "fix_bead": "abd-r2-8.fix1-fix",
+            "reason": "fix abd-r2-8.fix1-fix",
+            "decided_by": "not recorded"
+          },
+          {
+            "finding": "abd-r2-8-qa-3",
+            "call": "not recorded",
+            "fix_bead": "abd-r2-8.fix1-fix",
+            "reason": "fix abd-r2-8.fix1-fix",
+            "decided_by": "not recorded"
+          },
+          {
+            "finding": "abd-r2-8-qa-4",
+            "call": "not recorded",
+            "fix_bead": "abd-r2-8.fix1-fix",
+            "reason": "fix abd-r2-8.fix1-fix",
+            "decided_by": "not recorded"
+          },
+          {
+            "finding": "abd-r2-8-qa-5",
+            "call": "not recorded",
+            "fix_bead": "abd-r2-8.fix2-fix",
+            "reason": "fix abd-r2-8.fix2-fix",
+            "decided_by": "not recorded"
+          },
+          {
+            "finding": "abd-r2-8-qa-6",
+            "call": "not recorded",
+            "fix_bead": null,
+            "reason": "Not applicable to r2-8 (arch-ai ruling 01M9RVMT3MR4W8SECGAP5RFE5A). ANC-147: 'atm-bd must not shorten the timeout of a bd call in order to fail fast; a bd call is made fast by limiting the beads it reads, not by lowering its timeout.' r2-8 makes no bd call (bd.py untouched). Runs: dev-20261213T222647Z-abd-r2-8, dev-20261213T222647Z-abd-r2-8-2, dev-20261213T222648Z-abd-r2-8.",
+            "decided_by": "not recorded"
+          }
+        ],
+        "ratio": {
+          "findings": 6,
+          "triaged": 0,
+          "fix_calls": 0,
+          "fix_beads": 2,
+          "per_fix": 3.0
+        }
+      },
+      {
+        "id": "abd-r2-9",
+        "triage": [
+          {
+            "finding": "abd-r2-9-qa-1",
+            "call": "not recorded",
+            "fix_bead": "abd-r2-9.fix1-fix",
+            "reason": "fix abd-r2-9.fix1-fix",
+            "decided_by": "not recorded"
+          },
+          {
+            "finding": "abd-r2-9-qa-2",
+            "call": "not recorded",
+            "fix_bead": "abd-r2-9.fix1-fix",
+            "reason": "fix abd-r2-9.fix1-fix",
+            "decided_by": "not recorded"
+          },
+          {
+            "finding": "abd-r2-9-qa-3",
+            "call": "not recorded",
+            "fix_bead": "abd-r2-9.fix1-fix",
+            "reason": "fix abd-r2-9.fix1-fix",
+            "decided_by": "not recorded"
+          },
+          {
+            "finding": "abd-r2-9-qa-4",
+            "call": "not recorded",
+            "fix_bead": "abd-r2-9.fix2-fix",
+            "reason": "fix abd-r2-9.fix2-fix",
+            "decided_by": "not recorded"
+          }
+        ],
+        "ratio": {
+          "findings": 4,
+          "triaged": 0,
+          "fix_calls": 0,
+          "fix_beads": 2,
+          "per_fix": 2.0
+        }
+      }
+    ],
+    "ratio": {
+      "findings": 26,
+      "triaged": 0,
+      "fix_calls": 0,
+      "fix_beads": 12,
+      "per_fix": 2.17
+    }
+  }
 }
