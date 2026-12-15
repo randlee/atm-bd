@@ -469,15 +469,15 @@ def compile_profile(name: str, cwd: Path, *, pyproject: Path | None = None) -> i
     installed = lint._installed_files(cwd, name, include_shared=False)
     reference_files = lint._installed_files(cwd, name)
     all_installed = lint._installed_files(cwd)
-    profile_path = cwd / ".claude" / "skills" / name / "profile.toml"
-    if not installed or not profile_path.is_file():
-        raise plugins.ProfileUnavailable(name, "profile.toml is not installed in this repository")
+    if not installed:
+        raise plugins.ProfileUnavailable(name, "profile is not installed in this repository")
     route_root = _runtime_route_root(name, cwd)
     assets = route_root.parents[2]
-    roles_path = assets / "roles.toml"
-    if not roles_path.is_file():
-        raise plugins.ProfileUnavailable(name, "roles.toml is missing from the selected profile environment")
-    sources = {"profile.toml": profile_path, "roles.toml": roles_path}
+    profile_path = assets / "profile.toml"
+    if not profile_path.is_file() or not (assets / "roles.toml").is_file():
+        missing = "profile.toml" if not profile_path.is_file() else "roles.toml"
+        raise plugins.ProfileUnavailable(name, f"{missing} is missing from the selected profile environment")
+    sources = {"profile.toml": profile_path, "roles.toml": assets / "roles.toml"}
     for relative in sorted(installed):
         path = Path(relative)
         parts = path.parts
@@ -493,7 +493,7 @@ def compile_profile(name: str, cwd: Path, *, pyproject: Path | None = None) -> i
             sources[logical.as_posix()] = cwd / relative
     model = transaction_compiler.compile_transactions(
         cwd,
-        route_root=route_root,
+        route_root=route_root.parents[3],
         sources=sources,
     )
     references = {rel: writers[0][:2] for rel, writers in reference_files.items()}
