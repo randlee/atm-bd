@@ -21,8 +21,27 @@ def test_matches_ignores_python_environment(tmp_path, monkeypatch):
     python = tmp_path / "bin/python"
     assert venvs._matches(python, "hexide-bd", "0.1.15")
     assert len(calls) == 1
-    assert "-Ec" in calls[0][0]
+    assert "-Ic" in calls[0][0]
     assert "env" not in calls[0][1]
+
+
+def test_matches_ignores_stale_egg_info_in_working_directory(tmp_path, monkeypatch):
+    import sys
+    import venv
+
+    monkeypatch.chdir(tmp_path)
+    stale = tmp_path / "atm_bd.egg-info"
+    stale.mkdir()
+    (stale / "PKG-INFO").write_text("Metadata-Version: 2.1\nName: atm-bd\nVersion: 0.0.1\n")
+
+    environment = tmp_path / "managed-venv"
+    venv.EnvBuilder(with_pip=False).create(environment)
+    site_packages = environment / "lib" / f"python{sys.version_info.major}.{sys.version_info.minor}" / "site-packages"
+    dist_info = site_packages / "atm_bd-1.2.3.dist-info"
+    dist_info.mkdir()
+    (dist_info / "METADATA").write_text("Metadata-Version: 2.1\nName: atm-bd\nVersion: 1.2.3\n")
+
+    assert venvs._matches(environment / "bin/python", "atm-bd", "1.2.3")
 
 
 def test_release_and_prerelease_versions_have_separate_environments(tmp_path):
@@ -92,12 +111,15 @@ def test_floor_warning_uses_selected_profile_distribution_requirements(tmp_path,
     metadata["Name"] = "profile"
     dist = SimpleNamespace(metadata=metadata)
     monkeypatch.setattr(venvs.runpy, "run_path", lambda path: {"selected": lambda repo, profile: "/venv/bin/python"})
-    monkeypatch.setattr(
-        venvs.subprocess,
-        "run",
-        lambda args, **kwargs: subprocess.CompletedProcess(args, 0, json.dumps(["1.0", ["atm-bd>=2.0"]]), ""),
-    )
+    commands = []
+
+    def run(args, **kwargs):
+        commands.append(args)
+        return subprocess.CompletedProcess(args, 0, json.dumps(["1.0", ["atm-bd>=2.0"]]), "")
+
+    monkeypatch.setattr(venvs.subprocess, "run", run)
     assert "PROFILE_FLOOR_UNMET" in venvs.floor_warning(tmp_path, "profile", dist)
+    assert commands[0][1] == "-Ic"
 
 
 def test_builtin_profile_entry_point_is_not_duplicated(monkeypatch):
@@ -151,8 +173,8 @@ def test_clean_home_installs_from_running_environment(tmp_path, monkeypatch, cap
     assert "Using running environment" in capsys.readouterr().out
 
 
-def test_install_reexecs_into_selected_version_environment(tmp_path, monkeypatch):
-    """REQ-ABD-0026: re-executing in the selected version must install the profile files."""
+def test_install_reexecs_isolated_with_stale_egg_info_in_working_directory(tmp_path, monkeypatch):
+    """REQ-ABD-0026: re-exec uses the selected distribution despite cwd metadata shadowing."""
     import subprocess
     import sys
     import venv
@@ -175,26 +197,38 @@ def test_install_reexecs_into_selected_version_environment(tmp_path, monkeypatch
     (dist_info / "METADATA").write_text(
         f"Metadata-Version: 2.1\nName: {dist.metadata['Name']}\nVersion: {version}\n", encoding="utf-8"
     )
+    package = site_packages / "atm_bd"
+    package.mkdir()
+    (package / "__init__.py").write_text("")
+    (package / "__main__.py").write_text(
+        "import importlib.metadata as metadata, pathlib, sys\n"
+        "repo = pathlib.Path(sys.argv[sys.argv.index('--repo') + 1])\n"
+        "(repo / 'reexec-version.txt').write_text(metadata.version('atm-bd'))\n"
+    )
+    stale = tmp_path / "atm_bd.egg-info"
+    stale.mkdir()
+    (stale / "PKG-INFO").write_text("Metadata-Version: 2.1\nName: atm-bd\nVersion: 0.0.1\n")
+    monkeypatch.chdir(tmp_path)
     assert selected.resolve() != Path(sys.prefix).resolve()
     assert venvs._matches(selected / "bin/python", dist.metadata["Name"], version)
+    monkeypatch.setattr(cli.venvs, "ensure", lambda *_args: selected / "bin/python")
 
     calls = []
     run = subprocess.run
 
     def capture(command, **kwargs):
-        if command[1:3] != ["-m", "atm_bd"]:
-            return run(command, **kwargs)
         calls.append((command, kwargs))
-        return subprocess.CompletedProcess(command, 0)
+        return run(command, **kwargs)
 
     monkeypatch.setattr(cli.subprocess, "run", capture)
     assert cli.main(["install", profile, version, "--repo", str(repo)]) == 0
     assert calls == [
         (
-            [str(selected / "bin/python"), "-m", "atm_bd", "install", profile, version, "--repo", str(repo)],
+            [str(selected / "bin/python"), "-Im", "atm_bd", "install", profile, version, "--repo", str(repo)],
             {"check": False},
         )
     ]
+    assert (repo / "reexec-version.txt").read_text() == version
     entrypoint = Path(cli.__file__).with_name("__main__.py").read_text(encoding="utf-8")
     assert "from .cli import main" in entrypoint
     assert "raise SystemExit(main())" in entrypoint

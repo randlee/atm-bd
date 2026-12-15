@@ -643,7 +643,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 )
             python = venvs.ensure(dist, selected) if args.profile_version else venvs.use_running(dist)
             if Path(sys.prefix).resolve() != python.parent.parent.resolve():
-                command = [str(python), "-m", "atm_bd", "install", args.plugin, selected, "--repo", str(args.repo)]
+                command = [str(python), "-Im", "atm_bd", "install", args.plugin, selected, "--repo", str(args.repo)]
                 if args.pyproject:
                     command += ["--pyproject", str(args.pyproject)]
                 return subprocess.run([*command, *rest], check=False).returncode

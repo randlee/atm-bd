@@ -14,14 +14,15 @@ from . import plugins
 
 
 def _assets(repo: Path, name: str) -> Path:
-    selector = runpy.run_path(str(Path(__file__).parent / "skills/atm-beads/scripts/profile-python.py"))["selected"]
-    python = selector(repo, name)
+    python = runpy.run_path(str(Path(__file__).parent / "skills/atm-beads/scripts/profile-python.py"))["selected"](
+        repo, name
+    )
     script = (
         "import importlib, importlib.metadata as m, pathlib, sys; "
         "e=next(x for x in m.entry_points(group='atm_bd.plugins') if x.name==sys.argv[1]); "
         "print(pathlib.Path(importlib.import_module(e.value.partition(':')[0]).__file__).parent/'assets')"
     )
-    result = subprocess.run([str(python), "-c", script, name], capture_output=True, text=True, check=False)
+    result = subprocess.run([str(python), "-Ic", script, name], capture_output=True, text=True, check=False)
     if result.returncode:
         raise ValueError(f"PROFILE_ENVIRONMENT_INVALID: {name}: {result.stderr.strip()}; run atm-bd install {name}")
     return Path(result.stdout.strip())
@@ -40,16 +41,14 @@ def _inventory(root: Path, name: str) -> dict[str, Path]:
         kit = root.parent.parent / "atm_bd"
         plugins._copy_skills(kit / "skills", repo, set(), collect, None, frozenset())
         plugins._copy_tree(kit / "templates", repo / ".atm-bd/atm-beads/templates", repo, set(), collect)
-        manifest = tomllib.loads((root / "profile.toml").read_text(encoding="utf-8"))
-        base = manifest.get("base")
-        if base:
+        if base := tomllib.loads((root / "profile.toml").read_text(encoding="utf-8")).get("base"):
             plugins._copy_tree(root.parent / "bases" / base, repo / ".atm-bd" / base, repo, set(), collect)
     return sources
 
 
-def _references(repo: Path, paths: dict[str, tuple[Path, str]]) -> tuple[list[str], int]:
+def _references(repo: Path, paths: dict[str, tuple[Path, str]], names: set[str] | None = None) -> tuple[list[str], int]:
     findings, count = [], 0
-    patterns = (r"\[[^]\n]+\]\(([^)]+)\)", r"`((?:\.atm-bd|\.claude|\.codex|\.cursor|docs|scripts)/[^`]+)`")
+    patterns = (r"\[[^]\n]+\]\(([^)]+)\)", r"`((?:\.atm-bd|\.claude|\.codex|\.cursor|<harness>|docs|scripts)/[^`]+)`")
     for rel, source in sorted(paths.items()):
         file = repo / rel
         if not file.is_file() or file.suffix not in {".md", ".j2", ".toml"}:
@@ -57,10 +56,7 @@ def _references(repo: Path, paths: dict[str, tuple[Path, str]]) -> tuple[list[st
         example = False
         for line_no, line in enumerate(file.read_text(encoding="utf-8").splitlines(), 1):
             if line.lstrip().startswith("```"):
-                if example:
-                    example = False
-                elif line.strip() in {"```text", "```console"}:
-                    example = True
+                example = not example and line.strip() in {"```text", "```console"}
                 continue
             if example:
                 continue
@@ -71,22 +67,26 @@ def _references(repo: Path, paths: dict[str, tuple[Path, str]]) -> tuple[list[st
                     matches.append((match.group(1) or match.group(2), True if match.group(1) else "profile"))
             for value, root_relative in matches:
                 value = value.split("#", 1)[0]
-                if not value or re.search(r"[<>*$~]|\{\{|^[a-zA-Z][a-zA-Z0-9+.-]*:|^/", value):
+                harness = rel.split("/", 1)[0]
+                root_relative = True if value.startswith("<harness>/") else root_relative
+                if "<harness>" in value and harness not in plugins.HARNESS_DIRS:
+                    findings.append(f"HARNESS_UNKNOWN: {rel}:{line_no}: {value}; fix reference in {source[0]}")
                     continue
-                roots = {"profile": repo / ".atm-bd" / source[1], True: repo, False: file.parent}
-                root = roots[root_relative]
-                target = (root / value).resolve()
-                if not target.is_relative_to(repo.resolve()):
+                value = value.replace("<harness>", harness)
+                if not value or re.search(r"[<>*$~]|\{\{|^[a-zA-Z][a-zA-Z0-9+.-]*:|^/", value.replace("<profile>", "")):
                     continue
-                count += 1
-                if not target.exists():
-                    relative = target.relative_to(repo.resolve()).as_posix()
-                    remedy = (
-                        f"run atm-bd install {paths[relative][1]}"
-                        if relative in paths
-                        else f"fix the reference in {source[0]}"
-                    )
-                    findings.append(f"{rel}:{line_no}: {value}: not found; {remedy}")
+                root = {"profile": repo / ".atm-bd" / source[1], True: repo, False: file.parent}[root_relative]
+                expansions = sorted(names or ()) if "<profile>" in value else ("",)
+                for name in expansions:
+                    expanded = value.replace("<profile>", name)
+                    if not (target := (root / expanded).resolve()).is_relative_to(repo.resolve()):
+                        continue
+                    count += 1
+                    if not target.exists():
+                        relative = target.relative_to(repo.resolve()).as_posix()
+                        owner = paths.get(relative)
+                        remedy = f"run atm-bd install {owner[1]}" if owner else f"fix the reference in {source[0]}"
+                        findings.append(f"REFERENCE_NOT_FOUND:\n{rel}:{line_no}: {expanded}: not found; {remedy}")
     return findings, count
 
 
@@ -106,11 +106,14 @@ def lint(repo: Path, profile: str | None = None, *, report_count: bool = False) 
     out, owners, files = [], {}, {}
     for name in sorted(names):
         try:
-            root = _assets(repo, name)
-            inventory = _inventory(root, name)
+            inventory = _inventory(_assets(repo, name), name)
         except (OSError, ValueError, importlib.metadata.PackageNotFoundError) as error:
             out.append(str(error))
             continue
+        pour = f".atm-bd/{name}/resources/pour.md"
+        if any(rel.endswith("/skills/atm-beads/SKILL.md") for rel in inventory) and not (repo / pour).is_file():
+            action = "run atm-bd install {}" if pour in inventory else "add resources/pour.md to the {} profile wheel"
+            out.append(f"POUR_FILE_MISSING: {name}: {pour} not found; {action.format(name)}")
         for rel, source in inventory.items():
             owners.setdefault(rel, []).append((name, source))
             files[rel] = (source, name)
@@ -119,11 +122,8 @@ def lint(repo: Path, profile: str | None = None, *, report_count: bool = False) 
             continue
         if len(writers) > 1 and len({source.read_bytes() for _, source in writers}) > 1:
             hashes = {name: hashlib.sha256(source.read_bytes()).hexdigest()[:8] for name, source in writers}
-            out.append(
-                f"{rel}: shared copies differ: "
-                + ", ".join(f"{name}={digest}" for name, digest in sorted(hashes.items()))
-                + "; reinstall with matching versions"
-            )
+            detail = ", ".join(f"{name}={digest}" for name, digest in sorted(hashes.items()))
+            out.append(f"{rel}: shared copies differ: {detail}; reinstall with matching versions")
             continue
         name, source = next(((name, source) for name, source in writers if name == profile), writers[0])
         target = repo / rel
@@ -131,7 +131,7 @@ def lint(repo: Path, profile: str | None = None, *, report_count: bool = False) 
             out.append(f"{rel}: missing from {name}; run atm-bd install {name}")
         elif target.read_bytes() != source.read_bytes():
             out.append(f"{rel}: differs from {name} wheel; run atm-bd install {name}")
-    refs, count = _references(repo, files)
+    refs, count = _references(repo, files, names)
     if report_count:
         print(f"References checked: {count}", file=sys.stderr)
     return out + refs

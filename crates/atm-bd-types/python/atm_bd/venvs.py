@@ -40,7 +40,7 @@ def _matches(python: Path, name: str, version: str) -> bool:
         result = subprocess.run(
             [
                 str(python),
-                "-Ec",
+                "-Ic",
                 "import importlib.metadata as m,sys; sys.exit(m.version(sys.argv[1]) != sys.argv[2])",
                 name,
                 version,
@@ -141,7 +141,7 @@ def floor_warning(repo: Path, profile: str, dist) -> str | None:
         "print(json.dumps([m.version('atm-bd'),m.requires(sys.argv[1]) or []]))"
     )
     result = subprocess.run(
-        [str(python), "-c", script, dist.metadata["Name"]], capture_output=True, text=True, check=False
+        [str(python), "-Ic", script, dist.metadata["Name"]], capture_output=True, text=True, check=False
     )
     if result.returncode:
         raise CommandFailure(f"PROFILE_ENVIRONMENT_INVALID: {python}: {result.stderr.strip()}")
