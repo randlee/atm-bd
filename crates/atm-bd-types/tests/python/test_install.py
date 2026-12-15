@@ -194,6 +194,28 @@ def test_lite_refuses_without_sc_gh_stack_and_names_the_install(tmp_path: Path, 
         cli.verify("p", cwd=tmp_path)
 
 
+def test_lite_installs_external_skills_in_all_harnesses_without_overwriting(tmp_path: Path) -> None:
+    from atm_bd_lite import require_skills
+
+    for skill in ("sc-gh-stack", "sc-gh-stack-view"):
+        source = tmp_path / ".claude/skills" / skill
+        (source / "references").mkdir(parents=True)
+        (source / "SKILL.md").write_text("upstream skill", encoding="utf-8")
+        (source / "references/recipe-link.md").write_text("upstream reference", encoding="utf-8")
+    custom = tmp_path / ".codex/skills/sc-gh-stack/SKILL.md"
+    custom.parent.mkdir(parents=True)
+    custom.write_text("local edit", encoding="utf-8")
+
+    require_skills(tmp_path)
+
+    for harness in (".claude", ".codex", ".cursor"):
+        for skill in ("sc-gh-stack", "sc-gh-stack-view"):
+            target = tmp_path / harness / "skills" / skill
+            assert (target / "references/recipe-link.md").read_text() == "upstream reference"
+            expected = "local edit" if harness == ".codex" and skill == "sc-gh-stack" else "upstream skill"
+            assert (target / "SKILL.md").read_text() == expected
+
+
 def test_unknown_plugin_fails(tmp_path: Path, capsys) -> None:
     assert cli.main(["install", "missing", "--repo", str(tmp_path)]) == 1
     assert "`atm-bd install missing`" in capsys.readouterr().err

@@ -165,6 +165,21 @@ def test_placeholder_expansions_check_every_profile_and_source_harness(tmp_path)
     assert lint_module._references(tmp_path, paths, {"a", "b"}) == ([], 3)
 
 
+def test_profile_template_harness_placeholder_checks_all_harnesses(tmp_path):
+    rel = ".atm-bd/demo/templates/triage.xml.j2"
+    file = tmp_path / rel
+    file.parent.mkdir(parents=True)
+    file.write_text("`<harness>/skills/x/SKILL.md`\n")
+    claude = tmp_path / ".claude/skills/x/SKILL.md"
+    claude.parent.mkdir(parents=True)
+    claude.write_text("ok")
+    findings, count = lint_module._references(tmp_path, {rel: (file, "demo")})
+    assert count == 3
+    assert len(findings) == 2
+    assert any(".codex/skills/x/SKILL.md: not found" in item for item in findings)
+    assert any(".cursor/skills/x/SKILL.md: not found" in item for item in findings)
+
+
 def test_unknown_harness_placeholder_reports_error_id_and_remedy(tmp_path):
     rel = "unknown/skills/demo/SKILL.md"
     source = tmp_path / rel

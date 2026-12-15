@@ -165,7 +165,7 @@ def test_rendered_triage_instructs_lead_to_link_and_record_stack(tmp_path):
     step = ET.fromstring(result.stdout).find("./steps/step[@id='b']")
     assert step is not None and step.text is not None
     text = step.text
-    assert ".claude/skills/sc-gh-stack/references/recipe-link.md" in text
+    assert "<harness>/skills/sc-gh-stack/references/recipe-link.md" in text
     assert "single stack writer" in text
     assert "First layer:" in text and "stack_number` null" in text
     assert "Do not run `gh stack link`" in text

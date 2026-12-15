@@ -229,8 +229,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Non-test Python stays within the ratchet (target under 1,000 lines; abd-1ua.19)
-        # Ratchet (arch-ab 13:58 PT): fail above today's count; each reduction PR lowers --budget.
-        run: python3 .github/scripts/line_budget.py --budget 6301 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
+        # Ratchet (arch-ab 13:58 PT): abd-c1ma approved +21 lines for required harness copies and lint expansion.
+        run: python3 .github/scripts/line_budget.py --budget 6322 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
       - name: Line budget test
         run: pipx run pytest -q .github/scripts/tests/test_line_budget.py
 

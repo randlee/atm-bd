@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shutil
 from pathlib import Path
 
 from atm_bd import atm, phase
@@ -17,9 +18,22 @@ HOOK_SCRIPTS = {
     "task.close": "atm-bd-task-hook.py",
 }
 
-# Required external skills from synaptic-canvas packages/sc-gh-stack (its README "Install / Uninstall"); never copied.
+# Required external skills from synaptic-canvas packages/sc-gh-stack.
 REQUIRED_SKILLS = ("sc-gh-stack", "sc-gh-stack-view")
 SKILL_INSTALL = "python3 tools/sc-install.py install sc-gh-stack --dest {dest}"
+
+
+def _install_skills_in_harnesses(repo: Path) -> None:
+    # Work around sc-install's missing multi-harness destination support: https://github.com/randlee/synaptic-canvas/issues/158
+    source = repo / ".claude" / "skills"
+    for skill in REQUIRED_SKILLS:
+        for harness in (".codex", ".cursor"):
+            shutil.copytree(
+                source / skill,
+                repo / harness / "skills" / skill,
+                dirs_exist_ok=True,
+                copy_function=lambda src, dst: dst if Path(dst).exists() else shutil.copy2(src, dst),
+            )
 
 
 def require_skills(repo: Path) -> None:
@@ -32,6 +46,7 @@ def require_skills(repo: Path) -> None:
         raise CommandFailure(
             f"{refusal.message()}. Remedy: in a clone of https://github.com/randlee/synaptic-canvas run `{remedy}`, then retry."
         )
+    _install_skills_in_harnesses(repo)
 
 
 class PhaseProfile(CoreProfile):

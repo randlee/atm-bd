@@ -65,6 +65,12 @@ def _references(repo: Path, paths: dict[str, tuple[Path, str]], names: set[str] 
             if file.suffix in {".j2", ".toml"}:
                 for match in re.finditer(r"--template\s+([^\s\"']+)|template\s*=\s*[\"']([^\"']+)[\"']", line):
                     matches.append((match.group(1) or match.group(2), True if match.group(1) else "profile"))
+            if rel.startswith(".atm-bd/"):
+                matches = [
+                    (value.replace("<harness>", harness), True) if value.startswith("<harness>/") else (value, root)
+                    for value, root in matches
+                    for harness in (plugins.HARNESS_DIRS if value.startswith("<harness>/") else ("",))
+                ]
             for value, root_relative in matches:
                 value = value.split("#", 1)[0]
                 harness = rel.split("/", 1)[0]
