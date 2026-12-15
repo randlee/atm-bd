@@ -73,7 +73,7 @@ be explained.
 ## Required Reference
 
 Always use:
-- [atm-beads-plan-guidelines.md](../atm-beads/resources/atm-beads-plan-guidelines.md)
+- `.atm-bd/atm-beads/resources/atm-beads-plan-guidelines.md`
 
 ## Execution Table
 
