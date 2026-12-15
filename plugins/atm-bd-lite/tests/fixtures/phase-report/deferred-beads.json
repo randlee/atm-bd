@@ -1,0 +1,6 @@
+[
+  {"id": "s1", "title": "Sprint one", "status": "deferred", "parent": "p7", "metadata": {"deferred_reason": "blocked on upstream release"}},
+  {"id": "s2", "title": "Sprint two", "status": "deferred", "parent": "p7", "notes": "first note\nwaiting on owner\n"},
+  {"id": "s2.dev", "title": "Sprint two dev", "status": "deferred", "parent": "s2"},
+  {"id": "s3", "title": "Sprint three", "status": "closed", "parent": "p7"}
+]

@@ -1,10 +1,10 @@
 ---
 metadata:
   examples:
-    default: {phase: p1, team: example, generated_at: "2026-01-01T00:00:00Z", sprints: [], triage: [], triage_ratio: {findings: 0, triaged: 0, fix_calls: 0, fix_beads: 0, per_fix: "not recorded"}, discrepancies: [], warnings: [], cancelled: []}
+    default: {phase: p1, team: example, generated_at: "2026-01-01T00:00:00Z", sprints: [], triage: [], triage_ratio: {findings: 0, triaged: 0, fix_calls: 0, fix_beads: 0, per_fix: "not recorded"}, discrepancies: [], warnings: [], cancelled: [], deferred: []}
   name: lite-phase-report
   description: Phase summary, sprint timeline, discrepancies, and warnings.
-required_variables: [triage, triage_ratio, phase, team, generated_at, sprints, discrepancies, warnings, cancelled]
+required_variables: [triage, triage_ratio, phase, team, generated_at, sprints, discrepancies, warnings, cancelled, deferred]
 ---
 <!DOCTYPE html>
 <html lang="en">
@@ -57,6 +57,14 @@ required_variables: [triage, triage_ratio, phase, team, generated_at, sprints, d
     <tr><td>{{ bead.id | e }}</td><td>{{ bead.reason | e }}</td></tr>
 {% else %}
     <tr><td colspan="2">None</td></tr>
+{% endfor %}
+  </tbody></table>
+  <h2>Deferred</h2>
+  <table><thead><tr><th>Bead</th><th>Title</th><th>Reason</th></tr></thead><tbody>
+{% for bead in deferred %}
+    <tr><td>{{ bead.id | e }}</td><td>{{ bead.title | e }}</td><td>{{ bead.reason | e }}</td></tr>
+{% else %}
+    <tr><td colspan="3">None</td></tr>
 {% endfor %}
   </tbody></table>
   <h2>Cron warnings</h2>

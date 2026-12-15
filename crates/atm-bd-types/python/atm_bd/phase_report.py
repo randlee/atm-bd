@@ -75,19 +75,13 @@ def warnings(phase: str) -> list[Row]:
         fields: Row = record.get("fields") or {}
         text = str(fields.get("cron_diagnostic") or fields.get("reason") or record.get("message") or "")
         code = str(fields.get("code") or "")
-        action = str(fields.get("action") or "")
         phase_value = str(fields.get("phase") or "")
         failed = code == "CRON_FAILED" or "CRON_FAILED" in text
-        skipped = "skip" in (action + code + text).casefold()
+        skipped = "skip" in (str(fields.get("action") or "") + code + text).casefold()
         phase_match = phase_value in {phase, f"phase-{phase}", f"phase:{phase}"} or token.search(json.dumps(record))
         if (failed or skipped) and phase_match:
-            found.append(
-                {
-                    "at": record.get("timestamp"),
-                    "code": code or ("CRON_FAILED" if failed else "CRON_SKIP"),
-                    "text": text or code,
-                }
-            )
+            text, code = text or code, code or ("CRON_FAILED" if failed else "CRON_SKIP")
+            found.append({"at": record.get("timestamp"), "code": code, "text": text})
     return found
 
 
@@ -111,13 +105,10 @@ def tasks(
         ev = sorted(event_groups.get(task_id, []), key=lambda x: x.get("at", ""))
         agent = task.get("assignee") or bead.get("assignee")
         parent = sprint_of(bead.get("parent"))
-        assigned = task.get("assigned_at") or next((e.get("at") for e in ev if e.get("event") == "assigned"), None)
-        started = (
-            task.get("started_at")
-            or next((e.get("at") for e in ev if e.get("event") == "started"), None)
-            or bead.get("started_at")
-        )
-        closed = task.get("closed_at") or next((e.get("at") for e in reversed(ev) if e.get("event") == "closed"), None)
+        first, last = {e.get("event"): e.get("at") for e in reversed(ev)}, {e.get("event"): e.get("at") for e in ev}
+        assigned = task.get("assigned_at") or first.get("assigned")
+        started = task.get("started_at") or first.get("started") or bead.get("started_at")
+        closed = task.get("closed_at") or last.get("closed")
         assigner = task.get("assigner") or next(
             (e.get("actor", {}).get("member") for e in ev if e.get("event") in {"assigned", "reassigned"}), None
         )
@@ -228,6 +219,15 @@ def findings(by_id: dict[str, Row], sprints: list[str], sprint_of: Callable[[str
     return {"sections": rows, "ratio": ratio([t for v in out.values() for t in v]), "gaps": gaps}
 
 
+def deferred(beads: list[Row], tops: set[str]) -> tuple[list[Row], list[Row]]:
+    """Deferred sprints and phase children: metadata.deferred_reason, else last notes line, else not recorded."""
+    late = sorted((b for b in beads if b.get("status") == "deferred" and b["id"] in tops), key=lambda b: b["id"])
+    why = {b["id"]: str((b.get("metadata") or Row()).get("deferred_reason") or "") for b in late}
+    notes = {b["id"]: [n for n in str(b.get("notes") or "").splitlines() if n.strip()] or [NA] for b in late}
+    out = [{"id": b["id"], "title": b.get("title", ""), "reason": why[b["id"]] or notes[b["id"]][-1]} for b in late]
+    return out, [gap("deferred-without-reason", i, "no metadata.deferred_reason") for i, w in why.items() if not w]
+
+
 def collect(beads_dir: Path, team: str, phase: str, root: str) -> Row:
     """Return the phase.json dict: phase, team, root, generated_at, sprints, tasks, beads, discrepancies, warnings."""
     by_id = load_beads(beads_dir, phase)
@@ -257,12 +257,8 @@ def collect(beads_dir: Path, team: str, phase: str, root: str) -> Row:
     }
     sprints: list[Row] = [
         {
-            "id": b["id"],
-            "title": b.get("title", ""),
-            "description": b.get("description", ""),
-            "status": b.get("status", ""),
-            "created_at": b.get("created_at"),
-            "closed_at": b.get("closed_at"),
+            **{k: b.get(k, "") for k in ("id", "title", "description", "status")},
+            **{k: b.get(k) for k in ("created_at", "closed_at")},
             "children": children.get(b["id"], []),
         }
         for b in sorted((by_id[i] for i in sprint_ids if i), key=lambda x: x["id"])
@@ -298,6 +294,7 @@ def collect(beads_dir: Path, team: str, phase: str, root: str) -> Row:
 
     task_list = tasks(task_rows, events, task_beads, sprint_of, roster)
     triage = findings(by_id, [s["id"] for s in sprints], sprint_of)
+    late, late_gaps = deferred(selected, {i for i in sprint_ids if i} | set(children[root]))
     epoch = os.environ.get("SOURCE_DATE_EPOCH")
     generated = dt.datetime.fromtimestamp(int(epoch), dt.UTC) if epoch else dt.datetime.now(dt.UTC)
     return {
@@ -308,7 +305,8 @@ def collect(beads_dir: Path, team: str, phase: str, root: str) -> Row:
         "sprints": sprints,
         "tasks": task_list,
         "beads": out_beads,
-        "discrepancies": discrepancies(task_list, by_id, sprints, events, task_beads) + triage.pop("gaps"),
+        "discrepancies": discrepancies(task_list, by_id, sprints, events, task_beads) + triage.pop("gaps") + late_gaps,
         "warnings": warnings(phase),
         "findings": triage,
+        "deferred": late,
     }
