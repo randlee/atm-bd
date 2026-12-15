@@ -47,6 +47,23 @@ def test_lint_uses_install_record_to_name_modified_copy(tmp_path, monkeypatch):
     assert lint_module.lint(repo) == ["PROFILE_NOT_INSTALLED: no profiles; run atm-bd install <profile>"]
 
 
+def test_lint_does_not_probe_profile_assets(tmp_path, monkeypatch):
+    repo = tmp_path / "repo"
+    rel = ".claude/skills/demo/SKILL.md"
+    target = repo / rel
+    target.parent.mkdir(parents=True)
+    content = "# Demo\n"
+    target.write_text(content)
+    _record(repo, {"demo": {rel: hashlib.sha256(content.encode()).hexdigest()}})
+
+    def forbidden(*_args, **_kwargs):
+        raise AssertionError("lint must read the install record, not probe profile assets")
+
+    monkeypatch.setattr(plugins, "registry", forbidden)
+    monkeypatch.setattr(plugins, "entry_points", forbidden)
+    assert lint_module.lint(repo) == []
+
+
 def test_lint_checks_recorded_codex_and_cursor_files(tmp_path):
     for harness in (".codex", ".cursor"):
         repo = tmp_path / harness[1:]
