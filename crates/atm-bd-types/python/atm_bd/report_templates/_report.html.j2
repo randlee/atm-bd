@@ -1,0 +1,122 @@
+{#- atm-bd phase report (design D2). Loops over layout.json only; all numbers come from build_layout.py. -#}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase {{ meta.phase|e }} report — {{ meta.team|e }}</title>
+<style>
+{% include "_report.css.j2" %}
+</style>
+</head>
+<body class="v-{{ view }} z-fit cmp">
+<div class="wrap">
+<header class="top">
+  <div>
+    <div class="crumb">Phase report · {{ meta.team|e }}</div>
+    <h1>Phase {{ meta.phase|e }}</h1>
+    <div class="meta"><span>Root <b class="mono">{{ meta.root|e }}</b></span><span>Generated <b>{{ meta.generated_text|e }}</b></span><span>Times in <b>{{ meta.tz|e }}</b> ({{ meta.tz_abbr|e }}, {{ meta.utc_offset|e }})</span></div>
+  </div>
+  <nav class="tabs"><a href="index.html" data-v="summary">Summary</a><a href="all-sprints.html" data-v="all">Sprint Gantts</a></nav>
+</header>
+
+<section id="summary" class="view">
+  <div class="kpis">{% for k in kpis %}<div class="kpi {{ k.tone }}"><div class="n">{{ k.n }}</div><div class="l">{{ k.label|e }}</div></div>{% endfor %}</div>
+  {% if warnings %}<section class="panel warnbox"><h3>⚠ Warnings ({{ warnings|length }})</h3><table class="tbl"><thead><tr><th>When</th><th>Code</th><th>Message</th></tr></thead><tbody>
+  {% for w in warnings %}<tr><td style="white-space:nowrap">{{ w.when|e }}</td><td class="mono"><b>{{ w.code|e }}</b></td><td>{{ w.text|e }}</td></tr>{% endfor %}</tbody></table></section>{% endif %}
+  <div class="sumhead">
+    <h2>Sprints</h2><span class="sub" style="color:var(--mute);font-size:12.5px">{{ meta.elapsed }} · one row per sprint, first assign → close · click a row for its Gantt</span>
+    <span style="margin-left:auto;display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--mute)">
+      <label>Sort <select data-sort><option value="order">sprint order</option><option value="rounds">most rounds</option><option value="elapsed">longest</option><option value="disc">most flags</option><option value="tasks">most tasks</option></select></label>
+      <button type="button" class="chip fl" data-fo aria-pressed="false">⚠ flagged only</button>
+    </span>
+  </div>
+  <div class="legend"><span><i class="sw" style="background:var(--accent-bg);outline:1px solid #c9cbf6;outline-offset:-1px"></i>sprint span</span><span>strip inside = tasks by type</span>{% for t in types %}<span><i class="sw" style="background:var(--t-{{ t.key }})"></i>{{ t.key }}</span>{% endfor %}<span><i class="sw flg"></i>has discrepancies</span><span style="color:var(--amber)">▼ warning</span></div>
+  <section class="panel" style="overflow:hidden">
+    <div class="sumbox">
+      <div class="sr ax"><div class="lc">Sprint</div><div class="tc"></div><div class="st"><span>rounds</span><span>tasks</span><span>elapsed</span><span>flags</span></div></div>
+      {% for r in summary.rows %}
+      <a class="sr row{% if r.flag %} flag{% endif %}" href="sprint-{{ r.id|e }}.html" style="color:inherit;text-decoration:none;--o-order:{{ r.rank.order }};--o-rounds:{{ r.rank.rounds }};--o-elapsed:{{ r.rank.elapsed }};--o-disc:{{ r.rank.disc }};--o-tasks:{{ r.rank.tasks }}">
+        <div class="lc"><span class="k">{{ r.id|e }} <span class="pill {{ 'closed' if r.status == 'closed' else 'open' }}">{{ r.status|e }}</span>{% if r.n_disc %}<span class="pill bad">⚠ {{ r.n_disc }}</span>{% endif %}</span><span class="t">{{ r.short|e }}</span><span class="m">{{ r.rounds_text }} · {{ r.n_tasks }} tasks · {{ r.elapsed }}</span></div>
+        <div class="tc"><div class="sbar{% if r.open %} open{% endif %}{% if r.flag %} flag{% endif %}" style="left:{{ r.x }}%;width:{{ r.w }}%" data-card data-id="{{ r.card.id|e }}" data-st="{{ r.card.status|e }}" data-ti="{{ r.card.title|e }}" data-de="{{ r.card.desc|e }}" data-m="{{ r.card.meta|e }}" data-fl="{{ r.card.flags|e }}">
+          <span class="cap">{{ r.rounds_text }} · {{ r.elapsed }}{% if r.open %} · open{% endif %}</span><span class="segs">{% for g in r.segs %}<i class="seg-i t-{{ g.type }}" style="left:{{ g.x }}%;width:{{ g.w }}%"></i>{% endfor %}</span></div></div>
+        <div class="st"><b>{{ r.n_rounds }}</b><span>{{ r.n_tasks }}</span><span>{{ r.elapsed }}</span>{% if r.n_disc %}<span class="bad">⚠ {{ r.n_disc }}</span>{% else %}<span class="z">—</span>{% endif %}</div>
+      </a>
+      {% endfor %}
+      <div class="sov">{% for t in summary.ticks %}<div class="tk {{ t.cls }}{% if t.day %} day{% endif %}" style="left:{{ t.x }}%"><span>{{ t.label|e }}</span></div>{% endfor %}
+        <div class="now" style="left:{{ summary.now }}%"></div>
+        {% for w in summary.warnings %}<span class="wmark" style="left:{{ w.x }}%;top:16px;bottom:auto" data-card data-id="{{ w.code|e }}" data-st="warning" data-ti="{{ w.text|e }}" data-m="When	{{ w.when|e }}" data-de="" data-fl="">▼</span>{% endfor %}</div>
+    </div>
+  </section>
+  <section class="panel disc{% if not discrepancies %} ok{% endif %}"><h3>⚠ Discrepancies — all sprints ({{ discrepancies|length }})</h3>
+  {% if discrepancies %}<table class="tbl"><thead><tr><th>Kind</th><th>Bead</th><th class="ph">Task</th><th class="ph">Sprint</th><th>Detail</th><th class="ph"></th></tr></thead><tbody>
+  {% for d in discrepancies %}<tr class="lk{% if d.derived %} derived{% endif %}" data-href="sprint-{{ d.sprint|e }}.html#{{ d.bar }}"><td><b>{{ d.kind|e }}</b>{% if d.derived %} (derived){% endif %}</td><td class="mono">{{ d.bead_id|e }}</td><td class="mono ph">{{ d.task_id|e }}</td><td class="mono ph">{{ d.sprint|e }}</td><td>{{ d.detail_text|e }}</td><td class="ph"><a href="sprint-{{ d.sprint|e }}.html#{{ d.bar }}">show bar →</a></td></tr>{% endfor %}
+  </tbody></table>{% else %}<div class="none">No discrepancies.</div>{% endif %}</section>
+  <section class="panel nc"><h3>Task beads not closed ({{ not_closed|length }})</h3>
+  {% if not_closed %}<table class="tbl"><thead><tr><th>Bead</th><th>Title</th><th>Status</th><th class="ph">Claimed by</th><th class="ph">Sprint</th><th class="ph">Last task</th><th class="ph"></th></tr></thead><tbody>
+  {% for n in not_closed %}<tr class="lk" data-href="sprint-{{ n.sprint|e }}.html#{{ n.bar }}"><td class="mono"><b>{{ n.bead|e }}</b></td><td>{{ n.title|e }}</td><td><span class="pill bad">{{ n.status|e }}</span></td><td class="ph">{{ n.claimed_by|e }}</td><td class="mono ph">{{ n.sprint|e }}</td><td class="mono ph">{{ n.task|e }} · {{ n.outcome|e }}</td><td class="ph"><a href="sprint-{{ n.sprint|e }}.html#{{ n.bar }}">show bar →</a></td></tr>{% endfor %}
+  </tbody></table>{% else %}<div style="padding:9px 12px;color:#067647">All task beads are closed.</div>{% endif %}</section>
+</section>
+
+<section id="gantts" class="view">
+  <div class="jump">
+    <div class="row1">
+      <a class="onlys" href="index.html" style="font-weight:600;font-size:13px">← Summary</a>
+      <div class="tools" style="padding:0">
+        <span class="grp">Zoom <span class="seg">{% for z in zooms %}<button type="button" data-z="{{ z.key }}" aria-pressed="{{ 'true' if z.key == 'fit' else 'false' }}">{{ z.label }}</button>{% endfor %}</span></span>
+        <label title="Collapse gaps longer than {{ meta.gap_min }} min where no task of the sprint was running"><input type="checkbox" data-cmp checked> collapse idle gaps</label>
+        <span class="grp types"><button type="button" class="chip fl" data-fo aria-pressed="false">⚠ flagged only</button>{% for t in types %}<button type="button" class="chip t-{{ t.key }}" data-ft="{{ t.key }}" aria-pressed="true"><i></i>{{ t.key }} <span class="c">{{ t.n }}</span></button>{% endfor %}</span>
+      </div>
+    </div>
+    <nav aria-label="Jump to sprint">{% for b in sprints %}<a href="all-sprints.html#b-{{ b.key }}" data-key="{{ b.key }}" class="{% if b.flag %}flag{% endif %}">{{ b.id|e }} <span class="r">{{ b.n_rounds }}r</span>{% if b.n_disc %} ⚠{% endif %}</a>{% endfor %}</nav>
+  </div>
+  <div class="legend" style="margin-top:8px"><span><i class="sw wait"></i>assigned → <b>|</b> started → closed</span><span><i class="sw can"></i>cancelled</span><span><i class="sw ref"></i>refused</span><span><i class="sw opn"></i>open (to generated_at)</span><span><i class="sw flg"></i>bead not closed / discrepancy</span><span><i class="sw gap"></i>collapsed idle gap</span><span>Hover a bar: its QA round and bead light up · click a role header to collapse it</span></div>
+  {% for b in displayed_sprints %}
+  <section class="panel blk cur{% if b.flag %} flag{% endif %}" id="b-{{ b.key }}" data-key="{{ b.key }}">
+    <div class="nav2 onlys" style="padding:8px 12px 0;margin:0">{% if b.prev %}<a href="sprint-{{ b.prev_id|e }}.html">← {{ b.prev_id|e }}</a>{% else %}<span></span>{% endif %}<a href="all-sprints.html#b-{{ b.key }}">all sprint Gantts</a>{% if b.next %}<a href="sprint-{{ b.next_id|e }}.html">{{ b.next_id|e }} →</a>{% else %}<span></span>{% endif %}</div>
+    <div class="bh">
+      <span class="id">{{ b.id|e }}</span><span class="ttl">{{ b.short|e }}</span>
+      <span class="pill {{ 'closed' if b.status == 'closed' else 'open' }}">{{ b.status|e }}</span>{% if b.n_disc %}<span class="pill bad">⚠ {{ b.n_disc }} discrepanc{{ 'y' if b.n_disc == 1 else 'ies' }}</span>{% endif %}
+      <span class="facts"><span><b>{{ b.rounds_text }}</b></span><span><b>{{ b.n_tasks }}</b> tasks</span><span><b>{{ b.elapsed }}</b> elapsed</span><span><b>{{ b.active }}</b> active</span><span>{{ b.start_text|e }} → {{ b.end_text|e }}</span></span>
+      <a class="go onlyall" href="sprint-{{ b.id|e }}.html">Open ↗</a>
+    </div>
+    {% if b.desc %}<p class="desc onlys">{{ b.desc|e }}</p>{% endif %}
+    <div class="mm" aria-hidden="true" title="Overview: click to jump">{% for g in b.mini %}<i class="seg-i t-{{ g.type }}" style="--xl:{{ g.xl }}%;--wl:{{ g.wl }}%;--xc:{{ g.xc }}%;--wc:{{ g.wc }}%"></i>{% endfor %}<span class="vp"></span></div>
+    <div class="sc">
+      <div class="grid" style="--kl-1d:{{ b.modes.l.k['1d'] }};--kl-6h:{{ b.modes.l.k['6h'] }};--kl-1h:{{ b.modes.l.k['1h'] }};--kc-1d:{{ b.modes.c.k['1d'] }};--kc-6h:{{ b.modes.c.k['6h'] }};--kc-1h:{{ b.modes.c.k['1h'] }}">
+        <div class="lc ax">Agent</div><div class="tc ax"></div>
+        {% if b.rounds %}<div class="lc rr">Rounds</div><div class="tc rr">{% for r in b.rounds %}<span class="rc{% if r.alt %} alt{% endif %}" data-r="{{ r.r }}" style="--xl:{{ r.xl }}%;--wl:{{ r.wl }}%;--xc:{{ r.xc }}%;--wc:{{ r.wc }}%"><span>R{{ r.r }}</span></span>{% endfor %}</div>{% endif %}
+        {% for g in b.groups %}
+        <div class="lc gh g-{{ g.role }}" data-role="{{ g.role }}" role="button" tabindex="0">{{ g.label|e }} <span class="cnt">· {{ g.n_agents }}</span></div><div class="tc gh g-{{ g.role }}"><span class="hid">{{ g.n_agents }} agent{{ 's' if g.n_agents != 1 else '' }} · {{ g.n_tasks }} tasks hidden</span></div>
+        {% for a in g.agents %}
+        <div class="lc ag g-{{ g.role }}" style="height:{{ a.height }}px"><span class="nm" title="{{ a.name|e }}">{{ a.name|e }}</span>{% if a.role_note %}<span class="rolechip">{{ a.role_note|e }}</span>{% endif %}<span class="n">{{ a.n }}</span></div>
+        <div class="tc ag g-{{ g.role }}" style="height:{{ a.height }}px">{% for x in a.bars %}<div class="bar t-{{ x.type }} o-{{ x.outcome }}{% if x.flag %} flag{% endif %}" id="{{ x.id }}" tabindex="0" data-r="{{ x.round }}" data-b="{{ x.bead|e }}" style="--xl:{{ x.xl }}%;--wl:{{ x.wl }}%;--xc:{{ x.xc }}%;--wc:{{ x.wc }}%;top:{{ x.top }}px" data-card data-id="{{ x.card.id|e }}" data-st="{{ x.card.status|e }}" data-ti="{{ x.card.title|e }}" data-description="{{ x.card.desc|e }}" title="{{ x.card.desc|e }}" data-de="{{ x.card.desc|e }}" data-lb="{{ x.card.labels|e }}" data-m="{{ x.card.meta|e }}" data-fl="{{ x.card.flags|e }}">{% if x.wait > 0 %}<span class="w" style="width:{{ x.wait }}%"></span>{% endif %}{% if x.started %}<span class="s" style="left:{{ x.wait }}%"></span>{% endif %}<span class="l">{{ x.label|e }}</span></div>{% endfor %}</div>
+        {% endfor %}{% endfor %}
+        <div class="ov">
+          {% for r in b.rounds %}<div class="rb{% if r.alt %} alt{% endif %}" data-r="{{ r.r }}" style="--xl:{{ r.xl }}%;--wl:{{ r.wl }}%;--xc:{{ r.xc }}%;--wc:{{ r.wc }}%"></div>{% endfor %}
+          {% for mk in ['l', 'c'] %}{% set M = b.modes[mk] %}
+          {% for t in M.ticks %}<div class="tk {{ t.cls }}{% if t.day %} day{% endif %}" style="left:{{ t.x }}%"><span>{{ t.label|e }}</span></div>{% endfor %}
+          {% for d in M.dates %}<div class="dt m-{{ mk }} {{ d.cls }}" style="left:{{ d.x }}%">{{ d.label|e }}</div>{% endfor %}
+          {% for k in M.breaks %}<div class="brk m-{{ mk }}" style="left:{{ k.x }}%;width:{{ k.w }}%"><span>{{ k.label|e }}</span></div>{% endfor %}
+          {% if M.now is not none %}<div class="now m-{{ mk }}" style="left:{{ M.now }}%"><span>generated</span></div>{% endif %}
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% if b.idle %}<div class="idle"><b>Idle this sprint:</b> {{ b.idle|join(', ')|e }}</div>{% endif %}
+    <section class="disc{% if not b.discs %} ok{% endif %}"><h3>{% if b.discs %}⚠ {% endif %}Discrepancies — {{ b.id|e }} ({{ b.discs|length }})</h3>
+    {% if b.discs %}<table class="tbl"><thead><tr><th>Kind</th><th>Bead</th><th class="ph">Task</th><th>Detail</th><th class="ph"></th></tr></thead><tbody>
+    {% for d in b.discs %}<tr class="lk{% if d.derived %} derived{% endif %}" data-href="sprint-{{ d.sprint|e }}.html#{{ d.bar }}"><td><b>{{ d.kind|e }}</b>{% if d.derived %} (derived){% endif %}</td><td class="mono">{{ d.bead_id|e }}</td><td class="mono ph">{{ d.task_id|e }}</td><td>{{ d.detail_text|e }}</td><td class="ph"><a href="sprint-{{ d.sprint|e }}.html#{{ d.bar }}">show bar →</a></td></tr>{% endfor %}
+    </tbody></table>{% else %}<div class="none">No discrepancies.</div>{% endif %}</section>
+    <section class="disc"><h3>Task beads not closed ({{ b.not_closed|length }})</h3><table class="tbl">{% for n in b.not_closed %}<tr><td><a href="#{{ n.bar }}">{{ n.bead|e }}</a></td><td>{{ n.title|e }}</td><td>{{ n.status|e }}</td></tr>{% endfor %}</table></section>
+  </section>
+  {% endfor %}
+</section>
+<div class="foot">Generated from {{ source|e }} using {{ command|e }}. Source generated_at {{ meta.generated_at|e }} (UTC). Bars run assigned → closed; the dark tick marks started_at; open items run to generated_at. Collapsed gaps hide stretches of more than {{ meta.gap_min }} min in which no task of that sprint was running.</div>
+</div>
+<div id="card" role="tooltip"></div>
+<script>
+{% include "_report.js.j2" %}
+</script>
+</body>
+</html>
