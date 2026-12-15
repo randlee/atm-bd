@@ -2,28 +2,17 @@
 
 from pathlib import Path
 
-from atm_bd_types import ErrorId, Refusal
-
 from .bd import Bd, BdError
-from .cron_errors import CronFailure
 
 
-class RepoConfigFailure(CronFailure):
-    """A typed, actionable repository configuration refusal."""
-
-
-def _prefix(repo: Path) -> str:
+def _prefix(repo: Path) -> str | None:
     try:
         value = Bd(repo, timeout=8).prefix()
         if not value:
             raise ValueError("issue prefix is missing")
         return value
     except (BdError, ValueError) as error:
-        raise RepoConfigFailure(
-            Refusal(ErrorId.PHASE_BEADS_INVALID),
-            formatted=(
-                f"PHASE_BEADS_INVALID: bd config get issue_prefix: {error}. "
-                "Initialize Beads or set the issue prefix with `bd config set issue_prefix <prefix>`, "
-                "then run `bd config get issue_prefix` and retry atm-bd install."
-            ),
-        ) from error
+        print(
+            f"INFO BEAD_PREFIX_UNAVAILABLE: {error}; install bd and run `bd init` if needed, then re-run `atm-bd install`."
+        )
+        return None

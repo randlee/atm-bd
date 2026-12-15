@@ -260,14 +260,15 @@ def registry() -> dict[str, Path]:
     return roots
 
 
-def record_install(repo: Path, name: str, version: str, *, bead_prefix: str) -> None:
+def record_install(repo: Path, name: str, version: str, *, bead_prefix: str | None) -> None:
     """Record this atm-bd and its interpreter in the repository; every `atm-bd install` ends with it."""
     record = repo / ".atm-bd" / "installed.toml"
     document = tomlkit.parse(record.read_text(encoding="utf-8")) if record.exists() else tomlkit.document()
     section = document.setdefault("atm-bd", tomlkit.table())
     section.pop("bead_prefix", None)
     section["version"] = __version__
-    section["bead_prefix"] = bead_prefix
+    if bead_prefix is not None:
+        section["bead_prefix"] = bead_prefix
     section.setdefault("plugins", tomlkit.table()).setdefault(name, tomlkit.table())["version"] = version
     record.parent.mkdir(parents=True, exist_ok=True)
     record.write_text(

@@ -2,8 +2,7 @@ import subprocess
 import tomllib
 
 import pytest
-from atm_bd import bd, cli, repo_config
-from atm_bd_types import ErrorId
+from atm_bd import bd, cli
 
 
 class Profile:
@@ -37,16 +36,30 @@ def test_install_records_bead_prefix(tmp_path, monkeypatch):
     assert record["atm-bd"]["bead_prefix"] == "sand"
 
 
-def test_install_missing_prefix_refuses_before_profile_and_preserves_record(tmp_path, monkeypatch):
+@pytest.mark.parametrize("failure", ["missing_bd", "missing_db", "empty_prefix"])
+def test_install_missing_prefix_reports_info_and_continues(tmp_path, monkeypatch, capsys, failure):
     repo = setup_profile(tmp_path, monkeypatch)
     record = repo / ".atm-bd" / "installed.toml"
     record.parent.mkdir()
-    original = '[atm-bd]\nversion = "0.1"\n'
-    record.write_text(original)
-    monkeypatch.setattr(bd.subprocess, "run", lambda args, **kw: subprocess.CompletedProcess(args, 0, "", ""))
-    with pytest.raises(repo_config.RepoConfigFailure) as caught:
-        cli.install("demo", repo)
-    assert caught.value.refusal.id == ErrorId.PHASE_BEADS_INVALID
-    assert "bd config get issue_prefix" in str(caught.value)
-    assert "bd config set issue_prefix <prefix>" in str(caught.value)
-    assert record.read_text() == original
+    record.write_text('[atm-bd]\nversion = "0.1"\nbead_prefix = "stale"\n')
+
+    def command(args, **kwargs):
+        if failure == "missing_bd":
+            raise FileNotFoundError("bd not found")
+        if failure == "missing_db":
+            return subprocess.CompletedProcess(args, 1, "", "no beads database found")
+        return subprocess.CompletedProcess(args, 0, "", "")
+
+    monkeypatch.setattr(bd.subprocess, "run", command)
+    cli.install("demo", repo)
+    notice = capsys.readouterr().out
+    assert "INFO BEAD_PREFIX_UNAVAILABLE:" in notice
+    assert {
+        "missing_bd": "bd not found",
+        "missing_db": "no beads database found",
+        "empty_prefix": "issue prefix is missing",
+    }[failure] in notice
+    assert "install bd" in notice and "bd init" in notice and "atm-bd install" in notice
+    installed = tomllib.loads(record.read_text())
+    assert "bead_prefix" not in installed["atm-bd"]
+    assert installed["atm-bd"]["plugins"]["demo"]["version"] == "1.0"
