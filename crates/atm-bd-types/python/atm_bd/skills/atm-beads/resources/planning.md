@@ -7,7 +7,7 @@ under the container. The dependency edges are the order. There is no phase plan 
 in sync: `bd show <bead>` is the plan.
 
 Shape the sprints with
-[`atm-beads-plan-guidelines.md`](atm-beads-plan-guidelines.md). Where it says
+`.atm-bd/atm-beads/resources/atm-beads-plan-guidelines.md`. Where it says
 "sprint doc", write the same content into the sprint bead as below. The
 stack rules below override the guidelines' track stacks.
 
@@ -21,9 +21,9 @@ edit them as planning proceeds. The selected profile owns the execution graph.
 
 | Bead | Template | Id |
 | --- | --- | --- |
-| phase root | [`plan-root.json.j2`](../../../../.atm-bd/atm-beads/templates/plan-root.json.j2) | `<prefix>-phase-<x>` |
-| stack ledger | [`stack-bead.json.j2`](../../../../.atm-bd/atm-beads/templates/stack-bead.json.j2) | `<prefix>-phase-<x>.stack` |
-| sprint container | [`sprint-bead.json.j2`](../../../../.atm-bd/atm-beads/templates/sprint-bead.json.j2) | `<prefix>-<x>-<n>` |
+| phase root | [`plan-root.json.j2`](../templates/plan-root.json.j2) | `<prefix>-phase-<x>` |
+| stack ledger | [`stack-bead.json.j2`](../templates/stack-bead.json.j2) | `<prefix>-phase-<x>.stack` |
+| sprint container | [`sprint-bead.json.j2`](../templates/sprint-bead.json.j2) | `<prefix>-<x>-<n>` |
 
 1. Run `bd doctor --json`, then identify the phase root, lead, integration branch,
    sprint boundaries and dependencies from the user's source and repository.
@@ -42,7 +42,7 @@ edit them as planning proceeds. The selected profile owns the execution graph.
    dependency, run `bd dep add <dependent-container> <predecessor-container>`.
    Check that each ID is unused before creating it; inspect an existing root
    rather than overwriting it. Preserve the phase file's existing settings.
-3. Run `/plan-hardening` on the phase beads before dispatch. Read `.atm-bd/phase-<x>.toml` for `[plugin].profile`; its installed skill's
+3. Run `/plan-hardening` on the phase beads before dispatch. Read `.atm-bd/phase-<x>.toml` for `[plugin].profile`; the profile's
    `.atm-bd/<profile>/resources/pour.md` documents the profile's pour hook. Follow that reference to
    attach the execution graph and inspect its receipt.
 4. Set the phase file's `plan` to `plans/phase-<x>/phase-<x>.jsonl`. Run
