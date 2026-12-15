@@ -76,6 +76,9 @@ def write_quality_policy(repo: Path) -> None:
     policy = repo / ".claude/project/quality-policy.md"
     policy.parent.mkdir(parents=True, exist_ok=True)
     policy.write_text("# Repository Quality Policy\n")
+    architecture = repo / "docs/architecture.md"
+    architecture.parent.mkdir(parents=True, exist_ok=True)
+    architecture.write_text("# Architecture and routing\n")
 
 
 def _shared_path(path: str) -> bool:

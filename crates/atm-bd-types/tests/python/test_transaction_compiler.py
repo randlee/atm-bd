@@ -60,14 +60,39 @@ FRAMEWORK = {
 }
 
 
+def _install_fixture(source: Path, repo: Path, monkeypatch, name: str = "mini") -> None:
+    from types import SimpleNamespace
+
+    from atm_bd import plugins
+
+    package = repo / "fixture-package"
+    shutil.copytree(source, package)
+    shutil.copy2(package / "profile.toml", package / "skills" / name / "profile.toml")
+    scripts = package / "skills" / name / "scripts"
+    scripts.mkdir(parents=True, exist_ok=True)
+    for module in package.glob("*_impl.py"):
+        shutil.copy2(module, scripts / module.name)
+    monkeypatch.setattr(plugins, "registry", lambda: {name: package})
+    monkeypatch.setattr(plugins, "entry_points", lambda **_kwargs: [])
+    monkeypatch.setattr(
+        plugins,
+        "distribution",
+        lambda _name: SimpleNamespace(metadata={"Name": "atm-bd"}, version="test"),
+    )
+    monkeypatch.setattr(cli, "_runtime_route_root", lambda _name, _repo: scripts)
+    plugins.install(name, repo)
+    plugins.record_install(repo, name, "0.0.1", bead_prefix="test")
+
+
 def _run_profile(root: Path, tmp_path: Path, monkeypatch, target_name: str = "source") -> dict:
     target = tmp_path / target_name
-    shutil.copytree(root, target, symlinks=True)
+    target.mkdir()
+    (target / ".git").mkdir()
+    _install_fixture(root, target, monkeypatch)
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("ATM_HOME", str(tmp_path))
-    profile = tomllib.loads((target / "profile.toml").read_text())
-    assert cli.compile_profile(profile["name"], target) == 0
-    report = target / "site/reports" / cli._reports_version() / profile["name"]
+    assert cli.compile_profile("mini", target) == 0
+    report = target / "site/reports" / cli._reports_version(target) / "mini"
     page = (report / "compiler.html").read_text()
     assert page.index("Files to scan") < page.index("Fact counts") < page.index("digraph G")
     assert "<iframe" not in page and not list(report.glob("stage*"))
@@ -79,10 +104,10 @@ def test_mini_profile(tmp_path, monkeypatch, capsys):
     assert len(model["edges"]) == 56
     assert len(model["graphs"]) == 5
     assert model["issues"] == []
-    assert model["root"] == "."
+    assert model["root"] == "installed/mini"
     assert not any(t["path"] == "formulas/phase-end.formula.toml.j2" for t in model["link"]["templates"])
     value_sets = (
-        (tmp_path / "source/site/reports" / cli._reports_version() / "mini/compiler.html")
+        (tmp_path / "source/site/reports" / cli._reports_version(tmp_path / "source") / "mini/compiler.html")
         .read_text()
         .split("<h2>Branches by template values</h2>", 1)[1]
     )
@@ -91,8 +116,8 @@ def test_mini_profile(tmp_path, monkeypatch, capsys):
     (source / "test_poison.py").write_text('match stage:\n    case "stage:other": pass\n')
     (source / "tests").mkdir()
     (source / "tests" / "noise.j2").write_text("`bd create x -l stage:other`\n")
-    assert transaction_compiler.compile_transactions(source)["edges"] == model["edges"]
-    hook = source / "task_close_impl.py"
+    assert cli.compile_profile("mini", source) == 0
+    hook = source / "fixture-package/skills/mini/scripts/task_close_impl.py"
     hook.write_text(hook.read_text().replace(' | "stage:plan"', ""))
     assert cli.compile_profile("mini", source) == 1
     errors = capsys.readouterr().err
@@ -111,15 +136,16 @@ def test_external_profile(tmp_path, monkeypatch):
 def test_compiler_report_is_one_html_page(tmp_path, monkeypatch):
     """Rand 10 Dec 22:49 / 11 Dec 08:26: one HTML page; Graphviz graphs, one row per node type, colored by type, file names only."""
     target = tmp_path / "source&project"
-    shutil.copytree(FIXTURE, target, symlinks=True)
+    target.mkdir()
+    _install_fixture(FIXTURE, target, monkeypatch)
     (tmp_path / ".git").mkdir()
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("ATM_HOME", str(tmp_path))
     assert cli.compile_profile("mini", target) == 0
-    page = (tmp_path / "site/reports" / cli._reports_version() / "mini/compiler.html").read_text()
+    page = (target / "site/reports" / cli._reports_version(target) / "mini/compiler.html").read_text()
     assert page.count('<pre class="dot"') >= 5 and "viz-standalone" in page
     assert "agent\\nplanner" in page and "{ rank=same;" in page and "{ rank=sink;" in page
-    assert ".claude/references/" not in page and "source&amp;project" in page
+    assert ".claude/references/" not in page and "installed/mini" in page
 
 
 def _terms(root: Path) -> tuple[set[str], set[str]]:
@@ -345,45 +371,109 @@ def test_missing_sc_compose_is_an_actionable_issue(tmp_path, monkeypatch, capsys
     assert len(missing_issues) == len(list(source.rglob("*.j2")))
     remedy = "sc-compose was not found on PATH; install sc-compose 1.9.0, then rerun atm-bd compile mini"
     assert all(issue["message"] == remedy for issue in missing_issues)
-    assert cli.compile_profile("mini", source) == 1
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _install_fixture(FIXTURE, repo, monkeypatch)
+    assert cli.compile_profile("mini", repo) == 1
     assert "SC-COMPOSE MISSING" in capsys.readouterr().err
 
 
-def test_compile_falls_back_to_split_installed_profile(tmp_path, monkeypatch):
+def test_compile_reads_the_installed_profile_and_ignores_source_poison(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("ATM_HOME", str(tmp_path / "atm-home"))
-    source = tmp_path / "installed" / "assets"
-    skill = source / "skills/mini"
-    skill.parent.mkdir(parents=True)
-    shutil.copytree(FIXTURE, skill)
-    shutil.move(str(skill / "roles.toml"), source / "roles.toml")
-    shutil.move(str(skill / "roles"), source / "roles")
-    shutil.copy2(skill / "profile.toml", source / "profile.toml")
-    (source.parent / "task_close_impl.py").write_text((FIXTURE / "task_close_impl.py").read_text())
-    (skill / "task_close_impl.py").unlink()
-    (skill / "tests").mkdir()
-    (skill / "tests/test_poison.py").write_text("invalid python (")
-    (skill / "diagrams").mkdir()
-    (skill / "diagrams/noise.j2").write_text("`bd create x -l stage:noise`")
     repo = tmp_path / "repo"
     repo.mkdir()
     (repo / ".git").mkdir()
-    monkeypatch.setattr(cli.plugins, "registry", lambda: {"mini": source})
+    _install_fixture(FIXTURE, repo, monkeypatch)
+    (repo / "profile.toml").write_text("invalid python (")
+    (repo / "plugins").mkdir()
+    (repo / "plugins/mini").mkdir()
+    (repo / "plugins/mini/profile.toml").write_text("invalid python (")
     assert cli.compile_profile("mini", repo) == 0
-    report = repo / "site/reports" / cli._reports_version() / "mini"
+    report = repo / "site/reports" / cli._reports_version(repo) / "mini"
     model = json.loads((report / "compiler.json").read_text())
     assert model["root"] == "installed/mini"
     assert len(model["graphs"]) == 5 and model["issues"] == []
     assert (report / "compiler.html").is_file()
-    assert not (source / "site").exists()
+    assert not (repo / "fixture-package/site").exists()
 
 
-def test_compile_prefers_local_profile_over_installed(tmp_path, monkeypatch):
+def test_compile_and_lint_check_the_same_recorded_agent_references(tmp_path, monkeypatch):
+    import hashlib
+
+    import tomlkit
+    from atm_bd import lint
+
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _install_fixture(FIXTURE, repo, monkeypatch)
+    rel = ".codex/agents/check.md"
+    agent = repo / rel
+    agent.parent.mkdir(parents=True)
+    content = "[missing](not-installed.md)\n"
+    agent.write_text(content)
+    record = repo / ".atm-bd/installed.toml"
+    document = tomlkit.parse(record.read_text())
+    manifest = document["atm-bd"]["plugins"]["mini"]
+    manifest["files"].append(rel)
+    manifest["sha256"][rel] = hashlib.sha256(content.encode()).hexdigest()
+    record.write_text(tomlkit.dumps(document))
+
+    assert cli.compile_profile("mini", repo) == 1
+    compiler = json.loads((repo / "site/reports" / cli._reports_version(repo) / "mini/compiler.json").read_text())
+    lint_findings = lint.lint(repo, "mini")
+    assert len(compiler["issues"]) == len(lint_findings)
+    assert any("not-installed.md: not found" in finding for finding in lint_findings)
+
+
+def test_compile_refuses_source_and_package_fallbacks(tmp_path, monkeypatch, capsys):
     source = tmp_path / "local"
-    shutil.copytree(FIXTURE, source)
-    monkeypatch.setattr(cli.plugins, "registry", lambda: {"mini": tmp_path / "missing"})
-    assert cli.compile_profile("mini", source) == 0
-    assert (source / "site/reports" / cli._reports_version() / "mini/compiler.html").is_file()
+    source.mkdir()
+    _install_fixture(FIXTURE, source, monkeypatch)
+    monkeypatch.setattr(cli.plugins, "registry", lambda: {"mini": FIXTURE})
+    monkeypatch.setattr(
+        cli,
+        "_runtime_route_root",
+        lambda _name, _repo: (_ for _ in ()).throw(
+            cli.CommandFailure("PROFILE_ENVIRONMENT_INVALID: run `atm-bd install mini 1.2.3`")
+        ),
+    )
+    monkeypatch.chdir(source)
+    assert cli.main(["compile", "mini"]) == 1
+    error = capsys.readouterr().err
+    assert "PROFILE_ENVIRONMENT_INVALID" in error
+    assert "run `atm-bd install mini 1.2.3`" in error
+
+
+def test_runtime_routes_use_the_selected_profile_environment(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    repo = tmp_path / "repo"
+    skill = repo / ".claude/skills/mini/SKILL.md"
+    skill.parent.mkdir(parents=True)
+    skill.write_text("---\nversion: 1.2.3\n---\n")
+    site = tmp_path / "selected-env/lib/python3.11/site-packages"
+    runtime = site / "mini_profile/assets/skills/mini/scripts"
+    runtime.mkdir(parents=True)
+    selected_python = tmp_path / "selected-env/bin/python"
+    selected_python.parent.mkdir()
+    selected_python.touch()
+    entry = SimpleNamespace(group="atm_bd.plugins", name="mini", value="mini_profile:Profile")
+    monkeypatch.setattr(
+        cli.venvs, "distribution", lambda _name: SimpleNamespace(metadata={"Name": "atm-bd"}, entry_points=[entry])
+    )
+    monkeypatch.setattr(
+        cli.venvs,
+        "environment",
+        lambda _name, version: tmp_path / "selected-env" if version == "1.2.3" else pytest.fail(version),
+    )
+    monkeypatch.setattr(cli.venvs, "_matches", lambda python, _name, _version: python.is_file())
+    assert cli._runtime_route_root("mini", repo) == runtime
+    selected_python.unlink()
+    with pytest.raises(cli.CommandFailure) as error:
+        cli._runtime_route_root("mini", repo)
+    assert "PROFILE_ENVIRONMENT_INVALID" in str(error.value)
+    assert "run `atm-bd install mini 1.2.3`" in str(error.value)
 
 
 def test_non_formula_value_sets_discover_only_the_selected_transactions(tmp_path):
@@ -409,13 +499,6 @@ def test_non_formula_value_sets_discover_only_the_selected_transactions(tmp_path
     assert {e["to"] for e in branches["clean"]["edges"]} == {"bead:review"}
     assert {e["to"] for e in branches["with_fixes"]["edges"]} == {"bead:fix"}
     assert not any(t["path"] == "templates/single.md.j2" for t in model["link"]["templates"])
-    assert cli.compile_profile("sample", tmp_path) == 0
-    page = (tmp_path / "site/reports" / cli._reports_version() / "sample/compiler.html").read_text()
-    value_sets = page.split("<h2>Branches by template values</h2>", 1)[1]
-    assert "templates/single.md.j2" not in value_sets
-    summaries = re.findall(r"<summary>(.*?)</summary>", page)
-    assert 'fixes=false <span style="color:#777">(clean)</span>' in summaries
-    assert 'fixes=true <span style="color:#777">(with_fixes)</span>' in summaries
 
 
 @pytest.mark.parametrize(
