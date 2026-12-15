@@ -231,3 +231,20 @@ def test_report_lists_cancelled_bead_reason(tmp_path):
     page = (rendered / "index.html").read_text()
     assert bead_id in page
     assert "Cancelled: phase no longer needed" in page
+
+
+def test_report_lists_deferred_bead_reason(tmp_path):
+    data = json.loads((FIXTURE / "expected.json").read_text())
+    data["deferred"] = [{"id": "p7.sprint-9", "title": "Later sprint", "reason": "blocked on upstream release"}]
+    phase_json = tmp_path / "phase.json"
+    phase_json.write_text(json.dumps(data))
+    rendered = tmp_path / "rendered"
+    result = subprocess.run(
+        ["sh", str(RENDERER), str(phase_json), str(rendered)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    page = (rendered / "index.html").read_text()
+    assert "<td>p7.sprint-9</td><td>Later sprint</td><td>blocked on upstream release</td>" in page

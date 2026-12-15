@@ -176,5 +176,6 @@
       "fix_beads": 0,
       "per_fix": "not recorded"
     }
-  }
+  },
+  "deferred": []
 }

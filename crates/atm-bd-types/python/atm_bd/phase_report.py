@@ -228,6 +228,19 @@ def findings(by_id: dict[str, Row], sprints: list[str], sprint_of: Callable[[str
     return {"sections": rows, "ratio": ratio([t for v in out.values() for t in v]), "gaps": gaps}
 
 
+def deferred(beads: list[Row], tops: set[str]) -> tuple[list[Row], list[Row]]:
+    """Deferred sprints and phase children: metadata.deferred_reason, else last notes line, else not recorded."""
+    out: list[Row] = []
+    gaps: list[Row] = []
+    for b in sorted((b for b in beads if b.get("status") == "deferred" and b["id"] in tops), key=lambda b: b["id"]):
+        m: Row = b.get("metadata") or {}
+        why: str | None = m.get("deferred_reason")
+        notes = [n for n in str(b.get("notes") or "").splitlines() if n.strip()]
+        out.append({"id": b["id"], "title": b.get("title", ""), "reason": why or (notes or [NA])[-1]})
+        gaps += [] if why else [gap("deferred-without-reason", b["id"], "no metadata.deferred_reason")]
+    return out, gaps
+
+
 def collect(beads_dir: Path, team: str, phase: str, root: str) -> Row:
     """Return the phase.json dict: phase, team, root, generated_at, sprints, tasks, beads, discrepancies, warnings."""
     by_id = load_beads(beads_dir, phase)
@@ -298,6 +311,7 @@ def collect(beads_dir: Path, team: str, phase: str, root: str) -> Row:
 
     task_list = tasks(task_rows, events, task_beads, sprint_of, roster)
     triage = findings(by_id, [s["id"] for s in sprints], sprint_of)
+    late, late_gaps = deferred(selected, {i for i in sprint_ids if i} | set(children[root]))
     epoch = os.environ.get("SOURCE_DATE_EPOCH")
     generated = dt.datetime.fromtimestamp(int(epoch), dt.UTC) if epoch else dt.datetime.now(dt.UTC)
     return {
@@ -308,7 +322,8 @@ def collect(beads_dir: Path, team: str, phase: str, root: str) -> Row:
         "sprints": sprints,
         "tasks": task_list,
         "beads": out_beads,
-        "discrepancies": discrepancies(task_list, by_id, sprints, events, task_beads) + triage.pop("gaps"),
+        "discrepancies": discrepancies(task_list, by_id, sprints, events, task_beads) + triage.pop("gaps") + late_gaps,
         "warnings": warnings(phase),
         "findings": triage,
+        "deferred": late,
     }

@@ -97,3 +97,17 @@ def test_findings_triage_rows_ratios_and_discrepancies() -> None:
         },
         {"kind": "sprint-one-fix-per-finding", "bead_id": "s1", "task_id": "", "detail": "1:1"},
     ]
+
+
+def test_deferred_rows_reason_fallback_and_missing_reason_discrepancy() -> None:
+    beads = json.loads((FIXTURE / "deferred-beads.json").read_text())
+    rows, gaps = phase_report.deferred(beads, {"s1", "s2", "s3"})
+    assert rows == [
+        {"id": "s1", "title": "Sprint one", "reason": "blocked on upstream release"},
+        {"id": "s2", "title": "Sprint two", "reason": "waiting on owner"},
+    ]
+    assert gaps == [
+        {"kind": "deferred-without-reason", "bead_id": "s2", "task_id": "", "detail": "no metadata.deferred_reason"}
+    ]
+    beads[1].pop("notes")
+    assert phase_report.deferred(beads, {"s2"})[0][0]["reason"] == "not recorded"
