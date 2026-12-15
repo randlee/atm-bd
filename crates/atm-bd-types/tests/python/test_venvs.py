@@ -224,7 +224,7 @@ def test_install_reexecs_isolated_with_stale_egg_info_in_working_directory(tmp_p
     assert cli.main(["install", profile, version, "--repo", str(repo)]) == 0
     assert calls == [
         (
-            [str(selected / "bin/python"), "-I", "-m", "atm_bd", "install", profile, version, "--repo", str(repo)],
+            [str(selected / "bin/python"), "-Im", "atm_bd", "install", profile, version, "--repo", str(repo)],
             {"check": False},
         )
     ]
