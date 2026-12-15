@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import tomllib
+from collections.abc import Collection
 from pathlib import Path
 
 from . import plugins
@@ -46,7 +47,9 @@ def _inventory(root: Path, name: str) -> dict[str, Path]:
     return sources
 
 
-def _references(repo: Path, paths: dict[str, tuple[Path, str]], names: set[str] = frozenset()) -> tuple[list[str], int]:
+def _references(
+    repo: Path, paths: dict[str, tuple[Path, str]], names: Collection[str] = frozenset()
+) -> tuple[list[str], int]:
     findings, count = [], 0
     patterns = (r"\[[^]\n]+\]\(([^)]+)\)", r"`((?:\.atm-bd|\.claude|\.codex|\.cursor|<harness>|docs|scripts)/[^`]+)`")
     for rel, source in sorted(paths.items()):

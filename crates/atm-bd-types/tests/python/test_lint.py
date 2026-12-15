@@ -134,6 +134,19 @@ def test_placeholder_expansions_check_every_profile_and_source_harness(tmp_path)
     assert lint_module._references(tmp_path, paths, {"a", "b"}) == ([], 3)
 
 
+def test_unknown_harness_placeholder_reports_error_id_and_remedy(tmp_path):
+    rel = "unknown/skills/demo/SKILL.md"
+    source = tmp_path / rel
+    source.parent.mkdir(parents=True)
+    source.write_text("`<harness>/skills/x/SKILL.md`\n")
+    findings, count = lint_module._references(tmp_path, {rel: (source, "demo")})
+
+    assert count == 0
+    assert len(findings) == 1
+    assert findings[0].startswith(f"HARNESS_UNKNOWN: {rel}:1:")
+    assert findings[0].endswith(f"fix reference in {source}")
+
+
 def test_missing_pour_has_typed_error_and_wheel_remedy(tmp_path, monkeypatch, capsys):
     record = tmp_path / ".atm-bd/installed.toml"
     record.parent.mkdir()
