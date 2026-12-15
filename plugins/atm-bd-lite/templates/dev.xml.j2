@@ -142,32 +142,41 @@ PHASE='{{ phase | string | cdata_escape }}'
 ROW=$(bd show "$TASK_ID" --json | jq -e '.[0]')
 BRANCH=$(printf '%s' "$ROW" | jq -er '.metadata.branch')
 STACK=$(printf '%s' "$ROW" | jq -er '.metadata.stack_bead')
+LINT=$(printf '%s' "$ROW" | jq -r '.metadata.lint_command // empty')
 REPO=$(sed -n 's/^repo = "\([^"]*\)"/\1/p' ".atm-bd/phase-$PHASE.toml")
 PRIMARY=$(git rev-parse --show-toplevel)
 SCRATCH="${ATM_TASK_SCRATCH:-${TMPDIR:-/tmp}/atm-bd-$TASK_ID}"
 WORKTREE=$(cat "$SCRATCH/$TASK_ID-worktree")
 test -n "$WORKTREE"
 mkdir -p "$SCRATCH"
-META=$(bd show "$STACK" --json | jq -e '.[0].metadata')
-TOP=$(printf '%s' "$META" | jq -er '.layers[-1].branch // .trunk')
 PR=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')
 test -n "$PR" && test "$PR" != null
 PR_BASE=$(gh pr view "$PR" --json baseRefName --jq '.baseRefName')
-TARGET=$(printf '%s' "$ROW" | jq -r '.metadata.pr_target // empty')
-if [ "$PR_BASE" != "$TOP" ] && [ "$PR_BASE" != "$TARGET" ]; then printf 'Stack top moved from %s to %s; rebase and update the PR before closing.\n' "$PR_BASE" "$TOP" >&2; exit 1; fi
+TOP=$(bd show "$STACK" --json | jq -er '.[0].metadata | .layers[-1].branch // .trunk')
+if [ "$PR_BASE" != "$TOP" ]; then
+  git -C "$WORKTREE" fetch origin "$TOP"
+  if ! git -C "$WORKTREE" rebase "origin/$TOP"; then
+    CONFLICTS=$(git -C "$WORKTREE" diff --name-only --diff-filter=U)
+    git -C "$WORKTREE" rebase --abort
+    printf 'REBASE_CONFLICT: %s onto origin/%s conflicts in:\n%s\nResolve the conflicts on this branch, then rerun the close.\n' "$BRANCH" "$TOP" "$CONFLICTS" >&2
+    exit 1
+  fi
+  if [ -n "$LINT" ]; then (cd "$WORKTREE" && sh -c "$LINT"); fi
+  git -C "$WORKTREE" push --force-with-lease origin "HEAD:$BRANCH"
+  gh pr edit "$PR" --base "$TOP"
+  PR_BASE=$TOP
+fi
 HEAD=$(git -C "$WORKTREE" rev-parse HEAD)
-UPDATED=$(printf '%s' "$META" | jq --arg branch "$BRANCH" --arg head "$HEAD" --arg base "$TOP" --argjson pr "$PR" '.layers += [{branch:$branch,head:$head,pr:$pr,base:$base}]')
-bd update "$STACK" --if-assignee "$ATM_IDENTITY" --metadata "$UPDATED"
 QA=$(printf '%s' "$ROW" | jq -er '.metadata.qa_bead')
 QA_META=$(bd show "$QA" --json | jq -e '.[0].metadata // {}')
 QA_UPDATED=$(printf '%s' "$QA_META" | jq --arg repo "$REPO" --argjson pr_number "$PR" --arg branch "$BRANCH" --arg commit "$HEAD" '. + {repo:$repo,pr_number:$pr_number,branch:$branch,commit:$commit}')
 bd update "$QA" --metadata "$QA_UPDATED"
 bd close "$TASK_ID"
 CLOSE_VARS="$SCRATCH/$TASK_ID-close.json"
-jq -cn --arg branch "$BRANCH" --arg head "$HEAD" --arg pr "$PR" --arg base "$TOP" '{branch:$branch,head:$head,pr:$pr,base:$base}' > "$CLOSE_VARS"
+jq -cn --arg branch "$BRANCH" --arg head "$HEAD" --arg pr "$PR" --arg base "$PR_BASE" '{branch:$branch,head:$head,pr:$pr,base:$base}' > "$CLOSE_VARS"
 atm task close "$TASK_ID" completed --template {{ templates | string | cdata_escape }}/dev-close.md.j2 --vars "$CLOSE_VARS"
 ```
 
-Done when the layer is pushed, its PR is open against the current stack top, and the stack bead records it. If close fails, read the error, fix its named cause, and retry; do not end your turn while its ATM task is open.
+Done when the branch is pushed, its PR is open against the current stack top, and the QA bead records it; the dev never writes the stack ledger, the phase lead stacks the PR at triage. If close fails, read the error, fix its named cause, and retry; do not end your turn while its ATM task is open.
   ]]></instructions>
 </dev-task>

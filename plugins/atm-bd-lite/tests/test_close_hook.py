@@ -322,7 +322,7 @@ esac
         "STATE_FILE": str(state),
         "CLOSE_FILE": str(tmp_path / "closed"),
         "ATM_FILE": str(tmp_path / "atm-closed"),
-        "TOP": "develop",
+        "PR_BASE": "develop",
         "FAIL_UPDATE": str(int(fail_update)),
         "REPO": "org/repo",
         "PR": "42",
@@ -419,55 +419,79 @@ case "$3" in branch) echo integrate/phase;; rev-parse) echo {SHA};; *) exit 2;; 
         }
 
 
-@pytest.mark.parametrize(
-    ("pr_base", "accepted"),
-    [("integrate/phase-x", True), ("develop", True), ("unrelated", False)],
-)
-def test_dev_close_accepts_pr_on_sprint_pr_target(tmp_path, pr_base, accepted):
+NEW_SHA = "fedcba9876543210fedcba9876543210fedcba98"
+
+
+@pytest.mark.parametrize("mode", ["same", "moved", "conflict"])
+def test_dev_close_rebases_onto_moved_top_and_leaves_stack_to_phase_lead(
+    tmp_path, mode
+):
     import os
 
     template = Path(__file__).resolve().parents[1] / "templates/dev.xml.j2"
     text = template.read_text()
-    anchor = text.index("TARGET=$(printf '%s' \"$ROW\"")
+    anchor = text.index("PR=$(gh pr list")
     start = text.rfind("```bash\n", 0, anchor) + len("```bash\n")
     end = text.index("```", start)
     block = text[start:end].replace(
         "{{ templates | string | cdata_escape }}", "/wheel/templates"
     )
-    block = "set -euo pipefail\n" + block[block.index("TARGET=$(printf") :]
-    stack, qa = tmp_path / "stack.json", tmp_path / "qa.json"
-    stack.write_text("{}")
+    block = "set -euo pipefail\n" + block[block.index("PR=$(gh pr list") :]
+    qa, calls, head = tmp_path / "qa.json", tmp_path / "calls", tmp_path / "head"
     qa.write_text("{}")
+    head.write_text(SHA)
     binary = tmp_path / "bin"
     binary.mkdir()
-    for name, body in {
-        "bd": """case "$1 $2" in
-  "show qa") printf '[{"metadata":%s}]\\n' "$(cat "$QA_FILE")" ;;
-  "update stack") printf '%s' "$6" > "$STACK_FILE" ;;
+    stack_meta = json.dumps(
+        {"trunk": "develop", "layers": [{"branch": "feature/other-sprint"}]}
+    )
+    scripts = {
+        "bd": f"""printf 'bd %s\\n' "$*" >> "$CALLS"
+case "$1 $2" in
+  "show stack") printf '[{{"metadata":%s}}]\\n' '{stack_meta}' ;;
+  "show qa") printf '[{{"metadata":%s}}]\\n' "$(cat "$QA_FILE")" ;;
   "update qa") printf '%s' "$4" > "$QA_FILE" ;;
   "close dev") ;;
   *) exit 2 ;;
 esac""",
-        "git": f"printf '%s\\n' {SHA}",
+        "gh": """printf 'gh %s\\n' "$*" >> "$CALLS"
+case "$2" in
+  list) printf '42\\n' ;;
+  view) printf '%s\\n' "$FAKE_PR_BASE" ;;
+  edit) ;;
+  *) exit 2 ;;
+esac""",
+        "git": f"""shift 2
+printf 'git %s\\n' "$*" >> "$CALLS"
+case "$1" in
+  rev-parse) cat "$HEAD_FILE" ;;
+  fetch|push) ;;
+  rebase)
+    if [ "$2" = --abort ]; then exit 0; fi
+    if [ "$MODE" = conflict ]; then exit 1; fi
+    printf '%s' {NEW_SHA} > "$HEAD_FILE" ;;
+  diff) printf 'src/a.py\\n' ;;
+  *) exit 2 ;;
+esac""",
         "atm": ":",
-    }.items():
+    }
+    for name, body in scripts.items():
         (binary / name).write_text(f"#!/bin/sh\n{body}\n")
         (binary / name).chmod(0o755)
     scratch = tmp_path / "scratch"
     scratch.mkdir()
-    row = {"metadata": {"qa_bead": "qa", "pr_target": "integrate/phase-x"}}
     env = {
         **os.environ,
         "PATH": f"{binary}:{os.environ['PATH']}",
-        "STACK_FILE": str(stack),
         "QA_FILE": str(qa),
-        "ROW": json.dumps(row),
-        "META": json.dumps({"trunk": "develop", "layers": []}),
-        "TOP": "develop" if pr_base == "develop" else "feature/other-sprint",
-        "PR_BASE": pr_base,
-        "PR": "42",
-        "BRANCH": "feature/x",
+        "CALLS": str(calls),
+        "HEAD_FILE": str(head),
+        "MODE": mode,
+        "FAKE_PR_BASE": "feature/other-sprint" if mode == "same" else "develop",
+        "ROW": json.dumps({"metadata": {"qa_bead": "qa", "stack_bead": "stack"}}),
         "STACK": "stack",
+        "LINT": f"printf 'lint\\n' >> {calls}",
+        "BRANCH": "feature/x",
         "REPO": "org/repo",
         "WORKTREE": str(tmp_path),
         "TASK_ID": "dev",
@@ -477,15 +501,29 @@ esac""",
     result = subprocess.run(
         ["bash", "-c", block], env=env, capture_output=True, text=True, check=False
     )
-    if not accepted:
+    log = calls.read_text().splitlines()
+    assert not any(line.startswith("bd update stack") for line in log)
+    if mode == "conflict":
         assert result.returncode == 1
-        assert "Stack top moved from unrelated to feature/other-sprint" in result.stderr
+        assert "REBASE_CONFLICT" in result.stderr and "src/a.py" in result.stderr
+        assert "Resolve the conflicts on this branch, then rerun the close." in (
+            result.stderr
+        )
+        assert "git rebase --abort" in log
+        assert not any(line.startswith(("git push", "gh pr edit")) for line in log)
         assert json.loads(qa.read_text()) == {}
-        assert json.loads(stack.read_text()) == {}
         return
     assert result.returncode == 0, result.stderr
-    layers = json.loads(stack.read_text())["layers"]
-    assert layers == [
-        {"branch": "feature/x", "head": SHA, "pr": 42, "base": env["TOP"]}
-    ]
-    assert json.loads(qa.read_text())["pr_number"] == 42
+    moved = mode == "moved"
+    assert ("git rebase origin/feature/other-sprint" in log) is moved
+    assert ("lint" in log) is moved
+    assert ("git push --force-with-lease origin HEAD:feature/x" in log) is moved
+    assert ("gh pr edit 42 --base feature/other-sprint" in log) is moved
+    assert json.loads(qa.read_text()) == {
+        "repo": "org/repo",
+        "pr_number": 42,
+        "branch": "feature/x",
+        "commit": NEW_SHA if moved else SHA,
+    }
+    close_vars = json.loads((scratch / "dev-close.json").read_text())
+    assert close_vars["base"] == "feature/other-sprint"
