@@ -29,7 +29,7 @@ Populate `compose_variables` from the reviewed plan and installed configuration:
   member identities in the team's roster. Use a named developer from the
   sprint source when present, otherwise choose a dev member; the profile's
   policy `dev_agent` and `qa_agent` provide defaults when configured.
-- Set `policy_path` to the installed `.atm-bd/atm-bd-lite/policy.toml`.
+- Set `policy_path` to the installed `.claude/skills/atm-bd-lite/policy.toml`.
   Take `lint_command` from the repository's documented lint or validation
   command in its README, CONTRIBUTING guide, or CI workflow; use the command
   that repository actually runs. If the repository has no lint command, set
