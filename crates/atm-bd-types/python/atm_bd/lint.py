@@ -8,7 +8,6 @@ import subprocess
 import sys
 import tempfile
 import tomllib
-from collections.abc import Collection
 from pathlib import Path
 
 from . import plugins
@@ -47,9 +46,7 @@ def _inventory(root: Path, name: str) -> dict[str, Path]:
     return sources
 
 
-def _references(
-    repo: Path, paths: dict[str, tuple[Path, str]], names: Collection[str] = frozenset()
-) -> tuple[list[str], int]:
+def _references(repo: Path, paths: dict[str, tuple[Path, str]], names: set[str] | None = None) -> tuple[list[str], int]:
     findings, count = [], 0
     patterns = (r"\[[^]\n]+\]\(([^)]+)\)", r"`((?:\.atm-bd|\.claude|\.codex|\.cursor|<harness>|docs|scripts)/[^`]+)`")
     for rel, source in sorted(paths.items()):
@@ -79,7 +76,7 @@ def _references(
                 if not value or re.search(r"[<>*$~]|\{\{|^[a-zA-Z][a-zA-Z0-9+.-]*:|^/", value.replace("<profile>", "")):
                     continue
                 root = {"profile": repo / ".atm-bd" / source[1], True: repo, False: file.parent}[root_relative]
-                expansions = sorted(names) if "<profile>" in value else ("",)
+                expansions = sorted(names or ()) if "<profile>" in value else ("",)
                 for name in expansions:
                     expanded = value.replace("<profile>", name)
                     if not (target := (root / expanded).resolve()).is_relative_to(repo.resolve()):
