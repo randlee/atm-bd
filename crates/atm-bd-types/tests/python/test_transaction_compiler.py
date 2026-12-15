@@ -67,6 +67,7 @@ def _install_fixture(source: Path, repo: Path, monkeypatch, name: str = "mini") 
 
     package = repo / "fixture-package"
     shutil.copytree(source, package)
+    shutil.copy2(package / "profile.toml", package / "skills" / name / "profile.toml")
     scripts = package / "skills" / name / "scripts"
     scripts.mkdir(parents=True, exist_ok=True)
     for module in package.glob("*_impl.py"):
@@ -78,8 +79,9 @@ def _install_fixture(source: Path, repo: Path, monkeypatch, name: str = "mini") 
         "distribution",
         lambda _name: SimpleNamespace(metadata={"Name": "atm-bd"}, version="test"),
     )
-    monkeypatch.setattr(cli, "_runtime_route_root", lambda _name, _repo: repo / ".claude/skills" / name / "scripts")
+    monkeypatch.setattr(cli, "_runtime_route_root", lambda _name, _repo: scripts)
     plugins.install(name, repo)
+    plugins.record_install(repo, name, "0.0.1", bead_prefix="test")
 
 
 def _run_profile(root: Path, tmp_path: Path, monkeypatch, target_name: str = "source") -> dict:
@@ -115,7 +117,7 @@ def test_mini_profile(tmp_path, monkeypatch, capsys):
     (source / "tests").mkdir()
     (source / "tests" / "noise.j2").write_text("`bd create x -l stage:other`\n")
     assert cli.compile_profile("mini", source) == 0
-    hook = source / ".claude/skills/mini/scripts/task_close_impl.py"
+    hook = source / "fixture-package/skills/mini/scripts/task_close_impl.py"
     hook.write_text(hook.read_text().replace(' | "stage:plan"', ""))
     assert cli.compile_profile("mini", source) == 1
     errors = capsys.readouterr().err
@@ -396,46 +398,54 @@ def test_compile_reads_the_installed_profile_and_ignores_source_poison(tmp_path,
     assert not (repo / "fixture-package/site").exists()
 
 
-def test_compile_refuses_source_and_package_fallbacks(tmp_path, monkeypatch):
+def test_compile_refuses_source_and_package_fallbacks(tmp_path, monkeypatch, capsys):
     source = tmp_path / "local"
-    shutil.copytree(FIXTURE, source)
+    source.mkdir()
+    _install_fixture(FIXTURE, source, monkeypatch)
     monkeypatch.setattr(cli.plugins, "registry", lambda: {"mini": FIXTURE})
+    monkeypatch.setattr(
+        cli,
+        "_runtime_route_root",
+        lambda _name, _repo: (_ for _ in ()).throw(
+            cli.CommandFailure("PROFILE_ENVIRONMENT_INVALID: run `atm-bd install mini 1.2.3`")
+        ),
+    )
     monkeypatch.chdir(source)
     assert cli.main(["compile", "mini"]) == 1
+    error = capsys.readouterr().err
+    assert "PROFILE_ENVIRONMENT_INVALID" in error
+    assert "run `atm-bd install mini 1.2.3`" in error
 
 
 def test_runtime_routes_use_the_selected_profile_environment(tmp_path, monkeypatch):
-    import subprocess
     from types import SimpleNamespace
 
     repo = tmp_path / "repo"
     skill = repo / ".claude/skills/mini/SKILL.md"
     skill.parent.mkdir(parents=True)
     skill.write_text("---\nversion: 1.2.3\n---\n")
-    module = tmp_path / "selected-env/atm_bd/__init__.py"
-    module.parent.mkdir(parents=True)
-    module.touch()
-    runtime = module.parent / "assets/skills/mini/scripts"
+    site = tmp_path / "selected-env/lib/python3.11/site-packages"
+    runtime = site / "mini_profile/assets/skills/mini/scripts"
     runtime.mkdir(parents=True)
     selected_python = tmp_path / "selected-env/bin/python"
     selected_python.parent.mkdir()
     selected_python.touch()
-    monkeypatch.setattr(cli.venvs, "distribution", lambda _name: SimpleNamespace(metadata={"Name": "atm-bd"}))
+    entry = SimpleNamespace(group="atm_bd.plugins", name="mini", value="mini_profile:Profile")
+    monkeypatch.setattr(
+        cli.venvs, "distribution", lambda _name: SimpleNamespace(metadata={"Name": "atm-bd"}, entry_points=[entry])
+    )
     monkeypatch.setattr(
         cli.venvs,
         "environment",
         lambda _name, version: tmp_path / "selected-env" if version == "1.2.3" else pytest.fail(version),
     )
-    monkeypatch.setattr(cli.plugins, "specs", lambda: {"mini": "mini_profile:Profile"})
-    monkeypatch.setattr(
-        cli.subprocess,
-        "run",
-        lambda args, **_kwargs: subprocess.CompletedProcess(args, 0, str(module), ""),
-    )
+    monkeypatch.setattr(cli.venvs, "_matches", lambda python, _name, _version: python.is_file())
     assert cli._runtime_route_root("mini", repo) == runtime
     selected_python.unlink()
-    with pytest.raises(cli.CommandFailure, match="atm-bd install mini 1.2.3"):
+    with pytest.raises(cli.CommandFailure) as error:
         cli._runtime_route_root("mini", repo)
+    assert "PROFILE_ENVIRONMENT_INVALID" in str(error.value)
+    assert "run `atm-bd install mini 1.2.3`" in str(error.value)
 
 
 def test_non_formula_value_sets_discover_only_the_selected_transactions(tmp_path):

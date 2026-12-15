@@ -471,13 +471,6 @@ def _copy_assets(root: Path, repo: Path, roles: dict[str, Path], records: list[d
     _copy_skills(root / "skills", repo, copied, copy_file, profile, role_sources)
     for kind in ("formulas", "templates", "resources"):
         _copy_tree(root / kind, repo / ".atm-bd" / profile / kind, repo, copied, copy_file, role_sources)
-    for manifest in ("profile.toml", "roles.toml"):
-        source = root / manifest
-        if source.is_file():
-            destination = repo / ".atm-bd" / profile / manifest
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            copy_file(source, destination)
-            copied.add(destination.relative_to(repo).as_posix())
     for harness in HARNESS_DIRS:
         _copy_tree(root / "agents", repo / harness / "agents", repo / harness, copied, copy_file)
         for kind in ("references", "modes"):

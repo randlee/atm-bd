@@ -12,8 +12,22 @@ from .cron_collect import resolve_template
 _REMEDIES = {".claude/project/quality-policy.md": "add .claude/project/quality-policy.md (the repo's quality policy)"}
 
 
+def _installed_reference(repo: Path, value: str, paths: set[str]) -> Path | None:
+    suffix = "/references/" + value.removeprefix("references/")
+    for relative in sorted(paths):
+        parts = Path(relative).parts
+        if relative.endswith(suffix) and len(parts) > 3 and parts[1] == "skills":
+            target = resolve_template(repo / parts[0] / "skills" / parts[2], value)
+            if target is not None and target.relative_to(repo.resolve()).as_posix() in paths:
+                return target
+    return None
+
+
 def _references(
-    repo: Path, paths: dict[str, tuple[Path, str]], names: set[str] | None = None
+    repo: Path,
+    paths: dict[str, tuple[Path, str]],
+    names: set[str] | None = None,
+    known_paths: set[str] | None = None,
 ) -> tuple[list[str], int]:
     findings, count = [], 0
     names = names or {owner for _, owner in paths.values()} - {"atm-bd"}
@@ -36,7 +50,8 @@ def _references(
             matches += [(m.group(1), True) for m in re.finditer(patterns[1], line)]
             if file.suffix in {".j2", ".toml"}:
                 for match in re.finditer(r"--template\s+([^\s\"']+)|template\s*=\s*[\"']([^\"']+)[\"']", line):
-                    matches.append((match.group(1) or match.group(2), True if match.group(1) else "profile"))
+                    value = match.group(1) or match.group(2)
+                    matches.append((value, "profile" if match.group(2) or value.startswith("templates/") else True))
             for value, root_relative in matches:
                 value = value.split("#", 1)[0]
                 harness_root = rel.split("/", 1)[0]
@@ -47,31 +62,40 @@ def _references(
                     findings.append(f"HARNESS_UNKNOWN: {rel}:{line_no}: {value}; fix reference in {source[0]}")
                     continue
                 harnesses = plugins.HARNESS_DIRS if token and harness_root == ".atm-bd" else (harness_root,)
+                profile_harness = harness_root if harness_root in plugins.HARNESS_DIRS else ".claude"
                 for harness in harnesses:
                     harness_value = value.replace("<harness>", harness)
                     profile_root = repo / ".atm-bd" / source[1]
                     if root_relative == "profile" and harness_value.startswith("references/"):
-                        profile_root = repo / ".claude" / "skills" / source[1]
+                        profile_root = repo / profile_harness / "skills" / source[1]
                     elif root_relative == "profile" and harness_value.startswith(
                         (".atm-bd/", ".claude/", ".codex/", ".cursor/", "docs/", "scripts/")
                     ):
                         profile_root = repo
                     root = {"profile": profile_root, True: repo, False: file.parent}[root_relative]
+                    if root_relative is False and harness_value.startswith("roles/"):
+                        root = repo / ".atm-bd" / source[1]
                     expansions = sorted(names) if "<profile>" in harness_value else ("",)
                     for name in expansions:
                         expanded = harness_value.replace("<profile>", name)
-                        if "<profile>" in expanded or not expanded or re.search(
-                            r"[<>*$~]|\{\{|^[a-zA-Z][a-zA-Z0-9+.-]*:|^/", expanded
+                        if (
+                            "<profile>" in expanded
+                            or not expanded
+                            or re.search(r"[<>*$~]|\{\{|^[a-zA-Z][a-zA-Z0-9+.-]*:|^/", expanded)
                         ):
                             continue
                         target = resolve_template(root, expanded)
+                        if known_paths and root_relative == "profile" and expanded.startswith("references/"):
+                            target = _installed_reference(repo, expanded, known_paths) or target
                         if target is None:
                             continue
                         count += 1
                         relative = target.relative_to(repo.resolve()).as_posix()
                         if not target.exists():
                             owner = paths.get(relative)
-                            fallback = f"run atm-bd install {owner[1]}" if owner else f"fix the reference in {source[0]}"
+                            fallback = (
+                                f"run atm-bd install {owner[1]}" if owner else f"fix the reference in {source[0]}"
+                            )
                             remedy = _REMEDIES.get(expanded, fallback)
                             findings.append(f"REFERENCE_NOT_FOUND:\n{rel}:{line_no}: {expanded}: not found; {remedy}")
     return findings, count
@@ -99,6 +123,7 @@ def _installed_files(
 
 def lint(repo: Path, profile: str | None = None, *, report_count: bool = False) -> list[str]:
     installed = _installed_files(repo, profile)
+    all_installed = _installed_files(repo)
     if not installed and (profile or not (repo / ".atm-bd/installed.toml").is_file()):
         return [f"PROFILE_NOT_INSTALLED: {profile or 'no profiles'}; run atm-bd install {profile or '<profile>'}"]
     out = []
@@ -121,8 +146,9 @@ def lint(repo: Path, profile: str | None = None, *, report_count: bool = False) 
         for rel, writers in installed.items()
         if rel.startswith((".atm-bd/", ".claude/skills/"))
     }
-    names = {owner for _, owner in references.values()} - {"atm-bd"}
-    refs, count = _references(repo, references, names)
+    names = {owner for writers in all_installed.values() for _, owner, _ in writers} - {"atm-bd"}
+    known_paths = {relative for relative, writers in all_installed.items() if writers[0][0].is_file()}
+    refs, count = _references(repo, references, names, known_paths)
     if report_count:
         print(f"References checked: {count}", file=sys.stderr)
     return out + refs

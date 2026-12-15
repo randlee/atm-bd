@@ -7,10 +7,8 @@ import html
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
-import tempfile
 import tomllib
 from collections.abc import Sequence
 from pathlib import Path
@@ -449,21 +447,18 @@ def profiles() -> list[str]:
 
 def _runtime_route_root(name: str, repo: Path) -> Path:
     version = venvs.skill_version(repo, name)
-    entry = plugins.specs().get(name, "").partition(":")[0]
-    if version is None or not entry:
-        raise plugins.ProfileUnavailable(name, "installed profile version/entry point missing")
-    python = venvs.environment(venvs.distribution(name).metadata["Name"], version) / "bin/python"
-    if not python.is_file():
+    dist = venvs.distribution(name)
+    if version is None:
+        raise CommandFailure(f"PROFILE_ENVIRONMENT_INVALID: run `atm-bd install {name}`")
+    environment = venvs.environment(dist.metadata["Name"], version)
+    entry = next((item for item in dist.entry_points if item.group == "atm_bd.plugins" and item.name == name), None)
+    if entry is None:
+        raise CommandFailure(f"PROFILE_ENVIRONMENT_INVALID: run `atm-bd install {name}`")
+    module = entry.value.partition(":")[0].split(".")[0]
+    site = next((environment / "lib").glob("python*/site-packages"))
+    root = site / module / "assets" / "skills" / name / "scripts"
+    if not venvs._matches(environment / "bin/python", dist.metadata["Name"], version) or not root.is_dir():
         raise CommandFailure(f"PROFILE_ENVIRONMENT_INVALID: run `atm-bd install {name} {version}`")
-    result = subprocess.run(
-        [python, "-c", "import sys; from importlib import import_module as m; print(m(sys.argv[1]).__file__)", entry],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    root = Path(result.stdout.strip()).parent / "assets" / "skills" / name / "scripts"
-    if result.returncode or not root.is_dir():
-        raise CommandFailure(f"PROFILE_ENVIRONMENT_INVALID: {name} {version}: {result.stderr.strip() or root}")
     return root
 
 
@@ -472,35 +467,45 @@ def compile_profile(name: str, cwd: Path, *, pyproject: Path | None = None) -> i
     from . import lint
 
     installed = lint._installed_files(cwd, name, include_shared=False)
-    required = ("profile.toml", "roles.toml")
-    if not installed or any(not (cwd / ".atm-bd" / name / path).is_file() for path in required):
-        raise plugins.ProfileUnavailable(name, "profile.toml and roles.toml are not installed in this repository")
-    record = tomllib.loads((cwd / ".atm-bd/installed.toml").read_text(encoding="utf-8"))
-    entry = record["atm-bd"]["plugins"][name]
-    bases = plugins._installed_bases(name, entry)
-    with tempfile.TemporaryDirectory(prefix="atm-bd-installed-profile-") as temporary:
-        root = Path(temporary) / "profile"
-        for relative in sorted(installed):
-            parts = Path(relative).parts
-            if len(parts) > 2 and parts[0] == ".atm-bd" and parts[1] in bases | {name}:
-                target = root.joinpath(*parts[2:])
-            elif len(parts) > 4 and parts[:3] == (".claude", "skills", name) and parts[3] in {"references", "scripts"}:
-                target = root.joinpath(*parts[3:])
-            else:
-                continue
-            source = cwd / relative
-            if not source.is_file():
-                continue
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(source, target)
-        model = transaction_compiler.compile_transactions(root, route_root=_runtime_route_root(name, cwd))
-        references = {rel: (writers[0][0], writers[0][1]) for rel, writers in installed.items()}
-        refs, _ = lint._references(cwd, references)
-        model["issues"].extend(
-            {"status": "MISSING REFERENCE", "where": finding.split(": ", 1)[0], "message": finding.split(": ", 1)[1]}
-            for finding in refs
-        )
-        model["root"] = f"installed/{name}"
+    reference_files = lint._installed_files(cwd, name)
+    profile_path = cwd / ".claude" / "skills" / name / "profile.toml"
+    if not installed or not profile_path.is_file():
+        raise plugins.ProfileUnavailable(name, "profile.toml is not installed in this repository")
+    route_root = _runtime_route_root(name, cwd)
+    assets = route_root.parents[2]
+    roles_path = assets / "roles.toml"
+    if not roles_path.is_file():
+        raise plugins.ProfileUnavailable(name, "roles.toml is missing from the selected profile environment")
+    sources = {"profile.toml": profile_path, "roles.toml": roles_path}
+    for relative in sorted(installed):
+        path = Path(relative)
+        parts = path.parts
+        if parts[0] == ".atm-bd" and len(parts) > 2:
+            logical = Path(*parts[2:])
+        elif parts[:3] == (".claude", "skills", name) and len(parts) > 3:
+            logical = Path(*parts[3:])
+        else:
+            continue
+        if logical.parts[0] == "scripts":
+            logical = Path("skills", name, *logical.parts)
+        if logical.parts[0] in {"formulas", "templates", "roles", "references", "scripts", "skills"}:
+            sources[logical.as_posix()] = cwd / relative
+    model = transaction_compiler.compile_transactions(
+        cwd,
+        route_root=route_root,
+        sources=sources,
+    )
+    references = {
+        rel: (writers[0][0], writers[0][1])
+        for rel, writers in reference_files.items()
+        if Path(rel).parts[1:2] != ("agents",)
+    }
+    refs, _ = lint._references(cwd, references)
+    model["issues"].extend(
+        {"status": "MISSING REFERENCE", "where": finding.split(": ", 1)[0], "message": finding.split(": ", 1)[1]}
+        for finding in refs
+    )
+    model["root"] = f"installed/{name}"
     from . import __version__
 
     model["version"] = __version__ or ""

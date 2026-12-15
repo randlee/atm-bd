@@ -62,11 +62,14 @@ def _render(root: Path, path: Path, values: dict, scratch: Path, text: str) -> s
     )
 
 
-def compile_transactions(root: Path, *, route_root: Path | None = None) -> dict:
-    profile = tomllib.loads((root / "profile.toml").read_text())
-    roles = tomllib.loads((root / "roles.toml").read_text())["roles"]
+def compile_transactions(root: Path, *, route_root: Path | None = None, sources: dict[str, Path] | None = None) -> dict:
+    sources = sources or {p.relative_to(root).as_posix(): p for p in root.rglob("*") if p.is_file()}
+    profile = tomllib.loads(sources["profile.toml"].read_text())
+    roles = tomllib.loads(sources["roles.toml"].read_text())["roles"]
+    roles = {role: f"roles/{Path(path).name}" for role, path in roles.items()}
     role_of_file = {f: r for r, f in roles.items()}
-    rel = lambda p: str(p.relative_to(root))
+    rel = lambda p: p.as_posix()
+    source = lambda p: sources[rel(p)]
     E, issues = [], []
 
     def edge(a, rel_, b, ev):
@@ -90,13 +93,15 @@ def compile_transactions(root: Path, *, route_root: Path | None = None) -> dict:
     steps_by_template = defaultdict(set)
     stages_by_template = defaultdict(set)
     closes = []  # (template file, stage-or-None, message, evidence)
-    formula_templates = {f.resolve() for f in (root / "formulas").glob("*.formula.toml.j2")}
+    formula_templates = {
+        Path(path) for path in sources if Path(path).parent.name == "formulas" and path.endswith(".formula.toml.j2")
+    }
     template_sets = {}
-    for f in sorted(root.rglob("*.j2")):
-        if {"tests", "diagrams"}.intersection(f.relative_to(root).parts):
+    for f in sorted(Path(path) for path in sources if path.endswith(".j2")):
+        if {"tests", "diagrams"}.intersection(f.parts):
             continue
-        formula = f.resolve() in formula_templates
-        text = f.read_text(encoding="utf-8")
+        formula = f in formula_templates
+        text = source(f).read_text(encoding="utf-8")
         try:
             examples = _template_examples(text, required=True)
             assert examples is not None
@@ -117,7 +122,7 @@ def compile_transactions(root: Path, *, route_root: Path | None = None) -> dict:
                 scratch = Path(temporary)
                 rendered = []
                 for name, values in examples.items():
-                    result = _render(root, f, values, scratch, text)
+                    result = _render(root, source(f), values, scratch, text)
                     if result.returncode:
                         raise ValueError(result.stderr.strip() or f"sc-compose exited {result.returncode}")
                     template_sets[rel(f)]["sets"][name] = result.stdout
@@ -173,17 +178,18 @@ def compile_transactions(root: Path, *, route_root: Path | None = None) -> dict:
             stages_by_template[template].add(st)
 
     def formula_named(path):  # a pour names its formula by path; match the profile's formula by file name
-        hits = [rel(f) for f in (root / "formulas").glob("*.formula.toml.j2") if f.name == Path(path).name]
+        hits = [rel(f) for f in formula_templates if f.name == Path(path).name]
         return hits[0] if hits else path
 
     # fenced lines in prompts: performer = role file's role, or the role(s) a template is assigned to
-    for p in sorted(set(root.glob("roles/*.md")) | {root / f for f in roles.values()} | set(root.rglob("*.j2"))):
-        if not p.exists() or {"formulas", "tests", "diagrams"}.intersection(p.relative_to(root).parts):
+    prompt_files = {Path(path) for path in sources if path.endswith(".j2") or path in roles.values()}
+    for p in sorted(prompt_files):
+        if {"formulas", "tests", "diagrams"}.intersection(p.parts):
             continue
         r = rel(p)
         who = [role_of_file[r]] if r in role_of_file else sorted(x for x in steps_by_template.get(r, []) if x)
-        sources = template_sets.get(r, {}).get("sets", {}) if p.suffix == ".j2" else {"": p.read_text()}
-        for set_name, content in sources.items():
+        rendered_sets = template_sets.get(r, {}).get("sets", {}) if p.suffix == ".j2" else {"": source(p).read_text()}
+        for set_name, content in rendered_sets.items():
             fence = False
             for i, l in enumerate(content.splitlines(), 1):
                 if l.strip().startswith("```"):
@@ -323,15 +329,18 @@ def compile_transactions(root: Path, *, route_root: Path | None = None) -> dict:
             template_graphs.append({"path": path, "branches": branches})
 
     files = sorted(
-        str(p.relative_to(root))
-        for p in root.rglob("*")
-        if p.is_file()
-        and (p.suffix in {".py", ".j2"} or str(p.relative_to(root)) in roles.values())
-        and not {"tests", "diagrams"}.intersection(p.relative_to(root).parts)
+        path
+        for path in sources
+        if (Path(path).suffix in {".py", ".j2"} or path in roles.values())
+        and not {"tests", "diagrams"}.intersection(Path(path).parts)
     )
     hooks = [
-        {"hook": p.stem, "entry": str(p.relative_to(root)), "impl": [], "diagrams": []}
-        for p in root.glob("skills/*/scripts/*.py")
+        {"hook": Path(p).stem, "entry": p, "impl": [], "diagrams": []}
+        for p in sources
+        if len(Path(p).parts) == 4
+        and Path(p).parts[:1] == ("skills",)
+        and Path(p).parts[2] == "scripts"
+        and p.endswith(".py")
     ]
     facts = [
         {
@@ -352,7 +361,9 @@ def compile_transactions(root: Path, *, route_root: Path | None = None) -> dict:
         "profile": profile.get("name", root.name),
         "version": profile.get("version", ""),
         "preprocess": {
-            "roles": [{"role": r, "file": f, "exists": (root / f).is_file()} for r, f in roles.items()],
+            "roles": [
+                {"role": r, "file": f, "exists": f in sources and source(Path(f)).is_file()} for r, f in roles.items()
+            ],
             "hooks": hooks,
             "close_types": profile.get("close_types") or [],
             "files": files,

@@ -99,9 +99,16 @@ def source_profile_assets_for_install_tests(request, monkeypatch, tmp_path):
     shutil.copy2(source / "roles.toml", assets / "roles.toml")
     version = re.search(r"(?m)^version:\s*([^\s]+)", (source / "SKILL.md").read_text()).group(1)
     profile = (source / "profile.toml").read_text()
-    (assets / "profile.toml").write_text(re.sub(r"(?m)^(name = [^\n]+\n)", rf'\1version = "{version}"\n', profile))
+    profile = re.sub(r"(?m)^(name = [^\n]+\n)", rf'\1version = "{version}"\n', profile)
+    (assets / "profile.toml").write_text(profile)
     for name in ("roles", "formulas", "templates"):
         shutil.copytree(source / name, assets / name)
-    shutil.copytree(source, assets / "skills/atm-bd-lite")
+    skill = assets / "skills/atm-bd-lite"
+    skill.mkdir(parents=True)
+    for name in ("SKILL.md", "README.md", "GRAPH.md", "policy.toml"):
+        shutil.copy2(source / name, skill / name)
+    (skill / "profile.toml").write_text(profile)
+    for name in ("scripts", "resources"):
+        shutil.copytree(source / name, skill / name)
     registry = plugins.registry()
     monkeypatch.setattr(plugins, "registry", lambda: {**registry, "atm-bd-lite": assets})

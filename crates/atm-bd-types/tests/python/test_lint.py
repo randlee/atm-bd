@@ -29,6 +29,7 @@ def _install(repo, source, name, monkeypatch):
     monkeypatch.setattr(plugins, "registry", lambda: {name: source})
     monkeypatch.setattr(plugins, "entry_points", lambda **kwargs: [SimpleNamespace(name=name, dist=dist)])
     plugins.install(name, repo)
+    plugins.record_install(repo, name, "1.2.3", bead_prefix="test")
 
 
 def test_lint_uses_install_record_to_name_modified_copy(tmp_path, monkeypatch):
@@ -126,7 +127,29 @@ def test_metadata_template_resolves_from_installed_skill_files(tmp_path):
     template.unlink()
     findings, count = lint_module._references(tmp_path, files)
     assert count == 1
-    assert findings == [f"{rel_formula}:1: references/task.xml.j2: not found; run atm-bd install demo"]
+    assert findings == [
+        f"REFERENCE_NOT_FOUND:\n{rel_formula}:1: references/task.xml.j2: not found; run atm-bd install demo"
+    ]
+
+
+def test_shared_base_template_resolves_from_another_installed_profile(tmp_path):
+    formula = tmp_path / ".atm-bd/shared/formulas/flow.formula.toml.j2"
+    formula.parent.mkdir(parents=True)
+    formula.write_text('template = "references/task.xml.j2"\n')
+    template = tmp_path / ".claude/skills/lite/references/task.xml.j2"
+    template.parent.mkdir(parents=True)
+    template.write_text("installed template")
+    rel_formula = formula.relative_to(tmp_path).as_posix()
+    rel_template = template.relative_to(tmp_path).as_posix()
+
+    findings, count = lint_module._references(
+        tmp_path,
+        {rel_formula: (formula, "swarm")},
+        known_paths={rel_formula, rel_template},
+    )
+
+    assert findings == []
+    assert count == 1
 
 
 def test_placeholders_expand_profiles_and_every_harness(tmp_path):

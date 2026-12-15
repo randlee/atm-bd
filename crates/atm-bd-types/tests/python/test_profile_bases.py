@@ -3,7 +3,9 @@
 import hashlib
 from pathlib import Path
 
-from atm_bd.lint import lint
+from atm_bd import lint as lint_module
+
+lint = lint_module.lint
 
 
 def _write_records(repo: Path, hashes: dict[str, dict[str, str]]) -> None:
@@ -16,8 +18,7 @@ def _write_records(repo: Path, hashes: dict[str, dict[str, str]]) -> None:
     )
 
 
-def test_lint_keeps_distinct_profile_paths_separate(tmp_path: Path, monkeypatch) -> None:
-
+def test_lint_keeps_distinct_profile_paths_separate(tmp_path: Path) -> None:
     inventories = {}
     for name, text in (("a", "first"), ("b", "second")):
         skill = tmp_path / ".claude/skills" / name / "SKILL.md"
@@ -31,8 +32,7 @@ def test_lint_keeps_distinct_profile_paths_separate(tmp_path: Path, monkeypatch)
     assert lint(tmp_path) == []
 
 
-def test_lint_keeps_base_and_profile_paths_separate(tmp_path: Path, monkeypatch) -> None:
-
+def test_lint_keeps_base_and_profile_paths_separate(tmp_path: Path) -> None:
     skill = tmp_path / ".claude/skills/a/SKILL.md"
     skill.parent.mkdir(parents=True)
     skill.write_text("skill")
@@ -69,7 +69,6 @@ def test_install_and_shared_base_sources(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr(plugins, "registry", lambda: roots)
     monkeypatch.setattr(plugins, "specs", lambda: {"a": "package_a:Profile", "b": "package_b:Profile"})
     monkeypatch.setattr(plugins.resources, "files", lambda name: {"package_a": package_a, "package_b": package_b}[name])
-
     repo = tmp_path / "repo"
     repo.mkdir()
     plugins.install("a", repo)
@@ -186,6 +185,7 @@ def test_compile_and_lint_fail_on_missing_reference_in_shared_base(tmp_path: Pat
         base.joinpath("formulas").mkdir(parents=True)
         base.joinpath("roles").mkdir()
         (assets / "profile.toml").write_text(f'name = "{name}"\nversion = "1.0"\nbase = "common"\n')
+        (assets / f"skills/{name}/profile.toml").write_text(f'name = "{name}"\nversion = "1.0"\nbase = "common"\n')
         (assets / "roles.toml").write_text('[roles]\ndev = "roles/dev.md"\n')
         (assets / "roles/dev.md").write_text("dev role\n")
         (assets / f"skills/{name}/SKILL.md").write_text(f"---\nversion: 1.0\n---\n{name}\n")
@@ -199,9 +199,12 @@ def test_compile_and_lint_fail_on_missing_reference_in_shared_base(tmp_path: Pat
     repo = tmp_path / "consumer"
     repo.mkdir()
     plugins.install("alpha", repo)
+    plugins.record_install(repo, "alpha", "1.0", bead_prefix="test")
     plugins.install("beta", repo)
-    route_root = tmp_path / "managed-env/scripts"
+    plugins.record_install(repo, "beta", "1.0", bead_prefix="test")
+    route_root = tmp_path / "managed-env/assets/skills/alpha/scripts"
     route_root.mkdir(parents=True)
+    (tmp_path / "managed-env/assets/roles.toml").write_text('[roles]\ndev = "roles/dev.md"\n')
     monkeypatch.setattr(cli, "_runtime_route_root", lambda _name, _repo: route_root)
 
     assert cli.compile_profile("alpha", repo) == 1
