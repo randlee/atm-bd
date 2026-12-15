@@ -23,7 +23,8 @@ import pathlib
 import posixpath
 import re
 
-SITE = pathlib.Path.cwd() / "site"
+ROOT = pathlib.Path.cwd()
+SITE = ROOT / "site"
 
 # Fleet naming schemes, both must date correctly: YYYYMMDD-HHMMSS-name and YYYYMMDD-<sequence>-name.
 STAMP = re.compile(r"^(\d{8})-(\d{6})-(.+)$")
@@ -217,10 +218,7 @@ def build_diagrams() -> int:
         )
         listing = f"    <ul>\n{entries}\n    </ul>"
     else:
-        listing = (
-            '    <p class="empty">No diagrams yet. Exported diagrams (self-contained '
-            "HTML, e.g. from a graph or Mermaid render) belong in <code>site/diagrams/</code>.</p>"
-        )
+        listing = '    <p class="empty">No diagrams yet. Export HTML diagrams to <code>site/diagrams/</code>.</p>'
     body = f"""    <h1>Diagrams</h1>
     <p class="sub">Architecture and flow diagrams as browsable HTML.</p>
 {nav()}
@@ -301,10 +299,11 @@ def inline(text: str) -> str:
 
 
 def main() -> None:
-    global SITE
+    global ROOT, SITE
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=pathlib.Path, default=pathlib.Path.cwd())
-    SITE = parser.parse_args().root.resolve() / "site"
+    ROOT = parser.parse_args().root.resolve()
+    SITE = ROOT / "site"
     for sub in ("reports", "diagrams", "announcements"):
         (SITE / sub).mkdir(parents=True, exist_ok=True)
     (SITE / ".nojekyll").touch()
