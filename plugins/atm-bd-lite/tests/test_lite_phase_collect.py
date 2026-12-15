@@ -37,7 +37,9 @@ def test_collects_phase_tasks_history_discrepancies_and_warnings(tmp_path):
     atm.chmod(0o755)
     home = tmp_path / "home"
     (home / ".atm/logs").mkdir(parents=True)
-    (home / ".atm/logs/atm.log.jsonl").write_text((FIXTURE / "atm.log.jsonl").read_text())
+    (home / ".atm/logs/atm.log.jsonl").write_text(
+        (FIXTURE / "atm.log.jsonl").read_text()
+    )
     output = tmp_path / "out/phase.json"
     env = os.environ.copy()
     env.update(
@@ -71,7 +73,9 @@ def test_collects_phase_tasks_history_discrepancies_and_warnings(tmp_path):
     actual = json.loads(output.read_text())
     expected = json.loads((FIXTURE / "expected.json").read_text())
     assert actual == expected
-    assert any(item["kind"] == "task-closed-bead-open" for item in actual["discrepancies"])
+    assert any(
+        item["kind"] == "task-closed-bead-open" for item in actual["discrepancies"]
+    )
     assert {item["code"] for item in actual["warnings"]} == {"CRON_FAILED"}
     rendered = tmp_path / "rendered"
     page = subprocess.run(
@@ -121,7 +125,9 @@ def test_closed_containers_do_not_require_task_closes(tmp_path, monkeypatch):
         {"id": "qa", "parent": "sprint", "status": "closed", "labels": ["stage:qa"]},
     ]
     tasks = {
-        "tasks": [{"task_id": "qa", "assignee": "qa", "closed_at": "2026-01-01T00:00:00Z"}],
+        "tasks": [
+            {"task_id": "qa", "assignee": "qa", "closed_at": "2026-01-01T00:00:00Z"}
+        ],
         "events": [],
     }
 
@@ -138,7 +144,9 @@ def test_closed_containers_do_not_require_task_closes(tmp_path, monkeypatch):
 
     output = tmp_path / "phase.json"
     monkeypatch.setattr(collector.phase_report, "read_json", read_json)
-    monkeypatch.setattr(collector.phase_report.Bd, "phase", lambda self, phase, **kwargs: beads)
+    monkeypatch.setattr(
+        collector.phase_report.Bd, "phase", lambda self, phase, **kwargs: beads
+    )
     monkeypatch.setattr(collector.phase_report.Bd, "history", lambda self, ids: [])
     monkeypatch.setattr(
         sys,
@@ -159,14 +167,22 @@ def test_closed_containers_do_not_require_task_closes(tmp_path, monkeypatch):
     monkeypatch.setenv("SOURCE_DATE_EPOCH", "0")
     collector.main()
     report = json.loads(output.read_text())
-    flagged = {d["bead_id"] for d in report["discrepancies"] if d["kind"] == "bead-closed-no-task-close"}
+    flagged = {
+        d["bead_id"]
+        for d in report["discrepancies"]
+        if d["kind"] == "bead-closed-no-task-close"
+    }
     assert flagged == {"dev"}
     assert {s["id"] for s in report["sprints"]} == {"sprint"}
 
 
 def test_phase_report_template_renders_into_report_worktree(tmp_path):
     template = (RENDERER.parent.parent / "templates/phase-report.xml.j2").read_text()
-    assignments = "\n".join(line for line in template.splitlines() if line.startswith(("REPORT_ROOT=", "PHASE_DIR=")))
+    assignments = "\n".join(
+        line
+        for line in template.splitlines()
+        if line.startswith(("REPORT_ROOT=", "PHASE_DIR="))
+    )
     worktree = tmp_path / "report-worktree"
     worktree.mkdir()
     phase_json = tmp_path / "phase.json"
@@ -219,7 +235,13 @@ def test_report_lists_cancelled_bead_reason(tmp_path):
 
 def test_report_lists_deferred_bead_reason(tmp_path):
     data = json.loads((FIXTURE / "expected.json").read_text())
-    data["deferred"] = [{"id": "p7.sprint-9", "title": "Later sprint", "reason": "blocked on upstream release"}]
+    data["deferred"] = [
+        {
+            "id": "p7.sprint-9",
+            "title": "Later sprint",
+            "reason": "blocked on upstream release",
+        }
+    ]
     phase_json = tmp_path / "phase.json"
     phase_json.write_text(json.dumps(data))
     rendered = tmp_path / "rendered"
@@ -231,4 +253,7 @@ def test_report_lists_deferred_bead_reason(tmp_path):
     )
     assert result.returncode == 0, result.stderr
     page = (rendered / "index.html").read_text()
-    assert "<td>p7.sprint-9</td><td>Later sprint</td><td>blocked on upstream release</td>" in page
+    assert (
+        "<td>p7.sprint-9</td><td>Later sprint</td><td>blocked on upstream release</td>"
+        in page
+    )
