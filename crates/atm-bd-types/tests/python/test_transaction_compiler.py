@@ -68,10 +68,12 @@ def _install_fixture(source: Path, repo: Path, monkeypatch, name: str = "mini") 
     package = repo / "fixture-package"
     shutil.copytree(source, package)
     shutil.copy2(package / "profile.toml", package / "skills" / name / "profile.toml")
-    scripts = package / "skills" / name / "scripts"
-    scripts.mkdir(parents=True, exist_ok=True)
-    for module in package.glob("*_impl.py"):
-        shutil.copy2(module, scripts / module.name)
+    assets = package / "assets"
+    assets.mkdir()
+    shutil.copy2(package / "profile.toml", assets / "profile.toml")
+    shutil.copy2(package / "roles.toml", assets / "roles.toml")
+    shutil.copytree(package / "skills" / name, assets / "skills" / name)
+    scripts = assets / "skills" / name / "scripts"
     monkeypatch.setattr(plugins, "registry", lambda: {name: package})
     monkeypatch.setattr(plugins, "entry_points", lambda **_kwargs: [])
     monkeypatch.setattr(
@@ -117,7 +119,7 @@ def test_mini_profile(tmp_path, monkeypatch, capsys):
     (source / "tests").mkdir()
     (source / "tests" / "noise.j2").write_text("`bd create x -l stage:other`\n")
     assert cli.compile_profile("mini", source) == 0
-    hook = source / "fixture-package/skills/mini/scripts/task_close_impl.py"
+    hook = source / "fixture-package/task_close_impl.py"
     hook.write_text(hook.read_text().replace(' | "stage:plan"', ""))
     assert cli.compile_profile("mini", source) == 1
     errors = capsys.readouterr().err
@@ -379,12 +381,14 @@ def test_missing_sc_compose_is_an_actionable_issue(tmp_path, monkeypatch, capsys
 
 
 def test_compile_reads_the_installed_profile_and_ignores_source_poison(tmp_path, monkeypatch):
+    """REQ-ABD-0047: load the selected runtime manifest without a harness manifest copy."""
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("ATM_HOME", str(tmp_path / "atm-home"))
     repo = tmp_path / "repo"
     repo.mkdir()
     (repo / ".git").mkdir()
     _install_fixture(FIXTURE, repo, monkeypatch)
+    (repo / ".claude/skills/mini/profile.toml").unlink()
     (repo / "profile.toml").write_text("invalid python (")
     (repo / "plugins").mkdir()
     (repo / "plugins/mini").mkdir()
@@ -396,6 +400,37 @@ def test_compile_reads_the_installed_profile_and_ignores_source_poison(tmp_path,
     assert len(model["graphs"]) == 5 and model["issues"] == []
     assert (report / "compiler.html").is_file()
     assert not (repo / "fixture-package/site").exists()
+
+
+def test_compile_refuses_missing_runtime_profile_manifest(tmp_path, monkeypatch, capsys):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _install_fixture(FIXTURE, repo, monkeypatch)
+    (repo / "fixture-package/assets/profile.toml").unlink()
+    monkeypatch.chdir(repo)
+
+    assert cli.main(["compile", "mini"]) == 1
+    error = capsys.readouterr().err
+    assert "PLUGIN_UNAVAILABLE" in error
+    assert "profile.toml is missing from the selected profile environment" in error
+    assert "run `atm-bd install mini`" in error
+
+
+def test_compile_discovers_close_routes_outside_exec_stub(tmp_path, monkeypatch):
+    """#404: collect task.close routes from the package implementation, not its exec stub."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _install_fixture(FIXTURE, repo, monkeypatch)
+    scripts = repo / "fixture-package/assets/skills/mini/scripts"
+    assert not (scripts / "task_close_impl.py").exists()
+
+    assert cli.compile_profile("mini", repo) == 0
+    report = repo / "site/reports" / cli._reports_version(repo) / "mini/compiler.json"
+    model = json.loads(report.read_text())
+    assert model["link"]["task_close_routes"] == sorted(
+        ("dev", "plan", "fix", "qa", "review", "triage", "audit", "land")
+    )
+    assert not any(issue["status"] == "NO-HANDLER" for issue in model["issues"])
 
 
 def test_compile_and_lint_check_the_same_recorded_agent_references(tmp_path, monkeypatch):
