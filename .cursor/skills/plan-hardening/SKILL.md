@@ -20,7 +20,7 @@ for c in bd atm sc-compose jq; do command -v "$c" >/dev/null && echo "ok $c" || 
 ```
 
 If anything is missing, **read
-`.atm-bd/atm-beads/references/installation-and-troubleshooting.md`
+[installation and troubleshooting](../atm-beads/references/installation-and-troubleshooting.md)
 before proceeding.**
 
 ## Modes
@@ -29,9 +29,9 @@ Pick one and read only its reference:
 
 | Mode | Runs steps | Reference |
 |------|------------|-----------|
-| planner with subagents (team-mates busy) | the planner | `.atm-bd/plan-hardening/references/mode-planner-subagents.md` |
-| planner with teammates | the planner | `.atm-bd/plan-hardening/references/mode-planner-teammates.md` |
-| lead adversarial to the planner | the phase lead | `.atm-bd/plan-hardening/references/mode-adversarial-lead.md` |
+| planner with subagents (team-mates busy) | the planner | [mode-planner-subagents.md](references/mode-planner-subagents.md) |
+| planner with teammates | the planner | [mode-planner-teammates.md](references/mode-planner-teammates.md) |
+| lead adversarial to the planner | the phase lead | [mode-adversarial-lead.md](references/mode-adversarial-lead.md) |
 
 "The runner" below is whoever runs the steps; "the lead" is the phase lead.
 
@@ -79,13 +79,13 @@ Always use:
 
 | # | Route to | Input required | Output expected | Read before executing |
 |---|----------|----------------|-----------------|-----------------------|
-| 1 | planner | vars file | `step-1` fenced JSON | `.atm-bd/plan-hardening/steps/step-1.md` |
-| 2 | `plan-scope-reviewer` | context + `step-1` JSON | `step-2` fenced JSON | `.atm-bd/plan-hardening/steps/step-2.md` |
-| 3 | planner | `step-2` JSON | `step-3` fenced JSON | `.atm-bd/plan-hardening/steps/step-3.md` |
-| 4 | `critical-plan-reviewer` | context + `step-3` JSON | `step-4` fenced JSON | `.atm-bd/plan-hardening/steps/step-4.md` |
-| 5 | planner | `step-4` JSON | `step-5` fenced JSON | `.atm-bd/plan-hardening/steps/step-5.md` |
-| 6 | `ceremony-qa` | `step-5` JSON | `step-6` fenced JSON | `.atm-bd/plan-hardening/steps/step-6.md` |
-| 7 | `quality-mgr` | `step-6` JSON | the plan gate | `.atm-bd/plan-hardening/steps/step-7.md` |
+| 1 | planner | vars file | `step-1` fenced JSON | [step-1.md](steps/step-1.md) |
+| 2 | `plan-scope-reviewer` | context + `step-1` JSON | `step-2` fenced JSON | [step-2.md](steps/step-2.md) |
+| 3 | planner | `step-2` JSON | `step-3` fenced JSON | [step-3.md](steps/step-3.md) |
+| 4 | `critical-plan-reviewer` | context + `step-3` JSON | `step-4` fenced JSON | [step-4.md](steps/step-4.md) |
+| 5 | planner | `step-4` JSON | `step-5` fenced JSON | [step-5.md](steps/step-5.md) |
+| 6 | `ceremony-qa` | `step-5` JSON | `step-6` fenced JSON | [step-6.md](steps/step-6.md) |
+| 7 | `quality-mgr` | `step-6` JSON | the plan gate | [step-7.md](steps/step-7.md) |
 
 ## Beads
 
@@ -161,7 +161,7 @@ Cycle-cap behavior:
 
 Every template in this skill declares ATM template metadata
 (`metadata.type`, `metadata.tags`, `metadata.workflow`; see
-`docs/template-workflow-metadata.md`). The declared stage is `plan`, so any
+the template workflow metadata). The declared stage is `plan`, so any
 message rendered from one of them is discoverable without reading its body:
 
 ```sh
@@ -200,4 +200,4 @@ Beads are rendered from
 `.atm-bd/plan-hardening/templates/plan-hardening-finding-bead.json.j2`.
 
 Start the vars file from
-`.atm-bd/plan-hardening/examples/plan-hardening-vars.example.json`.
+[plan-hardening-vars.example.json](examples/plan-hardening-vars.example.json).

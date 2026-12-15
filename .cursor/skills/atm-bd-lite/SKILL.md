@@ -1,6 +1,6 @@
 ---
 name: atm-bd-lite
-version: 0.25.30
+version: 0.25.34
 description: Lightweight ATM Beads profile with task hooks and QA, without a sanity stage.
 ---
 
@@ -10,7 +10,7 @@ The lite profile provides the minimal ATM Beads workflow: task assignment, task 
 hooks, followed by QA. It does not add a sanity stage. The profile manifest is `profile.toml`; hook
 implementations and their behavior tests are kept under this skill.
 
-For planning, use the shared `/atm-beads` skill installed with every profile; its profile pour hook is [resources/pour.md](resources/pour.md).
+For planning, use the shared `/atm-beads` skill installed with every profile; its profile pour hook is `.atm-bd/atm-bd-lite/resources/pour.md`.
 
 Install the `atm-bd` wheel, then install the lite profile into the phase repository, replacing `<primary>` with its path:
 
