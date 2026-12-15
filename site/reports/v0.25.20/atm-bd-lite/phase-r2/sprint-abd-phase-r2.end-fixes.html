@@ -20,17 +20,17 @@ th, td { border: 1px solid #cbd5e1; padding: .55rem; text-align: left; vertical-
 </head>
 <body>
   <h1>Sprint abd-phase-r2.end-fixes</h1>
-  <p class="meta">Phase r2 · team atm-bd · generated 2026-12-14T02:39:21.229684Z · <a href="index.html">Phase summary</a></p>
+  <p class="meta">Phase r2 · team atm-bd · generated 2026-12-15T17:13:47.390974Z · <a href="index.html">Phase summary</a></p>
   <p class="legend"><span class="type-dev">dev</span><span class="type-qa">qa</span><span class="type-fix">fix</span><span class="type-land">land</span><span class="type-review">review</span><span class="type-audit">audit</span><span class="type-triage">triage</span><span class="type-sanity">sanity</span><span class="type-other">other</span></p>
   <table><thead><tr><th>Agent / role</th><th>Assigned → closed (start marked)</th></tr></thead><tbody>
     <tr><th scope="row">ab-lead<br /><small>phase-lead</small></th><td><div class="track">
-      <div class="bar type-triage" style="left:99.87%;width:0.13%" title="r2-end: triage
+      <div class="bar type-triage" style="left:98.53%;width:0.5%" title="r2-end: triage
 Triage every finding filed by abd-phase-r2.end-fixes.fix2-qa into as few fixes as possible.
 Status: closed
 Outcome: cancelled">abd-phase-r2.end-fixes · abd-phase-r2.end-fixes.fix2-triage</div>
     </div></td></tr>
     <tr><th scope="row">tally<br /><small>dev</small></th><td><div class="track">
-      <div class="bar type-fix" style="left:98.43%;width:0.5%" title="r2-end: fix abd-phase-r2-lead-1: queues reads templates from .atm-bd/&lt;profile&gt;; land task close demands fix evidence
+      <div class="bar type-fix" style="left:97.11%;width:0.5%" title="r2-end: fix abd-phase-r2-lead-1: queues reads templates from .atm-bd/&lt;profile&gt;; land task close demands fix evidence
 Fix blocking finding abd-phase-r2-lead-1 (round 1), filed by ab-lead in abd-r2-9.fix1-qa.
 
 Remedy: Two defects found at r2 phase end (ab-lead, at 14c6e8e4fa7c8e73ff872f249c91a9595ee8f858). (1) atm_bd_lite/__init__.py queue_warnings passes repo/.atm-bd/&lt;profile&gt; as template_root, but bead templates are relative to the installed skill dir, as cron uses (atm-bd-cron-impl.py ROOT); queues warns template not found: templates/land-assignment.xml.j2. Use the root cron uses. (2) atm task close abd-phase-r2.end-land_stack is refused with FIX_EVIDENCE though it is a land step; apply that check only to fix beads. A deterministic test for each.
@@ -41,7 +41,7 @@ Commit the fix on the sprint&#x27;s stack, then close this bead. The filing revi
 1. Two defects found at r2 phase end (ab-lead, at 14c6e8e4fa7c8e73ff872f249c91a9595ee8f858). (1) atm_bd_lite/__init__.py queue_warnings passes repo/.atm-bd/&lt;profile&gt; as template_root, but bead templates are relative to the installed skill dir, as cron uses (atm-bd-cron-impl.py ROOT); queues warns template not found: templates/land-assignment.xml.j2. Use the root cron uses. (2) atm task close abd-phase-r2.end-land_stack is refused with FIX_EVIDENCE though it is a land step; apply that check only to fix beads. A deterministic test for each.
 Status: closed
 Outcome: completed">abd-phase-r2.end-fixes · abd-phase-r2.end-fixes.fix1-fix<i class="started" style="left:7.54%"></i></div>
-      <div class="bar type-fix" style="left:99.35%;width:0.5%" title="r2-end: fix abd-phase-r2.end-fixes.fix1-qa finding 1: defect (2) fix narrows the close-hook sha check that REQ-ABL-0035 requires
+      <div class="bar type-fix" style="left:98.02%;width:0.5%" title="r2-end: fix abd-phase-r2.end-fixes.fix1-qa finding 1: defect (2) fix narrows the close-hook sha check that REQ-ABL-0035 requires
 Fix blocking finding abd-phase-r2.end-fixes.fix1-qa finding 1 (round 1), filed by ab-quality in abd-r2-9.fix1-qa.
 
 Remedy: Revert the atm-bd-task-hook-impl.py change and restore the stage:dev and stage:land cases in test_close_hook.py, so dev, fix and land closes keep the REQ-ABL-0035 sha check. Keep defect (1). Root cause of the land_stack refusal (ab-lead): the lead closed the land step with free text and then with {&quot;fixed&quot;: sha}, not with the head/sha field the check reads; the check was correct. State that in the PR body. No record change.
@@ -54,11 +54,11 @@ Status: closed
 Outcome: completed">abd-phase-r2.end-fixes · abd-phase-r2.end-fixes.fix2-fix<i class="started" style="left:14.1%"></i></div>
     </div></td></tr>
     <tr><th scope="row">ab-quality<br /><small>qa</small></th><td><div class="track">
-      <div class="bar type-qa" style="left:98.83%;width:0.5%" title="r2-end: verify the fix of abd-phase-r2-lead-1
+      <div class="bar type-qa" style="left:97.51%;width:0.5%" title="r2-end: verify the fix of abd-phase-r2-lead-1
 Fix verification of abd-phase-r2.end-fixes.fix1-fix for finding abd-phase-r2-lead-1, by its filing reviewer ab-lead only, after its checked task closes.
 Status: closed
 Outcome: completed">abd-phase-r2.end-fixes · abd-phase-r2.end-fixes.fix1-qa<i class="started" style="left:1.07%"></i></div>
-      <div class="bar type-qa" style="left:99.55%;width:0.45%" title="r2-end: verify the fix of abd-phase-r2.end-fixes.fix1-qa finding 1
+      <div class="bar type-qa" style="left:98.22%;width:0.5%" title="r2-end: verify the fix of abd-phase-r2.end-fixes.fix1-qa finding 1
 Fix verification of abd-phase-r2.end-fixes.fix2-fix for finding abd-phase-r2.end-fixes.fix1-qa finding 1, by its filing reviewer ab-quality only, after its checked task closes.
 Status: closed
 Outcome: completed">abd-phase-r2.end-fixes · abd-phase-r2.end-fixes.fix2-qa<i class="started" style="left:1.62%"></i></div>

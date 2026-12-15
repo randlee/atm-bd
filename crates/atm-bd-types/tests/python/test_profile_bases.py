@@ -204,6 +204,7 @@ def test_compile_and_lint_fail_on_missing_reference_in_shared_base(tmp_path: Pat
     plugins.record_install(repo, "beta", "1.0", bead_prefix="test")
     route_root = tmp_path / "managed-env/assets/skills/alpha/scripts"
     route_root.mkdir(parents=True)
+    (tmp_path / "managed-env/assets/profile.toml").write_text('name = "alpha"\nversion = "1.0"\n')
     (tmp_path / "managed-env/assets/roles.toml").write_text('[roles]\ndev = "roles/dev.md"\n')
     monkeypatch.setattr(cli, "_runtime_route_root", lambda _name, _repo: route_root)
 
