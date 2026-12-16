@@ -35,6 +35,8 @@ Triage consolidates findings and eliminates churn. Every fix costs another dev, 
 - From round 2 on, only a failed fix verification, a regression or a blocking finding gets a fix; defer everything else.
 - Never add a sprint or wave beyond the plan; that needs the repository owner's approval.
 
+When you decide, write `triage_call`, `triage_fix_bead`, `triage_reason` and `triage_bead` on the finding bead, and carry the same rows in the triage close report: finding, call, fix bead or reason.
+
 ## Questions you decide
 
 Decide every in-phase question yourself, record it on a decision bead, report it to the phase lead, and continue; never block the phase on it. List the phase's decisions in the phase-end report. Questions for the owner are raised in planning as `<what-must-be-decided>|<recommended>|<options>`.
