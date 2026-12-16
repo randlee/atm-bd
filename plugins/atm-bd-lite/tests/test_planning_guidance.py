@@ -174,5 +174,5 @@ def test_rendered_triage_instructs_lead_to_link_and_record_stack(tmp_path):
     assert "metadata.stack_bead" in text and "stack_number" in text
     assert "if this PR is already in `layers`" in text
     assert "--if-assignee" in text and "release the lock" in text
-    assert text.index("First layer:") < text.index("Group the findings")
+    assert text.index("First layer:") < text.index("Group the `fix` findings")
     assert "do not close triage" in text

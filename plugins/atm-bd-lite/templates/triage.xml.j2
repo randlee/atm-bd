@@ -1,6 +1,6 @@
 ---
 name: lite-triage-assignment
-version: 1.2.0
+version: 1.3.0
 description: Architect triage of one QA round's findings into fixes. Same task shape as triage-assignment.xml.j2 (phase-end triage).
 format: xml
 required_variables: [templates, task_id, phase, profile]
@@ -26,14 +26,14 @@ Before triaging findings, the triage owner is the single stack writer. Read this
 
 Record the stack number and this PR's layer on the phase stack ledger before closing triage. Serialize the ledger read/update using `bd update <stack_bead> --if-assignee '' --assignee "$ATM_IDENTITY" --status in_progress`, then re-read its metadata. Preserve existing metadata and layers; if this PR is already in `layers`, verify its branch, head and base rather than append a duplicate. Otherwise append `{branch, head, pr, base}` using the verified PR and parent. Update with `bd update <stack_bead> --if-assignee "$ATM_IDENTITY" --metadata <updated-json>`, then release the lock with `bd update <stack_bead> --if-assignee "$ATM_IDENTITY" --assignee '' --status open`, including on failure. If linking, verification, or recording fails, report the evidence and do not close triage.
 
-Group the findings (metadata.qa_bead = this round's QA bead) into as few fixes as possible: one fix per module or root cause, never one per finding.
-Pour each fix with the finding-group formula (type fix, same shape as a sprint: fix + QA + triage). For a fix that covers a blocking finding, make the fix block the sprint; a fix covering only non-blocking findings blocks nothing. Then close each covered finding, naming its fix:
+Give every finding one call per `.atm-bd/atm-bd-lite/roles/architect.md`: `fix` (grouped), `decision` (carried to the next phase), `declined`, `ceremony` or `duplicate`. Group the `fix` findings (metadata.qa_bead = this round's QA bead) into as few fixes as possible, about ten per fix, one per module or root cause, never one per finding; list them in the request's `findings`. From round 2 on, only a failed verification or a blocking regression gets a fix; defer the rest.
+Pour each fix with the finding-group formula (fix + verification + triage). For a fix that covers a blocking finding, make the fix block the sprint; a fix covering only non-blocking findings blocks nothing. Then close each finding, naming its fix or its call and reason:
 ```bash
 sc-compose bead pour .atm-bd/atm-bd-lite/formulas/finding-group.formula.toml.j2 --request <fix-request.json> --json
 bd dep add <sprint_bead> --blocked-by <fix>
 bd close <finding> --reason "fix <fix>"
 ```
-Done when every finding of this round is closed against a fix, and every blocking finding's fix blocks the sprint.]]></step>
+Done when every finding of this round has a call and is closed, and every blocking finding's fix blocks the sprint.]]></step>
     <step id="c"><![CDATA[Prepare a JSON vars file naming every fix poured (use `{"fixes":[]}` when the round had no findings). Replace the example fix IDs with the actual IDs. Validate the rendered report before closing the bead, then close the bead and the task in that order, as the task-close hook requires:
 ```bash
 set -e
