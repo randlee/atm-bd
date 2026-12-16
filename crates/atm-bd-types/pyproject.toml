@@ -1,6 +1,6 @@
 [project]
 name = "atm-bd"
-version = "0.25.34"
+version = "0.25.35"
 description = "atm-bd framework contract: hook and monitor types, ATM hook wire (pyo3 bindings)"
 readme = "../../README.md"
 license = "MIT"
@@ -48,6 +48,7 @@ include = [
     { path = "python/atm_bd/qa/*", format = ["sdist", "wheel"] },
     { path = "python/atm_bd/qa/examples/*.json", format = ["sdist", "wheel"] },
     { path = "python/atm_bd/qa/examples/*.md", format = ["sdist", "wheel"] },
+    { path = "python/atm_bd/report_templates/*", format = ["sdist", "wheel"] },
     { path = "atm-bd-lite/**/*", from = "out-dir", to = "atm_bd_lite/assets/skills/" },
     { path = "assets/profile.toml", from = "out-dir", to = "atm_bd_lite/" },
     { path = "assets/roles.toml", from = "out-dir", to = "atm_bd_lite/" },

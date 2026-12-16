@@ -20,21 +20,21 @@ th, td { border: 1px solid #cbd5e1; padding: .55rem; text-align: left; vertical-
 </head>
 <body>
   <h1>Sprint abd-r2-2</h1>
-  <p class="meta">Phase r2 · team atm-bd · generated 2026-12-14T02:39:21.229684Z · <a href="index.html">Phase summary</a></p>
+  <p class="meta">Phase r2 · team atm-bd · generated 2026-12-15T18:12:01.843473Z · <a href="index.html">Phase summary</a></p>
   <p class="legend"><span class="type-dev">dev</span><span class="type-qa">qa</span><span class="type-fix">fix</span><span class="type-land">land</span><span class="type-review">review</span><span class="type-audit">audit</span><span class="type-triage">triage</span><span class="type-sanity">sanity</span><span class="type-other">other</span></p>
   <table><thead><tr><th>Agent / role</th><th>Assigned → closed (start marked)</th></tr></thead><tbody>
     <tr><th scope="row">ab-lead<br /><small>phase-lead</small></th><td><div class="track">
-      <div class="bar type-triage" style="left:69.05%;width:0.5%" title="r2-2: triage
+      <div class="bar type-triage" style="left:68.12%;width:0.5%" title="r2-2: triage
 Triage every finding filed by abd-r2-2.fix2-qa into as few fixes as possible.
 Status: closed
 Outcome: completed">abd-r2-2 · abd-r2-2.fix2-triage<i class="started" style="left:99.43%"></i></div>
     </div></td></tr>
     <tr><th scope="row">tally<br /><small>dev</small></th><td><div class="track">
-      <div class="bar type-dev" style="left:26.7%;width:1.75%" title="r2-2: dev
+      <div class="bar type-dev" style="left:26.34%;width:1.72%" title="r2-2: dev
 Dev work for sprint r2-2. The deliverables and acceptance criteria are on the sprint container abd-r2-2.
 Status: closed
 Outcome: completed">abd-r2-2 · abd-r2-2.group-dev<i class="started" style="left:2.29%"></i></div>
-      <div class="bar type-fix" style="left:51.77%;width:0.5%" title="r2-2: fix abd-r2-2-qa-2: line budget 6174 (arch-ai approved)
+      <div class="bar type-fix" style="left:51.07%;width:0.5%" title="r2-2: fix abd-r2-2-qa-2: line budget 6174 (arch-ai approved)
 Fix blocking finding abd-r2-2-qa-2 (round 1), filed by ab-quality in abd-r2-2.group-qa.
 
 Remedy: Push the local sweep (copier=None fallbacks removed, duplicate skill-copy paths merged) and set --budget 6174 in ci.yml (arch-ai approved +80). abd-r2-2-qa-1 is resolved by arch-ai ruling (the 9 profile-base anchors go to r2-3), so no change for it.
@@ -45,7 +45,7 @@ Commit the fix on the sprint&#x27;s stack, then close this bead. The filing revi
 1. Push the local sweep (copier=None fallbacks removed, duplicate skill-copy paths merged) and set --budget 6174 in ci.yml (arch-ai approved +80). abd-r2-2-qa-1 is resolved by arch-ai ruling (the 9 profile-base anchors go to r2-3), so no change for it.
 Status: closed
 Outcome: completed">abd-r2-2 · abd-r2-2.fix1-fix<i class="started" style="left:33.87%"></i></div>
-      <div class="bar type-fix" style="left:68.25%;width:0.5%" title="r2-2: fix abd-r2-2-qa-3: clean-install asserts the old per-harness role layout; ANC-124 evidence unnamed
+      <div class="bar type-fix" style="left:67.34%;width:0.5%" title="r2-2: fix abd-r2-2-qa-3: clean-install asserts the old per-harness role layout; ANC-124 evidence unnamed
 Fix blocking finding abd-r2-2-qa-3 (round 1), filed by ab-quality in abd-r2-2.fix1-qa.
 
 Remedy: (1) qa-3: in ci.yml clean-install, replace the per-harness roles/quality-mgr.atm-bd.md assertion with one test -f .atm-bd/atm-bd-lite/roles/quality-mgr.atm-bd.md plus test ! -e for each $harness/roles/quality-mgr.atm-bd.md, and run the clean-install steps to the end (ANC-146). (2) qa-4: add to #328 body: test_installed_single_copy_data_can_be_tracked (tests/python/test_install_layout.py) stages the installed .atm-bd/&lt;profile&gt;/{formulas,templates} with git add and asserts they are tracked (ANC-124).
@@ -58,15 +58,15 @@ Status: closed
 Outcome: completed">abd-r2-2 · abd-r2-2.fix2-fix<i class="started" style="left:11.57%"></i></div>
     </div></td></tr>
     <tr><th scope="row">ab-quality<br /><small>qa</small></th><td><div class="track">
-      <div class="bar type-qa" style="left:28.45%;width:0.5%" title="r2-2: QA round 1
+      <div class="bar type-qa" style="left:28.07%;width:0.5%" title="r2-2: QA round 1
 QA round 1 of abd-r2-2.group-dev (sprint r2-2), after its checked task closes.
 Status: closed
 Outcome: completed">abd-r2-2 · abd-r2-2.group-qa<i class="started" style="left:1.42%"></i></div>
-      <div class="bar type-qa" style="left:51.91%;width:0.5%" title="r2-2: verify the fix of abd-r2-2-qa-2
+      <div class="bar type-qa" style="left:51.21%;width:0.5%" title="r2-2: verify the fix of abd-r2-2-qa-2
 Fix verification of abd-r2-2.fix1-fix for finding abd-r2-2-qa-2, by its filing reviewer ab-quality only, after its checked task closes.
 Status: closed
 Outcome: completed">abd-r2-2 · abd-r2-2.fix1-qa<i class="started" style="left:0.77%"></i></div>
-      <div class="bar type-qa" style="left:68.63%;width:0.5%" title="r2-2: verify the fix of abd-r2-2-qa-3
+      <div class="bar type-qa" style="left:67.71%;width:0.5%" title="r2-2: verify the fix of abd-r2-2-qa-3
 Fix verification of abd-r2-2.fix2-fix for finding abd-r2-2-qa-3, by its filing reviewer ab-quality only, after its checked task closes.
 Status: closed
 Outcome: completed">abd-r2-2 · abd-r2-2.fix2-qa<i class="started" style="left:1.34%"></i></div>
@@ -74,8 +74,8 @@ Outcome: completed">abd-r2-2 · abd-r2-2.fix2-qa<i class="started" style="left:1
   </tbody></table>
   <h2>Discrepancies</h2>
   <table class="red"><thead><tr><th>Kind</th><th>Bead</th><th>Task</th><th>Detail</th></tr></thead><tbody>
-    <tr><td>bead-closed-no-task-close</td><td>abd-r2-2.group-triage</td><td>abd-r2-2.group-triage</td><td>bead is closed without a task close</td></tr>
     <tr><td>bead-closed-no-task-close</td><td>abd-r2-2.fix1-triage</td><td>abd-r2-2.fix1-triage</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-r2-2.group-triage</td><td>abd-r2-2.group-triage</td><td>bead is closed without a task close</td></tr>
   </tbody></table>
 </body>
 </html>

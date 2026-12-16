@@ -19,12 +19,12 @@ th, td { border: 1px solid #cbd5e1; padding: .55rem; text-align: left; vertical-
 </head>
 <body>
   <h1>Phase rp report</h1>
-  <p class="meta">Team atm-bd · generated 2026-12-14T05:57:07.723729Z · 3 sprints · 14 discrepancies · 0 warnings</p>
+  <p class="meta">Team atm-bd · generated 2026-12-15T18:12:03.316546Z · 3 sprints · 21 discrepancies · 0 warnings</p>
   <h2>Sprint timeline</h2>
   <table>
     <thead><tr><th>Sprint</th><th>Status</th><th>First assignment → sprint close</th></tr></thead>
     <tbody>
-      <tr><th scope="row"><a href="sprint-abd-rp-1.html">rp-1: delete the duplicate core phase report; records</a><br /><code>abd-rp-1</code></th><td>closed</td><td><div class="track"><a class="bar" href="sprint-abd-rp-1.html" style="left:71.48%;width:16.67%" title="Plan text, copied verbatim from /Users/randlee/.config/atm/share/atm-bd/plan-final-reports-and-pinning.md (atm-bd section), revised by arch-hex 13 Dec after the plan gate:
+      <tr><th scope="row"><a href="sprint-abd-rp-1.html">rp-1: delete the duplicate core phase report; records</a><br /><code>abd-rp-1</code></th><td>closed</td><td><div class="track"><a class="bar" href="sprint-abd-rp-1.html" style="left:70.11%;width:16.35%" title="Plan text, copied verbatim from /Users/randlee/.config/atm/share/atm-bd/plan-final-reports-and-pinning.md (atm-bd section), revised by arch-hex 13 Dec after the plan gate:
 
 ### Sprint A
 
@@ -42,7 +42,7 @@ Governing anchors (statements copied verbatim):
 Deliverables named for New Ids: this sprint adds REQ-ABD-0081 (the report folder and check, cancel, pinned versions, venv selection and no downgrade) in docs/atm-bd/requirements/REQ-ABD-0081.md, amends REQ-ABD-0052, and adds one anchor in Rand&#x27;s words to docs/plans/atm-bd-shared-tool/anchors.json. Every record gets a judge-jev PASS id. Translation note: this sprint does not edit ci.yml; the phase end sets the exact budget (root design, decision 1).
 Does not close: G2, G3a, G6 (rp-2), G7 (rp-3).
 ">abd-rp-1</a></div></td></tr>
-      <tr><th scope="row"><a href="sprint-abd-rp-2.html">rp-2: phase reports at preflight, report tools in the wheel, cancel</a><br /><code>abd-rp-2</code></th><td>closed</td><td><div class="track"><a class="bar" href="sprint-abd-rp-2.html" style="left:71.11%;width:5.79%" title="Plan text, copied verbatim from /Users/randlee/.config/atm/share/atm-bd/plan-final-reports-and-pinning.md (atm-bd section):
+      <tr><th scope="row"><a href="sprint-abd-rp-2.html">rp-2: phase reports at preflight, report tools in the wheel, cancel</a><br /><code>abd-rp-2</code></th><td>closed</td><td><div class="track"><a class="bar" href="sprint-abd-rp-2.html" style="left:69.75%;width:5.68%" title="Plan text, copied verbatim from /Users/randlee/.config/atm/share/atm-bd/plan-final-reports-and-pinning.md (atm-bd section):
 
 ### Sprint B
 
@@ -80,7 +80,7 @@ Translation note: this sprint does not edit ci.yml (root design, decision 1). Do
 
 Added (Rand-approved 12:35-12:37 PT, via arch-ai), verbatim: &quot;atm-bd verify on an atm-bd-lite phase FAILS when the phase has no phase-end beads, with one line naming what&#x27;s missing and the pour command. Verify runs when planning or re-planning completes, and the plan must pass verify before it merges to develop: CI runs verify on the committed plan export (plans/phase-&lt;x&gt;/phase-&lt;x&gt;.jsonl). ~10 lines plus a test plus the CI step. This is the shared verify code that hexide&#x27;s wave-end check (hex-lead, rpt wave 1) builds on, so coordinate the function name with hex-lead. No gate stops devs.&quot;
 ">abd-rp-2</a></div></td></tr>
-      <tr><th scope="row"><a href="sprint-abd-rp-3.html">rp-3: pinned profile versions (G7)</a><br /><code>abd-rp-3</code></th><td>closed</td><td><div class="track"><a class="bar" href="sprint-abd-rp-3.html" style="left:77.06%;width:13.62%" title="Plan text, copied verbatim from /Users/randlee/.config/atm/share/atm-bd/plan-final-reports-and-pinning.md (atm-bd section), revised by arch-hex 13 Dec after the plan gate:
+      <tr><th scope="row"><a href="sprint-abd-rp-3.html">rp-3: pinned profile versions (G7)</a><br /><code>abd-rp-3</code></th><td>closed</td><td><div class="track"><a class="bar" href="sprint-abd-rp-3.html" style="left:75.59%;width:13.36%" title="Plan text, copied verbatim from /Users/randlee/.config/atm/share/atm-bd/plan-final-reports-and-pinning.md (atm-bd section), revised by arch-hex 13 Dec after the plan gate:
 
 ### Sprint C (G7, after A)
 
@@ -119,22 +119,59 @@ Translation note: rp-3 follows rp-1 and rp-2 because it shares cli.py with G6 (r
     </tbody>
   </table>
   <p><a href="all-sprints.html">All sprint task details</a></p>
+  <h2>Findings triage</h2>
+  <p>8 findings · 0 triaged · 0 fix calls · 1 distinct fix beads · 8.0 findings per fix bead</p>
+  <h3>abd-rp-1</h3>
+  <p>2 findings · 0 triaged · 0 fix calls · 1 distinct fix beads · 2.0 findings per fix bead</p>
+  <table><thead><tr><th>Finding</th><th>Call</th><th>Fix bead or reason</th><th>Decided by</th></tr></thead><tbody>
+    <tr><td><code>abd-rp-1-qa-1</code></td><td>not recorded</td><td>Fixed on the stack top: rp-3 #355 commit 189e335 (the same three pyright errors; CI pyright 0 errors)</td><td>not recorded</td></tr>
+    <tr><td><code>abd-rp-1-qa-2</code></td><td>not recorded</td><td>fix1</td><td>not recorded</td></tr>
+  </tbody></table>
+  <h3>abd-rp-2</h3>
+  <p>2 findings · 0 triaged · 0 fix calls · 1 distinct fix beads · 2.0 findings per fix bead</p>
+  <table><thead><tr><th>Finding</th><th>Call</th><th>Fix bead or reason</th><th>Decided by</th></tr></thead><tbody>
+    <tr><td><code>abd-rp-2-qa-1</code></td><td>not recorded</td><td>Fixed on the stack top: rp-1&#x27;s abd-to91 deletion (-674) lands above rp-2, so the top counts 6246 &lt;= 6393; CI gates the top only. No raise.</td><td>not recorded</td></tr>
+    <tr><td><code>abd-rp-2-qa-2</code></td><td>not recorded</td><td>fix1</td><td>not recorded</td></tr>
+  </tbody></table>
+  <h3>abd-rp-3</h3>
+  <p>4 findings · 0 triaged · 0 fix calls · 1 distinct fix beads · 4.0 findings per fix bead</p>
+  <table><thead><tr><th>Finding</th><th>Call</th><th>Fix bead or reason</th><th>Decided by</th></tr></thead><tbody>
+    <tr><td><code>abd-rp-3-qa-1</code></td><td>not recorded</td><td>fix1</td><td>not recorded</td></tr>
+    <tr><td><code>abd-rp-3-qa-2</code></td><td>not recorded</td><td>fix1</td><td>not recorded</td></tr>
+    <tr><td><code>abd-rp-3-qa-3</code></td><td>not recorded</td><td>fix1</td><td>not recorded</td></tr>
+    <tr><td><code>abd-rp-3-qa-4</code></td><td>not recorded</td><td>fix1</td><td>not recorded</td></tr>
+  </tbody></table>
   <h2>Discrepancies</h2>
   <table class="red"><thead><tr><th>Kind</th><th>Bead</th><th>Task</th><th>Detail</th></tr></thead><tbody>
     <tr><td>task-never-started</td><td>abd-phase-rp.end-create_pr</td><td>abd-phase-rp.end-create_pr</td><td>task has no start event</td></tr>
-    <tr><td>task-never-started</td><td>abd-phase-rp.end-complete_pr</td><td>abd-phase-rp.end-complete_pr</td><td>task has no start event</td></tr>
     <tr><td>bead-closed-no-task-close</td><td>abd-rp-3-qa-2</td><td>abd-rp-3-qa-2</td><td>bead is closed without a task close</td></tr>
-    <tr><td>bead-closed-no-task-close</td><td>abd-rp-1-qa-1</td><td>abd-rp-1-qa-1</td><td>bead is closed without a task close</td></tr>
-    <tr><td>bead-closed-no-task-close</td><td>abd-rp-3.group-triage</td><td>abd-rp-3.group-triage</td><td>bead is closed without a task close</td></tr>
-    <tr><td>bead-closed-no-task-close</td><td>abd-rp-1.group-triage</td><td>abd-rp-1.group-triage</td><td>bead is closed without a task close</td></tr>
-    <tr><td>bead-closed-no-task-close</td><td>abd-rp-2-qa-1</td><td>abd-rp-2-qa-1</td><td>bead is closed without a task close</td></tr>
-    <tr><td>bead-closed-no-task-close</td><td>abd-rp-1-qa-2</td><td>abd-rp-1-qa-2</td><td>bead is closed without a task close</td></tr>
-    <tr><td>bead-closed-no-task-close</td><td>abd-rp-3-qa-4</td><td>abd-rp-3-qa-4</td><td>bead is closed without a task close</td></tr>
-    <tr><td>bead-closed-no-task-close</td><td>abd-rp-2.group-triage</td><td>abd-rp-2.group-triage</td><td>bead is closed without a task close</td></tr>
     <tr><td>bead-closed-no-task-close</td><td>abd-rp-3-qa-3</td><td>abd-rp-3-qa-3</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-rp-1.group-triage</td><td>abd-rp-1.group-triage</td><td>bead is closed without a task close</td></tr>
     <tr><td>bead-closed-no-task-close</td><td>abd-rp-2-qa-2</td><td>abd-rp-2-qa-2</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-rp-3.group-triage</td><td>abd-rp-3.group-triage</td><td>bead is closed without a task close</td></tr>
     <tr><td>bead-closed-no-task-close</td><td>abd-rp-3-qa-1</td><td>abd-rp-3-qa-1</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-rp-2-qa-1</td><td>abd-rp-2-qa-1</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-rp-1-qa-1</td><td>abd-rp-1-qa-1</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-rp-1-qa-2</td><td>abd-rp-1-qa-2</td><td>bead is closed without a task close</td></tr>
     <tr><td>bead-closed-no-task-close</td><td>abd-rp-2.fix1-triage</td><td>abd-rp-2.fix1-triage</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-rp-2.group-triage</td><td>abd-rp-2.group-triage</td><td>bead is closed without a task close</td></tr>
+    <tr><td>bead-closed-no-task-close</td><td>abd-rp-3-qa-4</td><td>abd-rp-3-qa-4</td><td>bead is closed without a task close</td></tr>
+    <tr><td>finding-closed-no-triage-reason</td><td>abd-rp-1-qa-1</td><td></td><td>no triage_reason; Fixed on the stack top: rp-3 #355 commit 189e335 (the same three pyright errors; CI pyright 0 errors)</td></tr>
+    <tr><td>finding-closed-no-triage-reason</td><td>abd-rp-1-qa-2</td><td></td><td>no triage_reason; fix fix1</td></tr>
+    <tr><td>finding-closed-no-triage-reason</td><td>abd-rp-2-qa-1</td><td></td><td>no triage_reason; Fixed on the stack top: rp-1&#x27;s abd-to91 deletion (-674) lands above rp-2, so the top counts 6246 &lt;= 6393; CI gates the top only. No raise.</td></tr>
+    <tr><td>finding-closed-no-triage-reason</td><td>abd-rp-2-qa-2</td><td></td><td>no triage_reason; fix fix1</td></tr>
+    <tr><td>finding-closed-no-triage-reason</td><td>abd-rp-3-qa-1</td><td></td><td>no triage_reason; fix fix1</td></tr>
+    <tr><td>finding-closed-no-triage-reason</td><td>abd-rp-3-qa-2</td><td></td><td>no triage_reason; fix fix1</td></tr>
+    <tr><td>finding-closed-no-triage-reason</td><td>abd-rp-3-qa-3</td><td></td><td>no triage_reason; fix fix1</td></tr>
+    <tr><td>finding-closed-no-triage-reason</td><td>abd-rp-3-qa-4</td><td></td><td>no triage_reason; fix fix1</td></tr>
+  </tbody></table>
+  <h2>Cancelled beads</h2>
+  <table><thead><tr><th>Bead</th><th>Reason</th></tr></thead><tbody>
+    <tr><td colspan="2">None</td></tr>
+  </tbody></table>
+  <h2>Deferred</h2>
+  <table><thead><tr><th>Bead</th><th>Title</th><th>Reason</th></tr></thead><tbody>
+    <tr><td colspan="3">None</td></tr>
   </tbody></table>
   <h2>Cron warnings</h2>
   <table class="warn"><thead><tr><th>At</th><th>Code</th><th>Text</th></tr></thead><tbody>
