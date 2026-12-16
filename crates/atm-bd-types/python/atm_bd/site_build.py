@@ -121,13 +121,7 @@ def build_reports() -> int:
     cards, report_count = [], 0
     for version in versions:
         profiles = sorted(path for path in version.iterdir() if path.is_dir())
-        profile_links = (
-            "\n".join(
-                f'<li><a href="{html.escape(profile.name)}/index.html">{html.escape(profile.name)}</a></li>'
-                for profile in profiles
-            )
-            or '<li class="empty">No profile reports.</li>'
-        )
+        profile_links = "".join(map(version_profile_card, profiles)) or '<li class="empty">No profile reports.</li>'
         version_body = f"""    <h1>Reports for {html.escape(version.name)}</h1>
 {nav("../" * len(version.relative_to(SITE).parts))}
     <ul>
@@ -147,17 +141,7 @@ def build_reports() -> int:
 {listing}"""
             (profile / "index.html").write_text(page(f"{profile.name} reports", profile_body), encoding="utf-8")
         version_link = html.escape(version.relative_to(reports).as_posix())
-        profile_cards = []
-        for profile in profiles:
-            profile_link = f"{version_link}/{html.escape(profile.name)}/index.html"
-            phase_links = [
-                f'<li><a href="{version_link}/{html.escape(profile.name)}/{html.escape(path.parent.name)}/index.html">'
-                f"{html.escape(path.parent.name)}</a></li>"
-                for path in sorted(profile.glob("phase-*/index.html"))
-            ]
-            phase_list = f"<ul>{''.join(phase_links)}</ul>" if phase_links else ""
-            profile_cards.append(f'<li><a href="{profile_link}">{html.escape(profile.name)}</a>{phase_list}</li>')
-        profiles_text = "".join(profile_cards) or '<li class="empty">No profile reports.</li>'
+        profiles_text = profile_links.replace('href="', f'href="{version_link}/')
         cards.append(
             f'<section class="card"><h2><a href="{version_link}/index.html">'
             f"{html.escape(version.relative_to(reports).as_posix())}</a></h2><ul>{profiles_text}</ul></section>"
@@ -170,6 +154,15 @@ def build_reports() -> int:
     <footer>Generated from <code>site/reports/&lt;version&gt;/</code>.</footer>"""
     (reports / "index.html").write_text(page("Reports", body), encoding="utf-8")
     return report_count
+
+
+def version_profile_card(profile: pathlib.Path) -> str:
+    name = html.escape(profile.name)
+    phases = "".join(
+        f'<li><a href="{name}/{html.escape(path.parent.name)}/index.html">{html.escape(path.parent.name)}</a></li>'
+        for path in sorted(profile.glob("phase-*/index.html"))
+    )
+    return f'<li><a href="{name}/index.html">{name}</a>{f"<ul>{phases}</ul>" if phases else ""}</li>'
 
 
 def semver_key(value: str) -> tuple:
