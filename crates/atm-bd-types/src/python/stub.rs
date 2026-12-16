@@ -82,6 +82,8 @@ class PhaseProfile(typing.Protocol):
         r"""`atm-bd start --phase <x>`: register the profile's hook scripts and the cron with atm."""
     def stop(self, ctx: PhaseContext) -> list[AtmCommand]:
         r"""`atm-bd stop --phase <x>`: unregister them; the last step of the phase-ending process."""
+    def cancel(self, ctx: PhaseContext, reason: str) -> None:
+        r"""`atm-bd cancel --phase <x> --reason <reason>`: cancel the phase work."""
     def validate(self, ctx: PhaseContext) -> list[Finding]:
         r"""`atm-bd verify --phase <x>`: findings; a blocking one refuses `atm-bd start`."""
     def cron(self, ctx: PhaseContext) -> list[AtmCommand]:
