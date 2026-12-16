@@ -14,7 +14,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import cast
 
-from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, Refusal, TaskState
+from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, PhaseContext, Refusal, TaskState
 from packaging.version import Version
 
 from . import (
@@ -31,7 +31,7 @@ from .bd import Bd, BdError
 from .cron_collect import collect_tasks
 from .cron_errors import CommandFailure, CronFailure
 from .plan_graph import build_graph, export_graph
-from .profile import _load_profile, _Loaded, context
+from .profile import CoreProfile, _load_profile, _Loaded, context
 
 
 def _refusal(id: ErrorId, hook: Hook, **context: str) -> CommandFailure:
@@ -214,28 +214,13 @@ def stop(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()) 
 
 def cancel(phase_name: str, reason: str, *, cwd: Path | None = None, runner=None) -> None:
     config, repo = _config(phase_name, cwd)
-    raw = phase._raw(repo / ".atm-bd" / f"phase-{phase_name}.toml")
-    if isinstance(raw, Refusal):
-        raise CommandFailure(raw.message(Hook.START))
-    root = raw.get("root")
-    if not isinstance(root, str) or not root:
-        raise CommandFailure("PHASE_CONFIG_INVALID: phase file needs root")
-    bd = Bd(repo, runner=runner)
-    beads = bd.phase(config.phase)
-    reports = {
-        b["id"]
-        for b in beads
-        if (b.get("metadata") or {}).get("action") == "phase_report" and b.get("status") != "closed"
-    }
-    if not reports:
-        raise CommandFailure("PHASE_REPORT_MISSING: attach the phase-end report before cancelling")
-    ids = sorted(
-        (b["id"] for b in beads if b.get("status") != "closed" and b["id"] != root and b["id"] not in reports),
-        key=len,
-        reverse=True,
-    )
-    if ids:
-        bd.run(["close", *ids, "--reason", f"Cancelled: {reason}", "--json"])
+    if runner is not None and not hasattr(config, "plugin"):
+        return CoreProfile().cancel(PhaseContext("", config, {}, "", "", repo, repo, []), reason, runner=runner)
+    loaded = _load_profile(config, repo)
+    cancel_hook = getattr(loaded.profile, "cancel", None) or CoreProfile().cancel
+    if runner is not None and getattr(cancel_hook, "__func__", None) is CoreProfile.cancel:
+        return CoreProfile.cancel(cast(CoreProfile, cancel_hook.__self__), loaded.context, reason, runner=runner)
+    cancel_hook(loaded.context, reason)
 
 
 def console(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()) -> int:
