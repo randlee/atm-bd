@@ -1,30 +1,39 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Phase rp report</title>
-  <style>
-body { font: 16px/1.5 system-ui, sans-serif; margin: 2rem auto; max-width: 1100px; padding: 0 1rem; color: #172033; }
-.meta { color: #596579; }
-table { border-collapse: collapse; width: 100%; margin: 1rem 0 2rem; }
-th, td { border: 1px solid #cbd5e1; padding: .55rem; text-align: left; vertical-align: top; }
-.red { color: #991b1b; background: #fee2e2; }
-    h1, h2 { line-height: 1.2; }
-    .track { position: relative; min-width: 420px; height: 1.6rem; background: repeating-linear-gradient(90deg,#f1f5f9 0,#f1f5f9 9.8%,#dbe3ed 10%); }
-    .bar { position: absolute; height: 1.3rem; top: .15rem; overflow: hidden; background: #2563eb; color: white; text-decoration: none; white-space: nowrap; border-radius: 3px; padding-left: .3rem; box-sizing: border-box; }
-    .warn { background: #fff7ed; color: #9a3412; }
-    code { overflow-wrap: anywhere; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase rp report — atm-bd</title>
+<link rel="stylesheet" href="../../../assets/phase-report.css">
+<style>body.lin.z-1d .grid{--k:var(--kl-1d)}body.cmp.z-1d .grid{--k:var(--kc-1d)}body.lin.z-6h .grid{--k:var(--kl-6h)}body.cmp.z-6h .grid{--k:var(--kc-6h)}body.lin.z-1h .grid{--k:var(--kl-1h)}body.cmp.z-1h .grid{--k:var(--kc-1h)}.blk.c-phase-lead .ag.g-phase-lead{display:none}.blk.c-phase-lead .gh.g-phase-lead.lc::before{content:"▸"}.blk.c-phase-lead .gh.g-phase-lead .hid{display:inline}.blk.c-architect .ag.g-architect{display:none}.blk.c-architect .gh.g-architect.lc::before{content:"▸"}.blk.c-architect .gh.g-architect .hid{display:inline}.blk.c-dev .ag.g-dev{display:none}.blk.c-dev .gh.g-dev.lc::before{content:"▸"}.blk.c-dev .gh.g-dev .hid{display:inline}.blk.c-qa .ag.g-qa{display:none}.blk.c-qa .gh.g-qa.lc::before{content:"▸"}.blk.c-qa .gh.g-qa .hid{display:inline}.blk.c-sanity .ag.g-sanity{display:none}.blk.c-sanity .gh.g-sanity.lc::before{content:"▸"}.blk.c-sanity .gh.g-sanity .hid{display:inline}.blk.c-other .ag.g-other{display:none}.blk.c-other .gh.g-other.lc::before{content:"▸"}.blk.c-other .gh.g-other .hid{display:inline}body.lin.z-fit .l-fit-d{display:block}body.lin.z-fit .l-fit-p{display:block}body.lin.z-1d .l-1d-d{display:block}body.lin.z-1d .l-1d-p{display:block}body.lin.z-6h .l-6h-d{display:block}body.lin.z-6h .l-6h-p{display:block}body.lin.z-1h .l-1h-d{display:block}body.lin.z-1h .l-1h-p{display:block}body.cmp.z-fit .c-fit-d{display:block}body.cmp.z-fit .c-fit-p{display:block}body.cmp.z-1d .c-1d-d{display:block}body.cmp.z-1d .c-1d-p{display:block}body.cmp.z-6h .c-6h-d{display:block}body.cmp.z-6h .c-6h-p{display:block}body.cmp.z-1h .c-1h-d{display:block}body.cmp.z-1h .c-1h-p{display:block}@media (max-width:720px){body.lin.z-fit .l-fit-d{display:none}body.lin.z-1d .l-1d-d{display:none}body.lin.z-6h .l-6h-d{display:none}body.lin.z-1h .l-1h-d{display:none}body.cmp.z-fit .c-fit-d{display:none}body.cmp.z-1d .c-1d-d{display:none}body.cmp.z-6h .c-6h-d{display:none}body.cmp.z-1h .c-1h-d{display:none}body.lin.z-fit .l-fit-p{display:block}body.lin.z-1d .l-1d-p{display:block}body.lin.z-6h .l-6h-p{display:block}body.lin.z-1h .l-1h-p{display:block}body.cmp.z-fit .c-fit-p{display:block}body.cmp.z-1d .c-1d-p{display:block}body.cmp.z-6h .c-6h-p{display:block}body.cmp.z-1h .c-1h-p{display:block}.sov .s-fit-d{display:none}.sov .s-fit-p{display:block}
+}.t-dev{--c:var(--t-dev)}body.h-dev .bar.t-dev,body.h-dev .seg-i.t-dev{visibility:hidden}.t-fix{--c:var(--t-fix)}body.h-fix .bar.t-fix,body.h-fix .seg-i.t-fix{visibility:hidden}.t-review{--c:var(--t-review)}body.h-review .bar.t-review,body.h-review .seg-i.t-review{visibility:hidden}.t-qa{--c:var(--t-qa)}body.h-qa .bar.t-qa,body.h-qa .seg-i.t-qa{visibility:hidden}.t-land{--c:var(--t-land)}body.h-land .bar.t-land,body.h-land .seg-i.t-land{visibility:hidden}.t-other{--c:var(--t-other)}body.h-other .bar.t-other,body.h-other .seg-i.t-other{visibility:hidden}</style>
 </head>
-<body>
-  <h1>Phase rp report</h1>
-  <p class="meta">Team atm-bd · generated 2026-12-15T18:12:03.316546Z · 3 sprints · 21 discrepancies · 0 warnings</p>
-  <h2>Sprint timeline</h2>
-  <table>
-    <thead><tr><th>Sprint</th><th>Status</th><th>First assignment → sprint close</th></tr></thead>
-    <tbody>
-      <tr><th scope="row"><a href="sprint-abd-rp-1.html">rp-1: delete the duplicate core phase report; records</a><br /><code>abd-rp-1</code></th><td>closed</td><td><div class="track"><a class="bar" href="sprint-abd-rp-1.html" style="left:70.11%;width:16.35%" title="Plan text, copied verbatim from /Users/randlee/.config/atm/share/atm-bd/plan-final-reports-and-pinning.md (atm-bd section), revised by arch-hex 13 Dec after the plan gate:
+<body class="v-summary z-fit cmp">
+<div class="wrap">
+<header class="top">
+  <div>
+    <div class="crumb">Phase report · atm-bd</div>
+    <h1>Phase rp</h1>
+    <div class="meta"><span>Root <b class="mono">abd-phase-rp</b></span><span>Generated <b>Tue Dec 15 10:12</b></span><span>Times in <b>America/Los_Angeles</b> (PST, UTC−08:00)</span></div>
+  </div>
+  <nav class="tabs"><a href="#summary" data-v="summary">Summary</a><a href="#all" data-v="all">Sprint Gantts</a></nav>
+</header>
+<section id="summary" class="view">
+  <div class="kpis"><div class="kpi "><div class="n">3</div><div class="l">sprints</div></div><div class="kpi "><div class="n">0</div><div class="l">sprints open</div></div><div class="kpi "><div class="n">21</div><div class="l">tasks</div></div><div class="kpi "><div class="n">6</div><div class="l">QA rounds</div></div><div class="kpi "><div class="n">1d 15h</div><div class="l">elapsed</div></div><div class="kpi "><div class="n">0</div><div class="l">task beads not closed</div></div><div class="kpi bad"><div class="n">21</div><div class="l">discrepancies</div></div><div class="kpi "><div class="n">0</div><div class="l">warnings</div></div></div>
+  <div class="sumhead">
+    <h2>Sprints</h2><span class="sub" style="color:var(--mute);font-size:12.5px">1d 15h · one row per sprint, first assign → close · click a row for its Gantt</span>
+    <span style="margin-left:auto;display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--mute)">
+      <label>Sort <select data-sort><option value="order">sprint order</option><option value="rounds">most rounds</option><option value="elapsed">longest</option><option value="disc">most flags</option><option value="tasks">most tasks</option></select></label>
+      <button type="button" class="chip fl" data-fo aria-pressed="false">⚠ flagged only</button>
+    </span>
+  </div>
+  <div class="legend"><span><i class="sw" style="background:var(--accent-bg);outline:1px solid #c9cbf6;outline-offset:-1px"></i>sprint span</span><span>strip inside = tasks by type</span><span><i class="sw" style="background:var(--t-dev)"></i>dev</span><span><i class="sw" style="background:var(--t-fix)"></i>fix</span><span><i class="sw" style="background:var(--t-review)"></i>review</span><span><i class="sw" style="background:var(--t-qa)"></i>qa</span><span><i class="sw" style="background:var(--t-land)"></i>land</span><span><i class="sw" style="background:var(--t-other)"></i>other</span><span><i class="sw flg"></i>has discrepancies</span><span style="color:var(--amber)">▼ warning</span></div>
+  <section class="panel" style="overflow:hidden">
+    <div class="sumbox">
+      <div class="sr ax"><div class="lc">Sprint</div><div class="tc"></div><div class="st"><span>rounds</span><span>tasks</span><span>elapsed</span><span>flags</span></div></div>
+      <a class="sr row flag" href="#s/abd-rp-1" style="color:inherit;text-decoration:none;--o-order:1;--o-rounds:1;--o-elapsed:1;--o-disc:2;--o-tasks:1">
+        <div class="lc"><span class="k">abd-rp-1 <span class="pill closed">closed</span><span class="pill bad">⚠ 1</span></span><span class="t">rp-1: delete the duplicate core phase report; records</span><span class="m">2 rounds · 5 tasks · 1h 37m</span></div>
+        <div class="tc"><div class="sbar flag" style="left:1.262%;width:4.032%" data-card data-id="abd-rp-1" data-st="closed" data-ti="rp-1: delete the duplicate core phase report; records" data-de="Plan text, copied verbatim from /Users/randlee/.config/atm/share/atm-bd/plan-final-reports-and-pinning.md (atm-bd section), revised by arch-hex 13 Dec after the plan gate:
 
 ### Sprint A
 
@@ -41,8 +50,20 @@ Governing anchors (statements copied verbatim):
 
 Deliverables named for New Ids: this sprint adds REQ-ABD-0081 (the report folder and check, cancel, pinned versions, venv selection and no downgrade) in docs/atm-bd/requirements/REQ-ABD-0081.md, amends REQ-ABD-0052, and adds one anchor in Rand&#x27;s words to docs/plans/atm-bd-shared-tool/anchors.json. Every record gets a judge-jev PASS id. Translation note: this sprint does not edit ci.yml; the phase end sets the exact budget (root design, decision 1).
 Does not close: G2, G3a, G6 (rp-2), G7 (rp-3).
-">abd-rp-1</a></div></td></tr>
-      <tr><th scope="row"><a href="sprint-abd-rp-2.html">rp-2: phase reports at preflight, report tools in the wheel, cancel</a><br /><code>abd-rp-2</code></th><td>closed</td><td><div class="track"><a class="bar" href="sprint-abd-rp-2.html" style="left:69.75%;width:5.68%" title="Plan text, copied verbatim from /Users/randlee/.config/atm/share/atm-bd/plan-final-reports-and-pinning.md (atm-bd section):
+" data-m="First assign	Sun Dec 13 19:11
+Closed	Sun Dec 13 20:48
+Elapsed	1h 37m
+Active	1.3 h
+Rounds	2
+Tasks	5
+Mix	dev 1 · fix 1 · qa 2 · other 1
+Discrepancies	1" data-fl="1 discrepancies">
+          <span class="cap">2 rounds · 1h 37m</span><span class="segs"><i class="seg-i t-dev" style="left:0.0%;width:67.186%"></i><i class="seg-i t-qa" style="left:67.657%;width:1.68%"></i><i class="seg-i t-fix" style="left:85.291%;width:10.219%"></i><i class="seg-i t-qa" style="left:95.578%;width:3.96%"></i><i class="seg-i t-other" style="left:99.569%;width:0.406%"></i></span></div></div>
+        <div class="st"><b>2</b><span>5</span><span>1h 37m</span><span class="bad">⚠ 1</span></div>
+      </a>
+      <a class="sr row flag" href="#s/abd-rp-2" style="color:inherit;text-decoration:none;--o-order:2;--o-rounds:2;--o-elapsed:3;--o-disc:1;--o-tasks:3">
+        <div class="lc"><span class="k">abd-rp-2 <span class="pill closed">closed</span><span class="pill bad">⚠ 2</span></span><span class="t">rp-2: phase reports at preflight, report tools in the wheel, cancel</span><span class="m">2 rounds · 4 tasks · 34m</span></div>
+        <div class="tc"><div class="sbar flag" style="left:1.172%;width:1.4%" data-card data-id="abd-rp-2" data-st="closed" data-ti="rp-2: phase reports at preflight, report tools in the wheel, cancel" data-de="Plan text, copied verbatim from /Users/randlee/.config/atm/share/atm-bd/plan-final-reports-and-pinning.md (atm-bd section):
 
 ### Sprint B
 
@@ -79,8 +100,20 @@ Governing anchors (statements copied verbatim):
 Translation note: this sprint does not edit ci.yml (root design, decision 1). Does not close: abd-to91 or the records (rp-1), G7 (rp-3).
 
 Added (Rand-approved 12:35-12:37 PT, via arch-ai), verbatim: &quot;atm-bd verify on an atm-bd-lite phase FAILS when the phase has no phase-end beads, with one line naming what&#x27;s missing and the pour command. Verify runs when planning or re-planning completes, and the plan must pass verify before it merges to develop: CI runs verify on the committed plan export (plans/phase-&lt;x&gt;/phase-&lt;x&gt;.jsonl). ~10 lines plus a test plus the CI step. This is the shared verify code that hexide&#x27;s wave-end check (hex-lead, rpt wave 1) builds on, so coordinate the function name with hex-lead. No gate stops devs.&quot;
-">abd-rp-2</a></div></td></tr>
-      <tr><th scope="row"><a href="sprint-abd-rp-3.html">rp-3: pinned profile versions (G7)</a><br /><code>abd-rp-3</code></th><td>closed</td><td><div class="track"><a class="bar" href="sprint-abd-rp-3.html" style="left:75.59%;width:13.36%" title="Plan text, copied verbatim from /Users/randlee/.config/atm/share/atm-bd/plan-final-reports-and-pinning.md (atm-bd section), revised by arch-hex 13 Dec after the plan gate:
+" data-m="First assign	Sun Dec 13 19:09
+Closed	Sun Dec 13 19:43
+Elapsed	34m
+Active	0.5 h
+Rounds	2
+Tasks	4
+Mix	dev 1 · fix 1 · qa 2
+Discrepancies	2" data-fl="2 discrepancies">
+          <span class="cap">2 rounds · 34m</span><span class="segs"><i class="seg-i t-dev" style="left:0.0%;width:69.939%"></i><i class="seg-i t-qa" style="left:70.239%;width:6.591%"></i><i class="seg-i t-fix" style="left:77.983%;width:8.222%"></i><i class="seg-i t-qa" style="left:86.387%;width:12.783%"></i></span></div></div>
+        <div class="st"><b>2</b><span>4</span><span>34m</span><span class="bad">⚠ 2</span></div>
+      </a>
+      <a class="sr row flag" href="#s/abd-rp-3" style="color:inherit;text-decoration:none;--o-order:3;--o-rounds:3;--o-elapsed:2;--o-disc:3;--o-tasks:2">
+        <div class="lc"><span class="k">abd-rp-3 <span class="pill closed">closed</span><span class="pill bad">⚠ 1</span></span><span class="t">rp-3: pinned profile versions (G7)</span><span class="m">2 rounds · 5 tasks · 1h 19m</span></div>
+        <div class="tc"><div class="sbar flag" style="left:2.612%;width:3.294%" data-card data-id="abd-rp-3" data-st="closed" data-ti="rp-3: pinned profile versions (G7)" data-de="Plan text, copied verbatim from /Users/randlee/.config/atm/share/atm-bd/plan-final-reports-and-pinning.md (atm-bd section), revised by arch-hex 13 Dec after the plan gate:
 
 ### Sprint C (G7, after A)
 
@@ -115,67 +148,378 @@ Governing anchors (statements copied verbatim):
 - ANC-148: atm-bd prereleases exist for hexide-bd to build and test against, and for atm-bd to verify atm-bd-lite under actual phase conditions; a prerelease is not a release gate.
 
 Translation note: rp-3 follows rp-1 and rp-2 because it shares cli.py with G6 (root design, decision 2). G7e needs the prerelease flow, which is still a placeholder (Rand #6). This sprint does not edit ci.yml.
-">abd-rp-3</a></div></td></tr>
-    </tbody>
-  </table>
-  <p><a href="all-sprints.html">All sprint task details</a></p>
-  <h2>Findings triage</h2>
-  <p>8 findings · 0 triaged · 0 fix calls · 1 distinct fix beads · 8.0 findings per fix bead</p>
-  <h3>abd-rp-1</h3>
-  <p>2 findings · 0 triaged · 0 fix calls · 1 distinct fix beads · 2.0 findings per fix bead</p>
-  <table><thead><tr><th>Finding</th><th>Call</th><th>Fix bead or reason</th><th>Decided by</th></tr></thead><tbody>
-    <tr><td><code>abd-rp-1-qa-1</code></td><td>not recorded</td><td>Fixed on the stack top: rp-3 #355 commit 189e335 (the same three pyright errors; CI pyright 0 errors)</td><td>not recorded</td></tr>
-    <tr><td><code>abd-rp-1-qa-2</code></td><td>not recorded</td><td>fix1</td><td>not recorded</td></tr>
-  </tbody></table>
-  <h3>abd-rp-2</h3>
-  <p>2 findings · 0 triaged · 0 fix calls · 1 distinct fix beads · 2.0 findings per fix bead</p>
-  <table><thead><tr><th>Finding</th><th>Call</th><th>Fix bead or reason</th><th>Decided by</th></tr></thead><tbody>
-    <tr><td><code>abd-rp-2-qa-1</code></td><td>not recorded</td><td>Fixed on the stack top: rp-1&#x27;s abd-to91 deletion (-674) lands above rp-2, so the top counts 6246 &lt;= 6393; CI gates the top only. No raise.</td><td>not recorded</td></tr>
-    <tr><td><code>abd-rp-2-qa-2</code></td><td>not recorded</td><td>fix1</td><td>not recorded</td></tr>
-  </tbody></table>
-  <h3>abd-rp-3</h3>
-  <p>4 findings · 0 triaged · 0 fix calls · 1 distinct fix beads · 4.0 findings per fix bead</p>
-  <table><thead><tr><th>Finding</th><th>Call</th><th>Fix bead or reason</th><th>Decided by</th></tr></thead><tbody>
-    <tr><td><code>abd-rp-3-qa-1</code></td><td>not recorded</td><td>fix1</td><td>not recorded</td></tr>
-    <tr><td><code>abd-rp-3-qa-2</code></td><td>not recorded</td><td>fix1</td><td>not recorded</td></tr>
-    <tr><td><code>abd-rp-3-qa-3</code></td><td>not recorded</td><td>fix1</td><td>not recorded</td></tr>
-    <tr><td><code>abd-rp-3-qa-4</code></td><td>not recorded</td><td>fix1</td><td>not recorded</td></tr>
-  </tbody></table>
-  <h2>Discrepancies</h2>
-  <table class="red"><thead><tr><th>Kind</th><th>Bead</th><th>Task</th><th>Detail</th></tr></thead><tbody>
-    <tr><td>task-never-started</td><td>abd-phase-rp.end-create_pr</td><td>abd-phase-rp.end-create_pr</td><td>task has no start event</td></tr>
-    <tr><td>bead-closed-no-task-close</td><td>abd-rp-3-qa-2</td><td>abd-rp-3-qa-2</td><td>bead is closed without a task close</td></tr>
-    <tr><td>bead-closed-no-task-close</td><td>abd-rp-3-qa-3</td><td>abd-rp-3-qa-3</td><td>bead is closed without a task close</td></tr>
-    <tr><td>bead-closed-no-task-close</td><td>abd-rp-1.group-triage</td><td>abd-rp-1.group-triage</td><td>bead is closed without a task close</td></tr>
-    <tr><td>bead-closed-no-task-close</td><td>abd-rp-2-qa-2</td><td>abd-rp-2-qa-2</td><td>bead is closed without a task close</td></tr>
-    <tr><td>bead-closed-no-task-close</td><td>abd-rp-3.group-triage</td><td>abd-rp-3.group-triage</td><td>bead is closed without a task close</td></tr>
-    <tr><td>bead-closed-no-task-close</td><td>abd-rp-3-qa-1</td><td>abd-rp-3-qa-1</td><td>bead is closed without a task close</td></tr>
-    <tr><td>bead-closed-no-task-close</td><td>abd-rp-2-qa-1</td><td>abd-rp-2-qa-1</td><td>bead is closed without a task close</td></tr>
-    <tr><td>bead-closed-no-task-close</td><td>abd-rp-1-qa-1</td><td>abd-rp-1-qa-1</td><td>bead is closed without a task close</td></tr>
-    <tr><td>bead-closed-no-task-close</td><td>abd-rp-1-qa-2</td><td>abd-rp-1-qa-2</td><td>bead is closed without a task close</td></tr>
-    <tr><td>bead-closed-no-task-close</td><td>abd-rp-2.fix1-triage</td><td>abd-rp-2.fix1-triage</td><td>bead is closed without a task close</td></tr>
-    <tr><td>bead-closed-no-task-close</td><td>abd-rp-2.group-triage</td><td>abd-rp-2.group-triage</td><td>bead is closed without a task close</td></tr>
-    <tr><td>bead-closed-no-task-close</td><td>abd-rp-3-qa-4</td><td>abd-rp-3-qa-4</td><td>bead is closed without a task close</td></tr>
-    <tr><td>finding-closed-no-triage-reason</td><td>abd-rp-1-qa-1</td><td></td><td>no triage_reason; Fixed on the stack top: rp-3 #355 commit 189e335 (the same three pyright errors; CI pyright 0 errors)</td></tr>
-    <tr><td>finding-closed-no-triage-reason</td><td>abd-rp-1-qa-2</td><td></td><td>no triage_reason; fix fix1</td></tr>
-    <tr><td>finding-closed-no-triage-reason</td><td>abd-rp-2-qa-1</td><td></td><td>no triage_reason; Fixed on the stack top: rp-1&#x27;s abd-to91 deletion (-674) lands above rp-2, so the top counts 6246 &lt;= 6393; CI gates the top only. No raise.</td></tr>
-    <tr><td>finding-closed-no-triage-reason</td><td>abd-rp-2-qa-2</td><td></td><td>no triage_reason; fix fix1</td></tr>
-    <tr><td>finding-closed-no-triage-reason</td><td>abd-rp-3-qa-1</td><td></td><td>no triage_reason; fix fix1</td></tr>
-    <tr><td>finding-closed-no-triage-reason</td><td>abd-rp-3-qa-2</td><td></td><td>no triage_reason; fix fix1</td></tr>
-    <tr><td>finding-closed-no-triage-reason</td><td>abd-rp-3-qa-3</td><td></td><td>no triage_reason; fix fix1</td></tr>
-    <tr><td>finding-closed-no-triage-reason</td><td>abd-rp-3-qa-4</td><td></td><td>no triage_reason; fix fix1</td></tr>
-  </tbody></table>
-  <h2>Cancelled beads</h2>
-  <table><thead><tr><th>Bead</th><th>Reason</th></tr></thead><tbody>
-    <tr><td colspan="2">None</td></tr>
-  </tbody></table>
-  <h2>Deferred</h2>
-  <table><thead><tr><th>Bead</th><th>Title</th><th>Reason</th></tr></thead><tbody>
-    <tr><td colspan="3">None</td></tr>
-  </tbody></table>
-  <h2>Cron warnings</h2>
-  <table class="warn"><thead><tr><th>At</th><th>Code</th><th>Text</th></tr></thead><tbody>
-    <tr><td colspan="3">None</td></tr>
-  </tbody></table>
+" data-m="First assign	Sun Dec 13 19:44
+Closed	Sun Dec 13 21:03
+Elapsed	1h 19m
+Active	1.2 h
+Rounds	2
+Tasks	5
+Mix	dev 1 · fix 1 · qa 2 · other 1
+Discrepancies	1" data-fl="1 discrepancies">
+          <span class="cap">2 rounds · 1h 19m</span><span class="segs"><i class="seg-i t-dev" style="left:0.0%;width:42.08%"></i><i class="seg-i t-qa" style="left:42.344%;width:5.275%"></i><i class="seg-i t-fix" style="left:55.046%;width:38.07%"></i><i class="seg-i t-qa" style="left:93.135%;width:6.494%"></i><i class="seg-i t-other" style="left:99.648%;width:0.333%"></i></span></div></div>
+        <div class="st"><b>2</b><span>5</span><span>1h 19m</span><span class="bad">⚠ 1</span></div>
+      </a>
+      <div class="sov"><div class="tk s-fit-d s-fit-p day" style="left:13.283%"><span>Mon 14</span></div><div class="tk s-fit-d" style="left:28.291%"><span>06:00</span></div><div class="tk s-fit-d s-fit-p" style="left:43.298%"><span>12:00</span></div><div class="tk s-fit-d" style="left:58.306%"><span>18:00</span></div><div class="tk s-fit-d s-fit-p day" style="left:73.313%"><span>Tue 15</span></div><div class="tk s-fit-d" style="left:88.321%"><span>06:00</span></div>        <div class="now" style="left:98.828%"></div>
+</div>
+    </div>
+  </section>
+  <section class="panel disc"><h3>⚠ Discrepancies — all sprints (21)</h3>
+<table class="tbl"><thead><tr><th>Kind</th><th>Bead</th><th class="ph">Task</th><th class="ph">Sprint</th><th>Detail</th><th class="ph"></th></tr></thead><tbody>
+<tr class="lk" data-href="#s/None/t-abd-phase-rp_end-create_pr"><td><b>task-never-started</b></td><td class="mono">abd-phase-rp.end-create_pr</td><td class="mono ph">abd-phase-rp.end-create_pr</td><td class="mono ph"></td><td>task has no start event</td><td class="ph"><a href="#s/None/t-abd-phase-rp_end-create_pr">show bar →</a></td></tr><tr class="lk" data-href="#s//"><td><b>bead-closed-no-task-close</b></td><td class="mono">abd-rp-3-qa-2</td><td class="mono ph">abd-rp-3-qa-2</td><td class="mono ph"></td><td>bead is closed without a task close</td><td class="ph"><a href="#s//">show bar →</a></td></tr><tr class="lk" data-href="#s//"><td><b>bead-closed-no-task-close</b></td><td class="mono">abd-rp-3-qa-3</td><td class="mono ph">abd-rp-3-qa-3</td><td class="mono ph"></td><td>bead is closed without a task close</td><td class="ph"><a href="#s//">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-rp-1/"><td><b>bead-closed-no-task-close</b></td><td class="mono">abd-rp-1.group-triage</td><td class="mono ph">abd-rp-1.group-triage</td><td class="mono ph">abd-rp-1</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/abd-rp-1/">show bar →</a></td></tr><tr class="lk" data-href="#s//"><td><b>bead-closed-no-task-close</b></td><td class="mono">abd-rp-2-qa-2</td><td class="mono ph">abd-rp-2-qa-2</td><td class="mono ph"></td><td>bead is closed without a task close</td><td class="ph"><a href="#s//">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-rp-3/"><td><b>bead-closed-no-task-close</b></td><td class="mono">abd-rp-3.group-triage</td><td class="mono ph">abd-rp-3.group-triage</td><td class="mono ph">abd-rp-3</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/abd-rp-3/">show bar →</a></td></tr><tr class="lk" data-href="#s//"><td><b>bead-closed-no-task-close</b></td><td class="mono">abd-rp-3-qa-1</td><td class="mono ph">abd-rp-3-qa-1</td><td class="mono ph"></td><td>bead is closed without a task close</td><td class="ph"><a href="#s//">show bar →</a></td></tr><tr class="lk" data-href="#s//"><td><b>bead-closed-no-task-close</b></td><td class="mono">abd-rp-2-qa-1</td><td class="mono ph">abd-rp-2-qa-1</td><td class="mono ph"></td><td>bead is closed without a task close</td><td class="ph"><a href="#s//">show bar →</a></td></tr><tr class="lk" data-href="#s//"><td><b>bead-closed-no-task-close</b></td><td class="mono">abd-rp-1-qa-1</td><td class="mono ph">abd-rp-1-qa-1</td><td class="mono ph"></td><td>bead is closed without a task close</td><td class="ph"><a href="#s//">show bar →</a></td></tr><tr class="lk" data-href="#s//"><td><b>bead-closed-no-task-close</b></td><td class="mono">abd-rp-1-qa-2</td><td class="mono ph">abd-rp-1-qa-2</td><td class="mono ph"></td><td>bead is closed without a task close</td><td class="ph"><a href="#s//">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-rp-2/"><td><b>bead-closed-no-task-close</b></td><td class="mono">abd-rp-2.fix1-triage</td><td class="mono ph">abd-rp-2.fix1-triage</td><td class="mono ph">abd-rp-2</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/abd-rp-2/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-rp-2/"><td><b>bead-closed-no-task-close</b></td><td class="mono">abd-rp-2.group-triage</td><td class="mono ph">abd-rp-2.group-triage</td><td class="mono ph">abd-rp-2</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/abd-rp-2/">show bar →</a></td></tr><tr class="lk" data-href="#s//"><td><b>bead-closed-no-task-close</b></td><td class="mono">abd-rp-3-qa-4</td><td class="mono ph">abd-rp-3-qa-4</td><td class="mono ph"></td><td>bead is closed without a task close</td><td class="ph"><a href="#s//">show bar →</a></td></tr><tr class="lk" data-href="#s//"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-rp-1-qa-1</td><td class="mono ph"></td><td class="mono ph"></td><td>no triage_reason; Fixed on the stack top: rp-3 #355 commit 189e335 (the same three pyright errors; CI pyright 0 errors)</td><td class="ph"><a href="#s//">show bar →</a></td></tr><tr class="lk" data-href="#s//"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-rp-1-qa-2</td><td class="mono ph"></td><td class="mono ph"></td><td>no triage_reason; fix fix1</td><td class="ph"><a href="#s//">show bar →</a></td></tr><tr class="lk" data-href="#s//"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-rp-2-qa-1</td><td class="mono ph"></td><td class="mono ph"></td><td>no triage_reason; Fixed on the stack top: rp-1&#x27;s abd-to91 deletion (-674) lands above rp-2, so the top counts 6246 &lt;= 6393; CI gates the top only. No raise.</td><td class="ph"><a href="#s//">show bar →</a></td></tr><tr class="lk" data-href="#s//"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-rp-2-qa-2</td><td class="mono ph"></td><td class="mono ph"></td><td>no triage_reason; fix fix1</td><td class="ph"><a href="#s//">show bar →</a></td></tr><tr class="lk" data-href="#s//"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-rp-3-qa-1</td><td class="mono ph"></td><td class="mono ph"></td><td>no triage_reason; fix fix1</td><td class="ph"><a href="#s//">show bar →</a></td></tr><tr class="lk" data-href="#s//"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-rp-3-qa-2</td><td class="mono ph"></td><td class="mono ph"></td><td>no triage_reason; fix fix1</td><td class="ph"><a href="#s//">show bar →</a></td></tr><tr class="lk" data-href="#s//"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-rp-3-qa-3</td><td class="mono ph"></td><td class="mono ph"></td><td>no triage_reason; fix fix1</td><td class="ph"><a href="#s//">show bar →</a></td></tr><tr class="lk" data-href="#s//"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-rp-3-qa-4</td><td class="mono ph"></td><td class="mono ph"></td><td>no triage_reason; fix fix1</td><td class="ph"><a href="#s//">show bar →</a></td></tr>  </tbody></table></section>
+  <section class="panel nc"><h3>Task beads not closed (0)</h3>
+<div style="padding:9px 12px;color:#067647">All task beads are closed.</div></section>
+  <section class="panel"><h3>Findings triage</h3>
+<h4>abd-rp-1</h4><p>0/2 triaged · 0 fix calls · 1 fix beads · 2.0</p>
+  <table class="tbl"><thead><tr><th>Finding</th><th>Call</th><th>Fix bead</th><th>Reason</th><th>Decided by</th></tr></thead><tbody><tr><td class="mono">abd-rp-1-qa-1</td><td>not recorded</td><td class="mono"></td><td>Fixed on the stack top: rp-3 #355 commit 189e335 (the same three pyright errors; CI pyright 0 errors)</td><td>not recorded</td></tr><tr><td class="mono">abd-rp-1-qa-2</td><td>not recorded</td><td class="mono">fix1</td><td>fix fix1</td><td>not recorded</td></tr></tbody></table><h4>abd-rp-2</h4><p>0/2 triaged · 0 fix calls · 1 fix beads · 2.0</p>
+  <table class="tbl"><thead><tr><th>Finding</th><th>Call</th><th>Fix bead</th><th>Reason</th><th>Decided by</th></tr></thead><tbody><tr><td class="mono">abd-rp-2-qa-1</td><td>not recorded</td><td class="mono"></td><td>Fixed on the stack top: rp-1&#x27;s abd-to91 deletion (-674) lands above rp-2, so the top counts 6246 &lt;= 6393; CI gates the top only. No raise.</td><td>not recorded</td></tr><tr><td class="mono">abd-rp-2-qa-2</td><td>not recorded</td><td class="mono">fix1</td><td>fix fix1</td><td>not recorded</td></tr></tbody></table><h4>abd-rp-3</h4><p>0/4 triaged · 0 fix calls · 1 fix beads · 4.0</p>
+  <table class="tbl"><thead><tr><th>Finding</th><th>Call</th><th>Fix bead</th><th>Reason</th><th>Decided by</th></tr></thead><tbody><tr><td class="mono">abd-rp-3-qa-1</td><td>not recorded</td><td class="mono">fix1</td><td>fix fix1</td><td>not recorded</td></tr><tr><td class="mono">abd-rp-3-qa-2</td><td>not recorded</td><td class="mono">fix1</td><td>fix fix1</td><td>not recorded</td></tr><tr><td class="mono">abd-rp-3-qa-3</td><td>not recorded</td><td class="mono">fix1</td><td>fix fix1</td><td>not recorded</td></tr><tr><td class="mono">abd-rp-3-qa-4</td><td>not recorded</td><td class="mono">fix1</td><td>fix fix1</td><td>not recorded</td></tr></tbody></table>  <p>Overall: 0/8 triaged · 0 fix calls · 1 fix beads · 8.0</p></section>
+  <section class="panel"><h3>Deferred</h3><div class="none">No deferred items.</div></section>
+</section>
+<section id="gantts" class="view">
+  <div class="jump">
+    <div class="row1">
+      <a class="onlys" href="#summary" style="font-weight:600;font-size:13px">← Summary</a>
+      <div class="tools" style="padding:0">
+        <span class="grp">Zoom <span class="seg"><button type="button" data-z="fit" aria-pressed="true">Fit</button><button type="button" data-z="1d" aria-pressed="false">1 day</button><button type="button" data-z="6h" aria-pressed="false">6 h</button><button type="button" data-z="1h" aria-pressed="false">1 h</button></span></span>
+        <label title="Collapse gaps longer than 60 min where no task of the sprint was running"><input type="checkbox" data-cmp checked> collapse idle gaps</label>
+        <span class="grp types"><button type="button" class="chip fl" data-fo aria-pressed="false">⚠ flagged only</button><button type="button" class="chip t-dev" data-ft="dev" aria-pressed="true"><i></i>dev <span class="c">3</span></button><button type="button" class="chip t-fix" data-ft="fix" aria-pressed="true"><i></i>fix <span class="c">3</span></button><button type="button" class="chip t-review" data-ft="review" aria-pressed="true"><i></i>review <span class="c">1</span></button><button type="button" class="chip t-qa" data-ft="qa" aria-pressed="true"><i></i>qa <span class="c">6</span></button><button type="button" class="chip t-land" data-ft="land" aria-pressed="true"><i></i>land <span class="c">4</span></button><button type="button" class="chip t-other" data-ft="other" aria-pressed="true"><i></i>other <span class="c">4</span></button></span>
+      </div>
+    </div>
+    <nav aria-label="Jump to sprint"><a href="#all/abd-rp-1" data-key="abd-rp-1" class="flag">abd-rp-1 <span class="r">2r</span> ⚠</a><a href="#all/abd-rp-2" data-key="abd-rp-2" class="flag">abd-rp-2 <span class="r">2r</span> ⚠</a><a href="#all/abd-rp-3" data-key="abd-rp-3" class="flag">abd-rp-3 <span class="r">2r</span> ⚠</a></nav>
+  </div>
+  <div class="legend" style="margin-top:8px"><span><i class="sw wait"></i>assigned → <b>|</b> started → closed</span><span><i class="sw can"></i>cancelled</span><span><i class="sw ref"></i>refused</span><span><i class="sw opn"></i>open (to generated_at)</span><span><i class="sw flg"></i>bead not closed / discrepancy</span><span><i class="sw gap"></i>collapsed idle gap</span><span>Hover a bar: its QA round and bead light up · click a role header to collapse it</span></div>
+  <section class="panel blk flag" id="b-abd-rp-1" data-key="abd-rp-1">
+    <div class="nav2 onlys" style="padding:8px 12px 0;margin:0"><span></span><a href="#all/abd-rp-1">all sprint Gantts</a><a href="#s/abd-rp-2">abd-rp-2 →</a></div>
+    <div class="bh">
+      <span class="id">abd-rp-1</span><span class="ttl">rp-1: delete the duplicate core phase report; records</span>
+      <span class="pill closed">closed</span><span class="pill bad">⚠ 1 discrepancy</span>      <span class="facts"><span><b>2 rounds</b></span><span><b>5</b> tasks</span><span><b>1h 37m</b> elapsed</span><span><b>1.3 h</b> active</span><span>Sun Dec 13 19:11 → Sun Dec 13 20:48</span></span>
+      <a class="go onlyall" href="#s/abd-rp-1">Open ↗</a>
+    </div>
+<p class="desc onlys">Plan text, copied verbatim from /Users/randlee/.config/atm/share/atm-bd/plan-final-reports-and-pinning.md (atm-bd section), revised by arch-hex 13 Dec after the plan gate:
+
+### Sprint A
+
+- **abd-to91: delete the duplicate core phase report.** Delete `phase_report_layout.py` (674 lines), `report_templates/phase-report.html.j2` (486), the `pyproject.toml:45` row, its render test and 3 fixture HTMLs, and the pointer at `phase_report.py:4`. The collector `phase_report.py` stays. The ratchet at `ci.yml:215` goes from 6158 to 5484, and is lowered again after C.
+- **REC: records (ruling 3).**
+  - One anchor in Rand&#x27;s words: rulings 1–3, the 09:43 quote, and the G7 rulings of 10:44–12:10.
+  - Amend REQ-ABD-0052 from `v&lt;atm-bd-version&gt;` to the repository&#x27;s version.
+  - Add one REQ covering the report folder, the check, cancel and pinned versions.
+  - Cite ANC-148 (keeps &quot;not a release gate&quot;, ruling 8). It does NOT assert ANC-025, 055 or 146: those are r2-1&#x27;s A2/A6 records, and rp only follows them. Jev PASS ids are required. About 15 minutes.
+
+
+Governing anchors (statements copied verbatim):
+- ANC-148: atm-bd prereleases exist for hexide-bd to build and test against, and for atm-bd to verify atm-bd-lite under actual phase conditions; a prerelease is not a release gate.
+
+Deliverables named for New Ids: this sprint adds REQ-ABD-0081 (the report folder and check, cancel, pinned versions, venv selection and no downgrade) in docs/atm-bd/requirements/REQ-ABD-0081.md, amends REQ-ABD-0052, and adds one anchor in Rand&#x27;s words to docs/plans/atm-bd-shared-tool/anchors.json. Every record gets a judge-jev PASS id. Translation note: this sprint does not edit ci.yml; the phase end sets the exact budget (root design, decision 1).
+Does not close: G2, G3a, G6 (rp-2), G7 (rp-3).
+</p>    <div class="mm" aria-hidden="true" title="Overview: click to jump"><i class="seg-i t-dev" style="--xl:2.921%;--wl:63.261%;--xc:2.921%;--wc:63.261%"></i><i class="seg-i t-qa" style="--xl:66.626%;--wl:1.582%;--xc:66.626%;--wc:1.582%"></i><i class="seg-i t-fix" style="--xl:83.23%;--wl:9.622%;--xc:83.23%;--wc:9.622%"></i><i class="seg-i t-qa" style="--xl:92.916%;--wl:3.728%;--xc:92.916%;--wc:3.728%"></i><i class="seg-i t-other" style="--xl:96.673%;--wl:0.382%;--xc:96.673%;--wc:0.382%"></i><span class="vp"></span></div>
+    <div class="sc">
+      <div class="grid" style="--kl-1d:1.0;--kl-6h:1.0;--kl-1h:1.712;--kc-1d:1.0;--kc-6h:1.0;--kc-1h:1.712">
+        <div class="lc ax">Agent</div><div class="tc ax"></div>
+<div class="lc rr">Rounds</div><div class="tc rr"><span class="rc" data-r="1" style="--xl:66.626%;--wl:26.226%;--xc:66.626%;--wc:26.226%"><span>R1</span></span><span class="rc alt" data-r="2" style="--xl:92.916%;--wl:3.728%;--xc:92.916%;--wc:3.728%"><span>R2</span></span></div>        <div class="lc gh g-phase-lead" data-role="phase-lead" role="button" tabindex="0">Phase lead <span class="cnt">· 1</span></div><div class="tc gh g-phase-lead"><span class="hid">1 agent · 1 tasks hidden</span></div>
+        <div class="lc ag g-phase-lead" style="height:28px"><span class="nm" title="ab-lead">ab-lead</span><span class="n">1</span></div>
+        <div class="tc ag g-phase-lead" style="height:28px"><div class="bar t-other o-completed" id="t-abd-rp-1_fix1-triage" tabindex="0" data-r="2" data-b="abd-rp-1.fix1-triage" style="--xl:96.673%;--wl:0.382%;--xc:96.673%;--wc:0.382%;top:4px" data-card data-id="abd-rp-1.fix1-triage" data-st="closed" data-ti="rp-1: triage" data-de="Triage every finding filed by abd-rp-1.fix1-qa into as few fixes as possible." data-lb="phase-rp · stack:phase-rp · stage:triage" data-m="Task	abd-rp-1.fix1-triage
+Type	other · bead task
+Agent	ab-lead (phase-lead)
+Outcome	completed
+Assigned	Sun Dec 13 20:47 by ab-lead
+Started	Sun Dec 13 20:48
+Closed	Sun Dec 13 20:48
+Duration	0m
+Round	2 of 2
+Chain	abd-rp-1.fix1-qa
+Prev → next	abd-rp-1.fix1-qa → —" data-fl=""><span class="w" style="width:69.009%"></span><span class="s" style="left:69.009%"></span><span class="l">fix1-triage</span></div></div>
+        <div class="lc gh g-dev" data-role="dev" role="button" tabindex="0">Dev <span class="cnt">· 1</span></div><div class="tc gh g-dev"><span class="hid">1 agent · 2 tasks hidden</span></div>
+        <div class="lc ag g-dev" style="height:28px"><span class="nm" title="ledger">ledger</span><span class="n">2</span></div>
+        <div class="tc ag g-dev" style="height:28px"><div class="bar t-dev o-completed" id="t-abd-rp-1_group-dev" tabindex="0" data-r="0" data-b="abd-rp-1.group-dev" style="--xl:2.921%;--wl:63.261%;--xc:2.921%;--wc:63.261%;top:4px" data-card data-id="abd-rp-1.group-dev" data-st="closed" data-ti="rp-1: dev" data-de="Dev work for sprint rp-1. The deliverables and acceptance criteria are on the sprint container abd-rp-1." data-lb="phase-rp · stack:phase-rp · stage:dev" data-m="Task	abd-rp-1.group-dev
+Type	dev · bead task
+Agent	ledger (dev)
+Outcome	completed
+Assigned	Sun Dec 13 19:11 by ab-lead
+Started	Sun Dec 13 19:12
+Closed	Sun Dec 13 20:16
+Duration	1h 05m
+Round	before QA rounds
+Prev → next	— → abd-rp-1.group-qa" data-fl=""><span class="w" style="width:1.313%"></span><span class="s" style="left:1.313%"></span><span class="l">group-dev</span></div><div class="bar t-fix o-completed" id="t-abd-rp-1_fix1-fix" tabindex="0" data-r="1" data-b="abd-rp-1.fix1-fix" style="--xl:83.23%;--wl:9.622%;--xc:83.23%;--wc:9.622%;top:4px" data-card data-id="abd-rp-1.fix1-fix" data-st="closed" data-ti="rp-1: fix abd-rp-1-qa-2: ANC-149 dev gate not reproduced" data-de="Fix blocking finding abd-rp-1-qa-2 (round 1), filed by ab-quality in abd-r2-9.fix1-qa.
+
+Remedy: QA re-check of #354: ANC-149 dev gate does not reproduce. Commit the exact item file and anchors.json used, then rerun the gate three times on that committed input; every run must pass (a gate that flips on identical input does not pass). If it flips, tighten the item text (not the anchor) until it passes 3/3. Cut fix/rp-1-r1 from the stack top AFTER tally pushes fix/rp-3-r1 (PR target fix/rp-3-r1); you may run the gate before that. ANC-148 is N/A (arch-ai 01M9SD4C0K84YRMR5VKZX88NCY).
+
+Commit the fix on the sprint&#x27;s stack, then close this bead. The filing reviewer&#x27;s verification follows.
+
+## Deliverables
+1. QA re-check of #354: ANC-149 dev gate does not reproduce. Commit the exact item file and anchors.json used, then rerun the gate three times on that committed input; every run must pass (a gate that flips on identical input does not pass). If it flips, tighten the item text (not the anchor) until it passes 3/3. Cut fix/rp-1-r1 from the stack top AFTER tally pushes fix/rp-3-r1 (PR target fix/rp-3-r1); you may run the gate before that. ANC-148 is N/A (arch-ai 01M9SD4C0K84YRMR5VKZX88NCY)." data-lb="phase-rp · stack:phase-rp · stage:fix" data-m="Task	abd-rp-1.fix1-fix
+Type	fix · bead task
+Agent	ledger (dev)
+Outcome	completed
+Assigned	Sun Dec 13 20:34 by ab-lead
+Started	Sun Dec 13 20:35
+Closed	Sun Dec 13 20:44
+Duration	10m
+Round	1 of 2
+Chain	abd-rp-1.group-qa → abd-rp-1.fix1-fix
+Prev → next	abd-rp-1.group-qa → abd-rp-1.fix1-qa" data-fl=""><span class="w" style="width:9.556%"></span><span class="s" style="left:9.556%"></span><span class="l">fix1-fix</span></div></div>
+        <div class="lc gh g-qa" data-role="qa" role="button" tabindex="0">QA <span class="cnt">· 1</span></div><div class="tc gh g-qa"><span class="hid">1 agent · 2 tasks hidden</span></div>
+        <div class="lc ag g-qa" style="height:28px"><span class="nm" title="ab-quality">ab-quality</span><span class="n">2</span></div>
+        <div class="tc ag g-qa" style="height:28px"><div class="bar t-qa o-completed" id="t-abd-rp-1_group-qa" tabindex="0" data-r="1" data-b="abd-rp-1.group-qa" style="--xl:66.626%;--wl:1.582%;--xc:66.626%;--wc:1.582%;top:4px" data-card data-id="abd-rp-1.group-qa" data-st="closed" data-ti="rp-1: QA round 1" data-de="QA round 1 of abd-rp-1.group-dev (sprint rp-1), after its checked task closes." data-lb="phase-rp · stack:phase-rp · stage:qa" data-m="Task	abd-rp-1.group-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Sun Dec 13 20:17 by ab-lead
+Started	Sun Dec 13 20:17
+Closed	Sun Dec 13 20:18
+Duration	2m
+Round	1 of 2
+Chain	abd-rp-1.group-qa → abd-rp-1.fix1-fix
+Prev → next	abd-rp-1.group-dev → abd-rp-1.fix1-fix" data-fl=""><span class="w" style="width:4.847%"></span><span class="s" style="left:4.847%"></span><span class="l">group-qa</span></div><div class="bar t-qa o-completed" id="t-abd-rp-1_fix1-qa" tabindex="0" data-r="2" data-b="abd-rp-1.fix1-qa" style="--xl:92.916%;--wl:3.728%;--xc:92.916%;--wc:3.728%;top:4px" data-card data-id="abd-rp-1.fix1-qa" data-st="closed" data-ti="rp-1: verify the fix of abd-rp-1-qa-2" data-de="Fix verification of abd-rp-1.fix1-fix for finding abd-rp-1-qa-2, by its filing reviewer ab-quality only, after its checked task closes." data-lb="phase-rp · stack:phase-rp · stage:qa" data-m="Task	abd-rp-1.fix1-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Sun Dec 13 20:44 by ab-lead
+Started	Sun Dec 13 20:44
+Closed	Sun Dec 13 20:47
+Duration	4m
+Round	2 of 2
+Chain	abd-rp-1.fix1-qa
+Prev → next	abd-rp-1.fix1-fix → abd-rp-1.fix1-triage" data-fl=""><span class="w" style="width:1.394%"></span><span class="s" style="left:1.394%"></span><span class="l">fix1-qa</span></div></div>
+        <div class="ov">
+<div class="rb" data-r="1" style="--xl:66.626%;--wl:26.226%;--xc:66.626%;--wc:26.226%"></div><div class="rb alt" data-r="2" style="--xl:92.916%;--wl:3.728%;--xc:92.916%;--wc:3.728%"></div><div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:6.197%"><span>19:15</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:20.801%"><span>19:30</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:35.404%"><span>19:45</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:50.008%"><span>20:00</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:64.611%"><span>20:15</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:79.214%"><span>20:30</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:93.818%"><span>20:45</span></div><div class="dt m-l l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:2.921%">Sun Dec 13 19:11</div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:6.197%"><span>19:15</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:20.801%"><span>19:30</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:35.404%"><span>19:45</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:50.008%"><span>20:00</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:64.611%"><span>20:15</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:79.214%"><span>20:30</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:93.818%"><span>20:45</span></div><div class="dt m-c c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:2.921%">Sun Dec 13 19:11</div>        </div>
+      </div>
+    </div>
+<div class="idle"><b>Idle this sprint:</b> tally</div>    <section class="disc"><h3>⚠ Discrepancies — abd-rp-1 (1)</h3>
+<table class="tbl"><thead><tr><th>Kind</th><th>Bead</th><th class="ph">Task</th><th>Detail</th><th class="ph"></th></tr></thead><tbody>
+<tr class="lk" data-href="#s/abd-rp-1/"><td><b>bead-closed-no-task-close</b></td><td class="mono">abd-rp-1.group-triage</td><td class="mono ph">abd-rp-1.group-triage</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/abd-rp-1/">show bar →</a></td></tr>    </tbody></table></section>
+  </section>
+  <section class="panel blk flag" id="b-abd-rp-2" data-key="abd-rp-2">
+    <div class="nav2 onlys" style="padding:8px 12px 0;margin:0"><a href="#s/abd-rp-1">← abd-rp-1</a><a href="#all/abd-rp-2">all sprint Gantts</a><a href="#s/abd-rp-3">abd-rp-3 →</a></div>
+    <div class="bh">
+      <span class="id">abd-rp-2</span><span class="ttl">rp-2: phase reports at preflight, report tools in the wheel, cancel</span>
+      <span class="pill closed">closed</span><span class="pill bad">⚠ 2 discrepancies</span>      <span class="facts"><span><b>2 rounds</b></span><span><b>4</b> tasks</span><span><b>34m</b> elapsed</span><span><b>0.5 h</b> active</span><span>Sun Dec 13 19:09 → Sun Dec 13 19:43</span></span>
+      <a class="go onlyall" href="#s/abd-rp-2">Open ↗</a>
+    </div>
+<p class="desc onlys">Plan text, copied verbatim from /Users/randlee/.config/atm/share/atm-bd/plan-final-reports-and-pinning.md (atm-bd section):
+
+### Sprint B
+
+- **G2: preflight checks phase reports (~13 lines).**
+  - Change goes in `.github/scripts/check_release_reports.py`.
+  - The phases come from git: the `.atm-bd/phase-*.toml` files added since the previous release tag.
+  - Each phase must have `site/reports/v*/*/phase-&lt;x&gt;/index.html` and `phase.json`. If not, print `PHASE_REPORT_MISSING`.
+  - The phase file has to be committed at pour, which adds one line to the pour step. Without that, the check has nothing to read.
+  - `profiles()` and the generator read the name from `profile.toml`, not the folder name.
+- **G3a: ship two tools (~15 lines, plus 7 for #331).**
+  - Ship `release_reports` and `site_build` as package data, run with `python -m atm_bd.…` and `--root`, which defaults to the current directory. Repoint the workflows to them.
+  - `_reports_version` reads the repository&#x27;s `[project].version` (#331).
+  - The fallback is cut: there is no budget raise.
+
+### G6: cancel (ruling 1, ~25 lines, in sprint B or C)
+
+- **stop** keeps today&#x27;s behaviour: crons and hooks off, the dependency graph untouched, no report, and `start` resumes. It gains an optional `--reason`.
+- **cancel** is new: `atm-bd cancel --phase P --reason R`.
+  - It closes every open bead in the phase as cancelled with R, except the root and the step whose metadata says `action = &quot;phase_report&quot;`. It reads the beads once through `Bd(...).phase(P)` (ANC-143/144).
+  - The report step then becomes ready through the normal dependency graph, and cron dispatches it.
+  - The report lists the cancelled beads and R: the collector already records each bead&#x27;s status and close reason, and the template adds a row.
+  - The phase then ends through its own stop step.
+- **DONE:** dog1 is cancelled with its reason, and its report lands at `site/reports/v0.25.20/atm-bd-lite/phase-dog1/`. That closes G1 (abd-cabi).
+- **Acceptance**, using an injected runner:
+  - cancel closes the open beads but not the report step;
+  - a phase with no report step is refused before anything is closed.
+
+
+Governing anchors (statements copied verbatim):
+- ANC-148: atm-bd prereleases exist for hexide-bd to build and test against, and for atm-bd to verify atm-bd-lite under actual phase conditions; a prerelease is not a release gate.
+- ANC-143: No atm-bd or profile command may read every bead in the beads database; each bd query must be limited to the beads of the phase or bead it is working on.
+- ANC-144: A bd query for a phase&#x27;s beads must select the beads labeled with that phase and exclude beads labeled anchor.
+
+Translation note: this sprint does not edit ci.yml (root design, decision 1). Does not close: abd-to91 or the records (rp-1), G7 (rp-3).
+
+Added (Rand-approved 12:35-12:37 PT, via arch-ai), verbatim: &quot;atm-bd verify on an atm-bd-lite phase FAILS when the phase has no phase-end beads, with one line naming what&#x27;s missing and the pour command. Verify runs when planning or re-planning completes, and the plan must pass verify before it merges to develop: CI runs verify on the committed plan export (plans/phase-&lt;x&gt;/phase-&lt;x&gt;.jsonl). ~10 lines plus a test plus the CI step. This is the shared verify code that hexide&#x27;s wave-end check (hex-lead, rpt wave 1) builds on, so coordinate the function name with hex-lead. No gate stops devs.&quot;
+</p>    <div class="mm" aria-hidden="true" title="Overview: click to jump"><i class="seg-i t-dev" style="--xl:7.578%;--wl:59.339%;--xc:7.578%;--wc:59.339%"></i><i class="seg-i t-qa" style="--xl:67.171%;--wl:5.592%;--xc:67.171%;--wc:5.592%"></i><i class="seg-i t-fix" style="--xl:73.742%;--wl:6.976%;--xc:73.742%;--wc:6.976%"></i><i class="seg-i t-qa" style="--xl:80.872%;--wl:10.846%;--xc:80.872%;--wc:10.846%"></i><span class="vp"></span></div>
+    <div class="sc">
+      <div class="grid" style="--kl-1d:1.0;--kl-6h:1.0;--kl-1h:1.0;--kc-1d:1.0;--kc-6h:1.0;--kc-1h:1.0">
+        <div class="lc ax">Agent</div><div class="tc ax"></div>
+<div class="lc rr">Rounds</div><div class="tc rr"><span class="rc" data-r="1" style="--xl:67.171%;--wl:13.547%;--xc:67.171%;--wc:13.547%"><span>R1</span></span><span class="rc alt" data-r="2" style="--xl:80.872%;--wl:10.846%;--xc:80.872%;--wc:10.846%"><span>R2</span></span></div>        <div class="lc gh g-dev" data-role="dev" role="button" tabindex="0">Dev <span class="cnt">· 1</span></div><div class="tc gh g-dev"><span class="hid">1 agent · 2 tasks hidden</span></div>
+        <div class="lc ag g-dev" style="height:28px"><span class="nm" title="tally">tally</span><span class="n">2</span></div>
+        <div class="tc ag g-dev" style="height:28px"><div class="bar t-dev o-completed" id="t-abd-rp-2_group-dev" tabindex="0" data-r="0" data-b="abd-rp-2.group-dev" style="--xl:7.578%;--wl:59.339%;--xc:7.578%;--wc:59.339%;top:4px" data-card data-id="abd-rp-2.group-dev" data-st="closed" data-ti="rp-2: dev" data-de="Dev work for sprint rp-2. The deliverables and acceptance criteria are on the sprint container abd-rp-2." data-lb="phase-rp · stack:phase-rp · stage:dev" data-m="Task	abd-rp-2.group-dev
+Type	dev · bead task
+Agent	tally (dev)
+Outcome	completed
+Assigned	Sun Dec 13 19:09 by ab-lead
+Started	Sun Dec 13 19:09
+Closed	Sun Dec 13 19:32
+Duration	23m
+Round	before QA rounds
+Prev → next	— → abd-rp-2.group-qa" data-fl=""><span class="w" style="width:1.844%"></span><span class="s" style="left:1.844%"></span><span class="l">group-dev</span></div><div class="bar t-fix o-completed" id="t-abd-rp-2_fix1-fix" tabindex="0" data-r="1" data-b="abd-rp-2.fix1-fix" style="--xl:73.742%;--wl:6.976%;--xc:73.742%;--wc:6.976%;top:4px" data-card data-id="abd-rp-2.fix1-fix" data-st="closed" data-ti="rp-2: fix abd-rp-2-qa-2: CI plan-verify step skips when the bead export is absent" data-de="Fix blocking finding abd-rp-2-qa-2 (round 1), filed by ab-quality in abd-r2-9.fix1-qa.
+
+Remedy: qa-2: the ci.yml plan-verify step must FAIL with a typed message and the remedy (atm-bd plan-export --phase &lt;x&gt;, then commit plans/phase-&lt;x&gt;/phase-&lt;x&gt;.beads.jsonl) when a committed .atm-bd/phase-&lt;x&gt;.toml has no bead export; no if-test-f skip. Add the export commit to pour.md next to the phase-file line. Commit the bead export for phase rp. Also drop the unused stop --reason flag (QA note a). Do not touch the line budget.
+
+Commit the fix on the sprint&#x27;s stack, then close this bead. The filing reviewer&#x27;s verification follows.
+
+## Deliverables
+1. qa-2: the ci.yml plan-verify step must FAIL with a typed message and the remedy (atm-bd plan-export --phase &lt;x&gt;, then commit plans/phase-&lt;x&gt;/phase-&lt;x&gt;.beads.jsonl) when a committed .atm-bd/phase-&lt;x&gt;.toml has no bead export; no if-test-f skip. Add the export commit to pour.md next to the phase-file line. Commit the bead export for phase rp. Also drop the unused stop --reason flag (QA note a). Do not touch the line budget." data-lb="phase-rp · stack:phase-rp · stage:fix" data-m="Task	abd-rp-2.fix1-fix
+Type	fix · bead task
+Agent	tally (dev)
+Outcome	completed
+Assigned	Sun Dec 13 19:35 by ab-lead
+Started	Sun Dec 13 19:35
+Closed	Sun Dec 13 19:38
+Duration	3m
+Round	1 of 2
+Chain	abd-rp-2.group-qa → abd-rp-2.fix1-fix
+Prev → next	abd-rp-2.group-qa → abd-rp-2.fix1-qa" data-fl=""><span class="w" style="width:11.169%"></span><span class="s" style="left:11.169%"></span><span class="l">fix1-fix</span></div></div>
+        <div class="lc gh g-qa" data-role="qa" role="button" tabindex="0">QA <span class="cnt">· 1</span></div><div class="tc gh g-qa"><span class="hid">1 agent · 2 tasks hidden</span></div>
+        <div class="lc ag g-qa" style="height:28px"><span class="nm" title="ab-quality">ab-quality</span><span class="n">2</span></div>
+        <div class="tc ag g-qa" style="height:28px"><div class="bar t-qa o-completed" id="t-abd-rp-2_group-qa" tabindex="0" data-r="1" data-b="abd-rp-2.group-qa" style="--xl:67.171%;--wl:5.592%;--xc:67.171%;--wc:5.592%;top:4px" data-card data-id="abd-rp-2.group-qa" data-st="closed" data-ti="rp-2: QA round 1" data-de="QA round 1 of abd-rp-2.group-dev (sprint rp-2), after its checked task closes." data-lb="phase-rp · stack:phase-rp · stage:qa" data-m="Task	abd-rp-2.group-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Sun Dec 13 19:33 by ab-lead
+Started	Sun Dec 13 19:33
+Closed	Sun Dec 13 19:35
+Duration	2m
+Round	1 of 2
+Chain	abd-rp-2.group-qa → abd-rp-2.fix1-fix
+Prev → next	abd-rp-2.group-dev → abd-rp-2.fix1-fix" data-fl=""><span class="w" style="width:3.089%"></span><span class="s" style="left:3.089%"></span><span class="l">group-qa</span></div><div class="bar t-qa o-completed" id="t-abd-rp-2_fix1-qa" tabindex="0" data-r="2" data-b="abd-rp-2.fix1-qa" style="--xl:80.872%;--wl:10.846%;--xc:80.872%;--wc:10.846%;top:4px" data-card data-id="abd-rp-2.fix1-qa" data-st="closed" data-ti="rp-2: verify the fix of abd-rp-2-qa-2" data-de="Fix verification of abd-rp-2.fix1-fix for finding abd-rp-2-qa-2, by its filing reviewer ab-quality only, after its checked task closes." data-lb="phase-rp · stack:phase-rp · stage:qa" data-m="Task	abd-rp-2.fix1-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Sun Dec 13 19:38 by ab-lead
+Started	Sun Dec 13 19:38
+Closed	Sun Dec 13 19:42
+Duration	4m
+Round	2 of 2
+Chain	abd-rp-2.fix1-qa
+Prev → next	abd-rp-2.fix1-fix → —" data-fl=""><span class="w" style="width:1.129%"></span><span class="s" style="left:1.129%"></span><span class="l">fix1-qa</span></div></div>
+        <div class="ov">
+<div class="rb" data-r="1" style="--xl:67.171%;--wl:13.547%;--xc:67.171%;--wc:13.547%"></div><div class="rb alt" data-r="2" style="--xl:80.872%;--wl:10.846%;--xc:80.872%;--wc:10.846%"></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:21.526%"><span>19:15</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:59.416%"><span>19:30</span></div><div class="dt m-l l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:7.578%">Sun Dec 13 19:09</div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:21.526%"><span>19:15</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:59.416%"><span>19:30</span></div><div class="dt m-c c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:7.578%">Sun Dec 13 19:09</div>        </div>
+      </div>
+    </div>
+<div class="idle"><b>Idle this sprint:</b> ab-lead, ledger</div>    <section class="disc"><h3>⚠ Discrepancies — abd-rp-2 (2)</h3>
+<table class="tbl"><thead><tr><th>Kind</th><th>Bead</th><th class="ph">Task</th><th>Detail</th><th class="ph"></th></tr></thead><tbody>
+<tr class="lk" data-href="#s/abd-rp-2/"><td><b>bead-closed-no-task-close</b></td><td class="mono">abd-rp-2.fix1-triage</td><td class="mono ph">abd-rp-2.fix1-triage</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/abd-rp-2/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-rp-2/"><td><b>bead-closed-no-task-close</b></td><td class="mono">abd-rp-2.group-triage</td><td class="mono ph">abd-rp-2.group-triage</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/abd-rp-2/">show bar →</a></td></tr>    </tbody></table></section>
+  </section>
+  <section class="panel blk flag" id="b-abd-rp-3" data-key="abd-rp-3">
+    <div class="nav2 onlys" style="padding:8px 12px 0;margin:0"><a href="#s/abd-rp-2">← abd-rp-2</a><a href="#all/abd-rp-3">all sprint Gantts</a><span></span></div>
+    <div class="bh">
+      <span class="id">abd-rp-3</span><span class="ttl">rp-3: pinned profile versions (G7)</span>
+      <span class="pill closed">closed</span><span class="pill bad">⚠ 1 discrepancy</span>      <span class="facts"><span><b>2 rounds</b></span><span><b>5</b> tasks</span><span><b>1h 19m</b> elapsed</span><span><b>1.2 h</b> active</span><span>Sun Dec 13 19:44 → Sun Dec 13 21:03</span></span>
+      <a class="go onlyall" href="#s/abd-rp-3">Open ↗</a>
+    </div>
+<p class="desc onlys">Plan text, copied verbatim from /Users/randlee/.config/atm/share/atm-bd/plan-final-reports-and-pinning.md (atm-bd section), revised by arch-hex 13 Dec after the plan gate:
+
+### Sprint C (G7, after A)
+
+| Bead | Change | Size |
+|---|---|---|
+| G7-1 | One venv per version: `~/.local/share/atm-bd/venvs/&lt;dist&gt;-&lt;V&gt;/` for releases and `dogfood/&lt;dist&gt;-&lt;V&gt;/` for prereleases (ruling 5). `install &lt;V&gt;` tries PyPI first, then the GitHub prerelease assets, and never falls back to another version. atm-bd is resolved through the profile&#x27;s floor only. | ~+30 |
+| G7-2 | Install uses the named version, or the latest *released* venv on the computer. It never downgrades; it refuses in one line instead. It copies the stays-copied set (below) into every harness folder. It writes `installed.toml` but never reads it, and that file stays optional (ruling 4). Delete `.atm-bd/python` and the rollback snapshot (`cli.py:79-92`, `:246-265`, `record_python`, `_record_interpreter`). Drop the hash-based drift and stale checks. The old version comes from the repo&#x27;s SKILL.md. | ~+15/−60 |
+| G7-3 | Each hook and cron stub stays as a Python 3.8 stub, because ATM runs modules under its own interpreter. The stub execs the venv selected by the profile&#x27;s SKILL.md version. Cron passes `{{ templates }}`, the wheel&#x27;s templates folder, and lite&#x27;s assignment and close templates use it. The PR-template line names the template, not a repo path (ruling 7). Fix the other readers of `.atm-bd/python`: `skills/atm-beads/scripts/resolve-role:12`, `templates/qa.xml.j2:46` and `templates/phase-report.xml.j2:30`. Each file is listed in the bead. | ~+15/−40 |
+| G7-4 | Delete `cli._check_installed_version` (`cli.py:46-76`, which reads `installed.toml` at start) and the `ATM_BD_VERSION_MISMATCH` error id. | ~−35 |
+| G7-5 | `start` warns when the repo&#x27;s SKILL.md version is older than the installed one, and requires the existing override flag. It prints one line when the venv&#x27;s atm-bd is below the profile&#x27;s floor (read through `importlib.metadata.requires`). | ~+10 |
+| G7-6 | One source of truth, one unit test (ruling 4). `atm-bd lint` compares every installed copy of a profile (every harness&#x27;s SKILL.md and agents, plus the single `.atm-bd/&lt;profile&gt;/` roles and policy) byte-for-byte with the wheel of that profile&#x27;s SKILL.md version. It also keeps ANC-035/055 path-conflict reporting, with file lists taken from the wheels. It reads nothing from `installed.toml`. The unit test installs, edits one copy, and asserts that lint names it. Commit the installed skill, agent and role files (ruling 4). | ~same as lint.py (52) |
+| G7e | Dogfood run: an atm-bd phase whose repo installed a prerelease through a PR. | run |
+
+**What stays copied in each harness folder:**
+- every SKILL.md, and the prose agents open (`resources/`, `references/*.md`, `modes/`);
+- `agents/` and `registry.yaml`;
+- the shared atm-beads and plan-hardening skills;
+- the scripts agents run by hand (render and collect scripts, `resolve-role`).
+
+**One copy under `.atm-bd/&lt;profile&gt;/` or `.atm-bd/&lt;profile-base&gt;/` (ANC-146 and A2/r2-2&#x27;s layout, not copied per harness):** roles, formulas and `policy.toml`.
+
+**What lives only in the wheel:**
+- hook and cron implementations;
+- assignment and close `.j2` templates.
+
+
+Governing anchors (statements copied verbatim):
+- ANC-025: Every formula file and role file installed or read by atm-bd must sit under a directory path that contains the name of the profile, or of the profile-base (ANC-146), that owns it.
+- ANC-035: atm-bd lint must report a conflict when two profiles, or a profile and its profile-base, both provide a file at the same installed path.
+- ANC-055: atm-bd lint must report a conflict when two profiles, or a profile and its profile-base, both provide a file at the same installed path.
+- ANC-146: A repository must contain exactly one copy of each role file: at .atm-bd/&lt;profile&gt;/roles/&lt;file&gt; for a role file one profile provides, or at .atm-bd/&lt;profile-base&gt;/roles/&lt;file&gt; for a role file shared through a profile-base.
+- ANC-148: atm-bd prereleases exist for hexide-bd to build and test against, and for atm-bd to verify atm-bd-lite under actual phase conditions; a prerelease is not a release gate.
+
+Translation note: rp-3 follows rp-1 and rp-2 because it shares cli.py with G6 (root design, decision 2). G7e needs the prerelease flow, which is still a placeholder (Rand #6). This sprint does not edit ci.yml.
+</p>    <div class="mm" aria-hidden="true" title="Overview: click to jump"><i class="seg-i t-dev" style="--xl:3.528%;--wl:39.111%;--xc:3.528%;--wc:39.111%"></i><i class="seg-i t-qa" style="--xl:42.884%;--wl:4.903%;--xc:42.884%;--wc:4.903%"></i><i class="seg-i t-fix" style="--xl:54.69%;--wl:35.384%;--xc:54.69%;--wc:35.384%"></i><i class="seg-i t-qa" style="--xl:90.091%;--wl:6.036%;--xc:90.091%;--wc:6.036%"></i><i class="seg-i t-other" style="--xl:96.145%;--wl:0.309%;--xc:96.145%;--wc:0.309%"></i><span class="vp"></span></div>
+    <div class="sc">
+      <div class="grid" style="--kl-1d:1.0;--kl-6h:1.0;--kl-1h:1.417;--kc-1d:1.0;--kc-6h:1.0;--kc-1h:1.417">
+        <div class="lc ax">Agent</div><div class="tc ax"></div>
+<div class="lc rr">Rounds</div><div class="tc rr"><span class="rc" data-r="1" style="--xl:42.884%;--wl:47.19%;--xc:42.884%;--wc:47.19%"><span>R1</span></span><span class="rc alt" data-r="2" style="--xl:90.091%;--wl:6.036%;--xc:90.091%;--wc:6.036%"><span>R2</span></span></div>        <div class="lc gh g-phase-lead" data-role="phase-lead" role="button" tabindex="0">Phase lead <span class="cnt">· 1</span></div><div class="tc gh g-phase-lead"><span class="hid">1 agent · 1 tasks hidden</span></div>
+        <div class="lc ag g-phase-lead" style="height:28px"><span class="nm" title="ab-lead">ab-lead</span><span class="n">1</span></div>
+        <div class="tc ag g-phase-lead" style="height:28px"><div class="bar t-other o-completed" id="t-abd-rp-3_fix1-triage" tabindex="0" data-r="2" data-b="abd-rp-3.fix1-triage" style="--xl:96.145%;--wl:0.309%;--xc:96.145%;--wc:0.309%;top:4px" data-card data-id="abd-rp-3.fix1-triage" data-st="closed" data-ti="rp-3: triage" data-de="Triage every finding filed by abd-rp-3.fix1-qa into as few fixes as possible." data-lb="phase-rp · stack:phase-rp · stage:triage" data-m="Task	abd-rp-3.fix1-triage
+Type	other · bead task
+Agent	ab-lead (phase-lead)
+Outcome	completed
+Assigned	Sun Dec 13 21:02 by ab-lead
+Started	Sun Dec 13 21:03
+Closed	Sun Dec 13 21:03
+Duration	0m
+Round	2 of 2
+Chain	abd-rp-3.fix1-qa
+Prev → next	abd-rp-3.fix1-qa → —" data-fl=""><span class="w" style="width:93.767%"></span><span class="s" style="left:93.767%"></span><span class="l">fix1-triage</span></div></div>
+        <div class="lc gh g-dev" data-role="dev" role="button" tabindex="0">Dev <span class="cnt">· 1</span></div><div class="tc gh g-dev"><span class="hid">1 agent · 2 tasks hidden</span></div>
+        <div class="lc ag g-dev" style="height:28px"><span class="nm" title="tally">tally</span><span class="n">2</span></div>
+        <div class="tc ag g-dev" style="height:28px"><div class="bar t-dev o-completed" id="t-abd-rp-3_group-dev" tabindex="0" data-r="0" data-b="abd-rp-3.group-dev" style="--xl:3.528%;--wl:39.111%;--xc:3.528%;--wc:39.111%;top:4px" data-card data-id="abd-rp-3.group-dev" data-st="closed" data-ti="rp-3: dev" data-de="Dev work for sprint rp-3. The deliverables and acceptance criteria are on the sprint container abd-rp-3." data-lb="phase-rp · stack:phase-rp · stage:dev" data-m="Task	abd-rp-3.group-dev
+Type	dev · bead task
+Agent	tally (dev)
+Outcome	completed
+Assigned	Sun Dec 13 19:44 by ab-lead
+Started	Sun Dec 13 19:44
+Closed	Sun Dec 13 20:17
+Duration	33m
+Round	before QA rounds
+Prev → next	— → abd-rp-3.group-qa" data-fl=""><span class="w" style="width:1.026%"></span><span class="s" style="left:1.026%"></span><span class="l">group-dev</span></div><div class="bar t-fix o-completed" id="t-abd-rp-3_fix1-fix" tabindex="0" data-r="1" data-b="abd-rp-3.fix1-fix" style="--xl:54.69%;--wl:35.384%;--xc:54.69%;--wc:35.384%;top:4px" data-card data-id="abd-rp-3.fix1-fix" data-st="closed" data-ti="rp-3: fix abd-rp-3-qa-1: rp-3 QA findings 1-4" data-de="Fix blocking finding abd-rp-3-qa-1 (round 1), filed by ab-quality in abd-r2-9.fix1-qa.
+
+Remedy: Fix all four rp-3 QA findings (#355): (1) ruff format the file CI names. (2) clean-install: atm-bd install &lt;profile&gt; with no version and no released venv uses the running wheel (first install and CI) instead of PROFILE_VERSION_UNAVAILABLE; add a test. (3) Records: amend REQ-ABD-0021 and REQ-ABD-0025 to drop the ATM_BD_VERSION_MISMATCH and installed-record start gates (G7-4), with judge-jev PASS ids in the PR body. Do NOT edit locked ANC-135; the lead is getting the ruling and will send it. (4) Update hook-authoring.md launcher section and its bootstrap line citations to the new code.
+
+Commit the fix on the sprint&#x27;s stack, then close this bead. The filing reviewer&#x27;s verification follows.
+
+## Deliverables
+1. Fix all four rp-3 QA findings (#355): (1) ruff format the file CI names. (2) clean-install: atm-bd install &lt;profile&gt; with no version and no released venv uses the running wheel (first install and CI) instead of PROFILE_VERSION_UNAVAILABLE; add a test. (3) Records: amend REQ-ABD-0021 and REQ-ABD-0025 to drop the ATM_BD_VERSION_MISMATCH and installed-record start gates (G7-4), with judge-jev PASS ids in the PR body. Do NOT edit locked ANC-135; the lead is getting the ruling and will send it. (4) Update hook-authoring.md launcher section and its bootstrap line citations to the new code." data-lb="phase-rp · stack:phase-rp · stage:fix" data-m="Task	abd-rp-3.fix1-fix
+Type	fix · bead task
+Agent	tally (dev)
+Outcome	completed
+Assigned	Sun Dec 13 20:27 by ab-lead
+Started	Sun Dec 13 20:28
+Closed	Sun Dec 13 20:57
+Duration	30m
+Round	1 of 2
+Chain	abd-rp-3.group-qa → abd-rp-3.fix1-fix
+Prev → next	abd-rp-3.group-qa → abd-rp-3.fix1-qa" data-fl=""><span class="w" style="width:4.62%"></span><span class="s" style="left:4.62%"></span><span class="l">fix1-fix</span></div></div>
+        <div class="lc gh g-qa" data-role="qa" role="button" tabindex="0">QA <span class="cnt">· 1</span></div><div class="tc gh g-qa"><span class="hid">1 agent · 2 tasks hidden</span></div>
+        <div class="lc ag g-qa" style="height:28px"><span class="nm" title="ab-quality">ab-quality</span><span class="n">2</span></div>
+        <div class="tc ag g-qa" style="height:28px"><div class="bar t-qa o-completed" id="t-abd-rp-3_group-qa" tabindex="0" data-r="1" data-b="abd-rp-3.group-qa" style="--xl:42.884%;--wl:4.903%;--xc:42.884%;--wc:4.903%;top:4px" data-card data-id="abd-rp-3.group-qa" data-st="closed" data-ti="rp-3: QA round 1" data-de="QA round 1 of abd-rp-3.group-dev (sprint rp-3), after its checked task closes." data-lb="phase-rp · stack:phase-rp · stage:qa" data-m="Task	abd-rp-3.group-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Sun Dec 13 20:17 by ab-lead
+Started	Sun Dec 13 20:18
+Closed	Sun Dec 13 20:21
+Duration	4m
+Round	1 of 2
+Chain	abd-rp-3.group-qa → abd-rp-3.fix1-fix
+Prev → next	abd-rp-3.group-dev → abd-rp-3.fix1-fix" data-fl=""><span class="w" style="width:30.784%"></span><span class="s" style="left:30.784%"></span><span class="l">group-qa</span></div><div class="bar t-qa o-completed" id="t-abd-rp-3_fix1-qa" tabindex="0" data-r="2" data-b="abd-rp-3.fix1-qa" style="--xl:90.091%;--wl:6.036%;--xc:90.091%;--wc:6.036%;top:4px" data-card data-id="abd-rp-3.fix1-qa" data-st="closed" data-ti="rp-3: verify the fix of abd-rp-3-qa-1" data-de="Fix verification of abd-rp-3.fix1-fix for finding abd-rp-3-qa-1, by its filing reviewer ab-quality only, after its checked task closes." data-lb="phase-rp · stack:phase-rp · stage:qa" data-m="Task	abd-rp-3.fix1-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Sun Dec 13 20:57 by ab-lead
+Started	Sun Dec 13 20:57
+Closed	Sun Dec 13 21:02
+Duration	5m
+Round	2 of 2
+Chain	abd-rp-3.fix1-qa
+Prev → next	abd-rp-3.fix1-fix → abd-rp-3.fix1-triage" data-fl=""><span class="w" style="width:1.008%"></span><span class="s" style="left:1.008%"></span><span class="l">fix1-qa</span></div></div>
+        <div class="ov">
+<div class="rb" data-r="1" style="--xl:42.884%;--wl:47.19%;--xc:42.884%;--wc:47.19%"></div><div class="rb alt" data-r="2" style="--xl:90.091%;--wl:6.036%;--xc:90.091%;--wc:6.036%"></div><div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:4.674%"><span>19:45</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:22.316%"><span>20:00</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:39.958%"><span>20:15</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:57.6%"><span>20:30</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:75.242%"><span>20:45</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:92.884%"><span>21:00</span></div><div class="dt m-l l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:3.528%">Sun Dec 13 19:44</div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:4.674%"><span>19:45</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:22.316%"><span>20:00</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:39.958%"><span>20:15</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:57.6%"><span>20:30</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:75.242%"><span>20:45</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:92.884%"><span>21:00</span></div><div class="dt m-c c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:3.528%">Sun Dec 13 19:44</div>        </div>
+      </div>
+    </div>
+<div class="idle"><b>Idle this sprint:</b> ledger</div>    <section class="disc"><h3>⚠ Discrepancies — abd-rp-3 (1)</h3>
+<table class="tbl"><thead><tr><th>Kind</th><th>Bead</th><th class="ph">Task</th><th>Detail</th><th class="ph"></th></tr></thead><tbody>
+<tr class="lk" data-href="#s/abd-rp-3/"><td><b>bead-closed-no-task-close</b></td><td class="mono">abd-rp-3.group-triage</td><td class="mono ph">abd-rp-3.group-triage</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/abd-rp-3/">show bar →</a></td></tr>    </tbody></table></section>
+  </section>
+</section>
+<div class="foot">Built by <code>python -m atm_bd.phase_report_layout phase.json index.html --tz America/Los_Angeles</code>. Source generated_at 2026-12-15T18:12:03.316546Z (UTC). Bars run assigned → closed; the dark tick marks started_at; open items run to generated_at. Collapsed gaps hide stretches of more than 60 min in which no task of that sprint was running.</div>
+</div>
+<div id="card" role="tooltip"></div>
+<script src="../../../assets/phase-report.js"></script>
 </body>
 </html>

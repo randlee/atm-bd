@@ -32,18 +32,13 @@ def test_reports_index_has_one_card_per_phase_report_newest_first(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     index = build(tmp_path, monkeypatch)
-    section = index.split("<h2>Phase reports</h2>", 1)[1].split("\n", 1)[0]
-    cards = re.findall(r'<a href="([^"]+)"><section class="card"><h2>([^<]+)</h2>([^<]*)</section></a>', section)
-    assert cards == [
-        ("v0.25.10/atm-bd-lite/phase-c/index.html", "phase-c", "v0.25.10 · atm-bd-lite · 2 sprint(s) · T1"),
-        ("v0.25.10/atm-bd-lite/phase-b/index.html", "phase-b", "v0.25.10 · atm-bd-lite"),
-        ("v0.25.9/atm-bd-lite/phase-a/index.html", "phase-a", "v0.25.9 · atm-bd-lite"),
-    ]
-    for href, _, _ in cards:
-        assert (tmp_path / "site" / "reports" / href).is_file()
+    assert "<h2>Phase reports</h2>" not in index
+    assert index.index("v0.25.11") < index.index("v0.25.10") < index.index("v0.25.9")
+    assert 'href="v0.25.10/atm-bd-lite/phase-b/index.html">phase-b</a>' in index
+    assert 'href="v0.25.10/atm-bd-lite/phase-c/index.html">phase-c</a>' in index
+    assert 'href="v0.25.9/atm-bd-lite/phase-a/index.html">phase-a</a>' in index
 
 
 def test_reports_index_keeps_versions_without_phase_reports(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     index = build(tmp_path, monkeypatch)
-    versions = index.split("<h2>Phase reports</h2>", 1)[1].split("\n", 1)[1]
-    assert re.findall(r'<h2><a href="([^"/]+)/index.html">', versions) == ["v0.25.11", "v0.25.10", "v0.25.9"]
+    assert re.findall(r'<h2><a href="([^"/]+)/index.html">', index) == ["v0.25.11", "v0.25.10", "v0.25.9"]

@@ -1,7 +1,7 @@
 ---
 name: phase-report
 description: atm-bd phase report (design D2). Loops over phase_report_layout.layout() only; every number comes from layout().
-required_variables: [meta, meta.assets, kpis, types, zooms, tick_classes, roles, summary, sprints, discrepancies, not_closed, warnings, meta.elapsed, meta.gap_min, meta.generated_at, meta.generated_text, meta.phase, meta.root, meta.team, meta.command, meta.tz, meta.tz_abbr, meta.utc_offset, summary.now, summary.rows, summary.ticks, summary.warnings]
+required_variables: [meta, meta.assets, kpis, types, zooms, tick_classes, roles, summary, sprints, discrepancies, not_closed, warnings, findings, findings.sections, findings.ratio, findings.ratio.findings, findings.ratio.triaged, findings.ratio.fix_calls, findings.ratio.fix_beads, findings.ratio.per_fix, deferred, meta.elapsed, meta.gap_min, meta.generated_at, meta.generated_text, meta.phase, meta.root, meta.team, meta.command, meta.tz, meta.tz_abbr, meta.utc_offset, summary.now, summary.rows, summary.ticks, summary.warnings]
 ---
 <!DOCTYPE html>
 <html lang="en">
@@ -80,6 +80,12 @@ body.{{ c.body }}.z-{{ c.zoom }} .{{ c.cls }}{display:block}
   {% if not_closed %}<table class="tbl"><thead><tr><th>Bead</th><th>Title</th><th>Status</th><th class="ph">Claimed by</th><th class="ph">Sprint</th><th class="ph">Last task</th><th class="ph"></th></tr></thead><tbody>
   {% for n in not_closed %}<tr class="lk" data-href="#s/{{ n.sprint|e }}/{{ n.bar }}"><td class="mono"><b>{{ n.bead|e }}</b></td><td>{{ n.title|e }}</td><td><span class="pill bad">{{ n.status|e }}</span></td><td class="ph">{{ n.claimed_by|e }}</td><td class="mono ph">{{ n.sprint|e }}</td><td class="mono ph">{{ n.task|e }} · {{ n.outcome|e }}</td><td class="ph"><a href="#s/{{ n.sprint|e }}/{{ n.bar }}">show bar →</a></td></tr>{% endfor %}
   </tbody></table>{% else %}<div style="padding:9px 12px;color:#067647">All task beads are closed.</div>{% endif %}</section>
+  <section class="panel"><h3>Findings triage</h3>
+  {% if findings.sections %}{% for section in findings.sections %}<h4>{{ section.id|e }}</h4><p>{{ section.ratio.triaged }}/{{ section.ratio.findings }} triaged · {{ section.ratio.fix_calls }} fix calls · {{ section.ratio.fix_beads }} fix beads · {{ section.ratio.per_fix|e }}</p>
+  <table class="tbl"><thead><tr><th>Finding</th><th>Call</th><th>Fix bead</th><th>Reason</th><th>Decided by</th></tr></thead><tbody>{% for row in section.triage %}<tr><td class="mono">{{ row.finding|e }}</td><td>{{ row.call|e }}</td><td class="mono">{{ row.fix_bead|e }}</td><td>{{ row.reason|e }}</td><td>{{ row.decided_by|e }}</td></tr>{% endfor %}</tbody></table>{% endfor %}
+  {% else %}<div class="none">No findings recorded.</div>{% endif %}
+  <p>Overall: {{ findings.ratio.triaged }}/{{ findings.ratio.findings }} triaged · {{ findings.ratio.fix_calls }} fix calls · {{ findings.ratio.fix_beads }} fix beads · {{ findings.ratio.per_fix|e }}</p></section>
+  <section class="panel"><h3>Deferred</h3>{% if deferred %}<table class="tbl"><thead><tr><th>Bead</th><th>Title</th><th>Reason</th></tr></thead><tbody>{% for row in deferred %}<tr><td class="mono">{{ row.id|e }}</td><td>{{ row.title|e }}</td><td>{{ row.reason|e }}</td></tr>{% endfor %}</tbody></table>{% else %}<div class="none">No deferred items.</div>{% endif %}</section>
 </section>
 <section id="gantts" class="view">
   <div class="jump">
