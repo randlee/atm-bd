@@ -17,6 +17,7 @@
 #   atm teams add-member atm-bd ledger     --agent-type dev  --model gpt-6-luna --home-dir "$HOME/github/atm-bd" --backend herdr --alias ledger
 #   atm teams add-member atm-bd tally      --agent-type dev  --model gpt-6.1-terra  --home-dir "$HOME/github/atm-bd" --backend herdr --alias tally
 #   atm teams add-member atm-bd ab-quality --agent-type qa   --model sonnet      --home-dir "$HOME/github/atm-bd" --backend herdr --alias ab-quality
+#   atm teams add-member atm-bd arch-ab    --agent-type architect --model opus  --home-dir "$HOME/github/atm-bd" --backend herdr --alias arch-ab
 #
 # IMPORTANT: add-member records harness=claude-code for EVERY member, including
 # the codex agents. After provisioning, correct them or the roster lies:
