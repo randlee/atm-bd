@@ -603,6 +603,11 @@ def layout(phase: dict, tz: str = "America/Los_Angeles", command: str = "") -> d
         "warnings": warnings,
         "findings": P["findings"],
         "deferred": P["deferred"],
+        "cancelled": [
+            {"id": i, "reason": b["close_reason"]}
+            for i, b in beads.items()
+            if str(b.get("close_reason") or "").startswith("Cancelled: ")
+        ],
     }
     return layout
 

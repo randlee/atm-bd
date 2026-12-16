@@ -1,7 +1,7 @@
 ---
 name: phase-report
 description: atm-bd phase report (design D2). Loops over phase_report_layout.layout() only; every number comes from layout().
-required_variables: [meta, meta.assets, kpis, types, zooms, tick_classes, roles, summary, sprints, discrepancies, not_closed, warnings, findings, findings.sections, findings.ratio, findings.ratio.findings, findings.ratio.triaged, findings.ratio.fix_calls, findings.ratio.fix_beads, findings.ratio.per_fix, deferred, meta.elapsed, meta.gap_min, meta.generated_at, meta.generated_text, meta.phase, meta.root, meta.team, meta.command, meta.tz, meta.tz_abbr, meta.utc_offset, summary.now, summary.rows, summary.ticks, summary.warnings]
+required_variables: [meta, meta.assets, kpis, types, zooms, tick_classes, roles, summary, sprints, discrepancies, not_closed, warnings, findings, findings.sections, findings.ratio, findings.ratio.findings, findings.ratio.triaged, findings.ratio.fix_calls, findings.ratio.fix_beads, findings.ratio.per_fix, deferred, cancelled, meta.elapsed, meta.gap_min, meta.generated_at, meta.generated_text, meta.phase, meta.root, meta.team, meta.command, meta.tz, meta.tz_abbr, meta.utc_offset, summary.now, summary.rows, summary.ticks, summary.warnings]
 ---
 <!DOCTYPE html>
 <html lang="en">
@@ -86,6 +86,7 @@ body.{{ c.body }}.z-{{ c.zoom }} .{{ c.cls }}{display:block}
   {% else %}<div class="none">No findings recorded.</div>{% endif %}
   <p>Overall: {{ findings.ratio.triaged }}/{{ findings.ratio.findings }} triaged · {{ findings.ratio.fix_calls }} fix calls · {{ findings.ratio.fix_beads }} fix beads · {{ findings.ratio.per_fix|e }}</p></section>
   <section class="panel"><h3>Deferred</h3>{% if deferred %}<table class="tbl"><thead><tr><th>Bead</th><th>Title</th><th>Reason</th></tr></thead><tbody>{% for row in deferred %}<tr><td class="mono">{{ row.id|e }}</td><td>{{ row.title|e }}</td><td>{{ row.reason|e }}</td></tr>{% endfor %}</tbody></table>{% else %}<div class="none">No deferred items.</div>{% endif %}</section>
+  {% if cancelled %}<section class="panel"><h3>Cancelled beads</h3><table class="tbl"><thead><tr><th>Bead</th><th>Reason</th></tr></thead><tbody>{% for row in cancelled %}<tr><td class="mono">{{ row.id|e }}</td><td>{{ row.reason|e }}</td></tr>{% endfor %}</tbody></table></section>{% endif %}
 </section>
 <section id="gantts" class="view">
   <div class="jump">

@@ -208,7 +208,7 @@ def test_phase_report_template_renders_into_report_worktree(tmp_path):
     assert (worktree / "site/reports/v1/lite/phase-p7/index.html").is_file()
 
 
-def test_report_keeps_cancelled_bead_visible(tmp_path):
+def test_report_lists_cancelled_bead_reason(tmp_path):
     data = json.loads((FIXTURE / "expected.json").read_text())
     bead_id, bead = next(iter(data["beads"].items()))
     bead["close_reason"] = "Cancelled: phase no longer needed"
@@ -224,6 +224,8 @@ def test_report_keeps_cancelled_bead_visible(tmp_path):
     assert result.returncode == 0, result.stderr
     page = (rendered / "index.html").read_text()
     assert bead_id in page
+    assert "Cancelled beads" in page
+    assert "Cancelled: phase no longer needed" in page
 
 
 def test_report_lists_deferred_bead_reason(tmp_path):
