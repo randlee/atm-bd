@@ -481,6 +481,12 @@ def compile_profile(name: str, cwd: Path, *, pyproject: Path | None = None) -> i
         route_root=route_root.parents[3],
         sources=sources,
     )
+    profile = plugins.resolve(name, cwd)
+    graphs, hook_issues = transaction_compiler.hook_stage(profile, route_root.parent)
+    model["link"]["hook_graphs"] = graphs
+    model["issues"].extend(hook_issues)
+    if not graphs and not hook_issues:
+        print("hooks: no specs")
     references = {rel: writers[0][:2] for rel, writers in reference_files.items()}
     names = {owner for writers in all_installed.values() for _, owner, _ in writers} - {"atm-bd"}
     known_paths = {relative for relative, writers in all_installed.items() if writers[0][0].is_file()}
