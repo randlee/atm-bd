@@ -147,3 +147,15 @@ def test_compile_runs_lite_spec(tmp_path, monkeypatch):
     model = json.loads(report.read_text())
     assert model["link"]["hook_graphs"][0]["path"] == "diagrams/task-close.yaml"
     assert not model["issues"]
+
+
+def test_compile_profile_without_hook_adapters(tmp_path, monkeypatch, capsys):
+    from atm_bd import cli, plugins
+    from test_transaction_compiler import FIXTURE, _install_fixture
+
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _install_fixture(FIXTURE, repo, monkeypatch)
+    monkeypatch.setattr(plugins, "resolve", lambda *_args: object())
+    assert cli.compile_profile("mini", repo) == 0
+    assert "hooks: no specs" in capsys.readouterr().out
