@@ -549,10 +549,10 @@ def layout(phase: dict, tz: str = "America/Los_Angeles", command: str = "") -> d
                             ("Active", b["active"]),
                             ("Rounds", str(b["n_rounds"])),
                             ("Tasks", str(b["n_tasks"])),
-                            ("Mix", " · ".join(f"{k} {v}" for k, v in b["counts"].items() if v)),
+                            ("Mix", " · ".join(f"{k} {v}" for k, v in b["counts"].items() if v) or "—"),
                             ("Discrepancies", str(b["n_disc"])),
                         ]
-                    ),
+                    ).rstrip(),
                     "flags": "" if not b["n_disc"] else f"{b['n_disc']} discrepancies",
                 },
             }
@@ -601,6 +601,13 @@ def layout(phase: dict, tz: str = "America/Los_Angeles", command: str = "") -> d
         "discrepancies": discs,
         "not_closed": not_closed,
         "warnings": warnings,
+        "findings": P["findings"],
+        "deferred": P["deferred"],
+        "cancelled": [
+            {"id": i, "reason": b["close_reason"]}
+            for i, b in beads.items()
+            if str(b.get("close_reason") or "").startswith("Cancelled: ")
+        ],
     }
     return layout
 

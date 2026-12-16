@@ -492,6 +492,11 @@
    "text": "close_parents skipped a-2: open blocker a-2.fix-1"
   }
  ],
+ "findings": {
+  "sections": [],
+  "ratio": {"findings": 0, "triaged": 0, "fix_calls": 0, "fix_beads": 0, "per_fix": "not recorded"}
+ },
+ "deferred": [],
  "roster": {
   "sand-lead": "phase-lead",
   "sand-arch": "architect",
