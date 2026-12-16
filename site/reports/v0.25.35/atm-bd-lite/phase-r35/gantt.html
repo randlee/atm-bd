@@ -19,9 +19,9 @@
   <nav class="tabs"><a href="#summary" data-v="summary">Summary</a><a href="#all" data-v="all">Sprint Gantts</a></nav>
 </header>
 <section id="summary" class="view">
-  <div class="kpis"><div class="kpi "><div class="n">3</div><div class="l">sprints</div></div><div class="kpi "><div class="n">2</div><div class="l">sprints open</div></div><div class="kpi "><div class="n">15</div><div class="l">tasks</div></div><div class="kpi "><div class="n">2</div><div class="l">QA rounds</div></div><div class="kpi "><div class="n">3h 01m</div><div class="l">elapsed</div></div><div class="kpi bad"><div class="n">3</div><div class="l">task beads not closed</div></div><div class="kpi bad"><div class="n">5</div><div class="l">discrepancies</div></div><div class="kpi "><div class="n">0</div><div class="l">warnings</div></div></div>
+  <div class="kpis"><div class="kpi "><div class="n">3</div><div class="l">sprints</div></div><div class="kpi "><div class="n">0</div><div class="l">sprints open</div></div><div class="kpi "><div class="n">15</div><div class="l">tasks</div></div><div class="kpi "><div class="n">2</div><div class="l">QA rounds</div></div><div class="kpi "><div class="n">3h 01m</div><div class="l">elapsed</div></div><div class="kpi bad"><div class="n">3</div><div class="l">task beads not closed</div></div><div class="kpi bad"><div class="n">5</div><div class="l">discrepancies</div></div><div class="kpi "><div class="n">0</div><div class="l">warnings</div></div></div>
   <div class="sumhead">
-    <h2>Sprints</h2><span class="sub" style="color:var(--mute);font-size:12.5px">3h 01m · one row per sprint, first assign → close · click a row for its Gantt</span>
+    <h2>Sprints</h2><span class="sub" style="color:var(--ink);font-size:14px">3h 01m · one row per sprint, first assign → close · click a row for its Gantt</span>
     <span style="margin-left:auto;display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--mute)">
       <label>Sort <select data-sort><option value="order">sprint order</option><option value="rounds">most rounds</option><option value="elapsed">longest</option><option value="disc">most flags</option><option value="tasks">most tasks</option></select></label>
       <button type="button" class="chip fl" data-fo aria-pressed="false">⚠ flagged only</button>
@@ -31,7 +31,7 @@
   <section class="panel" style="overflow:hidden">
     <div class="sumbox">
       <div class="sr ax"><div class="lc">Sprint</div><div class="tc"></div><div class="st"><span>rounds</span><span>tasks</span><span>elapsed</span><span>flags</span></div></div>
-      <a class="sr row" href="#s/abd-r35-1" style="color:inherit;text-decoration:none;--o-order:1;--o-rounds:1;--o-elapsed:3;--o-disc:3;--o-tasks:1">
+      <a class="sr row" href="#s/abd-r35-1" style="color:inherit;text-decoration:none;--o-order:1;--o-rounds:1;--o-elapsed:1;--o-disc:3;--o-tasks:1">
         <div class="lc"><span class="k">abd-r35-1 <span class="pill closed">closed</span></span><span class="t">r35-1: compile installed profiles (Fixes #404)</span><span class="m">1 round · 3 tasks · 1h 10m</span></div>
         <div class="tc"><div class="sbar" style="left:1.606%;width:37.593%" data-card data-id="abd-r35-1" data-st="closed" data-ti="r35-1: compile installed profiles (Fixes #404)" data-de="Carries abd-bbi6 (ledger, done on branch fix/abd-bbi6-compile-profile-path, unreviewed). Compile reads profile.toml from the profile&#x27;s installed assets dir and collects task.close routes from the profile package root named by its atm_bd.plugins entry point, tests excluded (Fixes #404). No hard-coded names. Proof: lite, hexide-bd 0.1.17 lite+swarm and orchestration compile with 0 NO-HANDLER after install in an empty repo. Urgent: hexide CI red on 0.25.34." data-m="First assign	Tue Dec 15 07:11
 Closed	Tue Dec 15 08:21
@@ -44,31 +44,31 @@ Discrepancies	0" data-fl="">
           <span class="cap">1 round · 1h 10m</span><span class="segs"><i class="seg-i t-dev" style="left:0.0%;width:39.612%"></i><i class="seg-i t-qa" style="left:37.014%;width:62.221%"></i><i class="seg-i t-other" style="left:99.261%;width:0.715%"></i></span></div></div>
         <div class="st"><b>1</b><span>3</span><span>1h 10m</span><span class="z">—</span></div>
       </a>
-      <a class="sr row flag" href="#s/abd-r35-2" style="color:inherit;text-decoration:none;--o-order:2;--o-rounds:3;--o-elapsed:1;--o-disc:1;--o-tasks:3">
-        <div class="lc"><span class="k">abd-r35-2 <span class="pill open">deferred</span><span class="pill bad">⚠ 1</span></span><span class="t">r35-2: requires.toml skill requirements</span><span class="m">0 rounds · 1 tasks · 3h 01m</span></div>
-        <div class="tc"><div class="sbar open flag" style="left:1.609%;width:96.785%" data-card data-id="abd-r35-2" data-st="deferred" data-ti="r35-2: requires.toml skill requirements" data-de="Carries abd-v9sy.3 (tally, worktree required-repo-files, local; PR #398). Each skill ships requires.toml ([[file]], [[skill]], [[runtime]]); typed serde schema via sc-config; install/lint/compile read installed tables; no central list or constants. Apply ab-quality&#x27;s 8 size cuts (bead abd-v9sy.3 notes). Line delta reported; keep every test. Unblocks hexide phase b lint gate (6 REFERENCE_NOT_FOUND docs/architecture.md)." data-m="First assign	Tue Dec 15 07:11
-Closed	open (drawn to generated_at)
-Elapsed	3h 01m
+      <a class="sr row flag" href="#s/abd-r35-2" style="color:inherit;text-decoration:none;--o-order:2;--o-rounds:3;--o-elapsed:3;--o-disc:1;--o-tasks:3">
+        <div class="lc"><span class="k">abd-r35-2 <span class="pill deferred">deferred</span><span class="pill bad">⚠ 1</span></span><span class="t">r35-2: requires.toml skill requirements</span><span class="m">0 rounds · 1 tasks · 1h 02m</span></div>
+        <div class="tc"><div class="sbar flag" style="left:1.609%;width:33.258%" data-card data-id="abd-r35-2" data-st="deferred" data-ti="r35-2: requires.toml skill requirements" data-de="Carries abd-v9sy.3 (tally, worktree required-repo-files, local; PR #398). Each skill ships requires.toml ([[file]], [[skill]], [[runtime]]); typed serde schema via sc-config; install/lint/compile read installed tables; no central list or constants. Apply ab-quality&#x27;s 8 size cuts (bead abd-v9sy.3 notes). Line delta reported; keep every test. Unblocks hexide phase b lint gate (6 REFERENCE_NOT_FOUND docs/architecture.md)." data-m="First assign	Tue Dec 15 07:11
+Closed	Tue Dec 15 08:13
+Elapsed	1h 02m
 Active	1.0 h
 Rounds	0
 Tasks	1
 Mix	dev 1
 Discrepancies	1" data-fl="1 discrepancies">
-          <span class="cap">0 rounds · 3h 01m · open</span><span class="segs"></span></div></div>
-        <div class="st"><b>0</b><span>1</span><span>3h 01m</span><span class="bad">⚠ 1</span></div>
+          <span class="cap">0 rounds · 1h 02m</span><span class="segs"></span></div></div>
+        <div class="st"><b>0</b><span>1</span><span>1h 02m</span><span class="bad">⚠ 1</span></div>
       </a>
       <a class="sr row flag" href="#s/abd-r35-3" style="color:inherit;text-decoration:none;--o-order:3;--o-rounds:2;--o-elapsed:2;--o-disc:2;--o-tasks:2">
-        <div class="lc"><span class="k">abd-r35-3 <span class="pill open">deferred</span><span class="pill bad">⚠ 1</span></span><span class="t">r35-3: CLAUDE.md/AGENTS.md cron-only work mandate</span><span class="m">1 round · 2 tasks · 3h 01m</span></div>
-        <div class="tc"><div class="sbar open flag" style="left:1.611%;width:96.783%" data-card data-id="abd-r35-3" data-st="deferred" data-ti="r35-3: CLAUDE.md/AGENTS.md cron-only work mandate" data-de="Rand 12-15 via hex-lead (mirrors hexide-bd#291). Add to line 1 of CLAUDE.md and AGENTS.md (identical): &#x27;Agents take work only as beads assigned by a started phase&#x27;\&#x27;&#x27;s cron, never from direct messages.&#x27; Docs only." data-m="First assign	Tue Dec 15 07:11
-Closed	open (drawn to generated_at)
-Elapsed	3h 01m
+        <div class="lc"><span class="k">abd-r35-3 <span class="pill deferred">deferred</span><span class="pill bad">⚠ 1</span></span><span class="t">r35-3: CLAUDE.md/AGENTS.md cron-only work mandate</span><span class="m">1 round · 2 tasks · 1h 10m</span></div>
+        <div class="tc"><div class="sbar flag" style="left:1.611%;width:37.439%" data-card data-id="abd-r35-3" data-st="deferred" data-ti="r35-3: CLAUDE.md/AGENTS.md cron-only work mandate" data-de="Rand 12-15 via hex-lead (mirrors hexide-bd#291). Add to line 1 of CLAUDE.md and AGENTS.md (identical): &#x27;Agents take work only as beads assigned by a started phase&#x27;\&#x27;&#x27;s cron, never from direct messages.&#x27; Docs only." data-m="First assign	Tue Dec 15 07:11
+Closed	Tue Dec 15 08:21
+Elapsed	1h 10m
 Active	1.2 h
 Rounds	1
 Tasks	2
 Mix	dev 1 · qa 1
 Discrepancies	1" data-fl="1 discrepancies">
-          <span class="cap">1 round · 3h 01m · open</span><span class="segs"><i class="seg-i t-dev" style="left:0.0%;width:20.659%"></i></span></div></div>
-        <div class="st"><b>1</b><span>2</span><span>3h 01m</span><span class="bad">⚠ 1</span></div>
+          <span class="cap">1 round · 1h 10m</span><span class="segs"><i class="seg-i t-dev" style="left:0.0%;width:53.406%"></i></span></div></div>
+        <div class="st"><b>1</b><span>2</span><span>1h 10m</span><span class="bad">⚠ 1</span></div>
       </a>
       <div class="sov"><div class="tk s-fit-d" style="left:11.687%"><span>07:30</span></div><div class="tk s-fit-d s-fit-p" style="left:27.744%"><span>08:00</span></div><div class="tk s-fit-d" style="left:43.802%"><span>08:30</span></div><div class="tk s-fit-d s-fit-p" style="left:59.859%"><span>09:00</span></div><div class="tk s-fit-d" style="left:75.917%"><span>09:30</span></div><div class="tk s-fit-d s-fit-p" style="left:91.974%"><span>10:00</span></div>        <div class="now" style="left:98.394%"></div>
 </div>
@@ -157,16 +157,16 @@ Prev → next	abd-r35-1.group-dev → abd-r35-1.group-triage" data-fl=""><span c
     <div class="nav2 onlys" style="padding:8px 12px 0;margin:0"><a href="#s/abd-r35-1">← abd-r35-1</a><a href="#all/abd-r35-2">all sprint Gantts</a><a href="#s/abd-r35-3">abd-r35-3 →</a></div>
     <div class="bh">
       <span class="id">abd-r35-2</span><span class="ttl">r35-2: requires.toml skill requirements</span>
-      <span class="pill open">deferred</span><span class="pill bad">⚠ 1 discrepancy</span>      <span class="facts"><span><b>0 rounds</b></span><span><b>1</b> tasks</span><span><b>3h 01m</b> elapsed</span><span><b>1.0 h</b> active</span><span>Tue Dec 15 07:11 → open (drawn to generated_at)</span></span>
+      <span class="pill deferred">deferred</span><span class="pill bad">⚠ 1 discrepancy</span>      <span class="facts"><span><b>0 rounds</b></span><span><b>1</b> tasks</span><span><b>1h 02m</b> elapsed</span><span><b>1.0 h</b> active</span><span>Tue Dec 15 07:11 → Tue Dec 15 08:13</span></span>
       <a class="go onlyall" href="#s/abd-r35-2">Open ↗</a>
     </div>
 <p class="desc onlys">Carries abd-v9sy.3 (tally, worktree required-repo-files, local; PR #398). Each skill ships requires.toml ([[file]], [[skill]], [[runtime]]); typed serde schema via sc-config; install/lint/compile read installed tables; no central list or constants. Apply ab-quality&#x27;s 8 size cuts (bead abd-v9sy.3 notes). Line delta reported; keep every test. Unblocks hexide phase b lint gate (6 REFERENCE_NOT_FOUND docs/architecture.md).</p>    <div class="mm" aria-hidden="true" title="Overview: click to jump"><span class="vp"></span></div>
     <div class="sc">
-      <div class="grid" style="--kl-1d:1.0;--kl-6h:1.0;--kl-1h:3.114;--kc-1d:1.0;--kc-6h:1.0;--kc-1h:1.536">
+      <div class="grid" style="--kl-1d:1.0;--kl-6h:1.0;--kl-1h:1.136;--kc-1d:1.0;--kc-6h:1.0;--kc-1h:1.136">
         <div class="lc ax">Agent</div><div class="tc ax"></div>
         <div class="lc gh g-dev" data-role="dev" role="button" tabindex="0">Dev <span class="cnt">· 1</span></div><div class="tc gh g-dev"><span class="hid">1 agent · 1 tasks hidden</span></div>
         <div class="lc ag g-dev" style="height:28px"><span class="nm" title="tally">tally</span><span class="n">1</span></div>
-        <div class="tc ag g-dev" style="height:28px"><div class="bar t-dev o-cancelled flag" id="t-abd-r35-2_group-dev" tabindex="0" data-r="0" data-b="abd-r35-2.group-dev" style="--xl:1.606%;--wl:33.259%;--xc:3.256%;--wc:67.439%;top:4px" data-card data-id="abd-r35-2.group-dev" data-st="deferred" data-ti="r35-2: dev" data-de="Dev work for sprint r35-2. The deliverables and acceptance criteria are on the sprint container abd-r35-2." data-lb="phase-r35 · stack:phase-r35 · stage:dev" data-m="Task	abd-r35-2.group-dev
+        <div class="tc ag g-dev" style="height:28px"><div class="bar t-dev o-cancelled flag" id="t-abd-r35-2_group-dev" tabindex="0" data-r="0" data-b="abd-r35-2.group-dev" style="--xl:4.403%;--wl:91.194%;--xc:4.403%;--wc:91.194%;top:4px" data-card data-id="abd-r35-2.group-dev" data-st="deferred" data-ti="r35-2: dev" data-de="Dev work for sprint r35-2. The deliverables and acceptance criteria are on the sprint container abd-r35-2." data-lb="phase-r35 · stack:phase-r35 · stage:dev" data-m="Task	abd-r35-2.group-dev
 Type	dev · bead task
 Agent	tally (dev)
 Outcome	cancelled
@@ -176,7 +176,7 @@ Closed	Tue Dec 15 08:13
 Duration	1h 02m
 Round	before QA rounds" data-fl="bead not closed (status deferred)"><span class="w" style="width:1.071%"></span><span class="s" style="left:1.071%"></span><span class="l">group-dev ✕</span></div></div>
         <div class="ov">
-<div class="tk l-1h-d l-1h-p" style="left:3.655%"><span>07:15</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:11.684%"><span>07:30</span></div><div class="tk l-1h-d l-1h-p" style="left:19.713%"><span>07:45</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:27.742%"><span>08:00</span></div><div class="tk l-1h-d l-1h-p" style="left:35.771%"><span>08:15</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:43.8%"><span>08:30</span></div><div class="tk l-1h-d l-1h-p" style="left:51.829%"><span>08:45</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:59.858%"><span>09:00</span></div><div class="tk l-1h-d l-1h-p" style="left:67.887%"><span>09:15</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:75.916%"><span>09:30</span></div><div class="tk l-1h-d l-1h-p" style="left:83.945%"><span>09:45</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:91.974%"><span>10:00</span></div><div class="dt m-l l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:1.606%">Tue Dec 15 07:11</div><div class="now m-l" style="left:98.394%"><span>generated</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:7.412%"><span>07:15</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:23.692%"><span>07:30</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:39.973%"><span>07:45</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:56.253%"><span>08:00</span></div><div class="dt m-c c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:3.256%">Tue Dec 15 07:11</div><div class="dt m-c c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:96.744%">Tue Dec 15 10:11</div><div class="brk m-c" style="left:70.695%;width:26.049%"><span>1h 59m idle</span></div><div class="now m-c" style="left:96.744%"><span>generated</span></div>        </div>
+<div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:10.023%"><span>07:15</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:32.038%"><span>07:30</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:54.052%"><span>07:45</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:76.067%"><span>08:00</span></div><div class="dt m-l l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:4.403%">Tue Dec 15 07:11</div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:10.023%"><span>07:15</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:32.038%"><span>07:30</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:54.052%"><span>07:45</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:76.067%"><span>08:00</span></div><div class="dt m-c c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:4.403%">Tue Dec 15 07:11</div>        </div>
       </div>
     </div>
 <div class="idle"><b>Idle this sprint:</b> ab-lead, ledger, ab-quality</div>    <section class="disc"><h3>⚠ Discrepancies — abd-r35-2 (1)</h3>
@@ -187,16 +187,16 @@ Round	before QA rounds" data-fl="bead not closed (status deferred)"><span class=
     <div class="nav2 onlys" style="padding:8px 12px 0;margin:0"><a href="#s/abd-r35-2">← abd-r35-2</a><a href="#all/abd-r35-3">all sprint Gantts</a><span></span></div>
     <div class="bh">
       <span class="id">abd-r35-3</span><span class="ttl">r35-3: CLAUDE.md/AGENTS.md cron-only work mandate</span>
-      <span class="pill open">deferred</span><span class="pill bad">⚠ 1 discrepancy</span>      <span class="facts"><span><b>1 round</b></span><span><b>2</b> tasks</span><span><b>3h 01m</b> elapsed</span><span><b>1.2 h</b> active</span><span>Tue Dec 15 07:11 → open (drawn to generated_at)</span></span>
+      <span class="pill deferred">deferred</span><span class="pill bad">⚠ 1 discrepancy</span>      <span class="facts"><span><b>1 round</b></span><span><b>2</b> tasks</span><span><b>1h 10m</b> elapsed</span><span><b>1.2 h</b> active</span><span>Tue Dec 15 07:11 → Tue Dec 15 08:21</span></span>
       <a class="go onlyall" href="#s/abd-r35-3">Open ↗</a>
     </div>
-<p class="desc onlys">Rand 12-15 via hex-lead (mirrors hexide-bd#291). Add to line 1 of CLAUDE.md and AGENTS.md (identical): &#x27;Agents take work only as beads assigned by a started phase&#x27;\&#x27;&#x27;s cron, never from direct messages.&#x27; Docs only.</p>    <div class="mm" aria-hidden="true" title="Overview: click to jump"><i class="seg-i t-dev" style="--xl:1.606%;--wl:19.995%;--xc:3.002%;--wc:37.375%"></i><span class="vp"></span></div>
+<p class="desc onlys">Rand 12-15 via hex-lead (mirrors hexide-bd#291). Add to line 1 of CLAUDE.md and AGENTS.md (identical): &#x27;Agents take work only as beads assigned by a started phase&#x27;\&#x27;&#x27;s cron, never from direct messages.&#x27; Docs only.</p>    <div class="mm" aria-hidden="true" title="Overview: click to jump"><i class="seg-i t-dev" style="--xl:3.95%;--wl:49.186%;--xc:3.95%;--wc:49.186%"></i><span class="vp"></span></div>
     <div class="sc">
-      <div class="grid" style="--kl-1d:1.0;--kl-6h:1.0;--kl-1h:3.114;--kc-1d:1.0;--kc-6h:1.0;--kc-1h:1.666">
+      <div class="grid" style="--kl-1d:1.0;--kl-6h:1.0;--kl-1h:1.266;--kc-1d:1.0;--kc-6h:1.0;--kc-1h:1.266">
         <div class="lc ax">Agent</div><div class="tc ax"></div>
-<div class="lc rr">Rounds</div><div class="tc rr"><span class="rc" data-r="1" style="--xl:21.612%;--wl:17.435%;--xc:40.396%;--wc:32.59%"><span>R1</span></span></div>        <div class="lc gh g-dev" data-role="dev" role="button" tabindex="0">Dev <span class="cnt">· 1</span></div><div class="tc gh g-dev"><span class="hid">1 agent · 1 tasks hidden</span></div>
+<div class="lc rr">Rounds</div><div class="tc rr"><span class="rc" data-r="1" style="--xl:53.162%;--wl:42.888%;--xc:53.162%;--wc:42.888%"><span>R1</span></span></div>        <div class="lc gh g-dev" data-role="dev" role="button" tabindex="0">Dev <span class="cnt">· 1</span></div><div class="tc gh g-dev"><span class="hid">1 agent · 1 tasks hidden</span></div>
         <div class="lc ag g-dev" style="height:28px"><span class="nm" title="ledger">ledger</span><span class="n">1</span></div>
-        <div class="tc ag g-dev" style="height:28px"><div class="bar t-dev o-completed" id="t-abd-r35-3_group-dev" tabindex="0" data-r="0" data-b="abd-r35-3.group-dev" style="--xl:1.606%;--wl:19.995%;--xc:3.002%;--wc:37.375%;top:4px" data-card data-id="abd-r35-3.group-dev" data-st="closed" data-ti="r35-3: dev" data-de="Dev work for sprint r35-3. The deliverables and acceptance criteria are on the sprint container abd-r35-3." data-lb="phase-r35 · stack:phase-r35 · stage:dev" data-m="Task	abd-r35-3.group-dev
+        <div class="tc ag g-dev" style="height:28px"><div class="bar t-dev o-completed" id="t-abd-r35-3_group-dev" tabindex="0" data-r="0" data-b="abd-r35-3.group-dev" style="--xl:3.95%;--wl:49.186%;--xc:3.95%;--wc:49.186%;top:4px" data-card data-id="abd-r35-3.group-dev" data-st="closed" data-ti="r35-3: dev" data-de="Dev work for sprint r35-3. The deliverables and acceptance criteria are on the sprint container abd-r35-3." data-lb="phase-r35 · stack:phase-r35 · stage:dev" data-m="Task	abd-r35-3.group-dev
 Type	dev · bead task
 Agent	ledger (dev)
 Outcome	completed
@@ -207,7 +207,7 @@ Duration	37m
 Round	before QA rounds" data-fl=""><span class="w" style="width:76.678%"></span><span class="s" style="left:76.678%"></span><span class="l">group-dev</span></div></div>
         <div class="lc gh g-qa" data-role="qa" role="button" tabindex="0">QA <span class="cnt">· 1</span></div><div class="tc gh g-qa"><span class="hid">1 agent · 1 tasks hidden</span></div>
         <div class="lc ag g-qa" style="height:28px"><span class="nm" title="ab-quality">ab-quality</span><span class="n">1</span></div>
-        <div class="tc ag g-qa" style="height:28px"><div class="bar t-qa o-cancelled flag" id="t-abd-r35-3_group-qa" tabindex="0" data-r="1" data-b="abd-r35-3.group-qa" style="--xl:21.612%;--wl:17.435%;--xc:40.396%;--wc:32.59%;top:4px" data-card data-id="abd-r35-3.group-qa" data-st="deferred" data-ti="r35-3: QA round 1" data-de="QA round 1 of abd-r35-3.group-dev (sprint r35-3), after its checked task closes." data-lb="phase-r35 · stack:phase-r35 · stage:qa" data-m="Task	abd-r35-3.group-qa
+        <div class="tc ag g-qa" style="height:28px"><div class="bar t-qa o-cancelled flag" id="t-abd-r35-3_group-qa" tabindex="0" data-r="1" data-b="abd-r35-3.group-qa" style="--xl:53.162%;--wl:42.888%;--xc:53.162%;--wc:42.888%;top:4px" data-card data-id="abd-r35-3.group-qa" data-st="deferred" data-ti="r35-3: QA round 1" data-de="QA round 1 of abd-r35-3.group-dev (sprint r35-3), after its checked task closes." data-lb="phase-r35 · stack:phase-r35 · stage:qa" data-m="Task	abd-r35-3.group-qa
 Type	qa · bead task
 Agent	ab-quality (qa)
 Outcome	cancelled
@@ -217,7 +217,7 @@ Closed	Tue Dec 15 08:21
 Duration	33m
 Round	1 of 1" data-fl="bead not closed (status deferred)"><span class="w" style="width:99.42%"></span><span class="s" style="left:99.42%"></span><span class="l">group-qa ✕</span></div></div>
         <div class="ov">
-<div class="rb" data-r="1" style="--xl:21.612%;--wl:17.435%;--xc:40.396%;--wc:32.59%"></div><div class="tk l-1h-d l-1h-p" style="left:3.653%"><span>07:15</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:11.682%"><span>07:30</span></div><div class="tk l-1h-d l-1h-p" style="left:19.711%"><span>07:45</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:27.74%"><span>08:00</span></div><div class="tk l-1h-d l-1h-p" style="left:35.769%"><span>08:15</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:43.799%"><span>08:30</span></div><div class="tk l-1h-d l-1h-p" style="left:51.828%"><span>08:45</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:59.857%"><span>09:00</span></div><div class="tk l-1h-d l-1h-p" style="left:67.886%"><span>09:15</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:75.915%"><span>09:30</span></div><div class="tk l-1h-d l-1h-p" style="left:83.944%"><span>09:45</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:91.974%"><span>10:00</span></div><div class="dt m-l l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:1.606%">Tue Dec 15 07:11</div><div class="now m-l" style="left:98.394%"><span>generated</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:6.828%"><span>07:15</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:21.836%"><span>07:30</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:36.844%"><span>07:45</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:51.852%"><span>08:00</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:66.86%"><span>08:15</span></div><div class="dt m-c c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:3.002%">Tue Dec 15 07:11</div><div class="dt m-c c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:96.998%">Tue Dec 15 10:11</div><div class="brk m-c" style="left:72.986%;width:24.012%"><span>1h 51m idle</span></div><div class="now m-c" style="left:96.998%"><span>generated</span></div>        </div>
+<div class="rb" data-r="1" style="--xl:53.162%;--wl:42.888%;--xc:53.162%;--wc:42.888%"></div><div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:8.985%"><span>07:15</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:28.736%"><span>07:30</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:48.487%"><span>07:45</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:68.237%"><span>08:00</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:87.988%"><span>08:15</span></div><div class="dt m-l l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:3.95%">Tue Dec 15 07:11</div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:8.985%"><span>07:15</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:28.736%"><span>07:30</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:48.487%"><span>07:45</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:68.237%"><span>08:00</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:87.988%"><span>08:15</span></div><div class="dt m-c c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:3.95%">Tue Dec 15 07:11</div>        </div>
       </div>
     </div>
 <div class="idle"><b>Idle this sprint:</b> ab-lead, tally</div>    <section class="disc"><h3>⚠ Discrepancies — abd-r35-3 (1)</h3>
