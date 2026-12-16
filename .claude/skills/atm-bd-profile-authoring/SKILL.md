@@ -9,6 +9,8 @@ Use this reference when authoring a profile or adding repository-specific conten
 
 **RULE 1 — One fact, one place.** Each class has exactly one reference file. Its front matter is the only place that class's facts—paths, layers, readers and extension points—are written; elsewhere, link to the reference instead of restating them.
 
+**RULE 2 — Profiles override; silence opts in.** "if a profile has an additional item to check or opt out of, they should be able to do so. if they do nothing, they opt-in to atm-bd default." (Rand, 15 Dec). Every subcommand runs through a `CoreProfile` method a profile may override; gaps: atm-bd#434.
+
 | Class | Reference |
 | --- | --- |
 | Role | [references/role.md](references/role.md) |
