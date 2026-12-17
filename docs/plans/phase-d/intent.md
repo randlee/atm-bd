@@ -1,19 +1,21 @@
 # Phase d intent
 
-Goal (Rand 16 Dec): Pydantic is the validation layer for verify/pour, TemplateVars at the hook, and the profile compiler, with the same models in all three; JSON schemas are generated from those models (one source); Rust-owned types (HookRequest, PhaseConfig) are not duplicated. Each stage's bead carries only the fields that stage needs. Release 0.25.38.
+Goal (Rand 16 Dec): Pydantic is the one validation layer, with the same models in verify/pour, at the hook (TemplateVars) and in the compiler; JSON schemas are generated from those models; Rust-owned types (HookRequest, PhaseConfig) are not duplicated. Each stage's bead carries only the fields that stage needs. Release 0.25.38.
+
+Priority (Rand 16 Dec): the items Rand discussed with arch-hex come first.
 
 ## Deliverables
-Priority order (Rand 16 Dec: the items discussed with arch-hex first): d-1, d-3, d-5, d-4, then d-2.
+- **d-1 validation-models (contract)**: pydantic>=2 in the wheel; orchestration's Pydantic bead models ported as they are first (ANC-014); TemplateVars with optional SelfCertify (#450); CloseBranch; schemas regenerated from the models, byte-identical with hexide-bd's; ADR-ABD-0009 and REQ-ABD-0083; the phase's line cap.
+- **d-2 verify-models**: verify and validate-plan validate every bead with the models; check_model's field loop deleted; an unreadable or malformed phase file fails both with a typed error naming the file and the parse error.
+- **d-3 close-branches**: atm-bd dispatches task.close to a profile-registered branch per bead stage, each validating its own TemplateVars model; default keeps today's single profile hook.
+- **d-4 compiler-models**: the compiler validates template vars, profile files and hook specs with the same models.
+- **d-5 same-agent**: same_agent in Rust with binding (hexide-bd#311 design and name table), HookRequest.assignee_team() (#449); atm-bd's own assignee compares use it.
+- **d-6 stage-fields**: lite's formulas stop writing fields nothing reads at that stage.
 
-- **d-1** ANC-014: port orchestration's Pydantic bead models as they are first; verify and pour validate every bead with them; atm-beads/schemas are generated from them and stay byte-identical with hexide-bd's; check_model's required-field loop is deleted.
-- **d-2** Lite's formulas stop writing metadata that nothing reads at that stage ("I do not want fields that are not necessary for a bd at a particular stage"). Required-only schemas for triage, review, audit and land are proposed to Rand and hexide-bd before they are added.
-- **d-3** atm-bd#450: `TemplateVars` (optional `SelfCertify`) is a Pydantic model checked at the hook level (Rand 16 Dec: "yes pydantic checks at the hook level for template vars"); adds pydantic>=2 to the wheel. atm-bd#449 `HookRequest.assignee_team()`.
-- **d-3 (cont.)** `same_agent` moved into atm-bd (Rand 16 Dec: "I would like same_agent logic moved to atm-bd ... add to his line cap"), from hexide-bd#311's design and name table; atm-bd's own assignee compares use it; its lines are added to the cap.
-- **d-4** The profile compiler validates templates' declared vars against TemplateVars and parses phase/profile files and hook-spec YAML into their models before a phase starts. An unreadable or malformed phase file fails both `atm-bd verify` and validate-plan with a typed error naming the file and the parse error (Rand 16 Dec).
-- **d-5** atm-bd dispatches task.close to a profile-registered branch per bead stage, each with its own Pydantic model (Rand 16 Dec); default keeps today's single entry point.
+Waves: d-1 and d-5 first; then d-2, d-3, d-4, d-6 in parallel. Critical path 2, sprint count 6.
 
 ## Out of scope
-Editing the shared schemas without hexide-bd's agreement; #398, #434, #438, #439; session-start hooks.
+Changing the shared models without hexide-bd's agreement; #398 (carried to the next phase); #434, #438, #439; session-start hooks.
 
 ## Budget
-Production .py (non-comment) at or under the cap in effect after #447 lands; d-1 deletes check_model code it replaces. Any raise is reported with its count before merge.
+One cap for the phase, set in d-1, signed by Rand at plan review (estimate about +545 production lines over 7288). Comment-only lines and tests are exempt.
