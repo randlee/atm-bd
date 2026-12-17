@@ -13,6 +13,7 @@ import sc_compose
 import yaml
 
 from . import hook_check
+from .hook_contract import timeout_issues
 from .models.route_contract import load_model
 
 _RENDER_ERRORS = (IndexError, OSError, TypeError, ValueError, subprocess.TimeoutExpired, sc_compose.ScConfigError)
@@ -103,6 +104,41 @@ def hook_stage(profile, root: Path) -> tuple[list[dict], list[dict]]:
     return graphs, issues
 
 
+def module_contract_issues(profile: dict, root: Path, sources: dict[str, Path]) -> list[dict]:
+    issues = []
+    registered = [(path, "hook") for path in profile.get("hooks", {}).values()]
+    if profile.get("routes"):
+        registered.append(("atm_bd/route_hook.py", "cron" if profile.get("cron") else "hook"))
+    elif profile.get("cron"):
+        registered.append((profile["cron"], "cron"))
+    for module, kind in dict.fromkeys(registered):
+        path = (
+            Path(__file__).with_name("route_hook.py")
+            if module == "atm_bd/route_hook.py"
+            else (sources.get(module) or root / module)
+        )
+        if not path.is_file():
+            path = next((value for key, value in sources.items() if key.endswith("/" + module)), path)
+        try:
+            for name in timeout_issues(path, kind):
+                issues.append(
+                    {
+                        "status": "HOOK_CONTRACT_INVALID",
+                        "where": module,
+                        "message": f"{name}: declare exactly one integer {name}",
+                    }
+                )
+        except (OSError, SyntaxError) as error:
+            issues.append(
+                {
+                    "status": "HOOK_CONTRACT_INVALID",
+                    "where": module,
+                    "message": f"module unreadable: {error}; supply a valid Python module",
+                }
+            )
+    return issues
+
+
 def compile_transactions(root: Path, *, sources: dict[str, Path] | None = None) -> dict:
     sources = sources or {p.relative_to(root).as_posix(): p for p in root.rglob("*") if p.is_file()}
     profile = tomllib.loads(sources["profile.toml"].read_text())
@@ -112,6 +148,7 @@ def compile_transactions(root: Path, *, sources: dict[str, Path] | None = None) 
     rel = lambda p: p.as_posix()
     source = lambda p: sources[rel(p)]
     E, issues = [], []
+    issues.extend(module_contract_issues(profile, root, sources))
 
     def edge(a, rel_, b, ev):
         E.append({"from": a, "rel": rel_, "to": b, "ev": ev})
