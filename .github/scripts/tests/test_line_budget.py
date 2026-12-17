@@ -28,7 +28,8 @@ def test_over_budget_fails_with_remedy(tmp_path, capsys):
     root = _tree(tmp_path)
     assert line_budget.main(["--budget", "2", str(root)]) == 1
     assert capsys.readouterr().err == (
-        "LINE_BUDGET_EXCEEDED: non-test Python is 3 lines, budget 2. Remove 1 lines, then retry.\n"
+        "LINE_BUDGET_EXCEEDED: non-test Python is 3 lines, budget 2. Remove 1 lines, then retry. "
+        'Over line_budget: file it for the architect\'s triage (architect role, "Line-budget overruns"); never route it to the owner.\n'
     )
 
 
@@ -43,3 +44,12 @@ def test_missing_root_refuses(tmp_path):
         )
     else:
         raise AssertionError("missing root did not refuse")
+
+
+def test_skips_only_comment_lines(tmp_path):
+    root = _tree(tmp_path)
+    (root / "a.py").write_text(
+        '# comment\n  # indented comment\n\t# tabbed comment\n\nx = "# value"  # inline\n"""docstring\ntext\n"""\n',
+        encoding="utf-8",
+    )
+    assert line_budget.count([root])[str(root / "a.py")] == 5

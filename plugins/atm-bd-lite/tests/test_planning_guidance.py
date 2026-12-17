@@ -43,7 +43,7 @@ def test_triage_uses_a_validated_vars_file_before_closing(tmp_path):
     step = ET.fromstring(result.stdout).find("./steps/step[@id='c']")
     assert step is not None and step.text is not None
     command = step.text
-    assert 'printf \'%s\\n\' \'{"fixes":["<fix id>"]}\' > "$TRIAGE_VARS"' in command
+    assert "--arg phase 'p' --argjson fixes" in command
     assert command.count('--vars "$TRIAGE_VARS"') == 2
     assert (
         command.index("atm compose")
@@ -53,7 +53,7 @@ def test_triage_uses_a_validated_vars_file_before_closing(tmp_path):
     assert "set -e" in command
 
     values = tmp_path / "triage-close.json"
-    values.write_text(json.dumps({"fixes": ["fix-1", "fix-2"]}))
+    values.write_text(json.dumps({"phase": "lite", "fixes": ["fix-1", "fix-2"]}))
     rendered = subprocess.run(
         [
             atm,
@@ -174,5 +174,5 @@ def test_rendered_triage_instructs_lead_to_link_and_record_stack(tmp_path):
     assert "metadata.stack_bead" in text and "stack_number" in text
     assert "if this PR is already in `layers`" in text
     assert "--if-assignee" in text and "release the lock" in text
-    assert text.index("First layer:") < text.index("Group the findings")
+    assert text.index("First layer:") < text.index("Group the `fix` findings")
     assert "do not close triage" in text

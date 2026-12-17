@@ -11,6 +11,8 @@ def test_no_bd_lists_outside_shared_module():
     for name in names.splitlines():
         if any(part in {"test", "tests", "fixtures"} for part in Path(name).parts) or name.endswith("/atm_bd/bd.py"):
             continue
+        if not (repo / name).is_file():
+            continue
         tree = ast.parse((repo / name).read_text(), filename=name)
         for node in ast.walk(tree):
             if not isinstance(node, ast.Call):
@@ -172,3 +174,22 @@ def test_plan_beads_use_scoped_shared_reads():
         "--json",
     ]
     assert calls[1][1:4] == ["list", "--id", "parent"]
+
+
+def test_ids_select_all_statuses_and_preserve_missing():
+    import json
+
+    from atm_bd.bd import Bd
+
+    rows = [{"id": "h", "status": "hooked"}, {"id": "p", "status": "pinned"}]
+
+    def runner(args, **kwargs):
+        selected = args[args.index("--status") + 1].split(",")
+        assert set(selected) == {"open", "in_progress", "hooked", "blocked", "deferred", "pinned", "closed"}
+        requested = args[args.index("--id") + 1].split(",")
+        result = [row for row in rows if row["id"] in requested and row["status"] in selected]
+        return subprocess.CompletedProcess(args, 0, json.dumps(result), "")
+
+    bd = Bd(runner=runner)
+    assert bd.ids(["h", "p", "missing"]) == rows
+    assert bd.ids(["missing"]) == []

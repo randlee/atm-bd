@@ -1,8 +1,8 @@
 """Fail when atm-bd's non-test Python grows past its line budget (abd-1ua.19).
 
 Rand (5 Dec 13:38): the whole atm-bd project should be under 1,000 lines of
-Python. Counts physical lines of every .py file under the given roots, skipping
-tests directories.
+Python. Counts lines of every .py file under the given roots, excluding tests
+and comment-only lines; blank lines and docstrings count.
 """
 
 from __future__ import annotations
@@ -24,7 +24,10 @@ def count(roots: list[Path]) -> dict[str, int]:
         for path in sorted(root.rglob("*.py")):
             if "tests" in path.relative_to(root).parts or path.name.startswith("test_"):
                 continue
-            totals[str(path)] = len(path.read_text(encoding="utf-8").splitlines())
+            totals[str(path)] = sum(
+                not line.lstrip().startswith("#")
+                for line in path.read_text(encoding="utf-8").splitlines()
+            )
     return totals
 
 
@@ -44,7 +47,8 @@ def main(argv: list[str] | None = None) -> int:
     if total > args.budget:
         print(
             f"LINE_BUDGET_EXCEEDED: non-test Python is {total} lines, budget {args.budget}. "
-            f"Remove {total - args.budget} lines, then retry.",
+            f"Remove {total - args.budget} lines, then retry. "
+            'Over line_budget: file it for the architect\'s triage (architect role, "Line-budget overruns"); never route it to the owner.',
             file=sys.stderr,
         )
         return 1

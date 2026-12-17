@@ -22,6 +22,32 @@
     "SprintMetadata": {
       "additionalProperties": true,
       "properties": {
+        "branch": {
+          "minLength": 1,
+          "title": "Branch",
+          "type": "string"
+        },
+        "worktree": {
+          "minLength": 1,
+          "title": "Worktree",
+          "type": "string"
+        },
+        "pr_target": {
+          "minLength": 1,
+          "title": "Pr Target",
+          "type": "string"
+        },
+        "difficulty": {
+          "enum": [
+            "hard",
+            "normal",
+            "fast",
+            "medium",
+            "easy"
+          ],
+          "title": "Difficulty",
+          "type": "string"
+        },
         "requirements": {
           "items": {
             "minLength": 1,
@@ -38,45 +64,25 @@
           "title": "Adrs",
           "type": "array"
         },
-        "worktree": {
-          "minLength": 1,
-          "title": "Worktree",
-          "type": "string"
-        },
-        "branch": {
-          "minLength": 1,
-          "title": "Branch",
-          "type": "string"
-        },
-        "pr_target": {
-          "minLength": 1,
-          "title": "Pr Target",
-          "type": "string"
-        },
-        "difficulty": {
-          "enum": [
-            "hard",
-            "normal",
-            "fast"
-          ],
-          "title": "Difficulty",
-          "type": "string"
+        "line_budget": {
+          "title": "Line Budget",
+          "type": "integer"
         }
       },
       "required": [
+        "branch",
+        "worktree",
+        "pr_target",
+        "difficulty",
         "requirements",
         "adrs",
-        "worktree",
-        "branch",
-        "pr_target",
-        "difficulty"
+        "line_budget"
       ],
       "title": "SprintMetadata",
       "type": "object"
     }
   },
   "additionalProperties": true,
-  "description": "A stage:sprint container: the plan fields; its execution graph is supplied by the profile.",
   "properties": {
     "id": {
       "minLength": 1,
@@ -92,7 +98,7 @@
       "type": "array"
     },
     "description": {
-      "pattern": "(?m)^## Deliverables\\s*\\n(?:\\s*\\n)*\\s*1[.)]\\s+\\S",
+      "pattern": "(?m)^## Deliverables[^\\n]*\\n(?:[^\\n#][^\\n]*\\n|\\n)*[ \\t]*1[.)][ \\t]+\\S",
       "title": "Description",
       "type": "string"
     },

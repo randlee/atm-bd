@@ -1,6 +1,6 @@
 [project]
 name = "atm-bd"
-version = "0.25.35"
+version = "0.25.44"
 description = "atm-bd framework contract: hook and monitor types, ATM hook wire (pyo3 bindings)"
 readme = "../../README.md"
 license = "MIT"
@@ -8,6 +8,7 @@ authors = [{ name = "Rand Lee" }]
 requires-python = ">=3.11"
 dependencies = [
     "packaging>=24",
+    "pydantic>=2,<3",
     "pyyaml>=6.0,<7",
     "sc-compose>=1.5.0",
     "tomlkit>=0.13",
@@ -48,6 +49,7 @@ include = [
     { path = "python/atm_bd/qa/*", format = ["sdist", "wheel"] },
     { path = "python/atm_bd/qa/examples/*.json", format = ["sdist", "wheel"] },
     { path = "python/atm_bd/qa/examples/*.md", format = ["sdist", "wheel"] },
+    { path = "python/atm_bd/report_templates/*", format = ["sdist", "wheel"] },
     { path = "atm-bd-lite/**/*", from = "out-dir", to = "atm_bd_lite/assets/skills/" },
     { path = "assets/profile.toml", from = "out-dir", to = "atm_bd_lite/" },
     { path = "assets/roles.toml", from = "out-dir", to = "atm_bd_lite/" },

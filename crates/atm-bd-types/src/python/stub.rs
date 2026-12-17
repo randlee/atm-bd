@@ -74,6 +74,8 @@ class PhaseContext:
 class PhaseProfile(typing.Protocol):
     r"""The one contract a profile implements: one method per atm-bd command. Subclass
     atm_bd.profile.CoreProfile for the core default of each and override only what differs."""
+    def hook_adapters(self) -> dict[str, typing.Callable[[dict[str, str]], dict]]:
+        r"""Hook specification paths and their controlled adapters."""
     def install(self, ctx: PhaseContext) -> list[str]:
         r"""Install the profile and return agent instruction blocks."""
     def upgrade(self, ctx: PhaseContext, *, from_version: str, to_version: str) -> list[str]:
@@ -82,6 +84,8 @@ class PhaseProfile(typing.Protocol):
         r"""`atm-bd start --phase <x>`: register the profile's hook scripts and the cron with atm."""
     def stop(self, ctx: PhaseContext) -> list[AtmCommand]:
         r"""`atm-bd stop --phase <x>`: unregister them; the last step of the phase-ending process."""
+    def cancel(self, ctx: PhaseContext, reason: str) -> None:
+        r"""`atm-bd cancel --phase <x> --reason <reason>`: cancel the phase work."""
     def validate(self, ctx: PhaseContext) -> list[Finding]:
         r"""`atm-bd verify --phase <x>`: findings; a blocking one refuses `atm-bd start`."""
     def cron(self, ctx: PhaseContext) -> list[AtmCommand]:
@@ -105,6 +109,7 @@ pub(crate) fn plugin() -> String {
         PyStartTransition::stub(),
         format!("{}\n", PyCloseTransition::stub()),
         PyTemplate::stub(),
+        PyOutcome::stub(),
         PyErrorId::stub(),
         REFUSAL_STUB.to_owned(),
         format!("{}\n", PyLayer::stub()),
@@ -146,7 +151,9 @@ pub(crate) fn plugin() -> String {
         PARAMS_STUB.to_owned(),
         CRON.to_owned(),
         PHASE_PROFILE.to_owned(),
+        PyRoute::stub(),
         PyProfile::stub(),
+        "def same_agent(assignee: str | None, agent: str, agent_team: str, hook_team: str) -> bool: ...\n".to_owned(),
     ]
     .join("\n")
 }

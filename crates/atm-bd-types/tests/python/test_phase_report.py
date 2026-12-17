@@ -55,6 +55,21 @@ def test_unknown_root_is_refused_with_remedy(fixture_env: Path) -> None:
     assert err.value.remedy == "pass the id of an existing phase root bead"
 
 
+def test_assignee_compare_uses_same_agent_team_semantics() -> None:
+    task = {
+        "bead_id": "b1",
+        "task_id": "t1",
+        "agent": "comp@team",
+        "assigned_at": None,
+        "started_at": None,
+        "closed_at": None,
+    }
+    bead = {"b1": {"id": "b1", "assignee": "comp", "status": "open"}}
+    assert phase_report.discrepancies([task], bead, [], [], {}, "team") == []
+    task["agent"] = "comp@other"
+    assert phase_report.discrepancies([task], bead, [], [], {}, "team")[0]["kind"] == "claim-agent-mismatch"
+
+
 def test_findings_triage_rows_ratios_and_discrepancies() -> None:
     beads = {b["id"]: b for b in json.loads((FIXTURE / "findings-beads.json").read_text())}
     report = phase_report.findings(beads, ["s1"], lambda p: p if p == "s1" else None)
@@ -97,6 +112,73 @@ def test_findings_triage_rows_ratios_and_discrepancies() -> None:
         },
         {"kind": "sprint-one-fix-per-finding", "bead_id": "s1", "task_id": "", "detail": "1:1"},
     ]
+
+
+def test_collect_excludes_findings_from_task_scope_but_keeps_triage(
+    fixture_env: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    load = phase_report.load_beads
+
+    def add_rows(beads_dir: Path, phase: str) -> dict:
+        beads = load(beads_dir, phase)
+        beads.update(
+            {
+                "p7-f": {
+                    "id": "p7-f",
+                    "parent": "p7",
+                    "status": "closed",
+                    "labels": ["stage:finding"],
+                    "metadata": {"triage_bead": "p7.review"},
+                },
+                "p7-review-f": {
+                    "id": "p7-review-f",
+                    "parent": "p7",
+                    "status": "closed",
+                    "labels": ["stage:review"],
+                    "metadata": {"triage_bead": "p7.review"},
+                },
+                "p7-triage": {
+                    "id": "p7-triage",
+                    "parent": "p7.sprint-1",
+                    "status": "closed",
+                    "labels": ["stage:triage"],
+                },
+            }
+        )
+        return beads
+
+    monkeypatch.setattr(phase_report, "load_beads", add_rows)
+    result = phase_report.collect(fixture_env, "atm-bd", "p7", "p7")
+    actual = [
+        (d["kind"], d["bead_id"])
+        for d in result["discrepancies"]
+        if d["kind"] == "bead-closed-no-task-close" and d["bead_id"] in {"p7-f", "p7-review-f", "p7-triage"}
+    ]
+    assert actual == [("bead-closed-no-task-close", "p7-triage")]
+    triage = next(
+        row for section in result["findings"]["sections"] for row in section["triage"] if row["finding"] == "p7-f"
+    )
+    assert triage["decided_by"] == "p7.review"
+
+
+def test_findings_include_triaged_review_beads() -> None:
+    triage = {
+        "abd-c-4-f2": "abd-c-4.group-triage",
+        "abd-vgup": "abd-phase-c.end-fixes",
+        "abd-phase-c-review-f1": "abd-phase-c.end-fixes",
+        "abd-c-readability-f1": "abd-phase-c.end-fixes.readability-r1-triage",
+    }
+    beads = {
+        bead: {
+            "id": bead,
+            "labels": ["stage:review" if bead == "abd-vgup" else "stage:finding"],
+            "metadata": {"triage_bead": decided_by},
+        }
+        for bead, decided_by in triage.items()
+    }
+    report = phase_report.findings(beads, [], lambda _: None)
+    rows = {row["finding"]: row["decided_by"] for section in report["sections"] for row in section["triage"]}
+    assert rows == triage
 
 
 def test_deferred_rows_reason_fallback_and_missing_reason_discrepancy() -> None:

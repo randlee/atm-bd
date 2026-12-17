@@ -27,7 +27,7 @@ refuse() {
     bd update "$TASK_ID" --if-assignee "$ATM_IDENTITY" --status open --assignee "" --actor "$ATM_IDENTITY" || return 1
     bd show "$TASK_ID" --json | jq -e '.[0] | .status == "open" and ((.assignee // "") == "")' >/dev/null || return 1
   fi
-  jq -cn --arg task_id "$TASK_ID" --arg stage dev --arg bead_state open --arg generated_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg reason_md "$2" '{task_id:$task_id,stage:$stage,bead_state:$bead_state,generated_at:$generated_at,reason_md:$reason_md}' > "$SCRATCH/$TASK_ID-refuse.json"
+  jq -cn --arg task_id "$TASK_ID" --arg phase "$PHASE" --arg stage dev --arg bead_state open --arg generated_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg reason_md "$2" '{task_id:$task_id,phase:$phase,stage:$stage,bead_state:$bead_state,generated_at:$generated_at,reason_md:$reason_md}' > "$SCRATCH/$TASK_ID-refuse.json"
   (cd "$PRIMARY" && atm task close "$TASK_ID" "$1" --template {{ templates | string | cdata_escape }}/refuse.md.j2 --vars "$SCRATCH/$TASK_ID-refuse.json")
 }
 if ! ROW=$(bd show "$TASK_ID" --json 2>"$SCRATCH/show.err" | jq -e '.[0]'); then
@@ -98,7 +98,7 @@ if [ -n "$BLOCKERS" ]; then
   refuse refused "NOT_READY: $TASK_ID has open blockers: $BLOCKERS; bead returned open and unassigned"
   exit 0
 fi
-if ! atm task start "$TASK_ID" "Implement the assigned lite development work."; then
+if ! jq -cn --arg phase "$PHASE" --arg task_id "$TASK_ID" '{phase:$phase,task_id:$task_id}' | atm task start "$TASK_ID" --template {{ templates | string | cdata_escape }}/task-start.md.j2 --vars -; then
   bd update "$TASK_ID" --status open --assignee "" --actor "$ATM_IDENTITY"
   refuse refused 'GATE_CANNOT_RUN: atm task start failed after claim; bead returned open and unassigned'
   exit 0
@@ -153,20 +153,18 @@ TOP=$(printf '%s' "$META" | jq -er '.layers[-1].branch // .trunk')
 PR=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')
 test -n "$PR" && test "$PR" != null
 PR_BASE=$(gh pr view "$PR" --json baseRefName --jq '.baseRefName')
-if [ "$PR_BASE" != "$TOP" ]; then printf 'Stack top moved from %s to %s; rebase and update the PR before closing.\n' "$PR_BASE" "$TOP" >&2; exit 1; fi
+if [ "$PR_BASE" != "$TOP" ]; then printf 'Stack top moved from %s to %s: rebase onto origin/%s, push, run gh pr edit %s --base %s, then rerun this close.\n' "$PR_BASE" "$TOP" "$TOP" "$PR" "$TOP" >&2; exit 1; fi
 HEAD=$(git -C "$WORKTREE" rev-parse HEAD)
-UPDATED=$(printf '%s' "$META" | jq --arg branch "$BRANCH" --arg head "$HEAD" --arg base "$TOP" --argjson pr "$PR" '.layers += [{branch:$branch,head:$head,pr:$pr,base:$base}]')
-bd update "$STACK" --if-assignee "$ATM_IDENTITY" --metadata "$UPDATED"
 QA=$(printf '%s' "$ROW" | jq -er '.metadata.qa_bead')
 QA_META=$(bd show "$QA" --json | jq -e '.[0].metadata // {}')
 QA_UPDATED=$(printf '%s' "$QA_META" | jq --arg repo "$REPO" --argjson pr_number "$PR" --arg branch "$BRANCH" --arg commit "$HEAD" '. + {repo:$repo,pr_number:$pr_number,branch:$branch,commit:$commit}')
 bd update "$QA" --metadata "$QA_UPDATED"
 bd close "$TASK_ID"
 CLOSE_VARS="$SCRATCH/$TASK_ID-close.json"
-jq -cn --arg branch "$BRANCH" --arg head "$HEAD" --arg pr "$PR" --arg base "$TOP" '{branch:$branch,head:$head,pr:$pr,base:$base}' > "$CLOSE_VARS"
+jq -cn --arg phase "$PHASE" --arg branch "$BRANCH" --arg head "$HEAD" --arg pr "$PR" --arg base "$TOP" '{phase:$phase,branch:$branch,head:$head,pr:$pr,base:$base}' > "$CLOSE_VARS"
 atm task close "$TASK_ID" completed --template {{ templates | string | cdata_escape }}/dev-close.md.j2 --vars "$CLOSE_VARS"
 ```
 
-Done when the layer is pushed, its PR is open against the current stack top, and the stack bead records it. If close fails, read the error, fix its named cause, and retry; do not end your turn while its ATM task is open.
+Done when the branch is pushed, its PR is open against the current stack top, and the QA bead records it. The dev never writes the stack ledger; triage records the layer. If close fails, read the error, fix its named cause, and retry; do not end your turn while its ATM task is open.
   ]]></instructions>
 </dev-task>

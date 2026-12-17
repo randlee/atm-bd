@@ -85,7 +85,17 @@ elif args[0] != "update":
 """)
     bd.chmod(0o755)
     fake_atm = binary / "atm"
-    fake_atm.write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$ATM_LOG"\n')
+    fake_atm.write_text(
+        """#!/usr/bin/env python3
+import json, os, sys
+args = sys.argv[1:]
+received = None
+if "--vars" in args and args[args.index("--vars") + 1] == "-":
+    received = json.loads(sys.stdin.read())
+with open(os.environ["ATM_LOG"], "a") as log:
+    log.write(json.dumps({"args": args, "vars": received}) + "\\n")
+"""
+    )
     fake_atm.chmod(0o755)
     variables = tmp_path / "vars.json"
     variables.write_text(
@@ -174,4 +184,12 @@ elif args[0] != "update":
         "status": "in_progress",
         "assignee": "dev-y",
     }
-    assert (tmp_path / "atm.log").read_text().count("task start task") == 2
+    calls = [
+        json.loads(line) for line in (tmp_path / "atm.log").read_text().splitlines()
+    ]
+    starts = [call for call in calls if call["args"][:3] == ["task", "start", "task"]]
+    assert len(starts) == 2
+    assert [call["vars"] for call in starts] == [
+        {"phase": "p", "task_id": "task"},
+        {"phase": "p", "task_id": "task"},
+    ]

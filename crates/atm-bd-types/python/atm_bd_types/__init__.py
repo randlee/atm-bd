@@ -30,6 +30,7 @@ from atm_bd_types._native import (
     Layer,
     Merged,
     Notify,
+    Outcome,
     Params,
     PatchKind,
     PhaseConfig,
@@ -44,6 +45,7 @@ from atm_bd_types._native import (
     RemoteBranch,
     Report,
     ReviewTarget,
+    Route,
     Stack,
     StackFact,
     Stage,
@@ -54,6 +56,7 @@ from atm_bd_types._native import (
     TaskState,
     Template,
     load_phase_config,
+    same_agent,
 )
 
 Sha: typing.TypeAlias = str
@@ -106,10 +109,12 @@ class PhaseContext:
 class PhaseProfile(typing.Protocol):
     """The one contract a profile implements: one method per atm-bd command."""
 
+    def hook_adapters(self) -> builtins.dict[str, typing.Callable[[builtins.dict[str, str]], builtins.dict]]: ...
     def install(self, ctx: PhaseContext) -> builtins.list[str]: ...
     def upgrade(self, ctx: PhaseContext, *, from_version: str, to_version: str) -> builtins.list[str]: ...
     def start(self, ctx: PhaseContext) -> builtins.list[AtmCommand]: ...
     def stop(self, ctx: PhaseContext) -> builtins.list[AtmCommand]: ...
+    def cancel(self, ctx: PhaseContext, reason: str) -> None: ...
     def validate(self, ctx: PhaseContext) -> builtins.list[Finding]: ...
     def cron(self, ctx: PhaseContext) -> builtins.list[AtmCommand]: ...
     def queues(self, ctx: PhaseContext) -> Queues: ...
@@ -141,6 +146,7 @@ __all__ = [
     "Layer",
     "Merged",
     "Notify",
+    "Outcome",
     "Params",
     "PatchKind",
     "PhaseConfig",
@@ -159,6 +165,7 @@ __all__ = [
     "RemoteBranch",
     "Report",
     "ReviewTarget",
+    "Route",
     "Sha",
     "Stack",
     "StackFact",
@@ -170,4 +177,5 @@ __all__ = [
     "TaskState",
     "Template",
     "load_phase_config",
+    "same_agent",
 ]

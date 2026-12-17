@@ -75,6 +75,11 @@ class Template(enum.Enum):
     QA_FINDINGS = ...
     LAND_CLOSE = ...
 
+class Outcome(enum.Enum):
+    COMPLETED = ...
+    REFUSED = ...
+    CANCELLED = ...
+
 class ErrorId(enum.Enum):
     REQUEST_INVALID = ...
     PHASE_UNREADABLE = ...
@@ -208,6 +213,7 @@ class PhaseConfig:
     provider: dict[str, object] | None = None
     plan: str | None = None
     root: str | None = None
+    match_patterns: list[str] | None = None
     lead: str | None = None
 
 def load_phase_config(path: str, *, allow_missing_phase_lead: bool = False) -> PhaseConfig | Refusal: ...
@@ -240,6 +246,8 @@ class BeadPatch:
 class HookRequest:
     @staticmethod
     def parse(stdin: str) -> HookRequest | Refusal: ...
+    @property
+    def hook(self) -> str: ...
     def is_phase_task(self) -> bool: ...
     @property
     def phase(self) -> str: ...
@@ -250,7 +258,17 @@ class HookRequest:
     @property
     def task_id(self) -> str: ...
     @property
+    def team(self) -> str: ...
+    @property
+    def caller_team(self) -> str: ...
+    @property
     def assignee(self) -> str | None: ...
+    @property
+    def assignee_team(self) -> str | None: ...
+    @property
+    def outcome(self) -> Outcome | None: ...
+    def template_type(self) -> str | None: ...
+    def template_vars(self) -> dict[str, object] | None: ...
     @property
     def close_report(self) -> str | None: ...
     @property
@@ -465,6 +483,8 @@ class PhaseContext:
 class PhaseProfile(typing.Protocol):
     r"""The one contract a profile implements: one method per atm-bd command. Subclass
     atm_bd.profile.CoreProfile for the core default of each and override only what differs."""
+    def hook_adapters(self) -> dict[str, typing.Callable[[dict[str, str]], dict]]:
+        r"""Hook specification paths and their controlled adapters."""
     def install(self, ctx: PhaseContext) -> list[str]:
         r"""Install the profile and return agent instruction blocks."""
     def upgrade(self, ctx: PhaseContext, *, from_version: str, to_version: str) -> list[str]:
@@ -473,6 +493,8 @@ class PhaseProfile(typing.Protocol):
         r"""`atm-bd start --phase <x>`: register the profile's hook scripts and the cron with atm."""
     def stop(self, ctx: PhaseContext) -> list[AtmCommand]:
         r"""`atm-bd stop --phase <x>`: unregister them; the last step of the phase-ending process."""
+    def cancel(self, ctx: PhaseContext, reason: str) -> None:
+        r"""`atm-bd cancel --phase <x> --reason <reason>`: cancel the phase work."""
     def validate(self, ctx: PhaseContext) -> list[Finding]:
         r"""`atm-bd verify --phase <x>`: findings; a blocking one refuses `atm-bd start`."""
     def cron(self, ctx: PhaseContext) -> list[AtmCommand]:
@@ -485,6 +507,15 @@ class PhaseProfile(typing.Protocol):
         r"""`atm-bd instructions`: the lines an agent with `role` gets for this phase; the core default reads the profile's installed roles.toml and returns `<profile> active on phase <phase>; read <path>`."""
 
 @_record
+class Route:
+    r"""A typed route from a hook and template type to its model and script."""
+    hook: str
+    types: list[str]
+    model: str
+    script: str
+    stages: list[str] = ...
+
+@_record
 class Profile:
     r"""A plug-in's profile.toml: the team pipeline (stages in order), ATM hook -> script, templates, policy, optional cron script. Paths relative to the manifest."""
     name: str
@@ -494,3 +525,6 @@ class Profile:
     policy: str
     cron: str | None = None
     close_types: list[str] = ...
+    routes: list[Route] = ...
+
+def same_agent(assignee: str | None, agent: str, agent_team: str, hook_team: str) -> bool: ...

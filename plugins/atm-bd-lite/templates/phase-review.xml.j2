@@ -7,24 +7,27 @@ required_variables: [templates, task_id, phase, worktree_path, base_commit, repo
 metadata:
   examples: {default: {templates: /example/templates, task_id: example, phase: example, worktree_path: example, base_commit: example,
     repo: example, pr_number: 1, branch: example, commit: example}}
+  type: review-assignment
+  tags: [stage:review, profile:lite]
 ---
 <atm-review id="{{ task_id }}" phase="{{ phase }}">
   <worktree><![CDATA[{{ worktree_path | string | cdata_escape }}]]></worktree>
-  <instructions><![CDATA[Start with `atm task start {{ task_id | string | cdata_escape }}`. Use repository `{{ repo | string | cdata_escape }}`, PR `{{ pr_number | string | cdata_escape }}`, branch `{{ branch | string | cdata_escape }}` and commit `{{ commit | string | cdata_escape }}` from this bead; verify the integration head matches that commit and review the phase changes since `{{ base_commit | string | cdata_escape }}` against the phase plan and requirements. Read the phase plan and its work beads. Inspect changed source and run focused checks at the pinned commit; verify each cited file and line at that commit. Report each concrete finding with severity, location, evidence and recommendation; do not change source or file findings on behalf of the lead. If no findings remain, close the bead, then the task with the active profile's QA PASS template and the pinned SHA:
+  <instructions><![CDATA[Start with `jq -cn --arg phase "{{ phase }}" --arg task_id "{{ task_id }}" '{phase:$phase,task_id:$task_id}' | atm task start {{ task_id | string | cdata_escape }} --template {{ templates | string | cdata_escape }}/task-start.md.j2 --vars -`. Use repository `{{ repo | string | cdata_escape }}`, PR `{{ pr_number | string | cdata_escape }}`, branch `{{ branch | string | cdata_escape }}` and commit `{{ commit | string | cdata_escape }}` from this bead; verify the integration head matches that commit and review the phase changes since `{{ base_commit | string | cdata_escape }}` against the phase plan and requirements. Read the phase plan and its work beads. Inspect changed source and run focused checks at the pinned commit; verify each cited file and line at that commit. Report each concrete finding with severity, location, evidence and recommendation; do not change source or file findings on behalf of the lead. If no findings remain, close the bead, then the task through the review-close route:
 ```
 set -euo pipefail
 bd close {{ task_id | string | cdata_escape }}
-VARS="${TMPDIR:-/tmp}/{{ task_id | string | cdata_escape }}-qa-pass.json"
-jq -cn --arg sha '{{ commit | string | cdata_escape }}' --arg warning '' --arg identity "$ATM_IDENTITY" --arg team "$ATM_TEAM" '{sha:$sha,warning:$warning,identity:$identity,team:$team}' > "$VARS"
-atm task close {{ task_id | string | cdata_escape }} completed --template {{ templates | string | cdata_escape }}/qa-pass.md.j2 --vars "$VARS"
+VARS="${TMPDIR:-/tmp}/{{ task_id | string | cdata_escape }}-review-close.json"
+jq -cn --arg phase '{{ phase | string | cdata_escape }}' --arg warning '' --arg identity "$ATM_IDENTITY" --arg team "$ATM_TEAM" '{phase:$phase,ids:[],findings:[],warning:$warning,identity:$identity,team:$team}' > "$VARS"
+atm task close {{ task_id | string | cdata_escape }} completed --template {{ templates | string | cdata_escape }}/review-close.md.j2 --vars "$VARS"
 ```
-If findings remain, write their objects to `${TMPDIR:-/tmp}/$TASK_ID-findings.json` in the QA findings JSON shape, set `IDS` to a JSON array of their bead IDs (for example `IDS='["abc.1","abc.2"]'`), and close with the QA findings template instead:
+If findings remain, write their objects to `${TMPDIR:-/tmp}/$TASK_ID-findings.json` in the QA findings JSON shape, set `IDS` to a JSON array of their bead IDs (for example `IDS='["abc.1","abc.2"]'`), and close through the PhaseVars route with the review-close template (which does not require `metadata.sprint_bead`):
 ```
 set -euo pipefail
 TASK_ID='{{ task_id | string | cdata_escape }}'
 FINDINGS_FILE="${TMPDIR:-/tmp}/$TASK_ID-findings.json"
-VARS="${TMPDIR:-/tmp}/{{ task_id | string | cdata_escape }}-qa-findings.json"
-jq -c --arg sha '{{ commit | string | cdata_escape }}' --argjson ids "$IDS" --arg warning '' --arg identity "$ATM_IDENTITY" --arg team "$ATM_TEAM" '{sha:$sha,ids:$ids,findings:.findings,warning:$warning,identity:$identity,team:$team}' "$FINDINGS_FILE" > "$VARS"
-atm task close "$TASK_ID" completed --template {{ templates | string | cdata_escape }}/qa-findings.md.j2 --vars "$VARS"
+VARS="${TMPDIR:-/tmp}/$TASK_ID-review-close.json"
+jq -c --arg phase '{{ phase | string | cdata_escape }}' --argjson ids "$IDS" --arg warning '' --arg identity "$ATM_IDENTITY" --arg team "$ATM_TEAM" '{phase:$phase,ids:$ids,findings:.findings,warning:$warning,identity:$identity,team:$team}' "$FINDINGS_FILE" > "$VARS"
+bd close "$TASK_ID"
+atm task close "$TASK_ID" completed --template {{ templates | string | cdata_escape }}/review-close.md.j2 --vars "$VARS"
 ```]]></instructions>
 </atm-review>

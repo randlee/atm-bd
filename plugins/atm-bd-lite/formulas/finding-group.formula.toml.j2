@@ -1,7 +1,7 @@
 ---
 name: finding-group
-version: 6.3.0
-description: Beads formula for the fix and QA tasks of one blocking finding, attached under its sprint container. bead-groups supplies every variable.
+version: 7.0.0
+description: Beads formula for the fix and QA tasks of one group of findings (about ten, one root cause), attached under its sprint container. bead-groups supplies every variable.
 format: toml
 required_variables:
   - dev
@@ -14,8 +14,8 @@ required_variables:
   - severity
   - reviewer
   - finding_title
+  - findings
   - remedy
-  - filed_by
   - found_at_commit
   - requirements
   - adrs
@@ -27,6 +27,7 @@ required_variables:
   - worktree
   - pr_target
   - priority
+  - line_budget
   - stack_bead
   - checked_title
   - phase_feature
@@ -38,15 +39,17 @@ metadata:
       dev: dev
       qa: qa
       architect: architect
-      parent: p1.sprint-1
+      parent: abd-phase-p1.1
       ref: finding-1-r1
       finding_ref: finding-1
       round: 1
-      severity: high
+      severity: blocking
       reviewer: reviewer
       finding_title: Example blocking finding
+      findings:
+        - p1.sprint-1-qa.f1
+        - p1.sprint-1-qa.f2
       remedy: Apply the required correction and verify it.
-      filed_by: p1.sprint-1-qa
       found_at_commit: 0123456789abcdef0123456789abcdef01234567
       requirements:
         - REQ-ABD-0048
@@ -60,6 +63,7 @@ metadata:
       worktree: /tmp/p1-finding-1
       pr_target: develop
       priority: 1
+      line_budget: 0
       stack_bead: p1-stack
       checked_title: Example sprint work
       phase_feature: Example phase feature
@@ -71,14 +75,14 @@ defaults:
   has_found_on_layer: false
 ---
 formula = "finding-group"
-description = "Fix of blocking finding {{{ finding_ref }}}, round {{{ round }}}, in sprint {{{ sprint }}}."
-version = 6
+description = "Fix of finding group {{{ finding_ref }}}, round {{{ round }}}, in sprint {{{ sprint }}}."
+version = 7
 type = "workflow"
 
 [[steps]]
 id = "fix"
 title = "{{{ sprint }}}: fix {{{ finding_ref }}}: {{{ finding_title }}}"
-description = "Fix blocking finding {{{ finding_ref }}} (round {{{ round }}}), filed by {{{ reviewer }}} in {{{ filed_by }}}.\n\nRemedy: {{{ remedy }}}\n\nCommit the fix on the sprint's stack, then close this bead. The filing reviewer's verification follows.\n\n## Deliverables\n1. {{{ remedy }}}"
+description = "Fix finding group {{{ finding_ref }}} (round {{{ round }}}), filed by {{{ reviewer }}}. Findings: {% for f in findings %}{{{ f }}}{% if not loop.last %}, {% endif %}{% endfor %}.\n\nRemedy: {{{ remedy }}}\n\nCommit the fix on the sprint's stack, then close this bead. The filing reviewer's verification follows.\n\n## Deliverables\n1. {{{ remedy }}}"
 type = "task"
 priority = {{{ priority }}}
 labels = ["phase-{{{ phase }}}", "stack:{{{ stack }}}", "stage:fix"]
@@ -96,12 +100,13 @@ difficulty = "{{{ difficulty }}}"
 branch = "{{{ branch }}}"
 worktree = "{{{ worktree }}}"
 pr_target = "{{{ pr_target }}}"
+line_budget = {{{ line_budget }}}
 sprint_bead = "{{{ parent }}}"
 finding_ref = "{{{ finding_ref }}}"
+findings = [{% for f in findings %}"{{{ f }}}"{% if not loop.last %}, {% endif %}{% endfor %}]
 severity = "{{{ severity }}}"
 reviewer = "{{{ reviewer }}}"
 remedy = "{{{ remedy }}}"
-filed_by = "{{{ filed_by }}}"
 found_at_commit = "{{{ found_at_commit }}}"
 {% if has_found_on_layer %}found_on_layer = {{{ found_on_layer | tojson }}}
 {% endif %}
@@ -118,7 +123,7 @@ policy_path = "{{{ policy_path }}}"
 [[steps]]
 id = "qa"
 title = "{{{ sprint }}}: verify the fix of {{{ finding_ref }}}"
-description = "Fix verification of {{{ parent }}}.{{{ ref }}}-fix for finding {{{ finding_ref }}}, by its filing reviewer {{{ reviewer }}} only, after its checked task closes."
+description = "Fix verification of {{{ parent }}}.{{{ ref }}}-fix for finding group {{{ finding_ref }}}, by its filing reviewer {{{ reviewer }}} only, after its checked task closes: each listed finding is closed and the fix did no damage; nothing else."
 type = "task"
 priority = {{{ priority }}}
 labels = ["phase-{{{ phase }}}", "stack:{{{ stack }}}", "stage:qa"]
@@ -139,6 +144,7 @@ worktree = "{{{ worktree }}}"
 pr_target = "{{{ pr_target }}}"
 checked_bead = "{{{ parent }}}.{{{ ref }}}-fix"
 finding_ref = "{{{ finding_ref }}}"
+findings = [{% for f in findings %}"{{{ f }}}"{% if not loop.last %}, {% endif %}{% endfor %}]
 reviewer = "{{{ reviewer }}}"
 reviewers_round1 = ["{{{ reviewer }}}"]
 sprint_bead = "{{{ parent }}}"

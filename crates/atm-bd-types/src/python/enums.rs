@@ -10,6 +10,7 @@ use crate::plugin::{
     AssignTransition, CheckState, CloseTransition, ErrorId, FactKind, Hook, PatchKind, Stage,
     StartTransition, Status, TaskState, Template,
 };
+use crate::wire::Outcome;
 
 /// Declares `$py`, the Python enum `$name` for the Rust enum `$rust`, member for member.
 ///
@@ -140,6 +141,11 @@ py_enum! {
 py_enum! {
     PyTemplate = Template as "Template" in "atm_bd_types", doc None, stub "";
     { Refuse = "REFUSE", DevClose = "DEV_CLOSE", QaPass = "QA_PASS", QaFindings = "QA_FINDINGS", LandClose = "LAND_CLOSE" }
+}
+
+py_enum! {
+    PyOutcome = Outcome as "Outcome" in "atm_bd_types", doc None, stub "";
+    { Completed = "COMPLETED", Refused = "REFUSED", Cancelled = "CANCELLED" }
 }
 
 macro_rules! declare_python_error_ids {

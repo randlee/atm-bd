@@ -15,7 +15,7 @@ metadata:
   <profile>{{ profile | string }}</profile>
   <instructions><![CDATA[
     Start the QA task before reviewing; if the command fails, stop and report the error:
-    `atm task start {{ task_id | string | cdata_escape }} "Review the assigned lite QA work."`
+    `jq -cn --arg phase "{{ phase }}" --arg task_id "{{ task_id }}" '{phase:$phase,task_id:$task_id}' | atm task start {{ task_id | string | cdata_escape }} --template {{ templates | string | cdata_escape }}/task-start.md.j2 --vars -`
     Review repository {{ repo | string | cdata_escape }}, PR {{ pr_number | string | cdata_escape }}, branch {{ branch | string | cdata_escape }}, commit {{ commit | string | cdata_escape }}.
     Read the task's acceptance criteria and
     verify each against the exact layer contents. Run the validation required by the task and inspect the
@@ -43,7 +43,7 @@ FINDINGS_FILE="${TMPDIR:-/tmp}/$TASK_ID-findings.json"
 SCRATCH="${TMPDIR:-/tmp}/$TASK_ID-finding-beads"
 mkdir -p "$SCRATCH"
 # abd-od7 tracks replacing this interpreter-based kit lookup.
-KIT=$("$(python3 .claude/skills/atm-bd-lite/scripts/atm_bd_bootstrap.py --python)" -c 'import atm_bd, pathlib; print(pathlib.Path(atm_bd.__file__).parent / "qa")')
+KIT=$("$(python3 .claude/skills/atm-bd-lite/../atm-beads/scripts/profile-python.py atm-bd-lite)" -c 'import atm_bd, pathlib; print(pathlib.Path(atm_bd.__file__).parent / "qa")')
 jq -e '.findings | type == "array" and length > 0' "$FINDINGS_FILE" >/dev/null
 QA=$(bd show "$TASK_ID" --json | jq -ce '.[0]')
 SPRINT_ROW=$(bd show "$(printf '%s' "$QA" | jq -er '.metadata.sprint_bead')" --json | jq -ce '.[0]')
@@ -71,10 +71,13 @@ done
     : "${ATM_TEAM:?ATM_TEAM must be set}"
     TASK_ID='{{ task_id | string | cdata_escape }}'
     SHA='{{ commit | string | cdata_escape }}'
+    PHASE='{{ phase | string | cdata_escape }}'
+    QA_ROW=$(bd show "$TASK_ID" --json | jq -e '.[0]')
+    SPRINT=$(printf '%s' "$QA_ROW" | jq -er '.metadata.sprint_bead')
     WARNING=''
     bd close "$TASK_ID"
     PASS_VARS="${TMPDIR:-/tmp}/$TASK_ID-pass.json"
-    jq -cn --arg sha "$SHA" --arg warning "$WARNING" --arg identity "$ATM_IDENTITY" --arg team "$ATM_TEAM" '{sha:$sha,warning:$warning,identity:$identity,team:$team}' > "$PASS_VARS"
+    jq -cn --arg phase "$PHASE" --arg sprint "$SPRINT" --arg sha "$SHA" --arg warning "$WARNING" --arg identity "$ATM_IDENTITY" --arg team "$ATM_TEAM" '{phase:$phase,sprint:$sprint,sha:$sha,warning:$warning,identity:$identity,team:$team}' > "$PASS_VARS"
     atm task close "$TASK_ID" completed --template {{ templates | string | cdata_escape }}/qa-pass.md.j2 --vars "$PASS_VARS"
     ```
 
@@ -86,12 +89,15 @@ done
     : "${ATM_TEAM:?ATM_TEAM must be set}"
     TASK_ID='{{ task_id | string | cdata_escape }}'
     SHA='{{ commit | string | cdata_escape }}'
+    PHASE='{{ phase | string | cdata_escape }}'
+    QA_ROW=$(bd show "$TASK_ID" --json | jq -e '.[0]')
+    SPRINT=$(printf '%s' "$QA_ROW" | jq -er '.metadata.sprint_bead')
     WARNING=''
     FINDINGS_FILE="${TMPDIR:-/tmp}/$TASK_ID-findings.json"
     IDS=$(jq -ce '[.findings[].id] | select(length > 0)' "$FINDINGS_FILE")
     bd close "$TASK_ID"
     FINDINGS_VARS="${TMPDIR:-/tmp}/$TASK_ID-findings-vars.json"
-    jq -c --arg sha "$SHA" --argjson ids "$IDS" --arg warning "$WARNING" --arg identity "$ATM_IDENTITY" --arg team "$ATM_TEAM" '{sha:$sha,ids:$ids,findings:.findings,warning:$warning,identity:$identity,team:$team}' "$FINDINGS_FILE" > "$FINDINGS_VARS"
+    jq -c --arg phase "$PHASE" --arg sprint "$SPRINT" --arg sha "$SHA" --argjson ids "$IDS" --arg warning "$WARNING" --arg identity "$ATM_IDENTITY" --arg team "$ATM_TEAM" '{phase:$phase,sprint:$sprint,sha:$sha,ids:$ids,findings:.findings,warning:$warning,identity:$identity,team:$team}' "$FINDINGS_FILE" > "$FINDINGS_VARS"
     atm task close "$TASK_ID" completed --template {{ templates | string | cdata_escape }}/qa-findings.md.j2 --vars "$FINDINGS_VARS"
     ```
 

@@ -31,6 +31,21 @@ pub struct Profile {
     pub cron: Option<String>,
     #[serde(default)]
     pub close_types: Vec<String>,
+    /// Template-specific hook handlers; `_` is a typed wildcard.
+    #[serde(default)]
+    pub routes: Vec<Route>,
+}
+
+/// One profile-owned route for one or more template types.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Route {
+    pub hook: String,
+    pub types: Vec<String>,
+    pub model: String,
+    pub script: String,
+    #[serde(default)]
+    pub stages: Vec<String>,
 }
 
 /// One member per collector.
@@ -305,11 +320,54 @@ mod tests {
             .expect("profile.toml parses");
         assert_eq!(profile.hooks.len(), 3, "one script per ATM task hook");
         let cron = profile.cron.as_ref().expect("profile names a cron script");
-        for script in profile.hooks.values().chain([cron]) {
-            assert!(
-                dir.join(script).is_file(),
-                "{script} named by profile.toml does not exist"
-            );
+        for script in profile.hooks.values() {
+            assert_eq!(script, "atm_bd/route_hook.py");
         }
+        assert!(
+            dir.join(cron).is_file(),
+            "{cron} named by profile.toml does not exist"
+        );
+    }
+
+    #[test]
+    fn profile_parses_typed_routes_and_rejects_unknown_route_fields() {
+        let profile = r#"
+name = "lite"
+stages = ["dev"]
+hooks = {}
+templates = {}
+policy = "policy.toml"
+
+[[routes]]
+hook = "task.close"
+types = ["dev-close", "_"]
+model = "atm_bd.models:DevClose"
+script = "scripts/dev-close.py"
+stages = ["dev", "fix"]
+"#;
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("profile.toml");
+        std::fs::write(&path, profile).unwrap();
+        let loaded: Profile = sc_config::Layers::new()
+            .push(sc_config::FileSource::new(&path))
+            .load()
+            .unwrap();
+        assert_eq!(loaded.routes.len(), 1);
+        assert_eq!(loaded.routes[0].types, ["dev-close", "_"]);
+        assert_eq!(loaded.routes[0].stages, ["dev", "fix"]);
+
+        std::fs::write(
+            &path,
+            profile.replace(
+                "script = \"scripts/dev-close.py\"",
+                "script = \"scripts/dev-close.py\"\nunknown = true",
+            ),
+        )
+        .unwrap();
+        let error: Result<Profile, _> = sc_config::Layers::new()
+            .push(sc_config::FileSource::new(&path))
+            .load();
+        let error = error.unwrap_err();
+        assert!(error.to_string().contains("unknown field"), "{error}");
     }
 }

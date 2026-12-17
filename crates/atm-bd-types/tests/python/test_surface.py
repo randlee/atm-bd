@@ -19,6 +19,7 @@ from atm_bd_types import (
     HookRequest,
     Merged,
     Notify,
+    Outcome,
     Params,
     PatchKind,
     PhaseConfig,
@@ -29,6 +30,7 @@ from atm_bd_types import (
     Refusal,
     RemoteBranch,
     Report,
+    Route,
     Stage,
     StartTransition,
     Status,
@@ -99,10 +101,19 @@ def test_request_fields_and_bad_stdin() -> None:
         "bo-3",
         "dev",
     )
+    assert (req.team, req.caller_team, req.assignee_team, req.outcome) == ("t", "t", "t", None)
     assert req.is_phase_task() and req.close_report == "hi" and req.close_reason == "hi"
     bad = HookRequest.parse("{")
     assert isinstance(bad, Refusal) and bad.id == ErrorId.REQUEST_INVALID
     assert "cause=" in repr(bad)
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [("completed", Outcome.COMPLETED), ("refused", Outcome.REFUSED), ("cancelled", Outcome.CANCELLED)],
+)
+def test_request_outcome(name: str, expected: Outcome) -> None:
+    assert parse("task.close", op={"op": "close", "outcome": name}).outcome == expected
 
 
 def test_verdicts() -> None:
@@ -327,8 +338,11 @@ def test_records_construct_positionally_and_by_name() -> None:
         AssignVars("q", "bo", "lite", extra=1)  # type: ignore[call-arg]
     with pytest.raises(ValueError, match="40-hex"):
         RemoteBranch("main", "not-a-sha")
-    profile = Profile("lite", ["dev", "qa"], {Hook.TASK_CLOSE: "s.py"}, {Template.REFUSE: "r.j2"}, "policy.toml")
-    assert profile.cron is None and profile.hooks == {Hook.TASK_CLOSE: "s.py"}
+    route = Route("task.close", ["dev-close", "_"], "atm_bd.models:DevClose", "scripts/close.py", ["dev"])
+    profile = Profile(
+        "lite", ["dev", "qa"], {Hook.TASK_CLOSE: "s.py"}, {Template.REFUSE: "r.j2"}, "policy.toml", routes=[route]
+    )
+    assert profile.cron is None and profile.hooks == {Hook.TASK_CLOSE: "s.py"} and profile.routes == [route]
 
 
 def test_bead_exposes_cached_worktree_and_base_commit() -> None:

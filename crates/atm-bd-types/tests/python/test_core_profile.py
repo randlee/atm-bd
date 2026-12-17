@@ -97,3 +97,22 @@ def test_default_session_context_points_at_the_installed_role_file(scratch):
         f"plain active on phase sample; read {(package / 'roles' / 'dev.md').resolve()}"
     ]
     assert Plain().session_context(ctx, "qa") == []
+
+
+def test_core_registration_uses_router_only_when_declared(scratch, monkeypatch):
+    from atm_bd import profile
+
+    scripts = scratch.repo / ".claude/skills/plain/scripts"
+    scripts.mkdir(parents=True)
+    (scripts / "task.close.py").write_text("")
+    ctx = context("plain", scratch.repo, config(scratch.repo))
+    manifest = scratch.files / "profile.toml"
+    monkeypatch.setattr(plugins, "registry", lambda: {"plain": scratch.files})
+    legacy = CoreProfile().start(ctx)
+    assert len(legacy) == 1 and legacy[0][legacy[0].index("--module") + 1] == str(scripts / "task.close.py")
+    manifest.write_text('[[routes]]\nhook="task.close"\n')
+    routed = CoreProfile().start(ctx)
+    assert len(routed) == 3
+    assert all(
+        cmd[cmd.index("--module") + 1] == str(Path(profile.__file__).with_name("route_hook.py")) for cmd in routed
+    )

@@ -1,0 +1,28 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d: <urn:judge-jev:definition:> .
+@prefix a: <urn:judge-jev:attachment:> .
+@prefix r: <urn:raptor:repo:atm-bd#> .
+
+a:router-abd-0089 a jj:Attachment ; jj:definition d:router-abd-0087 ; jj:record r:REQ-ABD-0089 .
+a:bead-abd-0089 a jj:Attachment ; jj:definition d:bead ; jj:record r:REQ-ABD-0089 .
+a:phase-root-abd-0089 a jj:Attachment ; jj:definition d:phase-root-abd-0083 ; jj:record r:REQ-ABD-0089 .
+d:template-phase-abd-0089 a jj:Definition ; jj:term "template phase" ;
+    jj:text "The template phase is the phase variable supplied by the request template." ;
+    jj:source "plans/phase-d/phase-d.beads.jsonl" ; jj:attachedTo a:template-phase-abd-0089 .
+a:template-phase-abd-0089 a jj:Attachment ; jj:record r:REQ-ABD-0089 .
+d:registration-phase-abd-0089 a jj:Definition ; jj:term "registration phase" ;
+    jj:text "The registration phase is the phase in the request envelope for one per-phase hook registration." ;
+    jj:source "plans/phase-d/phase-d.beads.jsonl" ; jj:attachedTo a:registration-phase-abd-0089 .
+a:registration-phase-abd-0089 a jj:Attachment ; jj:record r:REQ-ABD-0089 .
+d:typed-request-abd-0089 a jj:Definition ; jj:term "typed request" ;
+    jj:text "A typed request is a task hook request carrying a template type." ;
+    jj:source "plans/phase-d/phase-d.beads.jsonl" ; jj:attachedTo a:typed-request-abd-0089 .
+a:typed-request-abd-0089 a jj:Attachment ; jj:record r:REQ-ABD-0089 .
+d:exact-route-abd-0089 a jj:Definition ; jj:term "exact route" ;
+    jj:text "An exact route is a profile route matching the request's hook and template type." ;
+    jj:source "plans/phase-d/phase-d.beads.jsonl" ; jj:attachedTo a:exact-route-abd-0089 .
+a:exact-route-abd-0089 a jj:Attachment ; jj:record r:REQ-ABD-0089 .
+d:wildcard-route-abd-0089 a jj:Definition ; jj:term "wildcard route" ;
+    jj:text "A wildcard route is a profile route for the request's hook with type underscore." ;
+    jj:source "plans/phase-d/phase-d.beads.jsonl" ; jj:attachedTo a:wildcard-route-abd-0089 .
+a:wildcard-route-abd-0089 a jj:Attachment ; jj:record r:REQ-ABD-0089 .
