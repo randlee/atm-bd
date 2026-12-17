@@ -361,7 +361,7 @@ def test_phase_snapshot_fetches_only_referenced_closed_beads(monkeypatch, tmp_pa
                 "--id",
                 "closed",
                 "--status",
-                "open,in_progress,blocked,deferred,closed",
+                "open,in_progress,hooked,blocked,deferred,pinned,closed",
                 "-n",
                 "0",
                 "--json",
