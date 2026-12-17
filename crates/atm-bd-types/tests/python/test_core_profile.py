@@ -63,7 +63,8 @@ def test_a_profile_overriding_nothing_installs_verifies_starts_and_stops(scratch
     hooks = ("task.close", "task.assign", "task.start")
     assert [args[1:4] for args in scratch.sent[:3]] == [["hook", "register", hook] for hook in hooks]
     assert [args[args.index("--module") + 1] for args in scratch.sent[:3]] == [
-        str(installed / f"{hook}.py") for hook in hooks
+        str(Path(__import__("atm_bd.profile", fromlist=["__file__"]).__file__).with_name("route_hook.py"))
+        for hook in hooks
     ]
     cron = ["atm", "cron", "start", "plain", "--cron", "0 * * * * *", "--module", str(installed / "cron.py")]
     assert scratch.sent[3][: len(cron)] == cron and "--until-hook" in scratch.sent[3]

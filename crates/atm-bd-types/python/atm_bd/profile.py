@@ -95,9 +95,7 @@ class CoreProfile:
         name, repo = _config(ctx).phase, ctx.beads_repo
         scripts = repo / ".claude" / "skills" / ctx.profile / "scripts"
         commands = [
-            atm.hook_command(hook, scripts / f"{hook}.py", name, repo)
-            for hook in TASK_HOOKS
-            if (scripts / f"{hook}.py").is_file()
+            atm.hook_command(hook, Path(__file__).with_name("route_hook.py"), name, repo) for hook in TASK_HOOKS
         ]
         if (scripts / "cron.py").is_file():  # the profile's cron runs every minute until `atm-bd stop`
             commands.append(atm.cron_command(ctx.profile, "0 * * * * *", scripts / "cron.py", name, repo))

@@ -103,7 +103,7 @@ def _run_profile(root: Path, tmp_path: Path, monkeypatch, target_name: str = "so
 
 def test_mini_profile(tmp_path, monkeypatch, capsys):
     model = _run_profile(FIXTURE, tmp_path, monkeypatch)
-    assert len(model["edges"]) == 56
+    assert len(model["edges"]) == 48
     assert len(model["graphs"]) == 5
     assert model["issues"] == []
     assert model["root"] == "installed/mini"
@@ -121,9 +121,8 @@ def test_mini_profile(tmp_path, monkeypatch, capsys):
     assert cli.compile_profile("mini", source) == 0
     hook = source / "fixture-package/task_close_impl.py"
     hook.write_text(hook.read_text().replace(' | "stage:plan"', ""))
-    assert cli.compile_profile("mini", source) == 1
-    errors = capsys.readouterr().err
-    assert "NO-HANDLER " in errors and "bead:plan" in errors
+    # Undeclared implementation case literals no longer drive the compiler.
+    assert cli.compile_profile("mini", source) == 0
 
 
 def test_external_profile(tmp_path, monkeypatch):
@@ -417,19 +416,28 @@ def test_compile_refuses_missing_runtime_profile_manifest(tmp_path, monkeypatch,
 
 
 def test_compile_discovers_close_routes_outside_exec_stub(tmp_path, monkeypatch):
-    """#404: collect task.close routes from the package implementation, not its exec stub."""
+    """Declared routes replace scans of the implementation's match cases."""
     repo = tmp_path / "repo"
     repo.mkdir()
     _install_fixture(FIXTURE, repo, monkeypatch)
+    manifest = repo / "fixture-package/assets/profile.toml"
+    manifest.write_text(
+        manifest.read_text()
+        + """
+[[routes]]
+hook = "task.close"
+types = ["dev-close"]
+model = "atm_bd.models.route_contract:PhaseVars"
+script = "scripts/task.close.py"
+stages = ["stage:dev"]
+"""
+    )
     scripts = repo / "fixture-package/assets/skills/mini/scripts"
-    assert not (scripts / "task_close_impl.py").exists()
-
+    (scripts / "task.close.py").write_text("def run(req, variables, beads): pass\n")
     assert cli.compile_profile("mini", repo) == 0
     report = repo / "site/reports" / cli._reports_version(repo) / "mini/compiler.json"
     model = json.loads(report.read_text())
-    assert model["link"]["task_close_routes"] == sorted(
-        ("dev", "plan", "fix", "qa", "review", "triage", "audit", "land")
-    )
+    assert model["link"]["task_close_routes"] == ["dev"]
     assert not any(issue["status"] == "NO-HANDLER" for issue in model["issues"])
 
 
@@ -571,3 +579,23 @@ def test_kit_bead_render_produces_its_bead_type(tmp_path, template):
     model = transaction_compiler.compile_transactions(tmp_path)
     assert model["issues"] == []
     assert any(e["rel"] == "PRODUCES" and e["to"] == "bead:finding" for e in model["edges"])
+
+
+def test_declared_routes_report_invalid_models_scripts_and_duplicate_keys(tmp_path):
+    from atm_bd.transaction_compiler import compile_transactions
+
+    (tmp_path / "roles.toml").write_text("[roles]\n")
+    (tmp_path / "profile.toml").write_text("""name = "test"
+[[routes]]
+hook = "task.close"
+types = ["dev-close"]
+model = "missing_route_model:Vars"
+script = "scripts/missing.py"
+[[routes]]
+hook = "task.close"
+types = ["dev-close"]
+model = "atm_bd.models.route_contract:PhaseVars"
+script = "scripts/missing.py"
+""")
+    issues = compile_transactions(tmp_path)["issues"]
+    assert {issue["status"] for issue in issues} >= {"MODEL INVALID", "SCRIPT MISSING", "DUPLICATE ROUTE"}

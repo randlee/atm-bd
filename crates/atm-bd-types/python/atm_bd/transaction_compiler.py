@@ -1,15 +1,17 @@
 """Static transaction discovery for profile sources."""
 
-import ast
 import json
 import re
 import subprocess
+import sys
 import tempfile
 import tomllib
 from collections import defaultdict
 from pathlib import Path
 
 import sc_compose
+
+from .models.route_contract import load_model
 
 _RENDER_ERRORS = (IndexError, OSError, TypeError, ValueError, subprocess.TimeoutExpired, sc_compose.ScConfigError)
 
@@ -216,37 +218,29 @@ def compile_transactions(root: Path, *, route_root: Path | None = None, sources:
                             for st in stages_by_template.get(r, ()):
                                 closes.append((st, f"message:{m.group(1)}", ev))
 
-    # task.close routes: string literals in match cases of the close implementation
-    routes = set()
-    route_source = route_root or root
-    for p in route_source.rglob("*.py"):
-        if p.name.startswith("test_") or {"tests", "diagrams"}.intersection(p.relative_to(route_source).parts):
-            continue
-        for m in (n for n in ast.walk(ast.parse(p.read_text())) if isinstance(n, ast.Match)):
-            for c in m.cases:
-                routes |= {
-                    n.value[6:]
-                    for n in ast.walk(c.pattern)
-                    if isinstance(n, ast.Constant) and isinstance(n.value, str) and n.value.startswith("stage:")
-                }
-    for x in list(E):  # noqa: PERF101 - this loop appends to E
-        if x["to"].startswith("message:"):
-            st = {e["from"][5:] for e in E if e["rel"] == "ASSIGNED TO" and e["to"] == x["from"]}
-            if st & routes:
-                edge(x["to"], "CONSUMED BY", "hook:task.close", f"routes {sorted(st & routes)}")
-            else:
-                issues.append({"status": "NO-HANDLER", "where": x["ev"], "message": x["to"]})
-    for st, msg, ev in dict.fromkeys(
-        closes
-    ):  # a template's close must be routed for every bead type that uses the template
-        if st not in routes:
-            issues.append(
-                {
-                    "status": "NO-HANDLER",
-                    "where": ev,
-                    "message": f"{msg} closes bead:{st}, which task.close does not route",
-                }
-            )
+    # Route declarations are the profile's dispatch contract.
+    routes, seen = set(), set()
+    for row in profile.get("routes", []):
+        script = next((path for path in sources if path.endswith("/" + row["script"])), row["script"])
+        script_path = sources.get(script, root / script)
+        sys.path.insert(0, str(script_path.parent))
+        try:
+            load_model(row["model"])
+        except (ImportError, AttributeError, TypeError, ValueError) as error:
+            issues.append({"status": "MODEL INVALID", "where": row["model"], "message": str(error)})
+        finally:
+            sys.path.pop(0)
+        if not script_path.is_file():
+            issues.append({"status": "SCRIPT MISSING", "where": row["script"], "message": "add the route script"})
+        for kind in row["types"]:
+            key = (row["hook"], kind)
+            if key in seen:
+                issues.append(
+                    {"status": "DUPLICATE ROUTE", "where": str(key), "message": "keep one route per hook and type"}
+                )
+            seen.add(key)
+        if row["hook"] == "task.close":
+            routes.update(stage.removeprefix("stage:") for stage in row.get("stages", []))
 
     for b in sorted({x["from"] for x in E if x["rel"] == "CONSUMED BY" and x["from"].startswith("bead:")}):
         if not any(x["to"] == b and x["rel"] == "PRODUCES" for x in E):
