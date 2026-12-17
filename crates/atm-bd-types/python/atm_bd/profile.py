@@ -80,6 +80,9 @@ class CoreProfile:
     container_stage = "sprint"
     plan_checks = PLAN_CHECKS
 
+    def hook_adapters(self) -> dict:
+        return {}
+
     def install(self, ctx: PhaseContext) -> list[str]:
         parser = argparse.ArgumentParser(prog=f"atm-bd install {ctx.profile}")
         parser.add_argument("--rust", action="store_true")

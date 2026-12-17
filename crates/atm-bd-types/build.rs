@@ -34,6 +34,12 @@ fn main() {
             fs::remove_dir_all(&target).expect("remove stale wheel assets");
         }
         copy_tree(&source, &target).expect("copy lite plugin for wheel");
+        fs::create_dir_all(target.join("diagrams")).expect("create hook specs directory");
+        fs::copy(
+            source.join("diagrams/task-close.yaml"),
+            target.join("diagrams/task-close.yaml"),
+        )
+        .expect("copy lite hook spec");
         // Lite ships in this wheel, so its profile version is the wheel's.
         let manifest = Path::new(&env::var_os("OUT_DIR").unwrap()).join("assets");
         if manifest.exists() {
