@@ -76,3 +76,25 @@ def test_closed_child_is_not_validated():
         {"id": "abc-phase-a.1", "status": "closed", "metadata": {"difficulty": "medium"}},
     ]
     assert validate_phase(rows, root="abc-phase-a") == []
+
+
+def test_profile_module_isolation_restores_modules_on_failure(tmp_path):
+    import importlib
+    import sys
+
+    from atm_bd.models.route_contract import profile_modules
+
+    first, second = tmp_path / "first", tmp_path / "second"
+    first.mkdir()
+    second.mkdir()
+    (first / "r8_collision.py").write_text("value = 'first'\n")
+    (second / "r8_collision.py").write_text("value = 'second'\n")
+    try:
+        with profile_modules(first, ["r8_collision:Model"]):
+            original = importlib.import_module("r8_collision")
+        with pytest.raises(RuntimeError), profile_modules(second, ["r8_collision:Model"]):
+            assert importlib.import_module("r8_collision").value == "second"
+            raise RuntimeError("controlled failure")
+        assert sys.modules["r8_collision"] is original
+    finally:
+        sys.modules.pop("r8_collision", None)

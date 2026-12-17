@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import html
-import importlib
 import json
 import os
 import re
@@ -32,6 +31,7 @@ from .bd import Bd, BdError
 from .cron_collect import assign_actions, collect_tasks
 from .cron_errors import CommandFailure, CronFailure
 from .models.beads import Bead, validate_phase
+from .models.route_contract import load_model, profile_modules
 from .plan_graph import build_graph, export_graph
 from .profile import CoreProfile, _load_profile, _Loaded, context
 
@@ -204,51 +204,20 @@ def verify(
     print(f"phase {phase_name}: valid")
 
 
-def _profile_root(profile: str) -> Path | None:
-    assets = plugins.registry().get(profile)
-    if assets is None:
-        return None
-    skill = assets / "skills" / profile
-    return skill if (skill / "profile.toml").is_file() else assets
-
-
 def _validate_bead_models(beads: list[dict], *, root: str, profile: str = "") -> list[str]:
     if next((b for b in beads if isinstance(b, dict) and b.get("id") == root), {}).get("status") == "closed":
         return []
     try:
         models = {}
-        root_path = _profile_root(profile)
+        root_path = plugins.profile_root(profile)
         if root_path:
             manifest = tomllib.loads((root_path / "profile.toml").read_text())
             skill = root_path / "scripts"
             if not skill.is_dir():
                 skill = root_path / "skills" / profile / "scripts"
             declarations = manifest.get("bead_models", {})
-            packages = {spec.split(":", 1)[0].split(".", 1)[0] for spec in declarations.values()}
-            foreign = {
-                name
-                for name in packages
-                if (skill / name).exists()
-                and (cached := sys.modules.get(name))
-                and (origin := getattr(cached, "__file__", None))
-                and not Path(origin).resolve().is_relative_to(skill.resolve())
-            }
-            saved = {key: sys.modules.pop(key) for key in list(sys.modules) if key.split(".", 1)[0] in foreign}
-            sys.path.insert(0, str(skill))
-            try:
-                for stage, spec in declarations.items():
-                    module, _, name = spec.partition(":")
-                    model = getattr(importlib.import_module(module), name)
-                    if not isinstance(model, type) or not issubclass(model, Bead):
-                        raise TypeError(f"invalid bead model {spec}; choose a Bead subclass")
-                    models[stage] = model
-            finally:
-                sys.path.pop(0)
-                if saved:
-                    for key in list(sys.modules):
-                        if key.split(".", 1)[0] in foreign:
-                            del sys.modules[key]
-                    sys.modules.update(saved)
+            with profile_modules(skill, declarations.values()):
+                models = {stage: load_model(spec, Bead) for stage, spec in declarations.items()}
         issues = validate_phase(beads, root=root, models=models)
     except (AttributeError, ImportError, KeyError, OSError, TypeError, ValueError) as error:
         raise CommandFailure(f"PHASE_BEADS_INVALID: {error}") from error
@@ -328,7 +297,7 @@ NOT_RUNNING = "PHASE NOT RUNNING: phase {phase} has no active atm {missing}; run
 def _dispatch_warnings(loaded: _Loaded) -> list[str]:
     config, ctx = loaded.config, loaded.context
     profile = config.plugin.profile
-    template_root = _profile_root(profile)
+    template_root = plugins.profile_root(profile)
     if template_root is None:
         raise CommandFailure(f"PROFILE_UNAVAILABLE: install profile {profile}, then retry")
     ready = Bd(ctx.beads_repo).ready(config.phase)

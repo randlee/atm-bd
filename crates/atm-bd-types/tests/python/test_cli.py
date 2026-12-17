@@ -78,7 +78,7 @@ def wire(monkeypatch, tmp_path, profile, *, refuse=()):
     monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: cfg)
     monkeypatch.setattr(cli.phase, "load_identity_for_stop", lambda *_: ("sample", "test-team"))
     monkeypatch.setattr(cli.plugins, "resolve", lambda _name, _repo: profile)
-    monkeypatch.setattr(cli, "_profile_root", lambda _name: tmp_path / "profile-assets")
+    monkeypatch.setattr(cli.plugins, "profile_root", lambda _name: tmp_path / "profile-assets")
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
     monkeypatch.setattr(cli.atm, "_members", lambda *_args, **_kwargs: [])
     monkeypatch.setattr(cli, "_idle_agents", lambda _loaded: [])
@@ -543,7 +543,7 @@ def test_phase_naming_an_uninstalled_profile_gets_one_error_with_the_install_com
 
 
 def test_default_console_says_not_implemented_and_fails(tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr(cli, "_profile_root", lambda _name: tmp_path / "profile-assets")
+    monkeypatch.setattr(cli.plugins, "profile_root", lambda _name: tmp_path / "profile-assets")
     cfg = config(tmp_path)
     monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: cfg)
     monkeypatch.setattr(cli.plugins, "resolve", lambda _name, _repo: CoreProfile())
@@ -693,7 +693,7 @@ QUEUES_REMEDY = (
 
 
 def test_queues_reports_each_verify_finding_and_still_prints_the_queues(tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr(cli, "_profile_root", lambda _name: tmp_path / "profile-assets")
+    monkeypatch.setattr(cli.plugins, "profile_root", lambda _name: tmp_path / "profile-assets")
     cfg = config(tmp_path)
 
     class Flagged(CoreProfile):
@@ -735,7 +735,7 @@ def test_idle_agents_are_team_members_with_no_assigned_or_active_task(tmp_path, 
 
 
 def _queues_wired(tmp_path, monkeypatch, findings):
-    monkeypatch.setattr(cli, "_profile_root", lambda _name: tmp_path / "profile-assets")
+    monkeypatch.setattr(cli.plugins, "profile_root", lambda _name: tmp_path / "profile-assets")
 
     class Flagged(CoreProfile):
         def validate(self, ctx):

@@ -1,7 +1,6 @@
 """Route a typed hook request to the phase profile's in-process handler."""
 
 import re
-import sys
 import time
 import tomllib
 from pathlib import Path
@@ -12,7 +11,7 @@ from pydantic import ValidationError
 from . import phase, plugins
 from .bd import Bd, BdError
 from .models.beads import Bead
-from .models.route_contract import load_model, load_script
+from .models.route_contract import load_model, load_script, profile_modules
 
 
 def route(req, hook: str, repo: Path, *, bd=None):
@@ -44,34 +43,17 @@ def route(req, hook: str, repo: Path, *, bd=None):
     profile = (config.get("plugin") or {}).get("profile")
     if not isinstance(profile, str) or not profile:
         return Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="phase file needs a plugin profile")
-    root = plugins.registry().get(profile)
-    if root is None:
+    profile_root = plugins.profile_root(profile)
+    if profile_root is None:
         return Refusal(ErrorId.PHASE_CONFIG_INVALID, cause=f"install profile {profile}")
-    profile_root = root / "skills" / profile
-    if not (profile_root / "profile.toml").is_file():
-        profile_root = root
     table = tomllib.loads((profile_root / "profile.toml").read_text()).get("routes", [])
     rows = [r for r in table if r["hook"] == hook]
     row = next((r for r in rows if kind in r["types"]), None) or next((r for r in rows if "_" in r["types"]), None)
     if row is None:
         return HookReply.not_applicable()
-    source = root if (root / "scripts").is_dir() else root / "skills" / profile
+    source = profile_root if (profile_root / "scripts").is_dir() else profile_root / "skills" / profile
     scripts = source / "scripts"
-    package = row["model"].partition(":")[0].split(".")[0]
-    cached = sys.modules.get(package)
-    origin = getattr(cached, "__file__", None)
-    foreign = bool(
-        ((scripts / package).exists() or (scripts / f"{package}.py").exists())
-        and origin
-        and not Path(origin).resolve().is_relative_to(scripts.resolve())
-    )
-    saved = {
-        key: sys.modules.pop(key)
-        for key in list(sys.modules)
-        if foreign and (key == package or key.startswith(package + "."))
-    }
-    sys.path.insert(0, str(scripts))
-    try:
+    with profile_modules(scripts, [row["model"]]):
         try:
             variables = load_model(row["model"]).model_validate(values or {})
         except ValidationError as error:
@@ -91,7 +73,6 @@ def route(req, hook: str, repo: Path, *, bd=None):
         phase_match = re.search(r"-phase-([a-z0-9]+)(?:[.-]|$)", str(task.get("id", "")))
         if (
             (phase_match and phase_match.group(1) != variables.phase)
-            or not task
             or (task.get("metadata") or {}).get("phase", variables.phase) != variables.phase
             or not stages
             or (row.get("stages") and not set(stages).intersection(row["stages"]))
@@ -100,10 +81,3 @@ def route(req, hook: str, repo: Path, *, bd=None):
         return load_script(source / row["script"])(
             req, variables, {key: Bead.model_validate(value) for key, value in beads.items()}
         )
-    finally:
-        sys.path.remove(str(scripts))
-        if saved:
-            for key in list(sys.modules):
-                if key == package or key.startswith(package + "."):
-                    del sys.modules[key]
-            sys.modules.update(saved)
