@@ -27,7 +27,7 @@ Per sprint `line_budget` (production lines, tests and comment-only lines exempt)
 
 | d-1 | d-2 | d-3 | d-5 | d-6 | d-7 | d-8 | d-9 | Phase |
 |---|---|---|---|---|---|---|---|---|
-| +190 | -21 | +90 | -1 | 0 | 0 | +95 | -320 | **+33** |
+| +190 | -21 | +90 | -1 | 0 | 0 | +80 | -320 | **+18** |
 
 Reconciliation with the signed design is in the abd-phase-d design.
 
