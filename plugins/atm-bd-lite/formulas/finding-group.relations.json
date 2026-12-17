@@ -36,12 +36,5 @@
       ]
     }
   },
-  "relations": [
-    {
-      "description": "the fix bead was found while working the QA bead that filed it",
-      "from": "step:fix",
-      "to": "bead:{vars[filed_by]}",
-      "type": "discovered-from"
-    }
-  ]
+  "relations": []
 }
