@@ -1,6 +1,7 @@
 # Requirement: task.close dispatches by bead role
 
-**Status:** Deprecated  
+**Status:** Superseded
+**Superseded By:** REQ-ABD-0084  
 **Version:** 0.1.1  
 **Created:** 2026-12-02  
 **Last Updated:** 2026-12-10  
@@ -10,11 +11,12 @@
 
 ## REQ-ABD-0009: task.close dispatches by bead role
 
-**Status:** Deprecated  
+**Status:** Superseded
+**Superseded By:** REQ-ABD-0084  
 
 ### Requirement Statement
 
-Deprecated 2026-12-10 by Rand Lee's ruling: each profile owns its close hook; atm-bd ships no shared close hook. The statements below are kept for history.
+Superseded by REQ-ABD-0084 under the signed phase-d hook-router design; the statements below are kept for history.
 
 **MUST statements:**
 

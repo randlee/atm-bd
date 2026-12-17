@@ -538,11 +538,7 @@ def compile_profile(name: str, cwd: Path, *, pyproject: Path | None = None) -> i
             logical = Path("skills", name, *logical.parts)
         if logical.parts[0] in {"formulas", "templates", "roles", "references", "scripts", "skills"}:
             sources[logical.as_posix()] = cwd / relative
-    model = transaction_compiler.compile_transactions(
-        cwd,
-        route_root=route_root.parents[3],
-        sources=sources,
-    )
+    model = transaction_compiler.compile_transactions(cwd, sources=sources)
     profile = plugins.resolve(name, cwd)
     graphs, hook_issues = transaction_compiler.hook_stage(profile, route_root.parent)
     model["link"]["hook_graphs"] = graphs

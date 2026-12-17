@@ -320,12 +320,13 @@ mod tests {
             .expect("profile.toml parses");
         assert_eq!(profile.hooks.len(), 3, "one script per ATM task hook");
         let cron = profile.cron.as_ref().expect("profile names a cron script");
-        for script in profile.hooks.values().chain([cron]) {
-            assert!(
-                dir.join(script).is_file(),
-                "{script} named by profile.toml does not exist"
-            );
+        for script in profile.hooks.values() {
+            assert_eq!(script, "atm_bd/route_hook.py");
         }
+        assert!(
+            dir.join(cron).is_file(),
+            "{cron} named by profile.toml does not exist"
+        );
     }
 
     #[test]

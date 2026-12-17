@@ -16,6 +16,7 @@ from atm_bd_types import (
     Refusal,
     TaskFact,
     TaskState,
+    same_agent,
 )
 
 from atm_bd.bd import Bd
@@ -178,17 +179,23 @@ def assign_actions(
             if not path.is_file():
                 skips.append({"kind": "error", "body": f"skipped {bead['id']}: template not found: {template}"})
                 continue
-            if agent not in aliases:
+            member = aliases.get(agent)
+            if member is None:
+                candidate = agent.rsplit("@", 1)[0]
+                if candidate in aliases and same_agent(candidate, agent, team, team):
+                    member = aliases[candidate]
+            if member is None:
                 skips.append({"kind": "error", "body": f"skipped {bead['id']}: {agent} is not on the ATM roster"})
                 continue
             if any(task.get("task_id") == bead["id"] for task in opened):
                 continue
+            target = agent if "@" in agent else member
             active = [
-                task for task in opened if aliases.get(task.get("assignee"), task.get("assignee")) == aliases[agent]
+                task
+                for task in opened
+                if same_agent(aliases.get(task.get("assignee"), task.get("assignee")), target, team, team)
             ]
-            if len(active) >= caps[aliases[agent]]:
-                message = f"CAPACITY_EXCEEDED: skipped {bead['id']}: {agent} has {len(active)}/{caps[aliases[agent]]} open tasks. Finish an open task, then retry."
-                skips.append({"kind": "error", "body": message})
+            if len(active) >= caps[member]:
                 continue
             values = {**bead.get("metadata", {}), "task_id": bead["id"], "assigned_by": assigned_by}
             if extra_values:

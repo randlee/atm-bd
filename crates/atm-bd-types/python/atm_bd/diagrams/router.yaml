@@ -1,0 +1,46 @@
+hook: router
+start: typed
+inputs:
+  typed: {values: ["yes", "no"]}
+  registration: {values: [match, other]}
+  route: {values: [exact, missing]}
+  model: {values: [valid, invalid]}
+  read: {values: [ok, fails]}
+  stage: {values: [match, other]}
+baseline: {typed: "yes", registration: match, route: exact, model: valid, read: ok, stage: match}
+decisions:
+  - id: typed
+    ask: Has template?
+    edges:
+      - {id: typed.yes, baseline: true, to: registration}
+      - {id: typed.no, given: {typed: "no"}, to: invalid}
+  - id: registration
+    ask: Phase matches registration?
+    edges:
+      - {id: registration.match, baseline: true, to: route}
+      - {id: registration.other, given: {registration: other}, to: not-applicable}
+  - id: route
+    ask: Matching route?
+    edges:
+      - {id: route.exact, baseline: true, to: model}
+      - {id: route.missing, given: {route: missing}, to: not-applicable}
+  - id: model
+    ask: Vars valid?
+    edges:
+      - {id: model.valid, baseline: true, to: read}
+      - {id: model.invalid, given: {model: invalid}, to: invalid}
+  - id: read
+    ask: One bead read succeeds?
+    edges:
+      - {id: read.ok, baseline: true, to: stage}
+      - {id: read.fails, given: {read: fails}, to: unavailable}
+  - id: stage
+    ask: Phase and stage applicable?
+    edges:
+      - {id: stage.match, baseline: true, to: handled}
+      - {id: stage.other, given: {stage: other}, to: not-applicable}
+outcomes:
+  handled: {result: pass-through}
+  not-applicable: {result: not-applicable}
+  invalid: {result: refused, error: REQUEST_INVALID}
+  unavailable: {result: refused, error: CACHE_UNAVAILABLE}

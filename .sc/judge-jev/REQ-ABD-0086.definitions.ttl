@@ -1,0 +1,9 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d: <urn:judge-jev:definition:> .
+@prefix a: <urn:judge-jev:attachment:> .
+
+a:abd-0086-core-router a jj:Attachment ; jj:definition d:abd-0084-core-router ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0086> .
+a:abd-0086-route-table a jj:Attachment ; jj:definition d:abd-0084-route-table ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0086> .
+a:abd-0086-hook a jj:Attachment ; jj:definition d:hook ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0086> .
+d:abd-0086-typed-request a jj:Definition ; jj:term "typed hook request" ; jj:text "A typed hook request supplies a template whose front matter names a template type." ; jj:source "plans/phase-d/phase-d.beads.jsonl" ; jj:attachedTo a:abd-0086-typed-request .
+a:abd-0086-typed-request a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0086> .

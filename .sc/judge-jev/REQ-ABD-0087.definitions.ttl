@@ -1,0 +1,17 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d: <urn:judge-jev:definition:> .
+@prefix a: <urn:judge-jev:attachment:> .
+@prefix r: <urn:raptor:repo:atm-bd#> .
+
+d:untyped-call-abd-0087 a jj:Definition ; jj:term "untyped call" ;
+    jj:text "An untyped call is an ATM task hook request without a template." ;
+    jj:source "plans/phase-d/phase-d.beads.jsonl" ; jj:attachedTo a:untyped-call-abd-0087 .
+a:untyped-call-abd-0087 a jj:Attachment ; jj:record r:REQ-ABD-0087 .
+d:running-phase-root-abd-0087 a jj:Definition ; jj:term "running phase root" ;
+    jj:text "A running phase root is an identifier of the form <p>-phase-<x> for which .atm-bd/phase-<x>.toml is present." ;
+    jj:source "plans/phase-d/phase-d.beads.jsonl" ; jj:attachedTo a:running-phase-root-abd-0087 .
+a:running-phase-root-abd-0087 a jj:Attachment ; jj:record r:REQ-ABD-0087 .
+d:router-abd-0087 a jj:Definition ; jj:term "router" ;
+    jj:text "The router is the shared atm-bd task hook router." ;
+    jj:source "plans/phase-d/phase-d.beads.jsonl" ; jj:attachedTo a:router-abd-0087 .
+a:router-abd-0087 a jj:Attachment ; jj:record r:REQ-ABD-0087 .
