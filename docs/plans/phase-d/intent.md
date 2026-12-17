@@ -19,3 +19,6 @@ Changing the shared models without hexide-bd's agreement; #398 (carried to the n
 
 ## Budget
 One cap for the phase, set in d-1, signed by Rand at plan review (estimate about +545 production lines over 7288). Comment-only lines and tests are exempt.
+
+## Locked anchors
+ANC-014 (d-1), ANC-015 (all new records), ANC-004/006 (d-2), ANC-011 (d-2), ANC-001/003/005 (d-3), ANC-008 (d-5), ANC-012 (d-1 ports validation models only). Mapping in abd-phase-d design.
