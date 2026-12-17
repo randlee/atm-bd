@@ -10,6 +10,9 @@ from collections import defaultdict
 from pathlib import Path
 
 import sc_compose
+import yaml
+
+from . import hook_check
 
 _RENDER_ERRORS = (IndexError, OSError, TypeError, ValueError, subprocess.TimeoutExpired, sc_compose.ScConfigError)
 
@@ -60,6 +63,43 @@ def _render(root: Path, path: Path, values: dict, scratch: Path, text: str) -> s
         check=False,
         stdin=subprocess.DEVNULL,
     )
+
+
+def hook_stage(profile, root: Path) -> tuple[list[dict], list[dict]]:
+    """Check the profile's hook specs against controlled adapters."""
+    from .profile import CoreProfile
+
+    graphs, issues = [], []
+    for relative, adapter in (getattr(profile, "hook_adapters", None) or CoreProfile().hook_adapters)().items():
+        try:
+            path = (root / relative).resolve()
+            if not path.is_relative_to(root.resolve()):
+                raise hook_check.SpecRefusal("SPEC_PATH", "Keep hook specs inside the profile root.")
+            spec = yaml.safe_load(path.read_text(encoding="utf-8"))
+            results = hook_check.check(spec, adapter)
+            graphs.append({"path": str(relative), "dot": hook_check.dot(spec, results)})
+            issues.extend(
+                {
+                    "stage": "hooks",
+                    "status": "HOOK MISMATCH",
+                    "where": f"{relative}:{r['edge']}",
+                    "message": f"expected {r['expected']}; actual {r['actual']}",
+                }
+                for r in results
+                if not r["ok"]
+            )
+        except (OSError, ValueError, TypeError, KeyError, StopIteration, yaml.YAMLError) as error:
+            if not isinstance(error, hook_check.SpecRefusal):
+                error = hook_check.SpecRefusal("SPEC_INVALID", f"Correct the hook spec: {error}")
+            issues.append(
+                {
+                    "stage": "hooks",
+                    "status": "HOOK SPEC INVALID",
+                    "where": str(relative),
+                    "message": f"{type(error).__name__}: {error}",
+                }
+            )
+    return graphs, issues
 
 
 def compile_transactions(root: Path, *, route_root: Path | None = None, sources: dict[str, Path] | None = None) -> dict:
@@ -372,6 +412,7 @@ def compile_transactions(root: Path, *, route_root: Path | None = None, sources:
         "link": {
             "task_close_routes": sorted(routes),
             "templates": template_graphs,
+            "hook_graphs": [],
             "graphs": [
                 {"bead_type": k, "producers": sum(x["rel"] == "PRODUCES" for x in v), "dot": dot(v)}
                 for k, v in graphs.items()
