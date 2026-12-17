@@ -4,4 +4,5 @@
 {"sprint":"phase-d.5","depends_on":[]}
 {"sprint":"phase-d.6","depends_on":["phase-d.1"]}
 {"sprint":"phase-d.7","depends_on":[]}
-{"sprint":"phase-d.8","depends_on":["phase-d.1"]}
+{"sprint":"phase-d.8","depends_on":["phase-d.1","phase-d.5"]}
+{"sprint":"phase-d.9","depends_on":["phase-d.2","phase-d.3","phase-d.5","phase-d.8"]}
