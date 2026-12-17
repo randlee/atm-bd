@@ -2,3 +2,4 @@
 {"sprint":"d-2","depends_on":["d-1"]}
 {"sprint":"d-3","depends_on":["d-1"]}
 {"sprint":"d-4","depends_on":["d-1","d-3"]}
+{"sprint":"d-5","depends_on":["d-3"]}
