@@ -1,0 +1,33 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d:  <urn:judge-jev:definition:> .
+@prefix a:  <urn:judge-jev:attachment:> .
+
+<urn:judge-jev:attachment:atm-bd/REQ-ABT-0026/bead> a jj:Attachment ;
+    jj:definition d:bead ;
+    jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0026> .
+
+<urn:judge-jev:attachment:atm-bd/REQ-ABT-0026/assignee> a jj:Attachment ;
+    jj:definition d:assignee ;
+    jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0026> .
+
+<urn:judge-jev:attachment:atm-bd/REQ-ABT-0026/agent> a jj:Attachment ;
+    jj:definition d:agent ;
+    jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0026> .
+
+d:same-agent-abt-0026 a jj:Definition ;
+    jj:term "same_agent" ;
+    jj:text "The same_agent function compares whether a bead assignee names the same agent and team as a candidate agent." ;
+    jj:source "crates/atm-bd-types/src/identity.rs" ;
+    jj:attachedTo a:same-agent-abt-0026 .
+
+a:same-agent-abt-0026 a jj:Attachment ;
+    jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0026> .
+
+d:hook-team-abt-0026 a jj:Definition ;
+    jj:term "hook team" ;
+    jj:text "The ATM team that owns the hook; a bare bead assignee belongs to this team." ;
+    jj:source "crates/atm-bd-types/src/identity.rs" ;
+    jj:attachedTo a:hook-team-abt-0026 .
+
+a:hook-team-abt-0026 a jj:Attachment ;
+    jj:record <urn:raptor:repo:atm-bd#REQ-ABT-0026> .

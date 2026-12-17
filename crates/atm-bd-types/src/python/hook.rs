@@ -8,7 +8,7 @@ use pyo3::IntoPyObjectExt;
 
 use super::conv::conv_wrapper;
 use super::either;
-use super::enums::{PyErrorId, PyHook, PyPatchKind, PyStatus, PyTemplate};
+use super::enums::{PyErrorId, PyHook, PyOutcome, PyPatchKind, PyStatus, PyTemplate};
 use super::records::{PyBead, PyLayer, PyMerged, PyQaFail, PyQaPass, PyStack};
 use crate::plugin::{
     BeadPatch, CloseVars, Ctx, ErrorId, Evidence, FixEvidence, HookAction, HookReply, HookRequest,
@@ -293,7 +293,17 @@ class HookRequest:
     @property
     def task_id(self) -> str: ...
     @property
+    def team(self) -> str: ...
+    @property
+    def caller_team(self) -> str: ...
+    @property
     def assignee(self) -> str | None: ...
+    @property
+    def assignee_team(self) -> str | None: ...
+    @property
+    def outcome(self) -> Outcome | None: ...
+    def template_type(self) -> str | None: ...
+    def template_vars(self) -> dict[str, object] | None: ...
     @property
     def close_report(self) -> str | None: ...
     @property
@@ -331,8 +341,34 @@ impl PyHookRequest {
         self.0.task_id()
     }
     #[getter]
+    fn team(&self) -> &str {
+        self.0.team()
+    }
+    #[getter]
+    fn caller_team(&self) -> &str {
+        self.0.caller_team()
+    }
+    #[getter]
     fn assignee(&self) -> Option<&str> {
         self.0.assignee()
+    }
+    #[getter]
+    fn assignee_team(&self) -> Option<&str> {
+        self.0.assignee_team()
+    }
+    #[getter]
+    fn outcome(&self) -> Option<PyOutcome> {
+        self.0.outcome().map(Into::into)
+    }
+    fn template_type(&self) -> Option<String> {
+        self.0.template_type()
+    }
+    fn template_vars<'py>(&self, py: Python<'py>) -> PyResult<Option<Py<PyAny>>> {
+        Ok(self
+            .0
+            .template_vars()
+            .map(|vars| pythonize::pythonize(py, &vars).map(Bound::unbind))
+            .transpose()?)
     }
     #[getter]
     fn close_report(&self) -> Option<&str> {

@@ -30,6 +30,7 @@ from atm_bd_types._native import (
     Layer,
     Merged,
     Notify,
+    Outcome,
     Params,
     PatchKind,
     PhaseConfig,
@@ -44,6 +45,7 @@ from atm_bd_types._native import (
     RemoteBranch,
     Report,
     ReviewTarget,
+    Route,
     Stack,
     StackFact,
     Stage,
@@ -54,6 +56,7 @@ from atm_bd_types._native import (
     TaskState,
     Template,
     load_phase_config,
+    same_agent,
 )
 
 Sha: typing.TypeAlias = str
@@ -142,6 +145,7 @@ __all__ = [
     "Layer",
     "Merged",
     "Notify",
+    "Outcome",
     "Params",
     "PatchKind",
     "PhaseConfig",
@@ -160,6 +164,7 @@ __all__ = [
     "RemoteBranch",
     "Report",
     "ReviewTarget",
+    "Route",
     "Sha",
     "Stack",
     "StackFact",
@@ -171,4 +176,5 @@ __all__ = [
     "TaskState",
     "Template",
     "load_phase_config",
+    "same_agent",
 ]

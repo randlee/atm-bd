@@ -55,6 +55,33 @@ def test_interleaved_requests_and_phases_keep_their_own_context() -> None:
     assert "Wait for the lead" in refusal.to_json(Hook.TASK_START)
 
 
+def test_hook_request_reads_template_type_and_merged_vars() -> None:
+    request = json.loads(request_json("task.close", "", {"op": "close", "outcome": "completed"}))
+    raw = b"---\nmetadata:\n  type: qa-pass\ndefaults:\n  phase: frontmatter\n  enabled: true\n---\nbody"
+    request["team"] = "sc-compose"
+    request["caller"] = {"identity": "comp", "team": "hermes"}
+    request["request"]["to"] = {"agent": "comp"}
+    request["request"]["message_source"] = {
+        "Template": {
+            "raw_file_bytes": list(raw),
+            "input_defaults": {"phase": "input", "input_only": 1},
+            "environment_values": {"phase": "environment"},
+            "var_file_values": {"phase": "vars", "vars_only": True},
+            "explicit_values": {"phase": "explicit"},
+        }
+    }
+    req = HookRequest.parse(json.dumps(request))
+    assert isinstance(req, HookRequest)
+    assert (req.team, req.caller_team, req.assignee_team) == ("sc-compose", "hermes", "sc-compose")
+    assert req.template_type() == "qa-pass"
+    assert req.template_vars() == {
+        "phase": "explicit",
+        "enabled": True,
+        "input_only": 1,
+        "vars_only": True,
+    }
+
+
 def test_reply_refused() -> None:
     assert isinstance(HookRequest.parse(request_json("task.start")), HookRequest)  # task.start selects the fix table
     refusal = Refusal(ErrorId.BEAD_NOT_READY, bead="bo-1", ids=["bo-2", "bo-3"])

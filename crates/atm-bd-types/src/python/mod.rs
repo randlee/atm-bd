@@ -14,6 +14,11 @@ use pyo3::IntoPyObjectExt;
 
 use crate::plugin::Refusal;
 
+#[pyfunction]
+fn same_agent(assignee: Option<&str>, agent: &str, agent_team: &str, hook_team: &str) -> bool {
+    crate::identity::same_agent(assignee, agent, agent_team, hook_team)
+}
+
 /// A value, or its typed refusal, as the `X | Refusal` the stubs return.
 fn either<'py, T: IntoPyObject<'py>>(
     py: Python<'py>,
@@ -85,6 +90,7 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyStartTransition>()?;
     m.add_class::<PyCloseTransition>()?;
     m.add_class::<PyTemplate>()?;
+    m.add_class::<PyOutcome>()?;
     m.add_class::<PyErrorId>()?;
     m.add_class::<PyRefusal>()?;
     m.add_class::<PyLayer>()?;
@@ -119,9 +125,11 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyReport>()?;
     m.add_class::<PyNotify>()?;
     m.add_class::<PyParams>()?;
+    m.add_class::<PyRoute>()?;
     m.add_class::<PyProfile>()?;
 
     m.add_function(wrap_pyfunction!(stack_of, m)?)?;
+    m.add_function(wrap_pyfunction!(same_agent, m)?)?;
     m.add_function(wrap_pyfunction!(encode_evidence, m)?)?;
     m.add_function(wrap_pyfunction!(_layer, m)?)?;
     m.add("_stack", m.getattr("Stack")?)?;
