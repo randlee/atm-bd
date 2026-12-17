@@ -22,6 +22,7 @@ from conftest import install_sc_gh_stack
 @pytest.fixture(autouse=True)
 def start_caller(monkeypatch):
     monkeypatch.setenv("ATM_IDENTITY", "phase-lead")
+    monkeypatch.setattr(Bd, "ready", lambda *_args, **_kwargs: [])
 
 
 def config(tmp_path: Path, *, external_repo: str | None = None):
@@ -71,10 +72,16 @@ class StubProfile(CoreProfile):
 def wire(monkeypatch, tmp_path, profile, *, refuse=()):
     """Run cli commands against `profile` with every atm command observed instead of run."""
     cfg, sent = config(tmp_path), []
+    phase_dir = tmp_path / ".atm-bd"
+    phase_dir.mkdir(exist_ok=True)
+    (phase_dir / "phase-sample.toml").write_text('phase = "sample"\nteam = "test-team"\n')
     monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: cfg)
     monkeypatch.setattr(cli.phase, "load_identity_for_stop", lambda *_: ("sample", "test-team"))
     monkeypatch.setattr(cli.plugins, "resolve", lambda _name, _repo: profile)
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
+    monkeypatch.setattr(cli.atm, "_members", lambda *_args, **_kwargs: [])
+    monkeypatch.setattr(cli, "_idle_agents", lambda _loaded: [])
+    monkeypatch.setattr(cli, "assign_actions", lambda *_args, **_kwargs: ([], []))
 
     def run(args, *_):
         sent.append(args)
@@ -552,8 +559,11 @@ def test_default_console_says_not_implemented_and_fails(tmp_path, monkeypatch, c
     cfg = config(tmp_path)
     monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: cfg)
     monkeypatch.setattr(cli.plugins, "resolve", lambda _name, _repo: CoreProfile())
+    monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
+    monkeypatch.setattr(cli, "_idle_agents", lambda _loaded: [])
     monkeypatch.setattr(cli, "_preflight", lambda *_args, **_kwargs: None)
     monkeypatch.setattr(cli, "_idle_agents", lambda _loaded: [])
+    monkeypatch.setattr(cli, "assign_actions", lambda *_args, **_kwargs: ([], []))
     monkeypatch.setattr(cli.atm, "_rows", lambda *_a, **_k: [RUNNING_ROW])  # the phase is running
     monkeypatch.chdir(tmp_path)
     assert cli.main(["console", "--phase", "sample"]) == 1
@@ -705,6 +715,7 @@ def test_queues_reports_each_verify_finding_and_still_prints_the_queues(tmp_path
     monkeypatch.setattr(cli.plugins, "resolve", lambda _name, _repo: Flagged())
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
     monkeypatch.setattr(cli, "_idle_agents", lambda _loaded: [])
+    monkeypatch.setattr(cli, "assign_actions", lambda *_args, **_kwargs: ([], []))
     monkeypatch.setattr(cli.atm, "_rows", lambda *_a, **_k: [RUNNING_ROW])  # the phase is running
     monkeypatch.chdir(tmp_path)
     assert cli.main(["queues", "--phase", "sample"]) == 0
@@ -742,6 +753,10 @@ def _queues_wired(tmp_path, monkeypatch, findings):
     monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: config(tmp_path))
     monkeypatch.setattr(cli.plugins, "resolve", lambda _name, _repo: Flagged())
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
+    monkeypatch.setattr(cli, "_idle_agents", lambda _loaded: [])
+    monkeypatch.setattr(cli, "assign_actions", lambda *_args, **_kwargs: ([], []))
+    monkeypatch.setattr(cli.atm, "_members", lambda *_args, **_kwargs: [])
+    monkeypatch.setattr(cli, "_idle_agents", lambda _loaded: [])
     monkeypatch.setattr(cli.atm, "_rows", lambda *_a, **_k: [RUNNING_ROW])  # the phase is running
     monkeypatch.chdir(tmp_path)
 
@@ -804,18 +819,31 @@ def test_queues_says_prominently_when_the_phase_is_not_running(tmp_path, monkeyp
     ]
 
 
-def test_queues_exposes_dispatch_warnings_without_changing_next_actions(tmp_path, monkeypatch, capsys):
-    class Profile(StubProfile):
-        def queue_warnings(self, ctx):
-            return ["CAPACITY_EXCEEDED: dev 2/2, stale task done; Close stale ATM tasks"]
+def test_queues_lists_core_dispatch_errors_for_a_non_lite_profile(tmp_path, monkeypatch, capsys):
+    wire(monkeypatch, tmp_path, StubProfile())
+    monkeypatch.chdir(tmp_path)
+    beads = [{"id": "task-1"}]
+    calls = []
 
-    wire(monkeypatch, tmp_path, Profile())
+    def dispatch(envelope, ready, template_root, assigned_by, *, extra_values):
+        calls.append((envelope, ready, template_root, assigned_by, extra_values({})))
+        return [], [{"kind": "error", "body": "CAPACITY_EXCEEDED: skipped task-1"}]
+
+    monkeypatch.setattr(cli.Bd, "ready", lambda self, phase: beads)
+    monkeypatch.setattr(cli, "assign_actions", dispatch)
     monkeypatch.setattr(cli.atm, "_rows", lambda *_a, **_k: [RUNNING_ROW])
     monkeypatch.setattr(cli, "_idle_agents", lambda _loaded: [])
     assert cli.main(["queues", "--phase", "sample"]) == 0
     report = json.loads(capsys.readouterr().out)
-    assert "CAPACITY_EXCEEDED" in report["warnings"][0]
+    assert report["warnings"] == ["CAPACITY_EXCEEDED: skipped task-1"]
     assert report["next_actions"] == [["atm", "send", "dev", "work"]]
+    assert calls[0][:4] == (
+        {"team": "test-team", "caller": {"identity": "phase-lead"}},
+        beads,
+        tmp_path / ".atm-bd" / "stub",
+        "stub.cron",
+    )
+    assert calls[0][4] == {"templates": ".atm-bd/stub/templates"}
 
 
 def test_repo_profile_override_drives_start_and_verify(tmp_path, monkeypatch):
@@ -826,6 +854,8 @@ def test_repo_profile_override_drives_start_and_verify(tmp_path, monkeypatch):
     monkeypatch.setattr(plugins, "resolve", real_resolve)
     monkeypatch.setattr(plugins, "specs", lambda: {"stub": "atm_bd.profile:CoreProfile"})
     monkeypatch.setattr(Bd, "plan_beads", lambda *_: pytest.fail("override must replace the plan read"))
+    (tmp_path / ".atm-bd").mkdir(exist_ok=True)
+    (tmp_path / ".atm-bd" / "phase-sample.toml").write_text('phase = "sample"\nteam = "test-team"\n')
     folder = tmp_path / ".atm-bd" / "stub"
     folder.mkdir(parents=True)
     (folder / "stub.toml").write_text('implementation = "custom:Custom"\n')

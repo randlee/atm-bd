@@ -28,8 +28,9 @@ from . import (
     venvs,
 )
 from .bd import Bd, BdError
-from .cron_collect import collect_tasks
+from .cron_collect import assign_actions, collect_tasks
 from .cron_errors import CommandFailure, CronFailure
+from .models.beads import validate_phase
 from .plan_graph import build_graph, export_graph
 from .profile import CoreProfile, _load_profile, _Loaded, context
 
@@ -151,19 +152,45 @@ def verify(
     plan: Path | None = None,
 ) -> None:
     if plan is None:
-        _preflight(_load(phase_name, cwd, argv), override=override, command="verify")
+        loaded = _load(phase_name, cwd, argv)
+        raw = phase._raw(loaded.context.beads_repo / ".atm-bd" / f"phase-{phase_name}.toml")
+        if isinstance(raw, Refusal):
+            raise CommandFailure(raw.message(Hook.START))
+        root = raw.get("root")
+        if isinstance(root, str) and root:
+            beads = Bd(loaded.context.beads_repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS).phase(
+                phase_name, include_closed=True
+            )
+            warnings = _validate_bead_models(beads, warn_prefix=True)
+            for warning in warnings:
+                print(f"PLAN WARNING: {warning}", file=sys.stderr)
+        _preflight(loaded, override=override, command="verify")
     else:
         repo = (Path.cwd() if cwd is None else cwd).resolve()
         config_path = repo / ".atm-bd" / f"phase-{phase_name}.toml"
+        loaded = _load(phase_name, repo, argv)
         try:
-            loaded = _load(phase_name, repo, argv)
             beads = [
                 json.loads(line) for line in (repo / plan).read_text(encoding="utf-8").splitlines() if line.strip()
             ]
-        except (OSError, ValueError, CommandFailure) as error:
+        except (OSError, ValueError, TypeError) as error:
             raise CommandFailure(
                 f"PLAN_INPUT_INVALID: {config_path} or {repo / plan}: {error}; pour the phase and run atm-bd plan-export --phase {phase_name}"
             ) from error
+        raw = phase._raw(config_path)
+        if isinstance(raw, Refusal):
+            raise CommandFailure(raw.message(Hook.START))
+        root = raw.get("root")
+        if isinstance(root, str) and "-phase-" in root:
+            _validate_bead_models(
+                [
+                    bead
+                    for bead in beads
+                    if not isinstance(bead, dict)
+                    or f"phase-{phase_name}" in (bead.get("labels") or [])
+                    or bead.get("id") == root
+                ]
+            )
         validate = getattr(loaded.profile, "validate_plan", None)
         if not callable(validate):
             raise CommandFailure("PLAN_VALIDATION_UNAVAILABLE: profile has no static plan checks")
@@ -174,6 +201,25 @@ def verify(
         if findings:
             raise CommandFailure("\n".join(finding.id for finding in findings))
     print(f"phase {phase_name}: valid")
+
+
+def _validate_bead_models(beads: list[dict], *, warn_prefix: bool = False) -> list[str]:
+    try:
+        issues = validate_phase(beads)
+    except (AttributeError, KeyError, TypeError, ValueError) as error:
+        raise CommandFailure(f"PHASE_BEADS_INVALID: {error}") from error
+    warnings = [
+        issue.replace("re-pour the bead under the phase root", "re-pour it under the phase prefix")
+        for issue in issues
+        if warn_prefix and "id must start with " in issue
+    ]
+    issues = [
+        issue.replace("re-pour the bead under the phase root", "re-pour it under the phase prefix") for issue in issues
+    ]
+    issues = [issue for issue in issues if not (warn_prefix and "id must start with " in issue)]
+    if issues:
+        raise CommandFailure(f"PHASE_BEADS_INVALID: {'; '.join(issues)}")
+    return warnings
 
 
 def start(phase_name: str, *, cwd: Path | None = None, override: bool = False, argv: Sequence[str] = ()) -> None:
@@ -244,6 +290,21 @@ KINDS = ("hook", "cron")
 NOT_RUNNING = "PHASE NOT RUNNING: phase {phase} has no active atm {missing}; run atm-bd start to run it."
 
 
+def _dispatch_warnings(loaded: _Loaded) -> list[str]:
+    config, ctx = loaded.config, loaded.context
+    profile = config.plugin.profile
+    template_root = ctx.beads_repo / ".atm-bd" / profile
+    ready = Bd(ctx.beads_repo).ready(config.phase)
+    _, skips = assign_actions(
+        {"team": config.team, "caller": {"identity": ctx.identity}},
+        ready,
+        template_root,
+        f"{profile}.cron",
+        extra_values=lambda _bead: {"templates": f".atm-bd/{profile}/templates"},
+    )
+    return [skip["body"] for skip in skips]
+
+
 def _idle_agents(loaded: _Loaded) -> list[str]:
     """Team members with no assigned or active atm task."""
     config, repo = loaded.config, loaded.context.beads_repo
@@ -280,8 +341,7 @@ def queues(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()
         value = loaded.profile.queues(loaded.context)
         report |= {name: getattr(value, name) for name in names}
         try:
-            if warning_reader := getattr(loaded.profile, "queue_warnings", None):
-                dispatch_warnings = warning_reader(loaded.context)
+            dispatch_warnings = _dispatch_warnings(loaded)
         except (CommandFailure, CronFailure, BdError) as error:
             failures.append(_addressed(str(error), loaded.config, "queues"))
         try:

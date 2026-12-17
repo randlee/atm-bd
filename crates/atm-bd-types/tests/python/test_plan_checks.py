@@ -1,7 +1,9 @@
 """Live-graph checks driven by deterministic bead and roster inputs."""
 
+import json
 from pathlib import Path
 
+import pytest
 from atm_bd import bd, cron_errors
 from atm_bd import profile as profile_module
 from atm_bd.plan_checks import PlanChecks
@@ -73,10 +75,10 @@ def test_phase_graph_and_reviewers():
     settings = {"root": "x-phase-a"}
     assert check_graph("a", settings, beads, "integration", ["qa"]) == []
     first["dependencies"] = [{"type": "blocks", "depends_on_id": "x-a-2"}]
-    qa["metadata"]["reviewers_round1"] = ["missing", "missing"]
+    qa["metadata"]["reviewers_round1"] = ["missing"]
     issues = check_graph("a", settings, beads, "integration", ["qa"])
     assert any("cycle" in issue for issue in issues)
-    assert any("reviewers_round1" in issue for issue in issues)
+    assert any("not on the roster" in issue for issue in issues)
 
 
 def test_profile_container_stage_and_non_qa_review():
@@ -95,6 +97,102 @@ def test_graph_refuses_unknown_blocker_and_missing_stack():
     errors = check_graph("p", {"root": "r"}, [root, task], "main")
     assert any("stack ledger" in error for error in errors)
     assert any("unknown blocker lost" in error for error in errors)
+
+
+def test_verify_warns_for_a_misprefixed_child_using_the_model_validator(tmp_path, monkeypatch, capsys):
+    from types import SimpleNamespace
+
+    from atm_bd import cli
+
+    root = {
+        "id": "x-phase-p",
+        "issue_type": "epic",
+        "labels": ["phase-p", "stage:root"],
+        "metadata": {"phase": "p", "integration_branch": "main"},
+    }
+    child = {"id": "wrong", "parent": root["id"], "issue_type": "gate", "labels": ["phase-p"]}
+    config = SimpleNamespace(phase="p", plugin=SimpleNamespace(profile="stub"))
+    loaded = SimpleNamespace(context=SimpleNamespace(beads_repo=tmp_path), config=config)
+    monkeypatch.setattr(cli, "_load", lambda *_: loaded)
+    monkeypatch.setattr(cli.phase, "_raw", lambda *_: {"root": root["id"]})
+    monkeypatch.setattr(cli.Bd, "phase", lambda *_args, **_kwargs: [root, child])
+    monkeypatch.setattr(cli, "_preflight", lambda *_args, **_kwargs: None)
+
+    cli.verify("p", cwd=tmp_path)
+
+    assert (
+        "PLAN WARNING: wrong: id must start with x-phase-p; re-pour it under the phase prefix"
+        in capsys.readouterr().err
+    )
+
+
+def test_verify_rejects_malformed_live_bead_with_model_field_error(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from atm_bd import cli, cron_errors
+
+    root = {"id": "x-phase-p", "issue_type": "epic", "metadata": {}}
+    config = SimpleNamespace(phase="p", plugin=SimpleNamespace(profile="stub"))
+    loaded = SimpleNamespace(context=SimpleNamespace(beads_repo=tmp_path), config=config)
+    monkeypatch.setattr(cli, "_load", lambda *_: loaded)
+    monkeypatch.setattr(cli.phase, "_raw", lambda *_: {"root": root["id"]})
+    monkeypatch.setattr(cli.Bd, "phase", lambda *_args, **_kwargs: [root])
+    monkeypatch.setattr(cli, "_preflight", lambda *_args, **_kwargs: None)
+
+    with pytest.raises(
+        cron_errors.CommandFailure, match=r"PHASE_BEADS_INVALID: x-phase-p: metadata.integration_branch"
+    ):
+        cli.verify("p", cwd=tmp_path)
+
+
+def test_validate_plan_refuses_misprefixed_child_with_phase_prefix_remedy(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    import pytest
+    from atm_bd import cli, cron_errors
+
+    root = {
+        "id": "x-phase-p",
+        "issue_type": "epic",
+        "labels": ["phase-p", "stage:root"],
+        "metadata": {"phase": "p", "integration_branch": "main"},
+    }
+    child = {"id": "wrong", "parent": root["id"], "issue_type": "gate", "labels": ["phase-p"]}
+    (tmp_path / ".atm-bd").mkdir()
+    (tmp_path / ".atm-bd" / "phase-p.toml").write_text('phase = "p"\nteam = "team"\nroot = "x-phase-p"\n')
+    plan = tmp_path / "phase.jsonl"
+    plan.write_text(json.dumps(root) + "\n" + json.dumps(child) + "\n")
+    loaded = SimpleNamespace(profile=SimpleNamespace(validate_plan=lambda *_: []), context=SimpleNamespace())
+    monkeypatch.setattr(cli, "_load", lambda *_: loaded)
+
+    with pytest.raises(cron_errors.CommandFailure, match="re-pour it under the phase prefix"):
+        cli.verify("p", cwd=tmp_path, plan=plan.relative_to(tmp_path))
+
+
+def test_validate_plan_preserves_phase_config_refusal(tmp_path, monkeypatch):
+    import pytest
+    from atm_bd import cli, cron_errors
+
+    monkeypatch.setattr(
+        cli,
+        "_load",
+        lambda *_: (_ for _ in ()).throw(cron_errors.CommandFailure("PHASE_CONFIG_INVALID: malformed phase file")),
+    )
+
+    with pytest.raises(cron_errors.CommandFailure, match="PHASE_CONFIG_INVALID: malformed phase file"):
+        cli.verify("p", cwd=tmp_path, plan=Path("missing.jsonl"))
+
+
+def test_malformed_phase_file_keeps_phase_config_refusal_in_both_modes(tmp_path):
+    import pytest
+    from atm_bd import cli, cron_errors
+
+    phase_dir = tmp_path / ".atm-bd"
+    phase_dir.mkdir()
+    (phase_dir / "phase-p.toml").write_text("phase = [\n")
+    for plan in (None, Path("plan.jsonl")):
+        with pytest.raises(cron_errors.CommandFailure, match="PHASE_CONFIG_INVALID"):
+            cli.verify("p", cwd=tmp_path, plan=plan)
 
 
 def test_preflight_reads_live_beads_and_reports_invalid_reviewer(tmp_path, monkeypatch):
@@ -244,7 +342,7 @@ def test_profile_overrides_named_plan_checks_and_container_stage(tmp_path, monke
     monkeypatch.setattr(bd.Bd, "phase", lambda *_args, **_kwargs: [])
     monkeypatch.setattr(bd.Bd, "plan_beads", lambda *_args, **_kwargs: [])
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
-    monkeypatch.setattr(cli.atm, "_members", lambda *_: [])
+    monkeypatch.setattr(cli.atm, "_members", lambda *_: [{"name": "qa"}])
     monkeypatch.setattr(plan_graph, "read_index", lambda *_: ([], []))
 
     def graph(_root, stage, _rows):
@@ -423,7 +521,7 @@ def test_plan_export_requires_top_level_bead_root(tmp_path, monkeypatch):
     assert (tmp_path / "phase-y.beads.jsonl").read_text() == ""
 
 
-def test_verify_reads_closed_phase_beads_and_unlabelled_stack(tmp_path, monkeypatch):
+def test_verify_reads_closed_phase_beads_and_validates_stack_model(tmp_path, monkeypatch):
     import subprocess
     from types import SimpleNamespace
 
@@ -433,15 +531,51 @@ def test_verify_reads_closed_phase_beads_and_unlabelled_stack(tmp_path, monkeypa
         phase="p", team="team", phase_lead="lead", integration_branch="main", plugin=SimpleNamespace(profile="test")
     )
     loaded = profile_module._Loaded(config, CoreProfile(), SimpleNamespace(beads_repo=tmp_path, config=config))
-    root = {"id": "root", "metadata": {"phase": "p", "integration_branch": "main"}}
-    dev = {"id": "dev", "status": "closed", "labels": ["phase-p"]}
+    root = {
+        "id": "x-phase-p",
+        "issue_type": "epic",
+        "labels": ["phase-p"],
+        "metadata": {"phase": "p", "integration_branch": "main"},
+    }
+    dev = {
+        "id": "x-phase-p.dev",
+        "parent": root["id"],
+        "issue_type": "task",
+        "status": "closed",
+        "labels": ["phase-p", "stage:dev"],
+        "metadata": {
+            "branch": "feature/dev",
+            "worktree": "/tmp/dev",
+            "pr_target": "main",
+            "difficulty": "normal",
+            "line_budget": 0,
+        },
+    }
     qa = {
-        "id": "qa",
+        "id": "x-phase-p.qa",
+        "parent": root["id"],
+        "issue_type": "task",
         "status": "open",
         "labels": ["phase-p", "stage:qa"],
-        "dependencies": [{"dependency_type": "blocks", "id": "dev"}],
+        "metadata": {
+            "branch": "feature/qa",
+            "worktree": "/tmp/qa",
+            "pr_target": "main",
+            "difficulty": "normal",
+            "checked_bead": dev["id"],
+            "round": 1,
+            "reviewers_round1": ["qa"],
+        },
+        "dependencies": [{"dependency_type": "blocks", "id": "x-phase-p.dev"}],
     }
-    stack = {"id": "root.stack", "parent": "root", "metadata": {"trunk": "main", "stack_number": None, "layers": []}}
+    stack = {
+        "id": f"{root['id']}.stack",
+        "parent": root["id"],
+        "issue_type": "task",
+        "labels": ["phase-p", "stage:stack"],
+        "metadata": {"trunk": "main", "stack_number": None, "layers": []},
+    }
+    rows = [root, dev, qa, stack]
     calls = []
 
     def run(self, args, **kwargs):
@@ -459,20 +593,21 @@ def test_verify_reads_closed_phase_beads_and_unlabelled_stack(tmp_path, monkeypa
                 "0",
                 "--json",
             ]
-            return [root, dev, qa]
+            return rows
         if args[:2] == ["list", "--id"]:
-            assert args[2] == "root.stack"
+            assert args[2] == stack["id"]
             return [stack]
         assert args == ["doctor", "--json"]
         return {"checks": []}
 
     monkeypatch.setattr(bd.Bd, "run", run)
-    monkeypatch.setattr(cli.phase, "_raw", lambda _: {"root": "root", "plugin": {}, "plan": "plan.jsonl"})
+    monkeypatch.setattr(cli.phase, "_raw", lambda _: {"root": root["id"], "plugin": {}, "plan": "plan.jsonl"})
     monkeypatch.setattr(plan_graph, "read_index", lambda *_: ([], []))
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
-    monkeypatch.setattr(cli.atm, "_members", lambda *_: [])
+    monkeypatch.setattr(cli.atm, "_members", lambda *_: [{"name": "qa"}])
     monkeypatch.setattr(cli, "_config", lambda *_: (config, tmp_path))
     monkeypatch.setattr(cli, "_load_profile", lambda *_: loaded)
     monkeypatch.setattr(subprocess, "run", lambda *args, **kwargs: subprocess.CompletedProcess(args, 0, "", ""))
     cli.verify("p", cwd=tmp_path)
-    assert sum("list" in args for args in calls) == 2
+    assert sum("--readonly" in args for args in calls) == 2
+    assert sum(args[:2] == ["list", "--id"] for args in calls) == 0
