@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 from atm_bd import bd, cron_errors
 from atm_bd import profile as profile_module
+from atm_bd.models.beads import validate_phase
 from atm_bd.plan_checks import PlanChecks
 from atm_bd.profile import CoreProfile
 
@@ -218,6 +219,66 @@ def test_validate_plan_checks_models_when_root_has_no_phase_marker(tmp_path, mon
         cron_errors.CommandFailure, match=r"PHASE_BEADS_INVALID: custom-sprint: description: Field required"
     ):
         cli.verify("p", cwd=tmp_path, plan=plan.relative_to(tmp_path))
+
+
+def test_sprint_budget_keeps_closed_dev_and_excludes_fix_children():
+    root = {
+        "id": "x-phase-p",
+        "status": "open",
+        "labels": ["phase-p", "stage:root"],
+        "metadata": {"integration_branch": "main"},
+    }
+    sprint = {
+        "id": "x-phase-p-sprint",
+        "status": "open",
+        "parent": root["id"],
+        "labels": ["phase-p", "stage:sprint"],
+        "description": "## Deliverables\n1. Validate the budget.\n",
+        "acceptance_criteria": "Budget matches its dev tasks.",
+        "metadata": {
+            "branch": "sprint/p",
+            "worktree": "/tmp/p",
+            "pr_target": "main",
+            "difficulty": "normal",
+            "requirements": ["REQ-TEST"],
+            "adrs": ["ADR-TEST"],
+            "line_budget": -21,
+        },
+    }
+    dev = {
+        "id": "x-phase-p-dev",
+        "status": "closed",
+        "parent": sprint["id"],
+        "labels": ["phase-p", "stage:dev"],
+        "metadata": {
+            "branch": "dev/p",
+            "worktree": "/tmp/dev-p",
+            "pr_target": "main",
+            "difficulty": "normal",
+            "line_budget": -21,
+        },
+    }
+    assert validate_phase([root, sprint, dev]) == []
+
+    dev["status"] = "open"
+    fix = {
+        "id": "x-phase-p-fix",
+        "status": "open",
+        "parent": sprint["id"],
+        "labels": ["phase-p", "stage:fix"],
+        "metadata": {
+            "branch": "fix/p",
+            "worktree": "/tmp/fix-p",
+            "pr_target": "main",
+            "difficulty": "normal",
+            "line_budget": -49,
+            "severity": "important",
+            "reviewer": "reviewer",
+            "found_at_commit": "abcdef0123456789",
+            "finding_ref": "f1",
+        },
+    }
+    assert validate_phase([root, sprint, dev, fix]) == []
 
 
 def test_validate_plan_preserves_phase_config_refusal(tmp_path, monkeypatch):

@@ -204,7 +204,6 @@ def verify(
 
 
 def _validate_bead_models(beads: list[dict], *, warn_prefix: bool = False) -> list[str]:
-    beads = [bead for bead in beads if not isinstance(bead, dict) or bead.get("status") != "closed"]
     try:
         issues = validate_phase(beads)
     except (AttributeError, KeyError, TypeError, ValueError) as error:

@@ -21,7 +21,7 @@ def phase_rows():
         "labels": ["stage:sprint"],
         "description": "## Deliverables\n1. one",
         "acceptance_criteria": "done",
-        "metadata": {**FAMILY, "requirements": ["NONE"], "adrs": ["NONE"], "line_budget": 1},
+        "metadata": {**FAMILY, "requirements": ["NONE"], "adrs": ["NONE"], "line_budget": 2},
     }
     dev = {
         "id": "p-phase-x.1.dev",

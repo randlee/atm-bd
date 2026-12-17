@@ -147,7 +147,7 @@ def validate_phase(beads: list[dict]) -> list[str]:
     }
     for bead in beads:
         ident, labels = bead.get("id", "?"), bead.get("labels") or []
-        if "anchor" in labels:
+        if "anchor" in labels or bead.get("status") == "closed":
             continue
         phase = next((label[6:] for label in labels if isinstance(label, str) and label.startswith("phase-")), "")
         root = roots.get(phase)
@@ -160,19 +160,18 @@ def validate_phase(beads: list[dict]) -> list[str]:
         elif bead.get("issue_type") == "gate":
             model = Bead
         found.extend(problems(bead, model) if model else [f"{ident}: no model"])
-        if model is SprintBead:
-            children = [
-                b
-                for b in beads
-                if b.get("parent") == ident and any(x in (b.get("labels") or []) for x in ("stage:dev", "stage:fix"))
-            ]
-            try:
-                budget = SprintMetadata.model_validate(bead.get("metadata")).line_budget
-                total = sum(DevMetadata.model_validate(child.get("metadata")).line_budget for child in children)
-                if budget != total:
-                    found.append(f"{ident}: line_budget must equal the sum of its children's line_budget")
-            except ValidationError:
-                found.append(f"{ident}: cannot check line_budget sum until the budgets validate")
+    for bead in beads:
+        if bead.get("status") == "closed" or "stage:sprint" not in (bead.get("labels") or []):
+            continue
+        ident = bead.get("id", "?")
+        children = [b for b in beads if b.get("parent") == ident and "stage:dev" in (b.get("labels") or [])]
+        try:
+            budget = SprintMetadata.model_validate(bead.get("metadata")).line_budget
+            total = sum(DevMetadata.model_validate(child.get("metadata")).line_budget for child in children)
+            if budget != total:
+                found.append(f"{ident}: line_budget must equal the sum of its children's line_budget")
+        except ValidationError:
+            found.append(f"{ident}: cannot check line_budget sum until the budgets validate")
     return found
 
 
