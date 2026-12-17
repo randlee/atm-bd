@@ -177,12 +177,12 @@ def test_validate_plan_skips_models_for_closed_pre_model_phase(tmp_path, monkeyp
 
     root = {
         "id": "old-phase-c",
-        "status": "open",
+        "status": "closed",
         "issue_type": "epic",
         "labels": ["phase-c", "stage:root"],
         "metadata": {"phase": "c", "integration_branch": "integrate/phase-c"},
     }
-    legacy = {"id": "legacy", "status": "closed", "labels": ["phase-c", "stage:sprint"], "metadata": {}}
+    legacy = {"id": "legacy", "status": "open", "labels": ["phase-c", "stage:sprint"], "metadata": {}}
     (tmp_path / ".atm-bd").mkdir()
     (tmp_path / ".atm-bd" / "phase-c.toml").write_text('phase = "c"\nteam = "team"\nroot = "old-phase-c"\n')
     plan = tmp_path / "phase-c.jsonl"
@@ -192,6 +192,23 @@ def test_validate_plan_skips_models_for_closed_pre_model_phase(tmp_path, monkeyp
     monkeypatch.setattr(cli.phase, "_raw", lambda *_: {"root": root["id"]})
 
     cli.verify("c", cwd=tmp_path, plan=plan.relative_to(tmp_path))
+
+
+def test_verify_skips_models_for_closed_live_root_with_open_legacy_child(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from atm_bd import cli
+
+    root = {"id": "old-phase-c", "status": "closed", "labels": ["phase-c", "stage:root"], "metadata": {}}
+    legacy = {"id": "legacy", "status": "open", "labels": ["phase-c", "stage:sprint"], "metadata": {}}
+    config = SimpleNamespace(phase="c", plugin=SimpleNamespace(profile="stub"))
+    loaded = SimpleNamespace(context=SimpleNamespace(beads_repo=tmp_path), config=config)
+    monkeypatch.setattr(cli, "_load", lambda *_: loaded)
+    monkeypatch.setattr(cli.phase, "_raw", lambda *_: {"root": root["id"]})
+    monkeypatch.setattr(cli.Bd, "phase", lambda *_args, **_kwargs: [root, legacy])
+    monkeypatch.setattr(cli, "_preflight", lambda *_args, **_kwargs: None)
+
+    cli.verify("c", cwd=tmp_path)
 
 
 def test_validate_plan_checks_models_when_root_has_no_phase_marker(tmp_path, monkeypatch):

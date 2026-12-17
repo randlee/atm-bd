@@ -161,7 +161,7 @@ def verify(
             beads = Bd(loaded.context.beads_repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS).phase(
                 phase_name, include_closed=True
             )
-            warnings = _validate_bead_models(beads, warn_prefix=True)
+            warnings = _validate_bead_models(beads, root=root, warn_prefix=True)
             for warning in warnings:
                 print(f"PLAN WARNING: {warning}", file=sys.stderr)
         _preflight(loaded, override=override, command="verify")
@@ -189,7 +189,8 @@ def verify(
                     if not isinstance(bead, dict)
                     or f"phase-{phase_name}" in (bead.get("labels") or [])
                     or bead.get("id") == root
-                ]
+                ],
+                root=root,
             )
         validate = getattr(loaded.profile, "validate_plan", None)
         if not callable(validate):
@@ -203,20 +204,16 @@ def verify(
     print(f"phase {phase_name}: valid")
 
 
-def _validate_bead_models(beads: list[dict], *, warn_prefix: bool = False) -> list[str]:
+def _validate_bead_models(beads: list[dict], *, root: str, warn_prefix: bool = False) -> list[str]:
+    if next((b for b in beads if isinstance(b, dict) and b.get("id") == root), {}).get("status") == "closed":
+        return []
     try:
         issues = validate_phase(beads)
     except (AttributeError, KeyError, TypeError, ValueError) as error:
         raise CommandFailure(f"PHASE_BEADS_INVALID: {error}") from error
-    warnings = [
-        issue.replace("re-pour the bead under the phase root", "re-pour it under the phase prefix")
-        for issue in issues
-        if warn_prefix and "id must start with " in issue
-    ]
-    issues = [
-        issue.replace("re-pour the bead under the phase root", "re-pour it under the phase prefix") for issue in issues
-    ]
-    issues = [issue for issue in issues if not (warn_prefix and "id must start with " in issue)]
+    prefix = "re-pour the bead under the phase root", "re-pour it under the phase prefix"
+    warnings = [i.replace(*prefix) for i in issues if warn_prefix and "id must start with " in i]
+    issues = [i.replace(*prefix) for i in issues if not warn_prefix or "id must start with " not in i]
     if issues:
         raise CommandFailure(f"PHASE_BEADS_INVALID: {'; '.join(issues)}")
     return warnings
