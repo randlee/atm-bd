@@ -21,7 +21,8 @@ For each sprint, make a `sc-compose/beads/v1` JSON request with `operation`
 Populate `compose_variables` from the reviewed plan and installed configuration:
 
 - `phase`, `sprint`, `stack`, `layer`, `difficulty`, `branch`, `worktree`,
-  `pr_target` and `priority` come from the sprint container and its plan.
+  `pr_target`, `priority` and `line_budget` come from the sprint container and
+  its plan.
 - `stack_bead` is the phase root's stack ledger ID; `checked_title` is the
   sprint title and `phase_feature` the phase root title.
 - The team comes from `.atm-bd/phase-<phase>.toml`. `architect` is

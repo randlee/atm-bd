@@ -60,7 +60,9 @@ def test_finding_relations_do_not_reference_removed_field():
 @pytest.mark.parametrize("name", ["sprint-group", "finding-group"])
 def test_budget_is_required(name, tmp_path):
     path = FORMULAS / f"{name}.formula.toml.j2"
-    values = yaml.safe_load(path.read_text().split("---", 2)[1])["metadata"]["examples"]["default"]
+    values = yaml.safe_load(path.read_text().split("---", 2)[1])["metadata"][
+        "examples"
+    ]["default"]
     del values["line_budget"]
     variables = tmp_path / "variables.json"
     variables.write_text(json.dumps(values))
