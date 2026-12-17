@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from atm_bd.models import Bead, Branch, Finding, PhaseVars, Review, Root, SelfCertify, Sprint, Stack, Work
+from atm_bd.models.beads import problems, validate_phase
 from atm_bd.models.route_contract import load_model, load_script
 from atm_bd_types import Hook
 from pydantic import ValidationError
@@ -19,6 +20,7 @@ def test_only_id_is_required():
 def test_missing_id_is_refused():
     with pytest.raises(ValidationError, match="id"):
         Bead.model_validate({})
+    assert "provide the bead id" in problems({}, Bead)[0]
 
 
 @pytest.mark.parametrize("difficulty", ["medium", "easy", "other"])
@@ -66,3 +68,11 @@ def test_phase_and_self_certification_validation():
     assert PhaseVars(phase="x", self_certify=SelfCertify(**proof)).self_certify is not None
     with pytest.raises(ValidationError):
         PhaseVars.model_validate({"phase": "x", "self_certify": {**proof, "commit": "bad"}})
+
+
+def test_closed_child_is_not_validated():
+    rows = [
+        {"id": "abc-phase-a", "status": "open"},
+        {"id": "abc-phase-a.1", "status": "closed", "metadata": {"difficulty": "medium"}},
+    ]
+    assert validate_phase(rows, root="abc-phase-a") == []

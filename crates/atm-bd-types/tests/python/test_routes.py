@@ -352,3 +352,18 @@ def test_cron_hook_argument_does_not_replace_explicit_module(tmp_path):
     )
     assert json.loads(run.stdout)["result"] == "pass-through"
     assert run.stderr == ""
+
+
+@pytest.mark.parametrize("metadata", [None, {}, {"branch": "b"}])
+def test_phase_comes_from_id_when_metadata_phase_absent(environment, metadata):
+    repo, _ = environment
+    row = {"id": Request.task_id, "labels": ["stage:dev"]}
+    if metadata is not None:
+        row["metadata"] = metadata
+    assert result(routes.route(Request(), "task.close", repo, bd=FakeBd([row])))["result"] == "pass-through"
+
+
+def test_mismatching_metadata_phase_is_not_applicable(environment):
+    repo, _ = environment
+    row = {"id": Request.task_id, "metadata": {"phase": "b"}, "labels": ["stage:dev"]}
+    assert result(routes.route(Request(), "task.close", repo, bd=FakeBd([row])))["result"] == "not-applicable"

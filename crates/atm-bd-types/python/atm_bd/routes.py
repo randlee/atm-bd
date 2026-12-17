@@ -1,5 +1,6 @@
 """Route a typed hook request to the phase profile's in-process handler."""
 
+import re
 import sys
 import time
 import tomllib
@@ -87,8 +88,11 @@ def route(req, hook: str, repo: Path, *, bd=None):
         beads = {b["id"]: b for b in records}
         task = beads.get(req.task_id, {})
         stages = [label for label in task.get("labels", []) if label.startswith("stage:")]
+        phase_match = re.search(r"-phase-([a-z0-9]+)(?:[.-]|$)", str(task.get("id", "")))
         if (
-            (task.get("metadata") or {}).get("phase") != variables.phase
+            (phase_match and phase_match.group(1) != variables.phase)
+            or not task
+            or (task.get("metadata") or {}).get("phase", variables.phase) != variables.phase
             or not stages
             or (row.get("stages") and not set(stages).intersection(row["stages"]))
         ):

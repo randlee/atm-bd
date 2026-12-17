@@ -110,18 +110,28 @@ def problems(bead: dict, model: type[Bead]) -> list[str]:
     try:
         model.model_validate(bead)
     except ValidationError as exc:
-        return [f"{bead.get('id', '?')}: {'.'.join(str(p) for p in e['loc'])}: {e['msg']}" for e in exc.errors()]
+        return [
+            f"{bead.get('id', '?')}: {'.'.join(str(p) for p in e['loc'])}: {e['msg']}"
+            + ("; provide the bead id" if e["loc"] == ("id",) and e["type"] == "missing" else "")
+            for e in exc.errors()
+        ]
     return []
 
 
-def validate_phase(beads: list[dict], root: str | None = None) -> list[str]:
-    return [
-        issue
-        for bead in beads
-        if (not root or bead.get("id") == root or str(bead.get("id", "")).startswith((root + ".", root + "-")))
-        and "anchor" not in (bead.get("labels") or [])
-        for issue in problems(bead, Bead)
-    ]
+def validate_phase(
+    beads: list[dict], root: str | None = None, models: dict[str, type[Bead]] | None = None
+) -> list[str]:
+    found = []
+    for bead in beads:
+        if root and not (bead.get("id") == root or str(bead.get("id", "")).startswith((root + ".", root + "-"))):
+            continue
+        labels = bead.get("labels") or []
+        if "anchor" in labels or bead.get("status") == "closed":
+            continue
+        stages = [label for label in labels if label.startswith("stage:")]
+        stage = "stage:root" if bead.get("id") == root else stages[0] if len(stages) == 1 else ""
+        found.extend(problems(bead, (models or {}).get(stage, Bead)))
+    return found
 
 
 def export_schemas(directory: Path) -> None:
