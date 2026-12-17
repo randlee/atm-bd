@@ -13,6 +13,7 @@ required_variables:
   - sprint
   - stack
   - layer
+  - line_budget
   - difficulty
   - branch
   - worktree
@@ -30,12 +31,13 @@ metadata:
       dev: dev
       qa: qa
       architect: architect
-      parent: p1.sprint-1
+      parent: abd-phase-p1.1
       ref: sprint-1
       phase: p1
       sprint: sprint-1
       stack: p1-stack
       layer: 1
+      line_budget: 90
       difficulty: normal
       branch: feature/p1-sprint-1
       worktree: /tmp/p1-sprint-1
@@ -71,6 +73,7 @@ phase = "{{{ phase }}}"
 sprint = "{{{ sprint }}}"
 stack = "{{{ stack }}}"
 layer = {{{ layer }}}
+line_budget = {{{ line_budget }}}
 difficulty = "{{{ difficulty }}}"
 branch = "{{{ branch }}}"
 worktree = "{{{ worktree }}}"

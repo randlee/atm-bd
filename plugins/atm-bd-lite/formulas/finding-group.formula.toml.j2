@@ -16,7 +16,6 @@ required_variables:
   - finding_title
   - findings
   - remedy
-  - filed_by
   - found_at_commit
   - requirements
   - adrs
@@ -24,6 +23,7 @@ required_variables:
   - sprint
   - stack
   - difficulty
+  - line_budget
   - branch
   - worktree
   - pr_target
@@ -40,18 +40,17 @@ metadata:
       dev: dev
       qa: qa
       architect: architect
-      parent: p1.sprint-1
+      parent: abd-phase-p1.1
       ref: finding-1-r1
       finding_ref: finding-1
       round: 1
-      severity: high
+      severity: blocking
       reviewer: reviewer
       finding_title: Example blocking finding
       findings:
         - p1.sprint-1-qa.f1
         - p1.sprint-1-qa.f2
       remedy: Apply the required correction and verify it.
-      filed_by: p1.sprint-1-qa
       found_at_commit: 0123456789abcdef0123456789abcdef01234567
       requirements:
         - REQ-ABD-0048
@@ -61,6 +60,7 @@ metadata:
       sprint: sprint-1
       stack: p1-stack
       difficulty: normal
+      line_budget: 12
       branch: fix/p1-finding-1
       worktree: /tmp/p1-finding-1
       pr_target: develop
@@ -84,7 +84,7 @@ type = "workflow"
 [[steps]]
 id = "fix"
 title = "{{{ sprint }}}: fix {{{ finding_ref }}}: {{{ finding_title }}}"
-description = "Fix finding group {{{ finding_ref }}} (round {{{ round }}}), filed by {{{ reviewer }}} in {{{ filed_by }}}. Findings: {% for f in findings %}{{{ f }}}{% if not loop.last %}, {% endif %}{% endfor %}.\n\nRemedy: {{{ remedy }}}\n\nCommit the fix on the sprint's stack, then close this bead. The filing reviewer's verification follows.\n\n## Deliverables\n1. {{{ remedy }}}"
+description = "Fix finding group {{{ finding_ref }}} (round {{{ round }}}), filed by {{{ reviewer }}}. Findings: {% for f in findings %}{{{ f }}}{% if not loop.last %}, {% endif %}{% endfor %}.\n\nRemedy: {{{ remedy }}}\n\nCommit the fix on the sprint's stack, then close this bead. The filing reviewer's verification follows.\n\n## Deliverables\n1. {{{ remedy }}}"
 type = "task"
 priority = {{{ priority }}}
 labels = ["phase-{{{ phase }}}", "stack:{{{ stack }}}", "stage:fix"]
@@ -99,6 +99,7 @@ sprint = "{{{ sprint }}}"
 stack = "{{{ stack }}}"
 round = {{{ round }}}
 difficulty = "{{{ difficulty }}}"
+line_budget = {{{ line_budget }}}
 branch = "{{{ branch }}}"
 worktree = "{{{ worktree }}}"
 pr_target = "{{{ pr_target }}}"
@@ -109,7 +110,6 @@ findings = [{% for f in findings %}"{{{ f }}}"{% if not loop.last %}, {% endif %
 severity = "{{{ severity }}}"
 reviewer = "{{{ reviewer }}}"
 remedy = "{{{ remedy }}}"
-filed_by = "{{{ filed_by }}}"
 found_at_commit = "{{{ found_at_commit }}}"
 {% if has_found_on_layer %}found_on_layer = {{{ found_on_layer | tojson }}}
 {% endif %}
