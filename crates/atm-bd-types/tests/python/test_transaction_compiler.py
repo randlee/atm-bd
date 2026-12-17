@@ -76,6 +76,9 @@ def _install_fixture(source: Path, repo: Path, monkeypatch, name: str = "mini") 
     scripts = assets / "skills" / name / "scripts"
     monkeypatch.setattr(plugins, "registry", lambda: {name: package})
     monkeypatch.setattr(plugins, "entry_points", lambda **_kwargs: [])
+    from atm_bd.profile import CoreProfile
+
+    monkeypatch.setattr(plugins, "resolve", lambda *_args: CoreProfile())
     monkeypatch.setattr(
         plugins,
         "distribution",

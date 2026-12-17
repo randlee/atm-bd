@@ -9,7 +9,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from atm_bd_types import ErrorId, Refusal
+from atm_bd_types import ErrorId, Refusal, Status
 
 from .cron_errors import CronFailure
 
@@ -66,9 +66,8 @@ class Bd:
         return rows + self.ids(missing) if missing else rows
 
     def ids(self, ids: list[str]) -> list[dict[str, Any]]:
-        return self.run(
-            ["list", "--id", ",".join(ids), "--status", "open,in_progress,blocked,deferred,closed", "-n", "0", "--json"]
-        )
+        statuses = ",".join(status.as_str() for status in vars(Status).values() if isinstance(status, Status))
+        return self.run(["list", "--id", ",".join(ids), "--status", statuses, "-n", "0", "--json"])
 
     def children(self, parent: str) -> list[dict[str, Any]]:
         return self.run(["list", "--parent", parent, "--all", "-n", "0", "--json"])
