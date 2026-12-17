@@ -36,7 +36,7 @@ hook = "task.close"
 types = ["qa-pass", "qa-findings"]
 model = "models.close:Findings"
 script = "scripts/close_common.py"
-stages = ["stage:qa"]
+stages = ["stage:qa", "stage:review"]
 
 [[routes]]
 hook = "task.close"
@@ -53,7 +53,7 @@ script = "scripts/close_common.py"
 
 [[routes]]
 hook = "task.assign"
-types = ["dev-assignment", "qa-assignment", "triage-assignment"]
+types = ["dev-assignment", "qa-assignment", "triage-assignment", "land-assignment", "review-assignment", "audit-assignment", "phase-report"]
 model = "models.close:Assignment"
 script = "scripts/route_assign.py"
 

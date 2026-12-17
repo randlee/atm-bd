@@ -29,6 +29,8 @@ def invoke(
     *,
     outcome="completed",
     task="p-lite.task",
+    template_file=None,
+    status="closed",
 ):
     phase = tmp_path / ".atm-bd/phase-lite.toml"
     phase.parent.mkdir(exist_ok=True)
@@ -58,7 +60,9 @@ def invoke(
                     "message_source": {
                         "Template": {
                             "raw_file_bytes": list(
-                                f"---\nmetadata:\n  type: {template_type}\n---\nbody".encode()
+                                (ROOT / "templates" / template_file).read_bytes()
+                                if template_file
+                                else f"---\nmetadata:\n  type: {template_type}\n---\nbody".encode()
                             ),
                             "var_file_values": values,
                             "explicit_values": {},
@@ -73,7 +77,7 @@ def invoke(
     rows = {
         task: {
             "id": task,
-            "status": "closed",
+            "status": status,
             "assignee": "dev",
             "labels": [stage],
             "metadata": {"phase": "lite", "sprint_bead": "p-lite.sprint"},
@@ -151,6 +155,59 @@ def test_lite_router_e2e(tmp_path, hook, kind, stage, values, outcome):
     assert len(bd.calls) == 1
 
 
+@pytest.mark.parametrize(
+    "template,stage",
+    [
+        ("dev.xml.j2", "stage:dev"),
+        ("qa.xml.j2", "stage:qa"),
+        ("triage-assignment.xml.j2", "stage:triage"),
+        ("land-assignment.xml.j2", "stage:land"),
+        ("phase-review.xml.j2", "stage:review"),
+        ("findings-audit.xml.j2", "stage:audit"),
+        ("phase-report.xml.j2", "stage:report"),
+    ],
+)
+def test_assignment_router_e2e_uses_shipped_templates(tmp_path, template, stage):
+    reply, bd = invoke(
+        tmp_path,
+        "task.assign",
+        "ignored-synthetic-type",
+        stage,
+        {"phase": "lite"},
+        template_file=template,
+    )
+    assert reply["result"] == "pass-through"
+    assert len(bd.calls) == 1
+
+
+def test_phase_review_close_routes_on_review_stage(tmp_path):
+    values = {"phase": "lite", "sprint": "p-lite.sprint", "ids": []}
+    refused, _ = invoke(
+        tmp_path,
+        "task.close",
+        "ignored-synthetic-type",
+        "stage:review",
+        values,
+        template_file="qa-pass.md.j2",
+        status="open",
+    )
+    assert refused["result"] == "refused"
+    assert refused["message"].startswith("BEAD_NOT_CLOSED:")
+    handled, _ = invoke(
+        tmp_path,
+        "task.close",
+        "ignored-synthetic-type",
+        "stage:review",
+        values,
+        template_file="qa-pass.md.j2",
+    )
+    assert handled["result"] == "handled"
+    assert [action["command"] for action in handled["atm-action"]] == [
+        "task.close",
+        "cron.trigger",
+    ]
+
+
 def test_lite_start_registers_one_core_router_per_hook_and_phase(tmp_path, monkeypatch):
     from types import SimpleNamespace
 
@@ -179,3 +236,73 @@ def test_lite_start_registers_one_core_router_per_hook_and_phase(tmp_path, monke
     assert len(hooks) == 6
     assert all(cmd[cmd.index("--module") + 1] == str(route_hook) for cmd in hooks)
     assert len({(cmd[3], cmd[cmd.index("--phase") + 1]) for cmd in hooks}) == 6
+
+
+@pytest.mark.parametrize(
+    "hook,result",
+    [("cron.tick", {"result": "pass-through"}), ("cron.stop", {"stop": False})],
+)
+def test_lite_cron_uses_registered_args_from_atm_envelope(
+    tmp_path, monkeypatch, capsys, hook, result
+):
+    import io
+    import sys
+    from types import SimpleNamespace
+
+    from atm_bd import plugins, route_hook
+    from atm_bd.profile import context
+    from atm_bd_lite import PhaseProfile
+
+    config = SimpleNamespace(
+        phase="lite",
+        team="team",
+        phase_lead="lead",
+        plugin=SimpleNamespace(profile="atm-bd-lite", settings={}),
+        external_repo=None,
+    )
+    phase = tmp_path / ".atm-bd/phase-lite.toml"
+    phase.parent.mkdir()
+    phase.write_text('phase="lite"\n[plugin]\nprofile="atm-bd-lite"\n')
+    monkeypatch.setattr(plugins, "registry", lambda: {"atm-bd-lite": ROOT})
+    ctx = context("atm-bd-lite", tmp_path, config)
+    registration = next(
+        command
+        for command in PhaseProfile().start(ctx)
+        if command[:3] == ["atm", "cron", "start"]
+    )
+    registered_args = registration[registration.index("--arg") + 1 :]
+    called = []
+
+    def run_path(module, run_name):
+        called.append((module, run_name))
+        print(json.dumps(result))
+
+    monkeypatch.setattr(route_hook.runpy, "run_path", run_path)
+    monkeypatch.setattr(sys, "argv", [str(route_hook.__file__), "--worker", hook])
+    monkeypatch.setattr(
+        sys,
+        "stdin",
+        io.StringIO(json.dumps({"hook": hook, "request": {"args": registered_args}})),
+    )
+    route_hook.main()
+
+    assert json.loads(capsys.readouterr().out) == result
+    assert called == [(registered_args[0], "__main__")]
+
+
+def test_every_assignment_template_starts_with_task_start_template():
+    for name in (
+        "dev.xml.j2",
+        "qa.xml.j2",
+        "triage-assignment.xml.j2",
+        "land-assignment.xml.j2",
+        "phase-review.xml.j2",
+        "findings-audit.xml.j2",
+        "phase-report.xml.j2",
+    ):
+        text = (ROOT / "templates" / name).read_text()
+        assert "atm task start" in text
+        assert (
+            "--template {{ templates | string | cdata_escape }}/task-start.md.j2 --vars -"
+            in text
+        )

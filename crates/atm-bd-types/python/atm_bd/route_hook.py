@@ -10,11 +10,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-TIMEOUT_MS = 2500
-CRON_TIMEOUT_MS = 30000
-
 
 def worker(raw, module=None):
+    if module is None and json.loads(raw).get("hook", "").startswith("cron."):
+        module = next(iter(json.loads(raw).get("request", {}).get("args", [])), None)
     from atm_bd.hook_protocol import answer_doctor
 
     if (doctor := answer_doctor(raw)) is not None:

@@ -10,6 +10,7 @@ defaults:
   integration_branch: ""
 metadata:
   examples: {default: {templates: /example/templates, task_id: example, phase: p1, worktree_path: example}}
+  type: land-assignment
 ---
 <atm-task id="{{ task_id }}" mode="lite-phase-land">
   <worktree><![CDATA[{{ worktree_path | string | cdata_escape }}]]></worktree>

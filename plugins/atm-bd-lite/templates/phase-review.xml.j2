@@ -7,10 +7,12 @@ required_variables: [templates, task_id, phase, worktree_path, base_commit, repo
 metadata:
   examples: {default: {templates: /example/templates, task_id: example, phase: example, worktree_path: example, base_commit: example,
     repo: example, pr_number: 1, branch: example, commit: example}}
+  type: review-assignment
+  tags: [stage:review, profile:lite]
 ---
 <atm-review id="{{ task_id }}" phase="{{ phase }}">
   <worktree><![CDATA[{{ worktree_path | string | cdata_escape }}]]></worktree>
-  <instructions><![CDATA[Start with `atm task start {{ task_id | string | cdata_escape }}`. Use repository `{{ repo | string | cdata_escape }}`, PR `{{ pr_number | string | cdata_escape }}`, branch `{{ branch | string | cdata_escape }}` and commit `{{ commit | string | cdata_escape }}` from this bead; verify the integration head matches that commit and review the phase changes since `{{ base_commit | string | cdata_escape }}` against the phase plan and requirements. Read the phase plan and its work beads. Inspect changed source and run focused checks at the pinned commit; verify each cited file and line at that commit. Report each concrete finding with severity, location, evidence and recommendation; do not change source or file findings on behalf of the lead. If no findings remain, close the bead, then the task with the active profile's QA PASS template and the pinned SHA:
+  <instructions><![CDATA[Start with `jq -cn --arg phase "{{ phase }}" --arg task_id "{{ task_id }}" '{phase:$phase,task_id:$task_id}' | atm task start {{ task_id | string | cdata_escape }} --template {{ templates | string | cdata_escape }}/task-start.md.j2 --vars -`. Use repository `{{ repo | string | cdata_escape }}`, PR `{{ pr_number | string | cdata_escape }}`, branch `{{ branch | string | cdata_escape }}` and commit `{{ commit | string | cdata_escape }}` from this bead; verify the integration head matches that commit and review the phase changes since `{{ base_commit | string | cdata_escape }}` against the phase plan and requirements. Read the phase plan and its work beads. Inspect changed source and run focused checks at the pinned commit; verify each cited file and line at that commit. Report each concrete finding with severity, location, evidence and recommendation; do not change source or file findings on behalf of the lead. If no findings remain, close the bead, then the task with the active profile's QA PASS template and the pinned SHA:
 ```
 set -euo pipefail
 bd close {{ task_id | string | cdata_escape }}
