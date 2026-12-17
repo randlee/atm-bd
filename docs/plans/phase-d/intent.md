@@ -1,39 +1,54 @@
 # Phase d intent
 
-Goal (Rand 16 Dec): Pydantic is the one validation layer, with the same models in verify/pour, at the hook (TemplateVars) and in the compiler; JSON schemas are generated from those models; Rust-owned types (HookRequest, PhaseConfig) are not duplicated. Each stage's bead carries only the fields that stage needs. Release 0.25.38.
+Goal (Rand 16 Dec): Pydantic is the one validation layer, with the same models in verify/pour, at the hook (TemplateVars) and in the compiler; JSON schemas are generated from those models; Rust-owned types (HookRequest, PhaseConfig) are not duplicated. atm-bd-lite's hooks follow the hook strategy arch-hex reviewed. Each stage's bead carries only the fields that stage needs. Release 0.25.38.
 
 Priority (Rand 16 Dec): the items Rand discussed with arch-hex come first.
 
 ## Deliverables
-- **d-1 validation-models (contract)**: pydantic>=2 in the wheel; orchestration's Pydantic bead models ported as they are first (ANC-014); TemplateVars with optional SelfCertify {bead, bd_state closed|claimed, commit 40-hex, pr, reason, at} (#450); CloseBranch; schemas regenerated from the models, byte-identical with hexide-bd's; ADR-ABD-0009 and REQ-ABD-0083; the phase's line cap.
-- **d-2 verify-models**: verify and validate-plan validate every bead with the models; check_model's field loop deleted; an unreadable or malformed phase file fails both with a typed error naming the file and the parse error; atm-bd queues lists the cron's real assignment skip errors for every profile.
-- **d-3 hook-template-vars**: the lite task-close hook validates template vars (TemplateVars with SelfCertify) at the hook; lite's queue_warnings deleted. Proposed expansion for Rand: lite hooks follow the hexide hook strategy (arch-hex's 14 rows).
-- **d-4 compiler-models**: the compiler validates template vars, profile files and hook specs with the same models.
-- **d-5 same-agent**: same_agent in Rust with binding (hexide-bd#311 design and name table), HookRequest.assignee_team() (#449) and HookRequest.outcome() in the binding (#454); atm-bd's own assignee compares use it; the cron stops recording CAPACITY_EXCEEDED (an agent at capacity is normal).
-- **d-6 stage-fields**: lite's formulas stop writing fields nothing reads at that stage.
+- **d-1 validation-models (contract)**: pydantic>=2 in the wheel; orchestration's Pydantic bead models ported as they are first (ANC-014), minus its CLI, load_phase and the type-guard helpers nothing else calls; TemplateVars with optional SelfCertify {bead, bd_state closed|claimed, commit 40-hex, pr, reason, at} (#450); CloseBranch; schemas exported from the models with the port's own export loop, byte-identical with hexide-bd's; ADR-ABD-0009, REQ-ABD-0083 (renumbered if #398 lands first).
+- **d-2 verify-models**: verify and validate-plan validate every bead with the models; plan_checks keeps only graph and phase-file cross-checks (root, phase match, unknown blocker, cycle, trunk/branch, reviewers on the roster) and deletes the shape checks the models make; an unreadable or malformed phase file fails both through the existing phase.load refusal; atm-bd queues lists the cron's real assignment skip errors for every profile, moving lite's skip listing into the core.
+- **d-3 lite-hook-strategy** (Rand 20:37 PT: approved), by row of arch-hex's review (~/.config/atm/share/hexide-bd/atm-bd-hooks-vs-hexide-strategy.md):
+  - 1, 2, 15: profile-first gate in start, assign, close and the launcher.
+  - 3, 4, 5, 6: untyped request, unparseable envelope, missing bead, no outcome are not-applicable.
+  - 7: same_agent (from d-5) in lite's start and close compares.
+  - 8: BEAD_NOT_CLOSED only for the bead's owner.
+  - 9: no stderr duplicate of a refusal.
+  - 10: one bd show per call; the triage children read only with a diagram edge.
+  - 11: one bd deadline per hook call.
+  - 12: assign gets its own file and a shared helper; each close stage its own file or diagram.
+  - 13: yaml specs for start, assign and cron; task-close.yaml fixed to profile-first and to match the code.
+  - 14: self_certify after ATM_HOOK_TIMEOUT (with #450).
+  - 19: cron.yaml covers the nag / task-list branch.
+  - Also: TemplateVars validated at the close hook; lite's queue_warnings deleted.
+  - Rows 16 (already matches), 20 (kept), 17 and 18 (hexide-side) need nothing in atm-bd.
+- **d-4 compiler-models**: the compiler validates templates' declared vars against TemplateVars with the d-1 models and its existing finding type (profile-file and hook-spec models only if d-1 defines them).
+- **d-5 same-agent**: same_agent in Rust with binding and .pyi (hexide-bd#311 design, 8-row table as tests); HookRequest.assignee_team() (#449) and HookRequest.outcome() in the binding (#454); atm-bd's own assignee compares use same_agent; the cron keeps its capacity check but no longer records a CAPACITY_EXCEEDED skip entry.
+- **d-6 stage-fields**: lite's formulas stop writing fields nothing reads at that stage. Blocked: the ported models require checked_title, lint_command, phase_feature and policy_path and expect a sanity stage lite lacks; Rand chooses (a) drop only filed_by and plan_scope, (b) per-profile model selection, or (c) hexide agrees to make them optional.
+- **d-7 prerelease-tag** (Rand 20:37 PT: approved): scripts/prerelease_tag.py edits only atm-bd-types' version entry in Cargo.lock (no generate-lockfile) and also bumps lite SKILL.md and uv.lock.
 
-Waves: d-1 and d-5 first; then d-2, d-3, d-4, d-6 in parallel. Critical path 2, sprint count 6.
+Waves: d-1, d-5, d-7 first; then d-2, d-4, d-6 after d-1, and d-3 after d-1 and d-5. Critical path 2, sprint count 7.
 
-## Proposed, for Rand's decision
-- d-8 close-branches: per-stage task.close dispatch via a new CoreProfile.close_branches() (reverses REQ-ABD-0009's 12-10 deprecation); not required by the phase.
-- d-3 expansion: atm-bd-lite hooks follow the hexide hook strategy.
-- d-7 prerelease-tag: prerelease_tag.py edits only atm-bd-types' lock entry and bumps lite SKILL.md and uv.lock.
+## Proposed, not approved
+- d-8 close-branches: per-stage task.close dispatch via a new CoreProfile.close_branches(); reverses REQ-ABD-0009's 12-10 deprecation. Rand asked for an explanation.
 
 ## Out of scope
-Changing the shared models without hexide-bd's agreement; #398 (carried to the next phase); #434, #438, #439; session-start hooks.
+Changing the shared models without hexide-bd's agreement; #398 per-skill requires.toml (open PR, stalled on its line overage; carried unless Rand adds it); #434, #438, #439; session-start hooks.
 
 ## Budget
-Dead code is deleted before the raise (rule: delete dead code before any budget raise). A name-reference sweep of every production function and class on develop (16 Dec) found no unreferenced code; the deletions below are the code this phase makes dead, each in the sprint that owns its file:
+Per sprint, set from hexide-bd-reviewer's review of develop 48a217ef (16 Dec), each sprint's `line_budget` on its bead; QA checks the PR's measured production-line change against it.
 
-| Deletion | Sprint | Lines |
+| Sprint | line_budget | Basis |
 |---|---|---|
-| plan_checks.check_model per-container field loop (plan_checks.py:51-65), replaced by the bead models | d-2 | -15 |
-| cli.queues `getattr(profile, "queue_warnings")` block (cli.py:282-285), replaced by the core skip list for every profile | d-2 | -4 |
-| atm_bd_lite.PhaseProfile.queue_warnings (atm_bd_lite/__init__.py), dead once queues reads skips in the core | d-3 | -13 |
-| cron_collect CAPACITY_EXCEEDED skip entry (cron_collect.py:190-192), check kept | d-5 | -2 |
-| **Total deleted** | | **-34** |
+| d-1 | +265 | copied port about 240 after dropping main, load_phase and unused type guards; TemplateVars+SelfCertify about 15; CloseBranch about 6; export loop reused about 5 |
+| d-2 | -27 | deletes duplicated shape, ledger and reviewer checks (-33) and the queues getattr (-4); calls phase.load and moves the skip listing (+10) |
+| d-3 | +80 | assign file and shared helper, one deadline, profile-first launcher, self_certify and vars check; minus queue_warnings (-13) |
+| d-4 | +20 | TemplateVars check in the compiler reusing its finding type |
+| d-5 | -1 | bindings and stubs about +5; replaced compares and the capacity entry about -6 (Rust not counted) |
+| d-6 | 0 | formula data only |
+| d-7 | 0 | repo-only script, outside the counted roots |
+| **Phase** | **+337** | cap 7288 -> about 7625, moved by each sprint's measured change, not set ahead |
 
-Additions (estimates): d-1 about +420 (models port about 360, TemplateVars/CloseBranch about 40, schema generator about 20), d-2 about +20, d-3 about +70, d-4 about +50, d-5 about +15 Python. Gross about +575; **net of deletions about +541 over 7288, so a cap of about 7829**, set once in d-1 and signed by Rand at plan review. Comment-only lines and tests are exempt.
+Comment-only lines and tests are exempt.
 
 ## Locked anchors
-ANC-014 (d-1), ANC-015 (all new records), ANC-004/006 (d-2), ANC-011 (d-2), ANC-001/003/005 (d-3), ANC-008 (d-5), ANC-012 (d-1 ports validation models only). Mapping in abd-phase-d design.
+ANC-014 (d-1), ANC-015 (all new records), ANC-004/006 (d-2), ANC-011 (d-2), ANC-001/003/005 (d-3), ANC-008 (d-3, d-5), ANC-012 (d-1 ports validation models only). Mapping in abd-phase-d design.
