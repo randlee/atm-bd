@@ -43,3 +43,12 @@ def test_missing_root_refuses(tmp_path):
         )
     else:
         raise AssertionError("missing root did not refuse")
+
+
+def test_skips_only_comment_lines(tmp_path):
+    root = _tree(tmp_path)
+    (root / "a.py").write_text(
+        '# comment\n  # indented comment\n\t# tabbed comment\n\nx = "# value"  # inline\n"""docstring\ntext\n"""\n',
+        encoding="utf-8",
+    )
+    assert line_budget.count([root])[str(root / "a.py")] == 5
