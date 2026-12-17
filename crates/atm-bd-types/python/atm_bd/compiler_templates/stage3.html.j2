@@ -16,6 +16,8 @@ required_variables: [profile, version, root, link, issues]
 {{ g.dot | escape }}
 </pre></section>
 {% endfor %}
+<h2>Hook specifications</h2>
+{% for g in link.hook_graphs %}<section><h3>{{ g.path | escape }}</h3><pre class="dot" hidden="hidden">{{ g.dot | escape }}</pre></section>{% else %}<p>hooks: no specs</p>{% endfor %}
 <h2>Branches by template values</h2>
 {% for template in link.templates %}<section><h3>{{ template.path | escape }}</h3><div class="fork">Fork</div><div class="branches">
 {% for branch in template.branches %}<details><summary>{{ branch.condition | escape }} <span style="color:#777">({{ branch.name | escape }})</span></summary>

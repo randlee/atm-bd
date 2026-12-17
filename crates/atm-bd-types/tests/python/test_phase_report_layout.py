@@ -95,3 +95,35 @@ def test_reports_share_one_script_and_stylesheet(tmp_path: Path) -> None:
     assert assets == ["reports/assets/phase-report.css", "reports/assets/phase-report.js"]
     packaged = phase_report_layout.TEMPLATE.parent / "phase-report.js"
     assert (tmp_path / "reports/assets/phase-report.js").read_bytes() == packaged.read_bytes()
+
+
+def test_phase_end_task_rows_do_not_link_to_a_missing_sprint(tmp_path: Path) -> None:
+    if shutil.which("sc-compose") is None:
+        pytest.skip("sc-compose not on PATH (CI installs the pinned 1.9.0)")
+    phase = load("sample-phase")
+    task = {
+        **phase["tasks"][0],
+        "task_id": "phase-end-report",
+        "bead_id": "phase-end-report",
+        "sprint_id": None,
+        "closed_at": None,
+        "outcome": None,
+    }
+    phase["tasks"].append(task)
+    phase["beads"][task["bead_id"]] = {"title": "Collect phase report", "status": "in_progress"}
+    phase["discrepancies"].append(
+        {
+            "kind": "bead-not-closed",
+            "bead_id": task["bead_id"],
+            "task_id": task["task_id"],
+            "detail": "bead status in_progress",
+        }
+    )
+    source = tmp_path / "phase.json"
+    source.write_text(json.dumps(phase), encoding="utf-8")
+    page = tmp_path / "reports" / "phase-c" / "gantt.html"
+    page.parent.mkdir(parents=True)
+    phase_report_layout.render(source, page, TZ)
+    html = page.read_text(encoding="utf-8")
+    assert "#s//" not in html
+    assert "#s/None/" not in html

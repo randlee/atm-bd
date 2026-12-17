@@ -207,7 +207,9 @@ def test_compile_and_lint_fail_on_missing_reference_in_shared_base(tmp_path: Pat
     (tmp_path / "managed-env/assets/profile.toml").write_text('name = "alpha"\nversion = "1.0"\n')
     (tmp_path / "managed-env/assets/roles.toml").write_text('[roles]\ndev = "roles/dev.md"\n')
     monkeypatch.setattr(cli, "_runtime_route_root", lambda _name, _repo: route_root)
+    from atm_bd.profile import CoreProfile
 
+    monkeypatch.setattr(plugins, "resolve", lambda *_args: CoreProfile())
     assert cli.compile_profile("alpha", repo) == 1
     report = repo / "site/reports" / cli._reports_version(repo) / "alpha/compiler.json"
     compiled = json.loads(report.read_text())
