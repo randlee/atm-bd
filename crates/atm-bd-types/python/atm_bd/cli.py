@@ -162,11 +162,7 @@ def verify(
             beads = Bd(loaded.context.beads_repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS).phase(
                 phase_name, include_closed=True
             )
-            warnings = _validate_bead_models(
-                beads, root=root, profile=getattr(loaded.context, "profile", ""), warn_prefix=True
-            )
-            for warning in warnings:
-                print(f"PLAN WARNING: {warning}", file=sys.stderr)
+            _validate_bead_models(beads, root=root, profile=getattr(loaded.context, "profile", ""))
         _preflight(loaded, override=override, command="verify")
     else:
         repo = (Path.cwd() if cwd is None else cwd).resolve()
@@ -208,19 +204,25 @@ def verify(
     print(f"phase {phase_name}: valid")
 
 
-def _validate_bead_models(beads: list[dict], *, root: str, profile: str = "", warn_prefix: bool = False) -> list[str]:
+def _profile_root(profile: str) -> Path | None:
+    assets = plugins.registry().get(profile)
+    if assets is None:
+        return None
+    skill = assets / "skills" / profile
+    return skill if (skill / "profile.toml").is_file() else assets
+
+
+def _validate_bead_models(beads: list[dict], *, root: str, profile: str = "") -> list[str]:
     if next((b for b in beads if isinstance(b, dict) and b.get("id") == root), {}).get("status") == "closed":
         return []
     try:
         models = {}
-        assets = plugins.registry().get(profile)
-        if assets:
-            skill_root = assets / "skills" / profile
-            manifest_path = skill_root / "profile.toml"
-            if not manifest_path.is_file():
-                manifest_path = assets / "profile.toml"
-            manifest = tomllib.loads(manifest_path.read_text())
-            skill = skill_root / "scripts"
+        root_path = _profile_root(profile)
+        if root_path:
+            manifest = tomllib.loads((root_path / "profile.toml").read_text())
+            skill = root_path / "scripts"
+            if not skill.is_dir():
+                skill = root_path / "skills" / profile / "scripts"
             declarations = manifest.get("bead_models", {})
             packages = {spec.split(":", 1)[0].split(".", 1)[0] for spec in declarations.values()}
             foreign = {
@@ -250,12 +252,9 @@ def _validate_bead_models(beads: list[dict], *, root: str, profile: str = "", wa
         issues = validate_phase(beads, root=root, models=models)
     except (AttributeError, ImportError, KeyError, OSError, TypeError, ValueError) as error:
         raise CommandFailure(f"PHASE_BEADS_INVALID: {error}") from error
-    prefix = "re-pour the bead under the phase root", "re-pour it under the phase prefix"
-    warnings = [i.replace(*prefix) for i in issues if warn_prefix and "id must start with " in i]
-    issues = [i.replace(*prefix) for i in issues if not warn_prefix or "id must start with " not in i]
     if issues:
         raise CommandFailure(f"PHASE_BEADS_INVALID: {'; '.join(issues)}")
-    return warnings
+    return []
 
 
 def start(phase_name: str, *, cwd: Path | None = None, override: bool = False, argv: Sequence[str] = ()) -> None:
@@ -329,7 +328,9 @@ NOT_RUNNING = "PHASE NOT RUNNING: phase {phase} has no active atm {missing}; run
 def _dispatch_warnings(loaded: _Loaded) -> list[str]:
     config, ctx = loaded.config, loaded.context
     profile = config.plugin.profile
-    template_root = ctx.beads_repo / ".atm-bd" / profile
+    template_root = _profile_root(profile)
+    if template_root is None:
+        raise CommandFailure(f"PROFILE_UNAVAILABLE: install profile {profile}, then retry")
     ready = Bd(ctx.beads_repo).ready(config.phase)
     _, skips = assign_actions(
         {"team": config.team, "caller": {"identity": ctx.identity}},

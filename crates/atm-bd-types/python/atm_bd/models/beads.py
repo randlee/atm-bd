@@ -40,30 +40,28 @@ class Bead(BaseModel):
 
 class SharedMetadata(BaseModel):
     model_config = ConfigDict(extra="allow")
-    phase: NonEmpty
+    phase: NonEmpty | None = None
 
 
 class SharedBead(Bead):
     title: NonEmpty
     labels: list[str]
     status: NonEmpty
-    metadata: SharedMetadata
+    metadata: SharedMetadata = Field(default_factory=SharedMetadata)
 
 
 class DevMetadata(SharedMetadata):
     line_budget: StrictInt = Field(frozen=True)
 
 
-class FixMetadata(DevMetadata):
-    pass
+FixMetadata = DevMetadata
 
 
 class DevBead(SharedBead):
-    metadata: DevMetadata  # pyright: ignore[reportIncompatibleVariableOverride]
+    metadata: DevMetadata  # pyright: ignore[reportIncompatibleVariableOverride, reportGeneralTypeIssues]
 
 
-class FixBead(DevBead):
-    pass
+FixBead = DevBead
 
 
 MODELS_BY_STAGE: dict[str, type[Bead]] = {"stage:dev": DevBead, "stage:fix": FixBead}
@@ -95,9 +93,13 @@ def validate_phase(
     rows = [
         b for b in beads if not root or b.get("id") == root or str(b.get("id", "")).startswith((root + ".", root + "-"))
     ]
+    expected_phase = root.split("-phase-", 1)[1] if "-phase-" in root else None
     for bead in rows:
         if "anchor" in (bead.get("labels") or []) or bead.get("status") == "closed":
             continue
+        metadata = bead.get("metadata") or {}
+        if "phase" in metadata and expected_phase and metadata["phase"] != expected_phase:
+            found.append(f"{bead['id']}: metadata.phase must match phase {expected_phase}")
         stages = [label for label in bead.get("labels", []) if label.startswith("stage:")]
         stage = "stage:root" if bead.get("id") == root else stages[0] if len(stages) == 1 else ""
         found.extend(problems(bead, MODELS_BY_STAGE.get(stage, SharedBead)))

@@ -183,10 +183,16 @@ def test_neutral_phase_and_profile_specific_models(tmp_path, monkeypatch):
             "metadata": {"phase": "p", "line_budget": -2},
         },
         {**common, "id": root + ".extra", "labels": ["phase-p", "stage:other"]},
+        {"id": root + ".finding", "title": "finding", "status": "open", "labels": ["stage:finding"], "metadata": {}},
         {"id": "x-phase-c.old", "status": "closed"},
         {"id": "not-under-root", "status": "open"},
     ]
     assert validate_phase(rows, root=root) == []
+    rows[1]["metadata"]["phase"] = "wrong"
+    assert any("metadata.phase must match" in e for e in validate_phase(rows, root=root))
+    rows[1]["metadata"]["phase"] = None
+    assert any("metadata.phase must match" in e for e in validate_phase(rows, root=root))
+    rows[1]["metadata"]["phase"] = "p"
     profile = tmp_path / "fixture"
     scripts = profile / "skills" / "fixture" / "scripts"
     scripts.mkdir(parents=True)

@@ -23,14 +23,19 @@
       "additionalProperties": true,
       "properties": {
         "phase": {
-          "minLength": 1,
-          "title": "Phase",
-          "type": "string"
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Phase"
         }
       },
-      "required": [
-        "phase"
-      ],
       "title": "SharedMetadata",
       "type": "object"
     }
@@ -75,8 +80,7 @@
     "id",
     "title",
     "labels",
-    "status",
-    "metadata"
+    "status"
   ],
   "title": "SharedBead",
   "type": "object"

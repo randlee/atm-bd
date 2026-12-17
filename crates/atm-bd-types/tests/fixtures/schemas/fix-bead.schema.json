@@ -23,9 +23,17 @@
       "additionalProperties": true,
       "properties": {
         "phase": {
-          "minLength": 1,
-          "title": "Phase",
-          "type": "string"
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Phase"
         },
         "line_budget": {
           "title": "Line Budget",
@@ -33,7 +41,6 @@
         }
       },
       "required": [
-        "phase",
         "line_budget"
       ],
       "title": "DevMetadata",
@@ -83,6 +90,6 @@
     "status",
     "metadata"
   ],
-  "title": "FixBead",
+  "title": "DevBead",
   "type": "object"
 }

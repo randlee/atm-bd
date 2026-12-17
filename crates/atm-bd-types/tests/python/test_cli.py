@@ -78,6 +78,7 @@ def wire(monkeypatch, tmp_path, profile, *, refuse=()):
     monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: cfg)
     monkeypatch.setattr(cli.phase, "load_identity_for_stop", lambda *_: ("sample", "test-team"))
     monkeypatch.setattr(cli.plugins, "resolve", lambda _name, _repo: profile)
+    monkeypatch.setattr(cli, "_profile_root", lambda _name: tmp_path / "profile-assets")
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
     monkeypatch.setattr(cli.atm, "_members", lambda *_args, **_kwargs: [])
     monkeypatch.setattr(cli, "_idle_agents", lambda _loaded: [])
@@ -556,6 +557,7 @@ def test_phase_naming_an_uninstalled_profile_gets_one_error_with_the_install_com
 
 
 def test_default_console_says_not_implemented_and_fails(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(cli, "_profile_root", lambda _name: tmp_path / "profile-assets")
     cfg = config(tmp_path)
     monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: cfg)
     monkeypatch.setattr(cli.plugins, "resolve", lambda _name, _repo: CoreProfile())
@@ -705,6 +707,7 @@ QUEUES_REMEDY = (
 
 
 def test_queues_reports_each_verify_finding_and_still_prints_the_queues(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(cli, "_profile_root", lambda _name: tmp_path / "profile-assets")
     cfg = config(tmp_path)
 
     class Flagged(CoreProfile):
@@ -746,6 +749,8 @@ def test_idle_agents_are_team_members_with_no_assigned_or_active_task(tmp_path, 
 
 
 def _queues_wired(tmp_path, monkeypatch, findings):
+    monkeypatch.setattr(cli, "_profile_root", lambda _name: tmp_path / "profile-assets")
+
     class Flagged(CoreProfile):
         def validate(self, ctx):
             return findings
@@ -840,7 +845,7 @@ def test_queues_lists_core_dispatch_errors_for_a_non_lite_profile(tmp_path, monk
     assert calls[0][:4] == (
         {"team": "test-team", "caller": {"identity": "phase-lead"}},
         beads,
-        tmp_path / ".atm-bd" / "stub",
+        tmp_path / "profile-assets",
         "stub.cron",
     )
     assert calls[0][4] == {"templates": ".atm-bd/stub/templates"}
@@ -883,3 +888,24 @@ def test_lite_validation_calls_core(monkeypatch, tmp_path):
         atm_bd_lite.PhaseProfile().validate(SimpleNamespace(beads_repo=tmp_path, config=SimpleNamespace(phase="p")))
         == sentinel
     )
+
+
+def test_dispatch_uses_installed_profile_template_root(tmp_path, monkeypatch):
+    from atm_bd import cron_collect
+
+    assets = tmp_path / "installed" / "assets"
+    references = assets / "references"
+    references.mkdir(parents=True)
+    (assets / "profile.toml").write_text('name = "stub"\n')
+    (references / "work.xml.j2").write_text("---\nrequired_variables: [task_id]\n---\n{{ task_id }}\n")
+    bead = {"id": "x-phase-p.1", "assignee": "worker", "metadata": {"template": "references/work.xml.j2"}}
+    monkeypatch.setattr(cli.plugins, "registry", lambda: {"stub": assets})
+    monkeypatch.setattr(cli.Bd, "ready", lambda *_: [bead])
+    monkeypatch.setattr(
+        cron_collect, "_atm", lambda args, *_: {"members": [{"name": "worker"}]} if args[0] == "members" else []
+    )
+    loaded = SimpleNamespace(
+        config=SimpleNamespace(phase="p", team="team", plugin=SimpleNamespace(profile="stub")),
+        context=SimpleNamespace(beads_repo=tmp_path, identity="lead"),
+    )
+    assert cli._dispatch_warnings(loaded) == []
