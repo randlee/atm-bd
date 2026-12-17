@@ -1,0 +1,216 @@
+[
+  {
+    "id": "abd-phase-d",
+    "labels": [
+      "phase-d",
+      "scope:epic"
+    ],
+    "issue_type": "epic",
+    "metadata": {
+      "integration_branch": "integrate/phase-d"
+    }
+  },
+  {
+    "id": "abd-phase-d.end-findings_audit",
+    "parent": "abd-phase-d",
+    "labels": [
+      "phase-d",
+      "stage:audit"
+    ],
+    "issue_type": "task",
+    "metadata": {}
+  },
+  {
+    "id": "abd-phase-d.9.group-dev",
+    "parent": "abd-phase-d.9",
+    "labels": [
+      "phase-d",
+      "stack:phase-d",
+      "stage:dev"
+    ],
+    "issue_type": "task",
+    "metadata": {
+      "branch": "sprint/d-9-lite-integration",
+      "checked_bead": "abd-phase-d.9.group-dev",
+      "difficulty": "medium",
+      "pr_target": "integrate/phase-d",
+      "worktree": "/Users/randlee/github/atm-bd-worktrees/sprint/d-9-lite-integration",
+      "line_budget": 0
+    }
+  },
+  {
+    "id": "abd-phase-d.7-f1",
+    "parent": "abd-phase-d",
+    "labels": [
+      "phase-d",
+      "severity:blocking",
+      "stack:phase-d",
+      "stage:finding"
+    ],
+    "issue_type": "bug",
+    "metadata": {
+      "adrs": [
+        "NONE"
+      ],
+      "difficulty": "fast",
+      "finding_ref": "abd-phase-d.7-f1",
+      "found_at_commit": "30b325d00d46c3b4974aea946fac0422cb13c4de",
+      "requirements": [
+        "NONE"
+      ],
+      "reviewer": "ab-quality",
+      "severity": "blocking"
+    }
+  },
+  {
+    "id": "abd-phase-d.1.models-r1-fix",
+    "parent": "abd-phase-d.1",
+    "labels": [
+      "phase-d",
+      "stack:phase-d",
+      "stage:fix"
+    ],
+    "issue_type": "task",
+    "metadata": {
+      "adrs": [
+        "ADR-ABD-0009"
+      ],
+      "branch": "fix/d-1-models-r1",
+      "checked_bead": "abd-phase-d.1.models-r1-fix",
+      "difficulty": "normal",
+      "finding_ref": "d1-qa-r1",
+      "found_at_commit": "d242319e",
+      "pr_target": "sprint/d-1-validation-models",
+      "requirements": [
+        "REQ-ABD-0083"
+      ],
+      "reviewer": "ab-quality",
+      "round": 1,
+      "severity": "important",
+      "worktree": "/Users/randlee/github/atm-bd-worktrees/fix/d-1-models-r1",
+      "line_budget": 0
+    }
+  },
+  {
+    "id": "abd-phase-d.end-complete_pr",
+    "parent": "abd-phase-d",
+    "labels": [
+      "phase-d",
+      "stage:land"
+    ],
+    "issue_type": "task",
+    "metadata": {
+      "integration_branch": "integrate/phase-d"
+    }
+  },
+  {
+    "id": "abd-phase-d-ph-s6-c1-cqa-f002",
+    "parent": "abd-phase-d",
+    "labels": [
+      "phase-d",
+      "severity:important",
+      "stage:plan-finding"
+    ],
+    "issue_type": "bug",
+    "metadata": {
+      "finding_ref": "CQA-F002",
+      "reviewer": "ceremony-qa",
+      "severity": "important"
+    }
+  },
+  {
+    "id": "abd-phase-d-ph-s7-c1",
+    "parent": "abd-phase-d",
+    "labels": [
+      "phase-d",
+      "stage:plan-hardening",
+      "step:7"
+    ],
+    "issue_type": "task",
+    "metadata": {}
+  },
+  {
+    "id": "abd-phase-d.1.models-r1-qa",
+    "parent": "abd-phase-d.1",
+    "labels": [
+      "phase-d",
+      "stack:phase-d",
+      "stage:qa"
+    ],
+    "issue_type": "task",
+    "metadata": {
+      "branch": "fix/d-1-models-r1",
+      "checked_bead": "abd-phase-d.1.models-r1-fix",
+      "difficulty": "normal",
+      "finding_ref": "d1-qa-r1",
+      "pr_target": "sprint/d-1-validation-models",
+      "reviewer": "ab-quality",
+      "reviewers_round1": [
+        "ab-quality"
+      ],
+      "round": 1,
+      "worktree": "/Users/randlee/github/atm-bd-worktrees/fix/d-1-models-r1"
+    }
+  },
+  {
+    "id": "abd-phase-d.end-phase_review",
+    "parent": "abd-phase-d",
+    "labels": [
+      "phase-d",
+      "stage:review"
+    ],
+    "issue_type": "task",
+    "metadata": {}
+  },
+  {
+    "id": "abd-phase-d.9",
+    "parent": "abd-phase-d",
+    "labels": [
+      "phase-d",
+      "stack:phase-d",
+      "stage:sprint"
+    ],
+    "issue_type": "task",
+    "description": "## Deliverables (integration: the cutover; plan reviews 17 Dec)\nLite runs through atm-bd's router end to end. Single owner of [hooks], HOOK_SCRIPTS and lite's start_commands.\n1. Cutover (profile.toml is phase-d.3's file; this sprint edits only its [hooks] table after phase-d.3 lands): [hooks] stays (atm-bd-orchestration reads profile.hooks; consumers in hexide-bd and atm-bd-orchestration searched first) and points each hook at core route_hook; delete HOOK_SCRIPTS and the start_commands override from atm_bd_lite/__init__.py.\n2. Delete the old path: atm-bd-task-hook-impl.py and atm-bd-task-start-hook-impl.py (STAGES, match dispatch, phase gates, sha regex, ids checks), the three launcher stubs, atm_bd_bootstrap.py and atm_bd_refusal.py; lite's cron stub launches through route_hook with its module argument.\n3. Templates (moved from phase-d.3 so the type change happens at the cutover): every lite template renders `phase`; new templates/task-start.md.j2 (metadata.type task-start); assignment templates' start step passes it; refused and cancelled closes use task-refused (router design 10.1). test_close_hook moves to the new path.\n4. Delete PhaseProfile.queue_warnings (unused since phase-d.2 removed its caller).\n5. cron_collect.py: owner compares use same_agent; the capacity check stays and no CAPACITY_EXCEEDED skip entry is recorded; test_assign_actions updated.\n6. Real-ATM check: with two phases registered, one templated task close reaches the router once per registration and yields exactly one verdict; if ATM filters by envelope phase instead, record it and the phase-mismatch branch stays harmless.\n7. Line ratchet: ci.yml --budget moves by the measured change of this phase (counted only over files the phase touched; no open-ended sweep).\nLine estimate from develop (non-blank, non-comment): impl 108+40, stubs 15x3, bootstrap 81, refusal 20, __init__ hook and queue code about 35, minus the cron stub change: about -320.\n\n## This sprint closes the phase-root criteria.\nCap (ruling B): lower ci.yml --budget to the measured count plus 10% of the phase's additions; list every raise and this lowering in the PR body.",
+    "acceptance_criteria": "1. REQ-ABD-0084 - every lite template type routes end to end through route_hook -> routes -> lite script with a fake bd (test_lite_router_e2e).\n2. REQ-ABD-0047 - atm-bd compile passes on atm-bd-lite.\n3. REQ-ABD-0005 - lite's task-start, task-assign, task-close and cron yaml specs pass hook_check against the real scripts.\n4. REQ-ABD-0084 - atm-bd start registers route_hook once per hook per phase.\n5. REQ-ABD-0084 - real-ATM check of deliverable 5 recorded in the PR (command and output).\n6. REQ-ABT-0023 - queues output for lite is unchanged after queue_warnings is deleted (golden output).\n7. REQ-ABD-0083 - same models in hook and compiler: the class the router resolves for each lite route is the class compile resolves (identity assert).\n8. boundary:deletions - each deleted symbol has no caller in atm-bd, hexide-bd or atm-bd-orchestration (search output in the PR).\n9. boundary:lite templates - every template renders phase; task-start.md.j2 exists with metadata.type task-start; a refused close renders task-refused.\n10. REQ-ABL-0014 - cron_collect: a bare-name owner and its name@team assignee are the same agent (test_assign_actions case).\n11. Required validation: cargo build and cargo test (crates/atm-bd-types), pytest crates/atm-bd-types/tests/python and plugins/atm-bd-lite/tests, ruff, python3 .github/scripts/line_budget.py (change within this bead's line_budget).",
+    "metadata": {
+      "adrs": [
+        "ADR-ABD-0009"
+      ],
+      "branch": "sprint/d-9-lite-integration",
+      "difficulty": "normal",
+      "line_budget": 0,
+      "pr_target": "integrate/phase-d",
+      "requirements": [
+        "REQ-ABD-0084",
+        "REQ-ABD-0047",
+        "REQ-ABT-0023",
+        "REQ-ABL-0014"
+      ],
+      "worktree": "/Users/randlee/github/atm-bd-worktrees/sprint/d-9-lite-integration"
+    }
+  },
+  {
+    "id": "abd-phase-d.stack",
+    "parent": "abd-phase-d",
+    "labels": [
+      "phase-d",
+      "stage:stack"
+    ],
+    "issue_type": "task",
+    "metadata": {}
+  },
+  {
+    "id": "abd-phase-d.1.models-r1-triage",
+    "parent": "abd-phase-d.1",
+    "labels": [
+      "phase-d",
+      "stack:phase-d",
+      "stage:triage"
+    ],
+    "issue_type": "task",
+    "metadata": {
+      "worktree": "/Users/randlee/github/atm-bd-worktrees/fix/d-1-models-r1"
+    }
+  }
+]

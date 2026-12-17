@@ -1,0 +1,10 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d: <urn:judge-jev:definition:> .
+@prefix a: <urn:judge-jev:attachment:> .
+
+a:abd-0088-router a jj:Attachment ; jj:definition d:abd-0084-core-router ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0088> .
+a:abd-0088-refusal a jj:Attachment ; jj:definition d:refusal ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0088> .
+d:abd-0088-validation-model a jj:Definition ; jj:term "validation model" ; jj:text "The Pydantic model named by the selected route, used to validate the template variables." ; jj:source "plans/phase-d/phase-d.beads.jsonl" ; jj:attachedTo a:abd-0088-validation-model .
+a:abd-0088-validation-model a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0088> .
+d:abd-0088-template-variables a jj:Definition ; jj:term "template variables" ; jj:text "The values supplied with a task-hook request's template." ; jj:source "plans/phase-d/phase-d.beads.jsonl" ; jj:attachedTo a:abd-0088-template-variables .
+a:abd-0088-template-variables a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0088> .

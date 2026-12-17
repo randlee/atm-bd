@@ -505,3 +505,42 @@ def test_open_tasks_are_batched_across_phases_for_nags(tmp_path, monkeypatch):
     assert batches == [["other-bead", "qa-task"]]
     assert [task["task_id"] for task in seen[0][0]] == ["qa-task", "other-task"]
     assert seen[0][2:] == ("lead", "team")
+
+
+def test_tick_shares_deadline_with_ready_and_closed_bead_reads(tmp_path, monkeypatch):
+    setup_template(tmp_path, monkeypatch)
+    monkeypatch.setattr(cron.time, "monotonic", lambda: 100.0)
+    seen = []
+
+    class FakeBd:
+        def __init__(self, cwd, *, deadline=None):
+            self.deadline = deadline
+
+        def ready(self, phase):
+            seen.append(("ready", self.deadline))
+            return []
+
+        def ids(self, ids):
+            seen.append(("ids", self.deadline))
+            assert ids == ["t1"]
+            return []
+
+    def close_parents(phase, root, *, deadline):
+        seen.append(("parents", deadline))
+
+    def atm(args, deadline, **kwargs):
+        seen.append(("atm", deadline))
+        return [{"state": "active", "task_id": "t1"}]
+
+    monkeypatch.setattr(cron, "Bd", FakeBd)
+    monkeypatch.setattr(cron, "close_parents", close_parents)
+    monkeypatch.setattr(cron, "_atm", atm)
+    monkeypatch.setattr(cron, "nag_closed_tasks", lambda *args, **kwargs: [])
+    monkeypatch.setattr(cron, "assign_actions", lambda *args, **kwargs: ([], []))
+    assert cron.run(envelope()) == {"result": "pass-through"}
+    assert seen == [
+        ("parents", 128.0),
+        ("ready", 128.0),
+        ("atm", 128.0),
+        ("ids", 128.0),
+    ]

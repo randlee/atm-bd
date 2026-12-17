@@ -2,7 +2,6 @@
 """Select an unpublished version and push its prerelease tag."""
 
 import argparse
-import json
 import re
 import subprocess
 import sys
@@ -28,6 +27,58 @@ def registry_has(url):
         if error.code == 404:
             return False
         raise
+
+
+def replace_version(text, pattern, version, label):
+    updated, count = re.subn(
+        pattern, lambda match: match.group(1) + version + match.group(2), text
+    )
+    if count != 1:
+        raise SystemExit(f"{label} version not found exactly once")
+    return updated
+
+
+def bump_files(root, cargo_text, match, old_wheel_version, version, wheel_version):
+    cargo_lock = root / "Cargo.lock"
+    pyproject = root / "crates/atm-bd-types/pyproject.toml"
+    uv_lock = root / "crates/atm-bd-types/uv.lock"
+    skill = root / "plugins/atm-bd-lite/SKILL.md"
+    old_version = ".".join(match.groups())
+    package = lambda name, old: (
+        rf'(?m)(^\[\[package\]\]\nname = "{re.escape(name)}"\nversion = "){re.escape(old)}("$)'
+    )
+    updated = {
+        root / "Cargo.toml": cargo_text[: match.start(1)]
+        + version
+        + cargo_text[match.end(3) :],
+        cargo_lock: replace_version(
+            cargo_lock.read_text(),
+            package("atm-bd-types", old_version),
+            version,
+            "Cargo.lock",
+        ),
+        pyproject: replace_version(
+            pyproject.read_text(),
+            rf'(?m)(^version = "){re.escape(old_wheel_version)}("$)',
+            wheel_version,
+            "Python",
+        ),
+        uv_lock: replace_version(
+            uv_lock.read_text(),
+            package("atm-bd", old_wheel_version),
+            wheel_version,
+            "uv.lock",
+        ),
+        skill: replace_version(
+            skill.read_text(),
+            rf"(?m)(^version: ){re.escape(old_wheel_version)}($)",
+            wheel_version,
+            "SKILL.md",
+        ),
+    }
+    for path, text in updated.items():
+        path.write_text(text)
+    return list(updated)
 
 
 def main():
@@ -96,17 +147,10 @@ def main():
         patch += 1
     old_version = ".".join(match.groups())
     if version != old_version:
-        cargo.write_text(
-            cargo_text[: match.start(1)] + version + cargo_text[match.end(3) :]
+        paths = bump_files(
+            root, cargo_text, match, old_wheel_version, version, wheel_version
         )
-        text = pyproject.read_text()
-        pattern = r'(?m)^version = "' + re.escape(old_wheel_version) + r'"$'
-        text, count = re.subn(pattern, f'version = "{wheel_version}"', text)
-        if count != 1:
-            raise SystemExit("Python version not found")
-        pyproject.write_text(text)
-        run("cargo", "generate-lockfile", "--offline")
-        run("git", "add", "Cargo.toml", "Cargo.lock", str(pyproject))
+        run("git", "add", *(str(path) for path in paths))
         run("git", "commit", "-m", f"chore: prepare prerelease {version}")
     run("git", "push", "origin", f"HEAD:refs/heads/{branch}")
     tag = f"prerelease/v{version}"

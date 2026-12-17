@@ -1,0 +1,37 @@
+---
+name: lite-review-close
+version: 1.0.0
+description: Phase review close routed without a sprint bead.
+format: markdown
+required_variables: [phase, ids, findings, warning, identity, team]
+metadata:
+  examples:
+    default:
+      phase: example
+      ids: []
+      findings: []
+      warning: ""
+      identity: example
+      team: atm-bd
+  type: review-close
+  tags: [stage:review, profile:lite]
+---
+<!-- phase={{ phase }} -->
+# Phase review complete
+
+Finding IDs: {{ ids | join(", ") }}
+{% for finding in findings %}
+## {{ finding.id }} · {{ finding.severity }} · {{ finding.category }}
+
+{% for ref in finding.refs %}`{{ ref }}` {% endfor %}
+
+{{ finding.issue }}
+
+**Required correction:** {{ finding.required_correction }}
+
+**Reviewer:** {{ finding.reviewer_display }}
+{% endfor %}{% if warning %}
+> Warning: {{ warning }}
+{% endif %}
+
+-- {{ identity }}@{{ team }}

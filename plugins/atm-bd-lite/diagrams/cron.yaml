@@ -1,0 +1,21 @@
+hook: cron.tick
+inputs:
+  ready: {values: [none, dispatchable]}
+  command: {values: [ok, failed]}
+baseline: {ready: none, command: ok}
+start: command
+decisions:
+  - id: command
+    ask: Do all reads complete within the shared deadline?
+    edges:
+      - {id: command.ok, baseline: true, to: ready}
+      - {id: command.failed, given: {command: failed}, to: refused}
+  - id: ready
+    ask: Is there a dispatchable task?
+    edges:
+      - {id: ready.none, baseline: true, to: pass}
+      - {id: ready.task, given: {ready: dispatchable}, to: handled}
+outcomes:
+  pass: {result: pass-through}
+  handled: {result: handled, actions: [task.assign]}
+  refused: {result: refused}

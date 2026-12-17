@@ -28,8 +28,10 @@ from . import (
     venvs,
 )
 from .bd import Bd, BdError
-from .cron_collect import collect_tasks
+from .cron_collect import assign_actions, collect_tasks
 from .cron_errors import CommandFailure, CronFailure
+from .models.beads import Bead, validate_phase
+from .models.route_contract import load_model, profile_modules
 from .plan_graph import build_graph, export_graph
 from .profile import CoreProfile, _load_profile, _Loaded, context
 
@@ -77,6 +79,14 @@ def _config(phase_name: str, cwd: Path | None) -> tuple[PhaseConfig, Path]:
 
 def _load(phase_name: str, cwd: Path | None, argv: Sequence[str] = ()) -> _Loaded:
     return _load_profile(*_config(phase_name, cwd), argv)
+
+
+def _phase_root(repo: Path, name: str) -> tuple[str | None, dict]:
+    raw = phase._raw(repo / ".atm-bd" / f"phase-{name}.toml")
+    if isinstance(raw, Refusal):
+        raise CommandFailure(raw.message(Hook.START))
+    root = raw.get("root")
+    return (root if isinstance(root, str) else None), raw
 
 
 def _run(commands: list[list[str]], loaded: _Loaded, hook: Hook) -> None:
@@ -150,20 +160,38 @@ def verify(
     argv: Sequence[str] = (),
     plan: Path | None = None,
 ) -> None:
+    repo = (Path.cwd() if cwd is None else cwd).resolve()
+    loaded = _load(phase_name, repo, argv)
+    root, raw = _phase_root(repo, phase_name)
     if plan is None:
-        _preflight(_load(phase_name, cwd, argv), override=override, command="verify")
+        if root:
+            beads = Bd(repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS).phase(phase_name, include_closed=True)
+            _validate_bead_models(
+                beads,
+                root=root,
+                profile=(raw.get("plugin") or {}).get("profile", ""),
+                match=raw.get("match"),
+                phase=phase_name,
+            )
+        _preflight(loaded, override=override, command="verify")
     else:
-        repo = (Path.cwd() if cwd is None else cwd).resolve()
         config_path = repo / ".atm-bd" / f"phase-{phase_name}.toml"
         try:
-            loaded = _load(phase_name, repo, argv)
             beads = [
                 json.loads(line) for line in (repo / plan).read_text(encoding="utf-8").splitlines() if line.strip()
             ]
-        except (OSError, ValueError, CommandFailure) as error:
+        except (OSError, ValueError, TypeError) as error:
             raise CommandFailure(
                 f"PLAN_INPUT_INVALID: {config_path} or {repo / plan}: {error}; pour the phase and run atm-bd plan-export --phase {phase_name}"
             ) from error
+        if root is not None:
+            _validate_bead_models(
+                beads,
+                root=root,
+                profile=(raw.get("plugin") or {}).get("profile", ""),
+                match=raw.get("match"),
+                phase=phase_name,
+            )
         validate = getattr(loaded.profile, "validate_plan", None)
         if not callable(validate):
             raise CommandFailure("PLAN_VALIDATION_UNAVAILABLE: profile has no static plan checks")
@@ -174,6 +202,30 @@ def verify(
         if findings:
             raise CommandFailure("\n".join(finding.id for finding in findings))
     print(f"phase {phase_name}: valid")
+
+
+def _validate_bead_models(
+    beads: list[dict], *, root: str, profile: str = "", match: list[str] | None = None, phase: str = ""
+) -> list[str]:
+    if next((b for b in beads if isinstance(b, dict) and b.get("id") == root), {}).get("status") == "closed":
+        return []
+    try:
+        models = {}
+        root_path = plugins.profile_root(profile)
+        if root_path:
+            manifest = tomllib.loads((root_path / "profile.toml").read_text())
+            skill = root_path / "scripts"
+            if not skill.is_dir():
+                skill = root_path / "skills" / profile / "scripts"
+            declarations = manifest.get("bead_models", {})
+            with profile_modules(skill, declarations.values()):
+                models = {stage: load_model(spec, Bead) for stage, spec in declarations.items()}
+        issues = validate_phase(beads, root=root, models=models, match=match, phase=phase)
+    except (AttributeError, ImportError, KeyError, OSError, TypeError, ValueError) as error:
+        raise CommandFailure(f"PHASE_BEADS_INVALID: {error}") from error
+    if issues:
+        raise CommandFailure(f"PHASE_BEADS_INVALID: {'; '.join(issues)}")
+    return []
 
 
 def start(phase_name: str, *, cwd: Path | None = None, override: bool = False, argv: Sequence[str] = ()) -> None:
@@ -244,6 +296,23 @@ KINDS = ("hook", "cron")
 NOT_RUNNING = "PHASE NOT RUNNING: phase {phase} has no active atm {missing}; run atm-bd start to run it."
 
 
+def _dispatch_warnings(loaded: _Loaded) -> list[str]:
+    config, ctx = loaded.config, loaded.context
+    profile = config.plugin.profile
+    template_root = plugins.profile_root(profile)
+    if template_root is None:
+        raise CommandFailure(f"PROFILE_UNAVAILABLE: install profile {profile}, then retry")
+    ready = Bd(ctx.beads_repo).ready(config.phase)
+    _, skips = assign_actions(
+        {"team": config.team, "caller": {"identity": ctx.identity}},
+        ready,
+        template_root,
+        f"{profile}.cron",
+        extra_values=lambda _bead: {"templates": f".atm-bd/{profile}/templates"},
+    )
+    return [skip["body"] for skip in skips]
+
+
 def _idle_agents(loaded: _Loaded) -> list[str]:
     """Team members with no assigned or active atm task."""
     config, repo = loaded.config, loaded.context.beads_repo
@@ -280,8 +349,7 @@ def queues(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()
         value = loaded.profile.queues(loaded.context)
         report |= {name: getattr(value, name) for name in names}
         try:
-            if warning_reader := getattr(loaded.profile, "queue_warnings", None):
-                dispatch_warnings = warning_reader(loaded.context)
+            dispatch_warnings = _dispatch_warnings(loaded)
         except (CommandFailure, CronFailure, BdError) as error:
             failures.append(_addressed(str(error), loaded.config, "queues"))
         try:
@@ -476,11 +544,7 @@ def compile_profile(name: str, cwd: Path, *, pyproject: Path | None = None) -> i
             logical = Path("skills", name, *logical.parts)
         if logical.parts[0] in {"formulas", "templates", "roles", "references", "scripts", "skills"}:
             sources[logical.as_posix()] = cwd / relative
-    model = transaction_compiler.compile_transactions(
-        cwd,
-        route_root=route_root.parents[3],
-        sources=sources,
-    )
+    model = transaction_compiler.compile_transactions(cwd, sources=sources)
     profile = plugins.resolve(name, cwd)
     graphs, hook_issues = transaction_compiler.hook_stage(profile, route_root.parent)
     model["link"]["hook_graphs"] = graphs

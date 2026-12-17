@@ -3,10 +3,11 @@ name: lite-audit-close
 version: 1.0.0
 description: Findings audit close report for the atm-bd-lite profile.
 format: markdown
-required_variables: [open]
+required_variables: [phase, open]
 metadata:
-  examples: {default: {open: []}}
+  examples: {default: {phase: example, open: []}}
 ---
+<!-- phase={{ phase }} -->
 # Findings audit complete
 
 Still open: {{ open }}

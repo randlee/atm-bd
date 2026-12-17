@@ -4,6 +4,8 @@ team = "example-team"
 phase-lead = "example-lead"
 # For a Beads-first plan and console, set these to the root bead and the same lead.
 # root = "example-phase-example"
+# Optional extra bead ID globs; {phase} expands to the phase name.
+# match = ["example-{phase}-*"]
 # lead = "example-lead"
 # plan = "plans/phase-example/phase-example.jsonl"
 # Optional shared integration branch; required when a profile needs a target.

@@ -11,6 +11,8 @@ def test_no_bd_lists_outside_shared_module():
     for name in names.splitlines():
         if any(part in {"test", "tests", "fixtures"} for part in Path(name).parts) or name.endswith("/atm_bd/bd.py"):
             continue
+        if not (repo / name).is_file():
+            continue
         tree = ast.parse((repo / name).read_text(), filename=name)
         for node in ast.walk(tree):
             if not isinstance(node, ast.Call):

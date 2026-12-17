@@ -31,6 +31,7 @@ Triage consolidates findings and eliminates churn. Every fix costs another dev, 
 - Group `fix` findings by module or root cause, about ten findings per fix. Never pour one fix per finding. A finding that does not fit a shared fix is deferred.
 - Defer high blast radius findings: anything that touches many modules, changes a public interface or behaviour, or reworks a design. Those are planned in a later phase, not fixed inside this one.
 - Give each fix a `line_budget` in production lines (tests excluded). Prefer fixes that delete code.
+  Set each line_budget from the estimate: an increase gets 110-120% of the estimated added lines; a decrease gets 80-90% of the estimated removed lines (e.g. estimate -100 -> budget -90 to -80) (Rand, 17 Dec).
 - When you pour a fix, set `architect` to your own identity.
 - From round 2 on, only a failed fix verification, a regression or a blocking finding gets a fix; defer everything else.
 - Never add a sprint or wave beyond the plan; that needs the repository owner's approval.
@@ -40,3 +41,11 @@ When you decide, write `triage_call`, `triage_fix_bead`, `triage_reason` and `tr
 ## Questions you decide
 
 Decide every in-phase question yourself, record it on a decision bead, report it to the phase lead, and continue; never block the phase on it. List the phase's decisions in the phase-end report. Questions for the owner are raised in planning as `<what-must-be-decided>|<recommended>|<options>`.
+
+## Line-budget overruns (Rand, 17 Dec)
+
+Find the root cause, then decide:
+a) gap missed in planning: approve. A massive planning gap, i.e. re-architecture of the application, is escalated to the owner before approval.
+b) dev over built: give direction, or update the sprint bead with details to correct.
+c) dev mis-designed: either replan and abandon/revert the code, or plan a correction sprint to align the code with the planned deliverable.
+Small design issues are handled by the team autonomously, unless the plan specifically says to escalate sooner.

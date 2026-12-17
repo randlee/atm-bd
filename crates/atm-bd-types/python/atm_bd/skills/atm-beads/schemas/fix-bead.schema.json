@@ -22,6 +22,25 @@
     "FixMetadata": {
       "additionalProperties": true,
       "properties": {
+        "severity": {
+          "enum": [
+            "blocking",
+            "important",
+            "minor"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "reviewer": {
+          "minLength": 1,
+          "title": "Reviewer",
+          "type": "string"
+        },
+        "found_at_commit": {
+          "minLength": 1,
+          "title": "Found At Commit",
+          "type": "string"
+        },
         "branch": {
           "minLength": 1,
           "title": "Branch",
@@ -41,41 +60,33 @@
           "enum": [
             "hard",
             "normal",
-            "fast"
+            "fast",
+            "medium",
+            "easy"
           ],
           "title": "Difficulty",
           "type": "string"
+        },
+        "line_budget": {
+          "title": "Line Budget",
+          "type": "integer"
         },
         "finding_ref": {
           "minLength": 1,
           "title": "Finding Ref",
           "type": "string"
-        },
-        "severity": {
-          "const": "blocking",
-          "title": "Severity",
-          "type": "string"
-        },
-        "reviewer": {
-          "minLength": 1,
-          "title": "Reviewer",
-          "type": "string"
-        },
-        "found_at_commit": {
-          "minLength": 1,
-          "title": "Found At Commit",
-          "type": "string"
         }
       },
       "required": [
+        "severity",
+        "reviewer",
+        "found_at_commit",
         "branch",
         "worktree",
         "pr_target",
         "difficulty",
-        "finding_ref",
-        "severity",
-        "reviewer",
-        "found_at_commit"
+        "line_budget",
+        "finding_ref"
       ],
       "title": "FixMetadata",
       "type": "object"
