@@ -131,9 +131,10 @@ def test_verify_ignores_a_child_outside_the_phase_root(tmp_path, monkeypatch, ca
     monkeypatch.setattr(cli.Bd, "phase", lambda *_args, **_kwargs: [root, child])
     monkeypatch.setattr(cli, "_preflight", lambda *_args, **_kwargs: None)
 
-    cli.verify("p", cwd=tmp_path)
+    with pytest.raises(cli.CommandFailure, match="no non-root beads selected"):
+        cli.verify("p", cwd=tmp_path)
 
-    assert "wrong" not in capsys.readouterr().err
+    assert "wrong" in capsys.readouterr().err
 
 
 def test_verify_rejects_malformed_live_bead_with_model_field_error(tmp_path, monkeypatch):
@@ -149,7 +150,7 @@ def test_verify_rejects_malformed_live_bead_with_model_field_error(tmp_path, mon
     monkeypatch.setattr(cli.Bd, "phase", lambda *_args, **_kwargs: [root])
     monkeypatch.setattr(cli, "_preflight", lambda *_args, **_kwargs: None)
 
-    with pytest.raises(cron_errors.CommandFailure, match=r"PHASE_BEADS_INVALID: x-phase-p: metadata.difficulty"):
+    with pytest.raises(cron_errors.CommandFailure, match=r"PHASE_BEADS_INVALID: .*x-phase-p: metadata.difficulty"):
         cli.verify("p", cwd=tmp_path)
 
 
@@ -173,7 +174,8 @@ def test_validate_plan_ignores_a_child_outside_the_phase_root(tmp_path, monkeypa
     loaded = SimpleNamespace(profile=SimpleNamespace(validate_plan=lambda *_: []), context=SimpleNamespace())
     monkeypatch.setattr(cli, "_load", lambda *_: loaded)
 
-    cli.verify("p", cwd=tmp_path, plan=plan.relative_to(tmp_path))
+    with pytest.raises(cli.CommandFailure, match="no non-root beads selected"):
+        cli.verify("p", cwd=tmp_path, plan=plan.relative_to(tmp_path))
 
 
 def test_validate_plan_skips_models_for_closed_pre_model_phase(tmp_path, monkeypatch):

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from pathlib import Path
 from typing import Literal
 
@@ -121,9 +122,23 @@ def problems(bead: dict, model: type[Bead]) -> list[str]:
 def validate_phase(
     beads: list[dict], root: str | None = None, models: dict[str, type[Bead]] | None = None
 ) -> list[str]:
-    found = []
+    found = [issue for bead in beads if "id" not in bead for issue in problems(bead, Bead)]
+    selected = {
+        bead.get("id")
+        for bead in beads
+        if not root or bead.get("id") == root or str(bead.get("id", "")).startswith((root + ".", root + "-"))
+    }
+    if root:
+        count = len(selected - {root, None})
+        print(f"Selected {count} non-root beads under {root}")
+        if not count:
+            found.append(f"{root}: no non-root beads selected; re-pour beads under the phase prefix")
+        phase = root.partition("-phase-")[2]
+        for bead in beads:
+            if bead.get("id") and bead["id"] not in selected and f"phase-{phase}" in (bead.get("labels") or []):
+                print(f"PLAN WARNING: {bead['id']}: phase bead outside prefix; re-pour under {root}", file=sys.stderr)
     for bead in beads:
-        if root and not (bead.get("id") == root or str(bead.get("id", "")).startswith((root + ".", root + "-"))):
+        if "id" not in bead or bead.get("id") not in selected:
             continue
         labels = bead.get("labels") or []
         if "anchor" in labels or bead.get("status") == "closed":

@@ -181,17 +181,7 @@ def verify(
             raise CommandFailure(raw.message(Hook.START))
         root = raw.get("root")
         if isinstance(root, str):
-            _validate_bead_models(
-                [
-                    bead
-                    for bead in beads
-                    if not isinstance(bead, dict)
-                    or f"phase-{phase_name}" in (bead.get("labels") or [])
-                    or bead.get("id") == root
-                ],
-                root=root,
-                profile=(raw.get("plugin") or {}).get("profile", ""),
-            )
+            _validate_bead_models(beads, root=root, profile=(raw.get("plugin") or {}).get("profile", ""))
         validate = getattr(loaded.profile, "validate_plan", None)
         if not callable(validate):
             raise CommandFailure("PLAN_VALIDATION_UNAVAILABLE: profile has no static plan checks")

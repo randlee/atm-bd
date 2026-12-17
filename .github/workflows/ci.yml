@@ -243,7 +243,8 @@ jobs:
         # abd-phase-d.8: +184 recorded miss after aggressive review abd-phase-d.13; arch-hex 17 Dec.
         # abd-phase-d.9: 7,474 measured + 23 headroom (10% of 222 added lines); lower by 222.
         # abd-phase-d.2.d2-schema-r6-fix: measured 38-line reduction.
-        run: python3 .github/scripts/line_budget.py --budget 7459 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
+        # abd-phase-d.2.d2-schema-r9-fix: decision P, measured +5 lines for selection diagnostics.
+        run: python3 .github/scripts/line_budget.py --budget 7464 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
       - name: Line budget test
         run: pipx run pytest -q .github/scripts/tests/test_line_budget.py
 

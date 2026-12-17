@@ -73,7 +73,7 @@ def test_phase_and_self_certification_validation():
 def test_closed_child_is_not_validated():
     rows = [
         {"id": "abc-phase-a", "status": "open"},
-        {"id": "abc-phase-a.1", "status": "closed", "metadata": {"difficulty": "medium"}},
+        {"id": "abc-phase-a.1", "parent": "abc-phase-a", "status": "closed", "metadata": {"difficulty": "medium"}},
     ]
     assert validate_phase(rows, root="abc-phase-a") == []
 
@@ -98,3 +98,22 @@ def test_profile_module_isolation_restores_modules_on_failure(tmp_path):
         assert sys.modules["r8_collision"] is original
     finally:
         sys.modules.pop("r8_collision", None)
+
+
+def test_phase_selection_warns_on_nonprefixed_and_refuses_missing_id(capsys):
+    root = {"id": "atm-phase-bv"}
+    child = {"id": "atm-bv-1", "parent": root["id"], "labels": ["phase-bv"]}
+    selected = {"id": "atm-phase-bv.1", "parent": root["id"]}
+    issues = validate_phase([root, child, selected, {}], root=root["id"])
+    assert any("provide the bead id" in issue for issue in issues)
+    output = capsys.readouterr()
+    assert "Selected 1 non-root beads" in output.out
+    assert "atm-bv-1" in output.err and "re-pour" in output.err
+
+
+def test_phase_selection_refuses_zero_nonroot(capsys):
+    root = {"id": "atm-phase-bv"}
+    orphan = {"id": "atm-bv-1", "parent": root["id"], "labels": ["phase-bv"]}
+    issues = validate_phase([root, orphan], root=root["id"])
+    assert any("no non-root beads selected" in issue and "re-pour" in issue for issue in issues)
+    assert "atm-bv-1" in capsys.readouterr().err
