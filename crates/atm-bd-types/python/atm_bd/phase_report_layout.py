@@ -202,14 +202,11 @@ def layout(phase: dict, tz: str = "America/Los_Angeles", command: str = "") -> d
         t["_open"] = not t["closed_at"]
         t["_id"] = "t-" + slug(t["task_id"])
 
-    # ---- discrepancies: collector rows plus derived bead-not-closed rows ----
     sprint_of_bead = {t["bead_id"]: t["sprint_id"] for t in tasks}
     for s in P["sprints"]:
         for c in s.get("children", []):
             sprint_of_bead.setdefault(c, s["id"])
-    last_task_of_bead = {}
-    for t in sorted(tasks, key=lambda t: t["_a"]):
-        last_task_of_bead[t["bead_id"]] = t
+    last_task_of_bead = {t["bead_id"]: t for t in sorted(tasks, key=lambda t: t["_a"])}
     task_by_id = {t["task_id"]: t for t in tasks}
     discs = []
     for d in P.get("discrepancies", []):
@@ -276,7 +273,6 @@ def layout(phase: dict, tz: str = "America/Los_Angeles", command: str = "") -> d
                 f.append(x)
         return f
 
-    # ---- per-sprint blocks ----
     blocks, srows = [], []
     all_agents = list(dict.fromkeys(list(roster) + [t["agent"] for t in tasks]))
     task_role = {t["agent"]: t.get("role") for t in tasks}

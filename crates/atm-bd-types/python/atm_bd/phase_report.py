@@ -10,7 +10,7 @@ import re
 import subprocess
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 Row = dict[str, Any]
 
@@ -200,7 +200,11 @@ def findings(by_id: dict[str, Row], sprints: list[str], sprint_of: Callable[[str
     """hexide triage[] rows per sprint then phase-end; old beads: call not recorded, close reason, 'fix <id>' bead."""
     out: dict[str, list[Row]] = {i: [] for i in [*sprints, "phase-end"]}
     gaps: list[Row] = []
-    for i, b in sorted((i, b) for i, b in by_id.items() if stage(b) == "finding"):
+    for i, b in sorted(
+        (i, b)
+        for i, b in by_id.items()
+        if stage(b) == "finding" or cast(Row, b.get("metadata") or {}).get("triage_bead")
+    ):
         m: Row = b.get("metadata") or {}
         why: str = b.get("close_reason") or NA
         old = re.match(r"fix\s+(\S+)", why)
@@ -250,7 +254,8 @@ def collect(beads_dir: Path, team: str, phase: str, root: str) -> Row:
         b["id"]: b
         for b in selected
         if b["id"] not in {root, f"{root}.stack"}
-        and stage(b) not in {"other", "sprint", "stack", "phase", "phase-root", "root"}
+        and stage(b) not in {"other", "sprint", "stack", "phase", "phase-root", "root", "finding"}
+        and not cast(Row, b.get("metadata") or {}).get("triage_bead")
     }
     sprint_ids = {
         b.get("parent") for b in task_beads.values() if stage(b) in {"dev", "qa"} and b.get("parent") in scoped
