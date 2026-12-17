@@ -25,9 +25,8 @@ Priority (Rand 16 Dec): the items Rand discussed with arch-hex come first.
 - **d-5 same-agent**: same_agent in Rust with binding and .pyi (hexide-bd#311 design, 8-row table as tests); HookRequest.assignee_team() (#449) and HookRequest.outcome() in the binding (#454); atm-bd's own assignee compares use same_agent; the cron keeps its capacity check but no longer records a CAPACITY_EXCEEDED skip entry.
 - **d-6 stage-fields**: lite's formulas write `line_budget` on every dev and fix bead and QA checks the PR against it; and they stop writing fields nothing reads at that stage. Blocked: the ported models require checked_title, lint_command, phase_feature and policy_path and expect a sanity stage lite lacks; Rand chooses (a) drop only filed_by and plan_scope, (b) per-profile model selection, or (c) hexide agrees to make them optional.
 - **d-7 prerelease-tag** (Rand 20:37 PT: approved): scripts/prerelease_tag.py edits only atm-bd-types' version entry in Cargo.lock (no generate-lockfile) and also bumps lite SKILL.md and uv.lock.
-- **d-9 repo-reviewer** (Rand 16 Dec: approved): hexide-bd-reviewer copied byte-identical as an optional repo agent in .claude/agents/, with .sc/hexide/context.md; atm-bd's repo role extensions (quality-mgr, architect) run it on PR diffs and sprint beads when the file exists. Repo files only; the kit and lite are unchanged.
 
-Waves: d-1, d-5, d-7, d-9 first; then d-2, d-4, d-6 after d-1, and d-3 after d-1 and d-5. Critical path 2, sprint count 8.
+Waves: d-1, d-5, d-7 first; then d-2, d-4, d-6 after d-1, and d-3 after d-1 and d-5. Critical path 2, sprint count 7.
 
 ## Proposed, not approved
 - d-8 close-branches: per-stage task.close dispatch via a new CoreProfile.close_branches(); reverses REQ-ABD-0009's 12-10 deprecation. Rand asked for an explanation.
@@ -47,7 +46,6 @@ Per sprint, set from hexide-bd-reviewer's review of develop 48a217ef (16 Dec), e
 | d-5 | -1 | bindings and stubs about +5; replaced compares and the capacity entry about -6 (Rust not counted) |
 | d-6 | 0 | formula data only |
 | d-7 | 0 | repo-only script, outside the counted roots |
-| d-9 | 0 | repo agent and role files, outside the counted roots |
 | **Phase** | **+337** | cap 7288 -> about 7625, moved by each sprint's measured change, not set ahead |
 
 Comment-only lines and tests are exempt.
