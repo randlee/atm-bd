@@ -5,14 +5,19 @@ Goal (Rand 16 Dec): Pydantic is the one validation layer, with the same models i
 Priority (Rand 16 Dec): the items Rand discussed with arch-hex come first.
 
 ## Deliverables
-- **d-1 validation-models (contract)**: pydantic>=2 in the wheel; orchestration's Pydantic bead models ported as they are first (ANC-014); TemplateVars with optional SelfCertify (#450); CloseBranch; schemas regenerated from the models, byte-identical with hexide-bd's; ADR-ABD-0009 and REQ-ABD-0083; the phase's line cap.
+- **d-1 validation-models (contract)**: pydantic>=2 in the wheel; orchestration's Pydantic bead models ported as they are first (ANC-014); TemplateVars with optional SelfCertify {bead, bd_state closed|claimed, commit 40-hex, pr, reason, at} (#450); CloseBranch; schemas regenerated from the models, byte-identical with hexide-bd's; ADR-ABD-0009 and REQ-ABD-0083; the phase's line cap.
 - **d-2 verify-models**: verify and validate-plan validate every bead with the models; check_model's field loop deleted; an unreadable or malformed phase file fails both with a typed error naming the file and the parse error; atm-bd queues lists the cron's real assignment skip errors for every profile.
-- **d-3 close-branches**: atm-bd dispatches task.close to a profile-registered branch per bead stage, each validating its own TemplateVars model; default keeps today's single profile hook.
+- **d-3 hook-template-vars**: the lite task-close hook validates template vars (TemplateVars with SelfCertify) at the hook; lite's queue_warnings deleted. Proposed expansion for Rand: lite hooks follow the hexide hook strategy (arch-hex's 14 rows).
 - **d-4 compiler-models**: the compiler validates template vars, profile files and hook specs with the same models.
-- **d-5 same-agent**: same_agent in Rust with binding (hexide-bd#311 design and name table), HookRequest.assignee_team() (#449); atm-bd's own assignee compares use it; the cron stops recording CAPACITY_EXCEEDED (an agent at capacity is normal).
+- **d-5 same-agent**: same_agent in Rust with binding (hexide-bd#311 design and name table), HookRequest.assignee_team() (#449) and HookRequest.outcome() in the binding (#454); atm-bd's own assignee compares use it; the cron stops recording CAPACITY_EXCEEDED (an agent at capacity is normal).
 - **d-6 stage-fields**: lite's formulas stop writing fields nothing reads at that stage.
 
 Waves: d-1 and d-5 first; then d-2, d-3, d-4, d-6 in parallel. Critical path 2, sprint count 6.
+
+## Proposed, for Rand's decision
+- d-8 close-branches: per-stage task.close dispatch via a new CoreProfile.close_branches() (reverses REQ-ABD-0009's 12-10 deprecation); not required by the phase.
+- d-3 expansion: atm-bd-lite hooks follow the hexide hook strategy.
+- d-7 prerelease-tag: prerelease_tag.py edits only atm-bd-types' lock entry and bumps lite SKILL.md and uv.lock.
 
 ## Out of scope
 Changing the shared models without hexide-bd's agreement; #398 (carried to the next phase); #434, #438, #439; session-start hooks.
