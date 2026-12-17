@@ -465,6 +465,8 @@ class PhaseContext:
 class PhaseProfile(typing.Protocol):
     r"""The one contract a profile implements: one method per atm-bd command. Subclass
     atm_bd.profile.CoreProfile for the core default of each and override only what differs."""
+    def hook_adapters(self) -> dict[str, typing.Callable[[dict[str, str]], dict]]:
+        r"""Hook specification paths and their controlled adapters."""
     def install(self, ctx: PhaseContext) -> list[str]:
         r"""Install the profile and return agent instruction blocks."""
     def upgrade(self, ctx: PhaseContext, *, from_version: str, to_version: str) -> list[str]:
