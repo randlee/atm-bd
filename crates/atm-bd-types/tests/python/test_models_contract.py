@@ -131,3 +131,12 @@ def test_additive_phase_globs_select_orchestration_ids_without_changing_complian
     assert validate_phase([root, compliant, other], root=root["id"], match=patterns, phase="bv") == []
     result = capsys.readouterr()
     assert "Selected 2 non-root beads" in result.out and not result.err
+
+
+@pytest.mark.parametrize("metadata,invalid", [({"phase": "bw"}, True), ({"phase": "bv"}, False), ({}, False)])
+def test_match_selected_bead_phase_must_match(metadata, invalid):
+    rows = [{"id": "atm-phase-bv"}, {"id": "atm-bv-1.x", "metadata": metadata}]
+    issues = validate_phase(rows, root="atm-phase-bv", match=["atm-{phase}-*"], phase="bv")
+    assert bool(issues) is invalid
+    if invalid:
+        assert "metadata.phase must be bv" in issues[0] and "correct the bead phase" in issues[0]
