@@ -283,6 +283,8 @@ pub(crate) const HOOK_REQUEST_STUB: &str = "@typing.final
 class HookRequest:
     @staticmethod
     def parse(stdin: str) -> HookRequest | Refusal: ...
+    @property
+    def hook(self) -> str: ...
     def is_phase_task(self) -> bool: ...
     @property
     def phase(self) -> str: ...
@@ -320,6 +322,10 @@ impl PyHookRequest {
     #[staticmethod]
     fn parse<'py>(py: Python<'py>, stdin: &str) -> PyResult<Bound<'py, PyAny>> {
         either(py, HookRequest::parse(stdin).map(PyHookRequest))
+    }
+    #[getter]
+    fn hook(&self) -> &'static str {
+        self.0.hook().as_str()
     }
     fn is_phase_task(&self) -> bool {
         self.0.is_phase_task()

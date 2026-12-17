@@ -63,6 +63,11 @@ def context(
     )
 
 
+def route_table(root: Path, name: str) -> list[dict]:
+    path = root / "skills" / name / "profile.toml"
+    return tomllib.loads((path if path.is_file() else root / "profile.toml").read_text()).get("routes", [])
+
+
 def _config(ctx: PhaseContext) -> PhaseConfig:
     if ctx.config is None:
         raise ValueError("this command needs a phase: pass --phase <x>")
@@ -99,10 +104,7 @@ class CoreProfile:
         name, repo = _config(ctx).phase, ctx.beads_repo
         scripts = repo / ".claude" / "skills" / ctx.profile / "scripts"
         manifest = plugins.registry().get(ctx.profile)
-        profile_root = manifest / "skills" / ctx.profile if manifest else None
-        if profile_root is not None and not (profile_root / "profile.toml").is_file():
-            profile_root = manifest
-        routed = bool(profile_root and tomllib.loads((profile_root / "profile.toml").read_text()).get("routes"))
+        routed = bool(manifest and route_table(manifest, ctx.profile))
         commands = [
             atm.hook_command(
                 hook, Path(__file__).with_name("route_hook.py") if routed else scripts / f"{hook}.py", name, repo

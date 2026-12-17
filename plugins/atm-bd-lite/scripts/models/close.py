@@ -29,6 +29,3 @@ class Findings(PhaseVars):
 
 class Refused(PhaseVars):
     reason_md: str = Field(min_length=1)
-
-
-ReportClose = Assignment = Start = PhaseVars

@@ -20,7 +20,7 @@ VARS="${TMPDIR:-/tmp}/{{ task_id | string | cdata_escape }}-review-close.json"
 jq -cn --arg phase '{{ phase | string | cdata_escape }}' --arg warning '' --arg identity "$ATM_IDENTITY" --arg team "$ATM_TEAM" '{phase:$phase,ids:[],findings:[],warning:$warning,identity:$identity,team:$team}' > "$VARS"
 atm task close {{ task_id | string | cdata_escape }} completed --template {{ templates | string | cdata_escape }}/review-close.md.j2 --vars "$VARS"
 ```
-If findings remain, write their objects to `${TMPDIR:-/tmp}/$TASK_ID-findings.json` in the QA findings JSON shape, set `IDS` to a JSON array of their bead IDs (for example `IDS='["abc.1","abc.2"]'`), and close through the ReportClose route with the review-close template (which does not require `metadata.sprint_bead`):
+If findings remain, write their objects to `${TMPDIR:-/tmp}/$TASK_ID-findings.json` in the QA findings JSON shape, set `IDS` to a JSON array of their bead IDs (for example `IDS='["abc.1","abc.2"]'`), and close through the PhaseVars route with the review-close template (which does not require `metadata.sprint_bead`):
 ```
 set -euo pipefail
 TASK_ID='{{ task_id | string | cdata_escape }}'

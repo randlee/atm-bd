@@ -15,13 +15,14 @@ CRON_TIMEOUT_MS = 30000
 
 
 def worker(raw, module=None):
-    if module is None and json.loads(raw).get("hook", "").startswith("cron."):
-        module = next(iter(json.loads(raw).get("request", {}).get("args", [])), None)
+    hook = (envelope := json.loads(raw)).get("hook", "")
+    if module is None and hook.startswith("cron."):
+        module = next(iter(envelope.get("request", {}).get("args", [])), None)
     from atm_bd.hook_protocol import answer_doctor
 
     if (doctor := answer_doctor(raw)) is not None:
         return json.dumps(doctor)
-    if module and module != json.loads(raw).get("hook") and json.loads(raw).get("hook", "").startswith("cron."):
+    if module and module != hook and hook.startswith("cron."):
         sys.stdin = io.StringIO(raw)
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
@@ -29,7 +30,7 @@ def worker(raw, module=None):
         reply = json.loads(out.getvalue())
         if not isinstance(reply, dict) or (
             not isinstance(reply.get("stop"), bool)
-            if json.loads(raw).get("hook") == "cron.stop"
+            if hook == "cron.stop"
             else reply.get("result") not in ("pass-through", "not-applicable", "handled", "refused")
         ):
             raise ValueError("cron returned an invalid reply")
@@ -39,7 +40,7 @@ def worker(raw, module=None):
     from atm_bd.routes import route
 
     request = HookRequest.parse(raw)
-    reply = request if isinstance(request, Refusal) else route(request, json.loads(raw)["hook"], Path.cwd())
+    reply = request if isinstance(request, Refusal) else route(request, hook, Path.cwd())
     if isinstance(reply, Refusal):
         reply = HookReply.refused(reply)
     if not isinstance(reply, HookReply):

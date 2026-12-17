@@ -211,7 +211,7 @@ def test_shipped_template_examples_match_declared_route_models():
         sys.path.pop(0)
 
 
-def test_profiles_with_same_module_name_use_their_own_models(environment):
+def test_profiles_with_same_module_name_use_their_own_models(environment, monkeypatch):
     repo, registry = environment
     for name in ("first", "second"):
         scripts = registry[name] / "skills" / name / "scripts"
@@ -229,6 +229,11 @@ def test_profiles_with_same_module_name_use_their_own_models(environment):
     second = Request(values={"phase": "b", "profile": "second"})
     second.phase, second.task_id = "b", "abc-phase-b.1"
     for req in (first, second, first):
+        import sys
+
+        for key in tuple(sys.modules):
+            if key == "models" or key.startswith("models."):
+                monkeypatch.delitem(sys.modules, key, raising=False)
         row = {"id": req.task_id, "metadata": {"phase": req.phase}, "labels": ["stage:dev"]}
         assert result(routes.route(req, "task.close", repo, bd=FakeBd([row])))["result"] == "pass-through"
 
@@ -242,7 +247,7 @@ def test_untyped_prefix_boundary(environment):
     assert bd.calls == []
 
 
-def test_model_is_resolved_from_manifest_root(environment):
+def test_model_is_resolved_from_manifest_root(environment, monkeypatch):
     import shutil
 
     repo, registry = environment
@@ -256,6 +261,11 @@ def test_model_is_resolved_from_manifest_root(environment):
     )
     manifest = root / "profile.toml"
     manifest.write_text(manifest.read_text().replace("model_first:Vars", "models.close:Vars"))
+    import sys
+
+    for key in tuple(sys.modules):
+        if key == "models" or key.startswith("models."):
+            monkeypatch.delitem(sys.modules, key, raising=False)
     req = Request()
     row = {"id": req.task_id, "metadata": {"phase": "a"}, "labels": ["stage:dev"]}
     assert result(routes.route(req, "task.close", repo, bd=FakeBd([row])))["result"] == "pass-through"

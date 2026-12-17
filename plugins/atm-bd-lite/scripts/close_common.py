@@ -5,8 +5,7 @@ from models.close import Findings, Refused
 
 
 def metadata(bead):
-    value = getattr(bead, "metadata", None)
-    return value.model_dump() if hasattr(value, "model_dump") else value or {}
+    return dict(getattr(bead, "metadata", None) or {})
 
 
 def run(req, variables, beads):
@@ -14,12 +13,8 @@ def run(req, variables, beads):
     if isinstance(variables, Findings) and not variables.self_certify:
         sprint = beads.get(variables.sprint)
         if metadata(bead).get("sprint_bead") != variables.sprint or sprint is None:
-            error = Refusal(
-                ErrorId.REQUEST_INVALID,
-                field="sprint",
-                fix="use the task's sprint bead",
-            )
-            return HookReply.refused(error)
+            context = {"field": "sprint", "fix": "use the task's sprint bead"}
+            return HookReply.refused(Refusal(ErrorId.REQUEST_INVALID, **context))
         missing = [
             ident
             for ident in variables.finding_ids
@@ -28,10 +23,8 @@ def run(req, variables, beads):
             and ident not in sprint.blocks()
         ]
         if missing:
-            error = Refusal(
-                ErrorId.FINDINGS_NOT_POURED, ids=missing, sprint=variables.sprint
-            )
-            return HookReply.refused(error)
+            context = {"ids": missing, "sprint": variables.sprint}
+            return HookReply.refused(Refusal(ErrorId.FINDINGS_NOT_POURED, **context))
     refused = isinstance(variables, Refused)
     status = getattr(bead, "status", None)
     blocked = status in ("in_progress", "hooked") if refused else status != "closed"

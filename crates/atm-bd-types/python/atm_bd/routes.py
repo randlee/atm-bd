@@ -2,7 +2,6 @@
 
 import re
 import time
-import tomllib
 from pathlib import Path
 
 from atm_bd_types import ErrorId, HookReply, Refusal
@@ -12,6 +11,11 @@ from . import phase, plugins
 from .bd import Bd, BdError
 from .models.beads import Bead
 from .models.route_contract import load_model, load_script, profile_modules
+from .profile import route_table
+
+
+def _under_root(task_id: str, root: str) -> bool:
+    return task_id == root or task_id.startswith(root + ".")
 
 
 def route(req, hook: str, repo: Path, *, bd=None):
@@ -22,23 +26,24 @@ def route(req, hook: str, repo: Path, *, bd=None):
             if (
                 isinstance(config, dict)
                 and (root := config.get("root"))
-                and (req.task_id == root or req.task_id.startswith(root + "."))
+                and _under_root(req.task_id, root)
             ):
                 return Refusal(ErrorId.REQUEST_INVALID, field="template", fix="use the template for this stage")
         return HookReply.not_applicable()
     if kind is None:
         return HookReply.not_applicable()
     name = values.get("phase")
-    if isinstance(name, str) and name and name != req.phase:
+    phase_name = name if isinstance(name, str) and name else req.phase
+    if phase_name != req.phase:
         return HookReply.not_applicable()
-    path = phase._path(repo, name if isinstance(name, str) and name else req.phase)
+    path = phase._path(repo, phase_name)
     if isinstance(path, Refusal) or not path.is_file():
         return HookReply.not_applicable()
     config = phase._raw(path)
     if isinstance(config, Refusal):
         return config
     root_id = config.get("root", "")
-    if root_id and not (req.task_id == root_id or req.task_id.startswith(root_id + ".")):
+    if root_id and not _under_root(req.task_id, root_id):
         return HookReply.not_applicable()
     profile = (config.get("plugin") or {}).get("profile")
     if not isinstance(profile, str) or not profile:
@@ -46,9 +51,10 @@ def route(req, hook: str, repo: Path, *, bd=None):
     profile_root = plugins.profile_root(profile)
     if profile_root is None:
         return Refusal(ErrorId.PHASE_CONFIG_INVALID, cause=f"install profile {profile}")
-    table = tomllib.loads((profile_root / "profile.toml").read_text()).get("routes", [])
-    rows = [r for r in table if r["hook"] == hook]
-    row = next((r for r in rows if kind in r["types"]), None) or next((r for r in rows if "_" in r["types"]), None)
+    table = route_table(profile_root, profile)
+    row = next((r for r in table if r["hook"] == hook and kind in r["types"]), None) or next(
+        (r for r in table if r["hook"] == hook and "_" in r["types"]), None
+    )
     if row is None:
         return HookReply.not_applicable()
     source = profile_root if (profile_root / "scripts").is_dir() else profile_root / "skills" / profile

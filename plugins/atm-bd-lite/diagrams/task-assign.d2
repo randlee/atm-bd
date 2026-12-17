@@ -1,6 +1,6 @@
 # Routed task.assign: the core has already supplied the validated request and bead.
 direction: down
-entry: "route_assign.run(req, vars, beads)"
+entry: "route_owner.run(req, vars, beads)"
 owner: "same_agent(bead.assignee, requested assignee)?" {shape: diamond}
 pass: "pass-through"
 refused: "refused TASK_NOT_ASSIGNEE"

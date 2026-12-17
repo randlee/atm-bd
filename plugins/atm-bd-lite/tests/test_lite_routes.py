@@ -32,6 +32,7 @@ def invoke(
     others=None,
 ):
     req = HookRequest.parse(request(hook, caller=caller, assignee=assignee))
+    assert req.hook == hook
     variables = load_model("models.close:" + model).model_validate(
         {"phase": "lite", **values}
     )
@@ -115,8 +116,8 @@ def test_refused_close_checks_claim(status, owner, expected):
 @pytest.mark.parametrize(
     "hook,script,model,assignee",
     [
-        ("task.start", "route_start.py", "Start", None),
-        ("task.assign", "route_assign.py", "Assignment", "dev"),
+        ("task.start", "route_owner.py", "PhaseVars", None),
+        ("task.assign", "route_owner.py", "PhaseVars", "dev"),
     ],
 )
 def test_assign_and_start_compare_full_identity(
@@ -126,6 +127,27 @@ def test_assign_and_start_compare_full_identity(
     assert reply["result"] == ("pass-through" if expected else "refused")
     if not expected:
         assert reply["message"].startswith("TASK_NOT_ASSIGNEE:")
+
+
+@pytest.mark.parametrize(
+    "hook,caller,assignee,expected",
+    [
+        ("task.start", "lead", "dev", "refused"),
+        ("task.start", "dev", "other", "pass-through"),
+        ("task.assign", "dev", None, "refused"),
+    ],
+)
+def test_owner_route_uses_hook_specific_identity(hook, caller, assignee, expected):
+    reply = invoke(
+        "route_owner.py",
+        "PhaseVars",
+        {},
+        {"assignee": "dev"},
+        hook=hook,
+        caller=caller,
+        assignee=assignee,
+    )
+    assert reply["result"] == expected
 
 
 def test_findings_use_supplied_sprint_and_findings():
@@ -260,8 +282,10 @@ def test_start_owner_eight_identity_cases(owner, agent, agent_team, expected):
     payload["caller"]["team"] = agent_team
     payload["request"]["caller_team"] = agent_team
     req = HookRequest.parse(json.dumps(payload))
-    model = load_model("models.close:Start").model_validate({"phase": "lite"})
-    run = load_script(ROOT / "scripts/route_start.py")
+    model = load_model("atm_bd.models.route_contract:PhaseVars").model_validate(
+        {"phase": "lite"}
+    )
+    run = load_script(ROOT / "scripts/route_owner.py")
     bead = Bead.model_validate({"id": "t1", "assignee": owner})
     result = json.loads(run(req, model, {"t1": bead}).to_json(Hook.TASK_START))
     assert result["result"] == ("pass-through" if expected else "refused")

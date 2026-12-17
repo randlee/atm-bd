@@ -81,6 +81,14 @@ def _load(phase_name: str, cwd: Path | None, argv: Sequence[str] = ()) -> _Loade
     return _load_profile(*_config(phase_name, cwd), argv)
 
 
+def _phase_root(repo: Path, name: str) -> tuple[str | None, dict]:
+    raw = phase._raw(repo / ".atm-bd" / f"phase-{name}.toml")
+    if isinstance(raw, Refusal):
+        raise CommandFailure(raw.message(Hook.START))
+    root = raw.get("root")
+    return (root if isinstance(root, str) else None), raw
+
+
 def _run(commands: list[list[str]], loaded: _Loaded, hook: Hook) -> None:
     refusal = atm.run_commands(commands, loaded.config.team, loaded.config.phase, loaded.context.beads_repo)
     if refusal is not None:
@@ -152,14 +160,12 @@ def verify(
     argv: Sequence[str] = (),
     plan: Path | None = None,
 ) -> None:
+    repo = (Path.cwd() if cwd is None else cwd).resolve()
+    loaded = _load(phase_name, repo, argv)
+    root, raw = _phase_root(repo, phase_name)
     if plan is None:
-        loaded = _load(phase_name, cwd, argv)
-        raw = phase._raw(loaded.context.beads_repo / ".atm-bd" / f"phase-{phase_name}.toml")
-        if isinstance(raw, Refusal):
-            raise CommandFailure(raw.message(Hook.START))
-        root = raw.get("root")
-        if isinstance(root, str) and root:
-            beads = Bd(loaded.context.beads_repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS).phase(
+        if root:
+            beads = Bd(repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS).phase(
                 phase_name, include_closed=True
             )
             _validate_bead_models(
@@ -171,9 +177,7 @@ def verify(
             )
         _preflight(loaded, override=override, command="verify")
     else:
-        repo = (Path.cwd() if cwd is None else cwd).resolve()
         config_path = repo / ".atm-bd" / f"phase-{phase_name}.toml"
-        loaded = _load(phase_name, repo, argv)
         try:
             beads = [
                 json.loads(line) for line in (repo / plan).read_text(encoding="utf-8").splitlines() if line.strip()
@@ -182,11 +186,7 @@ def verify(
             raise CommandFailure(
                 f"PLAN_INPUT_INVALID: {config_path} or {repo / plan}: {error}; pour the phase and run atm-bd plan-export --phase {phase_name}"
             ) from error
-        raw = phase._raw(config_path)
-        if isinstance(raw, Refusal):
-            raise CommandFailure(raw.message(Hook.START))
-        root = raw.get("root")
-        if isinstance(root, str):
+        if root is not None:
             _validate_bead_models(
                 beads,
                 root=root,

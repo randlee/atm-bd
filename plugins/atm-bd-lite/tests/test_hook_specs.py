@@ -56,9 +56,9 @@ def request(
     vars = load_model(
         "models.close:"
         + (
-            "Start"
+            "PhaseVars"
             if hook == "task.start"
-            else "Assignment"
+            else "PhaseVars"
             if hook == "task.assign"
             else "Refused"
             if outcome == "refused"
@@ -75,9 +75,9 @@ def request(
         }
     )
     script = (
-        "route_start.py"
+        "route_owner.py"
         if hook == "task.start"
-        else "route_assign.py"
+        else "route_owner.py"
         if hook == "task.assign"
         else "close_common.py"
     )

@@ -41,7 +41,7 @@ stages = ["stage:qa"]
 [[routes]]
 hook = "task.close"
 types = ["triage-close", "audit-close", "review-close"]
-model = "models.close:ReportClose"
+model = "atm_bd.models.route_contract:PhaseVars"
 script = "scripts/close_common.py"
 stages = ["stage:triage", "stage:audit", "stage:review"]
 
@@ -54,11 +54,11 @@ script = "scripts/close_common.py"
 [[routes]]
 hook = "task.assign"
 types = ["dev-assignment", "qa-assignment", "triage-assignment", "land-assignment", "review-assignment", "audit-assignment", "phase-report"]
-model = "models.close:Assignment"
-script = "scripts/route_assign.py"
+model = "atm_bd.models.route_contract:PhaseVars"
+script = "scripts/route_owner.py"
 
 [[routes]]
 hook = "task.start"
 types = ["task-start"]
-model = "models.close:Start"
-script = "scripts/route_start.py"
+model = "atm_bd.models.route_contract:PhaseVars"
+script = "scripts/route_owner.py"

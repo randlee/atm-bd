@@ -69,8 +69,6 @@ class PhaseProfile(CoreProfile):
 
     def start(self, ctx: PhaseContext) -> list[list[str]]:
         commands = super().start(ctx)
-        if ctx.config is None:
-            return commands
         module = Path(__import__("atm_bd").__file__).with_name("route_hook.py")
         cron = atm.cron_command("lite", "0 * * * * *", module, ctx.config.phase, ctx.beads_repo)
         cron.extend(["--arg", str(Path(__file__).parent / "assets/skills/atm-bd-lite/scripts/atm-bd-cron-impl.py")])
