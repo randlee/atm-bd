@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import sys
+from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Literal
 
@@ -120,7 +121,11 @@ def problems(bead: dict, model: type[Bead]) -> list[str]:
 
 
 def validate_phase(
-    beads: list[dict], root: str | None = None, models: dict[str, type[Bead]] | None = None
+    beads: list[dict],
+    root: str | None = None,
+    models: dict[str, type[Bead]] | None = None,
+    match: list[str] | None = None,
+    phase: str = "",
 ) -> list[str]:
     found = [issue for bead in beads if "id" not in bead for issue in problems(bead, Bead)]
     selected = {
@@ -128,6 +133,13 @@ def validate_phase(
         for bead in beads
         if not root or bead.get("id") == root or str(bead.get("id", "")).startswith((root + ".", root + "-"))
     }
+    if match:
+        selected.update(
+            bead["id"]
+            for bead in beads
+            if isinstance(bead.get("id"), str)
+            and any(fnmatchcase(bead["id"], pattern.replace("{phase}", phase)) for pattern in match)
+        )
     if root:
         count = len(selected - {root, None})
         print(f"Selected {count} non-root beads under {root}")

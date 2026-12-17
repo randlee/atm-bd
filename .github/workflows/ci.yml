@@ -244,7 +244,8 @@ jobs:
         # abd-phase-d.9: 7,474 measured + 23 headroom (10% of 222 added lines); lower by 222.
         # abd-phase-d.2.d2-schema-r6-fix: measured 38-line reduction.
         # abd-phase-d.2.d2-schema-r9-fix: decision P, measured +5 lines for selection diagnostics.
-        run: python3 .github/scripts/line_budget.py --budget 7464 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
+        # abd-phase-d.2.d2-schema-r10-fix: decision P, +26 lines (16 above allocation).
+        run: python3 .github/scripts/line_budget.py --budget 7490 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
       - name: Line budget test
         run: pipx run pytest -q .github/scripts/tests/test_line_budget.py
 

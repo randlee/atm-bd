@@ -162,7 +162,13 @@ def verify(
             beads = Bd(loaded.context.beads_repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS).phase(
                 phase_name, include_closed=True
             )
-            _validate_bead_models(beads, root=root, profile=(raw.get("plugin") or {}).get("profile", ""))
+            _validate_bead_models(
+                beads,
+                root=root,
+                profile=(raw.get("plugin") or {}).get("profile", ""),
+                match=raw.get("match"),
+                phase=phase_name,
+            )
         _preflight(loaded, override=override, command="verify")
     else:
         repo = (Path.cwd() if cwd is None else cwd).resolve()
@@ -181,7 +187,13 @@ def verify(
             raise CommandFailure(raw.message(Hook.START))
         root = raw.get("root")
         if isinstance(root, str):
-            _validate_bead_models(beads, root=root, profile=(raw.get("plugin") or {}).get("profile", ""))
+            _validate_bead_models(
+                beads,
+                root=root,
+                profile=(raw.get("plugin") or {}).get("profile", ""),
+                match=raw.get("match"),
+                phase=phase_name,
+            )
         validate = getattr(loaded.profile, "validate_plan", None)
         if not callable(validate):
             raise CommandFailure("PLAN_VALIDATION_UNAVAILABLE: profile has no static plan checks")
@@ -194,7 +206,9 @@ def verify(
     print(f"phase {phase_name}: valid")
 
 
-def _validate_bead_models(beads: list[dict], *, root: str, profile: str = "") -> list[str]:
+def _validate_bead_models(
+    beads: list[dict], *, root: str, profile: str = "", match: list[str] | None = None, phase: str = ""
+) -> list[str]:
     if next((b for b in beads if isinstance(b, dict) and b.get("id") == root), {}).get("status") == "closed":
         return []
     try:
@@ -208,7 +222,7 @@ def _validate_bead_models(beads: list[dict], *, root: str, profile: str = "") ->
             declarations = manifest.get("bead_models", {})
             with profile_modules(skill, declarations.values()):
                 models = {stage: load_model(spec, Bead) for stage, spec in declarations.items()}
-        issues = validate_phase(beads, root=root, models=models)
+        issues = validate_phase(beads, root=root, models=models, match=match, phase=phase)
     except (AttributeError, ImportError, KeyError, OSError, TypeError, ValueError) as error:
         raise CommandFailure(f"PHASE_BEADS_INVALID: {error}") from error
     if issues:

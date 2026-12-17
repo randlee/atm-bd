@@ -117,3 +117,17 @@ def test_phase_selection_refuses_zero_nonroot(capsys):
     issues = validate_phase([root, orphan], root=root["id"])
     assert any("no non-root beads selected" in issue and "re-pour" in issue for issue in issues)
     assert "atm-bv-1" in capsys.readouterr().err
+
+
+def test_additive_phase_globs_select_orchestration_ids_without_changing_compliant(capsys):
+    root = {"id": "atm-phase-bv"}
+    compliant = {"id": "atm-phase-bv.1", "labels": ["phase-bv"]}
+    other = {"id": "atm-bv-1", "labels": ["phase-bv"]}
+    patterns = ["atm-phase-{phase}*", "atm-{phase}-*"]
+    assert validate_phase([root, compliant], root=root["id"], phase="bv") == []
+    no_match = capsys.readouterr()
+    assert validate_phase([root, compliant], root=root["id"], match=patterns, phase="bv") == []
+    assert capsys.readouterr() == no_match
+    assert validate_phase([root, compliant, other], root=root["id"], match=patterns, phase="bv") == []
+    result = capsys.readouterr()
+    assert "Selected 2 non-root beads" in result.out and not result.err
