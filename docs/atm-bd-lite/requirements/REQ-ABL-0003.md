@@ -1,16 +1,18 @@
 # Requirement: task.assign takes task phase ownership from the bead parent chain
 
-**Status:** Draft  
+**Status:** Superseded  
 **Version:** 0.2.0  
 **Created:** 2026-11-30  
-**Last Updated:** 2026-12-02  
+**Last Updated:** 2026-12-17  
 **Owner:** Rand Lee  
 
 ---
 
 ## REQ-ABL-0003: task.assign takes task phase ownership from the bead parent chain
 
-**Status:** Draft  
+**Status:** Superseded  
+
+Superseded by REQ-ABD-0089. The approved phase-d hook-router design selects the phase from the template and checks bead metadata; it supersedes the parent-chain rule and the prohibition on non-structural sources. Owner ruling relayed by arch-hex, message `01MA1Z1Y6392ZBSADYKYEN9D7P`.
 
 ### Requirement Statement
 
