@@ -13,7 +13,9 @@ Design: ~/.config/atm/share/atm-bd/phase-d-hook-router-design.md, signed off by 
 - **d-7 prerelease-tag**: the bump edits only our versions.
 - **d-8 hook-router**: atm_bd/routes.py and one router module registered once per repo; phase and type from the template; one bd read plus declared refs; untyped call on a running phase's id refused "use the template"; compile checks over [[routes]] replace the NO-HANDLER scan (absorbs former d-4); router diagram and spec; REQ-ABD-0084 supersedes REQ-ABD-0009.
 
-Waves: wave 1 d-1, d-5, d-7 (width 3); wave 2 d-2, d-6, d-8 after d-1 and d-3 after d-1 and d-5 (width 4). Critical path 2, sprint count 7. d-1 is the contract both d-8 and d-3 build on, so they run in parallel.
+- **d-9 lite-integration**: lite runs through the router end to end; lite's launchers and queue_warnings deleted; cron_collect uses same_agent; line ratchet after a dead-code sweep.
+
+Waves: wave 1 d-1, d-5, d-7; wave 2 d-2, d-6, d-8, d-3; wave 3 d-9 (integration). Critical path 3, sprint count 8. Architect decisions from plan-hardening are in the abd-phase-d design.
 
 hexide-bd adopts the router in its own wave 3 after d-8 (arch-hex).
 
@@ -23,9 +25,9 @@ hexide-bd adopts the router in its own wave 3 after d-8 (arch-hex).
 ## Budget
 Per sprint `line_budget` (production lines, tests and comment-only lines exempt), from hexide-bd-reviewer's aggressive review, 17 Dec; QA checks each PR's measured change against its bead.
 
-| d-1 | d-2 | d-3 | d-5 | d-6 | d-7 | d-8 | Phase |
-|---|---|---|---|---|---|---|---|
-| +175 | -21 | -45 | -1 | 0 | 0 | +67 | **+175** |
+| d-1 | d-2 | d-3 | d-5 | d-6 | d-7 | d-8 | d-9 | Phase |
+|---|---|---|---|---|---|---|---|---|
+| +175 | -21 | -100 | -1 | 0 | 0 | +95 | -165 | **-17** |
 
 hexide-bd, after adopting: about -108, or -170 with its launcher.
 
