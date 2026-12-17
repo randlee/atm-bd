@@ -7,6 +7,17 @@ import pytest
 from atm_bd import bd, cron_errors
 from atm_bd import profile as profile_module
 from atm_bd.models.beads import validate_phase
+
+
+def complete_rows(rows):
+    for row in rows:
+        row.setdefault("title", "fixture")
+        row.setdefault("status", "open")
+        row.setdefault("labels", [])
+        row.setdefault("metadata", {}).setdefault("phase", "p")
+    return rows
+
+
 from atm_bd.plan_checks import PlanChecks
 from atm_bd.profile import CoreProfile
 
@@ -100,7 +111,7 @@ def test_graph_refuses_unknown_blocker_and_missing_stack():
     assert any("unknown blocker lost" in error for error in errors)
 
 
-def test_verify_warns_for_a_misprefixed_child_using_the_model_validator(tmp_path, monkeypatch, capsys):
+def test_verify_ignores_a_child_outside_the_phase_root(tmp_path, monkeypatch, capsys):
     from types import SimpleNamespace
 
     from atm_bd import cli
@@ -112,6 +123,7 @@ def test_verify_warns_for_a_misprefixed_child_using_the_model_validator(tmp_path
         "metadata": {"phase": "p", "integration_branch": "main"},
     }
     child = {"id": "wrong", "parent": root["id"], "issue_type": "gate", "labels": ["phase-p"]}
+    complete_rows([root, child])
     config = SimpleNamespace(phase="p", plugin=SimpleNamespace(profile="stub"))
     loaded = SimpleNamespace(context=SimpleNamespace(beads_repo=tmp_path), config=config)
     monkeypatch.setattr(cli, "_load", lambda *_: loaded)
@@ -121,10 +133,7 @@ def test_verify_warns_for_a_misprefixed_child_using_the_model_validator(tmp_path
 
     cli.verify("p", cwd=tmp_path)
 
-    assert (
-        "PLAN WARNING: wrong: id must start with x-phase-p; re-pour it under the phase prefix"
-        in capsys.readouterr().err
-    )
+    assert "wrong" not in capsys.readouterr().err
 
 
 def test_verify_rejects_malformed_live_bead_with_model_field_error(tmp_path, monkeypatch):
@@ -140,17 +149,14 @@ def test_verify_rejects_malformed_live_bead_with_model_field_error(tmp_path, mon
     monkeypatch.setattr(cli.Bd, "phase", lambda *_args, **_kwargs: [root])
     monkeypatch.setattr(cli, "_preflight", lambda *_args, **_kwargs: None)
 
-    with pytest.raises(
-        cron_errors.CommandFailure, match=r"PHASE_BEADS_INVALID: x-phase-p: metadata.integration_branch"
-    ):
+    with pytest.raises(cron_errors.CommandFailure, match=r"PHASE_BEADS_INVALID: x-phase-p: title: Field required"):
         cli.verify("p", cwd=tmp_path)
 
 
-def test_validate_plan_refuses_misprefixed_child_with_phase_prefix_remedy(tmp_path, monkeypatch):
+def test_validate_plan_ignores_a_child_outside_the_phase_root(tmp_path, monkeypatch):
     from types import SimpleNamespace
 
-    import pytest
-    from atm_bd import cli, cron_errors
+    from atm_bd import cli
 
     root = {
         "id": "x-phase-p",
@@ -159,6 +165,7 @@ def test_validate_plan_refuses_misprefixed_child_with_phase_prefix_remedy(tmp_pa
         "metadata": {"phase": "p", "integration_branch": "main"},
     }
     child = {"id": "wrong", "parent": root["id"], "issue_type": "gate", "labels": ["phase-p"]}
+    complete_rows([root, child])
     (tmp_path / ".atm-bd").mkdir()
     (tmp_path / ".atm-bd" / "phase-p.toml").write_text('phase = "p"\nteam = "team"\nroot = "x-phase-p"\n')
     plan = tmp_path / "phase.jsonl"
@@ -166,8 +173,7 @@ def test_validate_plan_refuses_misprefixed_child_with_phase_prefix_remedy(tmp_pa
     loaded = SimpleNamespace(profile=SimpleNamespace(validate_plan=lambda *_: []), context=SimpleNamespace())
     monkeypatch.setattr(cli, "_load", lambda *_: loaded)
 
-    with pytest.raises(cron_errors.CommandFailure, match="re-pour it under the phase prefix"):
-        cli.verify("p", cwd=tmp_path, plan=plan.relative_to(tmp_path))
+    cli.verify("p", cwd=tmp_path, plan=plan.relative_to(tmp_path))
 
 
 def test_validate_plan_skips_models_for_closed_pre_model_phase(tmp_path, monkeypatch):
@@ -223,7 +229,8 @@ def test_validate_plan_checks_models_when_root_has_no_phase_marker(tmp_path, mon
         "labels": ["phase-p", "stage:root"],
         "metadata": {"phase": "p", "integration_branch": "main"},
     }
-    sprint = {"id": "custom-sprint", "status": "open", "parent": root["id"], "labels": ["phase-p", "stage:sprint"]}
+    sprint = {"id": "custom-root.sprint", "status": "open", "parent": root["id"], "labels": ["phase-p", "stage:sprint"]}
+    complete_rows([root])
     (tmp_path / ".atm-bd").mkdir()
     (tmp_path / ".atm-bd" / "phase-p.toml").write_text('phase = "p"\nteam = "team"\nroot = "custom-root"\n')
     plan = tmp_path / "phase-p.jsonl"
@@ -233,7 +240,7 @@ def test_validate_plan_checks_models_when_root_has_no_phase_marker(tmp_path, mon
     monkeypatch.setattr(cli.phase, "_raw", lambda *_: {"root": root["id"]})
 
     with pytest.raises(
-        cron_errors.CommandFailure, match=r"PHASE_BEADS_INVALID: custom-sprint: description: Field required"
+        cron_errors.CommandFailure, match=r"PHASE_BEADS_INVALID: custom-root.sprint: title: Field required"
     ):
         cli.verify("p", cwd=tmp_path, plan=plan.relative_to(tmp_path))
 
@@ -275,6 +282,7 @@ def test_sprint_budget_keeps_closed_dev_and_excludes_fix_children():
             "line_budget": -21,
         },
     }
+    complete_rows([root, sprint, dev])
     assert validate_phase([root, sprint, dev]) == []
 
     dev["status"] = "open"
@@ -295,6 +303,7 @@ def test_sprint_budget_keeps_closed_dev_and_excludes_fix_children():
             "finding_ref": "f1",
         },
     }
+    complete_rows([fix])
     assert validate_phase([root, sprint, dev, fix]) == []
 
 
@@ -704,7 +713,7 @@ def test_verify_reads_closed_phase_beads_and_validates_stack_model(tmp_path, mon
         "labels": ["phase-p", "stage:stack"],
         "metadata": {"trunk": "main", "stack_number": None, "layers": []},
     }
-    rows = [root, dev, qa, stack]
+    rows = complete_rows([root, dev, qa, stack])
     calls = []
 
     def run(self, args, **kwargs):

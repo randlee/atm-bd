@@ -294,7 +294,7 @@ def test_route_specs_have_declared_values_and_reachable_decisions(name):
 
 
 def test_findings_support_stage_specific_metadata_models():
-    from atm_bd.models.beads import FindingBead, QaBead
+    from models.beads import FindingBead, QaBead
 
     req = HookRequest.parse(request("task.close"))
     variables = load_model("models.close:Findings").model_validate(
@@ -348,3 +348,23 @@ def test_extra_refusal_field_does_not_bypass_completed_close():
         {"status": "open", "assignee": "dev"},
     )
     assert reply["message"].startswith("BEAD_NOT_CLOSED:")
+
+
+def test_profile_models_enforce_their_extra_fields():
+    from atm_bd.models.beads import validate_phase
+    from models.beads import DevBead
+
+    bead = {
+        "id": "x-phase-p.1",
+        "title": "work",
+        "status": "open",
+        "labels": ["phase-p", "stage:dev"],
+        "metadata": {"phase": "p", "line_budget": 1},
+    }
+    assert validate_phase([bead], root="x-phase-p") == []
+    with pytest.raises(ValidationError, match="worktree"):
+        DevBead.model_validate(bead)
+    bead["metadata"].update(
+        branch="b", worktree="/w", pr_target="main", difficulty="normal"
+    )
+    assert DevBead.model_validate(bead)

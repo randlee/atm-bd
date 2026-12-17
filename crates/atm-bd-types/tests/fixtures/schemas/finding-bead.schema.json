@@ -19,35 +19,19 @@
       "title": "Dependency",
       "type": "object"
     },
-    "FindingMetadata": {
+    "SharedMetadata": {
       "additionalProperties": true,
       "properties": {
-        "severity": {
-          "enum": [
-            "blocking",
-            "important",
-            "minor"
-          ],
-          "title": "Severity",
-          "type": "string"
-        },
-        "reviewer": {
+        "phase": {
           "minLength": 1,
-          "title": "Reviewer",
-          "type": "string"
-        },
-        "found_at_commit": {
-          "minLength": 1,
-          "title": "Found At Commit",
+          "title": "Phase",
           "type": "string"
         }
       },
       "required": [
-        "severity",
-        "reviewer",
-        "found_at_commit"
+        "phase"
       ],
-      "title": "FindingMetadata",
+      "title": "SharedMetadata",
       "type": "object"
     }
   },
@@ -66,14 +50,34 @@
       "title": "Dependencies",
       "type": "array"
     },
+    "title": {
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "labels": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Labels",
+      "type": "array"
+    },
+    "status": {
+      "minLength": 1,
+      "title": "Status",
+      "type": "string"
+    },
     "metadata": {
-      "$ref": "#/$defs/FindingMetadata"
+      "$ref": "#/$defs/SharedMetadata"
     }
   },
   "required": [
     "id",
+    "title",
+    "labels",
+    "status",
     "metadata"
   ],
-  "title": "FindingBead",
+  "title": "SharedBead",
   "type": "object"
 }

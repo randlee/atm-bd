@@ -18,6 +18,21 @@
       ],
       "title": "Dependency",
       "type": "object"
+    },
+    "SharedMetadata": {
+      "additionalProperties": true,
+      "properties": {
+        "phase": {
+          "minLength": 1,
+          "title": "Phase",
+          "type": "string"
+        }
+      },
+      "required": [
+        "phase"
+      ],
+      "title": "SharedMetadata",
+      "type": "object"
     }
   },
   "additionalProperties": true,
@@ -34,11 +49,35 @@
       },
       "title": "Dependencies",
       "type": "array"
+    },
+    "title": {
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "labels": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Labels",
+      "type": "array"
+    },
+    "status": {
+      "minLength": 1,
+      "title": "Status",
+      "type": "string"
+    },
+    "metadata": {
+      "$ref": "#/$defs/SharedMetadata"
     }
   },
   "required": [
-    "id"
+    "id",
+    "title",
+    "labels",
+    "status",
+    "metadata"
   ],
-  "title": "Bead",
+  "title": "SharedBead",
   "type": "object"
 }

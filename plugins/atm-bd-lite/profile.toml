@@ -5,6 +5,14 @@ policy = "policy.toml"
 cron = "scripts/atm-bd-cron.py"
 close_types = ["molecule", "task"]
 
+[bead_models]
+"stage:sprint" = "models.beads:SprintBead"
+"stage:dev" = "models.beads:DevBead"
+"stage:fix" = "models.beads:FixBead"
+"stage:qa" = "models.beads:QaBead"
+"stage:finding" = "models.beads:FindingBead"
+"stage:root" = "models.beads:RootBead"
+
 [hooks]
 "task.assign" = "scripts/atm-bd-task-assign-hook.py"
 "task.start" = "scripts/atm-bd-task-start-hook.py"

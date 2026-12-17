@@ -22,30 +22,9 @@
     "DevMetadata": {
       "additionalProperties": true,
       "properties": {
-        "branch": {
+        "phase": {
           "minLength": 1,
-          "title": "Branch",
-          "type": "string"
-        },
-        "worktree": {
-          "minLength": 1,
-          "title": "Worktree",
-          "type": "string"
-        },
-        "pr_target": {
-          "minLength": 1,
-          "title": "Pr Target",
-          "type": "string"
-        },
-        "difficulty": {
-          "enum": [
-            "hard",
-            "normal",
-            "fast",
-            "medium",
-            "easy"
-          ],
-          "title": "Difficulty",
+          "title": "Phase",
           "type": "string"
         },
         "line_budget": {
@@ -54,10 +33,7 @@
         }
       },
       "required": [
-        "branch",
-        "worktree",
-        "pr_target",
-        "difficulty",
+        "phase",
         "line_budget"
       ],
       "title": "DevMetadata",
@@ -79,12 +55,32 @@
       "title": "Dependencies",
       "type": "array"
     },
+    "title": {
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "labels": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Labels",
+      "type": "array"
+    },
+    "status": {
+      "minLength": 1,
+      "title": "Status",
+      "type": "string"
+    },
     "metadata": {
       "$ref": "#/$defs/DevMetadata"
     }
   },
   "required": [
     "id",
+    "title",
+    "labels",
+    "status",
     "metadata"
   ],
   "title": "DevBead",

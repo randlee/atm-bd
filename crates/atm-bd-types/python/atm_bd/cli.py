@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import html
+import importlib
 import json
 import os
 import re
@@ -30,7 +31,7 @@ from . import (
 from .bd import Bd, BdError
 from .cron_collect import assign_actions, collect_tasks
 from .cron_errors import CommandFailure, CronFailure
-from .models.beads import validate_phase
+from .models.beads import Bead, validate_phase
 from .plan_graph import build_graph, export_graph
 from .profile import CoreProfile, _load_profile, _Loaded, context
 
@@ -161,7 +162,9 @@ def verify(
             beads = Bd(loaded.context.beads_repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS).phase(
                 phase_name, include_closed=True
             )
-            warnings = _validate_bead_models(beads, root=root, warn_prefix=True)
+            warnings = _validate_bead_models(
+                beads, root=root, profile=getattr(loaded.context, "profile", ""), warn_prefix=True
+            )
             for warning in warnings:
                 print(f"PLAN WARNING: {warning}", file=sys.stderr)
         _preflight(loaded, override=override, command="verify")
@@ -191,6 +194,7 @@ def verify(
                     or bead.get("id") == root
                 ],
                 root=root,
+                profile=getattr(loaded.context, "profile", ""),
             )
         validate = getattr(loaded.profile, "validate_plan", None)
         if not callable(validate):
@@ -204,12 +208,47 @@ def verify(
     print(f"phase {phase_name}: valid")
 
 
-def _validate_bead_models(beads: list[dict], *, root: str, warn_prefix: bool = False) -> list[str]:
+def _validate_bead_models(beads: list[dict], *, root: str, profile: str = "", warn_prefix: bool = False) -> list[str]:
     if next((b for b in beads if isinstance(b, dict) and b.get("id") == root), {}).get("status") == "closed":
         return []
     try:
-        issues = validate_phase(beads)
-    except (AttributeError, KeyError, TypeError, ValueError) as error:
+        models = {}
+        assets = plugins.registry().get(profile)
+        if assets:
+            skill_root = assets / "skills" / profile
+            manifest_path = skill_root / "profile.toml"
+            if not manifest_path.is_file():
+                manifest_path = assets / "profile.toml"
+            manifest = tomllib.loads(manifest_path.read_text())
+            skill = skill_root / "scripts"
+            declarations = manifest.get("bead_models", {})
+            packages = {spec.split(":", 1)[0].split(".", 1)[0] for spec in declarations.values()}
+            foreign = {
+                name
+                for name in packages
+                if (skill / name).exists()
+                and (cached := sys.modules.get(name))
+                and (origin := getattr(cached, "__file__", None))
+                and not Path(origin).resolve().is_relative_to(skill.resolve())
+            }
+            saved = {key: sys.modules.pop(key) for key in list(sys.modules) if key.split(".", 1)[0] in foreign}
+            sys.path.insert(0, str(skill))
+            try:
+                for stage, spec in declarations.items():
+                    module, _, name = spec.partition(":")
+                    model = getattr(importlib.import_module(module), name)
+                    if not isinstance(model, type) or not issubclass(model, Bead):
+                        raise TypeError(f"invalid bead model {spec}; choose a Bead subclass")
+                    models[stage] = model
+            finally:
+                sys.path.pop(0)
+                if saved:
+                    for key in list(sys.modules):
+                        if key.split(".", 1)[0] in foreign:
+                            del sys.modules[key]
+                    sys.modules.update(saved)
+        issues = validate_phase(beads, root=root, models=models)
+    except (AttributeError, ImportError, KeyError, OSError, TypeError, ValueError) as error:
         raise CommandFailure(f"PHASE_BEADS_INVALID: {error}") from error
     prefix = "re-pour the bead under the phase root", "re-pour it under the phase prefix"
     warnings = [i.replace(*prefix) for i in issues if warn_prefix and "id must start with " in i]
