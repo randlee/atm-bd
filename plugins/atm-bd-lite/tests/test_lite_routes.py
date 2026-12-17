@@ -32,7 +32,9 @@ def invoke(
     others=None,
 ):
     req = HookRequest.parse(request(hook, caller=caller, assignee=assignee))
-    variables = load_model("models.close:" + model).model_validate({"phase": "lite", **values})
+    variables = load_model("models.close:" + model).model_validate(
+        {"phase": "lite", **values}
+    )
     rows = {key: Bead.model_validate(value) for key, value in BEADS.items()}
     rows.update({"t1": Bead.model_validate({"id": "t1", **bead}), **(others or {})})
     run = load_script(ROOT / "scripts" / script)
@@ -117,7 +119,9 @@ def test_refused_close_checks_claim(status, owner, expected):
         ("task.assign", "route_assign.py", "Assignment", "dev"),
     ],
 )
-def test_assign_and_start_compare_full_identity(owner, expected, hook, script, model, assignee):
+def test_assign_and_start_compare_full_identity(
+    owner, expected, hook, script, model, assignee
+):
     reply = invoke(script, model, {}, {"assignee": owner}, hook=hook, assignee=assignee)
     assert reply["result"] == ("pass-through" if expected else "refused")
     if not expected:
@@ -125,10 +129,14 @@ def test_assign_and_start_compare_full_identity(owner, expected, hook, script, m
 
 
 def test_findings_use_supplied_sprint_and_findings():
-    sprint = Bead.model_validate({"id": "s1", "dependencies": [{"type": "blocks", "depends_on_id": "f1"}]})
+    sprint = Bead.model_validate(
+        {"id": "s1", "dependencies": [{"type": "blocks", "depends_on_id": "f1"}]}
+    )
     finding = Bead.model_validate({"id": "f1", "metadata": {"severity": "blocking"}})
     vars = {"sprint": "s1", "ids": ["f1"]}
-    values = load_model("models.close:Findings").model_validate({"phase": "lite", **vars})
+    values = load_model("models.close:Findings").model_validate(
+        {"phase": "lite", **vars}
+    )
     assert values.ids() == ["s1", "f1"]
     assert (
         invoke(
@@ -289,7 +297,9 @@ def test_findings_support_stage_specific_metadata_models():
     from atm_bd.models.beads import FindingBead, QaBead
 
     req = HookRequest.parse(request("task.close"))
-    variables = load_model("models.close:Findings").model_validate({"phase": "lite", "sprint": "s1", "ids": ["f1"]})
+    variables = load_model("models.close:Findings").model_validate(
+        {"phase": "lite", "sprint": "s1", "ids": ["f1"]}
+    )
     qa = QaBead.model_validate(
         {
             "id": "t1",
@@ -316,10 +326,16 @@ def test_findings_support_stage_specific_metadata_models():
             },
         }
     )
-    sprint = Bead.model_validate({"id": "s1", "dependencies": [{"type": "blocks", "depends_on_id": "f1"}]})
+    sprint = Bead.model_validate(
+        {"id": "s1", "dependencies": [{"type": "blocks", "depends_on_id": "f1"}]}
+    )
     run = load_script(ROOT / "scripts/close_common.py")
     assert (
-        json.loads(run(req, variables, {"t1": qa, "s1": sprint, "f1": finding}).to_json(Hook.TASK_CLOSE))["result"]
+        json.loads(
+            run(req, variables, {"t1": qa, "s1": sprint, "f1": finding}).to_json(
+                Hook.TASK_CLOSE
+            )
+        )["result"]
         == "handled"
     )
 
