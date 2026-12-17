@@ -34,13 +34,13 @@ ATM_HOOK_MODULE_CONTRACT = {
 }
 
 
-def atm_envelope(hook: str, *, args: tuple[str, ...] = ()) -> dict:
+def atm_envelope(hook: str, *, args: tuple[str, ...] = (), phase: str = "lite") -> dict:
     if hook == "doctor":
         return {
             "schema_version": ATM_HOOK_MODULE_CONTRACT["doctor_envelope"]["schema_version"],
             "hook": hook,
             "team": "team",
-            "phase": "lite",
+            "phase": phase,
             "custom": {},
         }
     cron = hook.startswith("cron.")
@@ -68,7 +68,7 @@ def atm_envelope(hook: str, *, args: tuple[str, ...] = ()) -> dict:
         "schema_version": ATM_HOOK_MODULE_CONTRACT["envelope"]["schema_version"],
         "hook": hook,
         "team": "team",
-        "phase": "lite",
+        "phase": phase,
         "caller": caller,
         "request": request,
         "custom": {},
@@ -94,10 +94,10 @@ def timeout_issues(module, kind):
     ]
 
 
-def exercise(module, cwd, cron_arg):
+def exercise(module, cwd, cron_arg, *, phase="lite"):
     """Drive an ATM module with controlled inputs; raises if it violates the reply contract."""
     for hook in ("task.start", "doctor", "cron.tick", "cron.stop"):
-        envelope = atm_envelope(hook, args=(str(cron_arg),))
+        envelope = atm_envelope(hook, args=(str(cron_arg),), phase=phase)
         argv = ATM_HOOK_MODULE_CONTRACT["argv"]["doctor" if hook == "doctor" else "hook"]
         run = subprocess.run(
             [sys.executable, str(module), *[arg.format(hook=hook) for arg in argv]],
