@@ -235,7 +235,8 @@ jobs:
         # Ratchet (arch-ab 13:58 PT): fail above today's count; each reduction PR lowers --budget.
         # abd-phase-d.1 raise per arch-hex 17 Dec ruling B (abd-phase-d design).
         # abd-phase-d.5 +13 miss: planner estimate omitted exports; arch-hex 17 Dec ruling C (abd-phase-d design).
-        run: python3 .github/scripts/line_budget.py --budget 7304 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
+        # abd-phase-d.3 measured route additions; arch-hex 17 Dec rulings A/B.
+        run: python3 .github/scripts/line_budget.py --budget 7447 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
       - name: Line budget test
         run: pipx run pytest -q .github/scripts/tests/test_line_budget.py
 

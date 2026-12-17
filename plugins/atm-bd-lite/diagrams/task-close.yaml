@@ -1,36 +1,45 @@
-name: task.close
-entry: HookRequest.parse
-states:
-  - id: parse
-    success: load-bead
-    invalid: refused:REQUEST_INVALID
-  - id: load-bead
-    action: bd show <task-id> --json
-    error: refused:CACHE_UNAVAILABLE
-    success: route
+hook: task.close
+inputs:
+  route: {values: [common, findings, refused]}
+  bead: {values: [closed, open, in_progress, hooked]}
+  owner: {values: [caller, other]}
+  certificate: {values: [none, valid]}
+  findings: {values: [poured, missing, blocking-unlinked, wrong-sprint]}
+baseline: {route: common, bead: closed, owner: caller, certificate: none, findings: poured}
+start: route
+decisions:
   - id: route
-    checks:
-      - bead.metadata.phase equals request.phase
-      - .atm-bd/phase-<phase>.toml exists
-      - bead has one of the stage labels below
-    no-match: not-applicable
-    stages: ["stage:dev", "stage:fix", "stage:qa", "stage:review", "stage:triage", "stage:audit", "stage:land"]
-    selection: first matching label in listed order
-  - id: refused-or-cancelled
-    when: outcome is refused or cancelled
-    claimed: status is in_progress or hooked, and assignee equals caller
-    claimed-result: refused:BEAD_STILL_CLAIMED
-    otherwise: [close-original, cron-trigger]
-  - id: evidence
-    when: outcome is completed
-    dev-fix-land: head or sha is a 40-character lowercase hexadecimal commit
-    triage-audit-review: no evidence check
-    qa:
-      - vars.ids is absent or a list of nonempty bead IDs
-      - every vars.ids entry resolves to a bead
-      - blocking findings must be blocks dependencies of metadata.sprint_bead
-    invalid: refused:FIX_EVIDENCE or refused:FINDINGS_IDS_INVALID or refused:FINDINGS_NOT_POURED
+    ask: Which script did the router select?
+    edges:
+      - {id: route.common, baseline: true, to: closed}
+      - {id: route.findings, given: {route: findings}, to: findings}
+      - {id: route.refused, given: {route: refused}, to: claim}
+  - id: findings
+    ask: Do the supplied beads confirm the findings and sprint?
+    edges:
+      - {id: findings.poured, baseline: true, to: closed}
+      - {id: findings.missing, given: {findings: missing}, to: not-poured}
+      - {id: findings.blocker, given: {findings: blocking-unlinked}, to: not-poured}
+      - {id: findings.sprint, given: {findings: wrong-sprint}, to: invalid-sprint}
+      - {id: findings.certified, given: {certificate: valid}, to: handled}
+  - id: claim
+    ask: Does the caller still own an active claim?
+    edges:
+      - {id: claim.none, baseline: true, to: handled}
+      - {id: claim.active, given: {bead: in_progress}, to: claimed}
+      - {id: claim.hooked, given: {bead: hooked}, to: claimed}
+      - {id: claim.other, given: {bead: hooked, owner: other}, to: handled}
+      - {id: claim.certified, given: {bead: hooked, certificate: valid}, to: handled}
   - id: closed
-    check: bead.status equals closed
-    no: released fixes bead with hold_for_children and children may close task; otherwise refused:BEAD_NOT_CLOSED
-    yes: [close-original, cron-trigger]
+    ask: Is the caller's bead closed or self-certified?
+    edges:
+      - {id: closed.yes, baseline: true, to: handled}
+      - {id: closed.no, given: {bead: open}, to: not-closed}
+      - {id: closed.other, given: {bead: open, owner: other}, to: handled}
+      - {id: closed.certified, given: {bead: open, certificate: valid}, to: handled}
+outcomes:
+  handled: {result: handled, actions: [task.close, cron.trigger]}
+  claimed: {result: refused, error: BEAD_STILL_CLAIMED}
+  not-closed: {result: refused, error: BEAD_NOT_CLOSED}
+  not-poured: {result: refused, error: FINDINGS_NOT_POURED}
+  invalid-sprint: {result: refused, error: REQUEST_INVALID}

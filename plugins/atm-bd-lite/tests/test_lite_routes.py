@@ -1,0 +1,340 @@
+"""Exercise inert route scripts with controlled requests and beads."""
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+from atm_bd.models.beads import Bead
+from atm_bd.models.route_contract import load_model, load_script
+from atm_bd_types import Hook, HookRequest
+from pydantic import ValidationError
+
+from .hook_support import request
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT.parents[1] / "crates/atm-bd-types/tests/python"))
+from route_double import BEADS
+
+
+def invoke(
+    script,
+    model,
+    values,
+    bead,
+    *,
+    hook="task.close",
+    caller="dev",
+    assignee=None,
+    others=None,
+):
+    req = HookRequest.parse(request(hook, caller=caller, assignee=assignee))
+    variables = load_model("models.close:" + model).model_validate(
+        {"phase": "lite", **values}
+    )
+    rows = {key: Bead.model_validate(value) for key, value in BEADS.items()}
+    rows.update({"t1": Bead.model_validate({"id": "t1", **bead}), **(others or {})})
+    run = load_script(ROOT / "scripts" / script)
+    kind = {
+        "task.close": Hook.TASK_CLOSE,
+        "task.start": Hook.TASK_START,
+        "task.assign": Hook.TASK_ASSIGN,
+    }[hook]
+    return json.loads(run(req, variables, rows).to_json(kind))
+
+
+@pytest.fixture(autouse=True)
+def no_process(monkeypatch):
+    def forbidden(*args, **kwargs):
+        raise AssertionError("route scripts must not invoke commands")
+
+    monkeypatch.setattr(subprocess, "Popen", forbidden)
+    monkeypatch.setattr(os, "system", forbidden)
+
+
+@pytest.mark.parametrize(
+    "status,owner,expected",
+    [
+        ("closed", "dev", "handled"),
+        ("open", "dev", "refused"),
+        ("open", "other", "handled"),
+        ("open", "dev@other", "handled"),
+    ],
+)
+def test_close_only_requires_owner_to_close(status, owner, expected):
+    reply = invoke(
+        "close_common.py",
+        "ShaEvidence",
+        {"head": "a" * 40},
+        {"status": status, "assignee": owner},
+    )
+    assert reply["result"] == expected
+    if expected == "refused":
+        assert reply["message"].startswith("BEAD_NOT_CLOSED:")
+    else:
+        assert [a["command"] for a in reply["atm-action"]] == [
+            "task.close",
+            "cron.trigger",
+        ]
+
+
+@pytest.mark.parametrize(
+    "status,owner,expected",
+    [
+        ("in_progress", "dev", "refused"),
+        ("hooked", "dev@team", "refused"),
+        ("open", "dev", "handled"),
+        ("hooked", "dev@other", "handled"),
+    ],
+)
+def test_refused_close_checks_claim(status, owner, expected):
+    reply = invoke(
+        "close_refused.py",
+        "Refused",
+        {"reason_md": "blocked"},
+        {"status": status, "assignee": owner},
+    )
+    assert reply["result"] == expected
+    if expected == "refused":
+        assert reply["message"].startswith("BEAD_STILL_CLAIMED:")
+
+
+@pytest.mark.parametrize(
+    "owner,expected",
+    [
+        ("dev", True),
+        ("dev@team", True),
+        ("dev@other", False),
+        ("other", False),
+        (None, False),
+    ],
+)
+@pytest.mark.parametrize(
+    "hook,script,model,assignee",
+    [
+        ("task.start", "route_start.py", "Start", None),
+        ("task.assign", "route_assign.py", "Assignment", "dev"),
+    ],
+)
+def test_assign_and_start_compare_full_identity(
+    owner, expected, hook, script, model, assignee
+):
+    reply = invoke(script, model, {}, {"assignee": owner}, hook=hook, assignee=assignee)
+    assert reply["result"] == ("pass-through" if expected else "refused")
+    if not expected:
+        assert reply["message"].startswith("TASK_NOT_ASSIGNEE:")
+
+
+def test_findings_use_supplied_sprint_and_findings():
+    sprint = Bead.model_validate(
+        {"id": "s1", "dependencies": [{"type": "blocks", "depends_on_id": "f1"}]}
+    )
+    finding = Bead.model_validate({"id": "f1", "metadata": {"severity": "blocking"}})
+    vars = {"sprint": "s1", "ids": ["f1"]}
+    values = load_model("models.close:Findings").model_validate(
+        {"phase": "lite", **vars}
+    )
+    assert values.ids() == ["s1", "f1"]
+    assert (
+        invoke(
+            "close_findings.py",
+            "Findings",
+            vars,
+            {"status": "closed", "metadata": {"sprint_bead": "s1"}},
+            others={"s1": sprint, "f1": finding},
+        )["result"]
+        == "handled"
+    )
+    assert invoke(
+        "close_findings.py",
+        "Findings",
+        vars,
+        {"status": "closed", "metadata": {"sprint_bead": "s1"}},
+        others={"s1": sprint},
+    )["message"].startswith("FINDINGS_NOT_POURED:")
+    assert (
+        invoke(
+            "close_findings.py",
+            "Findings",
+            vars,
+            {"status": "closed", "metadata": {"sprint_bead": "other"}},
+            others={"s1": sprint, "f1": finding},
+        )["result"]
+        == "refused"
+    )
+
+
+def test_self_certified_close_and_malformed_certificate():
+    proof = {
+        "bead": "t1",
+        "bd_state": "closed",
+        "commit": "a" * 40,
+        "pr": 1,
+        "reason": "ATM_HOOK_TIMEOUT",
+        "at": "2026-12-17T00:00:00Z",
+    }
+    assert (
+        invoke(
+            "close_common.py",
+            "ShaEvidence",
+            {"self_certify": proof},
+            {"status": "open", "assignee": "dev"},
+        )["result"]
+        == "handled"
+    )
+    with pytest.raises(ValidationError):
+        load_model("models.close:ShaEvidence").model_validate(
+            {"phase": "lite", "self_certify": {**proof, "commit": "bad"}}
+        )
+
+
+def test_blocking_finding_requires_sprint_dependency():
+    sprint = Bead.model_validate({"id": "s1", "dependencies": []})
+    finding = Bead.model_validate({"id": "f1", "metadata": {"severity": "blocking"}})
+    reply = invoke(
+        "close_findings.py",
+        "Findings",
+        {"sprint": "s1", "ids": ["f1"]},
+        {"status": "closed", "metadata": {"sprint_bead": "s1"}},
+        others={"s1": sprint, "f1": finding},
+    )
+    assert reply["message"].startswith("FINDINGS_NOT_POURED:")
+
+
+def test_certified_refusal_bypasses_unavailable_bead():
+    proof = {
+        "bead": "t1",
+        "bd_state": "claimed",
+        "commit": "a" * 40,
+        "pr": 1,
+        "reason": "ATM_HOOK_TIMEOUT",
+        "at": "2026-12-17T00:00:00Z",
+    }
+    reply = invoke(
+        "close_refused.py",
+        "Refused",
+        {"reason_md": "blocked", "self_certify": proof},
+        {"status": "hooked", "assignee": "dev"},
+    )
+    assert reply["result"] == "handled"
+
+
+def test_declared_routes_have_importable_models_and_scripts():
+    import tomllib
+
+    profile = tomllib.loads((ROOT / "profile.toml").read_text())
+    pairs = set()
+    for row in profile["routes"]:
+        assert load_model(row["model"])
+        assert load_script(ROOT / row["script"])
+        for typ in row["types"]:
+            pair = (row["hook"], typ)
+            assert pair not in pairs
+            pairs.add(pair)
+    assert {
+        ("task.close", "dev-close"),
+        ("task.close", "qa-findings"),
+        ("task.assign", "dev-assignment"),
+        ("task.start", "task-start"),
+    } <= pairs
+
+
+@pytest.mark.parametrize(
+    "owner,agent,agent_team,expected",
+    [
+        ("comp", "comp", "team", True),
+        ("comp@team", "comp", "team", True),
+        ("comp@other", "comp", "other", True),
+        ("comp", "comp", "other", False),
+        ("comp@team", "comp", "other", False),
+        ("comp@other", "comp", "team", False),
+        ("comp", "other", "team", False),
+        (None, "comp", "team", False),
+    ],
+)
+def test_start_owner_eight_identity_cases(owner, agent, agent_team, expected):
+    payload = json.loads(request("task.start", caller=agent))
+    payload["caller"]["team"] = agent_team
+    payload["request"]["caller_team"] = agent_team
+    req = HookRequest.parse(json.dumps(payload))
+    model = load_model("models.close:Start").model_validate({"phase": "lite"})
+    run = load_script(ROOT / "scripts/route_start.py")
+    bead = Bead.model_validate({"id": "t1", "assignee": owner})
+    result = json.loads(run(req, model, {"t1": bead}).to_json(Hook.TASK_START))
+    assert result["result"] == ("pass-through" if expected else "refused")
+
+
+@pytest.mark.parametrize("name", ["task-start", "task-assign", "task-close", "cron"])
+def test_route_specs_have_declared_values_and_reachable_decisions(name):
+    import yaml
+
+    spec = yaml.safe_load((ROOT / "diagrams" / f"{name}.yaml").read_text())
+    nodes = {node["id"]: node for node in spec["decisions"]}
+    assert spec["start"] in nodes
+    assert set(spec["baseline"]) == set(spec["inputs"])
+    seen, pending, edge_ids = set(), [spec["start"]], set()
+    while pending:
+        current = pending.pop()
+        if current in seen or current not in nodes:
+            continue
+        seen.add(current)
+        edges = nodes[current]["edges"]
+        assert sum(bool(edge.get("baseline")) for edge in edges) == 1
+        for edge in edges:
+            assert edge["id"] not in edge_ids
+            edge_ids.add(edge["id"])
+            assert edge["to"] in nodes or edge["to"] in spec["outcomes"]
+            for key, value in edge.get("given", {}).items():
+                assert value in spec["inputs"][key]["values"]
+            pending.append(edge["to"])
+    assert seen == set(nodes)
+
+
+def test_findings_support_stage_specific_metadata_models():
+    from atm_bd.models.beads import FindingBead, QaBead
+
+    req = HookRequest.parse(request("task.close"))
+    variables = load_model("models.close:Findings").model_validate(
+        {"phase": "lite", "sprint": "s1", "ids": ["f1"]}
+    )
+    qa = QaBead.model_validate(
+        {
+            "id": "t1",
+            "status": "closed",
+            "metadata": {
+                "branch": "b",
+                "worktree": "/w",
+                "pr_target": "main",
+                "difficulty": "normal",
+                "checked_bead": "x",
+                "round": 1,
+                "reviewers_round1": ["qa"],
+                "sprint_bead": "s1",
+            },
+        }
+    )
+    finding = FindingBead.model_validate(
+        {
+            "id": "f1",
+            "metadata": {
+                "severity": "blocking",
+                "reviewer": "qa",
+                "found_at_commit": "abc",
+            },
+        }
+    )
+    sprint = Bead.model_validate(
+        {"id": "s1", "dependencies": [{"type": "blocks", "depends_on_id": "f1"}]}
+    )
+    run = load_script(ROOT / "scripts/close_findings.py")
+    assert (
+        json.loads(
+            run(req, variables, {"t1": qa, "s1": sprint, "f1": finding}).to_json(
+                Hook.TASK_CLOSE
+            )
+        )["result"]
+        == "handled"
+    )

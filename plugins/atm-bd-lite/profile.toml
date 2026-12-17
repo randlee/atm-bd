@@ -16,3 +16,49 @@ dev-close = "templates/dev-close.md.j2"
 qa-pass = "templates/qa-pass.md.j2"
 qa-findings = "templates/qa-findings.md.j2"
 land-close = "templates/land-close.md.j2"
+
+[[routes]]
+hook = "task.close"
+types = ["dev-close"]
+model = "models.close:ShaEvidence"
+script = "scripts/close_common.py"
+stages = ["stage:dev", "stage:fix"]
+
+[[routes]]
+hook = "task.close"
+types = ["land-close"]
+model = "models.close:ShaEvidence"
+script = "scripts/close_common.py"
+stages = ["stage:land"]
+
+[[routes]]
+hook = "task.close"
+types = ["qa-pass", "qa-findings"]
+model = "models.close:Findings"
+script = "scripts/close_findings.py"
+stages = ["stage:qa"]
+
+[[routes]]
+hook = "task.close"
+types = ["triage-close", "audit-close", "review-close"]
+model = "models.close:ReportClose"
+script = "scripts/close_common.py"
+stages = ["stage:triage", "stage:audit", "stage:review"]
+
+[[routes]]
+hook = "task.close"
+types = ["task-refused"]
+model = "models.close:Refused"
+script = "scripts/close_refused.py"
+
+[[routes]]
+hook = "task.assign"
+types = ["dev-assignment", "qa-assignment", "triage-assignment"]
+model = "models.close:Assignment"
+script = "scripts/route_assign.py"
+
+[[routes]]
+hook = "task.start"
+types = ["task-start"]
+model = "models.close:Start"
+script = "scripts/route_start.py"
