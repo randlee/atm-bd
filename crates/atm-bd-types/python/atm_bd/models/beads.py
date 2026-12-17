@@ -194,13 +194,22 @@ def problems(bead: dict, model: type[Bead]) -> list[str]:
 def validate_phase(beads: list[dict]) -> list[str]:
     found = []
     roots = [b["id"] for b in beads if re.fullmatch(r".+-phase-[a-z0-9]+", str(b.get("id", "")))]
+    by_id = {b["id"]: b for b in beads if isinstance(b.get("id"), str)}
+
+    def phase_root(bead):
+        parent, seen = bead.get("parent"), set()
+        while isinstance(parent, str) and parent not in seen:
+            if parent in roots:
+                return parent
+            seen.add(parent)
+            parent = by_id.get(parent, {}).get("parent")
+        return None
+
     for bead in beads:
         ident, labels = bead.get("id", "?"), bead.get("labels") or []
         if "anchor" in labels:
             continue
-        root = next(
-            (r for r in roots if bead.get("parent") == r or str(bead.get("parent", "")).startswith(r + ".")), None
-        )
+        root = phase_root(bead)
         if root and not str(ident).startswith(root + "."):
             found.append(f"{ident}: id must start with {root}.; re-pour the bead under the phase root")
         stages = [label for label in labels if isinstance(label, str) and label.startswith("stage:")]
@@ -222,7 +231,11 @@ def validate_phase(beads: list[dict]) -> list[str]:
             ]
             budgets = [(b.get("metadata") or {}).get("line_budget") for b in children]
             budget = (bead.get("metadata") or {}).get("line_budget")
-            if all(type(n) is int for n in budgets) and type(budget) is int and budget != sum(budgets):
+            if (
+                all(type(n) is int for n in budgets)
+                and type(budget) is int
+                and budget != sum(n for n in budgets if isinstance(n, int))
+            ):
                 found.append(f"{ident}: line_budget must equal the sum of its children's line_budget")
     return found
 

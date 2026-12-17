@@ -19,7 +19,7 @@
       "title": "Dependency",
       "type": "object"
     },
-    "FamilyMetadata": {
+    "DevMetadata": {
       "additionalProperties": true,
       "properties": {
         "branch": {
@@ -45,15 +45,20 @@
           ],
           "title": "Difficulty",
           "type": "string"
+        },
+        "line_budget": {
+          "title": "Line Budget",
+          "type": "integer"
         }
       },
       "required": [
         "branch",
         "worktree",
         "pr_target",
-        "difficulty"
+        "difficulty",
+        "line_budget"
       ],
-      "title": "FamilyMetadata",
+      "title": "DevMetadata",
       "type": "object"
     }
   },
@@ -73,7 +78,7 @@
       "type": "array"
     },
     "metadata": {
-      "$ref": "#/$defs/FamilyMetadata"
+      "$ref": "#/$defs/DevMetadata"
     }
   },
   "required": [

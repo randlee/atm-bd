@@ -61,6 +61,10 @@
           ],
           "title": "Difficulty",
           "type": "string"
+        },
+        "line_budget": {
+          "title": "Line Budget",
+          "type": "integer"
         }
       },
       "required": [
@@ -69,14 +73,15 @@
         "worktree",
         "branch",
         "pr_target",
-        "difficulty"
+        "difficulty",
+        "line_budget"
       ],
       "title": "SprintMetadata",
       "type": "object"
     }
   },
   "additionalProperties": true,
-  "description": "A stage:sprint container: the plan fields; its execution graph is supplied by the profile.",
+  "description": "A stage:sprint container: the plan fields; its dev, sanity and qa beads are poured under it.",
   "properties": {
     "id": {
       "minLength": 1,
