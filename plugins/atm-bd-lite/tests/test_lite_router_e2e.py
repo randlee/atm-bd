@@ -1,6 +1,7 @@
 """Exercise the installed profile router through typed lite handlers."""
 
 import json
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -31,11 +32,14 @@ def invoke(
     task="p-lite.task",
     template_file=None,
     status="closed",
+    phase_name="lite",
+    root="p-lite",
+    bead_metadata=None,
 ):
-    phase = tmp_path / ".atm-bd/phase-lite.toml"
+    phase = tmp_path / f".atm-bd/phase-{phase_name}.toml"
     phase.parent.mkdir(exist_ok=True)
     phase.write_text(
-        'phase = "lite"\nroot = "p-lite"\n[plugin]\nprofile = "atm-bd-lite"\n'
+        f'phase = "{phase_name}"\nroot = "{root}"\n[plugin]\nprofile = "atm-bd-lite"\n'
     )
     body = json.loads(
         json.dumps(
@@ -43,7 +47,7 @@ def invoke(
                 "schema_version": "1.0.0",
                 "hook": hook,
                 "team": "team",
-                "phase": "lite",
+                "phase": phase_name,
                 "caller": {"identity": "dev", "team": "team"},
                 "request": {
                     "home_dir": str(tmp_path),
@@ -80,7 +84,8 @@ def invoke(
             "status": status,
             "assignee": "dev",
             "labels": [stage],
-            "metadata": {"phase": "lite", "sprint_bead": "p-lite.sprint"},
+            "metadata": bead_metadata
+            or {"phase": phase_name, "sprint_bead": "p-lite.sprint"},
         },
         "p-lite.sprint": {"id": "p-lite.sprint", "dependencies": []},
     }
@@ -180,16 +185,55 @@ def test_assignment_router_e2e_uses_shipped_templates(tmp_path, template, stage)
     assert len(bd.calls) == 1
 
 
-def test_phase_review_close_routes_on_review_stage(tmp_path):
-    values = {"phase": "lite", "sprint": "p-lite.sprint", "ids": []}
+def test_phase_review_close_routes_from_phase_end_formula_metadata(
+    tmp_path, compose_render
+):
+    import json
+
+    profile = ROOT
+    request = json.loads((profile / "tests/phase-end-examples.json").read_text())
+    rendered = compose_render(
+        profile,
+        "formulas/phase-end.formula.toml.j2",
+        profile / "tests/phase-end-examples.json",
+    )
+    formula = tomllib.loads(rendered.stdout)
+    review = next(step for step in formula["steps"] if step["id"] == "phase_review")
+    metadata = review["metadata"]
+    assert "sprint_bead" not in metadata
+    phase_name = metadata["phase"]
+    root = request["parent"]
+    task = f"{root}.{request['ref']}-phase_review"
+    values = {
+        "phase": phase_name,
+        "ids": [],
+        "findings": [],
+        "warning": "",
+        "identity": "qa",
+        "team": "atm-bd",
+    }
+    assignment = (ROOT / "templates/phase-review.xml.j2").read_text()
+    assert (
+        "--template {{ templates | string | cdata_escape }}/review-close.md.j2"
+        in assignment
+    )
+    assert (
+        "'{phase:$phase,ids:[],findings:[],warning:$warning,identity:$identity,team:$team}'"
+        in assignment
+    )
+
     refused, _ = invoke(
         tmp_path,
         "task.close",
         "ignored-synthetic-type",
         "stage:review",
         values,
-        template_file="qa-pass.md.j2",
-        status="open",
+        task=task,
+        template_file="review-close.md.j2",
+        status="in_progress",
+        phase_name=phase_name,
+        root=root,
+        bead_metadata=metadata,
     )
     assert refused["result"] == "refused"
     assert refused["message"].startswith("BEAD_NOT_CLOSED:")
@@ -199,7 +243,11 @@ def test_phase_review_close_routes_on_review_stage(tmp_path):
         "ignored-synthetic-type",
         "stage:review",
         values,
-        template_file="qa-pass.md.j2",
+        task=task,
+        template_file="review-close.md.j2",
+        phase_name=phase_name,
+        root=root,
+        bead_metadata=metadata,
     )
     assert handled["result"] == "handled"
     assert [action["command"] for action in handled["atm-action"]] == [

@@ -36,7 +36,7 @@ hook = "task.close"
 types = ["qa-pass", "qa-findings"]
 model = "models.close:Findings"
 script = "scripts/close_common.py"
-stages = ["stage:qa", "stage:review"]
+stages = ["stage:qa"]
 
 [[routes]]
 hook = "task.close"

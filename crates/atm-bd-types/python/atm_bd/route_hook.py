@@ -10,6 +10,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+TIMEOUT_MS = 2500
+CRON_TIMEOUT_MS = 30000
+
 
 def worker(raw, module=None):
     if module is None and json.loads(raw).get("hook", "").startswith("cron."):
@@ -46,9 +49,10 @@ def worker(raw, module=None):
 
 def main():
     raw = sys.stdin.read()
+    envelope = {}
     try:
+        envelope = json.loads(raw)
         if sys.argv[1:2] != ["--worker"]:
-            envelope = json.loads(raw)
             phase = envelope.get("phase", "")
             text = (Path.cwd() / ".atm-bd" / ("phase-" + phase + ".toml")).read_text()
             plugin = re.search(r"(?ms)^\[plugin\]\s*$(.*?)(?=^\[|\Z)", text)
@@ -67,16 +71,12 @@ def main():
             )
             print(result.stdout.strip())
             return
-        hook = json.loads(raw).get("hook")
-        args = sys.argv[2:]
-        module = next((arg for arg in args if arg != hook), None)
+        hook = envelope.get("hook")
+        module = next((arg for arg in sys.argv[2:] if arg != hook), None)
         print(worker(raw, module))
     except BaseException as error:  # noqa: BLE001 - hooks must always return a protocol reply
         message = f"PHASE_CONFIG_INVALID: {type(error).__name__}: {error}. Run atm-bd install for the phase profile and retry."
-        try:
-            kind = json.loads(raw).get("hook")
-        except (ValueError, TypeError):
-            kind = None
+        kind = envelope.get("hook") if isinstance(envelope, dict) else None
         if kind == "doctor":
             reply = {"success": False, "message": message, "findings": []}
         elif kind == "cron.stop":
