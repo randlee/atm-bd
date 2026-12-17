@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase c report — atm-bd</title>
+<link rel="stylesheet" href="../../../assets/phase-report.css">
+<style>body.lin.z-1d .grid{--k:var(--kl-1d)}body.cmp.z-1d .grid{--k:var(--kc-1d)}body.lin.z-6h .grid{--k:var(--kl-6h)}body.cmp.z-6h .grid{--k:var(--kc-6h)}body.lin.z-1h .grid{--k:var(--kl-1h)}body.cmp.z-1h .grid{--k:var(--kc-1h)}.blk.c-phase-lead .ag.g-phase-lead{display:none}.blk.c-phase-lead .gh.g-phase-lead.lc::before{content:"▸"}.blk.c-phase-lead .gh.g-phase-lead .hid{display:inline}.blk.c-architect .ag.g-architect{display:none}.blk.c-architect .gh.g-architect.lc::before{content:"▸"}.blk.c-architect .gh.g-architect .hid{display:inline}.blk.c-dev .ag.g-dev{display:none}.blk.c-dev .gh.g-dev.lc::before{content:"▸"}.blk.c-dev .gh.g-dev .hid{display:inline}.blk.c-qa .ag.g-qa{display:none}.blk.c-qa .gh.g-qa.lc::before{content:"▸"}.blk.c-qa .gh.g-qa .hid{display:inline}.blk.c-sanity .ag.g-sanity{display:none}.blk.c-sanity .gh.g-sanity.lc::before{content:"▸"}.blk.c-sanity .gh.g-sanity .hid{display:inline}.blk.c-other .ag.g-other{display:none}.blk.c-other .gh.g-other.lc::before{content:"▸"}.blk.c-other .gh.g-other .hid{display:inline}body.lin.z-fit .l-fit-d{display:block}body.lin.z-fit .l-fit-p{display:block}body.lin.z-1d .l-1d-d{display:block}body.lin.z-1d .l-1d-p{display:block}body.lin.z-6h .l-6h-d{display:block}body.lin.z-6h .l-6h-p{display:block}body.lin.z-1h .l-1h-d{display:block}body.lin.z-1h .l-1h-p{display:block}body.cmp.z-fit .c-fit-d{display:block}body.cmp.z-fit .c-fit-p{display:block}body.cmp.z-1d .c-1d-d{display:block}body.cmp.z-1d .c-1d-p{display:block}body.cmp.z-6h .c-6h-d{display:block}body.cmp.z-6h .c-6h-p{display:block}body.cmp.z-1h .c-1h-d{display:block}body.cmp.z-1h .c-1h-p{display:block}@media (max-width:720px){body.lin.z-fit .l-fit-d{display:none}body.lin.z-1d .l-1d-d{display:none}body.lin.z-6h .l-6h-d{display:none}body.lin.z-1h .l-1h-d{display:none}body.cmp.z-fit .c-fit-d{display:none}body.cmp.z-1d .c-1d-d{display:none}body.cmp.z-6h .c-6h-d{display:none}body.cmp.z-1h .c-1h-d{display:none}body.lin.z-fit .l-fit-p{display:block}body.lin.z-1d .l-1d-p{display:block}body.lin.z-6h .l-6h-p{display:block}body.lin.z-1h .l-1h-p{display:block}body.cmp.z-fit .c-fit-p{display:block}body.cmp.z-1d .c-1d-p{display:block}body.cmp.z-6h .c-6h-p{display:block}body.cmp.z-1h .c-1h-p{display:block}.sov .s-fit-d{display:none}.sov .s-fit-p{display:block}
+}.t-dev{--c:var(--t-dev)}body.h-dev .bar.t-dev,body.h-dev .seg-i.t-dev{visibility:hidden}.t-fix{--c:var(--t-fix)}body.h-fix .bar.t-fix,body.h-fix .seg-i.t-fix{visibility:hidden}.t-review{--c:var(--t-review)}body.h-review .bar.t-review,body.h-review .seg-i.t-review{visibility:hidden}.t-qa{--c:var(--t-qa)}body.h-qa .bar.t-qa,body.h-qa .seg-i.t-qa{visibility:hidden}.t-land{--c:var(--t-land)}body.h-land .bar.t-land,body.h-land .seg-i.t-land{visibility:hidden}.t-other{--c:var(--t-other)}body.h-other .bar.t-other,body.h-other .seg-i.t-other{visibility:hidden}</style>
+</head>
+<body class="v-summary z-fit cmp">
+<div class="wrap">
+<header class="top">
+  <div>
+    <div class="crumb">Phase report · atm-bd</div>
+    <h1>Phase c</h1>
+    <div class="meta"><span>Root <b class="mono">abd-phase-c</b></span><span>Generated <b>Wed Dec 16 17:54</b></span><span>Times in <b>America/Los_Angeles</b> (PST, UTC−08:00)</span></div>
+  </div>
+  <nav class="tabs"><a href="#summary" data-v="summary">Summary</a><a href="#all" data-v="all">Sprint Gantts</a></nav>
+</header>
+<section id="summary" class="view">
+  <div class="kpis"><div class="kpi "><div class="n">5</div><div class="l">sprints</div></div><div class="kpi "><div class="n">0</div><div class="l">sprints open</div></div><div class="kpi "><div class="n">48</div><div class="l">tasks</div></div><div class="kpi "><div class="n">14</div><div class="l">QA rounds</div></div><div class="kpi "><div class="n">22h 08m</div><div class="l">elapsed</div></div><div class="kpi bad"><div class="n">1</div><div class="l">task beads not closed</div></div><div class="kpi bad"><div class="n">2</div><div class="l">discrepancies</div></div><div class="kpi "><div class="n">0</div><div class="l">warnings</div></div></div>
+  <div class="sumhead">
+    <h2>Sprints</h2><span class="sub" style="color:var(--ink);font-size:14px">22h 08m · one row per sprint, first assign → close · click a row for its Gantt</span>
+    <span style="margin-left:auto;display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--mute)">
+      <label>Sort <select data-sort><option value="order">sprint order</option><option value="rounds">most rounds</option><option value="elapsed">longest</option><option value="disc">most flags</option><option value="tasks">most tasks</option></select></label>
+      <button type="button" class="chip fl" data-fo aria-pressed="false">⚠ flagged only</button>
+    </span>
+  </div>
+  <div class="legend"><span><i class="sw" style="background:var(--accent-bg);outline:1px solid #c9cbf6;outline-offset:-1px"></i>sprint span</span><span>strip inside = tasks by type</span><span><i class="sw" style="background:var(--t-dev)"></i>dev</span><span><i class="sw" style="background:var(--t-fix)"></i>fix</span><span><i class="sw" style="background:var(--t-review)"></i>review</span><span><i class="sw" style="background:var(--t-qa)"></i>qa</span><span><i class="sw" style="background:var(--t-land)"></i>land</span><span><i class="sw" style="background:var(--t-other)"></i>other</span><span><i class="sw flg"></i>has discrepancies</span><span style="color:var(--amber)">▼ warning</span></div>
+  <section class="panel" style="overflow:hidden">
+    <div class="sumbox">
+      <div class="sr ax"><div class="lc">Sprint</div><div class="tc"></div><div class="st"><span>rounds</span><span>tasks</span><span>elapsed</span><span>flags</span></div></div>
+      <a class="sr row" href="#s/abd-c-1" style="color:inherit;text-decoration:none;--o-order:1;--o-rounds:3;--o-elapsed:3;--o-disc:2;--o-tasks:3">
+        <div class="lc"><span class="k">abd-c-1 <span class="pill closed">closed</span></span><span class="t">c-1: shared-report</span><span class="m">3 rounds · 9 tasks · 1h 31m</span></div>
+        <div class="tc"><div class="sbar" style="left:1.172%;width:6.722%" data-card data-id="abd-c-1" data-st="closed" data-ti="c-1: shared-report" data-de="- **Branch:** `sprint/c-1-shared-report`
+- **PR target:** `integrate/phase-c`
+- **Layer:** 1
+- **Difficulty:** medium
+- **Relation:** root
+- **Closure:** integration. Target boundary: the atm-bd-lite phase report: lite-report-render.sh renders through atm_bd.phase_report_layout.render end to end, and the site index renders from site_build.
+- **Worktree:** `/Users/randlee/github/atm-bd-worktrees/sprint/c-1-shared-report`
+- **Labels:** `phase-c`, `stage:sprint`, `stack:phase-c`
+- **Title:** `c-1: shared-report`
+- **Stack ledger:** `abd-phase-c.stack`, with trunk `integrate/phase-c`, `stack_number` null and `layers` `[]`.
+
+Rand 12-15 11:15-11:26 ruling, items 3-5 (#429 already did items 1-2: restored D2 renderer, one shared site/reports/assets JS + CSS).
+
+## Deliverables
+1. lite-report-render.sh renders through atm_bd.phase_report_layout.render. Delete lite&#x27;s heredoc layout and the lite-*.j2 report templates (and their .claude/.codex/.cursor copies).
+2. Port the per-sprint findings triage table, the ratio lines and the Deferred section (from the lite templates, #420/#423) into report_templates/phase-report.html.j2. Regenerate the existing phase reports r2, rp, b, dog1, r35.
+3. Reports index: remove the top &quot;Phase reports&quot; section; each version card lists its phases with links (v0.25.34 -&gt; b, dog1).
+
+## Done when
+- no phase report HTML has an inline script body; exactly one JS file on the site;
+- every regenerated report shows the Gantt, findings triage and Deferred sections;
+- index version cards link their phases;
+- production .py stays within 7063 (line-budget green); no test deleted." data-m="First assign	Tue Dec 15 19:46
+Closed	Tue Dec 15 21:17
+Elapsed	1h 31m
+Active	1.5 h
+Rounds	3
+Tasks	9
+Mix	dev 1 · fix 2 · qa 3 · other 3
+Discrepancies	0" data-fl="">
+          <span class="cap">3 rounds · 1h 31m</span><span class="segs"><i class="seg-i t-dev" style="left:0.0%;width:77.52%"></i><i class="seg-i t-qa" style="left:77.536%;width:0.96%"></i><i class="seg-i t-other" style="left:78.513%;width:0.639%"></i><i class="seg-i t-fix" style="left:80.708%;width:6.442%"></i><i class="seg-i t-qa" style="left:87.169%;width:0.541%"></i><i class="seg-i t-other" style="left:87.729%;width:0.346%"></i><i class="seg-i t-fix" style="left:89.456%;width:4.887%"></i><i class="seg-i t-qa" style="left:94.362%;width:5.364%"></i><i class="seg-i t-other" style="left:99.745%;width:0.228%"></i></span></div></div>
+        <div class="st"><b>3</b><span>9</span><span>1h 31m</span><span class="z">—</span></div>
+      </a>
+      <a class="sr row" href="#s/abd-c-2" style="color:inherit;text-decoration:none;--o-order:2;--o-rounds:4;--o-elapsed:5;--o-disc:3;--o-tasks:4">
+        <div class="lc"><span class="k">abd-c-2 <span class="pill closed">closed</span></span><span class="t">c-2: cancel-hook</span><span class="m">1 round · 3 tasks · 15m</span></div>
+        <div class="tc"><div class="sbar" style="left:1.172%;width:1.071%" data-card data-id="abd-c-2" data-st="closed" data-ti="c-2: cancel-hook" data-de="- **Branch:** `sprint/c-2-cancel-hook`
+- **PR target:** `integrate/phase-c`
+- **Layer:** 1
+- **Difficulty:** easy
+- **Relation:** root
+- **Closure:** integration. Target boundary: the CoreProfile seam: atm-bd cancel calls the phase profile&#x27;s cancel(ctx, reason), end to end through the CLI.
+- **Worktree:** `/Users/randlee/github/atm-bd-worktrees/sprint/c-2-cancel-hook`
+- **Labels:** `phase-c`, `stage:sprint`, `stack:phase-c`
+- **Title:** `c-2: cancel-hook`
+- **Stack ledger:** `abd-phase-c.stack`, with trunk `integrate/phase-c`, `stack_number` null and `layers` `[]`.
+
+atm-bd#436 (Rand via arch-hex/arch-ab 12-16). RULE 2 (#435), same pattern as start/stop (#434).
+
+## Deliverables
+1. CoreProfile.cancel(ctx, reason): default body = today&#x27;s cli.cancel body, unchanged.
+2. `atm-bd cancel` calls the phase profile&#x27;s cancel the way start/stop call theirs.
+
+## Done when
+- a test proves a profile overriding cancel is called;
+- a test proves the default path&#x27;s behaviour is unchanged (existing cancel tests pass untouched);
+- line-budget green (within 7063); closes #436." data-m="First assign	Tue Dec 15 19:46
+Closed	Tue Dec 15 20:01
+Elapsed	15m
+Active	0.2 h
+Rounds	1
+Tasks	3
+Mix	dev 1 · qa 1 · other 1
+Discrepancies	0" data-fl="">
+          <span class="cap">1 round · 15m</span><span class="segs"><i class="seg-i t-dev" style="left:0.0%;width:66.645%"></i><i class="seg-i t-qa" style="left:66.756%;width:30.858%"></i><i class="seg-i t-other" style="left:97.795%;width:2.116%"></i></span></div></div>
+        <div class="st"><b>1</b><span>3</span><span>15m</span><span class="z">—</span></div>
+      </a>
+      <a class="sr row" href="#s/abd-c-3" style="color:inherit;text-decoration:none;--o-order:3;--o-rounds:5;--o-elapsed:4;--o-disc:4;--o-tasks:5">
+        <div class="lc"><span class="k">abd-c-3 <span class="pill closed">closed</span></span><span class="t">c-3: repo-only phase start check (not shipped)</span><span class="m">1 round · 3 tasks · 18m</span></div>
+        <div class="tc"><div class="sbar" style="left:2.245%;width:1.295%" data-card data-id="abd-c-3" data-st="closed" data-ti="c-3: repo-only phase start check (not shipped)" data-de="- **Branch:** `sprint/c-3-start-current-only`
+- **PR target:** `integrate/phase-c`
+- **Layer:** 2
+- **Difficulty:** easy
+- **Relation:** after c-2 (both edit cli.py)
+- **Closure:** integration. Target boundary: atm-bd start: _preflight refuses an out-of-date install end to end through the CLI, with no override.
+- **Worktree:** `/Users/randlee/github/atm-bd-worktrees/sprint/c-3-start-current-only`
+- **Labels:** `phase-c`, `stage:sprint`, `stack:phase-c`
+- **Title:** `c-3: start-current-only`
+- **Stack ledger:** `abd-phase-c.stack`, with trunk `integrate/phase-c`, `stack_number` null and `layers` `[]`.
+
+Rand 12-16: &quot;Absolutely prohibited&quot; to start a phase with out-of-date code (old code has bugs and a choppy report). Phase c was started with --override on lite 0.25.30.
+
+## Deliverables
+1. `atm-bd start` refuses PROFILE_VERSION_OLDER with no override: delete the `--override` path for this check (cli._preflight, the start CLI flag if nothing else uses it). The refusal is a typed error naming the remedy: `atm-bd install &lt;profile&gt; --repo &lt;repo&gt;`, then retry.
+2. Tests: start on an older installed profile is refused with that error and remedy; start on a current install succeeds; passing --override no longer bypasses it.
+" data-m="First assign	Tue Dec 15 20:01
+Closed	Tue Dec 15 20:18
+Elapsed	18m
+Active	0.3 h
+Rounds	1
+Tasks	3
+Mix	dev 1 · qa 1 · other 1
+Discrepancies	0" data-fl="">
+          <span class="cap">1 round · 18m</span><span class="segs"><i class="seg-i t-dev" style="left:0.0%;width:64.479%"></i><i class="seg-i t-qa" style="left:64.576%;width:32.296%"></i><i class="seg-i t-other" style="left:96.974%;width:2.911%"></i></span></div></div>
+        <div class="st"><b>1</b><span>3</span><span>18m</span><span class="z">—</span></div>
+      </a>
+      <a class="sr row flag" href="#s/abd-c-4" style="color:inherit;text-decoration:none;--o-order:4;--o-rounds:2;--o-elapsed:2;--o-disc:1;--o-tasks:2">
+        <div class="lc"><span class="k">abd-c-4 <span class="pill closed">closed</span><span class="pill bad">⚠ 1</span></span><span class="t">c-4: hook-check</span><span class="m">4 rounds · 11 tasks · 19h 32m</span></div>
+        <div class="tc"><div class="sbar flag" style="left:9.464%;width:86.155%" data-card data-id="abd-c-4" data-st="closed" data-ti="c-4: hook-check" data-de="- **Branch:** `sprint/c-4-hook-check`
+- **PR target:** `integrate/phase-c`
+- **Layer:** 4
+- **Difficulty:** hard
+- **Relation:** cut from the current integrate/phase-c head
+- **Closure:** integration. Target boundary: atm-bd compile: the new hook stage runs atm-bd-lite&#x27;s task-close spec through its adapter end to end, and a mismatch fails compile.
+- **Worktree:** `/Users/randlee/github/atm-bd-worktrees/sprint/c-4-hook-check`
+- **Labels:** `phase-c`, `stage:sprint`, `stack:phase-c`
+- **Title:** `c-4: hook-check`
+- **Stack ledger:** `abd-phase-c.stack`, with trunk `integrate/phase-c`.
+
+Rand 12-16: &quot;use of expansion points/plug-in is reasonable. I would like you to fully integrate it before you publish.&quot; Rand: &quot;I would like a deterministic hook test integrated into the compiler so all atm-bd profiles can benefit from documented tested hooks.&quot; Spec and seam agreed by arch-ab and arch-hex (arch-hex 03:43Z, 05:43Z).
+
+**Copy source (copy first, do not rewrite):** hexide-bd `c3d72d4d` (hexide #304): `scripts/hook_check.py` (149 lines) and `plugins/hexide-bd/tests/test_hook_specs.py` (283 lines); spec format from `plugins/hexide-bd/diagrams/qa-close.yaml`.
+Only change (arch-hex point 6, core stays neutral): in `check()` drop the three hexide-only reply fallbacks (error parsed from reply[&quot;message&quot;], reply[&quot;atm-action&quot;], the &quot;profile refusal&quot; error); compare reply[&quot;result&quot;], reply[&quot;error&quot;], reply[&quot;actions&quot;] only.
+
+## Deliverables
+1. `atm_bd/hook_check.py`: the copied module (edges, expected, check, dot; typed SpecRefusal codes; subprocess/os.system blocked while an adapter runs).
+2. `CoreProfile.hook_adapters()` -&gt; mapping of hook spec path to adapter (scenario -&gt; hook reply); default empty (RULE 2: silence opts out).
+3. `transaction_compiler`: `hook_stage(profile, root) -&gt; (graphs, issues)`; one issue per mismatch so compile fails; stage HTML shows each hook graph in the existing pre.dot + viz-js panel with mismatch edges red.
+4. atm-bd-lite: convert `plugins/atm-bd-lite/diagrams/task-close.yaml` to the spec format (inputs, baseline, decisions/edges, outcomes) describing today&#x27;s close hook; lite&#x27;s `hook_adapters()` maps it to an adapter that drives the lite close hook with controlled inputs (no live bd/atm).
+5. Tests copied from test_hook_specs.py, retargeted: lite&#x27;s spec passes; a forced-red case; the malformed-spec refusals; the command guards.
+
+No names of hexide in atm-bd code (records may cite the source SHA).
+" data-m="First assign	Tue Dec 15 21:39
+Closed	Wed Dec 16 17:10
+Elapsed	19h 32m
+Active	0.8 h
+Rounds	4
+Tasks	11
+Mix	dev 1 · fix 3 · qa 4 · other 3
+Discrepancies	1" data-fl="1 discrepancies">
+          <span class="cap">4 rounds · 19h 32m</span><span class="segs"><i class="seg-i t-dev" style="left:0.0%;width:1.133%"></i><i class="seg-i t-qa" style="left:1.134%;width:0.182%"></i><i class="seg-i t-fix" style="left:4.78%;width:0.227%"></i><i class="seg-i t-qa" style="left:5.008%;width:1.255%"></i><i class="seg-i t-other" style="left:5.378%;width:0.015%"></i><i class="seg-i t-fix" style="left:98.243%;width:0.363%"></i><i class="seg-i t-qa" style="left:98.5%;width:0.472%"></i><i class="seg-i t-other" style="left:98.974%;width:0.026%"></i><i class="seg-i t-fix" style="left:99.438%;width:0.168%"></i><i class="seg-i t-qa" style="left:99.608%;width:0.372%"></i><i class="seg-i t-other" style="left:99.981%;width:0.019%"></i></span></div></div>
+        <div class="st"><b>4</b><span>11</span><span>19h 32m</span><span class="bad">⚠ 1</span></div>
+      </a>
+      <a class="sr row" href="#s/abd-phase-c_end-fixes" style="color:inherit;text-decoration:none;--o-order:5;--o-rounds:1;--o-elapsed:1;--o-disc:5;--o-tasks:1">
+        <div class="lc"><span class="k">abd-phase-c.end-fixes <span class="pill closed">closed</span></span><span class="t">Triage and fix phase findings</span><span class="m">5 rounds · 15 tasks · 20h 06m</span></div>
+        <div class="tc"><div class="sbar" style="left:8.95%;width:88.67%" data-card data-id="abd-phase-c.end-fixes" data-st="closed" data-ti="Triage and fix phase findings" data-de="" data-m="First assign	Tue Dec 15 21:32
+Closed	Wed Dec 16 17:38
+Elapsed	20h 06m
+Active	1.2 h
+Rounds	5
+Tasks	15
+Mix	fix 5 · qa 5 · other 5
+Discrepancies	0" data-fl="">
+          <span class="cap">5 rounds · 20h 06m</span><span class="segs"><i class="seg-i t-fix" style="left:0.0%;width:1.0%"></i><i class="seg-i t-qa" style="left:1.001%;width:0.079%"></i><i class="seg-i t-other" style="left:1.082%;width:0.062%"></i><i class="seg-i t-fix" style="left:1.145%;width:0.189%"></i><i class="seg-i t-qa" style="left:1.336%;width:0.426%"></i><i class="seg-i t-other" style="left:1.763%;width:0.015%"></i><i class="seg-i t-fix" style="left:95.125%;width:0.159%"></i><i class="seg-i t-qa" style="left:95.285%;width:0.454%"></i><i class="seg-i t-other" style="left:95.741%;width:0.032%"></i><i class="seg-i t-fix" style="left:96.451%;width:1.537%"></i><i class="seg-i t-qa" style="left:97.99%;width:0.408%"></i><i class="seg-i t-other" style="left:98.4%;width:0.02%"></i><i class="seg-i t-fix" style="left:98.525%;width:1.158%"></i><i class="seg-i t-qa" style="left:99.769%;width:0.214%"></i><i class="seg-i t-other" style="left:99.984%;width:0.014%"></i></span></div></div>
+        <div class="st"><b>5</b><span>15</span><span>20h 06m</span><span class="z">—</span></div>
+      </a>
+      <div class="sov"><div class="tk s-fit-d" style="left:6.578%"><span>21:00</span></div><div class="tk s-fit-d s-fit-p day" style="left:19.815%"><span>Wed 16</span></div><div class="tk s-fit-d" style="left:33.052%"><span>03:00</span></div><div class="tk s-fit-d s-fit-p" style="left:46.289%"><span>06:00</span></div><div class="tk s-fit-d" style="left:59.525%"><span>09:00</span></div><div class="tk s-fit-d s-fit-p" style="left:72.762%"><span>12:00</span></div><div class="tk s-fit-d" style="left:85.999%"><span>15:00</span></div>        <div class="now" style="left:98.828%"></div>
+</div>
+    </div>
+  </section>
+  <section class="panel disc"><h3>⚠ Discrepancies — all sprints (2)</h3>
+<table class="tbl"><thead><tr><th>Kind</th><th>Bead</th><th class="ph">Task</th><th class="ph">Sprint</th><th>Detail</th><th class="ph"></th></tr></thead><tbody>
+<tr class="lk" data-href="#s/abd-c-4/"><td><b>bead-closed-no-task-close</b></td><td class="mono">abd-c-4.group-triage</td><td class="mono ph">abd-c-4.group-triage</td><td class="mono ph">abd-c-4</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/abd-c-4/">show bar →</a></td></tr><tr class=" derived"><td><b>bead-not-closed</b> (derived)</td><td class="mono">abd-phase-c.end-phase_report</td><td class="mono ph">abd-phase-c.end-phase_report</td><td class="mono ph"></td><td>bead status in_progress</td><td class="ph"></td></tr>  </tbody></table></section>
+  <section class="panel nc"><h3>Task beads not closed (1)</h3>
+<table class="tbl"><thead><tr><th>Bead</th><th>Title</th><th>Status</th><th class="ph">Claimed by</th><th class="ph">Sprint</th><th class="ph">Last task</th><th class="ph"></th></tr></thead><tbody>
+<tr class=""><td class="mono"><b>abd-phase-c.end-phase_report</b></td><td>Collect and publish phase report</td><td><span class="pill bad">in_progress</span></td><td class="ph">ab-lead</td><td class="mono ph"></td><td class="mono ph">abd-phase-c.end-phase_report · active</td><td class="ph"></td></tr>  </tbody></table></section>
+  <section class="panel"><h3>Findings triage</h3>
+<h4>abd-c-1</h4><p>4/4 triaged · 3 fix calls · 2 fix beads · 2.0</p>
+  <table class="tbl"><thead><tr><th>Finding</th><th>Call</th><th>Fix bead</th><th>Reason</th><th>Decided by</th></tr></thead><tbody><tr><td class="mono">abd-c-1-f1</td><td>fix</td><td class="mono">abd-c-1.finding-1-r1-fix</td><td>fixed by abd-c-1.finding-1-r1-fix; filed after the fix was poured by hand, on ab-lead instruction 01M9YKYXH8GYM80EQQ8YE8575Q</td><td>not recorded</td></tr><tr><td class="mono">abd-c-1-f2</td><td>fix</td><td class="mono">abd-c-1.finding-1-r1-fix</td><td>fixed by abd-c-1.finding-1-r1-fix; filed after the fix was poured by hand, on ab-lead instruction 01M9YKYXH8GYM80EQQ8YE8575Q</td><td>not recorded</td></tr><tr><td class="mono">abd-c-1-f3</td><td>fix</td><td class="mono">abd-c-1.finding-2-r1-fix</td><td>fixed by abd-c-1.finding-2-r1-fix; filed after the fix was poured by hand, on ab-lead instruction 01M9YKYXH8GYM80EQQ8YE8575Q</td><td>not recorded</td></tr><tr><td class="mono">abd-phase-c-review-f1</td><td>declined</td><td class="mono"></td><td>Not a shipped defect: at e016281 plugins/atm-bd-lite/SKILL.md:3 and crates/atm-bd-types/pyproject.toml are both 0.25.35, and the release PR bumps the skill and the wheel together, so a released install&#x27;s bootstrap venv always has atm_bd.phase_report_layout. Only phase c&#x27;s own report is affected; render it from the 0.25.36 prerelease venv, which the release rule requires before the release PR.</td><td>abd-phase-c.end-fixes</td></tr></tbody></table><h4>abd-c-4</h4><p>2/2 triaged · 2 fix calls · 1 fix beads · 2.0</p>
+  <table class="tbl"><thead><tr><th>Finding</th><th>Call</th><th>Fix bead</th><th>Reason</th><th>Decided by</th></tr></thead><tbody><tr><td class="mono">abd-c-4-f1</td><td>fix</td><td class="mono">abd-c-4.fix-1-r1-fix</td><td>fix: defect in c-4&#x27;s own change (transaction_compiler.py:71 calls hook_adapters unconditionally); grouped with atm-bd#448 into one fix for tally.</td><td>abd-c-4.group-triage</td></tr><tr><td class="mono">abd-c-4-f2</td><td>fix</td><td class="mono"></td><td>Rand 16 Dec: raise the cap and complete #447 hook check; budget overrun accepted by a cap raise</td><td>abd-c-4.group-triage</td></tr></tbody></table><h4>abd-phase-c.end-fixes</h4><p>2/2 triaged · 2 fix calls · 2 fix beads · 1.0</p>
+  <table class="tbl"><thead><tr><th>Finding</th><th>Call</th><th>Fix bead</th><th>Reason</th><th>Decided by</th></tr></thead><tbody><tr><td class="mono">abd-c-readability-f1</td><td>fix</td><td class="mono">abd-phase-c.end-fixes.readability-r2-fix</td><td>fix: readability-r1&#x27;s own remedy said to regenerate the phase reports; only r35 was (phase-report.html.j2:52 inline style misses the shared CSS). Mechanical regeneration on PR 445, no .py.</td><td>abd-phase-c.end-fixes.readability-r1-triage</td></tr><tr><td class="mono">abd-c-report-gaps-f1</td><td>fix</td><td class="mono">abd-phase-c.end-fixes.report-gaps-r2-fix</td><td>Landing blocker in this fix: 3 lines over the 7288 cap after #447 landed; trim within #452, no raise</td><td>abd-phase-c.end-fixes.report-gaps-triage</td></tr></tbody></table><h4>phase-end</h4><p>1/1 triaged · 1 fix calls · 1 fix beads · 1.0</p>
+  <table class="tbl"><thead><tr><th>Finding</th><th>Call</th><th>Fix bead</th><th>Reason</th><th>Decided by</th></tr></thead><tbody><tr><td class="mono">abd-vgup</td><td>fix</td><td class="mono">abd-phase-c.end-fixes.readability-r1-fix</td><td>fix: c-1 readability is a named deliverable in docs/plans/phase-c/intent.md (Rand 12-15 15:15) that c-1 did not deliver; one fix for ledger covering the CSS, the layout and regenerated reports, within the 7057 cap.</td><td>abd-phase-c.end-fixes</td></tr></tbody></table>  <p>Overall: 9/9 triaged · 8 fix calls · 6 fix beads · 1.5</p></section>
+  <section class="panel"><h3>Deferred</h3><div class="none">No deferred items.</div></section>
+</section>
+<section id="gantts" class="view">
+  <div class="jump">
+    <div class="row1">
+      <a class="onlys" href="#summary" style="font-weight:600;font-size:13px">← Summary</a>
+      <div class="tools" style="padding:0">
+        <span class="grp">Zoom <span class="seg"><button type="button" data-z="fit" aria-pressed="true">Fit</button><button type="button" data-z="1d" aria-pressed="false">1 day</button><button type="button" data-z="6h" aria-pressed="false">6 h</button><button type="button" data-z="1h" aria-pressed="false">1 h</button></span></span>
+        <label title="Collapse gaps longer than 60 min where no task of the sprint was running"><input type="checkbox" data-cmp checked> collapse idle gaps</label>
+        <span class="grp types"><button type="button" class="chip fl" data-fo aria-pressed="false">⚠ flagged only</button><button type="button" class="chip t-dev" data-ft="dev" aria-pressed="true"><i></i>dev <span class="c">4</span></button><button type="button" class="chip t-fix" data-ft="fix" aria-pressed="true"><i></i>fix <span class="c">10</span></button><button type="button" class="chip t-review" data-ft="review" aria-pressed="true"><i></i>review <span class="c">1</span></button><button type="button" class="chip t-qa" data-ft="qa" aria-pressed="true"><i></i>qa <span class="c">14</span></button><button type="button" class="chip t-land" data-ft="land" aria-pressed="true"><i></i>land <span class="c">4</span></button><button type="button" class="chip t-other" data-ft="other" aria-pressed="true"><i></i>other <span class="c">15</span></button></span>
+      </div>
+    </div>
+    <nav aria-label="Jump to sprint"><a href="#all/abd-c-1" data-key="abd-c-1" class="">abd-c-1 <span class="r">3r</span></a><a href="#all/abd-c-2" data-key="abd-c-2" class="">abd-c-2 <span class="r">1r</span></a><a href="#all/abd-c-3" data-key="abd-c-3" class="">abd-c-3 <span class="r">1r</span></a><a href="#all/abd-c-4" data-key="abd-c-4" class="flag">abd-c-4 <span class="r">4r</span> ⚠</a><a href="#all/abd-phase-c_end-fixes" data-key="abd-phase-c_end-fixes" class="">abd-phase-c.end-fixes <span class="r">5r</span></a></nav>
+  </div>
+  <div class="legend" style="margin-top:8px"><span><i class="sw wait"></i>assigned → <b>|</b> started → closed</span><span><i class="sw can"></i>cancelled</span><span><i class="sw ref"></i>refused</span><span><i class="sw opn"></i>open (to generated_at)</span><span><i class="sw flg"></i>bead not closed / discrepancy</span><span><i class="sw gap"></i>collapsed idle gap</span><span>Hover a bar: its QA round and bead light up · click a role header to collapse it</span></div>
+  <section class="panel blk" id="b-abd-c-1" data-key="abd-c-1">
+    <div class="nav2 onlys" style="padding:8px 12px 0;margin:0"><span></span><a href="#all/abd-c-1">all sprint Gantts</a><a href="#s/abd-c-2">abd-c-2 →</a></div>
+    <div class="bh">
+      <span class="id">abd-c-1</span><span class="ttl">c-1: shared-report</span>
+      <span class="pill closed">closed</span>      <span class="facts"><span><b>3 rounds</b></span><span><b>9</b> tasks</span><span><b>1h 31m</b> elapsed</span><span><b>1.5 h</b> active</span><span>Tue Dec 15 19:46 → Tue Dec 15 21:17</span></span>
+      <a class="go onlyall" href="#s/abd-c-1">Open ↗</a>
+    </div>
+<p class="desc onlys">- **Branch:** `sprint/c-1-shared-report`
+- **PR target:** `integrate/phase-c`
+- **Layer:** 1
+- **Difficulty:** medium
+- **Relation:** root
+- **Closure:** integration. Target boundary: the atm-bd-lite phase report: lite-report-render.sh renders through atm_bd.phase_report_layout.render end to end, and the site index renders from site_build.
+- **Worktree:** `/Users/randlee/github/atm-bd-worktrees/sprint/c-1-shared-report`
+- **Labels:** `phase-c`, `stage:sprint`, `stack:phase-c`
+- **Title:** `c-1: shared-report`
+- **Stack ledger:** `abd-phase-c.stack`, with trunk `integrate/phase-c`, `stack_number` null and `layers` `[]`.
+
+Rand 12-15 11:15-11:26 ruling, items 3-5 (#429 already did items 1-2: restored D2 renderer, one shared site/reports/assets JS + CSS).
+
+## Deliverables
+1. lite-report-render.sh renders through atm_bd.phase_report_layout.render. Delete lite&#x27;s heredoc layout and the lite-*.j2 report templates (and their .claude/.codex/.cursor copies).
+2. Port the per-sprint findings triage table, the ratio lines and the Deferred section (from the lite templates, #420/#423) into report_templates/phase-report.html.j2. Regenerate the existing phase reports r2, rp, b, dog1, r35.
+3. Reports index: remove the top &quot;Phase reports&quot; section; each version card lists its phases with links (v0.25.34 -&gt; b, dog1).
+
+## Done when
+- no phase report HTML has an inline script body; exactly one JS file on the site;
+- every regenerated report shows the Gantt, findings triage and Deferred sections;
+- index version cards link their phases;
+- production .py stays within 7063 (line-budget green); no test deleted.</p>    <div class="mm" aria-hidden="true" title="Overview: click to jump"><i class="seg-i t-dev" style="--xl:3.08%;--wl:72.745%;--xc:3.08%;--wc:72.745%"></i><i class="seg-i t-qa" style="--xl:75.84%;--wl:0.901%;--xc:75.84%;--wc:0.901%"></i><i class="seg-i t-other" style="--xl:76.757%;--wl:0.599%;--xc:76.757%;--wc:0.599%"></i><i class="seg-i t-fix" style="--xl:78.817%;--wl:6.045%;--xc:78.817%;--wc:6.045%"></i><i class="seg-i t-qa" style="--xl:84.88%;--wl:0.507%;--xc:84.88%;--wc:0.507%"></i><i class="seg-i t-other" style="--xl:85.405%;--wl:0.324%;--xc:85.405%;--wc:0.324%"></i><i class="seg-i t-fix" style="--xl:87.025%;--wl:4.587%;--xc:87.025%;--wc:4.587%"></i><i class="seg-i t-qa" style="--xl:91.63%;--wl:5.033%;--xc:91.63%;--wc:5.033%"></i><i class="seg-i t-other" style="--xl:96.681%;--wl:0.214%;--xc:96.681%;--wc:0.214%"></i><span class="vp"></span></div>
+    <div class="sc">
+      <div class="grid" style="--kl-1d:1.0;--kl-6h:1.0;--kl-1h:1.623;--kc-1d:1.0;--kc-6h:1.0;--kc-1h:1.623">
+        <div class="lc ax">Agent</div><div class="tc ax"></div>
+<div class="lc rr">Rounds</div><div class="tc rr"><span class="rc" data-r="1" style="--xl:75.84%;--wl:9.022%;--xc:75.84%;--wc:9.022%"><span>R1</span></span><span class="rc alt" data-r="2" style="--xl:84.88%;--wl:6.732%;--xc:84.88%;--wc:6.732%"><span>R2</span></span><span class="rc" data-r="3" style="--xl:91.63%;--wl:5.033%;--xc:91.63%;--wc:5.033%"><span>R3</span></span></div>        <div class="lc gh g-architect" data-role="architect" role="button" tabindex="0">Architect <span class="cnt">· 1</span></div><div class="tc gh g-architect"><span class="hid">1 agent · 3 tasks hidden</span></div>
+        <div class="lc ag g-architect" style="height:28px"><span class="nm" title="arch-ab">arch-ab</span><span class="n">3</span></div>
+        <div class="tc ag g-architect" style="height:28px"><div class="bar t-other o-completed" id="t-abd-c-1_group-triage" tabindex="0" data-r="1" data-b="abd-c-1.group-triage" style="--xl:76.757%;--wl:0.599%;--xc:76.757%;--wc:0.599%;top:4px" data-card data-id="abd-c-1.group-triage" data-st="closed" data-ti="c-1: triage" data-de="Triage every finding filed by abd-c-1.group-qa into as few fixes as possible." data-lb="phase-c · stack:phase-c · stage:triage" data-m="Task	abd-c-1.group-triage
+Type	other · bead task
+Agent	arch-ab (architect)
+Outcome	completed
+Assigned	Tue Dec 15 20:58 by ab-lead
+Started	Tue Dec 15 20:58
+Closed	Tue Dec 15 20:58
+Duration	1m
+Round	1 of 3
+Chain	abd-c-1.group-qa → abd-c-1.finding-1-r1-fix
+Prev → next	abd-c-1.group-qa → abd-c-1.finding-1-r1-fix" data-fl=""><span class="w" style="width:17.749%"></span><span class="s" style="left:17.749%"></span><span class="l">group-triage</span></div><div class="bar t-other o-completed" id="t-abd-c-1_finding-1-r1-triage" tabindex="0" data-r="2" data-b="abd-c-1.finding-1-r1-triage" style="--xl:85.405%;--wl:0.324%;--xc:85.405%;--wc:0.324%;top:4px" data-card data-id="abd-c-1.finding-1-r1-triage" data-st="closed" data-ti="c-1: triage" data-de="Triage every finding filed by abd-c-1.finding-1-r1-qa into as few fixes as possible." data-lb="phase-c · stack:phase-c · stage:triage" data-m="Task	abd-c-1.finding-1-r1-triage
+Type	other · bead task
+Agent	arch-ab (architect)
+Outcome	completed
+Assigned	Tue Dec 15 21:06 by ab-lead
+Started	Tue Dec 15 21:06
+Closed	Tue Dec 15 21:06
+Duration	0m
+Round	2 of 3
+Chain	abd-c-1.finding-1-r1-qa → abd-c-1.finding-2-r1-fix
+Prev → next	abd-c-1.finding-1-r1-qa → abd-c-1.finding-2-r1-fix" data-fl=""><span class="w" style="width:24.153%"></span><span class="s" style="left:24.153%"></span><span class="l">finding-1-r1-triage</span></div><div class="bar t-other o-completed" id="t-abd-c-1_finding-2-r1-triage" tabindex="0" data-r="3" data-b="abd-c-1.finding-2-r1-triage" style="--xl:96.681%;--wl:0.214%;--xc:96.681%;--wc:0.214%;top:4px" data-card data-id="abd-c-1.finding-2-r1-triage" data-st="closed" data-ti="c-1: triage" data-de="Triage every finding filed by abd-c-1.finding-2-r1-qa into as few fixes as possible." data-lb="phase-c · stack:phase-c · stage:triage" data-m="Task	abd-c-1.finding-2-r1-triage
+Type	other · bead task
+Agent	arch-ab (architect)
+Outcome	completed
+Assigned	Tue Dec 15 21:17 by ab-lead
+Started	Tue Dec 15 21:17
+Closed	Tue Dec 15 21:17
+Duration	0m
+Round	3 of 3
+Chain	abd-c-1.finding-2-r1-qa
+Prev → next	abd-c-1.finding-2-r1-qa → —" data-fl=""><span class="w" style="width:53.733%"></span><span class="s" style="left:53.733%"></span><span class="l">finding-2-r1-triage</span></div></div>
+        <div class="lc gh g-dev" data-role="dev" role="button" tabindex="0">Dev <span class="cnt">· 1</span></div><div class="tc gh g-dev"><span class="hid">1 agent · 3 tasks hidden</span></div>
+        <div class="lc ag g-dev" style="height:28px"><span class="nm" title="ledger">ledger</span><span class="n">3</span></div>
+        <div class="tc ag g-dev" style="height:28px"><div class="bar t-dev o-completed" id="t-abd-c-1_group-dev" tabindex="0" data-r="0" data-b="abd-c-1.group-dev" style="--xl:3.08%;--wl:72.745%;--xc:3.08%;--wc:72.745%;top:4px" data-card data-id="abd-c-1.group-dev" data-st="closed" data-ti="c-1: dev" data-de="Dev work for sprint c-1. The deliverables and acceptance criteria are on the sprint container abd-c-1." data-lb="phase-c · stack:phase-c · stage:dev" data-m="Task	abd-c-1.group-dev
+Type	dev · bead task
+Agent	ledger (dev)
+Outcome	completed
+Assigned	Tue Dec 15 19:46 by ab-lead
+Started	Tue Dec 15 19:47
+Closed	Tue Dec 15 20:57
+Duration	1h 11m
+Round	before QA rounds
+Prev → next	— → abd-c-1.group-qa" data-fl=""><span class="w" style="width:2.052%"></span><span class="s" style="left:2.052%"></span><span class="l">group-dev</span></div><div class="bar t-fix o-completed" id="t-abd-c-1_finding-1-r1-fix" tabindex="0" data-r="1" data-b="abd-c-1.finding-1-r1-fix" style="--xl:78.817%;--wl:6.045%;--xc:78.817%;--wc:6.045%;top:4px" data-card data-id="abd-c-1.finding-1-r1-fix" data-st="closed" data-ti="c-1: fix finding-1: c-1 QA f1+f2: sync lite-report-render.sh copies; restore cancellation reason + its test" data-de="Fix blocking finding finding-1 (round 1), filed by ab-quality in abd-c-1.group-qa.
+
+Remedy: f1: update the .claude/.codex/.cursor copies of lite-report-render.sh byte-identical to plugins/atm-bd-lite (they call deleted templates and exit 3; phase-end runs the .claude copy). f2: render the REQ-ABD-0081 cancellation reason in the D2 report and restore the deleted test assertion. Evidence: ab-quality FAIL on #441 @ 3546030f.
+
+Commit the fix on the sprint&#x27;s stack, then close this bead. The filing reviewer&#x27;s verification follows.
+
+## Deliverables
+1. f1: update the .claude/.codex/.cursor copies of lite-report-render.sh byte-identical to plugins/atm-bd-lite (they call deleted templates and exit 3; phase-end runs the .claude copy). f2: render the REQ-ABD-0081 cancellation reason in the D2 report and restore the deleted test assertion. Evidence: ab-quality FAIL on #441 @ 3546030f." data-lb="phase-c · stack:phase-c · stage:fix" data-m="Task	abd-c-1.finding-1-r1-fix
+Type	fix · bead task
+Agent	ledger (dev)
+Outcome	completed
+Assigned	Tue Dec 15 21:00 by ab-lead
+Started	Tue Dec 15 21:01
+Closed	Tue Dec 15 21:06
+Duration	6m
+Round	1 of 3
+Chain	abd-c-1.group-qa → abd-c-1.finding-1-r1-fix
+Prev → next	abd-c-1.group-triage → abd-c-1.finding-1-r1-qa" data-fl=""><span class="w" style="width:14.701%"></span><span class="s" style="left:14.701%"></span><span class="l">finding-1-r1-fix</span></div><div class="bar t-fix o-completed" id="t-abd-c-1_finding-2-r1-fix" tabindex="0" data-r="2" data-b="abd-c-1.finding-2-r1-fix" style="--xl:87.025%;--wl:4.587%;--xc:87.025%;--wc:4.587%;top:4px" data-card data-id="abd-c-1.finding-2-r1-fix" data-st="closed" data-ti="c-1: fix finding-2: c-1 QA f3: line-budget red, 7062 &gt; 7057 cap" data-de="Fix blocking finding finding-2 (round 1), filed by ab-quality in abd-c-1.finding-1-r1-qa.
+
+Remedy: Cut at least 5 production .py lines so line-budget is green at the current cap 7057 (c-2 ratcheted it from 7063). Delete dead or duplicated code only; never delete a test; no cap raise. Evidence: ab-quality FAIL on #441 @ fff06528, CI line-budget red.
+
+Commit the fix on the sprint&#x27;s stack, then close this bead. The filing reviewer&#x27;s verification follows.
+
+## Deliverables
+1. Cut at least 5 production .py lines so line-budget is green at the current cap 7057 (c-2 ratcheted it from 7063). Delete dead or duplicated code only; never delete a test; no cap raise. Evidence: ab-quality FAIL on #441 @ fff06528, CI line-budget red." data-lb="phase-c · stack:phase-c · stage:fix" data-m="Task	abd-c-1.finding-2-r1-fix
+Type	fix · bead task
+Agent	ledger (dev)
+Outcome	completed
+Assigned	Tue Dec 15 21:08 by ab-lead
+Started	Tue Dec 15 21:09
+Closed	Tue Dec 15 21:12
+Duration	4m
+Round	2 of 3
+Chain	abd-c-1.finding-1-r1-qa → abd-c-1.finding-2-r1-fix
+Prev → next	abd-c-1.finding-1-r1-triage → abd-c-1.finding-2-r1-qa" data-fl=""><span class="w" style="width:17.773%"></span><span class="s" style="left:17.773%"></span><span class="l">finding-2-r1-fix</span></div></div>
+        <div class="lc gh g-qa" data-role="qa" role="button" tabindex="0">QA <span class="cnt">· 1</span></div><div class="tc gh g-qa"><span class="hid">1 agent · 3 tasks hidden</span></div>
+        <div class="lc ag g-qa" style="height:28px"><span class="nm" title="ab-quality">ab-quality</span><span class="n">3</span></div>
+        <div class="tc ag g-qa" style="height:28px"><div class="bar t-qa o-completed" id="t-abd-c-1_group-qa" tabindex="0" data-r="1" data-b="abd-c-1.group-qa" style="--xl:75.84%;--wl:0.901%;--xc:75.84%;--wc:0.901%;top:4px" data-card data-id="abd-c-1.group-qa" data-st="closed" data-ti="c-1: QA round 1" data-de="QA round 1 of abd-c-1.group-dev (sprint c-1), after its checked task closes." data-lb="phase-c · stack:phase-c · stage:qa" data-m="Task	abd-c-1.group-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Tue Dec 15 20:57 by ab-lead
+Started	Tue Dec 15 20:57
+Closed	Tue Dec 15 20:58
+Duration	1m
+Round	1 of 3
+Chain	abd-c-1.group-qa → abd-c-1.finding-1-r1-fix
+Prev → next	abd-c-1.group-dev → abd-c-1.group-triage" data-fl=""><span class="w" style="width:5.881%"></span><span class="s" style="left:5.881%"></span><span class="l">group-qa</span></div><div class="bar t-qa o-completed" id="t-abd-c-1_finding-1-r1-qa" tabindex="0" data-r="2" data-b="abd-c-1.finding-1-r1-qa" style="--xl:84.88%;--wl:0.507%;--xc:84.88%;--wc:0.507%;top:4px" data-card data-id="abd-c-1.finding-1-r1-qa" data-st="closed" data-ti="c-1: verify the fix of finding-1" data-de="Fix verification of abd-c-1.finding-1-r1-fix for finding finding-1, by its filing reviewer ab-quality only, after its checked task closes." data-lb="phase-c · stack:phase-c · stage:qa" data-m="Task	abd-c-1.finding-1-r1-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Tue Dec 15 21:06 by ab-lead
+Started	Tue Dec 15 21:06
+Closed	Tue Dec 15 21:06
+Duration	0m
+Round	2 of 3
+Chain	abd-c-1.finding-1-r1-qa → abd-c-1.finding-2-r1-fix
+Prev → next	abd-c-1.finding-1-r1-fix → abd-c-1.finding-1-r1-triage" data-fl=""><span class="w" style="width:8.668%"></span><span class="s" style="left:8.668%"></span><span class="l">finding-1-r1-qa</span></div><div class="bar t-qa o-completed" id="t-abd-c-1_finding-2-r1-qa" tabindex="0" data-r="3" data-b="abd-c-1.finding-2-r1-qa" style="--xl:91.63%;--wl:5.033%;--xc:91.63%;--wc:5.033%;top:4px" data-card data-id="abd-c-1.finding-2-r1-qa" data-st="closed" data-ti="c-1: verify the fix of finding-2" data-de="Fix verification of abd-c-1.finding-2-r1-fix for finding finding-2, by its filing reviewer ab-quality only, after its checked task closes." data-lb="phase-c · stack:phase-c · stage:qa" data-m="Task	abd-c-1.finding-2-r1-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Tue Dec 15 21:12 by ab-lead
+Started	Tue Dec 15 21:12
+Closed	Tue Dec 15 21:17
+Duration	5m
+Round	3 of 3
+Chain	abd-c-1.finding-2-r1-qa
+Prev → next	abd-c-1.finding-2-r1-fix → abd-c-1.finding-2-r1-triage" data-fl=""><span class="w" style="width:0.957%"></span><span class="s" style="left:0.957%"></span><span class="l">finding-2-r1-qa</span></div></div>
+        <div class="ov">
+<div class="rb" data-r="1" style="--xl:75.84%;--wl:9.022%;--xc:75.84%;--wc:9.022%"></div><div class="rb alt" data-r="2" style="--xl:84.88%;--wl:6.732%;--xc:84.88%;--wc:6.732%"></div><div class="rb" data-r="3" style="--xl:91.63%;--wl:5.033%;--xc:91.63%;--wc:5.033%"></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:16.962%"><span>20:00</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:32.362%"><span>20:15</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:47.761%"><span>20:30</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:63.161%"><span>20:45</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:78.56%"><span>21:00</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:93.96%"><span>21:15</span></div><div class="dt m-l l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:3.08%">Tue Dec 15 19:46</div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:16.962%"><span>20:00</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:32.362%"><span>20:15</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:47.761%"><span>20:30</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:63.161%"><span>20:45</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:78.56%"><span>21:00</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:93.96%"><span>21:15</span></div><div class="dt m-c c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:3.08%">Tue Dec 15 19:46</div>        </div>
+      </div>
+    </div>
+<div class="idle"><b>Idle this sprint:</b> ab-lead, tally</div>    <section class="disc ok"><h3>Discrepancies — abd-c-1 (0)</h3>
+<div class="none">No discrepancies.</div></section>
+  </section>
+  <section class="panel blk" id="b-abd-c-2" data-key="abd-c-2">
+    <div class="nav2 onlys" style="padding:8px 12px 0;margin:0"><a href="#s/abd-c-1">← abd-c-1</a><a href="#all/abd-c-2">all sprint Gantts</a><a href="#s/abd-c-3">abd-c-3 →</a></div>
+    <div class="bh">
+      <span class="id">abd-c-2</span><span class="ttl">c-2: cancel-hook</span>
+      <span class="pill closed">closed</span>      <span class="facts"><span><b>1 round</b></span><span><b>3</b> tasks</span><span><b>15m</b> elapsed</span><span><b>0.2 h</b> active</span><span>Tue Dec 15 19:46 → Tue Dec 15 20:01</span></span>
+      <a class="go onlyall" href="#s/abd-c-2">Open ↗</a>
+    </div>
+<p class="desc onlys">- **Branch:** `sprint/c-2-cancel-hook`
+- **PR target:** `integrate/phase-c`
+- **Layer:** 1
+- **Difficulty:** easy
+- **Relation:** root
+- **Closure:** integration. Target boundary: the CoreProfile seam: atm-bd cancel calls the phase profile&#x27;s cancel(ctx, reason), end to end through the CLI.
+- **Worktree:** `/Users/randlee/github/atm-bd-worktrees/sprint/c-2-cancel-hook`
+- **Labels:** `phase-c`, `stage:sprint`, `stack:phase-c`
+- **Title:** `c-2: cancel-hook`
+- **Stack ledger:** `abd-phase-c.stack`, with trunk `integrate/phase-c`, `stack_number` null and `layers` `[]`.
+
+atm-bd#436 (Rand via arch-hex/arch-ab 12-16). RULE 2 (#435), same pattern as start/stop (#434).
+
+## Deliverables
+1. CoreProfile.cancel(ctx, reason): default body = today&#x27;s cli.cancel body, unchanged.
+2. `atm-bd cancel` calls the phase profile&#x27;s cancel the way start/stop call theirs.
+
+## Done when
+- a test proves a profile overriding cancel is called;
+- a test proves the default path&#x27;s behaviour is unchanged (existing cancel tests pass untouched);
+- line-budget green (within 7063); closes #436.</p>    <div class="mm" aria-hidden="true" title="Overview: click to jump"><i class="seg-i t-dev" style="--xl:14.587%;--wl:47.202%;--xc:14.587%;--wc:47.202%"></i><i class="seg-i t-qa" style="--xl:61.868%;--wl:21.855%;--xc:61.868%;--wc:21.855%"></i><i class="seg-i t-other" style="--xl:83.852%;--wl:1.498%;--xc:83.852%;--wc:1.498%"></i><span class="vp"></span></div>
+    <div class="sc">
+      <div class="grid" style="--kl-1d:1.0;--kl-6h:1.0;--kl-1h:1.0;--kc-1d:1.0;--kc-6h:1.0;--kc-1h:1.0">
+        <div class="lc ax">Agent</div><div class="tc ax"></div>
+<div class="lc rr">Rounds</div><div class="tc rr"><span class="rc" data-r="1" style="--xl:61.868%;--wl:21.855%;--xc:61.868%;--wc:21.855%"><span>R1</span></span></div>        <div class="lc gh g-architect" data-role="architect" role="button" tabindex="0">Architect <span class="cnt">· 1</span></div><div class="tc gh g-architect"><span class="hid">1 agent · 1 tasks hidden</span></div>
+        <div class="lc ag g-architect" style="height:28px"><span class="nm" title="arch-ab">arch-ab</span><span class="n">1</span></div>
+        <div class="tc ag g-architect" style="height:28px"><div class="bar t-other o-completed" id="t-abd-c-2_group-triage" tabindex="0" data-r="1" data-b="abd-c-2.group-triage" style="--xl:83.852%;--wl:1.498%;--xc:83.852%;--wc:1.498%;top:4px" data-card data-id="abd-c-2.group-triage" data-st="closed" data-ti="c-2: triage" data-de="Triage every finding filed by abd-c-2.group-qa into as few fixes as possible." data-lb="phase-c · stack:phase-c · stage:triage" data-m="Task	abd-c-2.group-triage
+Type	other · bead task
+Agent	arch-ab (architect)
+Outcome	completed
+Assigned	Tue Dec 15 20:00 by ab-lead
+Started	Tue Dec 15 20:00
+Closed	Tue Dec 15 20:01
+Duration	0m
+Round	1 of 1
+Chain	abd-c-2.group-qa
+Prev → next	abd-c-2.group-qa → —" data-fl=""><span class="w" style="width:28.803%"></span><span class="s" style="left:28.803%"></span><span class="l">group-triage</span></div></div>
+        <div class="lc gh g-dev" data-role="dev" role="button" tabindex="0">Dev <span class="cnt">· 1</span></div><div class="tc gh g-dev"><span class="hid">1 agent · 1 tasks hidden</span></div>
+        <div class="lc ag g-dev" style="height:28px"><span class="nm" title="tally">tally</span><span class="n">1</span></div>
+        <div class="tc ag g-dev" style="height:28px"><div class="bar t-dev o-completed" id="t-abd-c-2_group-dev" tabindex="0" data-r="0" data-b="abd-c-2.group-dev" style="--xl:14.587%;--wl:47.202%;--xc:14.587%;--wc:47.202%;top:4px" data-card data-id="abd-c-2.group-dev" data-st="closed" data-ti="c-2: dev" data-de="Dev work for sprint c-2. The deliverables and acceptance criteria are on the sprint container abd-c-2." data-lb="phase-c · stack:phase-c · stage:dev" data-m="Task	abd-c-2.group-dev
+Type	dev · bead task
+Agent	tally (dev)
+Outcome	completed
+Assigned	Tue Dec 15 19:46 by ab-lead
+Started	Tue Dec 15 19:47
+Closed	Tue Dec 15 19:56
+Duration	10m
+Round	before QA rounds
+Prev → next	— → abd-c-2.group-qa" data-fl=""><span class="w" style="width:5.417%"></span><span class="s" style="left:5.417%"></span><span class="l">group-dev</span></div></div>
+        <div class="lc gh g-qa" data-role="qa" role="button" tabindex="0">QA <span class="cnt">· 1</span></div><div class="tc gh g-qa"><span class="hid">1 agent · 1 tasks hidden</span></div>
+        <div class="lc ag g-qa" style="height:28px"><span class="nm" title="ab-quality">ab-quality</span><span class="n">1</span></div>
+        <div class="tc ag g-qa" style="height:28px"><div class="bar t-qa o-completed" id="t-abd-c-2_group-qa" tabindex="0" data-r="1" data-b="abd-c-2.group-qa" style="--xl:61.868%;--wl:21.855%;--xc:61.868%;--wc:21.855%;top:4px" data-card data-id="abd-c-2.group-qa" data-st="closed" data-ti="c-2: QA round 1" data-de="QA round 1 of abd-c-2.group-dev (sprint c-2), after its checked task closes." data-lb="phase-c · stack:phase-c · stage:qa" data-m="Task	abd-c-2.group-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Tue Dec 15 19:56 by ab-lead
+Started	Tue Dec 15 19:56
+Closed	Tue Dec 15 20:00
+Duration	4m
+Round	1 of 1
+Chain	abd-c-2.group-qa
+Prev → next	abd-c-2.group-dev → abd-c-2.group-triage" data-fl=""><span class="w" style="width:2.65%"></span><span class="s" style="left:2.65%"></span><span class="l">group-qa</span></div></div>
+        <div class="ov">
+<div class="rb" data-r="1" style="--xl:61.868%;--wl:21.855%;--xc:61.868%;--wc:21.855%"></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:80.308%"><span>20:00</span></div><div class="dt m-l l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:14.587%">Tue Dec 15 19:46</div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:80.308%"><span>20:00</span></div><div class="dt m-c c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:14.587%">Tue Dec 15 19:46</div>        </div>
+      </div>
+    </div>
+<div class="idle"><b>Idle this sprint:</b> ab-lead, ledger</div>    <section class="disc ok"><h3>Discrepancies — abd-c-2 (0)</h3>
+<div class="none">No discrepancies.</div></section>
+  </section>
+  <section class="panel blk" id="b-abd-c-3" data-key="abd-c-3">
+    <div class="nav2 onlys" style="padding:8px 12px 0;margin:0"><a href="#s/abd-c-2">← abd-c-2</a><a href="#all/abd-c-3">all sprint Gantts</a><a href="#s/abd-c-4">abd-c-4 →</a></div>
+    <div class="bh">
+      <span class="id">abd-c-3</span><span class="ttl">c-3: repo-only phase start check (not shipped)</span>
+      <span class="pill closed">closed</span>      <span class="facts"><span><b>1 round</b></span><span><b>3</b> tasks</span><span><b>18m</b> elapsed</span><span><b>0.3 h</b> active</span><span>Tue Dec 15 20:01 → Tue Dec 15 20:18</span></span>
+      <a class="go onlyall" href="#s/abd-c-3">Open ↗</a>
+    </div>
+<p class="desc onlys">- **Branch:** `sprint/c-3-start-current-only`
+- **PR target:** `integrate/phase-c`
+- **Layer:** 2
+- **Difficulty:** easy
+- **Relation:** after c-2 (both edit cli.py)
+- **Closure:** integration. Target boundary: atm-bd start: _preflight refuses an out-of-date install end to end through the CLI, with no override.
+- **Worktree:** `/Users/randlee/github/atm-bd-worktrees/sprint/c-3-start-current-only`
+- **Labels:** `phase-c`, `stage:sprint`, `stack:phase-c`
+- **Title:** `c-3: start-current-only`
+- **Stack ledger:** `abd-phase-c.stack`, with trunk `integrate/phase-c`, `stack_number` null and `layers` `[]`.
+
+Rand 12-16: &quot;Absolutely prohibited&quot; to start a phase with out-of-date code (old code has bugs and a choppy report). Phase c was started with --override on lite 0.25.30.
+
+## Deliverables
+1. `atm-bd start` refuses PROFILE_VERSION_OLDER with no override: delete the `--override` path for this check (cli._preflight, the start CLI flag if nothing else uses it). The refusal is a typed error naming the remedy: `atm-bd install &lt;profile&gt; --repo &lt;repo&gt;`, then retry.
+2. Tests: start on an older installed profile is refused with that error and remedy; start on a current install succeeds; passing --override no longer bypasses it.
+</p>    <div class="mm" aria-hidden="true" title="Overview: click to jump"><i class="seg-i t-dev" style="--xl:12.708%;--wl:48.091%;--xc:12.708%;--wc:48.091%"></i><i class="seg-i t-qa" style="--xl:60.871%;--wl:24.088%;--xc:60.871%;--wc:24.088%"></i><i class="seg-i t-other" style="--xl:85.035%;--wl:2.171%;--xc:85.035%;--wc:2.171%"></i><span class="vp"></span></div>
+    <div class="sc">
+      <div class="grid" style="--kl-1d:1.0;--kl-6h:1.0;--kl-1h:1.0;--kc-1d:1.0;--kc-6h:1.0;--kc-1h:1.0">
+        <div class="lc ax">Agent</div><div class="tc ax"></div>
+<div class="lc rr">Rounds</div><div class="tc rr"><span class="rc" data-r="1" style="--xl:60.871%;--wl:24.088%;--xc:60.871%;--wc:24.088%"><span>R1</span></span></div>        <div class="lc gh g-architect" data-role="architect" role="button" tabindex="0">Architect <span class="cnt">· 1</span></div><div class="tc gh g-architect"><span class="hid">1 agent · 1 tasks hidden</span></div>
+        <div class="lc ag g-architect" style="height:28px"><span class="nm" title="arch-ab">arch-ab</span><span class="n">1</span></div>
+        <div class="tc ag g-architect" style="height:28px"><div class="bar t-other o-completed" id="t-abd-c-3_group-triage" tabindex="0" data-r="1" data-b="abd-c-3.group-triage" style="--xl:85.035%;--wl:2.171%;--xc:85.035%;--wc:2.171%;top:4px" data-card data-id="abd-c-3.group-triage" data-st="closed" data-ti="c-3: triage" data-de="Triage every finding filed by abd-c-3.group-qa into as few fixes as possible." data-lb="phase-c · stack:phase-c · stage:triage" data-m="Task	abd-c-3.group-triage
+Type	other · bead task
+Agent	arch-ab (architect)
+Outcome	completed
+Assigned	Tue Dec 15 20:18 by ab-lead
+Started	Tue Dec 15 20:18
+Closed	Tue Dec 15 20:18
+Duration	1m
+Round	1 of 1
+Chain	abd-c-3.group-qa
+Prev → next	abd-c-3.group-qa → —" data-fl=""><span class="w" style="width:18.724%"></span><span class="s" style="left:18.724%"></span><span class="l">group-triage</span></div></div>
+        <div class="lc gh g-dev" data-role="dev" role="button" tabindex="0">Dev <span class="cnt">· 1</span></div><div class="tc gh g-dev"><span class="hid">1 agent · 1 tasks hidden</span></div>
+        <div class="lc ag g-dev" style="height:28px"><span class="nm" title="tally">tally</span><span class="n">1</span></div>
+        <div class="tc ag g-dev" style="height:28px"><div class="bar t-dev o-completed" id="t-abd-c-3_group-dev" tabindex="0" data-r="0" data-b="abd-c-3.group-dev" style="--xl:12.708%;--wl:48.091%;--xc:12.708%;--wc:48.091%;top:4px" data-card data-id="abd-c-3.group-dev" data-st="closed" data-ti="c-3: dev" data-de="Dev work for sprint c-3. The deliverables and acceptance criteria are on the sprint container abd-c-3." data-lb="phase-c · stack:phase-c · stage:dev" data-m="Task	abd-c-3.group-dev
+Type	dev · bead task
+Agent	tally (dev)
+Outcome	completed
+Assigned	Tue Dec 15 20:01 by ab-lead
+Started	Tue Dec 15 20:01
+Closed	Tue Dec 15 20:12
+Duration	11m
+Round	before QA rounds
+Prev → next	— → abd-c-3.group-qa" data-fl=""><span class="w" style="width:5.176%"></span><span class="s" style="left:5.176%"></span><span class="l">group-dev</span></div></div>
+        <div class="lc gh g-qa" data-role="qa" role="button" tabindex="0">QA <span class="cnt">· 1</span></div><div class="tc gh g-qa"><span class="hid">1 agent · 1 tasks hidden</span></div>
+        <div class="lc ag g-qa" style="height:28px"><span class="nm" title="ab-quality">ab-quality</span><span class="n">1</span></div>
+        <div class="tc ag g-qa" style="height:28px"><div class="bar t-qa o-completed" id="t-abd-c-3_group-qa" tabindex="0" data-r="1" data-b="abd-c-3.group-qa" style="--xl:60.871%;--wl:24.088%;--xc:60.871%;--wc:24.088%;top:4px" data-card data-id="abd-c-3.group-qa" data-st="closed" data-ti="c-3: QA round 1" data-de="QA round 1 of abd-c-3.group-dev (sprint c-3), after its checked task closes." data-lb="phase-c · stack:phase-c · stage:qa" data-m="Task	abd-c-3.group-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Tue Dec 15 20:12 by ab-lead
+Started	Tue Dec 15 20:12
+Closed	Tue Dec 15 20:18
+Duration	6m
+Round	1 of 1
+Chain	abd-c-3.group-qa
+Prev → next	abd-c-3.group-dev → abd-c-3.group-triage" data-fl=""><span class="w" style="width:0.837%"></span><span class="s" style="left:0.837%"></span><span class="l">group-qa</span></div></div>
+        <div class="ov">
+<div class="rb" data-r="1" style="--xl:60.871%;--wl:24.088%;--xc:60.871%;--wc:24.088%"></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:71.69%"><span>20:15</span></div><div class="dt m-l l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:12.708%">Tue Dec 15 20:01</div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:71.69%"><span>20:15</span></div><div class="dt m-c c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:12.708%">Tue Dec 15 20:01</div>        </div>
+      </div>
+    </div>
+<div class="idle"><b>Idle this sprint:</b> ab-lead, ledger</div>    <section class="disc ok"><h3>Discrepancies — abd-c-3 (0)</h3>
+<div class="none">No discrepancies.</div></section>
+  </section>
+  <section class="panel blk flag" id="b-abd-c-4" data-key="abd-c-4">
+    <div class="nav2 onlys" style="padding:8px 12px 0;margin:0"><a href="#s/abd-c-3">← abd-c-3</a><a href="#all/abd-c-4">all sprint Gantts</a><a href="#s/abd-phase-c_end-fixes">abd-phase-c.end-fixes →</a></div>
+    <div class="bh">
+      <span class="id">abd-c-4</span><span class="ttl">c-4: hook-check</span>
+      <span class="pill closed">closed</span><span class="pill bad">⚠ 1 discrepancy</span>      <span class="facts"><span><b>4 rounds</b></span><span><b>11</b> tasks</span><span><b>19h 32m</b> elapsed</span><span><b>0.8 h</b> active</span><span>Tue Dec 15 21:39 → Wed Dec 16 17:10</span></span>
+      <a class="go onlyall" href="#s/abd-c-4">Open ↗</a>
+    </div>
+<p class="desc onlys">- **Branch:** `sprint/c-4-hook-check`
+- **PR target:** `integrate/phase-c`
+- **Layer:** 4
+- **Difficulty:** hard
+- **Relation:** cut from the current integrate/phase-c head
+- **Closure:** integration. Target boundary: atm-bd compile: the new hook stage runs atm-bd-lite&#x27;s task-close spec through its adapter end to end, and a mismatch fails compile.
+- **Worktree:** `/Users/randlee/github/atm-bd-worktrees/sprint/c-4-hook-check`
+- **Labels:** `phase-c`, `stage:sprint`, `stack:phase-c`
+- **Title:** `c-4: hook-check`
+- **Stack ledger:** `abd-phase-c.stack`, with trunk `integrate/phase-c`.
+
+Rand 12-16: &quot;use of expansion points/plug-in is reasonable. I would like you to fully integrate it before you publish.&quot; Rand: &quot;I would like a deterministic hook test integrated into the compiler so all atm-bd profiles can benefit from documented tested hooks.&quot; Spec and seam agreed by arch-ab and arch-hex (arch-hex 03:43Z, 05:43Z).
+
+**Copy source (copy first, do not rewrite):** hexide-bd `c3d72d4d` (hexide #304): `scripts/hook_check.py` (149 lines) and `plugins/hexide-bd/tests/test_hook_specs.py` (283 lines); spec format from `plugins/hexide-bd/diagrams/qa-close.yaml`.
+Only change (arch-hex point 6, core stays neutral): in `check()` drop the three hexide-only reply fallbacks (error parsed from reply[&quot;message&quot;], reply[&quot;atm-action&quot;], the &quot;profile refusal&quot; error); compare reply[&quot;result&quot;], reply[&quot;error&quot;], reply[&quot;actions&quot;] only.
+
+## Deliverables
+1. `atm_bd/hook_check.py`: the copied module (edges, expected, check, dot; typed SpecRefusal codes; subprocess/os.system blocked while an adapter runs).
+2. `CoreProfile.hook_adapters()` -&gt; mapping of hook spec path to adapter (scenario -&gt; hook reply); default empty (RULE 2: silence opts out).
+3. `transaction_compiler`: `hook_stage(profile, root) -&gt; (graphs, issues)`; one issue per mismatch so compile fails; stage HTML shows each hook graph in the existing pre.dot + viz-js panel with mismatch edges red.
+4. atm-bd-lite: convert `plugins/atm-bd-lite/diagrams/task-close.yaml` to the spec format (inputs, baseline, decisions/edges, outcomes) describing today&#x27;s close hook; lite&#x27;s `hook_adapters()` maps it to an adapter that drives the lite close hook with controlled inputs (no live bd/atm).
+5. Tests copied from test_hook_specs.py, retargeted: lite&#x27;s spec passes; a forced-red case; the malformed-spec refusals; the command guards.
+
+No names of hexide in atm-bd code (records may cite the source SHA).
+</p>    <div class="mm" aria-hidden="true" title="Overview: click to jump"><i class="seg-i t-dev" style="--xl:1.172%;--wl:1.106%;--xc:2.42%;--wc:10.707%"></i><i class="seg-i t-qa" style="--xl:2.28%;--wl:0.177%;--xc:13.141%;--wc:1.718%"></i><i class="seg-i t-fix" style="--xl:5.84%;--wl:0.221%;--xc:47.599%;--wc:2.143%"></i><i class="seg-i t-qa" style="--xl:6.063%;--wl:1.225%;--xc:49.756%;--wc:11.859%"></i><i class="seg-i t-other" style="--xl:6.424%;--wl:0.014%;--xc:53.254%;--wc:0.138%"></i><i class="seg-i t-fix" style="--xl:97.113%;--wl:0.354%;--xc:80.978%;--wc:3.428%"></i><i class="seg-i t-qa" style="--xl:97.364%;--wl:0.46%;--xc:83.405%;--wc:4.459%"></i><i class="seg-i t-other" style="--xl:97.826%;--wl:0.025%;--xc:87.878%;--wc:0.246%"></i><i class="seg-i t-fix" style="--xl:98.28%;--wl:0.164%;--xc:92.272%;--wc:1.589%"></i><i class="seg-i t-qa" style="--xl:98.445%;--wl:0.364%;--xc:93.874%;--wc:3.516%"></i><i class="seg-i t-other" style="--xl:98.81%;--wl:0.018%;--xc:97.404%;--wc:0.176%"></i><span class="vp"></span></div>
+    <div class="sc">
+      <div class="grid" style="--kl-1d:1.0;--kl-6h:3.332;--kl-1h:19.995;--kc-1d:1.0;--kc-6h:1.0;--kc-1h:2.066">
+        <div class="lc ax">Agent</div><div class="tc ax"></div>
+<div class="lc rr">Rounds</div><div class="tc rr"><span class="rc" data-r="1" style="--xl:2.28%;--wl:3.781%;--xc:13.141%;--wc:36.601%"><span>R1</span></span><span class="rc alt" data-r="2" style="--xl:6.063%;--wl:91.404%;--xc:49.756%;--wc:34.65%"><span>R2</span></span><span class="rc" data-r="3" style="--xl:97.364%;--wl:1.08%;--xc:83.405%;--wc:10.456%"><span>R3</span></span><span class="rc alt" data-r="4" style="--xl:98.445%;--wl:0.364%;--xc:93.874%;--wc:3.516%"><span>R4</span></span></div>        <div class="lc gh g-architect" data-role="architect" role="button" tabindex="0">Architect <span class="cnt">· 1</span></div><div class="tc gh g-architect"><span class="hid">1 agent · 3 tasks hidden</span></div>
+        <div class="lc ag g-architect" style="height:28px"><span class="nm" title="arch-ab">arch-ab</span><span class="n">3</span></div>
+        <div class="tc ag g-architect" style="height:28px"><div class="bar t-other o-completed" id="t-abd-c-4_fix-1-r1-triage" tabindex="0" data-r="2" data-b="abd-c-4.fix-1-r1-triage" style="--xl:6.424%;--wl:0.014%;--xc:53.254%;--wc:0.138%;top:4px" data-card data-id="abd-c-4.fix-1-r1-triage" data-st="closed" data-ti="c-4: triage" data-de="Triage every finding filed by abd-c-4.fix-1-r1-qa into as few fixes as possible." data-lb="phase-c · stack:phase-c · stage:triage" data-m="Task	abd-c-4.fix-1-r1-triage
+Type	other · bead task
+Agent	arch-ab (architect)
+Outcome	completed
+Assigned	Tue Dec 15 22:42 by ab-lead
+Started	Tue Dec 15 22:42
+Closed	Tue Dec 15 22:42
+Duration	0m
+Round	2 of 4
+Chain	abd-c-4.fix-1-r1-qa → abd-c-4.fix-2-r1-fix
+Prev → next	abd-c-4.fix-1-r1-qa → abd-c-4.fix-2-r1-fix" data-fl=""><span class="w" style="width:48.965%"></span><span class="s" style="left:48.965%"></span><span class="l">fix-1-r1-triage</span></div><div class="bar t-other o-completed" id="t-abd-c-4_fix-2-r1-triage" tabindex="0" data-r="3" data-b="abd-c-4.fix-2-r1-triage" style="--xl:97.826%;--wl:0.025%;--xc:87.878%;--wc:0.246%;top:4px" data-card data-id="abd-c-4.fix-2-r1-triage" data-st="closed" data-ti="c-4: triage" data-de="Triage every finding filed by abd-c-4.fix-2-r1-qa into as few fixes as possible." data-lb="phase-c · stack:phase-c · stage:triage" data-m="Task	abd-c-4.fix-2-r1-triage
+Type	other · bead task
+Agent	arch-ab (architect)
+Outcome	completed
+Assigned	Wed Dec 16 16:58 by ab-lead
+Started	Wed Dec 16 16:58
+Closed	Wed Dec 16 16:59
+Duration	0m
+Round	3 of 4
+Chain	abd-c-4.fix-2-r1-qa → abd-c-4.fix-2-r2-fix
+Prev → next	abd-c-4.fix-2-r1-qa → abd-c-4.fix-2-r2-fix" data-fl=""><span class="w" style="width:64.342%"></span><span class="s" style="left:64.342%"></span><span class="l">fix-2-r1-triage</span></div><div class="bar t-other o-completed" id="t-abd-c-4_fix-2-r2-triage" tabindex="0" data-r="4" data-b="abd-c-4.fix-2-r2-triage" style="--xl:98.81%;--wl:0.018%;--xc:97.404%;--wc:0.176%;top:4px" data-card data-id="abd-c-4.fix-2-r2-triage" data-st="closed" data-ti="c-4: triage" data-de="Triage every finding filed by abd-c-4.fix-2-r2-qa into as few fixes as possible." data-lb="phase-c · stack:phase-c · stage:triage" data-m="Task	abd-c-4.fix-2-r2-triage
+Type	other · bead task
+Agent	arch-ab (architect)
+Outcome	completed
+Assigned	Wed Dec 16 17:10 by ab-lead
+Started	Wed Dec 16 17:10
+Closed	Wed Dec 16 17:10
+Duration	0m
+Round	4 of 4
+Chain	abd-c-4.fix-2-r2-qa
+Prev → next	abd-c-4.fix-2-r2-qa → —" data-fl=""><span class="w" style="width:90.629%"></span><span class="s" style="left:90.629%"></span><span class="l">fix-2-r2-triage</span></div></div>
+        <div class="lc gh g-dev" data-role="dev" role="button" tabindex="0">Dev <span class="cnt">· 1</span></div><div class="tc gh g-dev"><span class="hid">1 agent · 4 tasks hidden</span></div>
+        <div class="lc ag g-dev" style="height:28px"><span class="nm" title="tally">tally</span><span class="n">4</span></div>
+        <div class="tc ag g-dev" style="height:28px"><div class="bar t-dev o-completed" id="t-abd-c-4_group-dev" tabindex="0" data-r="0" data-b="abd-c-4.group-dev" style="--xl:1.172%;--wl:1.106%;--xc:2.42%;--wc:10.707%;top:4px" data-card data-id="abd-c-4.group-dev" data-st="closed" data-ti="c-4: dev" data-de="Dev work for sprint c-4. The deliverables and acceptance criteria are on the sprint container abd-c-4." data-lb="phase-c · stack:phase-c · stage:dev" data-m="Task	abd-c-4.group-dev
+Type	dev · bead task
+Agent	tally (dev)
+Outcome	completed
+Assigned	Tue Dec 15 21:39 by ab-lead
+Started	Tue Dec 15 21:40
+Closed	Tue Dec 15 21:52
+Duration	13m
+Round	before QA rounds
+Prev → next	— → abd-c-4.group-qa" data-fl=""><span class="w" style="width:7.737%"></span><span class="s" style="left:7.737%"></span><span class="l">group-dev</span></div><div class="bar t-fix o-completed" id="t-abd-c-4_fix-1-r1-fix" tabindex="0" data-r="1" data-b="abd-c-4.fix-1-r1-fix" style="--xl:5.84%;--wl:0.221%;--xc:47.599%;--wc:2.143%;top:4px" data-card data-id="abd-c-4.fix-1-r1-fix" data-st="closed" data-ti="c-4: fix c-4-fix-1: hook_adapters getattr fallback (abd-c-4-f1) + Bd.ids all statuses (atm-bd#448)" data-de="Fix blocking finding c-4-fix-1 (round 1), filed by ab-quality in abd-c-4.group-qa.
+
+Remedy: (1) abd-c-4-f1: hook_stage treats a profile without hook_adapters as no adapters, falling back with getattr to the CoreProfile default the way cli.cancel does (transaction_compiler.py:71). Add a test that compiles a profile object with no hook_adapters and sees &#x27;hooks: no specs&#x27;. (2) atm-bd#448: Bd.ids builds --status from the Status enum&#x27;s wire names, all 7 of them, with no hard-coded list (bd.py:70); missing ids still return []. Add a fixed-input test showing hooked and pinned rows are returned. No cap change; production .py added must be minimal.
+
+Commit the fix on the sprint&#x27;s stack, then close this bead. The filing reviewer&#x27;s verification follows.
+
+## Deliverables
+1. (1) abd-c-4-f1: hook_stage treats a profile without hook_adapters as no adapters, falling back with getattr to the CoreProfile default the way cli.cancel does (transaction_compiler.py:71). Add a test that compiles a profile object with no hook_adapters and sees &#x27;hooks: no specs&#x27;. (2) atm-bd#448: Bd.ids builds --status from the Status enum&#x27;s wire names, all 7 of them, with no hard-coded list (bd.py:70); missing ids still return []. Add a fixed-input test showing hooked and pinned rows are returned. No cap change; production .py added must be minimal." data-lb="phase-c · stack:phase-c · stage:fix" data-m="Task	abd-c-4.fix-1-r1-fix
+Type	fix · bead task
+Agent	tally (dev)
+Outcome	completed
+Assigned	Tue Dec 15 22:35 by ab-lead
+Started	Tue Dec 15 22:35
+Closed	Tue Dec 15 22:37
+Duration	3m
+Round	1 of 4
+Chain	abd-c-4.group-qa → abd-c-4.fix-1-r1-fix
+Prev → next	abd-c-4.group-qa → abd-c-4.fix-1-r1-qa" data-fl=""><span class="w" style="width:12.825%"></span><span class="s" style="left:12.825%"></span><span class="l">fix-1-r1-fix</span></div><div class="bar t-fix o-completed" id="t-abd-c-4_fix-2-r1-fix" tabindex="0" data-r="2" data-b="abd-c-4.fix-2-r1-fix" style="--xl:97.113%;--wl:0.354%;--xc:80.978%;--wc:3.428%;top:4px" data-card data-id="abd-c-4.fix-2-r1-fix" data-st="closed" data-ti="c-4: fix abd-c-4-f2: land #447 on develop with the cap raised" data-de="Fix blocking finding abd-c-4-f2 (round 1), filed by arch-ab in arch-ab.
+
+Remedy: Rand 16 Dec: raise the cap and complete #447 with all of its code. Rebase sprint/c-4-hook-check on develop (9f967cac, plus #451 if it lands first); keep the #448 Bd.ids fix; set the ci.yml line_budget cap to the measured count with #447 included (no other code change). Then QA, arch-hex re-review of any checker change, green CI, arch-ai APPROVED &lt;sha&gt;.
+
+Commit the fix on the sprint&#x27;s stack, then close this bead. The filing reviewer&#x27;s verification follows.
+
+## Deliverables
+1. Rand 16 Dec: raise the cap and complete #447 with all of its code. Rebase sprint/c-4-hook-check on develop (9f967cac, plus #451 if it lands first); keep the #448 Bd.ids fix; set the ci.yml line_budget cap to the measured count with #447 included (no other code change). Then QA, arch-hex re-review of any checker change, green CI, arch-ai APPROVED &lt;sha&gt;." data-lb="phase-c · stack:phase-c · stage:fix" data-m="Task	abd-c-4.fix-2-r1-fix
+Type	fix · bead task
+Agent	tally (dev)
+Outcome	completed
+Assigned	Wed Dec 16 16:50 by ab-lead
+Started	Wed Dec 16 16:50
+Closed	Wed Dec 16 16:54
+Duration	4m
+Round	2 of 4
+Chain	abd-c-4.fix-1-r1-qa → abd-c-4.fix-2-r1-fix
+Prev → next	abd-c-4.fix-1-r1-triage → abd-c-4.fix-2-r1-qa" data-fl=""><span class="w" style="width:7.843%"></span><span class="s" style="left:7.843%"></span><span class="l">fix-2-r1-fix</span></div><div class="bar t-fix o-completed" id="t-abd-c-4_fix-2-r2-fix" tabindex="0" data-r="3" data-b="abd-c-4.fix-2-r2-fix" style="--xl:98.28%;--wl:0.164%;--xc:92.272%;--wc:1.589%;top:4px" data-card data-id="abd-c-4.fix-2-r2-fix" data-st="closed" data-ti="c-4: fix abd-c-4-f2: rebase #447 on develop after #451; re-measure cap" data-de="Fix blocking finding abd-c-4-f2 (round 2), filed by arch-ab in arch-ab.
+
+Remedy: #451 merged (develop f29cf794, comment-only lines exempt, cap 7017), so #447 @ d40aa230 conflicts in ci.yml. Rebase sprint/c-4-hook-check on f29cf794; set the ci.yml line_budget cap to the count measured with the comment rule (about 7287); no code change. Then QA, arch-hex reconfirm, green CI, fresh arch-ai APPROVED &lt;sha&gt;.
+
+Commit the fix on the sprint&#x27;s stack, then close this bead. The filing reviewer&#x27;s verification follows.
+
+## Deliverables
+1. #451 merged (develop f29cf794, comment-only lines exempt, cap 7017), so #447 @ d40aa230 conflicts in ci.yml. Rebase sprint/c-4-hook-check on f29cf794; set the ci.yml line_budget cap to the count measured with the comment rule (about 7287); no code change. Then QA, arch-hex reconfirm, green CI, fresh arch-ai APPROVED &lt;sha&gt;." data-lb="phase-c · stack:phase-c · stage:fix" data-m="Task	abd-c-4.fix-2-r2-fix
+Type	fix · bead task
+Agent	tally (dev)
+Outcome	completed
+Assigned	Wed Dec 16 17:04 by ab-lead
+Started	Wed Dec 16 17:04
+Closed	Wed Dec 16 17:06
+Duration	2m
+Round	3 of 4
+Chain	abd-c-4.fix-2-r1-qa → abd-c-4.fix-2-r2-fix
+Prev → next	abd-c-4.fix-2-r1-triage → abd-c-4.fix-2-r2-qa" data-fl=""><span class="w" style="width:15.349%"></span><span class="s" style="left:15.349%"></span><span class="l">fix-2-r2-fix</span></div></div>
+        <div class="lc gh g-qa" data-role="qa" role="button" tabindex="0">QA <span class="cnt">· 1</span></div><div class="tc gh g-qa"><span class="hid">1 agent · 4 tasks hidden</span></div>
+        <div class="lc ag g-qa" style="height:28px"><span class="nm" title="ab-quality">ab-quality</span><span class="n">4</span></div>
+        <div class="tc ag g-qa" style="height:28px"><div class="bar t-qa o-completed" id="t-abd-c-4_group-qa" tabindex="0" data-r="1" data-b="abd-c-4.group-qa" style="--xl:2.28%;--wl:0.177%;--xc:13.141%;--wc:1.718%;top:4px" data-card data-id="abd-c-4.group-qa" data-st="closed" data-ti="c-4: QA round 1" data-de="QA round 1 of abd-c-4.group-dev (sprint c-4), after its checked task closes." data-lb="phase-c · stack:phase-c · stage:qa" data-m="Task	abd-c-4.group-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Tue Dec 15 21:52 by ab-lead
+Started	Tue Dec 15 21:53
+Closed	Tue Dec 15 21:54
+Duration	2m
+Round	1 of 4
+Chain	abd-c-4.group-qa → abd-c-4.fix-1-r1-fix
+Prev → next	abd-c-4.group-dev → abd-c-4.fix-1-r1-fix" data-fl=""><span class="w" style="width:45.289%"></span><span class="s" style="left:45.289%"></span><span class="l">group-qa</span></div><div class="bar t-qa o-completed" id="t-abd-c-4_fix-1-r1-qa" tabindex="0" data-r="2" data-b="abd-c-4.fix-1-r1-qa" style="--xl:6.063%;--wl:1.225%;--xc:49.756%;--wc:11.859%;top:4px" data-card data-id="abd-c-4.fix-1-r1-qa" data-st="closed" data-ti="c-4: verify the fix of c-4-fix-1" data-de="Fix verification of abd-c-4.fix-1-r1-fix for finding c-4-fix-1, by its filing reviewer ab-quality only, after its checked task closes." data-lb="phase-c · stack:phase-c · stage:qa" data-m="Task	abd-c-4.fix-1-r1-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Tue Dec 15 22:37 by ab-lead
+Started	Tue Dec 15 22:37
+Closed	Tue Dec 15 22:52
+Duration	15m
+Round	2 of 4
+Chain	abd-c-4.fix-1-r1-qa → abd-c-4.fix-2-r1-fix
+Prev → next	abd-c-4.fix-1-r1-fix → abd-c-4.fix-1-r1-triage" data-fl=""><span class="w" style="width:0.309%"></span><span class="s" style="left:0.309%"></span><span class="l">fix-1-r1-qa</span></div><div class="bar t-qa o-completed" id="t-abd-c-4_fix-2-r1-qa" tabindex="0" data-r="3" data-b="abd-c-4.fix-2-r1-qa" style="--xl:97.364%;--wl:0.46%;--xc:83.405%;--wc:4.459%;top:4px" data-card data-id="abd-c-4.fix-2-r1-qa" data-st="closed" data-ti="c-4: verify the fix of abd-c-4-f2" data-de="Fix verification of abd-c-4.fix-2-r1-fix for finding abd-c-4-f2, by its filing reviewer arch-ab only, after its checked task closes." data-lb="phase-c · stack:phase-c · stage:qa" data-m="Task	abd-c-4.fix-2-r1-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Wed Dec 16 16:53 by ab-lead
+Started	Wed Dec 16 16:53
+Closed	Wed Dec 16 16:58
+Duration	6m
+Round	3 of 4
+Chain	abd-c-4.fix-2-r1-qa → abd-c-4.fix-2-r2-fix
+Prev → next	abd-c-4.fix-2-r1-fix → abd-c-4.fix-2-r1-triage" data-fl=""><span class="w" style="width:0.88%"></span><span class="s" style="left:0.88%"></span><span class="l">fix-2-r1-qa</span></div><div class="bar t-qa o-completed" id="t-abd-c-4_fix-2-r2-qa" tabindex="0" data-r="4" data-b="abd-c-4.fix-2-r2-qa" style="--xl:98.445%;--wl:0.364%;--xc:93.874%;--wc:3.516%;top:4px" data-card data-id="abd-c-4.fix-2-r2-qa" data-st="closed" data-ti="c-4: verify the fix of abd-c-4-f2" data-de="Fix verification of abd-c-4.fix-2-r2-fix for finding abd-c-4-f2, by its filing reviewer arch-ab only, after its checked task closes." data-lb="phase-c · stack:phase-c · stage:qa" data-m="Task	abd-c-4.fix-2-r2-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Wed Dec 16 17:06 by ab-lead
+Started	Wed Dec 16 17:06
+Closed	Wed Dec 16 17:10
+Duration	4m
+Round	4 of 4
+Chain	abd-c-4.fix-2-r2-qa
+Prev → next	abd-c-4.fix-2-r2-fix → abd-c-4.fix-2-r2-triage" data-fl=""><span class="w" style="width:1.421%"></span><span class="s" style="left:1.421%"></span><span class="l">fix-2-r2-qa</span></div></div>
+        <div class="ov">
+<div class="rb" data-r="1" style="--xl:2.28%;--wl:3.781%;--xc:13.141%;--wc:36.601%"></div><div class="rb alt" data-r="2" style="--xl:6.063%;--wl:91.404%;--xc:49.756%;--wc:34.65%"></div><div class="rb" data-r="3" style="--xl:97.364%;--wl:1.08%;--xc:83.405%;--wc:10.456%"></div><div class="rb alt" data-r="4" style="--xl:98.445%;--wl:0.364%;--xc:93.874%;--wc:3.516%"></div><div class="tk l-1h-d l-1h-p" style="left:1.652%"><span>21:45</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-6h-p l-1h-d l-1h-p" style="left:2.902%"><span>22:00</span></div><div class="tk l-1h-d l-1h-p" style="left:4.152%"><span>22:15</span></div><div class="tk l-1h-d l-1h-p" style="left:5.402%"><span>22:30</span></div><div class="tk l-1h-d l-1h-p" style="left:6.653%"><span>22:45</span></div><div class="tk l-6h-d l-1h-d l-1h-p" style="left:7.903%"><span>23:00</span></div><div class="tk l-1h-d l-1h-p" style="left:9.153%"><span>23:15</span></div><div class="tk l-1h-d l-1h-p" style="left:10.404%"><span>23:30</span></div><div class="tk l-1h-d l-1h-p" style="left:11.654%"><span>23:45</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p day" style="left:12.904%"><span>Wed 16</span></div><div class="tk l-1h-d l-1h-p" style="left:14.155%"><span>00:15</span></div><div class="tk l-1h-d l-1h-p" style="left:15.405%"><span>00:30</span></div><div class="tk l-1h-d l-1h-p" style="left:16.655%"><span>00:45</span></div><div class="tk l-6h-d l-1h-d l-1h-p" style="left:17.906%"><span>01:00</span></div><div class="tk l-1h-d l-1h-p" style="left:19.156%"><span>01:15</span></div><div class="tk l-1h-d l-1h-p" style="left:20.406%"><span>01:30</span></div><div class="tk l-1h-d l-1h-p" style="left:21.657%"><span>01:45</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-6h-p l-1h-d l-1h-p" style="left:22.907%"><span>02:00</span></div><div class="tk l-1h-d l-1h-p" style="left:24.157%"><span>02:15</span></div><div class="tk l-1h-d l-1h-p" style="left:25.408%"><span>02:30</span></div><div class="tk l-1h-d l-1h-p" style="left:26.658%"><span>02:45</span></div><div class="tk l-6h-d l-1h-d l-1h-p" style="left:27.908%"><span>03:00</span></div><div class="tk l-1h-d l-1h-p" style="left:29.158%"><span>03:15</span></div><div class="tk l-1h-d l-1h-p" style="left:30.409%"><span>03:30</span></div><div class="tk l-1h-d l-1h-p" style="left:31.659%"><span>03:45</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-6h-p l-1h-d l-1h-p" style="left:32.909%"><span>04:00</span></div><div class="tk l-1h-d l-1h-p" style="left:34.16%"><span>04:15</span></div><div class="tk l-1h-d l-1h-p" style="left:35.41%"><span>04:30</span></div><div class="tk l-1h-d l-1h-p" style="left:36.66%"><span>04:45</span></div><div class="tk l-6h-d l-1h-d l-1h-p" style="left:37.911%"><span>05:00</span></div><div class="tk l-1h-d l-1h-p" style="left:39.161%"><span>05:15</span></div><div class="tk l-1h-d l-1h-p" style="left:40.411%"><span>05:30</span></div><div class="tk l-1h-d l-1h-p" style="left:41.662%"><span>05:45</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:42.912%"><span>06:00</span></div><div class="tk l-1h-d l-1h-p" style="left:44.162%"><span>06:15</span></div><div class="tk l-1h-d l-1h-p" style="left:45.413%"><span>06:30</span></div><div class="tk l-1h-d l-1h-p" style="left:46.663%"><span>06:45</span></div><div class="tk l-6h-d l-1h-d l-1h-p" style="left:47.913%"><span>07:00</span></div><div class="tk l-1h-d l-1h-p" style="left:49.164%"><span>07:15</span></div><div class="tk l-1h-d l-1h-p" style="left:50.414%"><span>07:30</span></div><div class="tk l-1h-d l-1h-p" style="left:51.664%"><span>07:45</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-6h-p l-1h-d l-1h-p" style="left:52.914%"><span>08:00</span></div><div class="tk l-1h-d l-1h-p" style="left:54.165%"><span>08:15</span></div><div class="tk l-1h-d l-1h-p" style="left:55.415%"><span>08:30</span></div><div class="tk l-1h-d l-1h-p" style="left:56.665%"><span>08:45</span></div><div class="tk l-6h-d l-1h-d l-1h-p" style="left:57.916%"><span>09:00</span></div><div class="tk l-1h-d l-1h-p" style="left:59.166%"><span>09:15</span></div><div class="tk l-1h-d l-1h-p" style="left:60.416%"><span>09:30</span></div><div class="tk l-1h-d l-1h-p" style="left:61.667%"><span>09:45</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-6h-p l-1h-d l-1h-p" style="left:62.917%"><span>10:00</span></div><div class="tk l-1h-d l-1h-p" style="left:64.167%"><span>10:15</span></div><div class="tk l-1h-d l-1h-p" style="left:65.418%"><span>10:30</span></div><div class="tk l-1h-d l-1h-p" style="left:66.668%"><span>10:45</span></div><div class="tk l-6h-d l-1h-d l-1h-p" style="left:67.918%"><span>11:00</span></div><div class="tk l-1h-d l-1h-p" style="left:69.169%"><span>11:15</span></div><div class="tk l-1h-d l-1h-p" style="left:70.419%"><span>11:30</span></div><div class="tk l-1h-d l-1h-p" style="left:71.669%"><span>11:45</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:72.92%"><span>12:00</span></div><div class="tk l-1h-d l-1h-p" style="left:74.17%"><span>12:15</span></div><div class="tk l-1h-d l-1h-p" style="left:75.42%"><span>12:30</span></div><div class="tk l-1h-d l-1h-p" style="left:76.67%"><span>12:45</span></div><div class="tk l-6h-d l-1h-d l-1h-p" style="left:77.921%"><span>13:00</span></div><div class="tk l-1h-d l-1h-p" style="left:79.171%"><span>13:15</span></div><div class="tk l-1h-d l-1h-p" style="left:80.421%"><span>13:30</span></div><div class="tk l-1h-d l-1h-p" style="left:81.672%"><span>13:45</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-6h-p l-1h-d l-1h-p" style="left:82.922%"><span>14:00</span></div><div class="tk l-1h-d l-1h-p" style="left:84.172%"><span>14:15</span></div><div class="tk l-1h-d l-1h-p" style="left:85.423%"><span>14:30</span></div><div class="tk l-1h-d l-1h-p" style="left:86.673%"><span>14:45</span></div><div class="tk l-6h-d l-1h-d l-1h-p" style="left:87.923%"><span>15:00</span></div><div class="tk l-1h-d l-1h-p" style="left:89.174%"><span>15:15</span></div><div class="tk l-1h-d l-1h-p" style="left:90.424%"><span>15:30</span></div><div class="tk l-1h-d l-1h-p" style="left:91.674%"><span>15:45</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-6h-p l-1h-d l-1h-p" style="left:92.925%"><span>16:00</span></div><div class="tk l-1h-d l-1h-p" style="left:94.175%"><span>16:15</span></div><div class="tk l-1h-d l-1h-p" style="left:95.425%"><span>16:30</span></div><div class="tk l-1h-d l-1h-p" style="left:96.675%"><span>16:45</span></div><div class="tk l-6h-d l-1h-d l-1h-p" style="left:97.926%"><span>17:00</span></div><div class="dt m-l l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:1.172%">Tue Dec 15 21:39</div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:7.063%"><span>21:45</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:19.164%"><span>22:00</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:31.265%"><span>22:15</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:43.367%"><span>22:30</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:55.468%"><span>22:45</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:88.847%"><span>17:00</span></div><div class="dt m-c c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:2.42%">Tue Dec 15 21:39</div><div class="dt m-c c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:80.978%">Wed Dec 16 16:50</div><div class="brk m-c" style="left:61.615%;width:19.363%"><span>17h 58m idle</span></div>        </div>
+      </div>
+    </div>
+<div class="idle"><b>Idle this sprint:</b> ab-lead, ledger</div>    <section class="disc"><h3>⚠ Discrepancies — abd-c-4 (1)</h3>
+<table class="tbl"><thead><tr><th>Kind</th><th>Bead</th><th class="ph">Task</th><th>Detail</th><th class="ph"></th></tr></thead><tbody>
+<tr class="lk" data-href="#s/abd-c-4/"><td><b>bead-closed-no-task-close</b></td><td class="mono">abd-c-4.group-triage</td><td class="mono ph">abd-c-4.group-triage</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/abd-c-4/">show bar →</a></td></tr>    </tbody></table></section>
+  </section>
+  <section class="panel blk" id="b-abd-phase-c_end-fixes" data-key="abd-phase-c_end-fixes">
+    <div class="nav2 onlys" style="padding:8px 12px 0;margin:0"><a href="#s/abd-c-4">← abd-c-4</a><a href="#all/abd-phase-c_end-fixes">all sprint Gantts</a><span></span></div>
+    <div class="bh">
+      <span class="id">abd-phase-c.end-fixes</span><span class="ttl">Triage and fix phase findings</span>
+      <span class="pill closed">closed</span>      <span class="facts"><span><b>5 rounds</b></span><span><b>15</b> tasks</span><span><b>20h 06m</b> elapsed</span><span><b>1.2 h</b> active</span><span>Tue Dec 15 21:32 → Wed Dec 16 17:38</span></span>
+      <a class="go onlyall" href="#s/abd-phase-c_end-fixes">Open ↗</a>
+    </div>
+    <div class="mm" aria-hidden="true" title="Overview: click to jump"><i class="seg-i t-fix" style="--xl:1.172%;--wl:0.976%;--xc:2.722%;--wc:10.938%"></i><i class="seg-i t-qa" style="--xl:2.15%;--wl:0.077%;--xc:13.676%;--wc:0.861%"></i><i class="seg-i t-other" style="--xl:2.228%;--wl:0.061%;--xc:14.553%;--wc:0.679%"></i><i class="seg-i t-fix" style="--xl:2.29%;--wl:0.185%;--xc:15.247%;--wc:2.069%"></i><i class="seg-i t-qa" style="--xl:2.476%;--wl:0.416%;--xc:17.334%;--wc:4.657%"></i><i class="seg-i t-other" style="--xl:2.893%;--wl:0.015%;--xc:22.006%;--wc:0.163%"></i><i class="seg-i t-fix" style="--xl:94.067%;--wl:0.155%;--xc:43.943%;--wc:1.741%"></i><i class="seg-i t-qa" style="--xl:94.224%;--wl:0.443%;--xc:45.699%;--wc:4.971%"></i><i class="seg-i t-other" style="--xl:94.669%;--wl:0.031%;--xc:50.685%;--wc:0.348%"></i><i class="seg-i t-fix" style="--xl:95.363%;--wl:1.501%;--xc:58.459%;--wc:16.817%"></i><i class="seg-i t-qa" style="--xl:96.866%;--wl:0.398%;--xc:75.294%;--wc:4.464%"></i><i class="seg-i t-other" style="--xl:97.266%;--wl:0.019%;--xc:79.774%;--wc:0.214%"></i><i class="seg-i t-fix" style="--xl:97.388%;--wl:1.131%;--xc:81.141%;--wc:12.672%"></i><i class="seg-i t-qa" style="--xl:98.602%;--wl:0.21%;--xc:94.749%;--wc:2.343%"></i><i class="seg-i t-other" style="--xl:98.813%;--wl:0.013%;--xc:97.108%;--wc:0.151%"></i><span class="vp"></span></div>
+    <div class="sc">
+      <div class="grid" style="--kl-1d:1.0;--kl-6h:3.43;--kl-1h:20.579;--kc-1d:1.0;--kc-6h:1.0;--kc-1h:1.837">
+        <div class="lc ax">Agent</div><div class="tc ax"></div>
+<div class="lc rr">Rounds</div><div class="tc rr"><span class="rc" data-r="1" style="--xl:2.15%;--wl:0.325%;--xc:13.676%;--wc:3.64%"><span>R1</span></span><span class="rc alt" data-r="2" style="--xl:2.476%;--wl:91.746%;--xc:17.334%;--wc:28.35%"><span>R2</span></span><span class="rc" data-r="3" style="--xl:94.224%;--wl:2.64%;--xc:45.699%;--wc:29.577%"><span>R3</span></span><span class="rc alt" data-r="4" style="--xl:96.866%;--wl:1.653%;--xc:75.294%;--wc:18.519%"><span>R4</span></span><span class="rc" data-r="5" style="--xl:98.602%;--wl:0.21%;--xc:94.749%;--wc:2.343%"><span>R5</span></span></div>        <div class="lc gh g-architect" data-role="architect" role="button" tabindex="0">Architect <span class="cnt">· 1</span></div><div class="tc gh g-architect"><span class="hid">1 agent · 5 tasks hidden</span></div>
+        <div class="lc ag g-architect" style="height:28px"><span class="nm" title="arch-ab">arch-ab</span><span class="n">5</span></div>
+        <div class="tc ag g-architect" style="height:28px"><div class="bar t-other o-completed" id="t-abd-phase-c_end-fixes_readability-r1-triage" tabindex="0" data-r="1" data-b="abd-phase-c.end-fixes.readability-r1-triage" style="--xl:2.228%;--wl:0.061%;--xc:14.553%;--wc:0.679%;top:4px" data-card data-id="abd-phase-c.end-fixes.readability-r1-triage" data-st="closed" data-ti="c-end: triage" data-de="Triage every finding filed by abd-phase-c.end-fixes.readability-r1-qa into as few fixes as possible." data-lb="phase-c · stack:phase-c · stage:triage" data-m="Task	abd-phase-c.end-fixes.readability-r1-triage
+Type	other · bead task
+Agent	arch-ab (architect)
+Outcome	completed
+Assigned	Tue Dec 15 21:45 by ab-lead
+Started	Tue Dec 15 21:45
+Closed	Tue Dec 15 21:46
+Duration	1m
+Round	1 of 5
+Chain	abd-phase-c.end-fixes.readability-r1-qa → abd-phase-c.end-fixes.readability-r2-fix
+Prev → next	abd-phase-c.end-fixes.readability-r1-qa → abd-phase-c.end-fixes.readability-r2-fix" data-fl=""><span class="w" style="width:11.45%"></span><span class="s" style="left:11.45%"></span><span class="l">readability-r1-triage</span></div><div class="bar t-other o-completed" id="t-abd-phase-c_end-fixes_readability-r2-triage" tabindex="0" data-r="2" data-b="abd-phase-c.end-fixes.readability-r2-triage" style="--xl:2.893%;--wl:0.015%;--xc:22.006%;--wc:0.163%;top:4px" data-card data-id="abd-phase-c.end-fixes.readability-r2-triage" data-st="closed" data-ti="c-end: triage" data-de="Triage every finding filed by abd-phase-c.end-fixes.readability-r2-qa into as few fixes as possible." data-lb="phase-c · stack:phase-c · stage:triage" data-m="Task	abd-phase-c.end-fixes.readability-r2-triage
+Type	other · bead task
+Agent	arch-ab (architect)
+Outcome	completed
+Assigned	Tue Dec 15 21:53 by ab-lead
+Started	Tue Dec 15 21:53
+Closed	Tue Dec 15 21:53
+Duration	0m
+Round	2 of 5
+Chain	abd-phase-c.end-fixes.readability-r2-qa → abd-phase-c.end-fixes.budget-comments-fix
+Prev → next	abd-phase-c.end-fixes.readability-r2-qa → abd-phase-c.end-fixes.budget-comments-fix" data-fl=""><span class="w" style="width:44.431%"></span><span class="s" style="left:44.431%"></span><span class="l">readability-r2-triage</span></div><div class="bar t-other o-completed" id="t-abd-phase-c_end-fixes_budget-comments-triage" tabindex="0" data-r="3" data-b="abd-phase-c.end-fixes.budget-comments-triage" style="--xl:94.669%;--wl:0.031%;--xc:50.685%;--wc:0.348%;top:4px" data-card data-id="abd-phase-c.end-fixes.budget-comments-triage" data-st="closed" data-ti="c-end: triage" data-de="Triage every finding filed by abd-phase-c.end-fixes.budget-comments-qa into as few fixes as possible." data-lb="phase-c · stack:phase-c · stage:triage" data-m="Task	abd-phase-c.end-fixes.budget-comments-triage
+Type	other · bead task
+Agent	arch-ab (architect)
+Outcome	completed
+Assigned	Wed Dec 16 16:46 by ab-lead
+Started	Wed Dec 16 16:46
+Closed	Wed Dec 16 16:47
+Duration	0m
+Round	3 of 5
+Chain	abd-phase-c.end-fixes.budget-comments-qa → abd-phase-c.end-fixes.report-gaps-fix
+Prev → next	abd-phase-c.end-fixes.budget-comments-qa → abd-phase-c.end-fixes.report-gaps-fix" data-fl=""><span class="w" style="width:77.16%"></span><span class="s" style="left:77.16%"></span><span class="l">budget-comments-triage</span></div><div class="bar t-other o-completed" id="t-abd-phase-c_end-fixes_report-gaps-triage" tabindex="0" data-r="4" data-b="abd-phase-c.end-fixes.report-gaps-triage" style="--xl:97.266%;--wl:0.019%;--xc:79.774%;--wc:0.214%;top:4px" data-card data-id="abd-phase-c.end-fixes.report-gaps-triage" data-st="closed" data-ti="c-end: triage" data-de="Triage every finding filed by abd-phase-c.end-fixes.report-gaps-qa into as few fixes as possible." data-lb="phase-c · stack:phase-c · stage:triage" data-m="Task	abd-phase-c.end-fixes.report-gaps-triage
+Type	other · bead task
+Agent	arch-ab (architect)
+Outcome	completed
+Assigned	Wed Dec 16 17:18 by ab-lead
+Started	Wed Dec 16 17:18
+Closed	Wed Dec 16 17:18
+Duration	0m
+Round	4 of 5
+Chain	abd-phase-c.end-fixes.report-gaps-qa → abd-phase-c.end-fixes.report-gaps-r2-fix
+Prev → next	abd-phase-c.end-fixes.report-gaps-qa → abd-phase-c.end-fixes.report-gaps-r2-fix" data-fl=""><span class="w" style="width:88.979%"></span><span class="s" style="left:88.979%"></span><span class="l">report-gaps-triage</span></div><div class="bar t-other o-completed" id="t-abd-phase-c_end-fixes_report-gaps-r2-triage" tabindex="0" data-r="5" data-b="abd-phase-c.end-fixes.report-gaps-r2-triage" style="--xl:98.813%;--wl:0.013%;--xc:97.108%;--wc:0.151%;top:4px" data-card data-id="abd-phase-c.end-fixes.report-gaps-r2-triage" data-st="closed" data-ti="c-end: triage" data-de="Triage every finding filed by abd-phase-c.end-fixes.report-gaps-r2-qa into as few fixes as possible." data-lb="phase-c · stack:phase-c · stage:triage" data-m="Task	abd-phase-c.end-fixes.report-gaps-r2-triage
+Type	other · bead task
+Agent	arch-ab (architect)
+Outcome	completed
+Assigned	Wed Dec 16 17:37 by ab-lead
+Started	Wed Dec 16 17:37
+Closed	Wed Dec 16 17:38
+Duration	0m
+Round	5 of 5
+Chain	abd-phase-c.end-fixes.report-gaps-r2-qa
+Prev → next	abd-phase-c.end-fixes.report-gaps-r2-qa → —" data-fl=""><span class="w" style="width:86.981%"></span><span class="s" style="left:86.981%"></span><span class="l">report-gaps-r2-triage</span></div></div>
+        <div class="lc gh g-dev" data-role="dev" role="button" tabindex="0">Dev <span class="cnt">· 2</span></div><div class="tc gh g-dev"><span class="hid">2 agents · 5 tasks hidden</span></div>
+        <div class="lc ag g-dev" style="height:28px"><span class="nm" title="ledger">ledger</span><span class="n">4</span></div>
+        <div class="tc ag g-dev" style="height:28px"><div class="bar t-fix o-completed" id="t-abd-phase-c_end-fixes_readability-r1-fix" tabindex="0" data-r="0" data-b="abd-phase-c.end-fixes.readability-r1-fix" style="--xl:1.172%;--wl:0.976%;--xc:2.722%;--wc:10.938%;top:4px" data-card data-id="abd-phase-c.end-fixes.readability-r1-fix" data-st="closed" data-ti="c-end: fix abd-vgup: phase c report readability (Rand 12-15 15:15): text size/contrast, titles over bars, deferred bars" data-de="Fix blocking finding abd-vgup (round 1), filed by ab-quality in abd-phase-c.end-phase_review.
+
+Remedy: One fix for abd-vgup, c-1&#x27;s missed readability deliverable (docs/plans/phase-c/intent.md c-1): (1) body text at least 14px in full-contrast ink; (2) sprint titles never overlap Gantt bars; (3) deferred sprints are not drawn as open red bars running to generated_at. Edit the source crates/atm-bd-types/python/atm_bd/report_templates/phase-report.css (site/reports/assets copy byte-identical) and phase_report_layout.py, then regenerate the phase reports. Production .py stays at or under the 7057 cap; no raise. Evidence: arch-ai on #444 @ e016281d.
+
+Commit the fix on the sprint&#x27;s stack, then close this bead. The filing reviewer&#x27;s verification follows.
+
+## Deliverables
+1. One fix for abd-vgup, c-1&#x27;s missed readability deliverable (docs/plans/phase-c/intent.md c-1): (1) body text at least 14px in full-contrast ink; (2) sprint titles never overlap Gantt bars; (3) deferred sprints are not drawn as open red bars running to generated_at. Edit the source crates/atm-bd-types/python/atm_bd/report_templates/phase-report.css (site/reports/assets copy byte-identical) and phase_report_layout.py, then regenerate the phase reports. Production .py stays at or under the 7057 cap; no raise. Evidence: arch-ai on #444 @ e016281d." data-lb="phase-c · stack:phase-c · stage:fix" data-m="Task	abd-phase-c.end-fixes.readability-r1-fix
+Type	fix · bead task
+Agent	ledger (dev)
+Outcome	completed
+Assigned	Tue Dec 15 21:32 by ab-lead
+Started	Tue Dec 15 21:33
+Closed	Tue Dec 15 21:44
+Duration	12m
+Round	before QA rounds
+Prev → next	— → abd-phase-c.end-fixes.readability-r1-qa" data-fl=""><span class="w" style="width:7.002%"></span><span class="s" style="left:7.002%"></span><span class="l">readability-r1-fix</span></div><div class="bar t-fix o-completed" id="t-abd-phase-c_end-fixes_readability-r2-fix" tabindex="0" data-r="1" data-b="abd-phase-c.end-fixes.readability-r2-fix" style="--xl:2.29%;--wl:0.185%;--xc:15.247%;--wc:2.069%;top:4px" data-card data-id="abd-phase-c.end-fixes.readability-r2-fix" data-st="closed" data-ti="c-end: fix abd-c-readability-f1: regenerate r2, rp, b, dog1 reports with the readability renderer" data-de="Fix blocking finding abd-c-readability-f1 (round 2), filed by ab-quality in abd-phase-c.end-fixes.readability-r1-qa.
+
+Remedy: Finish readability-r1&#x27;s remedy: regenerate the r2, rp, b and dog1 phase reports (index.html and gantt.html) from their committed phase.json with the head renderer, and commit them on fix/phase-c-readability (PR 445). No code change, no .py lines. Evidence: abd-c-readability-f1, ab-quality @ b81e8f6d.
+
+Commit the fix on the sprint&#x27;s stack, then close this bead. The filing reviewer&#x27;s verification follows.
+
+## Deliverables
+1. Finish readability-r1&#x27;s remedy: regenerate the r2, rp, b and dog1 phase reports (index.html and gantt.html) from their committed phase.json with the head renderer, and commit them on fix/phase-c-readability (PR 445). No code change, no .py lines. Evidence: abd-c-readability-f1, ab-quality @ b81e8f6d." data-lb="phase-c · stack:phase-c · stage:fix" data-m="Task	abd-phase-c.end-fixes.readability-r2-fix
+Type	fix · bead task
+Agent	ledger (dev)
+Outcome	completed
+Assigned	Tue Dec 15 21:46 by ab-lead
+Started	Tue Dec 15 21:46
+Closed	Tue Dec 15 21:48
+Duration	2m
+Round	1 of 5
+Chain	abd-phase-c.end-fixes.readability-r1-qa → abd-phase-c.end-fixes.readability-r2-fix
+Prev → next	abd-phase-c.end-fixes.readability-r1-triage → abd-phase-c.end-fixes.readability-r2-qa" data-fl=""><span class="w" style="width:13.928%"></span><span class="s" style="left:13.928%"></span><span class="l">readability-r2-fix</span></div><div class="bar t-fix o-completed" id="t-abd-phase-c_end-fixes_report-gaps-fix" tabindex="0" data-r="3" data-b="abd-phase-c.end-fixes.report-gaps-fix" style="--xl:95.363%;--wl:1.501%;--xc:58.459%;--wc:16.817%;top:4px" data-card data-id="abd-phase-c.end-fixes.report-gaps-fix" data-st="closed" data-ti="c-end: fix ab-lead-report-01MA0QSH5ZKPFHW1N4CD3BACC3: phase report: finding beads flagged, broken links, decided_by not recorded" data-de="Fix blocking finding ab-lead-report-01MA0QSH5ZKPFHW1N4CD3BACC3 (round 1), filed by ab-lead in ab-lead.
+
+Remedy: (1) phase_report.py:249 task_beads: exclude stage finding so finding records are not flagged bead-closed-no-task-close (abd-c-4.group-triage stays a true positive). (2) rows with no sprint (phase_report task) must not emit #s// or #s/None/ links: give phase-end rows a real key or no link. (3) Decided by shows not recorded on every row though metadata.triage_bead is set on abd-c-4-f2, abd-vgup, abd-phase-c-review-f1, abd-c-readability-f1: find why the render input lacks it and fix. Test each. Lands in 0.25.36.
+
+Commit the fix on the sprint&#x27;s stack, then close this bead. The filing reviewer&#x27;s verification follows.
+
+## Deliverables
+1. (1) phase_report.py:249 task_beads: exclude stage finding so finding records are not flagged bead-closed-no-task-close (abd-c-4.group-triage stays a true positive). (2) rows with no sprint (phase_report task) must not emit #s// or #s/None/ links: give phase-end rows a real key or no link. (3) Decided by shows not recorded on every row though metadata.triage_bead is set on abd-c-4-f2, abd-vgup, abd-phase-c-review-f1, abd-c-readability-f1: find why the render input lacks it and fix. Test each. Lands in 0.25.36." data-lb="phase-c · stack:phase-c · stage:fix" data-m="Task	abd-phase-c.end-fixes.report-gaps-fix
+Type	fix · bead task
+Agent	ledger (dev)
+Outcome	completed
+Assigned	Wed Dec 16 16:55 by ab-lead
+Started	Wed Dec 16 16:56
+Closed	Wed Dec 16 17:13
+Duration	19m
+Round	3 of 5
+Chain	abd-phase-c.end-fixes.budget-comments-qa → abd-phase-c.end-fixes.report-gaps-fix
+Prev → next	abd-phase-c.end-fixes.budget-comments-triage → abd-phase-c.end-fixes.report-gaps-qa" data-fl=""><span class="w" style="width:4.085%"></span><span class="s" style="left:4.085%"></span><span class="l">report-gaps-fix</span></div><div class="bar t-fix o-completed" id="t-abd-phase-c_end-fixes_report-gaps-r2-fix" tabindex="0" data-r="4" data-b="abd-phase-c.end-fixes.report-gaps-r2-fix" style="--xl:97.388%;--wl:1.131%;--xc:81.141%;--wc:12.672%;top:4px" data-card data-id="abd-phase-c.end-fixes.report-gaps-r2-fix" data-st="closed" data-ti="c-end: fix abd-c-report-gaps-f1: #452 is 3 lines over the cap after #447" data-de="Fix blocking finding abd-c-report-gaps-f1 (round 2), filed by ab-quality in abd-phase-c.end-fixes.report-gaps-qa.
+
+Remedy: Rebase fix/phase-c-report-gaps on develop 76b4eb0a (#447 landed, cap 7288). #452 measures 7291: cut 3 non-comment production lines within the #452 change so line-budget passes at 7288. No cap raise. Evidence: abd-c-report-gaps-f1, ab-quality @ 84a9e31b.
+
+Commit the fix on the sprint&#x27;s stack, then close this bead. The filing reviewer&#x27;s verification follows.
+
+## Deliverables
+1. Rebase fix/phase-c-report-gaps on develop 76b4eb0a (#447 landed, cap 7288). #452 measures 7291: cut 3 non-comment production lines within the #452 change so line-budget passes at 7288. No cap raise. Evidence: abd-c-report-gaps-f1, ab-quality @ 84a9e31b." data-lb="phase-c · stack:phase-c · stage:fix" data-m="Task	abd-phase-c.end-fixes.report-gaps-r2-fix
+Type	fix · bead task
+Agent	ledger (dev)
+Outcome	completed
+Assigned	Wed Dec 16 17:20 by ab-lead
+Started	Wed Dec 16 17:20
+Closed	Wed Dec 16 17:34
+Duration	14m
+Round	4 of 5
+Chain	abd-phase-c.end-fixes.report-gaps-qa → abd-phase-c.end-fixes.report-gaps-r2-fix
+Prev → next	abd-phase-c.end-fixes.report-gaps-triage → abd-phase-c.end-fixes.report-gaps-r2-qa" data-fl=""><span class="w" style="width:2.268%"></span><span class="s" style="left:2.268%"></span><span class="l">report-gaps-r2-fix</span></div></div>
+        <div class="lc ag g-dev" style="height:28px"><span class="nm" title="tally">tally</span><span class="n">1</span></div>
+        <div class="tc ag g-dev" style="height:28px"><div class="bar t-fix o-completed" id="t-abd-phase-c_end-fixes_budget-comments-fix" tabindex="0" data-r="2" data-b="abd-phase-c.end-fixes.budget-comments-fix" style="--xl:94.067%;--wl:0.155%;--xc:43.943%;--wc:1.741%;top:4px" data-card data-id="abd-phase-c.end-fixes.budget-comments-fix" data-st="closed" data-ti="c-end: fix rand-ruling-2026-12-16-comments-exempt: line_budget.py: comment-only lines are exempt" data-de="Fix blocking finding rand-ruling-2026-12-16-comments-exempt (round 1), filed by arch-ab in arch-ab.
+
+Remedy: Rand 16 Dec (ab3.txt): comments and tests are exempt from line count. In .github/scripts/line_budget.py skip lines whose first non-space char is # (blank lines and docstrings still count); add a case to .github/scripts/tests/test_line_budget.py; re-base the ci.yml cap once to the measured count (integrate/phase-c measures 7017 non-comment; a re-measure, not a raise). CI-script change only, no package .py lines. Mirrors hexide-bd#311.
+
+Commit the fix on the sprint&#x27;s stack, then close this bead. The filing reviewer&#x27;s verification follows.
+
+## Deliverables
+1. Rand 16 Dec (ab3.txt): comments and tests are exempt from line count. In .github/scripts/line_budget.py skip lines whose first non-space char is # (blank lines and docstrings still count); add a case to .github/scripts/tests/test_line_budget.py; re-base the ci.yml cap once to the measured count (integrate/phase-c measures 7017 non-comment; a re-measure, not a raise). CI-script change only, no package .py lines. Mirrors hexide-bd#311." data-lb="phase-c · stack:phase-c · stage:fix" data-m="Task	abd-phase-c.end-fixes.budget-comments-fix
+Type	fix · bead task
+Agent	tally (dev)
+Outcome	completed
+Assigned	Wed Dec 16 16:39 by ab-lead
+Started	Wed Dec 16 16:39
+Closed	Wed Dec 16 16:41
+Duration	2m
+Round	2 of 5
+Chain	abd-phase-c.end-fixes.readability-r2-qa → abd-phase-c.end-fixes.budget-comments-fix
+Prev → next	abd-phase-c.end-fixes.readability-r2-triage → abd-phase-c.end-fixes.budget-comments-qa" data-fl=""><span class="w" style="width:29.671%"></span><span class="s" style="left:29.671%"></span><span class="l">budget-comments-fix</span></div></div>
+        <div class="lc gh g-qa" data-role="qa" role="button" tabindex="0">QA <span class="cnt">· 1</span></div><div class="tc gh g-qa"><span class="hid">1 agent · 5 tasks hidden</span></div>
+        <div class="lc ag g-qa" style="height:28px"><span class="nm" title="ab-quality">ab-quality</span><span class="n">5</span></div>
+        <div class="tc ag g-qa" style="height:28px"><div class="bar t-qa o-completed" id="t-abd-phase-c_end-fixes_readability-r1-qa" tabindex="0" data-r="1" data-b="abd-phase-c.end-fixes.readability-r1-qa" style="--xl:2.15%;--wl:0.077%;--xc:13.676%;--wc:0.861%;top:4px" data-card data-id="abd-phase-c.end-fixes.readability-r1-qa" data-st="closed" data-ti="c-end: verify the fix of abd-vgup" data-de="Fix verification of abd-phase-c.end-fixes.readability-r1-fix for finding abd-vgup, by its filing reviewer ab-quality only, after its checked task closes." data-lb="phase-c · stack:phase-c · stage:qa" data-m="Task	abd-phase-c.end-fixes.readability-r1-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Tue Dec 15 21:44 by ab-lead
+Started	Tue Dec 15 21:44
+Closed	Tue Dec 15 21:45
+Duration	1m
+Round	1 of 5
+Chain	abd-phase-c.end-fixes.readability-r1-qa → abd-phase-c.end-fixes.readability-r2-fix
+Prev → next	abd-phase-c.end-fixes.readability-r1-fix → abd-phase-c.end-fixes.readability-r1-triage" data-fl=""><span class="w" style="width:4.975%"></span><span class="s" style="left:4.975%"></span><span class="l">readability-r1-qa</span></div><div class="bar t-qa o-completed" id="t-abd-phase-c_end-fixes_readability-r2-qa" tabindex="0" data-r="2" data-b="abd-phase-c.end-fixes.readability-r2-qa" style="--xl:2.476%;--wl:0.416%;--xc:17.334%;--wc:4.657%;top:4px" data-card data-id="abd-phase-c.end-fixes.readability-r2-qa" data-st="closed" data-ti="c-end: verify the fix of abd-c-readability-f1" data-de="Fix verification of abd-phase-c.end-fixes.readability-r2-fix for finding abd-c-readability-f1, by its filing reviewer ab-quality only, after its checked task closes." data-lb="phase-c · stack:phase-c · stage:qa" data-m="Task	abd-phase-c.end-fixes.readability-r2-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Tue Dec 15 21:48 by ab-lead
+Started	Tue Dec 15 21:48
+Closed	Tue Dec 15 21:53
+Duration	5m
+Round	2 of 5
+Chain	abd-phase-c.end-fixes.readability-r2-qa → abd-phase-c.end-fixes.budget-comments-fix
+Prev → next	abd-phase-c.end-fixes.readability-r2-fix → abd-phase-c.end-fixes.readability-r2-triage" data-fl=""><span class="w" style="width:0.959%"></span><span class="s" style="left:0.959%"></span><span class="l">readability-r2-qa</span></div><div class="bar t-qa o-completed" id="t-abd-phase-c_end-fixes_budget-comments-qa" tabindex="0" data-r="3" data-b="abd-phase-c.end-fixes.budget-comments-qa" style="--xl:94.224%;--wl:0.443%;--xc:45.699%;--wc:4.971%;top:4px" data-card data-id="abd-phase-c.end-fixes.budget-comments-qa" data-st="closed" data-ti="c-end: verify the fix of rand-ruling-2026-12-16-comments-exempt" data-de="Fix verification of abd-phase-c.end-fixes.budget-comments-fix for finding rand-ruling-2026-12-16-comments-exempt, by its filing reviewer arch-ab only, after its checked task closes." data-lb="phase-c · stack:phase-c · stage:qa" data-m="Task	abd-phase-c.end-fixes.budget-comments-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Wed Dec 16 16:41 by ab-lead
+Started	Wed Dec 16 16:41
+Closed	Wed Dec 16 16:46
+Duration	5m
+Round	3 of 5
+Chain	abd-phase-c.end-fixes.budget-comments-qa → abd-phase-c.end-fixes.report-gaps-fix
+Prev → next	abd-phase-c.end-fixes.budget-comments-fix → abd-phase-c.end-fixes.budget-comments-triage" data-fl=""><span class="w" style="width:1.058%"></span><span class="s" style="left:1.058%"></span><span class="l">budget-comments-qa</span></div><div class="bar t-qa o-completed" id="t-abd-phase-c_end-fixes_report-gaps-qa" tabindex="0" data-r="4" data-b="abd-phase-c.end-fixes.report-gaps-qa" style="--xl:96.866%;--wl:0.398%;--xc:75.294%;--wc:4.464%;top:4px" data-card data-id="abd-phase-c.end-fixes.report-gaps-qa" data-st="closed" data-ti="c-end: verify the fix of ab-lead-report-01MA0QSH5ZKPFHW1N4CD3BACC3" data-de="Fix verification of abd-phase-c.end-fixes.report-gaps-fix for finding ab-lead-report-01MA0QSH5ZKPFHW1N4CD3BACC3, by its filing reviewer ab-lead only, after its checked task closes." data-lb="phase-c · stack:phase-c · stage:qa" data-m="Task	abd-phase-c.end-fixes.report-gaps-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Wed Dec 16 17:13 by ab-lead
+Started	Wed Dec 16 17:13
+Closed	Wed Dec 16 17:18
+Duration	5m
+Round	4 of 5
+Chain	abd-phase-c.end-fixes.report-gaps-qa → abd-phase-c.end-fixes.report-gaps-r2-fix
+Prev → next	abd-phase-c.end-fixes.report-gaps-fix → abd-phase-c.end-fixes.report-gaps-triage" data-fl=""><span class="w" style="width:0.993%"></span><span class="s" style="left:0.993%"></span><span class="l">report-gaps-qa</span></div><div class="bar t-qa o-completed" id="t-abd-phase-c_end-fixes_report-gaps-r2-qa" tabindex="0" data-r="5" data-b="abd-phase-c.end-fixes.report-gaps-r2-qa" style="--xl:98.602%;--wl:0.21%;--xc:94.749%;--wc:2.343%;top:4px" data-card data-id="abd-phase-c.end-fixes.report-gaps-r2-qa" data-st="closed" data-ti="c-end: verify the fix of abd-c-report-gaps-f1" data-de="Fix verification of abd-phase-c.end-fixes.report-gaps-r2-fix for finding abd-c-report-gaps-f1, by its filing reviewer ab-quality only, after its checked task closes." data-lb="phase-c · stack:phase-c · stage:qa" data-m="Task	abd-phase-c.end-fixes.report-gaps-r2-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Wed Dec 16 17:35 by ab-lead
+Started	Wed Dec 16 17:35
+Closed	Wed Dec 16 17:37
+Duration	3m
+Round	5 of 5
+Chain	abd-phase-c.end-fixes.report-gaps-r2-qa
+Prev → next	abd-phase-c.end-fixes.report-gaps-r2-fix → abd-phase-c.end-fixes.report-gaps-r2-triage" data-fl=""><span class="w" style="width:2.657%"></span><span class="s" style="left:2.657%"></span><span class="l">report-gaps-r2-qa</span></div></div>
+        <div class="ov">
+<div class="rb" data-r="1" style="--xl:2.15%;--wl:0.325%;--xc:13.676%;--wc:3.64%"></div><div class="rb alt" data-r="2" style="--xl:2.476%;--wl:91.746%;--xc:17.334%;--wc:28.35%"></div><div class="rb" data-r="3" style="--xl:94.224%;--wl:2.64%;--xc:45.699%;--wc:29.577%"></div><div class="rb alt" data-r="4" style="--xl:96.866%;--wl:1.653%;--xc:75.294%;--wc:18.519%"></div><div class="rb" data-r="5" style="--xl:98.602%;--wl:0.21%;--xc:94.749%;--wc:2.343%"></div><div class="tk l-1h-d l-1h-p" style="left:2.205%"><span>21:45</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-6h-p l-1h-d l-1h-p" style="left:3.42%"><span>22:00</span></div><div class="tk l-1h-d l-1h-p" style="left:4.635%"><span>22:15</span></div><div class="tk l-1h-d l-1h-p" style="left:5.849%"><span>22:30</span></div><div class="tk l-1h-d l-1h-p" style="left:7.064%"><span>22:45</span></div><div class="tk l-6h-d l-1h-d l-1h-p" style="left:8.279%"><span>23:00</span></div><div class="tk l-1h-d l-1h-p" style="left:9.494%"><span>23:15</span></div><div class="tk l-1h-d l-1h-p" style="left:10.709%"><span>23:30</span></div><div class="tk l-1h-d l-1h-p" style="left:11.924%"><span>23:45</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p day" style="left:13.138%"><span>Wed 16</span></div><div class="tk l-1h-d l-1h-p" style="left:14.353%"><span>00:15</span></div><div class="tk l-1h-d l-1h-p" style="left:15.568%"><span>00:30</span></div><div class="tk l-1h-d l-1h-p" style="left:16.783%"><span>00:45</span></div><div class="tk l-6h-d l-1h-d l-1h-p" style="left:17.998%"><span>01:00</span></div><div class="tk l-1h-d l-1h-p" style="left:19.213%"><span>01:15</span></div><div class="tk l-1h-d l-1h-p" style="left:20.427%"><span>01:30</span></div><div class="tk l-1h-d l-1h-p" style="left:21.642%"><span>01:45</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-6h-p l-1h-d l-1h-p" style="left:22.857%"><span>02:00</span></div><div class="tk l-1h-d l-1h-p" style="left:24.072%"><span>02:15</span></div><div class="tk l-1h-d l-1h-p" style="left:25.287%"><span>02:30</span></div><div class="tk l-1h-d l-1h-p" style="left:26.502%"><span>02:45</span></div><div class="tk l-6h-d l-1h-d l-1h-p" style="left:27.717%"><span>03:00</span></div><div class="tk l-1h-d l-1h-p" style="left:28.931%"><span>03:15</span></div><div class="tk l-1h-d l-1h-p" style="left:30.146%"><span>03:30</span></div><div class="tk l-1h-d l-1h-p" style="left:31.361%"><span>03:45</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-6h-p l-1h-d l-1h-p" style="left:32.576%"><span>04:00</span></div><div class="tk l-1h-d l-1h-p" style="left:33.791%"><span>04:15</span></div><div class="tk l-1h-d l-1h-p" style="left:35.006%"><span>04:30</span></div><div class="tk l-1h-d l-1h-p" style="left:36.22%"><span>04:45</span></div><div class="tk l-6h-d l-1h-d l-1h-p" style="left:37.435%"><span>05:00</span></div><div class="tk l-1h-d l-1h-p" style="left:38.65%"><span>05:15</span></div><div class="tk l-1h-d l-1h-p" style="left:39.865%"><span>05:30</span></div><div class="tk l-1h-d l-1h-p" style="left:41.08%"><span>05:45</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:42.295%"><span>06:00</span></div><div class="tk l-1h-d l-1h-p" style="left:43.51%"><span>06:15</span></div><div class="tk l-1h-d l-1h-p" style="left:44.724%"><span>06:30</span></div><div class="tk l-1h-d l-1h-p" style="left:45.939%"><span>06:45</span></div><div class="tk l-6h-d l-1h-d l-1h-p" style="left:47.154%"><span>07:00</span></div><div class="tk l-1h-d l-1h-p" style="left:48.369%"><span>07:15</span></div><div class="tk l-1h-d l-1h-p" style="left:49.584%"><span>07:30</span></div><div class="tk l-1h-d l-1h-p" style="left:50.799%"><span>07:45</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-6h-p l-1h-d l-1h-p" style="left:52.013%"><span>08:00</span></div><div class="tk l-1h-d l-1h-p" style="left:53.228%"><span>08:15</span></div><div class="tk l-1h-d l-1h-p" style="left:54.443%"><span>08:30</span></div><div class="tk l-1h-d l-1h-p" style="left:55.658%"><span>08:45</span></div><div class="tk l-6h-d l-1h-d l-1h-p" style="left:56.873%"><span>09:00</span></div><div class="tk l-1h-d l-1h-p" style="left:58.088%"><span>09:15</span></div><div class="tk l-1h-d l-1h-p" style="left:59.303%"><span>09:30</span></div><div class="tk l-1h-d l-1h-p" style="left:60.517%"><span>09:45</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-6h-p l-1h-d l-1h-p" style="left:61.732%"><span>10:00</span></div><div class="tk l-1h-d l-1h-p" style="left:62.947%"><span>10:15</span></div><div class="tk l-1h-d l-1h-p" style="left:64.162%"><span>10:30</span></div><div class="tk l-1h-d l-1h-p" style="left:65.377%"><span>10:45</span></div><div class="tk l-6h-d l-1h-d l-1h-p" style="left:66.592%"><span>11:00</span></div><div class="tk l-1h-d l-1h-p" style="left:67.806%"><span>11:15</span></div><div class="tk l-1h-d l-1h-p" style="left:69.021%"><span>11:30</span></div><div class="tk l-1h-d l-1h-p" style="left:70.236%"><span>11:45</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:71.451%"><span>12:00</span></div><div class="tk l-1h-d l-1h-p" style="left:72.666%"><span>12:15</span></div><div class="tk l-1h-d l-1h-p" style="left:73.881%"><span>12:30</span></div><div class="tk l-1h-d l-1h-p" style="left:75.095%"><span>12:45</span></div><div class="tk l-6h-d l-1h-d l-1h-p" style="left:76.31%"><span>13:00</span></div><div class="tk l-1h-d l-1h-p" style="left:77.525%"><span>13:15</span></div><div class="tk l-1h-d l-1h-p" style="left:78.74%"><span>13:30</span></div><div class="tk l-1h-d l-1h-p" style="left:79.955%"><span>13:45</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-6h-p l-1h-d l-1h-p" style="left:81.17%"><span>14:00</span></div><div class="tk l-1h-d l-1h-p" style="left:82.385%"><span>14:15</span></div><div class="tk l-1h-d l-1h-p" style="left:83.599%"><span>14:30</span></div><div class="tk l-1h-d l-1h-p" style="left:84.814%"><span>14:45</span></div><div class="tk l-6h-d l-1h-d l-1h-p" style="left:86.029%"><span>15:00</span></div><div class="tk l-1h-d l-1h-p" style="left:87.244%"><span>15:15</span></div><div class="tk l-1h-d l-1h-p" style="left:88.459%"><span>15:30</span></div><div class="tk l-1h-d l-1h-p" style="left:89.674%"><span>15:45</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-6h-p l-1h-d l-1h-p" style="left:90.888%"><span>16:00</span></div><div class="tk l-1h-d l-1h-p" style="left:92.103%"><span>16:15</span></div><div class="tk l-1h-d l-1h-p" style="left:93.318%"><span>16:30</span></div><div class="tk l-1h-d l-1h-p" style="left:94.533%"><span>16:45</span></div><div class="tk l-6h-d l-1h-d l-1h-p" style="left:95.748%"><span>17:00</span></div><div class="tk l-1h-d l-1h-p" style="left:96.963%"><span>17:15</span></div><div class="tk l-1h-d l-1h-p" style="left:98.178%"><span>17:30</span></div><div class="dt m-l l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:1.172%">Tue Dec 15 21:32</div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:14.293%"><span>21:45</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:49.163%"><span>16:45</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:62.772%"><span>17:00</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:76.381%"><span>17:15</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:89.99%"><span>17:30</span></div><div class="dt m-c c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:2.722%">Tue Dec 15 21:32</div><div class="dt m-c c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:43.943%">Wed Dec 16 16:39</div><div class="brk m-c" style="left:22.169%;width:21.774%"><span>18h 46m idle</span></div>        </div>
+      </div>
+    </div>
+<div class="idle"><b>Idle this sprint:</b> ab-lead</div>    <section class="disc ok"><h3>Discrepancies — abd-phase-c.end-fixes (0)</h3>
+<div class="none">No discrepancies.</div></section>
+  </section>
+</section>
+<div class="foot">Built by <code>python -m atm_bd.phase_report_layout phase.json index.html --tz America/Los_Angeles</code>. Source generated_at 2026-12-17T01:54:27.740361Z (UTC). Bars run assigned → closed; the dark tick marks started_at; open items run to generated_at. Collapsed gaps hide stretches of more than 60 min in which no task of that sprint was running.</div>
+</div>
+<div id="card" role="tooltip"></div>
+<script src="../../../assets/phase-report.js"></script>
+</body>
+</html>
