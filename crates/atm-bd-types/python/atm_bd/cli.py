@@ -181,7 +181,7 @@ def verify(
         if isinstance(raw, Refusal):
             raise CommandFailure(raw.message(Hook.START))
         root = raw.get("root")
-        if isinstance(root, str) and "-phase-" in root:
+        if isinstance(root, str):
             _validate_bead_models(
                 [
                     bead
@@ -204,6 +204,7 @@ def verify(
 
 
 def _validate_bead_models(beads: list[dict], *, warn_prefix: bool = False) -> list[str]:
+    beads = [bead for bead in beads if not isinstance(bead, dict) or bead.get("status") != "closed"]
     try:
         issues = validate_phase(beads)
     except (AttributeError, KeyError, TypeError, ValueError) as error:

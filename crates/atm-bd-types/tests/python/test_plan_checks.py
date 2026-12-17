@@ -169,6 +169,57 @@ def test_validate_plan_refuses_misprefixed_child_with_phase_prefix_remedy(tmp_pa
         cli.verify("p", cwd=tmp_path, plan=plan.relative_to(tmp_path))
 
 
+def test_validate_plan_skips_models_for_closed_pre_model_phase(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from atm_bd import cli
+
+    root = {
+        "id": "old-phase-c",
+        "status": "open",
+        "issue_type": "epic",
+        "labels": ["phase-c", "stage:root"],
+        "metadata": {"phase": "c", "integration_branch": "integrate/phase-c"},
+    }
+    legacy = {"id": "legacy", "status": "closed", "labels": ["phase-c", "stage:sprint"], "metadata": {}}
+    (tmp_path / ".atm-bd").mkdir()
+    (tmp_path / ".atm-bd" / "phase-c.toml").write_text('phase = "c"\nteam = "team"\nroot = "old-phase-c"\n')
+    plan = tmp_path / "phase-c.jsonl"
+    plan.write_text(json.dumps(root) + "\n" + json.dumps(legacy) + "\n")
+    loaded = SimpleNamespace(profile=SimpleNamespace(validate_plan=lambda *_: []), context=SimpleNamespace())
+    monkeypatch.setattr(cli, "_load", lambda *_: loaded)
+    monkeypatch.setattr(cli.phase, "_raw", lambda *_: {"root": root["id"]})
+
+    cli.verify("c", cwd=tmp_path, plan=plan.relative_to(tmp_path))
+
+
+def test_validate_plan_checks_models_when_root_has_no_phase_marker(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from atm_bd import cli, cron_errors
+
+    root = {
+        "id": "custom-root",
+        "status": "open",
+        "issue_type": "epic",
+        "labels": ["phase-p", "stage:root"],
+        "metadata": {"phase": "p", "integration_branch": "main"},
+    }
+    sprint = {"id": "custom-sprint", "status": "open", "parent": root["id"], "labels": ["phase-p", "stage:sprint"]}
+    (tmp_path / ".atm-bd").mkdir()
+    (tmp_path / ".atm-bd" / "phase-p.toml").write_text('phase = "p"\nteam = "team"\nroot = "custom-root"\n')
+    plan = tmp_path / "phase-p.jsonl"
+    plan.write_text(json.dumps(root) + "\n" + json.dumps(sprint) + "\n")
+    loaded = SimpleNamespace(profile=SimpleNamespace(validate_plan=lambda *_: []), context=SimpleNamespace())
+    monkeypatch.setattr(cli, "_load", lambda *_: loaded)
+    monkeypatch.setattr(cli.phase, "_raw", lambda *_: {"root": root["id"]})
+
+    with pytest.raises(
+        cron_errors.CommandFailure, match=r"PHASE_BEADS_INVALID: custom-sprint: description: Field required"
+    ):
+        cli.verify("p", cwd=tmp_path, plan=plan.relative_to(tmp_path))
+
+
 def test_validate_plan_preserves_phase_config_refusal(tmp_path, monkeypatch):
     import pytest
     from atm_bd import cli, cron_errors
