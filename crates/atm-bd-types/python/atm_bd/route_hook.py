@@ -19,7 +19,7 @@ def worker(raw, module=None):
 
     if (doctor := answer_doctor(raw)) is not None:
         return json.dumps(doctor)
-    if module and json.loads(raw).get("hook", "").startswith("cron."):
+    if module and module != json.loads(raw).get("hook") and json.loads(raw).get("hook", "").startswith("cron."):
         sys.stdin = io.StringIO(raw)
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
@@ -68,7 +68,10 @@ def main():
             )
             print(result.stdout.strip())
             return
-        print(worker(raw, sys.argv[2] if len(sys.argv) > 2 else None))
+        hook = json.loads(raw).get("hook")
+        args = sys.argv[2:]
+        module = next((arg for arg in args if arg != hook), None)
+        print(worker(raw, module))
     except BaseException as error:  # noqa: BLE001 - hooks must always return a protocol reply
         message = f"PHASE_CONFIG_INVALID: {type(error).__name__}: {error}. Run atm-bd install for the phase profile and retry."
         try:

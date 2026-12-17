@@ -103,7 +103,7 @@ def hook_stage(profile, root: Path) -> tuple[list[dict], list[dict]]:
     return graphs, issues
 
 
-def compile_transactions(root: Path, *, route_root: Path | None = None, sources: dict[str, Path] | None = None) -> dict:
+def compile_transactions(root: Path, *, sources: dict[str, Path] | None = None) -> dict:
     sources = sources or {p.relative_to(root).as_posix(): p for p in root.rglob("*") if p.is_file()}
     profile = tomllib.loads(sources["profile.toml"].read_text())
     roles = tomllib.loads(sources["roles.toml"].read_text())["roles"]
@@ -132,8 +132,6 @@ def compile_transactions(root: Path, *, route_root: Path | None = None, sources:
 
     # formula steps: formula PRODUCES bead(stage) assigned to role with template
     steps_by_template = defaultdict(set)
-    stages_by_template = defaultdict(set)
-    closes = []  # (template file, stage-or-None, message, evidence)
     formula_templates = {
         Path(path) for path in sources if Path(path).parent.name == "formulas" and path.endswith(".formula.toml.j2")
     }
@@ -216,7 +214,6 @@ def compile_transactions(root: Path, *, route_root: Path | None = None, sources:
                 issues.append({"status": "UNMAPPED ASSIGNEE", "where": ev, "message": step["assignee"]})
             edge(f"bead:{st}", "ASSIGNED TO", f"agent:{role}", ev + f" via {template}")
             steps_by_template[template].add(role)
-            stages_by_template[template].add(st)
 
     def formula_named(path):  # a pour names its formula by path; match the profile's formula by file name
         hits = [rel(f) for f in formula_templates if f.name == Path(path).name]
@@ -254,8 +251,6 @@ def compile_transactions(root: Path, *, route_root: Path | None = None, sources:
                             edge(f"bead:{m.group(1)}", "CONSUMED BY", f"agent:{a}", ev)
                         if m := re.search(r"atm task close .*? (?:completed|refused|cancelled) --template (\S+)", c):
                             edge(f"agent:{a}", "PRODUCES", f"message:{m.group(1)}", ev)
-                            for st in stages_by_template.get(r, ()):
-                                closes.append((st, f"message:{m.group(1)}", ev))
 
     # Route declarations are the profile's dispatch contract.
     routes, seen = set(), set()
@@ -278,6 +273,9 @@ def compile_transactions(root: Path, *, route_root: Path | None = None, sources:
                     {"status": "DUPLICATE ROUTE", "where": str(key), "message": "keep one route per hook and type"}
                 )
             seen.add(key)
+            if row["hook"] == "task.close":
+                template = profile.get("templates", {}).get(kind, kind)
+                edge(f"message:{template}", "CONSUMED BY", "hook:task.close", f"profile.toml route {kind}")
         if row["hook"] == "task.close":
             routes.update(stage.removeprefix("stage:") for stage in row.get("stages", []))
 

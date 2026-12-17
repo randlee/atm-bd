@@ -317,3 +317,38 @@ def test_atm_hook_argument_is_not_a_cron_module(tmp_path, hook):
     )
     assert json.loads(completed.stdout)["result"] == "pass-through"
     assert completed.stderr == ""
+
+
+def test_missing_bd_show_result_is_not_a_cache_failure(environment):
+    repo, _ = environment
+    from types import SimpleNamespace
+
+    from atm_bd.bd import Bd
+
+    calls = []
+
+    def runner(args, **kwargs):
+        calls.append(args)
+        return SimpleNamespace(returncode=1, stderr="no issues found matching the provided IDs", stdout="")
+
+    assert result(routes.route(Request(), "task.close", repo, bd=Bd(repo, runner=runner)))["result"] == "not-applicable"
+    assert len(calls) == 1 and calls[0][:2] == ["bd", "show"]
+
+
+def test_cron_hook_argument_does_not_replace_explicit_module(tmp_path):
+    import subprocess
+    import sys
+
+    from atm_bd import route_hook
+
+    module = tmp_path / "cron.py"
+    module.write_text('print(\'{"result":"pass-through"}\')\n')
+    run = subprocess.run(
+        [sys.executable, str(route_hook.__file__), "--worker", "cron.tick", str(module)],
+        input='{"hook":"cron.tick"}',
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert json.loads(run.stdout)["result"] == "pass-through"
+    assert run.stderr == ""

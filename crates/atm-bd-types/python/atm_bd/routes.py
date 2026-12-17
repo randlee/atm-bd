@@ -78,6 +78,8 @@ def route(req, hook: str, repo: Path, *, bd=None):
                 list(dict.fromkeys([req.task_id, *variables.ids()]))
             )
         except BdError as error:
+            if "no issues found matching the provided IDs" in str(error):
+                return HookReply.not_applicable()
             return Refusal(ErrorId.CACHE_UNAVAILABLE, phase=variables.phase, reason=str(error))
         beads = {b["id"]: b for b in records}
         task = beads.get(req.task_id, {})

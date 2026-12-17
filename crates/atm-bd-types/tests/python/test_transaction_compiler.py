@@ -441,6 +441,9 @@ stages = ["stage:dev"]
     report = repo / "site/reports" / cli._reports_version(repo) / "mini/compiler.json"
     model = json.loads(report.read_text())
     assert model["link"]["task_close_routes"] == ["dev"]
+    assert any(
+        edge["to"] == "hook:task.close" and edge["ev"] == "profile.toml route dev-close" for edge in model["edges"]
+    )
     assert not any(issue["status"] == "NO-HANDLER" for issue in model["issues"])
 
 
