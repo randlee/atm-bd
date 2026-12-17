@@ -23,11 +23,7 @@ def route(req, hook: str, repo: Path, *, bd=None):
     if values is None:
         for path in (repo / ".atm-bd").glob("phase-*.toml"):
             config = phase._raw(path)
-            if (
-                isinstance(config, dict)
-                and (root := config.get("root"))
-                and _under_root(req.task_id, root)
-            ):
+            if isinstance(config, dict) and (root := config.get("root")) and _under_root(req.task_id, root):
                 return Refusal(ErrorId.REQUEST_INVALID, field="template", fix="use the template for this stage")
         return HookReply.not_applicable()
     if kind is None:

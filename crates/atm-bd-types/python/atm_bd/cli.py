@@ -165,9 +165,7 @@ def verify(
     root, raw = _phase_root(repo, phase_name)
     if plan is None:
         if root:
-            beads = Bd(repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS).phase(
-                phase_name, include_closed=True
-            )
+            beads = Bd(repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS).phase(phase_name, include_closed=True)
             _validate_bead_models(
                 beads,
                 root=root,
