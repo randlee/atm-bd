@@ -19,7 +19,7 @@ def worker(raw, module=None):
 
     if (doctor := answer_doctor(raw)) is not None:
         return json.dumps(doctor)
-    if module:
+    if module and json.loads(raw).get("hook", "").startswith("cron."):
         sys.stdin = io.StringIO(raw)
         out = io.StringIO()
         with contextlib.redirect_stdout(out):

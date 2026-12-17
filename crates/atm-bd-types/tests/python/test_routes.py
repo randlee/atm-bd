@@ -259,3 +259,61 @@ def test_model_is_resolved_from_manifest_root(environment):
     req = Request()
     row = {"id": req.task_id, "metadata": {"phase": "a"}, "labels": ["stage:dev"]}
     assert result(routes.route(req, "task.close", repo, bd=FakeBd([row])))["result"] == "pass-through"
+
+
+@pytest.mark.parametrize("hook", ["task.close", "task.assign", "task.start"])
+def test_atm_hook_argument_is_not_a_cron_module(tmp_path, hook):
+    import os
+    import subprocess
+    import sys
+
+    from atm_bd import route_hook
+    from conftest import request_json
+
+    config = tmp_path / ".atm-bd"
+    config.mkdir()
+    (config / "phase-a.toml").write_text('root = "abc-phase-a"\n[plugin]\nprofile = "fixture"\n')
+    helper = tmp_path / ".claude/skills/atm-beads/scripts/profile-python.py"
+    helper.parent.mkdir(parents=True)
+    helper.write_text(f"def selected(repo, profile): return {sys.executable!r}\n")
+    profile = tmp_path / "fixture"
+    scripts = profile / "scripts"
+    scripts.mkdir(parents=True)
+    (profile / "profile.toml").write_text(
+        f'[[routes]]\nhook = "{hook}"\ntypes = ["sample"]\n'
+        'model = "atm_bd.models.route_contract:PhaseVars"\nscript = "scripts/route.py"\n'
+    )
+    (scripts / "route.py").write_text(
+        "from atm_bd_types import HookReply\ndef run(req, variables, beads): return HookReply.pass_through()\n"
+    )
+    site = tmp_path / "site"
+    site.mkdir()
+    (site / "sitecustomize.py").write_text(
+        "from atm_bd import routes\n"
+        f"routes.plugins.registry = lambda: {{'fixture': __import__('pathlib').Path({str(profile)!r})}}\n"
+        "class FakeBd:\n"
+        " def __init__(self, *args, **kwargs): pass\n"
+        " def show(self, ids): return [{'id': ids[0], 'metadata': {'phase': 'a'}, 'labels': ['stage:dev']}]\n"
+        "routes.Bd = FakeBd\n"
+    )
+    envelope = json.loads(
+        request_json(hook, op={"op": "close", "outcome": "completed"} if hook == "task.close" else None)
+    )
+    envelope["phase"] = "a"
+    envelope["request"]["task_id"] = "abc-phase-a.1"
+    raw = b"---\nmetadata:\n  type: sample\n---\nbody"
+    envelope["request"]["message_source"] = {
+        "Template": {"raw_file_bytes": list(raw), "explicit_values": {"phase": "a"}}
+    }
+    env = {**os.environ, "PYTHONPATH": str(site)}
+    completed = subprocess.run(
+        [sys.executable, str(route_hook.__file__), hook],
+        input=json.dumps(envelope),
+        capture_output=True,
+        text=True,
+        check=True,
+        cwd=tmp_path,
+        env=env,
+    )
+    assert json.loads(completed.stdout)["result"] == "pass-through"
+    assert completed.stderr == ""
