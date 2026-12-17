@@ -1,45 +1,80 @@
 hook: task.close
+start: request
 inputs:
-  route: {values: [common, findings, refused]}
-  bead: {values: [closed, open, in_progress, hooked]}
-  owner: {values: [caller, other]}
-  certificate: {values: [none, valid]}
-  findings: {values: [poured, missing, blocking-unlinked, wrong-sprint]}
-baseline: {route: common, bead: closed, owner: caller, certificate: none, findings: poured}
-start: route
+  request: {values: [valid, invalid]}
+  phase: {values: [lite, other, missing]}
+  read: {values: [ok, fails]}
+  children: {values: [none, present]}
+  stage: {values: [dev, fix, land, qa, triage, review, audit, unknown]}
+  outcome: {values: [completed, refused, cancelled]}
+  status: {values: [closed, open, in_progress, hooked]}
+  evidence: {values: [valid, invalid]}
+  findings: {values: [valid, invalid, missing, blocking]}
+baseline: {request: valid, phase: lite, read: ok, children: none, stage: dev, outcome: completed, status: closed, evidence: valid, findings: valid}
 decisions:
-  - id: route
-    ask: Which script did the router select?
+  - id: request
+    ask: Valid request?
     edges:
-      - {id: route.common, baseline: true, to: closed}
-      - {id: route.findings, given: {route: findings}, to: findings}
-      - {id: route.refused, given: {route: refused}, to: claim}
-  - id: findings
-    ask: Do the supplied beads confirm the findings and sprint?
+      - {id: request.valid, baseline: true, to: read}
+      - {id: request.invalid, given: {request: invalid}, to: invalid-request}
+  - id: read
+    ask: Bead read succeeds?
     edges:
-      - {id: findings.poured, baseline: true, to: closed}
-      - {id: findings.missing, given: {findings: missing}, to: not-poured}
-      - {id: findings.blocker, given: {findings: blocking-unlinked}, to: not-poured}
-      - {id: findings.sprint, given: {findings: wrong-sprint}, to: invalid-sprint}
-      - {id: findings.certified, given: {certificate: valid}, to: handled}
-  - id: claim
-    ask: Does the caller still own an active claim?
+      - {id: read.ok, baseline: true, to: phase}
+      - {id: read.fails, given: {read: fails}, to: unavailable}
+  - id: phase
+    ask: Matching phase?
     edges:
-      - {id: claim.none, baseline: true, to: handled}
-      - {id: claim.active, given: {bead: in_progress}, to: claimed}
-      - {id: claim.hooked, given: {bead: hooked}, to: claimed}
-      - {id: claim.other, given: {bead: hooked, owner: other}, to: handled}
-      - {id: claim.certified, given: {bead: hooked, certificate: valid}, to: handled}
+      - {id: phase.match, baseline: true, to: stage}
+      - {id: phase.other, given: {phase: other}, to: not-applicable}
+      - {id: phase.missing, given: {phase: missing}, to: not-applicable}
+  - id: stage
+    ask: Routed stage?
+    edges:
+      - {id: stage.dev, baseline: true, to: outcome}
+      - {id: stage.fix, given: {stage: fix}, to: handled}
+      - {id: stage.land, given: {stage: land}, to: handled}
+      - {id: stage.review, given: {stage: review}, to: handled}
+      - {id: stage.audit, given: {stage: audit}, to: handled}
+      - {id: stage.qa, given: {stage: qa}, to: qa}
+      - {id: stage.triage, given: {stage: triage}, to: triage}
+      - {id: stage.unknown, given: {stage: unknown}, to: not-applicable}
+  - id: outcome
+    ask: Close outcome?
+    edges:
+      - {id: outcome.completed, baseline: true, to: evidence}
+      - {id: outcome.refused, given: {outcome: refused}, to: handled}
+      - {id: outcome.cancelled, given: {outcome: cancelled, status: in_progress}, to: claimed}
+      - {id: outcome.hooked, given: {outcome: refused, status: hooked}, to: claimed}
+  - id: evidence
+    ask: Valid commit evidence?
+    edges:
+      - {id: evidence.valid, baseline: true, to: closed}
+      - {id: evidence.invalid, given: {evidence: invalid}, to: bad-evidence}
+  - id: qa
+    ask: Valid findings IDs?
+    edges:
+      - {id: qa.valid, baseline: true, to: closed}
+      - {id: qa.invalid, given: {findings: invalid}, to: invalid-findings}
+      - {id: qa.missing, given: {findings: missing}, to: missing-findings}
+      - {id: qa.blocking, given: {findings: blocking}, to: missing-findings}
+  - id: triage
+    ask: Released parent held for children?
+    edges:
+      - {id: triage.closed, baseline: true, to: handled}
+      - {id: triage.children, given: {status: open, children: present}, to: handled}
   - id: closed
-    ask: Is the caller's bead closed or self-certified?
+    ask: Bead closed?
     edges:
       - {id: closed.yes, baseline: true, to: handled}
-      - {id: closed.no, given: {bead: open}, to: not-closed}
-      - {id: closed.other, given: {bead: open, owner: other}, to: handled}
-      - {id: closed.certified, given: {bead: open, certificate: valid}, to: handled}
+      - {id: closed.no, given: {status: open}, to: not-closed}
 outcomes:
   handled: {result: handled, actions: [task.close, cron.trigger]}
+  invalid-request: {result: refused, error: REQUEST_INVALID}
+  not-applicable: {result: not-applicable}
+  unavailable: {result: refused, error: CACHE_UNAVAILABLE}
+  missing-findings: {result: refused, error: FINDINGS_NOT_POURED}
   claimed: {result: refused, error: BEAD_STILL_CLAIMED}
+  bad-evidence: {result: refused, error: FIX_EVIDENCE}
+  invalid-findings: {result: refused, error: FINDINGS_IDS_INVALID}
   not-closed: {result: refused, error: BEAD_NOT_CLOSED}
-  not-poured: {result: refused, error: FINDINGS_NOT_POURED}
-  invalid-sprint: {result: refused, error: REQUEST_INVALID}

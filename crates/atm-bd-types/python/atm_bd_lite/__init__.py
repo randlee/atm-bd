@@ -37,6 +37,14 @@ def require_skills(repo: Path) -> None:
 class PhaseProfile(CoreProfile):
     """Lite differs from the core in its hook and cron script names and its required external skills."""
 
+    def hook_adapters(self) -> dict:
+        from .hook_adapter import adapter
+
+        root = Path(__file__).parent / "assets/skills/atm-bd-lite"
+        if not root.is_dir():
+            root = Path(__file__).resolve().parents[4] / "plugins/atm-bd-lite"
+        return {"diagrams/task-close.yaml": adapter(root / "scripts/atm-bd-task-hook-impl.py")}
+
     def install(self, ctx: PhaseContext) -> list[str]:
         require_skills(ctx.beads_repo)
         return super().install(ctx)
