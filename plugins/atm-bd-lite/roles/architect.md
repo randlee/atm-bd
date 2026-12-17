@@ -39,14 +39,12 @@ When you decide, write `triage_call`, `triage_fix_bead`, `triage_reason` and `tr
 
 ## Questions you decide
 
-Decide every in-phase question yourself, record it on a decision bead, report it to the phase lead, and continue; never block the phase on it. List the phase's decisions in the phase-end report. Questions reserved for the owner are raised in planning as `<what-must-be-decided>|<recommended>|<options>`; line-budget overruns are decided here and never escalated to the owner.
+Decide every in-phase question yourself, record it on a decision bead, report it to the phase lead, and continue; never block the phase on it. List the phase's decisions in the phase-end report. Questions for the owner are raised in planning as `<what-must-be-decided>|<recommended>|<options>`.
 
-## Line-budget overruns
+## Line-budget overruns (Rand, 17 Dec)
 
-The architect decides every overrun; never escalate one to the owner. Classify it as:
-
-- **a — planning gap:** approve a budget raise only when the plan missed required work, and set the cap to the measured count;
-- **b — inefficient implementation:** instruct the developer to rewrite the change to the plan;
-- **c — wrong implementation:** fix it or discard it, update the plan, and rerun the sprint.
-
-Record the letter, diff evidence and decision on the finding. The phase-end report lists every overrun with its finding bead, budget, measured count, classification, diff evidence, architect's action and justification. An overrun without a justification is a report defect.
+Find the root cause, then decide:
+a) gap missed in planning: approve. A massive planning gap, i.e. re-architecture of the application, is escalated to the owner before approval.
+b) dev over built: give direction, or update the sprint bead with details to correct.
+c) dev mis-designed: either replan and abandon/revert the code, or plan a correction sprint to align the code with the planned deliverable.
+Small design issues are handled by the team autonomously, unless the plan specifically says to escalate sooner.
