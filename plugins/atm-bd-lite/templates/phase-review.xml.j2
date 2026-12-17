@@ -15,7 +15,7 @@ metadata:
 set -euo pipefail
 bd close {{ task_id | string | cdata_escape }}
 VARS="${TMPDIR:-/tmp}/{{ task_id | string | cdata_escape }}-qa-pass.json"
-jq -cn --arg sha '{{ commit | string | cdata_escape }}' --arg warning '' --arg identity "$ATM_IDENTITY" --arg team "$ATM_TEAM" '{sha:$sha,warning:$warning,identity:$identity,team:$team}' > "$VARS"
+jq -cn --arg phase '{{ phase | string | cdata_escape }}' --arg sprint '{{ task_id | string | cdata_escape }}' --arg sha '{{ commit | string | cdata_escape }}' --arg warning '' --arg identity "$ATM_IDENTITY" --arg team "$ATM_TEAM" '{phase:$phase,sprint:$sprint,sha:$sha,warning:$warning,identity:$identity,team:$team}' > "$VARS"
 atm task close {{ task_id | string | cdata_escape }} completed --template {{ templates | string | cdata_escape }}/qa-pass.md.j2 --vars "$VARS"
 ```
 If findings remain, write their objects to `${TMPDIR:-/tmp}/$TASK_ID-findings.json` in the QA findings JSON shape, set `IDS` to a JSON array of their bead IDs (for example `IDS='["abc.1","abc.2"]'`), and close with the QA findings template instead:
@@ -24,7 +24,7 @@ set -euo pipefail
 TASK_ID='{{ task_id | string | cdata_escape }}'
 FINDINGS_FILE="${TMPDIR:-/tmp}/$TASK_ID-findings.json"
 VARS="${TMPDIR:-/tmp}/{{ task_id | string | cdata_escape }}-qa-findings.json"
-jq -c --arg sha '{{ commit | string | cdata_escape }}' --argjson ids "$IDS" --arg warning '' --arg identity "$ATM_IDENTITY" --arg team "$ATM_TEAM" '{sha:$sha,ids:$ids,findings:.findings,warning:$warning,identity:$identity,team:$team}' "$FINDINGS_FILE" > "$VARS"
+jq -c --arg phase '{{ phase | string | cdata_escape }}' --arg sprint '{{ task_id | string | cdata_escape }}' --arg sha '{{ commit | string | cdata_escape }}' --argjson ids "$IDS" --arg warning '' --arg identity "$ATM_IDENTITY" --arg team "$ATM_TEAM" '{phase:$phase,sprint:$sprint,sha:$sha,ids:$ids,findings:.findings,warning:$warning,identity:$identity,team:$team}' "$FINDINGS_FILE" > "$VARS"
 atm task close "$TASK_ID" completed --template {{ templates | string | cdata_escape }}/qa-findings.md.j2 --vars "$VARS"
 ```]]></instructions>
 </atm-review>

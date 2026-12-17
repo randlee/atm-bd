@@ -99,7 +99,10 @@ class CoreProfile:
         name, repo = _config(ctx).phase, ctx.beads_repo
         scripts = repo / ".claude" / "skills" / ctx.profile / "scripts"
         manifest = plugins.registry().get(ctx.profile)
-        routed = bool(manifest and tomllib.loads((manifest / "profile.toml").read_text()).get("routes"))
+        profile_root = manifest / "skills" / ctx.profile if manifest else None
+        if profile_root is not None and not (profile_root / "profile.toml").is_file():
+            profile_root = manifest
+        routed = bool(profile_root and tomllib.loads((profile_root / "profile.toml").read_text()).get("routes"))
         commands = [
             atm.hook_command(
                 hook, Path(__file__).with_name("route_hook.py") if routed else scripts / f"{hook}.py", name, repo

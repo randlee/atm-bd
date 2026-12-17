@@ -3,11 +3,12 @@ name: lite-land-close
 version: 1.0.0
 description: Lite landing completion report.
 format: markdown
-required_variables: [sha]
+required_variables: [phase, sha]
 metadata:
-  examples: {default: {sha: example}}
+  examples: {default: {phase: example, sha: "0000000000000000000000000000000000000000"}}
   type: land-close
 ---
+<!-- phase={{ phase }} -->
 # Land complete
 
 Merged commit: `{{ sha }}`

@@ -77,6 +77,7 @@ exit 1
         "FAIL_UPDATE": str(int(fail)),
         "ATM_IDENTITY": "alice",
         "TASK_ID": "task",
+        "PHASE": "lite",
         "PRIMARY": str(tmp_path),
         "SCRATCH": str(tmp_path),
     }

@@ -27,7 +27,7 @@ git -C "$REPO" fetch origin develop
 mkdir -p "$(dirname "$REPORT_WT")"
 git -C "$REPO" worktree add -b "$REPORT_BRANCH" "$REPORT_WT" origin/develop
 cd "$REPORT_WT"
-PYTHON=$(python3 "$REPO/.claude/skills/atm-bd-lite/scripts/atm_bd_bootstrap.py" --python)
+PYTHON=$(python3 "$REPO/.claude/skills/atm-bd-lite/../atm-beads/scripts/profile-python.py" atm-bd-lite)
 SCRIPT_DIR="$REPO/.claude/skills/atm-bd-lite/scripts"
 SCRIPT="$SCRIPT_DIR/lite-phase-collect.py"
 test -f "$SCRIPT"
@@ -58,7 +58,7 @@ REPO=$(git -C '{{ worktree_path | string | cdata_escape }}' rev-parse --show-top
 SHA=$(git -C "${REPO}-worktrees/phase-report-{{ phase | string | cdata_escape }}" rev-parse HEAD)
 bd close {{ task_id | string | cdata_escape }}
 VARS="${TMPDIR:-/tmp}/{{ task_id | string | cdata_escape }}-report-close.json"
-jq -cn --arg sha "$SHA" '{sha:$sha}' > "$VARS"
+jq -cn --arg phase '{{ phase | string | cdata_escape }}' --arg sha "$SHA" '{phase:$phase,sha:$sha}' > "$VARS"
 atm task close {{ task_id | string | cdata_escape }} completed --template {{ templates | string | cdata_escape }}/land-close.md.j2 --vars "$VARS"
 ```
 ]]></step>

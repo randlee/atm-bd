@@ -9,10 +9,11 @@ defaults:
 metadata:
   examples: {default: {templates: /example/templates, task_id: example, worktree_path: example, phase: example}}
 ---
+<!-- phase={{ phase }} -->
 <atm-task id="{{ task_id }}" mode="lite-phase-triage">
   <worktree><![CDATA[{{ worktree_path | string | cdata_escape }}]]></worktree>
   <steps>
-    <step id="a"><![CDATA[`bd update {{ task_id | string | cdata_escape }} --claim`, then `atm task start {{ task_id | string | cdata_escape }}`. Follow `.atm-bd/atm-bd-lite/roles/architect.md`.]]></step>
+    <step id="a"><![CDATA[`bd update {{ task_id | string | cdata_escape }} --claim`, then `jq -cn --arg phase "{{ phase }}" --arg task_id "{{ task_id }}" '{phase:$phase,task_id:$task_id}' | atm task start {{ task_id | string | cdata_escape }} --template {{ templates | string | cdata_escape }}/task-start.md.j2 --vars -`. Follow `.atm-bd/atm-bd-lite/roles/architect.md`.]]></step>
     <step id="b"><![CDATA[Read the phase-review and findings-audit reports from this bead's `metadata.phase_review_bead` and `metadata.findings_audit_bead`. Give every finding one call per `.atm-bd/atm-bd-lite/roles/architect.md`: `fix` (grouped), `decision` (carried to the next phase), `declined`, `ceremony` or `duplicate`. Pour each fix group (about ten findings, listed in the request's `findings`) as a CHILD of this fixes bead using the finding-group formula, with parent `{{ task_id | string | cdata_escape }}`. Group by root cause; preserve findings and evidence. Each fix group includes its own QA. Put this bead ID in the fix request's `parent` and pour:
 ```
 sc-compose bead pour .atm-bd/atm-bd-lite/formulas/finding-group.formula.toml.j2 --request <fix-request.json> --json
@@ -29,7 +30,7 @@ else
 fi
 FIXES=$(printf '%s' "$CHILDREN" | jq -c '[.[].id]')
 FIXES_VARS="${TMPDIR:-/tmp}/{{ task_id | string | cdata_escape }}-fixes.json"
-jq -cn --argjson fixes "$FIXES" '{fixes:$fixes}' > "$FIXES_VARS"
+jq -cn --arg phase '{{ phase | string | cdata_escape }}' --argjson fixes "$FIXES" '{phase:$phase,fixes:$fixes}' > "$FIXES_VARS"
 atm task close {{ task_id | string | cdata_escape }} completed --template {{ templates | string | cdata_escape }}/triage-close.md.j2 --vars "$FIXES_VARS"
 ```
 ]]></step>

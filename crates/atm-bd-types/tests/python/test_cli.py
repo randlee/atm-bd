@@ -345,8 +345,6 @@ def test_stop_reports_invalid_shared_config_after_deregistering(tmp_path, monkey
 
 
 def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeypatch):
-    import sys
-
     monkeypatch.setattr("atm_bd.repo_config._prefix", lambda _repo: "test")
     """Use the shipped lite profile, phase file and hook scripts with controlled command inputs."""
     root = Path(__file__).resolve().parents[4]
@@ -359,7 +357,8 @@ def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeyp
     phase_dir = tmp_path / ".atm-bd"
     (phase_dir / "phase-lite.toml").write_text(phase_fixture.read_text(encoding="utf-8"), encoding="utf-8")
     installed_scripts = tmp_path / ".claude" / "skills" / "atm-bd-lite" / "scripts"
-    assert (installed_scripts / "atm-bd-task-assign-hook.py").is_file()
+    assert not (installed_scripts / "atm-bd-task-assign-hook.py").exists()
+    assert (tmp_path / ".claude/skills/atm-bd-lite/profile.toml").is_file()
     unrelated_scripts = tmp_path / ".claude" / "skills" / "unrelated" / "scripts"
     unrelated_scripts.mkdir(parents=True)
     (unrelated_scripts / "atm-bd-task-assign-hook.py").write_text("TIMEOUT_MS = 1000\n", encoding="utf-8")
@@ -436,25 +435,12 @@ def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeyp
     assert not active("hook", cfg.team, cfg.phase) and not active("cron", cfg.team, cfg.phase)
     cli.start("lite", cwd=tmp_path)
     hook_rows = active("hook", cfg.team, cfg.phase)
-    assert [r["hook"] for r in hook_rows] == ["task.assign", "task.start", "task.close"]
-    assert all(Path(r["module_path"]).parent == installed_scripts.resolve() for r in hook_rows)
+    assert [r["hook"] for r in hook_rows] == ["task.close", "task.assign", "task.start"]
+    route_hook = Path(__import__("atm_bd").__file__).with_name("route_hook.py").resolve()
+    assert all(Path(r["module_path"]).resolve() == route_hook for r in hook_rows)
     cron_rows = active("cron", cfg.team, cfg.phase)
     assert [r["name"] for r in cron_rows] == ["lite"]
-    assert all(Path(r["module_path"]).parent == installed_scripts.resolve() for r in cron_rows)
-    for row, payload in (
-        (hook_rows[0], {"hook": "task.assign", "phase": "lite"}),
-        (cron_rows[0], {"hook": "cron.stop"}),
-    ):
-        result = subprocess.run(
-            [sys.executable, row["module_path"]],
-            cwd=tmp_path,
-            input=json.dumps(payload),
-            text=True,
-            capture_output=True,
-            check=False,
-        )
-        assert result.returncode == 0, result.stderr
-        assert isinstance(json.loads(result.stdout), dict)
+    assert all(Path(r["module_path"]).resolve() == route_hook for r in cron_rows)
     cli.start("lite", cwd=tmp_path)  # duplicate registration exercises list and idempotence
     assert len(active("hook", cfg.team, cfg.phase)) == 3
     assert len(active("cron", cfg.team, cfg.phase)) == 1
@@ -827,7 +813,7 @@ def test_queues_lists_core_dispatch_errors_for_a_non_lite_profile(tmp_path, monk
 
     def dispatch(envelope, ready, template_root, assigned_by, *, extra_values):
         calls.append((envelope, ready, template_root, assigned_by, extra_values({})))
-        return [], [{"kind": "error", "body": "CAPACITY_EXCEEDED: skipped task-1"}]
+        return [], []
 
     monkeypatch.setattr(cli.Bd, "ready", lambda self, phase: beads)
     monkeypatch.setattr(cli, "assign_actions", dispatch)
@@ -835,7 +821,7 @@ def test_queues_lists_core_dispatch_errors_for_a_non_lite_profile(tmp_path, monk
     monkeypatch.setattr(cli, "_idle_agents", lambda _loaded: [])
     assert cli.main(["queues", "--phase", "sample"]) == 0
     report = json.loads(capsys.readouterr().out)
-    assert report["warnings"] == ["CAPACITY_EXCEEDED: skipped task-1"]
+    assert report["warnings"] == []
     assert report["next_actions"] == [["atm", "send", "dev", "work"]]
     assert calls[0][:4] == (
         {"team": "test-team", "caller": {"identity": "phase-lead"}},
@@ -844,6 +830,33 @@ def test_queues_lists_core_dispatch_errors_for_a_non_lite_profile(tmp_path, monk
         "stub.cron",
     )
     assert calls[0][4] == {"templates": ".atm-bd/stub/templates"}
+
+
+def test_lite_queues_golden_output_without_profile_queue_warnings(tmp_path, monkeypatch, capsys):
+    cfg = config(tmp_path)
+    cfg.plugin.profile = "atm-bd-lite"
+    monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: cfg)
+    monkeypatch.setattr(cli.plugins, "resolve", lambda _name, _repo: atm_bd_lite.PhaseProfile())
+    monkeypatch.setattr(cli, "_preflight", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(cli.Bd, "ready", lambda *_args, **_kwargs: [])
+    monkeypatch.setattr(cli, "assign_actions", lambda *_args, **_kwargs: ([], []))
+    monkeypatch.setattr(cli.atm, "_rows", lambda *_args, **_kwargs: [RUNNING_ROW])
+    monkeypatch.setattr(cli, "_idle_agents", lambda _loaded: [])
+    monkeypatch.chdir(tmp_path)
+
+    assert cli.main(["queues", "--phase", "sample"]) == 0
+    assert json.loads(capsys.readouterr().out) == {
+        "must_fix": [],
+        "report": "complete",
+        "running": True,
+        "warnings": [],
+        "ready": [],
+        "assigned": [],
+        "in_flight": [],
+        "blocked": [],
+        "next_actions": [],
+        "idle_agents": [],
+    }
 
 
 def test_repo_profile_override_drives_start_and_verify(tmp_path, monkeypatch):

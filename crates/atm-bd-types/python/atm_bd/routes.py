@@ -46,7 +46,10 @@ def route(req, hook: str, repo: Path, *, bd=None):
     root = plugins.registry().get(profile)
     if root is None:
         return Refusal(ErrorId.PHASE_CONFIG_INVALID, cause=f"install profile {profile}")
-    table = tomllib.loads((root / "profile.toml").read_text()).get("routes", [])
+    profile_root = root / "skills" / profile
+    if not (profile_root / "profile.toml").is_file():
+        profile_root = root
+    table = tomllib.loads((profile_root / "profile.toml").read_text()).get("routes", [])
     rows = [r for r in table if r["hook"] == hook]
     row = next((r for r in rows if kind in r["types"]), None) or next((r for r in rows if "_" in r["types"]), None)
     if row is None:
