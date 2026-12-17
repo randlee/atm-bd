@@ -1,6 +1,6 @@
 # Phase d intent
 
-Goal (Rand 16 Dec): Pydantic is the validation layer for verify/pour, TemplateVars at the hook, and the profile compiler, with the same models in all three; JSON schemas are generated from those models (one source); Rust-owned types (HookRequest, PhaseConfig) are not duplicated. Each stage's bead carries only the fields that stage needs. Release 0.25.37.
+Goal (Rand 16 Dec): Pydantic is the validation layer for verify/pour, TemplateVars at the hook, and the profile compiler, with the same models in all three; JSON schemas are generated from those models (one source); Rust-owned types (HookRequest, PhaseConfig) are not duplicated. Each stage's bead carries only the fields that stage needs. Release 0.25.38.
 
 ## Deliverables
 - **d-1** ANC-014: port orchestration's Pydantic bead models as they are first; verify and pour validate every bead with them; atm-beads/schemas are generated from them and stay byte-identical with hexide-bd's; check_model's required-field loop is deleted.
