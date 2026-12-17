@@ -5,10 +5,10 @@ import re
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, AliasChoices, BaseModel, ConfigDict, Field, ValidationError, field_validator
+from pydantic import AfterValidator, AliasChoices, BaseModel, ConfigDict, Field, StrictInt, ValidationError
 
 # the description holds a numbered '## Deliverables' list starting at 1
-DELIVERABLES = r"(?m)^## Deliverables\s*\n(?:\s*\n)*\s*1[.)]\s+\S"
+DELIVERABLES = r"(?m)^## Deliverables[^\n]*\n(?:[^\n#][^\n]*\n|\n)*[ \t]*1[.)][ \t]+\S"
 NonEmpty = Annotated[str, Field(min_length=1)]
 
 
@@ -38,73 +38,56 @@ class Bead(BaseModel):
         return [d.depends_on_id for d in self.dependencies if d.type == "blocks"]
 
 
-class SprintMetadata(BaseModel):
-    model_config = ConfigDict(extra="allow")
-    requirements: IdList
-    adrs: IdList
-    worktree: NonEmpty
-    branch: NonEmpty
-    pr_target: NonEmpty
-    difficulty: Literal["hard", "normal", "fast"]
-    line_budget: int = Field(frozen=True)
-
-
-class SprintBead(Bead):
-    """A stage:sprint container: the plan fields; its dev, sanity and qa beads are poured under it."""
-
-    description: Annotated[str, Field(pattern=DELIVERABLES)]
-    acceptance_criteria: NonEmpty
-    metadata: SprintMetadata
-
-
 class FamilyMetadata(BaseModel):
     model_config = ConfigDict(extra="allow")
     branch: NonEmpty
     worktree: NonEmpty
     pr_target: NonEmpty
-    difficulty: Literal["hard", "normal", "fast"]
+    difficulty: Literal["hard", "normal", "fast", "medium", "easy"]
 
 
-class TaskBead(Bead):
-    pass
+class SprintMetadata(FamilyMetadata):
+    requirements: IdList
+    adrs: IdList
+    line_budget: StrictInt = Field(frozen=True)
+
+
+class SprintBead(Bead):
+    description: Annotated[str, Field(pattern=DELIVERABLES)]
+    acceptance_criteria: NonEmpty
+    metadata: SprintMetadata
 
 
 class DevMetadata(FamilyMetadata):
-    line_budget: int = Field(frozen=True)
+    line_budget: StrictInt = Field(frozen=True)
 
 
-class DevBead(TaskBead):
+class DevBead(Bead):
     metadata: DevMetadata
 
 
-class FixMetadata(DevMetadata):
-    finding_ref: NonEmpty
+class FindingMetadata(BaseModel):
+    model_config = ConfigDict(extra="allow")
     severity: Literal["blocking", "important", "minor"]
     reviewer: NonEmpty
     found_at_commit: NonEmpty
 
 
-class FixBead(TaskBead):
+class FixMetadata(DevMetadata, FindingMetadata):
+    finding_ref: NonEmpty
+
+
+class FixBead(Bead):
     metadata: FixMetadata
 
 
 class QaMetadata(FamilyMetadata):
     checked_bead: NonEmpty
     round: int = Field(ge=1)
-    reviewers_round1: Annotated[
-        list[Annotated[str, Field(pattern=r"^[a-z][a-z0-9_-]*$")]],
-        Field(min_length=1, json_schema_extra={"uniqueItems": True}),
-    ]
-
-    @field_validator("reviewers_round1")
-    @classmethod
-    def unique_reviewers(cls, reviewers: list[str]) -> list[str]:
-        if len(set(reviewers)) != len(reviewers):
-            raise ValueError("duplicate reviewer identities")
-        return reviewers
+    reviewers_round1: list[NonEmpty] = Field(min_length=1)
 
 
-class QaBead(TaskBead):
+class QaBead(Bead):
     metadata: QaMetadata
 
 
@@ -117,39 +100,8 @@ class RootBead(Bead):
     metadata: RootMetadata
 
 
-class GateBead(Bead):
-    pass
-
-
-class FindingMetadata(BaseModel):
-    model_config = ConfigDict(extra="allow")
-    severity: Literal["blocking", "important", "minor"]
-    reviewer: NonEmpty
-    found_at_commit: NonEmpty
-
-
-class FindingBead(TaskBead):
+class FindingBead(Bead):
     metadata: FindingMetadata
-
-
-class LayerRecord(BaseModel):
-    model_config = ConfigDict(extra="allow")
-    branch: NonEmpty
-    pr: int
-    head: NonEmpty
-    base: NonEmpty
-    linked: bool
-
-
-class StackMetadata(BaseModel):
-    model_config = ConfigDict(extra="allow")
-    trunk: NonEmpty
-    stack_number: int | None
-    layers: list[LayerRecord]
-
-
-class StackBead(Bead):
-    metadata: StackMetadata
 
 
 MODELS_BY_STAGE: dict[str, type[Bead]] = {
@@ -158,23 +110,18 @@ MODELS_BY_STAGE: dict[str, type[Bead]] = {
     "stage:qa": QaBead,
     "stage:fix": FixBead,
     "stage:finding": FindingBead,
-    "stage:stack": StackBead,
-    "stage:plan": Bead,
-    "stage:plan-review": Bead,
-    "stage:review": Bead,
-    "stage:subtask": Bead,
-    "stage:plan-hardening": Bead,
-    "stage:plan-finding": Bead,
+    "stage:root": RootBead,
+    **dict.fromkeys(
+        (
+            "stage:" + name
+            for name in "stack triage land audit gate plan plan-review review subtask plan-hardening plan-finding".split()  # noqa: SIM905
+        ),
+        Bead,
+    ),
 }
-MODELS: dict[str, type[Bead]] = {
-    "sprint-bead": SprintBead,
-    "dev-bead": DevBead,
-    "qa-bead": QaBead,
-    "fix-bead": FixBead,
-    "finding-bead": FindingBead,
-    "stack-bead": StackBead,
-    "root-bead": RootBead,
-    "gate-bead": GateBead,
+MODELS = {
+    f"{kind}-bead": MODELS_BY_STAGE[f"stage:{kind}"]
+    for kind in ("sprint", "dev", "qa", "fix", "finding", "stack", "root", "gate")
 }
 
 
@@ -193,35 +140,25 @@ def problems(bead: dict, model: type[Bead]) -> list[str]:
 
 def validate_phase(beads: list[dict]) -> list[str]:
     found = []
-    roots = [b["id"] for b in beads if re.fullmatch(r".+-phase-[a-z0-9]+", str(b.get("id", "")))]
-    by_id = {b["id"]: b for b in beads if isinstance(b.get("id"), str)}
-
-    def phase_root(bead):
-        parent, seen = bead.get("parent"), set()
-        while isinstance(parent, str) and parent not in seen:
-            if parent in roots:
-                return parent
-            seen.add(parent)
-            parent = by_id.get(parent, {}).get("parent")
-        return None
-
+    roots = {
+        ident.split("-phase-", 1)[1]: ident
+        for b in beads
+        if re.fullmatch(r".+-phase-[a-z0-9]+", ident := str(b.get("id", "")))
+    }
     for bead in beads:
         ident, labels = bead.get("id", "?"), bead.get("labels") or []
         if "anchor" in labels:
             continue
-        root = phase_root(bead)
-        if root and not str(ident).startswith(root + "."):
-            found.append(f"{ident}: id must start with {root}.; re-pour the bead under the phase root")
+        phase = next((label[6:] for label in labels if isinstance(label, str) and label.startswith("phase-")), "")
+        root = roots.get(phase)
+        if root and not str(ident).startswith(root):
+            found.append(f"{ident}: id must start with {root}; re-pour the bead under the phase root")
         stages = [label for label in labels if isinstance(label, str) and label.startswith("stage:")]
-        model = (
-            RootBead
-            if ident in roots
-            else GateBead
-            if bead.get("issue_type") == "gate"
-            else MODELS_BY_STAGE.get(stages[0])
-            if len(stages) == 1
-            else None
-        )
+        model = MODELS_BY_STAGE.get(stages[0]) if len(stages) == 1 else None
+        if ident in roots.values():
+            model = RootBead
+        elif bead.get("issue_type") == "gate":
+            model = Bead
         found.extend(problems(bead, model) if model else [f"{ident}: no model"])
         if model is SprintBead:
             children = [
@@ -229,14 +166,13 @@ def validate_phase(beads: list[dict]) -> list[str]:
                 for b in beads
                 if b.get("parent") == ident and any(x in (b.get("labels") or []) for x in ("stage:dev", "stage:fix"))
             ]
-            budgets = [(b.get("metadata") or {}).get("line_budget") for b in children]
-            budget = (bead.get("metadata") or {}).get("line_budget")
-            if (
-                all(type(n) is int for n in budgets)
-                and type(budget) is int
-                and budget != sum(n for n in budgets if isinstance(n, int))
-            ):
-                found.append(f"{ident}: line_budget must equal the sum of its children's line_budget")
+            try:
+                budget = SprintMetadata.model_validate(bead.get("metadata")).line_budget
+                total = sum(DevMetadata.model_validate(child.get("metadata")).line_budget for child in children)
+                if budget != total:
+                    found.append(f"{ident}: line_budget must equal the sum of its children's line_budget")
+            except ValidationError:
+                found.append(f"{ident}: cannot check line_budget sum until the budgets validate")
     return found
 
 

@@ -41,7 +41,9 @@
           "enum": [
             "hard",
             "normal",
-            "fast"
+            "fast",
+            "medium",
+            "easy"
           ],
           "title": "Difficulty",
           "type": "string"

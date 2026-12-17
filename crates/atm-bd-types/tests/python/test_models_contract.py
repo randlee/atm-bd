@@ -61,7 +61,10 @@ def phase_rows():
         "metadata": {"trunk": "develop", "stack_number": None, "layers": []},
     }
     gate = {"id": "p-phase-x.gate", "parent": root["id"], "issue_type": "gate"}
-    return [root, sprint, dev, fix, qa, finding, stack, gate]
+    rows = [root, sprint, dev, fix, qa, finding, stack, gate]
+    for row in rows[1:]:
+        row.setdefault("labels", []).append("phase-x")
+    return rows
 
 
 def test_lite_bead_kinds_and_signed_budget():
@@ -129,3 +132,31 @@ def test_phase_and_self_certification_validation():
     assert PhaseVars(phase="x", self_certify=SelfCertify(**proof)).self_certify is not None
     with pytest.raises(ValidationError):
         PhaseVars.model_validate({"phase": "x", "self_certify": {**proof, "commit": "bad"}})
+
+
+@pytest.mark.parametrize("bad", ["999", 999.0])
+def test_non_integer_child_budget_refuses_and_cannot_disable_sum(bad):
+    rows = phase_rows()
+    rows[2]["metadata"]["line_budget"] = bad
+    errors = validate_phase(rows)
+    assert any("line_budget" in error and "integer" in error for error in errors)
+    assert any("sum" in error for error in errors)
+
+
+@pytest.mark.parametrize("bad", ["1", 1.0])
+def test_non_integer_sprint_budget_refuses_and_cannot_disable_sum(bad):
+    rows = phase_rows()
+    rows[1]["metadata"]["line_budget"] = bad
+    errors = validate_phase(rows)
+    assert any("line_budget" in error and "integer" in error for error in errors)
+    assert any("sum" in error for error in errors)
+
+
+def test_real_lite_phase_bead_shapes_and_hyphenated_phase_ids():
+    path = Path(__file__).parents[1] / "fixtures/phase-d-model-beads.json"
+    rows = json.loads(path.read_text())
+    assert {"stage:triage", "stage:land", "stage:audit", "stage:plan-hardening"} <= {
+        label for row in rows for label in row.get("labels", [])
+    }
+    assert any(row["id"] == "abd-phase-d-ph-s7-c1" for row in rows)
+    assert validate_phase(rows) == []

@@ -41,7 +41,9 @@
           "enum": [
             "hard",
             "normal",
-            "fast"
+            "fast",
+            "medium",
+            "easy"
           ],
           "title": "Difficulty",
           "type": "string"
@@ -58,13 +60,12 @@
         },
         "reviewers_round1": {
           "items": {
-            "pattern": "^[a-z][a-z0-9_-]*$",
+            "minLength": 1,
             "type": "string"
           },
           "minItems": 1,
           "title": "Reviewers Round1",
-          "type": "array",
-          "uniqueItems": true
+          "type": "array"
         }
       },
       "required": [
