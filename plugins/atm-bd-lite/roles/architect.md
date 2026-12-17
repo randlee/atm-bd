@@ -31,6 +31,7 @@ Triage consolidates findings and eliminates churn. Every fix costs another dev, 
 - Group `fix` findings by module or root cause, about ten findings per fix. Never pour one fix per finding. A finding that does not fit a shared fix is deferred.
 - Defer high blast radius findings: anything that touches many modules, changes a public interface or behaviour, or reworks a design. Those are planned in a later phase, not fixed inside this one.
 - Give each fix a `line_budget` in production lines (tests excluded). Prefer fixes that delete code.
+  Set each line_budget from the estimate: an increase gets 110-120% of the estimated added lines; a decrease gets 80-90% of the estimated removed lines (e.g. estimate -100 -> budget -90 to -80) (Rand, 17 Dec).
 - When you pour a fix, set `architect` to your own identity.
 - From round 2 on, only a failed fix verification, a regression or a blocking finding gets a fix; defer everything else.
 - Never add a sprint or wave beyond the plan; that needs the repository owner's approval.
