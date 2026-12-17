@@ -145,13 +145,16 @@ def validate_phase(
         print(f"Selected {count} non-root beads under {root}")
         if not count:
             found.append(f"{root}: no non-root beads selected; re-pour beads under the phase prefix")
-        phase = root.partition("-phase-")[2]
+        phase = phase or root.partition("-phase-")[2]
         for bead in beads:
             if bead.get("id") and bead["id"] not in selected and f"phase-{phase}" in (bead.get("labels") or []):
                 print(f"PLAN WARNING: {bead['id']}: phase bead outside prefix; re-pour under {root}", file=sys.stderr)
     for bead in beads:
         if "id" not in bead or bead.get("id") not in selected:
             continue
+        metadata = bead.get("metadata") or {}
+        if phase and "phase" in metadata and metadata["phase"] != phase:
+            found.append(f"{bead['id']}: metadata.phase must be {phase}; correct the bead phase")
         labels = bead.get("labels") or []
         if "anchor" in labels or bead.get("status") == "closed":
             continue
