@@ -201,11 +201,8 @@ def layout(phase: dict, tz: str = "America/Los_Angeles", command: str = "") -> d
         t["_e"] = ts(t["closed_at"]) if t["closed_at"] else gen
         t["_open"] = not t["closed_at"]
         t["_id"] = "t-" + slug(t["task_id"])
-
-    sprint_of_bead = {t["bead_id"]: t["sprint_id"] for t in tasks}
-    for s in P["sprints"]:
-        for c in s.get("children", []):
-            sprint_of_bead.setdefault(c, s["id"])
+    sprint_of_bead = {c: s["id"] for s in reversed(P["sprints"]) for c in s.get("children", [])}
+    sprint_of_bead.update({t["bead_id"]: t["sprint_id"] for t in tasks})
     last_task_of_bead = {t["bead_id"]: t for t in sorted(tasks, key=lambda t: t["_a"])}
     task_by_id = {t["task_id"]: t for t in tasks}
     discs = []
