@@ -25,9 +25,9 @@ def route(req, hook: str, repo: Path, *, bd=None):
     if kind is None:
         return HookReply.not_applicable()
     name = values.get("phase")
-    if name and name != req.phase:
+    if isinstance(name, str) and name and name != req.phase:
         return HookReply.not_applicable()
-    path = phase._path(repo, str(name or req.phase))
+    path = phase._path(repo, name if isinstance(name, str) and name else req.phase)
     if isinstance(path, Refusal) or not path.is_file():
         return HookReply.not_applicable()
     config = phase._raw(path)

@@ -92,6 +92,7 @@ def test_invalid_vars_and_untyped_never_read(environment):
     repo, _ = environment
     bd = FakeBd([])
     assert "REQUEST_INVALID" in result(routes.route(Request(values={}), "task.close", repo, bd=bd))["message"]
+    assert "REQUEST_INVALID" in result(routes.route(Request(values={"phase": 7}), "task.close", repo, bd=bd))["message"]
     assert "use the template" in result(routes.route(Request(None), "task.close", repo, bd=bd))["message"]
     assert result(routes.route(Request(), "task.start", repo, bd=bd))["result"] == "not-applicable"
     assert not bd.calls
@@ -133,3 +134,81 @@ def test_doctor_and_worker_refusal_have_no_stderr(tmp_path):
     )
     assert json.loads(bad.stdout)["result"] == "refused"
     assert bad.stderr == ""
+
+
+def test_router_spec_covers_every_decision(environment):
+    from pathlib import Path
+
+    import yaml
+    from atm_bd import hook_check
+
+    repo, _ = environment
+    spec = yaml.safe_load((Path(routes.__file__).parent / "diagrams/router.yaml").read_text())
+
+    def run(scenario):
+        req = Request(None if scenario["typed"] == "no" else "known")
+        if scenario["registration"] == "other":
+            req.values = {"phase": "b"}
+        if scenario["model"] == "invalid":
+            req.values = {}
+        row = {"id": req.task_id, "metadata": {"phase": "a"}, "labels": ["stage:dev"]}
+        if scenario["stage"] == "other":
+            row["labels"] = ["stage:qa"]
+        bd = FakeBd(BdError("unavailable") if scenario["read"] == "fails" else [row])
+        hook = "task.start" if scenario["route"] == "missing" else "task.close"
+        reply = result(routes.route(req, hook, repo, bd=bd))
+        if reply["result"] == "refused":
+            reply["error"] = reply["message"].split(":", 1)[0]
+        return reply
+
+    checks = hook_check.check(spec, run)
+    assert all(check["ok"] for check in checks), checks
+
+
+def test_shipped_template_examples_match_declared_route_models():
+    import sys
+    import tomllib
+    from pathlib import Path
+
+    import sc_compose
+    from atm_bd.models.route_contract import load_model
+
+    profile = Path(__file__).resolve().parents[4] / "plugins/atm-bd-lite"
+    table = tomllib.loads((profile / "profile.toml").read_text()).get("routes", [])
+    if not table:
+        pytest.skip("lite routes are introduced on the separate d-3 branch")
+    sys.path.insert(0, str(profile / "scripts"))
+    try:
+        for template in (profile / "templates").glob("*.j2"):
+            fm = sc_compose.parse_template_document(template.read_text()).frontmatter
+            if not fm:
+                continue
+            kind = fm.metadata.get("type")
+            for row in table:
+                if kind in row["types"]:
+                    for values in fm.metadata.get("examples", {}).values():
+                        load_model(row["model"]).model_validate({**fm.defaults, **values})
+    finally:
+        sys.path.pop(0)
+
+
+def test_profiles_with_same_module_name_use_their_own_models(environment):
+    repo, registry = environment
+    for name in ("first", "second"):
+        scripts = registry[name] / "skills" / name / "scripts"
+        package = scripts / "models"
+        package.mkdir()
+        (package / "__init__.py").write_text("")
+        (package / "close.py").write_text(
+            "from typing import Literal\n"
+            "from atm_bd.models.route_contract import PhaseVars\n"
+            f"class Vars(PhaseVars):\n    profile: Literal['{name}']\n"
+        )
+        manifest = registry[name] / "profile.toml"
+        manifest.write_text(manifest.read_text().replace(f"model_{name}:Vars", "models.close:Vars"))
+    first = Request(values={"phase": "a", "profile": "first"})
+    second = Request(values={"phase": "b", "profile": "second"})
+    second.phase, second.task_id = "b", "abc-phase-b.1"
+    for req in (first, second, first):
+        row = {"id": req.task_id, "metadata": {"phase": req.phase}, "labels": ["stage:dev"]}
+        assert result(routes.route(req, "task.close", repo, bd=FakeBd([row])))["result"] == "pass-through"

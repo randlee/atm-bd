@@ -13,7 +13,6 @@ import sc_compose
 import yaml
 
 from . import hook_check
-
 from .models.route_contract import load_model
 
 _RENDER_ERRORS = (IndexError, OSError, TypeError, ValueError, subprocess.TimeoutExpired, sc_compose.ScConfigError)
