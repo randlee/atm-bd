@@ -18,7 +18,17 @@ Waves: d-1 and d-5 first; then d-2, d-3, d-4, d-6 in parallel. Critical path 2, 
 Changing the shared models without hexide-bd's agreement; #398 (carried to the next phase); #434, #438, #439; session-start hooks.
 
 ## Budget
-One cap for the phase, set in d-1, signed by Rand at plan review (estimate about +545 production lines over 7288). Comment-only lines and tests are exempt.
+Dead code is deleted before the raise (rule: delete dead code before any budget raise). A name-reference sweep of every production function and class on develop (16 Dec) found no unreferenced code; the deletions below are the code this phase makes dead, each in the sprint that owns its file:
+
+| Deletion | Sprint | Lines |
+|---|---|---|
+| plan_checks.check_model per-container field loop (plan_checks.py:51-65), replaced by the bead models | d-2 | -15 |
+| cli.queues `getattr(profile, "queue_warnings")` block (cli.py:282-285), replaced by the core skip list for every profile | d-2 | -4 |
+| atm_bd_lite.PhaseProfile.queue_warnings (atm_bd_lite/__init__.py), dead once queues reads skips in the core | d-3 | -13 |
+| cron_collect CAPACITY_EXCEEDED skip entry (cron_collect.py:190-192), check kept | d-5 | -2 |
+| **Total deleted** | | **-34** |
+
+Additions (estimates): d-1 about +420 (models port about 360, TemplateVars/CloseBranch about 40, schema generator about 20), d-2 about +20, d-3 about +70, d-4 about +50, d-5 about +15 Python. Gross about +575; **net of deletions about +541 over 7288, so a cap of about 7829**, set once in d-1 and signed by Rand at plan review. Comment-only lines and tests are exempt.
 
 ## Locked anchors
 ANC-014 (d-1), ANC-015 (all new records), ANC-004/006 (d-2), ANC-011 (d-2), ANC-001/003/005 (d-3), ANC-008 (d-5), ANC-012 (d-1 ports validation models only). Mapping in abd-phase-d design.
