@@ -239,8 +239,8 @@ jobs:
         # "raise the cap and complete including the code in 477 hook checkc" (#447).
         # abd-phase-d.3: measured 111-line increase under arch-hex ruling B.
         # abd-phase-d.2: 50-line miss against its -21 budget; keep cap at the measured count.
-        # abd-phase-d.2.d2-shared-r5-fix: measured +8-line miss against zero target.
-        run: python3 .github/scripts/line_budget.py --budget 7678 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
+        # abd-phase-d.2.d2-schema-r6-fix: measured 38-line reduction.
+        run: python3 .github/scripts/line_budget.py --budget 7632 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
       - name: Line budget test
         run: pipx run pytest -q .github/scripts/tests/test_line_budget.py
 

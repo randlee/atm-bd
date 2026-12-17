@@ -141,7 +141,7 @@ def test_verify_rejects_malformed_live_bead_with_model_field_error(tmp_path, mon
 
     from atm_bd import cli, cron_errors
 
-    root = {"id": "x-phase-p", "issue_type": "epic", "metadata": {}}
+    root = {"id": "x-phase-p", "issue_type": "epic", "metadata": {"difficulty": "invalid"}}
     config = SimpleNamespace(phase="p", plugin=SimpleNamespace(profile="stub"))
     loaded = SimpleNamespace(context=SimpleNamespace(beads_repo=tmp_path), config=config)
     monkeypatch.setattr(cli, "_load", lambda *_: loaded)
@@ -149,9 +149,7 @@ def test_verify_rejects_malformed_live_bead_with_model_field_error(tmp_path, mon
     monkeypatch.setattr(cli.Bd, "phase", lambda *_args, **_kwargs: [root])
     monkeypatch.setattr(cli, "_preflight", lambda *_args, **_kwargs: None)
 
-    with pytest.raises(
-        cron_errors.CommandFailure, match=r"PHASE_BEADS_INVALID: x-phase-p: metadata.integration_branch"
-    ):
+    with pytest.raises(cron_errors.CommandFailure, match=r"PHASE_BEADS_INVALID: x-phase-p: metadata.difficulty"):
         cli.verify("p", cwd=tmp_path)
 
 
@@ -231,7 +229,13 @@ def test_validate_plan_checks_models_when_root_has_no_phase_marker(tmp_path, mon
         "labels": ["phase-p", "stage:root"],
         "metadata": {"phase": "p", "integration_branch": "main"},
     }
-    sprint = {"id": "custom-root.sprint", "status": "open", "parent": root["id"], "labels": ["phase-p", "stage:sprint"]}
+    sprint = {
+        "id": "custom-root.sprint",
+        "status": "open",
+        "parent": root["id"],
+        "labels": ["phase-p", "stage:sprint"],
+        "metadata": {"difficulty": "invalid"},
+    }
     complete_rows([root])
     (tmp_path / ".atm-bd").mkdir()
     (tmp_path / ".atm-bd" / "phase-p.toml").write_text('phase = "p"\nteam = "team"\nroot = "custom-root"\n')
@@ -242,7 +246,7 @@ def test_validate_plan_checks_models_when_root_has_no_phase_marker(tmp_path, mon
     monkeypatch.setattr(cli.phase, "_raw", lambda *_: {"root": root["id"]})
 
     with pytest.raises(
-        cron_errors.CommandFailure, match=r"PHASE_BEADS_INVALID: custom-root.sprint: description: Field required"
+        cron_errors.CommandFailure, match=r"PHASE_BEADS_INVALID: custom-root.sprint: metadata.difficulty"
     ):
         cli.verify("p", cwd=tmp_path, plan=plan.relative_to(tmp_path))
 
