@@ -1,8 +1,7 @@
-{"sprint":"d-1","depends_on":[]}
-{"sprint":"d-10","depends_on":["d-5"]}
-{"sprint":"d-2","depends_on":["d-1"]}
-{"sprint":"d-3","depends_on":["d-1","d-5"]}
-{"sprint":"d-4","depends_on":["d-1"]}
-{"sprint":"d-5","depends_on":[]}
-{"sprint":"d-6","depends_on":["d-1"]}
-{"sprint":"d-7","depends_on":[]}
+{"sprint":"phase-d.1","depends_on":[]}
+{"sprint":"phase-d.2","depends_on":["phase-d.1"]}
+{"sprint":"phase-d.3","depends_on":["phase-d.1","phase-d.5"]}
+{"sprint":"phase-d.5","depends_on":[]}
+{"sprint":"phase-d.6","depends_on":["phase-d.1"]}
+{"sprint":"phase-d.7","depends_on":[]}
+{"sprint":"phase-d.8","depends_on":["phase-d.1"]}
