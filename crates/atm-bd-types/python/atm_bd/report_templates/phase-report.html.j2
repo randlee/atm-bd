@@ -49,7 +49,7 @@ body.{{ c.body }}.z-{{ c.zoom }} .{{ c.cls }}{display:block}
   {% if warnings %}<section class="panel warnbox"><h3>⚠ Warnings ({{ warnings|length }})</h3><table class="tbl"><thead><tr><th>When</th><th>Code</th><th>Message</th></tr></thead><tbody>
   {% for w in warnings %}<tr><td style="white-space:nowrap">{{ w.when|e }}</td><td class="mono"><b>{{ w.code|e }}</b></td><td>{{ w.text|e }}</td></tr>{% endfor %}</tbody></table></section>{% endif %}
   <div class="sumhead">
-    <h2>Sprints</h2><span class="sub" style="color:var(--mute);font-size:12.5px">{{ meta.elapsed }} · one row per sprint, first assign → close · click a row for its Gantt</span>
+    <h2>Sprints</h2><span class="sub" style="color:var(--ink);font-size:14px">{{ meta.elapsed }} · one row per sprint, first assign → close · click a row for its Gantt</span>
     <span style="margin-left:auto;display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--mute)">
       <label>Sort <select data-sort><option value="order">sprint order</option><option value="rounds">most rounds</option><option value="elapsed">longest</option><option value="disc">most flags</option><option value="tasks">most tasks</option></select></label>
       <button type="button" class="chip fl" data-fo aria-pressed="false">⚠ flagged only</button>
@@ -61,7 +61,7 @@ body.{{ c.body }}.z-{{ c.zoom }} .{{ c.cls }}{display:block}
       <div class="sr ax"><div class="lc">Sprint</div><div class="tc"></div><div class="st"><span>rounds</span><span>tasks</span><span>elapsed</span><span>flags</span></div></div>
       {% for r in summary.rows %}
       <a class="sr row{% if r.flag %} flag{% endif %}" href="#s/{{ r.key }}" style="color:inherit;text-decoration:none;--o-order:{{ r.rank.order }};--o-rounds:{{ r.rank.rounds }};--o-elapsed:{{ r.rank.elapsed }};--o-disc:{{ r.rank.disc }};--o-tasks:{{ r.rank.tasks }}">
-        <div class="lc"><span class="k">{{ r.id|e }} <span class="pill {{ 'closed' if r.status == 'closed' else 'open' }}">{{ r.status|e }}</span>{% if r.n_disc %}<span class="pill bad">⚠ {{ r.n_disc }}</span>{% endif %}</span><span class="t">{{ r.short|e }}</span><span class="m">{{ r.rounds_text }} · {{ r.n_tasks }} tasks · {{ r.elapsed }}</span></div>
+        <div class="lc"><span class="k">{{ r.id|e }} <span class="pill {{ r.status if r.status == 'deferred' else ('closed' if r.status == 'closed' else 'open') }}">{{ r.status|e }}</span>{% if r.n_disc %}<span class="pill bad">⚠ {{ r.n_disc }}</span>{% endif %}</span><span class="t">{{ r.short|e }}</span><span class="m">{{ r.rounds_text }} · {{ r.n_tasks }} tasks · {{ r.elapsed }}</span></div>
         <div class="tc"><div class="sbar{% if r.open %} open{% endif %}{% if r.flag %} flag{% endif %}" style="left:{{ r.x }}%;width:{{ r.w }}%" data-card data-id="{{ r.card.id|e }}" data-st="{{ r.card.status|e }}" data-ti="{{ r.card.title|e }}" data-de="{{ r.card.desc|e }}" data-m="{{ r.card.meta|e }}" data-fl="{{ r.card.flags|e }}">
           <span class="cap">{{ r.rounds_text }} · {{ r.elapsed }}{% if r.open %} · open{% endif %}</span><span class="segs">{% for g in r.segs %}<i class="seg-i t-{{ g.type }}" style="left:{{ g.x }}%;width:{{ g.w }}%"></i>{% endfor %}</span></div></div>
         <div class="st"><b>{{ r.n_rounds }}</b><span>{{ r.n_tasks }}</span><span>{{ r.elapsed }}</span>{% if r.n_disc %}<span class="bad">⚠ {{ r.n_disc }}</span>{% else %}<span class="z">—</span>{% endif %}</div>
@@ -106,7 +106,7 @@ body.{{ c.body }}.z-{{ c.zoom }} .{{ c.cls }}{display:block}
     <div class="nav2 onlys" style="padding:8px 12px 0;margin:0">{% if b.prev %}<a href="#s/{{ b.prev }}">← {{ b.prev_id|e }}</a>{% else %}<span></span>{% endif %}<a href="#all/{{ b.key }}">all sprint Gantts</a>{% if b.next %}<a href="#s/{{ b.next }}">{{ b.next_id|e }} →</a>{% else %}<span></span>{% endif %}</div>
     <div class="bh">
       <span class="id">{{ b.id|e }}</span><span class="ttl">{{ b.short|e }}</span>
-      <span class="pill {{ 'closed' if b.status == 'closed' else 'open' }}">{{ b.status|e }}</span>{% if b.n_disc %}<span class="pill bad">⚠ {{ b.n_disc }} discrepanc{{ 'y' if b.n_disc == 1 else 'ies' }}</span>{% endif %}
+      <span class="pill {{ b.status if b.status == 'deferred' else ('closed' if b.status == 'closed' else 'open') }}">{{ b.status|e }}</span>{% if b.n_disc %}<span class="pill bad">⚠ {{ b.n_disc }} discrepanc{{ 'y' if b.n_disc == 1 else 'ies' }}</span>{% endif %}
       <span class="facts"><span><b>{{ b.rounds_text }}</b></span><span><b>{{ b.n_tasks }}</b> tasks</span><span><b>{{ b.elapsed }}</b> elapsed</span><span><b>{{ b.active }}</b> active</span><span>{{ b.start_text|e }} → {{ b.end_text|e }}</span></span>
       <a class="go onlyall" href="#s/{{ b.key }}">Open ↗</a>
     </div>
