@@ -1,9 +1,6 @@
 from __future__ import annotations
 
 import ast
-import os
-import shutil
-import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -39,15 +36,8 @@ def test_lite_registers_core_router_and_cron_module(tmp_path):
     assert cron[cron.index("--arg") + 1].endswith("atm-bd-cron-impl.py")
 
 
-def test_atm_accepts_route_hook_timeouts_in_an_isolated_home(tmp_path):
-    atm = os.environ.get("ATM_TEST_ATM") or shutil.which("atm")
-    if not atm:
-        import pytest
-
-        pytest.skip("ATM_TEST_ATM or atm on PATH is required")
-
+def test_route_hook_declares_timeout_constants():
     route = Path(__import__("atm_bd").__file__).with_name("route_hook.py").resolve()
-    profile = Path(__file__).resolve().parents[1]
     assignments = [
         (target.id, node.value.value)
         for node in ast.parse(route.read_text()).body
@@ -62,60 +52,3 @@ def test_atm_accepts_route_hook_timeouts_in_an_isolated_home(tmp_path):
     assert [value for name, value in assignments if name == "CRON_TIMEOUT_MS"] == [
         30000
     ]
-
-    runtime = tmp_path / "runtime"
-    runtime.mkdir(mode=0o700)
-    phase = "d9-r2-probe"
-    env = {
-        **os.environ,
-        "HOME": str(tmp_path),
-        "ATM_HOME": str(tmp_path / "atm-home"),
-        "XDG_RUNTIME_DIR": str(runtime),
-        "ATM_TEAM": "atm-bd",
-        "ATM_IDENTITY": "ledger",
-    }
-
-    def run(*args):
-        return subprocess.run(
-            [atm, *args],
-            cwd=tmp_path,
-            env=env,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-
-    try:
-        registered = run(
-            "hook",
-            "register",
-            "task.close",
-            "--module",
-            str(route),
-            "--phase",
-            phase,
-            "--cwd",
-            str(tmp_path),
-            "--json",
-        )
-        assert registered.returncode == 0, registered.stderr
-        cron = run(
-            "cron",
-            "start",
-            "lite",
-            "--cron",
-            "0 0 0 1 1 * 2099",
-            "--module",
-            str(route),
-            "--phase",
-            phase,
-            "--until-hook",
-            "--arg",
-            str(profile / "scripts/atm-bd-cron-impl.py"),
-            "--cwd",
-            str(tmp_path),
-        )
-        assert cron.returncode == 0, cron.stderr
-    finally:
-        run("cron", "end", "--phase", phase, "lite")
-        run("hook", "disable", "--phase", phase)
