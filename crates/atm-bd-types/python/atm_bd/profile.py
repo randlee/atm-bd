@@ -8,16 +8,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from atm_bd_types import (
-    AtmCommand,
-    Finding,
-    PhaseConfig,
-    PhaseContext,
-    PhaseProfile,
-    Queues,
-)
+from atm_bd_types import AtmCommand, Finding, Hook, PhaseConfig, PhaseContext, PhaseProfile, Queues, Refusal
 
-from . import START_STOP_COMMAND_TIMEOUT_SECONDS, atm, phase, plugins
+from . import START_STOP_COMMAND_TIMEOUT_SECONDS, atm, phase, plan_checks, plan_graph, plugins
 from .bd import Bd, BdError
 from .cron_errors import CommandFailure
 from .plan_checks import check_branch, check_index, check_model, check_reviewers, check_stack
@@ -113,21 +106,41 @@ class CoreProfile:
     def stop(self, ctx: PhaseContext) -> list[AtmCommand]:
         return []  # the core disables the phase's hooks and ends its crons before calling this
 
+    def cancel(self, ctx: PhaseContext, reason: str, *, runner=None) -> None:
+        config, repo = _config(ctx), ctx.beads_repo
+        raw = phase._raw(repo / ".atm-bd" / f"phase-{config.phase}.toml")
+        if isinstance(raw, Refusal):
+            raise CommandFailure(raw.message(Hook.START))
+        root = raw.get("root")
+        if not isinstance(root, str) or not root:
+            raise CommandFailure("PHASE_CONFIG_INVALID: phase file needs root")
+        bd = Bd(repo, runner=runner)
+        beads = bd.phase(config.phase)
+        reports = {
+            b["id"]
+            for b in beads
+            if (b.get("metadata") or {}).get("action") == "phase_report" and b.get("status") != "closed"
+        }
+        if not reports:
+            raise CommandFailure("PHASE_REPORT_MISSING: attach the phase-end report before cancelling")
+        ids = sorted(
+            (b["id"] for b in beads if b.get("status") != "closed" and b["id"] != root and b["id"] not in reports),
+            key=len,
+            reverse=True,
+        )
+        if ids:
+            bd.run(["close", *ids, "--reason", f"Cancelled: {reason}", "--json"])
+
     def validate_plan(self, ctx: PhaseContext, beads: list[dict]) -> list[Finding]:
-        from atm_bd_types import Refusal
-
-        from .plan_checks import PlanChecks
-        from .plan_graph import build_graph, read_index
-
         config, repo = _config(ctx), ctx.beads_repo
         raw = phase._raw(repo / ".atm-bd" / f"phase-{config.phase}.toml")
         if isinstance(raw, Refusal) or not isinstance(raw.get("root"), str):
             raise CommandFailure(f"PHASE_CONFIG_INVALID: phase-{config.phase}.toml needs root; pour the phase")
         settings = {**(raw.get("plugin") or {}), "root": raw["root"]}
         plan = raw.get("plan") or ""
-        index, errors = read_index(repo, plan) if plan else ([], ["phase file needs a plan index path"])
-        graph = build_graph(raw["root"], self.container_stage, beads)
-        checks = PlanChecks(
+        index, errors = plan_graph.read_index(repo, plan) if plan else ([], ["phase file needs a plan index path"])
+        graph = plan_graph.build_graph(raw["root"], self.container_stage, beads)
+        checks = plan_checks.PlanChecks(
             config.phase,
             settings,
             beads,
@@ -146,11 +159,6 @@ class CoreProfile:
         ]
 
     def validate(self, ctx: PhaseContext) -> list[Finding]:
-        from atm_bd_types import Refusal
-
-        from .plan_checks import PlanChecks, graph_warnings
-        from .plan_graph import build_graph, read_index
-
         config, repo = _config(ctx), ctx.beads_repo
         raw = phase._raw(repo / ".atm-bd" / f"phase-{config.phase}.toml")
         if isinstance(raw, Refusal):
@@ -173,14 +181,14 @@ class CoreProfile:
                 if isinstance(members, Refusal)
                 else [v for m in members for v in (m.get("name"), m.get("alias")) if v]
             )
-            graph = build_graph(settings["root"], self.container_stage, beads)
+            graph = plan_graph.build_graph(settings["root"], self.container_stage, beads)
             plan = raw.get("plan")
             index, errors = (
-                read_index(repo, plan, config.integration_branch)
+                plan_graph.read_index(repo, plan, config.integration_branch)
                 if isinstance(plan, str) and plan
                 else ([], ["phase file needs a plan index path"])
             )
-            checks = PlanChecks(
+            checks = plan_checks.PlanChecks(
                 config.phase,
                 settings,
                 beads,
@@ -198,7 +206,7 @@ class CoreProfile:
             issues = [issue for checker in checkers.values() for issue in checker(checks)]
             warnings = [
                 Finding(f"PLAN WARNING: {warning}", False)
-                for warning in graph_warnings(config.phase, settings, beads, self.container_stage)
+                for warning in plan_checks.graph_warnings(config.phase, settings, beads, self.container_stage)
             ]
             try:
                 doctor = Bd(repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS).doctor()

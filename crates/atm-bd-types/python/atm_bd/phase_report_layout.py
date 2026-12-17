@@ -283,9 +283,10 @@ def layout(phase: dict, tz: str = "America/Los_Angeles", command: str = "") -> d
     for si, s in enumerate(P["sprints"]):
         st = sorted([t for t in tasks if t["sprint_id"] == s["id"]], key=lambda t: (t["_a"], t["task_id"]))
         key = slug(s["id"])
-        is_open = not s.get("closed_at")
+        is_deferred = s.get("status") == "deferred"
+        is_open = not s.get("closed_at") and not is_deferred
         t0 = min([t["_a"] for t in st] or [ts(s.get("created_at")) or gen])
-        t1 = max([t["_e"] for t in st] + [ts(s["closed_at"]) if s.get("closed_at") else gen])
+        t1 = max([t["_e"] for t in st] + ([ts(s["closed_at"])] if s.get("closed_at") else ([gen] if is_open else [t0])))
         # rounds: a round opens at a sanity/qa task that follows dev/fix/review work
         rnd, prev = 0, None
         for t in st:
@@ -549,10 +550,10 @@ def layout(phase: dict, tz: str = "America/Los_Angeles", command: str = "") -> d
                             ("Active", b["active"]),
                             ("Rounds", str(b["n_rounds"])),
                             ("Tasks", str(b["n_tasks"])),
-                            ("Mix", " · ".join(f"{k} {v}" for k, v in b["counts"].items() if v)),
+                            ("Mix", " · ".join(f"{k} {v}" for k, v in b["counts"].items() if v) or "—"),
                             ("Discrepancies", str(b["n_disc"])),
                         ]
-                    ),
+                    ).rstrip(),
                     "flags": "" if not b["n_disc"] else f"{b['n_disc']} discrepancies",
                 },
             }
@@ -601,6 +602,13 @@ def layout(phase: dict, tz: str = "America/Los_Angeles", command: str = "") -> d
         "discrepancies": discs,
         "not_closed": not_closed,
         "warnings": warnings,
+        "findings": P["findings"],
+        "deferred": P["deferred"],
+        "cancelled": [
+            {"id": i, "reason": b["close_reason"]}
+            for i, b in beads.items()
+            if str(b.get("close_reason") or "").startswith("Cancelled: ")
+        ],
     }
     return layout
 
