@@ -55,6 +55,21 @@ def test_unknown_root_is_refused_with_remedy(fixture_env: Path) -> None:
     assert err.value.remedy == "pass the id of an existing phase root bead"
 
 
+def test_assignee_compare_uses_same_agent_team_semantics() -> None:
+    task = {
+        "bead_id": "b1",
+        "task_id": "t1",
+        "agent": "comp@team",
+        "assigned_at": None,
+        "started_at": None,
+        "closed_at": None,
+    }
+    bead = {"b1": {"id": "b1", "assignee": "comp", "status": "open"}}
+    assert phase_report.discrepancies([task], bead, [], [], {}, "team") == []
+    task["agent"] = "comp@other"
+    assert phase_report.discrepancies([task], bead, [], [], {}, "team")[0]["kind"] == "claim-agent-mismatch"
+
+
 def test_findings_triage_rows_ratios_and_discrepancies() -> None:
     beads = {b["id"]: b for b in json.loads((FIXTURE / "findings-beads.json").read_text())}
     report = phase_report.findings(beads, ["s1"], lambda p: p if p == "s1" else None)

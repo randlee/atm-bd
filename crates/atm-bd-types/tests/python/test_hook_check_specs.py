@@ -12,13 +12,8 @@ from atm_bd_lite import PhaseProfile
 ROOT = Path(__file__).resolve().parents[4] / "plugins/atm-bd-lite"
 
 
-def test_all_hook_spec_edges():
-    spec = yaml.safe_load((ROOT / "diagrams/task-close.yaml").read_text())
-    run = PhaseProfile().hook_adapters()["diagrams/task-close.yaml"]
-    results = hook_check.check(spec, run)
-    assert len(results) == len(hook_check.edges(spec))
-    assert all(r["ok"] for r in results), json.dumps([r for r in results if not r["ok"]], indent=2)
-    assert "color=red" not in hook_check.dot(spec, results)
+def test_lite_profile_has_no_legacy_hook_adapters():
+    assert PhaseProfile().hook_adapters() == {}
 
 
 def controlled_spec():
@@ -145,7 +140,7 @@ def test_compile_runs_lite_spec(tmp_path, monkeypatch):
     assert cli.compile_profile("mini", repo) == 0
     report = repo / "site/reports" / cli._reports_version(repo) / "mini/compiler.json"
     model = json.loads(report.read_text())
-    assert model["link"]["hook_graphs"][0]["path"] == "diagrams/task-close.yaml"
+    assert model["link"]["hook_graphs"] == []
     assert not model["issues"]
 
 

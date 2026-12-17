@@ -1,7 +1,7 @@
 //! ATM's task-hook wire: atm-core `hook/request.rs` HookRequest in, `hook/reply.rs` HookReply::parse out.
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize, Serializer};
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 use crate::hook::*;
 
@@ -61,11 +61,15 @@ struct Body {
 #[derive(Deserialize)]
 struct Caller {
     identity: String,
+    #[serde(default)]
+    team: String,
 }
 
 #[derive(Deserialize)]
 struct Envelope {
     hook: String,
+    #[serde(default)]
+    team: String,
     phase: String,
     caller: Caller,
     request: Body,
@@ -76,6 +80,8 @@ pub struct HookRequest {
     hook: Hook,
     phase: String,
     caller: String,
+    caller_team: String,
+    team: String,
     task_id: String,
     body: Body,
 }
@@ -180,6 +186,8 @@ impl HookRequest {
             hook,
             phase: env.phase,
             caller: env.caller.identity,
+            caller_team: env.caller.team,
+            team: env.team,
             task_id,
             body: env.request,
         })
@@ -200,17 +208,69 @@ impl HookRequest {
     pub fn caller(&self) -> &str {
         &self.caller
     }
+    pub fn caller_team(&self) -> &str {
+        &self.caller_team
+    }
+    pub fn team(&self) -> &str {
+        &self.team
+    }
     pub fn task_id(&self) -> &str {
         &self.task_id
     }
     pub fn assignee(&self) -> Option<&str> {
         self.body.to.as_ref().map(|a| a.agent.as_str())
     }
+    pub fn assignee_team(&self) -> Option<&str> {
+        self.body
+            .to
+            .as_ref()
+            .map(|address| address.team.as_deref().unwrap_or(&self.team))
+    }
     pub fn outcome(&self) -> Option<Outcome> {
         match &self.body.task_op {
             Some(TaskOp::Close { outcome, .. }) => Some(*outcome),
             _ => None,
         }
+    }
+    pub fn template_type(&self) -> Option<String> {
+        self.template_frontmatter()?
+            .get("metadata")?
+            .get("type")?
+            .as_str()
+            .map(str::to_owned)
+    }
+    /// Merged template defaults and request variables; later ATM sources override earlier ones.
+    pub fn template_vars(&self) -> Option<Map<String, Value>> {
+        let source = match &self.body.message_source {
+            Source::Template(value) => value,
+            _ => return None,
+        };
+        let frontmatter = self.template_frontmatter()?;
+        let mut vars = frontmatter
+            .get("defaults")
+            .and_then(Value::as_object)
+            .cloned()
+            .unwrap_or_default();
+        for key in [
+            "input_defaults",
+            "environment_values",
+            "var_file_values",
+            "explicit_values",
+        ] {
+            if let Some(values) = source.get(key).and_then(Value::as_object) {
+                vars.extend(values.clone());
+            }
+        }
+        Some(vars)
+    }
+    fn template_frontmatter(&self) -> Option<Value> {
+        let Source::Template(source) = &self.body.message_source else {
+            return None;
+        };
+        let bytes: Vec<u8> = serde_json::from_value(source.get("raw_file_bytes")?.clone()).ok()?;
+        let template = std::str::from_utf8(&bytes).ok()?;
+        let frontmatter = template.strip_prefix("---\n")?.split_once("\n---")?.0;
+        serde_yaml_ng::from_str(frontmatter).ok()
     }
     pub fn inline(&self) -> Option<&str> {
         match &self.body.message_source {
@@ -566,6 +626,70 @@ mod tests {
                 "task_op": {"op": "close", "outcome": "completed"}, "dry_run": false}
         });
         HookRequest::parse(&stdin.to_string()).expect("fixture decodes")
+    }
+
+    #[test]
+    fn request_exposes_teams_outcome_and_template_values() {
+        let request = serde_json::json!({
+            "hook": "task.close", "team": "sc-compose", "phase": "bo",
+            "caller": {"identity": "comp", "team": "hermes"},
+            "request": {
+                "home_dir": "/h", "current_dir": "/r", "caller_team": "hermes",
+                "to": {"agent": "comp"},
+                "message_source": {"Template": {
+                    "raw_file_bytes": b"---\nmetadata:\n  type: qa-pass\ndefaults:\n  phase: template\n  enabled: true\n---\nbody".to_vec(),
+                    "input_defaults": {"phase": "input", "input_only": 1},
+                    "environment_values": {"phase": "environment"},
+                    "var_file_values": {"phase": "vars", "vars_only": true},
+                    "explicit_values": {"phase": "explicit"}
+                }},
+                "task_id": "bo-3", "task_op": {"op": "close", "outcome": "completed"}
+            }
+        });
+        let req = HookRequest::parse(&request.to_string()).unwrap();
+        assert_eq!(
+            (req.team(), req.caller(), req.caller_team()),
+            ("sc-compose", "comp", "hermes")
+        );
+        assert_eq!(req.assignee_team(), Some("sc-compose"));
+        assert_eq!(req.outcome(), Some(Outcome::Completed));
+        assert_eq!(req.template_type().as_deref(), Some("qa-pass"));
+        let vars = req.template_vars().unwrap();
+        assert_eq!(vars["phase"], "explicit");
+        assert_eq!(vars["enabled"], true);
+        assert_eq!(vars["input_only"], 1);
+        assert_eq!(vars["vars_only"], true);
+
+        let untyped = close_request("");
+        assert_eq!(untyped.template_type(), None);
+        assert_eq!(untyped.template_vars(), None);
+        assert_eq!(untyped.assignee_team(), Some("t"));
+    }
+
+    #[test]
+    fn outcome_is_absent_for_non_close_and_reports_each_close_outcome() {
+        for (outcome, expected) in [
+            ("completed", Outcome::Completed),
+            ("refused", Outcome::Refused),
+            ("cancelled", Outcome::Cancelled),
+        ] {
+            let mut request = serde_json::json!({
+                "hook": "task.close", "team": "t", "phase": "bo",
+                "caller": {"identity": "qa", "team": "t"},
+                "request": {"home_dir": "/h", "current_dir": "/r", "caller_team": "t",
+                    "message_source": {"Inline": ""}, "task_id": "bo-3",
+                    "task_op": {"op": "close", "outcome": outcome}}
+            });
+            assert_eq!(
+                HookRequest::parse(&request.to_string()).unwrap().outcome(),
+                Some(expected)
+            );
+            request["request"]["task_op"] = serde_json::json!({"op": "start"});
+            assert_eq!(
+                HookRequest::parse(&request.to_string()).unwrap().outcome(),
+                None
+            );
+        }
     }
 
     fn cause(refusal: &Refusal) -> &str {

@@ -3,14 +3,15 @@ name: lite-qa-findings
 version: 1.1.0
 description: QA findings report for the atm-bd-lite profile.
 format: markdown
-required_variables: [sha, ids, findings, warning, identity, team]
+required_variables: [phase, sha, ids, findings, warning, identity, team]
 metadata:
-  examples: {default: {sha: example, ids: [example-f1], findings: [{id: example-f1, severity: important, category: correctness,
+  examples: {default: {phase: example, sprint: example, sha: "0000000000000000000000000000000000000000", ids: [example-f1], findings: [{id: example-f1, severity: important, category: correctness,
     refs: ['example location'], issue: The value is lost., required_correction: Preserve the value., reviewer: req-qa,
     reviewer_display: req-qa}], warning: '', identity: example, team: example}}
   type: qa-findings
   tags: [stage:qa, profile:lite]
 ---
+<!-- phase={{ phase }} -->
 # QA findings
 
 Reviewed commit: `{{ sha }}`

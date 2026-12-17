@@ -6,16 +6,18 @@ classes: {
   end: {style: {fill: "#eeeeee"; stroke: "#666666"}}
 }
 entry: "cron.tick"
-read: "read phase beads, ATM tasks and roster"
-parents: "unassigned parent with closed children and blockers?" {class: decision}
-recheck: "re-read parent and children; close if still eligible"
+deadline: "set one deadline for this tick"
+read: "read phase beads, ATM tasks and roster under deadline"
+parents: "unassigned parent with closed children and no open blockers?" {class: decision}
+recheck: "close eligible parent and update the in-memory graph"
 ready: "open bead, named assignee, no blockers or active task?" {class: decision}
 capacity: "assignee below 2 × max_tasks?" {class: decision}
 template: "bead template exists inside profile?" {class: decision}
 assign: "return task.assign with bead metadata"
-close: "close cache handle"
+close: "finalize response"
 end: "handled actions or pass-through" {class: end}
-entry -> read
+entry -> deadline
+deadline -> read
 read -> parents
 parents -> recheck: yes
 parents -> ready: no

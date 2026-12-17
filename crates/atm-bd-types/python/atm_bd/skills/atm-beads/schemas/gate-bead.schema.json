@@ -39,6 +39,6 @@
   "required": [
     "id"
   ],
-  "title": "GateBead",
+  "title": "Bead",
   "type": "object"
 }

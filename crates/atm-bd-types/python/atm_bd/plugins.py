@@ -41,6 +41,14 @@ def _excluded(path: PurePosixPath) -> bool:
     )
 
 
+def profile_root(profile: str) -> Path | None:
+    assets = registry().get(profile)
+    if assets is None:
+        return None
+    skill = assets / "skills" / profile
+    return skill if (skill / "profile.toml").is_file() else assets
+
+
 def _copy_file(source, destination, repo, records, origin, source_root, profile, how):
     if (
         destination.name == "registry.yaml"

@@ -27,7 +27,7 @@ refuse() {
     bd update "$TASK_ID" --if-assignee "$ATM_IDENTITY" --status open --assignee "" --actor "$ATM_IDENTITY" || return 1
     bd show "$TASK_ID" --json | jq -e '.[0] | .status == "open" and ((.assignee // "") == "")' >/dev/null || return 1
   fi
-  jq -cn --arg task_id "$TASK_ID" --arg stage dev --arg bead_state open --arg generated_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg reason_md "$2" '{task_id:$task_id,stage:$stage,bead_state:$bead_state,generated_at:$generated_at,reason_md:$reason_md}' > "$SCRATCH/$TASK_ID-refuse.json"
+  jq -cn --arg task_id "$TASK_ID" --arg phase "$PHASE" --arg stage dev --arg bead_state open --arg generated_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg reason_md "$2" '{task_id:$task_id,phase:$phase,stage:$stage,bead_state:$bead_state,generated_at:$generated_at,reason_md:$reason_md}' > "$SCRATCH/$TASK_ID-refuse.json"
   (cd "$PRIMARY" && atm task close "$TASK_ID" "$1" --template {{ templates | string | cdata_escape }}/refuse.md.j2 --vars "$SCRATCH/$TASK_ID-refuse.json")
 }
 if ! ROW=$(bd show "$TASK_ID" --json 2>"$SCRATCH/show.err" | jq -e '.[0]'); then
@@ -98,7 +98,7 @@ if [ -n "$BLOCKERS" ]; then
   refuse refused "NOT_READY: $TASK_ID has open blockers: $BLOCKERS; bead returned open and unassigned"
   exit 0
 fi
-if ! atm task start "$TASK_ID" "Implement the assigned lite development work."; then
+if ! jq -cn --arg phase "$PHASE" --arg task_id "$TASK_ID" '{phase:$phase,task_id:$task_id}' | atm task start "$TASK_ID" --template {{ templates | string | cdata_escape }}/task-start.md.j2 --vars -; then
   bd update "$TASK_ID" --status open --assignee "" --actor "$ATM_IDENTITY"
   refuse refused 'GATE_CANNOT_RUN: atm task start failed after claim; bead returned open and unassigned'
   exit 0
@@ -161,7 +161,7 @@ QA_UPDATED=$(printf '%s' "$QA_META" | jq --arg repo "$REPO" --argjson pr_number 
 bd update "$QA" --metadata "$QA_UPDATED"
 bd close "$TASK_ID"
 CLOSE_VARS="$SCRATCH/$TASK_ID-close.json"
-jq -cn --arg branch "$BRANCH" --arg head "$HEAD" --arg pr "$PR" --arg base "$TOP" '{branch:$branch,head:$head,pr:$pr,base:$base}' > "$CLOSE_VARS"
+jq -cn --arg phase "$PHASE" --arg branch "$BRANCH" --arg head "$HEAD" --arg pr "$PR" --arg base "$TOP" '{phase:$phase,branch:$branch,head:$head,pr:$pr,base:$base}' > "$CLOSE_VARS"
 atm task close "$TASK_ID" completed --template {{ templates | string | cdata_escape }}/dev-close.md.j2 --vars "$CLOSE_VARS"
 ```
 

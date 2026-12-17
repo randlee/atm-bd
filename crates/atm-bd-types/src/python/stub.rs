@@ -109,6 +109,7 @@ pub(crate) fn plugin() -> String {
         PyStartTransition::stub(),
         format!("{}\n", PyCloseTransition::stub()),
         PyTemplate::stub(),
+        PyOutcome::stub(),
         PyErrorId::stub(),
         REFUSAL_STUB.to_owned(),
         format!("{}\n", PyLayer::stub()),
@@ -150,7 +151,9 @@ pub(crate) fn plugin() -> String {
         PARAMS_STUB.to_owned(),
         CRON.to_owned(),
         PHASE_PROFILE.to_owned(),
+        PyRoute::stub(),
         PyProfile::stub(),
+        "def same_agent(assignee: str | None, agent: str, agent_team: str, hook_team: str) -> bool: ...\n".to_owned(),
     ]
     .join("\n")
 }

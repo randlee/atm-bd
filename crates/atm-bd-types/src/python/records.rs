@@ -13,8 +13,8 @@ use crate::phase_config::{PhaseConfig, Plugin, PluginSettings};
 use crate::plugin::{
     Action, Assign as ActionAssign, AssignVars, Bead, BeadId, BranchName, CollectError, Finding,
     Layer, Merged, Notify as ActionNotify, ParamValue, Params, PhaseFacts, PrBase, Profile, QaFail,
-    QaPass, RemoteBranch, Report as ActionReport, ReviewTarget, Sha, Stack, StackFact, TaskEvents,
-    TaskFact,
+    QaPass, RemoteBranch, Report as ActionReport, ReviewTarget, Route, Sha, Stack, StackFact,
+    TaskEvents, TaskFact,
 };
 
 /// A record constructor's arguments, matched to its fields by position, then by name.
@@ -294,6 +294,7 @@ record! {
         provider: Option<PluginSettings> = None => "None",
         plan: Option<String> = None => "None",
         root: Option<String> = None => "None",
+        match_patterns: Option<Vec<String>> = None => "None",
         lead: Option<String> = None => "None",
     }
 }
@@ -441,6 +442,18 @@ impl PyParams {
 }
 
 record! {
+    PyRoute = Route as "Route" in "atm_bd_types",
+    doc Some("A typed route from a hook and template type to its model and script.");
+    {
+        hook: String,
+        types: Vec<String>,
+        model: String,
+        script: String,
+        stages: Vec<String> = Vec::new() => "...",
+    }
+}
+
+record! {
     PyProfile = Profile as "Profile" in "atm_bd_types",
     doc Some(concat!(
         "A plug-in's profile.toml: the team pipeline (stages in order), ATM hook -> script, templates, policy, ",
@@ -454,5 +467,6 @@ record! {
         policy: String,
         cron: Option<String> = None => "None",
         close_types: Vec<String> = Vec::new() => "...",
+        routes: Vec<Route> = Vec::new() => "...",
     }
 }

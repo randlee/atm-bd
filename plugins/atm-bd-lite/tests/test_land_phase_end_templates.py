@@ -25,7 +25,7 @@ def test_land_phase_end_templates_have_no_unfilled_placeholders(name):
 def test_phase_report_uses_installed_python_not_find_or_bare_python3():
     text = (TEMPLATES / "phase-report.xml.j2").read_text(encoding="utf-8")
     assert "find ." not in text
-    assert 'atm_bd_bootstrap.py" --python' in text
+    assert 'profile-python.py" atm-bd-lite' in text
     assert ".atm-bd/python" not in text
 
 

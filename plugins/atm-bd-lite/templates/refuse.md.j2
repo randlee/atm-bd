@@ -3,11 +3,12 @@ name: lite-task-refused
 version: 1.1.0
 description: Refusal or cancellation report for atm-bd-lite assignments.
 format: markdown
-required_variables: [generated_at, task_id, stage, bead_state, reason_md]
+required_variables: [phase, generated_at, task_id, stage, bead_state, reason_md]
 defaults: {branch: "", commit: "", notes_md: ""}
 metadata:
   examples:
     default:
+      phase: example
       generated_at: "2026-12-12T00:00:00Z"
       task_id: example
       stage: dev
@@ -16,6 +17,7 @@ metadata:
   type: task-refused
   tags: [stage:task, profile:lite]
 ---
+<!-- phase={{ phase }} -->
 {% if bead_state != "open" %}ERROR: bead_state must be open, got {{ bead_state }}
 {% endif %}# Task Refused
 

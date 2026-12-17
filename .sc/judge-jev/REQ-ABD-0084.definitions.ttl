@@ -1,0 +1,9 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d: <urn:judge-jev:definition:> .
+@prefix a: <urn:judge-jev:attachment:> .
+
+d:abd-0084-core-router a jj:Definition ; jj:term "core router" ; jj:text "The shared atm-bd component that selects a route for an ATM task hook request and calls its handler." ; jj:source "plans/phase-d/phase-d.beads.jsonl" ; jj:attachedTo a:abd-0084-core-router .
+a:abd-0084-core-router a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0084> .
+d:abd-0084-route-table a jj:Definition ; jj:term "route table" ; jj:text "The routes declared in a profile's profile.toml; each route names a hook, template types, validation model, and handler script." ; jj:source "plans/phase-d/phase-d.beads.jsonl" ; jj:attachedTo a:abd-0084-route-table .
+a:abd-0084-route-table a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0084> .
+a:abd-0084-profile a jj:Attachment ; jj:definition d:profile ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0084> .

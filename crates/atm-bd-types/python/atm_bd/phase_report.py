@@ -12,6 +12,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, cast
 
+from atm_bd_types import same_agent
+
 Row = dict[str, Any]
 
 
@@ -136,7 +138,12 @@ def tasks(
 
 
 def discrepancies(
-    task_list: list[Row], beads: dict[str, Row], sprints: list[Row], events: list[Row], task_beads: dict[str, Row]
+    task_list: list[Row],
+    beads: dict[str, Row],
+    sprints: list[Row],
+    events: list[Row],
+    task_beads: dict[str, Row],
+    team: str,
 ) -> list[Row]:
     found: list[Row] = []
     tasks_by_bead: dict[str, list[Row]] = {}
@@ -152,9 +159,8 @@ def discrepancies(
             add("task-closed-bead-open", bead_id, task_id, bead.get("status", ""))
         if task["assigned_at"] and not task["started_at"]:
             add("task-never-started", bead_id, task_id, "task has no start event")
-        claimed = str(bead.get("assignee") or "").split("@", 1)[0].casefold()
-        agent = str(task.get("agent") or "").split("@", 1)[0].casefold()
-        if claimed and agent and claimed != agent:
+        claimed, agent = bead.get("assignee"), task.get("agent")
+        if claimed and agent and not same_agent(claimed, agent, team, team):
             add(
                 "claim-agent-mismatch",
                 bead_id,
@@ -310,7 +316,9 @@ def collect(beads_dir: Path, team: str, phase: str, root: str) -> Row:
         "sprints": sprints,
         "tasks": task_list,
         "beads": out_beads,
-        "discrepancies": discrepancies(task_list, by_id, sprints, events, task_beads) + triage.pop("gaps") + late_gaps,
+        "discrepancies": discrepancies(task_list, by_id, sprints, events, task_beads, team)
+        + triage.pop("gaps")
+        + late_gaps,
         "warnings": warnings(phase),
         "findings": triage,
         "deferred": late,

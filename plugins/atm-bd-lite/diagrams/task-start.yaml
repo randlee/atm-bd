@@ -1,0 +1,17 @@
+hook: task.start
+inputs:
+  owner: {values: [caller, qualified-caller, other, other-team, unassigned]}
+baseline: {owner: caller}
+start: owner
+decisions:
+  - id: owner
+    ask: Does same_agent match the caller?
+    edges:
+      - {id: owner.caller, baseline: true, to: pass}
+      - {id: owner.qualified, given: {owner: qualified-caller}, to: pass}
+      - {id: owner.other, given: {owner: other}, to: refused}
+      - {id: owner.other-team, given: {owner: other-team}, to: refused}
+      - {id: owner.unassigned, given: {owner: unassigned}, to: refused}
+outcomes:
+  pass: {result: pass-through}
+  refused: {result: refused, error: TASK_NOT_ASSIGNEE}
