@@ -19,24 +19,19 @@
       "title": "Dependency",
       "type": "object"
     },
-    "SharedMetadata": {
+    "RootMetadata": {
       "additionalProperties": true,
       "properties": {
-        "phase": {
-          "anyOf": [
-            {
-              "minLength": 1,
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Phase"
+        "integration_branch": {
+          "minLength": 1,
+          "title": "Integration Branch",
+          "type": "string"
         }
       },
-      "title": "SharedMetadata",
+      "required": [
+        "integration_branch"
+      ],
+      "title": "RootMetadata",
       "type": "object"
     }
   },
@@ -55,33 +50,14 @@
       "title": "Dependencies",
       "type": "array"
     },
-    "title": {
-      "minLength": 1,
-      "title": "Title",
-      "type": "string"
-    },
-    "labels": {
-      "items": {
-        "type": "string"
-      },
-      "title": "Labels",
-      "type": "array"
-    },
-    "status": {
-      "minLength": 1,
-      "title": "Status",
-      "type": "string"
-    },
     "metadata": {
-      "$ref": "#/$defs/SharedMetadata"
+      "$ref": "#/$defs/RootMetadata"
     }
   },
   "required": [
     "id",
-    "title",
-    "labels",
-    "status"
+    "metadata"
   ],
-  "title": "SharedBead",
+  "title": "RootBead",
   "type": "object"
 }

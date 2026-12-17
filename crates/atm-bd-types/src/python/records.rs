@@ -467,6 +467,5 @@ record! {
         cron: Option<String> = None => "None",
         close_types: Vec<String> = Vec::new() => "...",
         routes: Vec<Route> = Vec::new() => "...",
-        bead_models: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new() => "...",
     }
 }

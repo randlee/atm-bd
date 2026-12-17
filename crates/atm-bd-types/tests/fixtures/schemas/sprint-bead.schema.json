@@ -19,24 +19,66 @@
       "title": "Dependency",
       "type": "object"
     },
-    "SharedMetadata": {
+    "SprintMetadata": {
       "additionalProperties": true,
       "properties": {
-        "phase": {
-          "anyOf": [
-            {
-              "minLength": 1,
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
+        "branch": {
+          "minLength": 1,
+          "title": "Branch",
+          "type": "string"
+        },
+        "worktree": {
+          "minLength": 1,
+          "title": "Worktree",
+          "type": "string"
+        },
+        "pr_target": {
+          "minLength": 1,
+          "title": "Pr Target",
+          "type": "string"
+        },
+        "difficulty": {
+          "enum": [
+            "hard",
+            "normal",
+            "fast",
+            "medium",
+            "easy"
           ],
-          "default": null,
-          "title": "Phase"
+          "title": "Difficulty",
+          "type": "string"
+        },
+        "requirements": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Requirements",
+          "type": "array"
+        },
+        "adrs": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Adrs",
+          "type": "array"
+        },
+        "line_budget": {
+          "title": "Line Budget",
+          "type": "integer"
         }
       },
-      "title": "SharedMetadata",
+      "required": [
+        "branch",
+        "worktree",
+        "pr_target",
+        "difficulty",
+        "requirements",
+        "adrs",
+        "line_budget"
+      ],
+      "title": "SprintMetadata",
       "type": "object"
     }
   },
@@ -55,33 +97,26 @@
       "title": "Dependencies",
       "type": "array"
     },
-    "title": {
-      "minLength": 1,
-      "title": "Title",
+    "description": {
+      "pattern": "(?m)^## Deliverables[^\\n]*\\n(?:[^\\n#][^\\n]*\\n|\\n)*[ \\t]*1[.)][ \\t]+\\S",
+      "title": "Description",
       "type": "string"
     },
-    "labels": {
-      "items": {
-        "type": "string"
-      },
-      "title": "Labels",
-      "type": "array"
-    },
-    "status": {
+    "acceptance_criteria": {
       "minLength": 1,
-      "title": "Status",
+      "title": "Acceptance Criteria",
       "type": "string"
     },
     "metadata": {
-      "$ref": "#/$defs/SharedMetadata"
+      "$ref": "#/$defs/SprintMetadata"
     }
   },
   "required": [
     "id",
-    "title",
-    "labels",
-    "status"
+    "description",
+    "acceptance_criteria",
+    "metadata"
   ],
-  "title": "SharedBead",
+  "title": "SprintBead",
   "type": "object"
 }

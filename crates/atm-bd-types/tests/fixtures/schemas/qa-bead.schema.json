@@ -19,24 +19,65 @@
       "title": "Dependency",
       "type": "object"
     },
-    "SharedMetadata": {
+    "QaMetadata": {
       "additionalProperties": true,
       "properties": {
-        "phase": {
-          "anyOf": [
-            {
-              "minLength": 1,
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
+        "branch": {
+          "minLength": 1,
+          "title": "Branch",
+          "type": "string"
+        },
+        "worktree": {
+          "minLength": 1,
+          "title": "Worktree",
+          "type": "string"
+        },
+        "pr_target": {
+          "minLength": 1,
+          "title": "Pr Target",
+          "type": "string"
+        },
+        "difficulty": {
+          "enum": [
+            "hard",
+            "normal",
+            "fast",
+            "medium",
+            "easy"
           ],
-          "default": null,
-          "title": "Phase"
+          "title": "Difficulty",
+          "type": "string"
+        },
+        "checked_bead": {
+          "minLength": 1,
+          "title": "Checked Bead",
+          "type": "string"
+        },
+        "round": {
+          "minimum": 1,
+          "title": "Round",
+          "type": "integer"
+        },
+        "reviewers_round1": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Reviewers Round1",
+          "type": "array"
         }
       },
-      "title": "SharedMetadata",
+      "required": [
+        "branch",
+        "worktree",
+        "pr_target",
+        "difficulty",
+        "checked_bead",
+        "round",
+        "reviewers_round1"
+      ],
+      "title": "QaMetadata",
       "type": "object"
     }
   },
@@ -55,33 +96,14 @@
       "title": "Dependencies",
       "type": "array"
     },
-    "title": {
-      "minLength": 1,
-      "title": "Title",
-      "type": "string"
-    },
-    "labels": {
-      "items": {
-        "type": "string"
-      },
-      "title": "Labels",
-      "type": "array"
-    },
-    "status": {
-      "minLength": 1,
-      "title": "Status",
-      "type": "string"
-    },
     "metadata": {
-      "$ref": "#/$defs/SharedMetadata"
+      "$ref": "#/$defs/QaMetadata"
     }
   },
   "required": [
     "id",
-    "title",
-    "labels",
-    "status"
+    "metadata"
   ],
-  "title": "SharedBead",
+  "title": "QaBead",
   "type": "object"
 }

@@ -10,7 +10,7 @@ from atm_bd.models.route_contract import load_model, load_script
 from atm_bd_types import Hook
 from pydantic import ValidationError
 
-FAMILY = {"phase": "x", "branch": "branch", "worktree": "/work", "pr_target": "develop", "difficulty": "normal"}
+FAMILY = {"branch": "branch", "worktree": "/work", "pr_target": "develop", "difficulty": "normal"}
 
 
 def phase_rows():
@@ -62,13 +62,8 @@ def phase_rows():
     }
     gate = {"id": "p-phase-x.gate", "parent": root["id"], "issue_type": "gate"}
     rows = [root, sprint, dev, fix, qa, finding, stack, gate]
-    for row in rows:
-        row.setdefault("title", "test")
-        row.setdefault("status", "open")
-        row.setdefault("labels", [])
-        row.setdefault("metadata", {}).setdefault("phase", "x")
     for row in rows[1:]:
-        row["labels"].append("phase-x")
+        row.setdefault("labels", []).append("phase-x")
     return rows
 
 
@@ -91,7 +86,8 @@ def test_sprint_sum_and_all_descendant_ids():
     rows[4]["parent"] = "elsewhere"
     rows[4]["id"] = "also-elsewhere"
     errors = validate_phase(rows)
-    assert not any("elsewhere" in message for message in errors)
+    assert any("elsewhere: id must start" in message and "re-pour" in message for message in errors)
+    assert any("also-elsewhere: id must start" in message and "re-pour" in message for message in errors)
 
 
 def test_models_export_matches_snapshot(tmp_path):
@@ -152,6 +148,7 @@ def test_non_integer_sprint_budget_refuses_and_cannot_disable_sum(bad):
     rows = phase_rows()
     rows[1]["metadata"]["line_budget"] = bad
     errors = validate_phase(rows)
+    assert any("line_budget" in error and "integer" in error for error in errors)
     assert any("sum" in error for error in errors)
 
 
@@ -162,71 +159,21 @@ def test_real_lite_phase_bead_shapes_and_hyphenated_phase_ids():
         label for row in rows for label in row.get("labels", [])
     }
     assert any(row["id"] == "abd-phase-d-ph-s7-c1" for row in rows)
-    for row in rows:
-        row.setdefault("title", "fixture")
-        row.setdefault("status", "open")
-        row.setdefault("metadata", {}).setdefault("phase", "d")
     assert validate_phase(rows) == []
 
 
-def test_neutral_phase_and_profile_specific_models(tmp_path, monkeypatch):
-    from atm_bd import cli, plugins
-
-    root = "x-phase-p"
-    common = {"title": "work", "status": "open", "metadata": {"phase": "p"}}
-    rows = [
-        {**common, "id": root, "labels": ["phase-p"]},
-        {
-            **common,
-            "id": root + ".dev",
-            "labels": ["phase-p", "stage:dev"],
-            "metadata": {"phase": "p", "line_budget": -2},
-        },
-        {**common, "id": root + ".extra", "labels": ["phase-p", "stage:other"]},
-        {"id": root + ".finding", "title": "finding", "status": "open", "labels": ["stage:finding"], "metadata": {}},
-        {"id": "x-phase-c.old", "status": "closed"},
-        {"id": "not-under-root", "status": "open"},
-    ]
-    assert validate_phase(rows, root=root) == []
-    rows[1]["metadata"]["phase"] = "wrong"
-    assert any("metadata.phase must match" in e for e in validate_phase(rows, root=root))
-    rows[1]["metadata"]["phase"] = None
-    assert any("metadata.phase must match" in e for e in validate_phase(rows, root=root))
-    rows[1]["metadata"]["phase"] = "p"
-    profile = tmp_path / "fixture"
-    scripts = profile / "skills" / "fixture" / "scripts"
-    scripts.mkdir(parents=True)
-    (profile / "profile.toml").write_text('[bead_models]\n"stage:dev" = "custom_bead:Dev"\n')
-    (scripts / "custom_bead.py").write_text(
-        "from atm_bd.models.beads import Bead\nclass Dev(Bead):\n    required_for_profile: str\n"
+def test_requested_phase_scope_ignores_sibling_and_outside_beads():
+    rows = phase_rows()
+    rows.extend(
+        [
+            {"id": "p-phase-y.old", "status": "closed", "labels": ["stage:dev"], "metadata": {}},
+            {"id": "outside", "status": "open", "labels": ["stage:dev"], "metadata": {}},
+            {
+                "id": "p-phase-x.1.extra",
+                "status": "open",
+                "labels": ["stage:finding"],
+                "metadata": {"severity": "minor", "reviewer": "reviewer", "found_at_commit": "abc"},
+            },
+        ]
     )
-    monkeypatch.setattr(plugins, "registry", lambda: {"fixture": profile})
-    with pytest.raises(Exception, match="required_for_profile"):
-        cli._validate_bead_models(rows, root=root, profile="fixture")
-    rows[1]["required_for_profile"] = "present"
-    assert cli._validate_bead_models(rows, root=root, profile="fixture") == []
-
-
-def test_profile_models_with_same_module_name_are_isolated(tmp_path, monkeypatch):
-    from atm_bd import cli, plugins
-
-    roots = {}
-    for name in ("alpha", "beta"):
-        assets = tmp_path / name
-        scripts = assets / "skills" / name / "scripts"
-        package = scripts / "shared_models"
-        package.mkdir(parents=True)
-        (package / "__init__.py").write_text("")
-        (package / "beads.py").write_text(f"from atm_bd.models.beads import Bead\nclass Work(Bead):\n    {name}: str\n")
-        (assets / "profile.toml").write_text('[bead_models]\n"stage:dev" = "shared_models.beads:Work"\n')
-        roots[name] = assets
-    monkeypatch.setattr(plugins, "registry", lambda: roots)
-    bead = {
-        "id": "x-phase-p.1",
-        "title": "work",
-        "status": "open",
-        "labels": ["stage:dev"],
-        "metadata": {"phase": "p", "line_budget": 0},
-    }
-    for name in ("alpha", "beta", "alpha"):
-        assert cli._validate_bead_models([{**bead, name: "present"}], root="x-phase-p", profile=name) == []
+    assert validate_phase(rows, root="p-phase-x") == []

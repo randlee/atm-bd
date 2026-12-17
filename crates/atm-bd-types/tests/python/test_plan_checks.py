@@ -149,7 +149,9 @@ def test_verify_rejects_malformed_live_bead_with_model_field_error(tmp_path, mon
     monkeypatch.setattr(cli.Bd, "phase", lambda *_args, **_kwargs: [root])
     monkeypatch.setattr(cli, "_preflight", lambda *_args, **_kwargs: None)
 
-    with pytest.raises(cron_errors.CommandFailure, match=r"PHASE_BEADS_INVALID: x-phase-p: title: Field required"):
+    with pytest.raises(
+        cron_errors.CommandFailure, match=r"PHASE_BEADS_INVALID: x-phase-p: metadata.integration_branch"
+    ):
         cli.verify("p", cwd=tmp_path)
 
 
@@ -240,7 +242,7 @@ def test_validate_plan_checks_models_when_root_has_no_phase_marker(tmp_path, mon
     monkeypatch.setattr(cli.phase, "_raw", lambda *_: {"root": root["id"]})
 
     with pytest.raises(
-        cron_errors.CommandFailure, match=r"PHASE_BEADS_INVALID: custom-root.sprint: title: Field required"
+        cron_errors.CommandFailure, match=r"PHASE_BEADS_INVALID: custom-root.sprint: description: Field required"
     ):
         cli.verify("p", cwd=tmp_path, plan=plan.relative_to(tmp_path))
 

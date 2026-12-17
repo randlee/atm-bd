@@ -34,9 +34,6 @@ pub struct Profile {
     /// Template-specific hook handlers; `_` is a typed wildcard.
     #[serde(default)]
     pub routes: Vec<Route>,
-    /// Optional profile-owned stage bead models, specified as module:Class.
-    #[serde(default)]
-    pub bead_models: BTreeMap<String, String>,
 }
 
 /// One profile-owned route for one or more template types.
