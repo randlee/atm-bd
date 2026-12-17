@@ -35,7 +35,7 @@ stages = ["stage:land"]
 hook = "task.close"
 types = ["qa-pass", "qa-findings"]
 model = "models.close:Findings"
-script = "scripts/close_findings.py"
+script = "scripts/close_common.py"
 stages = ["stage:qa"]
 
 [[routes]]
@@ -49,7 +49,7 @@ stages = ["stage:triage", "stage:audit", "stage:review"]
 hook = "task.close"
 types = ["task-refused"]
 model = "models.close:Refused"
-script = "scripts/close_refused.py"
+script = "scripts/close_common.py"
 
 [[routes]]
 hook = "task.assign"

@@ -237,7 +237,8 @@ jobs:
         # abd-phase-d.5 +13 miss: planner estimate omitted exports; arch-hex 17 Dec ruling C (abd-phase-d design).
         # Rand, 16 Dec, via arch-ab (ATM 01MA0QT719PGA0BFADZN9EQ7PN):
         # "raise the cap and complete including the code in 477 hook checkc" (#447).
-        run: python3 .github/scripts/line_budget.py --budget 7535 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
+        # abd-phase-d.3: measured 110-line increase under arch-hex ruling B.
+        run: python3 .github/scripts/line_budget.py --budget 7645 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
       - name: Line budget test
         run: pipx run pytest -q .github/scripts/tests/test_line_budget.py
 
