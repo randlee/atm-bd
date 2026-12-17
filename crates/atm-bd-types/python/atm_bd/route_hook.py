@@ -50,9 +50,6 @@ def main():
     try:
         if sys.argv[1:2] != ["--worker"]:
             envelope = json.loads(raw)
-            if envelope.get("hook") == "doctor":
-                print(json.dumps({"success": True, "message": "ok", "findings": []}))
-                return
             phase = envelope.get("phase", "")
             text = (Path.cwd() / ".atm-bd" / ("phase-" + phase + ".toml")).read_text()
             plugin = re.search(r"(?ms)^\[plugin\]\s*$(.*?)(?=^\[|\Z)", text)

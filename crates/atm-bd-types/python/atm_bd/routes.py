@@ -19,7 +19,11 @@ def route(req, hook: str, repo: Path, *, bd=None):
     if values is None:
         for path in (repo / ".atm-bd").glob("phase-*.toml"):
             config = phase._raw(path)
-            if isinstance(config, dict) and (root := config.get("root")) and req.task_id.startswith(root):
+            if (
+                isinstance(config, dict)
+                and (root := config.get("root"))
+                and (req.task_id == root or req.task_id.startswith(root + "."))
+            ):
                 return Refusal(ErrorId.REQUEST_INVALID, field="template", fix="use the template for this stage")
         return HookReply.not_applicable()
     if kind is None:
@@ -47,7 +51,8 @@ def route(req, hook: str, repo: Path, *, bd=None):
     row = next((r for r in rows if kind in r["types"]), None) or next((r for r in rows if "_" in r["types"]), None)
     if row is None:
         return HookReply.not_applicable()
-    scripts = root / "skills" / profile / "scripts"
+    source = root if (root / "scripts").is_dir() else root / "skills" / profile
+    scripts = source / "scripts"
     package = row["model"].partition(":")[0].split(".")[0]
     cached = sys.modules.get(package)
     origin = getattr(cached, "__file__", None)
@@ -83,7 +88,7 @@ def route(req, hook: str, repo: Path, *, bd=None):
             or (row.get("stages") and not set(stages).intersection(row["stages"]))
         ):
             return HookReply.not_applicable()
-        return load_script(root / "skills" / profile / row["script"])(
+        return load_script(source / row["script"])(
             req, variables, {key: Bead.model_validate(value) for key, value in beads.items()}
         )
     finally:

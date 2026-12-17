@@ -114,9 +114,15 @@ def test_doctor_and_worker_refusal_have_no_stderr(tmp_path):
 
     from atm_bd import route_hook
 
+    config = tmp_path / ".atm-bd"
+    config.mkdir()
+    (config / "phase-a.toml").write_text('[plugin]\nprofile = "test"\n')
+    helper = tmp_path / ".claude/skills/atm-beads/scripts/profile-python.py"
+    helper.parent.mkdir(parents=True)
+    helper.write_text(f"def selected(repo, profile): return {sys.executable!r}\n")
     doctor = subprocess.run(
         [sys.executable, str(route_hook.__file__)],
-        input='{"hook":"doctor"}',
+        input='{"hook":"doctor","phase":"a"}',
         capture_output=True,
         text=True,
         check=True,
@@ -124,6 +130,17 @@ def test_doctor_and_worker_refusal_have_no_stderr(tmp_path):
     )
     assert json.loads(doctor.stdout)["success"] is True
     assert doctor.stderr == ""
+    unavailable = subprocess.run(
+        [sys.executable, str(route_hook.__file__)],
+        input='{"hook":"doctor", "phase":"missing"}',
+        capture_output=True,
+        text=True,
+        check=True,
+        cwd=tmp_path,
+    )
+    assert json.loads(unavailable.stdout)["success"] is False
+    assert "install" in json.loads(unavailable.stdout)["message"]
+    assert unavailable.stderr == ""
     bad = subprocess.run(
         [sys.executable, str(route_hook.__file__), "--worker"],
         input="{",
@@ -187,7 +204,9 @@ def test_shipped_template_examples_match_declared_route_models():
             for row in table:
                 if kind in row["types"]:
                     for values in fm.metadata.get("examples", {}).values():
-                        load_model(row["model"]).model_validate({**fm.defaults, **values})
+                        combined = {**fm.defaults, **values}
+                        if combined.get("phase"):
+                            load_model(row["model"]).model_validate(combined)
     finally:
         sys.path.pop(0)
 
@@ -212,3 +231,31 @@ def test_profiles_with_same_module_name_use_their_own_models(environment):
     for req in (first, second, first):
         row = {"id": req.task_id, "metadata": {"phase": req.phase}, "labels": ["stage:dev"]}
         assert result(routes.route(req, "task.close", repo, bd=FakeBd([row])))["result"] == "pass-through"
+
+
+def test_untyped_prefix_boundary(environment):
+    repo, _ = environment
+    req = Request(None)
+    req.task_id = "abc-phase-a-preview.1"
+    bd = FakeBd([])
+    assert result(routes.route(req, "task.close", repo, bd=bd))["result"] == "not-applicable"
+    assert bd.calls == []
+
+
+def test_model_is_resolved_from_manifest_root(environment):
+    import shutil
+
+    repo, registry = environment
+    root = registry["first"]
+    shutil.move(root / "skills/first/scripts", root / "scripts")
+    package = root / "scripts/models"
+    package.mkdir()
+    (package / "__init__.py").write_text("")
+    (package / "close.py").write_text(
+        "from atm_bd.models.route_contract import PhaseVars\nclass Vars(PhaseVars): pass\n"
+    )
+    manifest = root / "profile.toml"
+    manifest.write_text(manifest.read_text().replace("model_first:Vars", "models.close:Vars"))
+    req = Request()
+    row = {"id": req.task_id, "metadata": {"phase": "a"}, "labels": ["stage:dev"]}
+    assert result(routes.route(req, "task.close", repo, bd=FakeBd([row])))["result"] == "pass-through"
