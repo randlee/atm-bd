@@ -245,9 +245,9 @@ jobs:
         # abd-phase-d.2.d2-schema-r6-fix: measured 38-line reduction.
         # abd-phase-d.2.d2-schema-r9-fix: decision P, measured +5 lines for selection diagnostics.
         # abd-phase-d.2.d2-schema-r10-fix: decision P, +26 lines (16 above allocation).
-        # abd-phase-d.16 d16-r1-fix decision P: measured 7,382 after rebasing on d-2.
-        # Count is 49 below the 140-line target from the original 7,473 cut point.
-        run: python3 .github/scripts/line_budget.py --budget 7382 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
+        # Stack writer (arch-ab): measured 7,385 = d-16's 7,382 + 3 from d.2 r11 (abd-phase-d.2-f17).
+        # Decision S, class (a): r11 was budgeted 0, but f17 needed a new phase check.
+        run: python3 .github/scripts/line_budget.py --budget 7385 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
       - name: Line budget test
         run: pipx run pytest -q .github/scripts/tests/test_line_budget.py
 
