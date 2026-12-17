@@ -39,4 +39,14 @@ When you decide, write `triage_call`, `triage_fix_bead`, `triage_reason` and `tr
 
 ## Questions you decide
 
-Decide every in-phase question yourself, record it on a decision bead, report it to the phase lead, and continue; never block the phase on it. List the phase's decisions in the phase-end report. Questions for the owner are raised in planning as `<what-must-be-decided>|<recommended>|<options>`.
+Decide every in-phase question yourself, record it on a decision bead, report it to the phase lead, and continue; never block the phase on it. List the phase's decisions in the phase-end report. Questions reserved for the owner are raised in planning as `<what-must-be-decided>|<recommended>|<options>`; line-budget overruns are decided here and never escalated to the owner.
+
+## Line-budget overruns
+
+The architect decides every overrun; never escalate one to the owner. Classify it as:
+
+- **a — planning gap:** approve a budget raise only when the plan missed required work, and set the cap to the measured count;
+- **b — inefficient implementation:** instruct the developer to rewrite the change to the plan;
+- **c — wrong implementation:** fix it or discard it, update the plan, and rerun the sprint.
+
+Record the letter, diff evidence and decision on the finding. The phase-end report lists every overrun with its finding bead, budget, measured count, classification, diff evidence, architect's action and justification. An overrun without a justification is a report defect.
