@@ -1,0 +1,11 @@
+---
+name: lite-task-start
+version: 1.0.0
+description: Lite task start through the profile router.
+format: markdown
+required_variables: [phase, task_id]
+metadata:
+  examples: {default: {phase: example, task_id: example}}
+  type: task-start
+---
+Starting task {{ task_id }} in phase {{ phase }}.

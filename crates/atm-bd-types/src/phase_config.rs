@@ -38,6 +38,8 @@ pub struct PhaseConfig {
     pub plan: Option<String>,
     #[serde(default)]
     pub root: Option<String>,
+    #[serde(default, rename = "match")]
+    pub match_patterns: Option<Vec<String>>,
     #[serde(default)]
     pub lead: Option<String>,
     pub plugin: Plugin,
@@ -241,6 +243,26 @@ mod tests {
         assert!(PhaseConfig::parse(input.clone()).is_err());
         input["lead"] = Value::String("quality-owner".into());
         input["plugin"]["root"] = Value::String("different".into());
+        assert!(PhaseConfig::parse(input).is_err());
+    }
+
+    #[test]
+    fn match_patterns_are_optional_typed_and_shared() {
+        let mut input = config_value();
+        assert_eq!(
+            PhaseConfig::parse(input.clone()).unwrap().match_patterns,
+            None
+        );
+        input["match"] = serde_json::json!(["atm-phase-{phase}*", "atm-{phase}-*"]);
+        assert_eq!(
+            PhaseConfig::parse(input.clone())
+                .unwrap()
+                .match_patterns
+                .unwrap()
+                .len(),
+            2
+        );
+        input["match"] = serde_json::json!("atm-*");
         assert!(PhaseConfig::parse(input).is_err());
     }
 

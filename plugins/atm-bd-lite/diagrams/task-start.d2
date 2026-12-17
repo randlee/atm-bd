@@ -1,32 +1,9 @@
-# task.start reads one bead and never writes.
+# Routed task.start: the core has already supplied the validated request and bead.
 direction: down
-
-classes: {
-  decision: {shape: diamond}
-  refusal: {style: {fill: "#f8d4d0"; stroke: "#b03a2e"}}
-  end: {style: {fill: "#eeeeee"; stroke: "#666666"}}
-}
-
-entry: "task.start request"
-parse: "HookRequest.parse"
-bd: "bd show <task-id> --json"
-phase: "bead phase matches request\nand phase file exists?" {class: decision}
-stage: "bead has any stage:* label?" {class: decision}
-owner: "bead.assignee == request.caller?" {class: decision}
-na: "not-applicable" {class: end}
-invalid: "refused REQUEST_INVALID" {class: refusal}
-unavailable: "refused CACHE_UNAVAILABLE\n(bd or JSON read failed)" {class: refusal}
-wrong: "refused TASK_NOT_ASSIGNEE" {class: refusal}
-pass: "pass-through\n(no writes)" {class: end}
-
-entry -> parse
-parse -> invalid: invalid
-parse -> bd: valid
-bd -> unavailable: command or JSON error
-bd -> phase: rows
-phase -> na: no
-phase -> stage: yes
-stage -> na: no
-stage -> owner: yes
-owner -> wrong: no or unassigned
+entry: "route_owner.run(req, vars, beads)"
+owner: "same_agent(bead.assignee, caller)?" {shape: diamond}
+pass: "pass-through"
+refused: "refused TASK_NOT_ASSIGNEE"
+entry -> owner
 owner -> pass: yes
+owner -> refused: no

@@ -2,6 +2,8 @@
 
 import importlib
 import importlib.util
+import sys
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Literal
 
@@ -26,13 +28,35 @@ class PhaseVars(BaseModel):
         return []
 
 
-def load_model(spec: str) -> type[PhaseVars]:
+@contextmanager
+def profile_modules(scripts: Path, specs):
+    packages = {spec.partition(":")[0].split(".")[0] for spec in specs}
+    foreign = {
+        name
+        for name in packages
+        if ((scripts / name).exists() or (scripts / f"{name}.py").exists())
+        and (origin := getattr(sys.modules.get(name), "__file__", None))
+        and not Path(origin).resolve().is_relative_to(scripts.resolve())
+    }
+    saved = {key: sys.modules.pop(key) for key in list(sys.modules) if key.split(".", 1)[0] in foreign}
+    sys.path.insert(0, str(scripts))
+    try:
+        yield
+    finally:
+        sys.path.remove(str(scripts))
+        for key in list(sys.modules):
+            if key.split(".", 1)[0] in foreign:
+                del sys.modules[key]
+        sys.modules.update(saved)
+
+
+def load_model(spec: str, base: type[BaseModel] = PhaseVars) -> type:
     module, separator, name = spec.partition(":")
     if not separator or not module or not name:
         raise ValueError("MODEL_INVALID: use module:Class for a PhaseVars model")
     value = getattr(importlib.import_module(module), name)
-    if not isinstance(value, type) or not issubclass(value, PhaseVars):
-        raise TypeError("MODEL_INVALID: choose a PhaseVars model")
+    if not isinstance(value, type) or not issubclass(value, base):
+        raise TypeError(f"MODEL_INVALID: choose a {base.__name__} model")
     return value
 
 

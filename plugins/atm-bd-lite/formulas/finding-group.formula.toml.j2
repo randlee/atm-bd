@@ -28,6 +28,7 @@ required_variables:
   - worktree
   - pr_target
   - priority
+  - line_budget
   - stack_bead
   - checked_title
   - phase_feature
@@ -64,6 +65,7 @@ metadata:
       worktree: /tmp/p1-finding-1
       pr_target: develop
       priority: 1
+      line_budget: 0
       stack_bead: p1-stack
       checked_title: Example sprint work
       phase_feature: Example phase feature
@@ -101,6 +103,7 @@ line_budget = {{{ line_budget }}}
 branch = "{{{ branch }}}"
 worktree = "{{{ worktree }}}"
 pr_target = "{{{ pr_target }}}"
+line_budget = {{{ line_budget }}}
 sprint_bead = "{{{ parent }}}"
 finding_ref = "{{{ finding_ref }}}"
 findings = [{% for f in findings %}"{{{ f }}}"{% if not loop.last %}, {% endif %}{% endfor %}]

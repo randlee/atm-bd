@@ -3,12 +3,13 @@ name: lite-dev-close
 version: 1.0.0
 description: Dev close report for the atm-bd-lite profile.
 format: markdown
-required_variables: [branch, head, pr, base]
+required_variables: [phase, branch, head, pr, base]
 metadata:
-  examples: {default: {branch: example, head: example, pr: example, base: example}}
+  examples: {default: {phase: example, branch: example, head: "0000000000000000000000000000000000000000", pr: example, base: example}}
   type: dev-close
   tags: [stage:dev, profile:lite]
 ---
+<!-- phase={{ phase }} -->
 # Dev complete
 
 - Branch: `{{ branch }}`

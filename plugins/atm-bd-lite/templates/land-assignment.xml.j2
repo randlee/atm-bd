@@ -10,11 +10,12 @@ defaults:
   integration_branch: ""
 metadata:
   examples: {default: {templates: /example/templates, task_id: example, phase: p1, worktree_path: example}}
+  type: land-assignment
 ---
 <atm-task id="{{ task_id }}" mode="lite-phase-land">
   <worktree><![CDATA[{{ worktree_path | string | cdata_escape }}]]></worktree>
   <steps>
-    <step id="a"><![CDATA[`bd update {{ task_id | string | cdata_escape }} --claim`, then `atm task start {{ task_id | string | cdata_escape }}`.]]></step>
+    <step id="a"><![CDATA[`bd update {{ task_id | string | cdata_escape }} --claim`, then `jq -cn --arg phase "{{ phase }}" --arg task_id "{{ task_id }}" '{phase:$phase,task_id:$task_id}' | atm task start {{ task_id | string | cdata_escape }} --template {{ templates | string | cdata_escape }}/task-start.md.j2 --vars -`.]]></step>
     <step id="return"><![CDATA[If cancelling or refusing this assignment (including `complete_pr`), first run `bd update {{ task_id | string | cdata_escape }} --if-assignee "$ATM_IDENTITY" --status open --assignee "" --actor "$ATM_IDENTITY"` and verify with `bd show {{ task_id | string | cdata_escape }}` that the bead is open and unassigned. Then close the ATM task as `cancelled` or `refused` using the lite refusal template. If the update or verification fails, report the error and do not close the task. Never close the bead to return work.]]></step>
     <step id="b"><![CDATA[Read `bd show {{ task_id | string | cdata_escape }}`; perform only this bead's named action (`action` in its metadata).
 For Land stack (`land_stack`), after stack QA and CI pass, read the phase stack ledger. If it has exactly one layer and `stack_number` is null, verify the sole PR base equals the ledger trunk and its head matches the recorded layer, then merge that PR with `gh pr merge` using `--merge` and `--match-head-commit` for the verified head; do not call `gh stack merge`. If there are multiple layers, verify the stack and merge the stack checked out in the worktree. `gh stack merge` with no stack number merges the stack of the current branch:
@@ -62,7 +63,7 @@ set -euo pipefail
 SHA=$(git -C '{{ worktree_path | string | cdata_escape }}' rev-parse HEAD)
 bd close {{ task_id | string | cdata_escape }}
 VARS="${TMPDIR:-/tmp}/{{ task_id | string | cdata_escape }}-land-close.json"
-jq -cn --arg sha "$SHA" '{sha:$sha}' > "$VARS"
+jq -cn --arg phase '{{ phase | string | cdata_escape }}' --arg sha "$SHA" '{phase:$phase,sha:$sha}' > "$VARS"
 atm task close {{ task_id | string | cdata_escape }} completed --template {{ templates | string | cdata_escape }}/land-close.md.j2 --vars "$VARS"
 ```
 ]]></step>

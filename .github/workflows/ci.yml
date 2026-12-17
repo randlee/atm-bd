@@ -77,7 +77,8 @@ jobs:
           done
           test -z "$(find "$RUNNER_TEMP/scratch" -name '*-role.md')"
           test -f "$RUNNER_TEMP/scratch/.claude/skills/atm-bd-lite/SKILL.md"
-          test -f "$RUNNER_TEMP/scratch/.claude/skills/atm-bd-lite/scripts/atm-bd-task-hook.py"
+          test -f "$RUNNER_TEMP/scratch/.claude/skills/atm-bd-lite/profile.toml"
+          grep -q 'atm_bd/route_hook.py' "$RUNNER_TEMP/scratch/.claude/skills/atm-bd-lite/profile.toml"
           test ! -e "$HOME/.claude/settings.json"
           test ! -e "$HOME/.codex/hooks.json"
           test ! -e "$HOME/.cursor/hooks.json"
@@ -237,7 +238,16 @@ jobs:
         # abd-phase-d.5 +13 miss: planner estimate omitted exports; arch-hex 17 Dec ruling C (abd-phase-d design).
         # Rand, 16 Dec, via arch-ab (ATM 01MA0QT719PGA0BFADZN9EQ7PN):
         # "raise the cap and complete including the code in 477 hook checkc" (#447).
-        run: python3 .github/scripts/line_budget.py --budget 7535 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
+        # abd-phase-d.3: measured 111-line increase under arch-hex ruling B.
+        # abd-phase-d.2: 50-line miss against its -21 budget; keep cap at the measured count.
+        # abd-phase-d.8: +184 recorded miss after aggressive review abd-phase-d.13; arch-hex 17 Dec.
+        # abd-phase-d.9: 7,474 measured + 23 headroom (10% of 222 added lines); lower by 222.
+        # abd-phase-d.2.d2-schema-r6-fix: measured 38-line reduction.
+        # abd-phase-d.2.d2-schema-r9-fix: decision P, measured +5 lines for selection diagnostics.
+        # abd-phase-d.2.d2-schema-r10-fix: decision P, +26 lines (16 above allocation).
+        # Stack writer (arch-ab): measured 7,385 = d-16's 7,382 + 3 from d.2 r11 (abd-phase-d.2-f17).
+        # Decision S, class (a): r11 was budgeted 0, but f17 needed a new phase check.
+        run: python3 .github/scripts/line_budget.py --budget 7385 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
       - name: Line budget test
         run: pipx run pytest -q .github/scripts/tests/test_line_budget.py
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import tomllib
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -62,6 +63,11 @@ def context(
     )
 
 
+def route_table(root: Path, name: str) -> list[dict]:
+    path = root / "skills" / name / "profile.toml"
+    return tomllib.loads((path if path.is_file() else root / "profile.toml").read_text()).get("routes", [])
+
+
 def _config(ctx: PhaseContext) -> PhaseConfig:
     if ctx.config is None:
         raise ValueError("this command needs a phase: pass --phase <x>")
@@ -97,10 +103,14 @@ class CoreProfile:
     def start(self, ctx: PhaseContext) -> list[AtmCommand]:
         name, repo = _config(ctx).phase, ctx.beads_repo
         scripts = repo / ".claude" / "skills" / ctx.profile / "scripts"
+        manifest = plugins.registry().get(ctx.profile)
+        routed = bool(manifest and route_table(manifest, ctx.profile))
         commands = [
-            atm.hook_command(hook, scripts / f"{hook}.py", name, repo)
+            atm.hook_command(
+                hook, Path(__file__).with_name("route_hook.py") if routed else scripts / f"{hook}.py", name, repo
+            )
             for hook in TASK_HOOKS
-            if (scripts / f"{hook}.py").is_file()
+            if routed or (scripts / f"{hook}.py").is_file()
         ]
         if (scripts / "cron.py").is_file():  # the profile's cron runs every minute until `atm-bd stop`
             commands.append(atm.cron_command(ctx.profile, "0 * * * * *", scripts / "cron.py", name, repo))

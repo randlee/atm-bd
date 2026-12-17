@@ -1,0 +1,17 @@
+hook: task.assign
+inputs:
+  owner: {values: [target, qualified-target, other, other-team, unassigned]}
+baseline: {owner: target}
+start: owner
+decisions:
+  - id: owner
+    ask: Does same_agent match the requested assignee?
+    edges:
+      - {id: owner.target, baseline: true, to: pass}
+      - {id: owner.qualified, given: {owner: qualified-target}, to: pass}
+      - {id: owner.other, given: {owner: other}, to: refused}
+      - {id: owner.other-team, given: {owner: other-team}, to: refused}
+      - {id: owner.unassigned, given: {owner: unassigned}, to: refused}
+outcomes:
+  pass: {result: pass-through}
+  refused: {result: refused, error: TASK_NOT_ASSIGNEE}

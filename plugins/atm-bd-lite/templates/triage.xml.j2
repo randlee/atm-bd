@@ -12,7 +12,7 @@ metadata:
   <phase>{{ phase | string }}</phase>
   <profile>{{ profile | string }}</profile>
   <steps>
-    <step id="a"><![CDATA[`bd update {{ task_id | string | cdata_escape }} --claim`, then `atm task start {{ task_id | string | cdata_escape }}`. Follow `.atm-bd/atm-bd-lite/roles/architect.md`.]]></step>
+    <step id="a"><![CDATA[`bd update {{ task_id | string | cdata_escape }} --claim`, then `jq -cn --arg phase "{{ phase }}" --arg task_id "{{ task_id }}" '{phase:$phase,task_id:$task_id}' | atm task start {{ task_id | string | cdata_escape }} --template {{ templates | string | cdata_escape }}/task-start.md.j2 --vars -`. Follow `.atm-bd/atm-bd-lite/roles/architect.md`.]]></step>
     <step id="b"><![CDATA[Read this bead's `metadata.qa_bead` and `metadata.sprint_bead`, and every finding that QA bead filed:
 ```bash
 bd show {{ task_id | string | cdata_escape }} --json
@@ -38,7 +38,7 @@ Done when every finding of this round has a call and is closed, and every blocki
 ```bash
 set -e
 TRIAGE_VARS="${TMPDIR:-/tmp}/triage-close-{{ task_id | string | cdata_escape }}.json"
-printf '%s\n' '{"fixes":["<fix id>"]}' > "$TRIAGE_VARS"
+jq -cn --arg phase '{{ phase | string | cdata_escape }}' --argjson fixes '["<fix id>"]' '{phase:$phase,fixes:$fixes}' > "$TRIAGE_VARS"
 atm compose --template {{ templates | string | cdata_escape }}/triage-close.md.j2 --vars "$TRIAGE_VARS" >/dev/null
 bd close {{ task_id | string | cdata_escape }}
 atm task close {{ task_id | string | cdata_escape }} completed --template {{ templates | string | cdata_escape }}/triage-close.md.j2 --vars "$TRIAGE_VARS"

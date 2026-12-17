@@ -213,6 +213,7 @@ class PhaseConfig:
     provider: dict[str, object] | None = None
     plan: str | None = None
     root: str | None = None
+    match_patterns: list[str] | None = None
     lead: str | None = None
 
 def load_phase_config(path: str, *, allow_missing_phase_lead: bool = False) -> PhaseConfig | Refusal: ...
@@ -245,6 +246,8 @@ class BeadPatch:
 class HookRequest:
     @staticmethod
     def parse(stdin: str) -> HookRequest | Refusal: ...
+    @property
+    def hook(self) -> str: ...
     def is_phase_task(self) -> bool: ...
     @property
     def phase(self) -> str: ...

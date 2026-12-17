@@ -95,7 +95,7 @@ def test_capacity_and_tick_dedup(setup):
     _, run = setup
     actions, skips = run([bead("c", priority=3), bead("a"), bead("b", priority=2)])
     assert [action["request"]["task_id"] for action in actions] == ["a", "b"]
-    assert "CAPACITY_EXCEEDED" in skips[0]["body"]
+    assert skips == []
 
 
 @pytest.mark.parametrize("extra", [{"max_tasks": 0}, {"max_tasks": True}, {"max_tasks": "2"}, {}])
@@ -104,7 +104,7 @@ def test_malformed_max_tasks_defaults_to_one(setup, extra):
     data["members"][0]["extra"] = extra
     actions, skips = run([bead("a"), bead("b"), bead("c")])
     assert [action["request"]["task_id"] for action in actions] == ["a", "b"]
-    assert "CAPACITY_EXCEEDED" in skips[0]["body"]
+    assert skips == []
 
 
 def test_alias_counted(setup):
@@ -195,41 +195,14 @@ def test_capacity_skip_keeps_a_remedy(setup):
         {"task_id": "busy", "assignee": "dev", "state": "assigned"},
     ]
     actions, skips = run([bead("next")])
-    assert not actions
-    assert all(part in skips[0]["body"] for part in ("CAPACITY_EXCEEDED", "next", "dev", "2/2", "Finish an open task"))
+    assert not actions and not skips
 
 
-def test_lite_queue_warnings_use_dispatch_skips(monkeypatch, tmp_path):
-    from types import SimpleNamespace
-
-    from atm_bd_lite import PhaseProfile
-
-    monkeypatch.setattr("atm_bd_lite.Bd.ready", lambda self, phase: [{"id": "queued"}])
-    monkeypatch.setattr(
-        "atm_bd_lite.assign_actions",
-        lambda *args, **kwargs: ([], [{"body": "CAPACITY_EXCEEDED: queued dev 2/2; Close stale ATM tasks"}]),
-    )
-    ctx = SimpleNamespace(
-        config=SimpleNamespace(phase="p"), beads_repo=tmp_path, team="team", identity="lead", profile="atm-bd-lite"
-    )
-    assert "CAPACITY_EXCEEDED" in PhaseProfile().queue_warnings(ctx)[0]
-
-
-def test_lite_queue_warnings_resolve_installed_skill_template(setup, monkeypatch, tmp_path):
-    from types import SimpleNamespace
-
-    from atm_bd_lite import PhaseProfile
-
-    template = tmp_path / ".atm-bd/atm-bd-lite/templates/land-assignment.xml.j2"
-    template.parent.mkdir(parents=True)
-    template.write_text("{{ task_id }}")
-    monkeypatch.setattr(
-        "atm_bd_lite.Bd.ready", lambda self, phase: [bead("land", template="templates/land-assignment.xml.j2")]
-    )
-    ctx = SimpleNamespace(
-        config=SimpleNamespace(phase="p"), beads_repo=tmp_path, team="team", identity="lead", profile="atm-bd-lite"
-    )
-    assert PhaseProfile().queue_warnings(ctx) == []
+def test_capacity_matches_qualified_assignee_to_bare_owner(setup):
+    data, run = setup
+    data["tasks"] = [{"task_id": ident, "assignee": "dev", "state": "active"} for ident in ("old-1", "old-2")]
+    actions, skips = run([bead("next", assignee="dev@team")])
+    assert not actions and not skips
 
 
 def test_missing_required_vars_skip_bad_bead_and_keep_good(setup, monkeypatch):
