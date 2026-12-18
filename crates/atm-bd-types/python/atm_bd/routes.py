@@ -56,6 +56,13 @@ def route(req, hook: str, repo: Path, *, bd=None):
     source = profile_root if (profile_root / "scripts").is_dir() else profile_root / "skills" / profile
     scripts = source / "scripts"
     with profile_modules(scripts, [row["model"]]):
+        flat = {
+            key.removeprefix("certify_"): value
+            for key, value in values.items()
+            if key.startswith("certify_") and value not in (None, "")
+        }
+        if flat:
+            values = {**values, "self_certify": flat}
         try:
             variables = load_model(row["model"]).model_validate(values or {})
         except ValidationError as error:

@@ -179,14 +179,17 @@ def test_real_close_timeout_then_self_certify_without_bd(tmp_path):
             assert plain.returncode != 0
             assert "HOOK.TIMEOUT" in plain.stderr or "ATM_HOOK_TIMEOUT" in plain.stderr
             assert len(marker.read_text().splitlines()) == attempt + 1
-        values["self_certify"] = {
-            "bead": bead,
-            "bd_state": "closed",
-            "commit": "a" * 40,
-            "pr": 42,
-            "reason": "ATM_HOOK_TIMEOUT",
-            "at": "2026-12-18T00:00:00Z",
-        }
+        values.update(
+            {
+                "certify_bead": bead,
+                "certify_bd_state": "closed",
+                "certify_commit": "a" * 40,
+                "certify_pr": 42,
+                "certify_reason": "ATM_HOOK_TIMEOUT",
+                "certify_at": "2026-12-18T00:00:00Z",
+                "certify_acknowledgement": f"I certify {bead} is complete at {'a' * 40}",
+            }
+        )
         variables.write_text(json.dumps(values))
         certified = run(close, actor=worker)
         print(f"self-certified close: {certified.stdout.strip()}")

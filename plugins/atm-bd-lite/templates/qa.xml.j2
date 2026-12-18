@@ -103,5 +103,5 @@ done
 
     If close fails, read the error, fix its named cause, and rerun the close; do not end your turn while your ATM task is open.
   ]]></instructions>
-  <timeout-recovery><![CDATA[If close fails with ATM_HOOK_TIMEOUT (reported as HOOK.TIMEOUT by ATM), retry the plain close once. If it times out again, close with self_certify filled using the completed bead, commit, PR, timeout reason and timestamp.]]></timeout-recovery>
+  <timeout-recovery><![CDATA[If close fails with ATM_HOOK_TIMEOUT (reported as HOOK.TIMEOUT by ATM), retry the plain close once. If it times out again, close with the flat certify_bead, certify_bd_state, certify_commit, certify_pr, certify_reason, certify_at and certify_acknowledgement values filled.]]></timeout-recovery>
 </qa-task>

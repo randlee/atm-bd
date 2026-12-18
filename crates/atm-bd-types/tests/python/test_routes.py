@@ -390,9 +390,9 @@ def test_self_certified_close_skips_bd_and_binds_proof_to_task(environment):
         "at": "2026-12-18T00:00:00Z",
     }
     bd = FakeBd(BdError("must not read"))
-    request = Request(values={"phase": "a", "self_certify": proof})
+    request = Request(values={"phase": "a", **{f"certify_{key}": value for key, value in proof.items()}})
     assert result(routes.route(request, "task.close", repo, bd=bd))["result"] == "pass-through"
     assert bd.calls == []
-    request.values["self_certify"] = {**proof, "bead": "another"}
+    request.values["certify_bead"] = "another"
     assert "self_certify.bead" in result(routes.route(request, "task.close", repo, bd=bd))["message"]
     assert bd.calls == []

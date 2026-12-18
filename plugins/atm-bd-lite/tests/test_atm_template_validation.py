@@ -147,10 +147,39 @@ def test_close_templates_admit_plain_and_self_certified_examples(tmp_path, templ
     if not executable:
         pytest.skip("ATM_TEST_ATM or atm on PATH is required")
     frontmatter = yaml.safe_load(template.read_text().split("---", 2)[1])
-    assert frontmatter["variables"]["self_certify"]["required"] is False
+    assert all(
+        frontmatter["variables"][f"certify_{field}"]["required"] is False
+        for field in (
+            "bead",
+            "bd_state",
+            "commit",
+            "pr",
+            "reason",
+            "at",
+            "acknowledgement",
+        )
+    )
     for name in ("default", "self_certified"):
         case = tmp_path / name
         case.mkdir()
         variables = case / "vars.json"
         variables.write_text(json.dumps(frontmatter["metadata"]["examples"][name]))
         assert_preflight_passed(atm_send(executable, template, variables, case))
+        result = subprocess.run(
+            [
+                "sc-compose",
+                "render",
+                "--root",
+                str(TEMPLATES.parent),
+                "--file",
+                str(template.relative_to(TEMPLATES.parent)),
+                "--var-file",
+                str(variables),
+                "--unknown-var-mode",
+                "error",
+            ],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        assert ("## Self-certification" in result.stdout) is (name == "self_certified")
