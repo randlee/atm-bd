@@ -56,21 +56,16 @@ def route(req, hook: str, repo: Path, *, bd=None):
     source = profile_root if (profile_root / "scripts").is_dir() else profile_root / "skills" / profile
     scripts = source / "scripts"
     with profile_modules(scripts, [row["model"]]):
-        flat = {
-            key.removeprefix("certify_"): value
-            for key, value in values.items()
-            if key.startswith("certify_") and value != ""
-        }
-        if flat:
-            values = {**values, "self_certify": flat}
+        certify = values.get("certify", "") if profile == "atm-bd-lite" and hook == "task.close" else ""
+        expected = f"I certify {req.task_id} is complete"
+        if certify != "" and certify != expected:
+            return Refusal(ErrorId.REQUEST_INVALID, field="certify", fix=f"use {expected}")
         try:
             variables = load_model(row["model"]).model_validate(values or {})
         except ValidationError as error:
             issue = error.errors()[0]
             return Refusal(ErrorId.REQUEST_INVALID, field=".".join(map(str, issue["loc"])), fix=issue["msg"])
-        if hook == "task.close" and variables.self_certify:
-            if variables.self_certify.bead != req.task_id:
-                return Refusal(ErrorId.REQUEST_INVALID, field="self_certify.bead", fix="use the task bead ID")
+        if certify:
             return load_script(source / row["script"])(req, variables, {})
         try:
             records = (bd or Bd(repo, deadline=time.monotonic() + (3.0 if hook == "task.close" else 1.5))).show(

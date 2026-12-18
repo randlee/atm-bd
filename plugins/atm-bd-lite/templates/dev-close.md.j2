@@ -23,40 +23,16 @@ metadata:
       head: '0000000000000000000000000000000000000000'
       pr: example
       base: example
-      certify_bead: example-phase-example.1
-      certify_bd_state: closed
-      certify_commit: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
-      certify_pr: 42
-      certify_reason: HOOK.TIMEOUT
-      certify_at: '2026-12-17T12:00:00Z'
-      certify_acknowledgement: I certify example-phase-example.1 is complete at aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      certify: I certify example-phase-example.1 is complete
   type: dev-close
   tags:
   - stage:dev
   - profile:lite
 variables:
-  certify_bead:
-    required: false
-  certify_bd_state:
-    required: false
-  certify_commit:
-    required: false
-  certify_pr:
-    required: false
-  certify_reason:
-    required: false
-  certify_at:
-    required: false
-  certify_acknowledgement:
+  certify:
     required: false
 defaults:
-  certify_bead: ''
-  certify_bd_state: ''
-  certify_commit: ''
-  certify_pr: ''
-  certify_reason: ''
-  certify_at: ''
-  certify_acknowledgement: ''
+  certify: ''
 ---
 <!-- phase={{ phase }} -->
 # Dev complete
@@ -68,15 +44,4 @@ defaults:
 
 The dev layer is ready for QA.
 
-
-{% if certify_bead %}
-## Self-certification
-
-- Bead: `{{ certify_bead }}`
-- Bead state: `{{ certify_bd_state }}`
-- Commit: `{{ certify_commit }}`
-- PR: {{ certify_pr }}
-- Reason: {{ certify_reason }}
-- At: {{ certify_at }}
-- Acknowledgement: {{ certify_acknowledgement }}
-{% endif %}
+{% if certify %}{{ certify }}{% endif %}

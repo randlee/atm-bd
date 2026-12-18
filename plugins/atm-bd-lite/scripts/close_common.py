@@ -10,7 +10,7 @@ def metadata(bead):
 
 def run(req, variables, beads):
     bead = beads.get(req.task_id)
-    if isinstance(variables, Findings) and not variables.self_certify:
+    if isinstance(variables, Findings) and not variables.certify:
         sprint = beads.get(variables.sprint)
         if metadata(bead).get("sprint_bead") != variables.sprint or sprint is None:
             context = {"field": "sprint", "fix": "use the task's sprint bead"}
@@ -30,7 +30,7 @@ def run(req, variables, beads):
     blocked = status in ("in_progress", "hooked") if refused else status != "closed"
     owner = getattr(bead, "assignee", None)
     owned = same_agent(owner, req.caller, req.caller_team, req.team)
-    if not variables.self_certify and bead and blocked and owned:
+    if not variables.certify and bead and blocked and owned:
         code = ErrorId.BEAD_STILL_CLAIMED if refused else ErrorId.BEAD_NOT_CLOSED
         return HookReply.refused(Refusal(code, bead=req.task_id))
     return HookReply.handled(

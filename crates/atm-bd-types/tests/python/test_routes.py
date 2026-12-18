@@ -379,20 +379,19 @@ def test_mismatching_metadata_phase_is_not_applicable(environment):
     assert result(routes.route(Request(), "task.close", repo, bd=FakeBd([row])))["result"] == "not-applicable"
 
 
-def test_self_certified_close_skips_bd_and_binds_proof_to_task(environment):
-    repo, _ = environment
-    proof = {
-        "bead": Request.task_id,
-        "bd_state": "closed",
-        "commit": "a" * 40,
-        "pr": 42,
-        "reason": "ATM_HOOK_TIMEOUT",
-        "at": "2026-12-18T00:00:00Z",
-    }
+def test_self_certified_close_skips_bd_and_binds_text_to_task(environment):
+    import shutil
+
+    repo, registry = environment
+    (repo / ".atm-bd/phase-a.toml").write_text('root = "abc-phase-a"\n[plugin]\nprofile = "atm-bd-lite"\n')
+    registry["atm-bd-lite"] = registry["first"]
+    shutil.copytree(registry["first"] / "skills/first", registry["first"] / "skills/atm-bd-lite")
     bd = FakeBd(BdError("must not read"))
-    request = Request(values={"phase": "a", **{f"certify_{key}": value for key, value in proof.items()}})
+    expected = f"I certify {Request.task_id} is complete"
+    request = Request(values={"phase": "a", "certify": expected})
     assert result(routes.route(request, "task.close", repo, bd=bd))["result"] == "pass-through"
-    assert bd.calls == []
-    request.values["certify_bead"] = "another"
-    assert "self_certify.bead" in result(routes.route(request, "task.close", repo, bd=bd))["message"]
+    for invalid in ("wrong", f"{expected} ", None, 1):
+        request.values["certify"] = invalid
+        reply = result(routes.route(request, "task.close", repo, bd=bd))
+        assert "REQUEST_INVALID" in reply["message"] and expected in reply["message"]
     assert bd.calls == []

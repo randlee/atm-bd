@@ -140,25 +140,21 @@ def test_shared_pr_template_renders_with_agent_identity(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "template", sorted(TEMPLATES.glob("*-close.md.j2")), ids=lambda path: path.name
+    "template",
+    sorted(TEMPLATES.glob("*-close.md.j2"))
+    + [
+        TEMPLATES / name
+        for name in ("qa-pass.md.j2", "qa-findings.md.j2", "refuse.md.j2")
+    ],
+    ids=lambda path: path.name,
 )
 def test_close_templates_admit_plain_and_self_certified_examples(tmp_path, template):
     executable = os.environ.get("ATM_TEST_ATM") or shutil.which("atm")
     if not executable:
         pytest.skip("ATM_TEST_ATM or atm on PATH is required")
     frontmatter = yaml.safe_load(template.read_text().split("---", 2)[1])
-    assert all(
-        frontmatter["variables"][f"certify_{field}"]["required"] is False
-        for field in (
-            "bead",
-            "bd_state",
-            "commit",
-            "pr",
-            "reason",
-            "at",
-            "acknowledgement",
-        )
-    )
+    assert frontmatter["variables"]["certify"]["required"] is False
+    assert frontmatter["defaults"]["certify"] == ""
     for name in ("default", "self_certified"):
         case = tmp_path / name
         case.mkdir()
@@ -182,4 +178,6 @@ def test_close_templates_admit_plain_and_self_certified_examples(tmp_path, templ
             text=True,
             check=True,
         )
-        assert ("## Self-certification" in result.stdout) is (name == "self_certified")
+        assert ("I certify example-phase-example.1 is complete" in result.stdout) is (
+            name == "self_certified"
+        )
