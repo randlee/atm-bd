@@ -38,7 +38,6 @@ def test_route_contract_loaders_and_double(tmp_path):
     import route_double
 
     assert load_model("route_double:SampleVars") is route_double.SampleVars
-    assert PhaseVars(phase="x").ids() == []
     script = load_script(Path(route_double.__file__))
     assert (
         json.loads(

@@ -73,9 +73,6 @@ class Bd:
         statuses = ",".join(status.as_str() for status in vars(Status).values() if isinstance(status, Status))
         return self.run(["list", "--id", ",".join(ids), "--status", statuses, "-n", "0", "--json"])
 
-    def children(self, parent: str) -> list[dict[str, Any]]:
-        return self.run(["list", "--parent", parent, "--all", "-n", "0", "--json"])
-
     def show(self, ids: list[str]) -> list[dict[str, Any]]:
         return self.run(["show", *ids, "--json"])
 
