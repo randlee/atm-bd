@@ -1,12 +1,20 @@
 """Controlled route and ATM hook-module contract shared by tests."""
 
+import json
+import subprocess
+import sys
+
+from atm_bd.hook_contract import ATM_HOOK_MODULE_CONTRACT as _PRODUCTION_CONTRACT
 from atm_bd.models import PhaseVars
 from atm_bd_types import HookReply
+
+__all__ = ["ATM_HOOK_MODULE_CONTRACT", "atm_envelope"]
+
 
 ATM_HOOK_MODULE_CONTRACT = {
     "source": "https://github.com/randlee/atm-core/blob/develop/crates/atm-daemon-bootstrap/src/hook_runner.rs",
     "doctor_source": "https://github.com/randlee/atm-core/blob/develop/crates/atm-core/src/doctor/hooks.rs",
-    "timeouts": {"hook": {"TIMEOUT_MS": 2500}, "cron": {"CRON_TIMEOUT_MS": 30000}},
+    **_PRODUCTION_CONTRACT,
     "argv": {"hook": ["{hook}"], "doctor": ["doctor"]},
     "cron_args_path": ("request", "args"),
     "envelope": {
@@ -32,17 +40,17 @@ ATM_HOOK_MODULE_CONTRACT = {
 }
 
 
-def atm_envelope(hook: str, *, args: tuple[str, ...] = ()) -> dict:
+def atm_envelope(hook: str, *, args: tuple[str, ...] = (), phase: str = "lite") -> dict:
     if hook == "doctor":
         return {
             "schema_version": ATM_HOOK_MODULE_CONTRACT["doctor_envelope"]["schema_version"],
             "hook": hook,
             "team": "team",
-            "phase": "lite",
+            "phase": phase,
             "custom": {},
         }
     cron = hook.startswith("cron.")
-    caller = {"identity": "cron", "team": "tool"} if cron else {"identity": "dev", "team": "team"}
+    caller: dict = {"identity": "cron", "team": "tool"} if cron else {"identity": "dev", "team": "team"}
     caller["host"] = None
     request = (
         {"args": list(args), "created_by": "cron"}
@@ -66,7 +74,7 @@ def atm_envelope(hook: str, *, args: tuple[str, ...] = ()) -> dict:
         "schema_version": ATM_HOOK_MODULE_CONTRACT["envelope"]["schema_version"],
         "hook": hook,
         "team": "team",
-        "phase": "lite",
+        "phase": phase,
         "caller": caller,
         "request": request,
         "custom": {},
@@ -86,3 +94,22 @@ def run(req, variables, beads):
 
 REQUEST = {"hook": "task.close"}
 BEADS = {"p-phase-x.1": {"id": "p-phase-x.1"}}
+
+
+def exercise(module, cwd, cron_arg, *, phase="lite"):
+    """Drive an ATM module with controlled inputs; raises if it violates the reply contract."""
+    replies = {}
+    for hook in ("task.start", "doctor", "cron.tick", "cron.stop"):
+        envelope = atm_envelope(hook, args=(str(cron_arg),), phase=phase)
+        argv = ATM_HOOK_MODULE_CONTRACT["argv"]["doctor" if hook == "doctor" else "hook"]
+        run = subprocess.run(
+            [sys.executable, str(module), *[arg.format(hook=hook) for arg in argv]],
+            input=json.dumps(envelope),
+            text=True,
+            capture_output=True,
+            cwd=cwd,
+            timeout=30,
+            check=True,
+        )
+        replies[hook] = json.loads(run.stdout)
+    return replies

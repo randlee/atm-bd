@@ -3,19 +3,42 @@ name: lite-task-refused
 version: 1.1.0
 description: Refusal or cancellation report for atm-bd-lite assignments.
 format: markdown
-required_variables: [phase, generated_at, task_id, stage, bead_state, reason_md]
-defaults: {branch: "", commit: "", notes_md: ""}
+required_variables:
+- phase
+- generated_at
+- task_id
+- stage
+- bead_state
+- reason_md
+defaults:
+  branch: ''
+  commit: ''
+  notes_md: ''
+  certify: ''
 metadata:
   examples:
     default:
       phase: example
-      generated_at: "2026-12-12T00:00:00Z"
+      generated_at: '2026-12-12T00:00:00Z'
       task_id: example
       stage: dev
       bead_state: open
       reason_md: example
+    self_certified:
+      phase: example
+      generated_at: '2026-12-12T00:00:00Z'
+      task_id: example
+      stage: dev
+      bead_state: open
+      reason_md: example
+      certify: I certify bead example-phase-example.1 is closed
   type: task-refused
-  tags: [stage:task, profile:lite]
+  tags:
+  - stage:task
+  - profile:lite
+variables:
+  certify:
+    required: false
 ---
 <!-- phase={{ phase }} -->
 {% if bead_state != "open" %}ERROR: bead_state must be open, got {{ bead_state }}
@@ -43,3 +66,5 @@ Bead left: **{{ bead_state }}**
 ## Notes
 {{ notes_md }}
 {% endif %}
+
+{% if certify %}{{ certify }}{% endif %}

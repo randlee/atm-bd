@@ -42,9 +42,9 @@ def close(
         "stage:fix": "ShaEvidence",
         "stage:land": "ShaEvidence",
         "stage:qa": "Findings",
-        "stage:triage": "PhaseVars",
-        "stage:audit": "PhaseVars",
-        "stage:review": "PhaseVars",
+        "stage:triage": "LiteVars",
+        "stage:audit": "LiteVars",
+        "stage:review": "LiteVars",
     }[stage]
     raw = {"phase": "lite", **(values or {})}
     if outcome in ("refused", "cancelled"):
