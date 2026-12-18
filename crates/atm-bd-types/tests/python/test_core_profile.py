@@ -9,7 +9,6 @@ from types import SimpleNamespace
 import pytest
 from atm_bd import atm, cli, plugins
 from atm_bd.profile import CoreProfile, context
-from atm_bd_types import Queues
 
 
 class Plain(CoreProfile):
@@ -74,7 +73,7 @@ def test_a_profile_overriding_nothing_installs_verifies_starts_and_stops(scratch
         ["atm", "cron", "end", "--phase", "sample"],
     ]
     plain = Plain()
-    assert plain.cron(None) == [] and plain.queues(None) == Queues([], [], [], [], [])  # type: ignore[arg-type]
+    assert plain.cron(None) == []  # type: ignore[arg-type]
 
 
 def test_core_records_the_install_when_the_profile_installs_its_own_way(scratch, monkeypatch, capsys):

@@ -74,4 +74,4 @@ testpaths = ["tests/python"]
 
 [tool.ruff]
 line-length = 120
-extend-exclude = ["tests/fixtures", "stubs"]  # copied contract files and generated stubs
+extend-exclude = ["tests/fixtures", "stubs", "python/atm_bd/orchestration"]  # copied contract files, generated stubs, atm-bd-orchestration queues copy

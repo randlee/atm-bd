@@ -51,15 +51,6 @@ const PHASE_PROFILE: &str = r#"AtmCommand: typing.TypeAlias = list[str]
 r"""One atm command as its argument list, e.g. ["atm", "task", "assign", ...]. The core runs it."""
 
 @_record
-class Queues:
-    r"""The phase's open beads, each in exactly one group, and the commands the next cron tick would send."""
-    ready: list[str]
-    assigned: list[str]
-    in_flight: list[str]
-    blocked: list[str]
-    next_actions: list[AtmCommand]
-
-@_record
 class PhaseContext:
     r"""What the core hands every profile method."""
     profile: str
@@ -90,8 +81,6 @@ class PhaseProfile(typing.Protocol):
         r"""`atm-bd verify --phase <x>`: findings; a blocking one refuses `atm-bd start`."""
     def cron(self, ctx: PhaseContext) -> list[AtmCommand]:
         r"""`atm-bd cron --phase <x>`: one tick; the commands it sends."""
-    def queues(self, ctx: PhaseContext) -> Queues:
-        r"""`atm-bd queues --phase <x>`."""
     def console(self, ctx: PhaseContext) -> int:
         r"""`atm-bd console --phase <x>`: the exit status."""
     def session_context(self, ctx: PhaseContext, role: str) -> list[str]:
