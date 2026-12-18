@@ -56,7 +56,9 @@ def test_a_profile_overriding_nothing_installs_verifies_starts_and_stops(scratch
     scripts = scratch.files / "skills" / "plain" / "scripts"
     scripts.mkdir()
     for name in ("task.close.py", "task.assign.py", "task.start.py", "cron.py"):
-        (scripts / name).write_text("TIMEOUT_MS = 2500\n", encoding="utf-8")
+        (scripts / name).write_text(
+            "TIMEOUT_MS = 2500\n" + ("CRON_TIMEOUT_MS = 30000\n" if name == "cron.py" else ""), encoding="utf-8"
+        )
     for command in ("install plain", "verify --phase sample", "start --phase sample", "stop --phase sample"):
         assert cli.main(command.split()) == 0, capsys.readouterr().err
     installed = scratch.repo / ".claude" / "skills" / "plain" / "scripts"
