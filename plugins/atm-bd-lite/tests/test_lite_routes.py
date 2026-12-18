@@ -7,7 +7,6 @@ import sys
 from pathlib import Path
 
 import pytest
-from pydantic import ValidationError
 from atm_bd.models.beads import Bead
 from atm_bd.models.route_contract import load_model, load_script
 from atm_bd_types import Hook, HookReply, HookRequest, Refusal
@@ -239,26 +238,19 @@ def test_self_certified_close_requires_commit_evidence():
         == "handled"
     )
     for evidence in ({}, {"head": "bad"}):
-        with pytest.raises(ValidationError):
-            invoke(
-                "close_common.py",
-                "ShaEvidence",
-                {**values, **evidence},
-                {"status": "open"},
-            )
+        reply = invoke(
+            "close_common.py", "ShaEvidence", {**values, **evidence}, {"status": "open"}
+        )
+        assert reply["message"].startswith("FIX_EVIDENCE:")
 
 
 @pytest.mark.parametrize("sha,valid", [(None, False), ("bad", False), ("a" * 40, True)])
 def test_certified_qa_requires_sha_evidence(sha, valid):
     values = {"certify": "I certify bead t1 is closed", "sha": sha}
-    if valid:
-        assert (
-            invoke("close_common.py", "Findings", values, {"status": "open"})["result"]
-            == "handled"
-        )
-    else:
-        with pytest.raises(ValidationError):
-            invoke("close_common.py", "Findings", values, {"status": "open"})
+    reply = invoke("close_common.py", "Findings", values, {"status": "open"})
+    assert reply["result"] == ("handled" if valid else "refused")
+    if not valid:
+        assert reply["message"].startswith("FIX_EVIDENCE:")
 
 
 def test_blocking_finding_requires_sprint_dependency():

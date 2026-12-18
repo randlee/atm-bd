@@ -29,8 +29,9 @@ def close(
     raw_request = json.loads(
         request("task.close", caller="dev", outcome=outcome, values=values or {})
     )
+    kind = "triage-close" if stage == "stage:triage" else "dev-close"
     raw_template = (
-        b"---\nmetadata:\n  type: dev-close\ndefaults:\n  phase: lite\n---\nbody"
+        f"---\nmetadata:\n  type: {kind}\ndefaults:\n  phase: lite\n---\nbody".encode()
     )
     raw_request["request"]["message_source"]["Template"]["raw_file_bytes"] = list(
         raw_template

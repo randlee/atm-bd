@@ -106,9 +106,9 @@ def test_untyped_or_unmatched_request_is_not_applicable(harness, hook, kind, inl
     assert not calls
 
 
-def test_refused_outcome_with_dev_template_requires_model_evidence(harness):
+def test_refused_outcome_with_dev_template_needs_no_evidence(harness):
     _, _, run = harness
-    assert "REQUEST_INVALID" in run(kind="dev-close", outcome="refused")["message"]
+    assert run(kind="dev-close", outcome="refused")["result"] == "handled"
 
 
 def test_empty_refusal_reason_is_accepted(harness):
@@ -119,11 +119,11 @@ def test_empty_refusal_reason_is_accepted(harness):
     )
 
 
-def test_invalid_evidence_returns_model_refusal(harness):
+def test_invalid_evidence_uses_locked_error_and_blank_head_falls_back(harness):
     _, _, run = harness
     bad = run(values={"head": "bad"})
-    assert "REQUEST_INVALID" in bad["message"]
-    assert "REQUEST_INVALID" in run(values={"head": "", "sha": "a" * 40})["message"]
+    assert "FIX_EVIDENCE" in bad["message"] and "40-hex" in bad["message"]
+    assert run(values={"head": "", "sha": "a" * 40})["result"] == "handled"
 
 
 def test_qa_ids_and_sprint_from_bead(harness):
@@ -159,7 +159,7 @@ def test_self_certification_validates_and_skips_bd(harness):
     _, calls, run = harness
     expected = "I certify bead t1 is closed"
     good = run(values={"head": "a" * 40, "certify": expected})
-    assert "REQUEST_INVALID" in run(values={"certify": expected})["message"]
+    assert "FIX_EVIDENCE" in run(values={"certify": expected})["message"]
     assert good["result"] == "handled" and not calls
     bad = run(values={"head": "a" * 40, "certify": "wrong"})
     assert (
