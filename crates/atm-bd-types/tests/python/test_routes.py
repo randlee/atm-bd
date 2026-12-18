@@ -108,6 +108,25 @@ def test_phase_isolation_and_bd_failure(environment):
     assert "CACHE_UNAVAILABLE" in result(routes.route(request, "task.close", repo, bd=bd))["message"]
 
 
+def test_plain_close_slow_bd_refuses_at_shared_deadline(environment, monkeypatch):
+    import subprocess
+
+    from atm_bd.bd import Bd
+
+    repo, _ = environment
+    observed = []
+
+    def slow(cmd, **kwargs):
+        observed.append(kwargs["timeout"])
+        raise subprocess.TimeoutExpired(cmd, kwargs["timeout"])
+
+    monkeypatch.setattr(routes.time, "monotonic", lambda: 100.0)
+    monkeypatch.setattr(routes, "Bd", lambda cwd, *, deadline: Bd(cwd, deadline=deadline, runner=slow))
+    reply = result(routes.route(Request(), "task.close", repo))
+    assert "CACHE_UNAVAILABLE" in reply["message"]
+    assert observed == [1.5]
+
+
 def test_doctor_and_worker_refusal_have_no_stderr(tmp_path):
     import subprocess
     import sys
@@ -377,3 +396,29 @@ def test_mismatching_metadata_phase_is_not_applicable(environment):
     repo, _ = environment
     row = {"id": Request.task_id, "metadata": {"phase": "b"}, "labels": ["stage:dev"]}
     assert result(routes.route(Request(), "task.close", repo, bd=FakeBd([row])))["result"] == "not-applicable"
+
+
+def test_self_certified_close_skips_bd_and_binds_text_to_task(environment):
+    import shutil
+
+    repo, registry = environment
+    (repo / ".atm-bd/phase-a.toml").write_text('root = "abc-phase-a"\n[plugin]\nprofile = "atm-bd-lite"\n')
+    registry["atm-bd-lite"] = registry["first"]
+    shutil.copytree(registry["first"] / "skills/first", registry["first"] / "skills/atm-bd-lite")
+    bd = FakeBd(BdError("must not read"))
+    expected = f"I certify bead {Request.task_id} is closed"
+    request = Request(values={"phase": "a", "certify": expected})
+    assert result(routes.route(request, "task.close", repo, bd=bd))["result"] == "pass-through"
+    for invalid in ("wrong", f"{expected} ", None, 1):
+        request.values["certify"] = invalid
+        reply = result(routes.route(request, "task.close", repo, bd=bd))
+        assert "REQUEST_INVALID" in reply["message"] and expected in reply["message"]
+    assert bd.calls == []
+
+
+def test_certified_close_skips_bd_for_other_profile(environment):
+    repo, _ = environment
+    bd = FakeBd(BdError("must not read"))
+    request = Request(values={"phase": "a", "certify": f"I certify bead {Request.task_id} is closed"})
+    assert result(routes.route(request, "task.close", repo, bd=bd))["result"] == "pass-through"
+    assert bd.calls == []

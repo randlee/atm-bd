@@ -5,24 +5,14 @@ import importlib.util
 import sys
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
-
-
-class SelfCertify(BaseModel):
-    bead: str = Field(min_length=1)
-    bd_state: Literal["closed", "claimed"]
-    commit: str = Field(pattern=r"^[0-9a-f]{40}$")
-    pr: int = Field(gt=0)
-    reason: str = Field(min_length=1)
-    at: str = Field(min_length=1)
 
 
 class PhaseVars(BaseModel):
     model_config = ConfigDict(extra="allow")
     phase: str = Field(min_length=1)
-    self_certify: SelfCertify | None = None
+    certify: str = ""
 
     def ids(self) -> list[str]:
         return []

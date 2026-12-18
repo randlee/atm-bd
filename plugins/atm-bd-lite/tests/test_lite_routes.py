@@ -189,28 +189,37 @@ def test_findings_use_supplied_sprint_and_findings():
     )
 
 
-def test_self_certified_close_and_malformed_certificate():
-    proof = {
-        "bead": "t1",
-        "bd_state": "closed",
-        "commit": "a" * 40,
-        "pr": 1,
-        "reason": "ATM_HOOK_TIMEOUT",
-        "at": "2026-12-17T00:00:00Z",
-    }
+def test_self_certified_close_still_requires_commit_evidence():
+    values = {"certify": "I certify bead t1 is closed"}
     assert (
         invoke(
             "close_common.py",
             "ShaEvidence",
-            {"self_certify": proof},
+            {**values, "head": "a" * 40},
             {"status": "open", "assignee": "dev"},
         )["result"]
         == "handled"
     )
-    with pytest.raises(ValidationError):
-        load_model("models.close:ShaEvidence").model_validate(
-            {"phase": "lite", "self_certify": {**proof, "commit": "bad"}}
-        )
+    for evidence in ({}, {"head": "bad"}):
+        with pytest.raises(ValidationError):
+            load_model("models.close:ShaEvidence").model_validate(
+                {"phase": "lite", **values, **evidence}
+            )
+
+
+@pytest.mark.parametrize("sha,valid", [(None, False), ("bad", False), ("a" * 40, True)])
+def test_certified_qa_keeps_sha_evidence(sha, valid):
+    values = {
+        "phase": "lite",
+        "sprint": "s1",
+        "certify": "I certify bead t1 is closed",
+        "sha": sha,
+    }
+    if valid:
+        assert load_model("models.close:Findings").model_validate(values).sha == sha
+    else:
+        with pytest.raises(ValidationError):
+            load_model("models.close:Findings").model_validate(values)
 
 
 def test_blocking_finding_requires_sprint_dependency():
@@ -227,18 +236,10 @@ def test_blocking_finding_requires_sprint_dependency():
 
 
 def test_certified_refusal_bypasses_unavailable_bead():
-    proof = {
-        "bead": "t1",
-        "bd_state": "claimed",
-        "commit": "a" * 40,
-        "pr": 1,
-        "reason": "ATM_HOOK_TIMEOUT",
-        "at": "2026-12-17T00:00:00Z",
-    }
     reply = invoke(
         "close_common.py",
         "Refused",
-        {"reason_md": "blocked", "self_certify": proof},
+        {"reason_md": "blocked", "certify": "I certify bead t1 is closed"},
         {"status": "hooked", "assignee": "dev"},
     )
     assert reply["result"] == "handled"

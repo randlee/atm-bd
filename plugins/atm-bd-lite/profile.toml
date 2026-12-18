@@ -41,7 +41,7 @@ stages = ["stage:qa"]
 [[routes]]
 hook = "task.close"
 types = ["triage-close", "audit-close", "review-close"]
-model = "atm_bd.models.route_contract:PhaseVars"
+model = "models.close:LiteVars"
 script = "scripts/close_common.py"
 stages = ["stage:triage", "stage:audit", "stage:review"]
 

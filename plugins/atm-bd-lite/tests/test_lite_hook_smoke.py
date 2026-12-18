@@ -15,7 +15,7 @@ from atm_bd_types import HookReply
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "crates/atm-bd-types/tests/python"))
-from route_double import ATM_HOOK_MODULE_CONTRACT, atm_envelope
+from route_double import ATM_HOOK_MODULE_CONTRACT, atm_envelope, exercise
 
 
 def test_lite_registers_core_router_and_cron_module(tmp_path):
@@ -195,3 +195,22 @@ def test_registered_modules_follow_atm_hook_contract(tmp_path, monkeypatch, caps
         "stop": False
     }
     assert cron_calls == [str(cron_arg), str(cron_arg)]
+
+
+def test_shipped_hook_contract_helper(tmp_path):
+    phase = tmp_path / ".atm-bd/phase-lite.toml"
+    phase.parent.mkdir()
+    phase.write_text('[plugin]\nprofile = "sample"\n')
+    helper = tmp_path / ".claude/skills/atm-beads/scripts/profile-python.py"
+    helper.parent.mkdir(parents=True)
+    helper.write_text(f"def selected(repo, profile): return {sys.executable!r}\n")
+    cron = tmp_path / "cron.py"
+    cron.write_text(
+        'import json, sys\nhook = json.load(sys.stdin)["hook"]\nprint(json.dumps({"stop": False} if hook == "cron.stop" else {"result": "pass-through"}))\n'
+    )
+    replies = exercise(Path(route_hook.__file__), tmp_path, cron)
+    assert (
+        replies["doctor"]["success"]
+        and replies["cron.tick"]["result"] == "pass-through"
+    )
+    assert replies["cron.stop"]["stop"] is False and "result" in replies["task.start"]

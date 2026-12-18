@@ -133,6 +133,7 @@ def _preflight(loaded: _Loaded, *, override: bool, command: str, report: list | 
             raise  # a profile's own typed refusal keeps its remedy
         except Exception as error:
             raise _refusal(ErrorId.PLUGIN_FINDINGS, Hook.START) from error
+        transaction_compiler.verify_hook_contract(config, beads_repo)
         if not isinstance(findings, list) or any(not isinstance(item, Finding) for item in findings):
             raise _refusal(ErrorId.PLUGIN_FINDINGS, Hook.START)
         remedy = Refusal(ErrorId.PLUGIN_FINDINGS).message(Hook.START).partition(": ")[2]

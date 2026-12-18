@@ -48,6 +48,53 @@ def test_collect_is_byte_identical_to_golden(fixture_env: Path) -> None:
     assert (json.dumps(result, indent=2) + "\n").encode() == golden
 
 
+def test_collect_groups_direct_children_by_wave_and_keeps_unlabelled_on_root(
+    fixture_env: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    beads = {
+        "phase": {"id": "phase", "status": "open", "labels": ["stage:phase-root"]},
+        "phase.dev-1": {"id": "phase.dev-1", "parent": "phase", "status": "closed", "labels": ["stage:dev", "wave:1"]},
+        "phase.dev-2": {"id": "phase.dev-2", "parent": "phase", "status": "closed", "labels": ["stage:dev", "wave:2"]},
+        "phase.dev-unwaved": {
+            "id": "phase.dev-unwaved",
+            "parent": "phase",
+            "status": "closed",
+            "labels": ["stage:dev"],
+        },
+    }
+    monkeypatch.setattr(phase_report, "load_beads", lambda *_: beads)
+
+    class History:
+        def __init__(self, *_args):
+            pass
+
+        def history(self, _ids):
+            return []
+
+    monkeypatch.setattr(phase_report, "Bd", History)
+    task_rows = [{"task_id": bead, "closed_at": "2026-06-02T10:00:00Z"} for bead in beads if bead != "phase"]
+    monkeypatch.setattr(
+        phase_report,
+        "read_json",
+        lambda *args, **_kwargs: (
+            {"tasks": task_rows, "events": []} if args[1:3] == ("task", "history") else {"members": []}
+        ),
+    )
+
+    result = phase_report.collect(fixture_env, "atm-bd", "phase", "phase")
+    sprints = {sprint["id"]: sprint for sprint in result["sprints"]}
+    tasks = {task["bead_id"]: task["sprint_id"] for task in result["tasks"]}
+    assert set(sprints) == {"phase", "phase.wave-1", "phase.wave-2"}
+    assert sprints["phase"]["children"] == ["phase.dev-unwaved"]
+    assert sprints["phase.wave-1"]["children"] == ["phase.dev-1"]
+    assert sprints["phase.wave-2"]["children"] == ["phase.dev-2"]
+    assert tasks == {
+        "phase.dev-1": "phase.wave-1",
+        "phase.dev-2": "phase.wave-2",
+        "phase.dev-unwaved": "phase",
+    }
+
+
 def test_unknown_root_is_refused_with_remedy(fixture_env: Path) -> None:
     with pytest.raises(phase_report.CollectError) as err:
         phase_report.collect(fixture_env, "atm-bd", "p7", "nope")
