@@ -250,8 +250,8 @@ jobs:
         # abd-phase-d.15 decision P: measured 7,401 (+16 vs 15 budget, within 19 ceiling); cap set to the count.
         # abd-phase-d.14: +76 vs budget 40; (a) +39 approved, plan gap (f1 module discovery, verify entry point); (b) test-only helpers moved to tests (f3, f4).
         # abd-phase-d.17: measured 7,477; no counted Python added.
-        # abd-phase-d.23.d23-r1-fix: measured +11 lines for self-certification routing.
-        run: python3 .github/scripts/line_budget.py --budget 7488 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
+        # abd-phase-d.23.d23-r1-fix: measured +30 lines for self-certification routing and lite validation.
+        run: python3 .github/scripts/line_budget.py --budget 7507 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
       - name: Line budget test
         run: pipx run pytest -q .github/scripts/tests/test_line_budget.py
 

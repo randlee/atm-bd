@@ -195,8 +195,9 @@ def test_self_certified_close_and_malformed_certificate():
         "bd_state": "closed",
         "commit": "a" * 40,
         "pr": 1,
-        "reason": "ATM_HOOK_TIMEOUT",
+        "reason": "HOOK.TIMEOUT",
         "at": "2026-12-17T00:00:00Z",
+        "acknowledgement": f"I certify t1 is complete at {'a' * 40}",
     }
     assert (
         invoke(
@@ -210,6 +211,55 @@ def test_self_certified_close_and_malformed_certificate():
     with pytest.raises(ValidationError):
         load_model("models.close:ShaEvidence").model_validate(
             {"phase": "lite", "self_certify": {**proof, "commit": "bad"}}
+        )
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("bd_state", "claimed"),
+        ("pr", "42"),
+        ("pr", True),
+        ("reason", ""),
+        ("at", ""),
+        ("acknowledgement", "wrong"),
+        ("commit", "bad"),
+    ],
+)
+def test_lite_certification_rejects_invalid_fields(field, value):
+    proof = {
+        "bead": "t1",
+        "bd_state": "closed",
+        "commit": "a" * 40,
+        "pr": 42,
+        "reason": "HOOK.TIMEOUT",
+        "at": "now",
+        "acknowledgement": f"I certify t1 is complete at {'a' * 40}",
+    }
+    proof[field] = value
+    with pytest.raises(ValidationError):
+        load_model("models.close:LiteVars").model_validate(
+            {"phase": "lite", "self_certify": proof}
+        )
+
+
+@pytest.mark.parametrize(
+    "missing", ["bead", "bd_state", "commit", "pr", "reason", "at", "acknowledgement"]
+)
+def test_lite_certification_requires_all_fields(missing):
+    proof = {
+        "bead": "t1",
+        "bd_state": "closed",
+        "commit": "a" * 40,
+        "pr": 42,
+        "reason": "HOOK.TIMEOUT",
+        "at": "now",
+        "acknowledgement": f"I certify t1 is complete at {'a' * 40}",
+    }
+    del proof[missing]
+    with pytest.raises(ValidationError):
+        load_model("models.close:LiteVars").model_validate(
+            {"phase": "lite", "self_certify": proof}
         )
 
 
@@ -229,11 +279,12 @@ def test_blocking_finding_requires_sprint_dependency():
 def test_certified_refusal_bypasses_unavailable_bead():
     proof = {
         "bead": "t1",
-        "bd_state": "claimed",
+        "bd_state": "closed",
         "commit": "a" * 40,
         "pr": 1,
-        "reason": "ATM_HOOK_TIMEOUT",
+        "reason": "HOOK.TIMEOUT",
         "at": "2026-12-17T00:00:00Z",
+        "acknowledgement": f"I certify t1 is complete at {'a' * 40}",
     }
     reply = invoke(
         "close_common.py",

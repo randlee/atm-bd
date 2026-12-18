@@ -59,7 +59,7 @@ def route(req, hook: str, repo: Path, *, bd=None):
         flat = {
             key.removeprefix("certify_"): value
             for key, value in values.items()
-            if key.startswith("certify_") and value not in (None, "")
+            if key.startswith("certify_") and value != ""
         }
         if flat:
             values = {**values, "self_certify": flat}
