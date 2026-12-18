@@ -336,6 +336,10 @@ def queues(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()
     except CommandFailure as error:
         failures.append(_addressed(str(error), None, "queues"))
     else:
+        # Workaround for https://github.com/randlee/atm-core/issues/2721: read-only atm commands refuse without
+        # an identity, so queues reads as the phase file's phase-lead; the caller never sets one.
+        os.environ.setdefault("ATM_IDENTITY", loaded.config.phase_lead)
+        os.environ.setdefault("ATM_TEAM", loaded.config.team)
         try:
             _preflight(loaded, override=False, command="queues", report=checked)
         except CommandFailure as error:
