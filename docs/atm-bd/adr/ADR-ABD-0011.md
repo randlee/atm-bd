@@ -38,7 +38,13 @@ Rand Lee, 17 Dec 2026, verbatim: "look at atm-bd-orchestration version of this m
 
 `atm-bd queues` IS the atm-bd-orchestration `queues` command at commit `9ab8be433`, copied into the atm-bd package `atm_bd/orchestration/`: its `queues.py` and its `queues` parser (`--phase` or `--root`, `--all`, `--stack`, `--json`, `--min-age`, `--state-file`).
 
-The only permitted divergence is removing schema that is irrelevant to atm-bd-lite, which has no sanity stage. Exactly this is removed:
+Exactly three divergences are permitted, each schema irrelevant to atm-bd-lite and each authorized by Rand Lee:
+
+1. The sanity schema is removed, because atm-bd-lite has no sanity stage.
+2. The phase file key: the copy reads the core phase file's `phase-lead` key, not the orchestration phase file's `lead` key.
+3. The phase file reading: the copy's `phase_file` drops the orchestration `templates` and `plan` rows.
+
+For divergence 1, exactly this is removed:
 
 - the `needs_sanity` queue row ("Dev complete -> needs sanity dispatch", actor `lead -> dev-sanity`) and the code that fills it (the `SANITY` / `stage:dev-sanity` branch);
 - the `needs_dev_fix` queue row ("Sanity FAIL -> needs dev-fix dispatch", actor `lead -> dev`) and the code that fills it (the `sanity_child` test and its "handled by dev-fix" not-ready row);
@@ -51,14 +57,14 @@ Every other queue row, label and actor is kept verbatim. Any other change is out
 
 ### Rationale
 
-The baseline is working code that its users already read; copying it is cheaper and safer than redesigning it, and it was the expected baseline. Removing only the sanity schema keeps every queue that atm-bd-lite can populate while dropping rows and labels that would always be empty or misleading there.
+The baseline is working code that its users already read; copying it is cheaper and safer than redesigning it, and it was the expected baseline. Removing the sanity schema keeps every queue that atm-bd-lite can populate while dropping rows and labels that would always be empty or misleading there. The `phase-lead` key and the dropped `templates` and `plan` rows follow the core phase file that atm-bd-lite reads.
 
 ### Consequences
 
 **Positive:**
 
 - One queue vocabulary (keys, labels and actors) across atm-bd-orchestration and atm-bd; a reader of one report can read the other.
-- The scope of the port is checkable: a diff against the baseline at `9ab8be433` shows only the removals listed above.
+- The scope of the port is checkable: a diff against the baseline at `9ab8be433` shows only the three divergences listed above.
 
 **Negative:**
 
