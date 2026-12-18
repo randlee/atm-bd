@@ -56,11 +56,17 @@ def route(req, hook: str, repo: Path, *, bd=None):
     source = profile_root if (profile_root / "scripts").is_dir() else profile_root / "skills" / profile
     scripts = source / "scripts"
     with profile_modules(scripts, [row["model"]]):
+        certify = values.get("certify", "") if hook == "task.close" else ""
+        expected = f"I certify bead {req.task_id} is closed"
+        if certify != "" and certify != expected:
+            return Refusal(ErrorId.REQUEST_INVALID, field="certify", fix=f"use {expected}")
         try:
             variables = load_model(row["model"]).model_validate(values or {})
         except ValidationError as error:
             issue = error.errors()[0]
             return Refusal(ErrorId.REQUEST_INVALID, field=".".join(map(str, issue["loc"])), fix=issue["msg"])
+        if certify:
+            return load_script(source / row["script"])(req, variables, {})
         try:
             records = (bd or Bd(repo, deadline=time.monotonic() + 1.5)).show(
                 list(dict.fromkeys([req.task_id, *variables.ids()]))

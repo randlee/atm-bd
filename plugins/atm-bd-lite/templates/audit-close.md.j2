@@ -3,11 +3,27 @@ name: lite-audit-close
 version: 1.0.0
 description: Findings audit close report for the atm-bd-lite profile.
 format: markdown
-required_variables: [phase, open]
+required_variables:
+- phase
+- open
 metadata:
-  examples: {default: {phase: example, open: []}}
+  examples:
+    default:
+      phase: example
+      open: []
+    self_certified:
+      phase: example
+      open: []
+      certify: I certify bead example-phase-example.1 is closed
+variables:
+  certify:
+    required: false
+defaults:
+  certify: ''
 ---
 <!-- phase={{ phase }} -->
 # Findings audit complete
 
 Still open: {{ open }}
+
+{% if certify %}{{ certify }}{% endif %}

@@ -3,11 +3,39 @@ name: lite-qa-pass
 version: 1.0.0
 description: QA pass report for the atm-bd-lite profile.
 format: markdown
-required_variables: [phase, sprint, sha, warning, identity, team]
+required_variables:
+- phase
+- sprint
+- sha
+- warning
+- identity
+- team
 metadata:
-  examples: {default: {phase: example, sprint: example, sha: "0000000000000000000000000000000000000000", warning: '', identity: example, team: example}}
+  examples:
+    default:
+      phase: example
+      sprint: example
+      sha: '0000000000000000000000000000000000000000'
+      warning: ''
+      identity: example
+      team: example
+    self_certified:
+      phase: example
+      sprint: example
+      sha: '0000000000000000000000000000000000000000'
+      warning: ''
+      identity: example
+      team: example
+      certify: I certify bead example-phase-example.1 is closed
   type: qa-pass
-  tags: [stage:qa, profile:lite]
+  tags:
+  - stage:qa
+  - profile:lite
+variables:
+  certify:
+    required: false
+defaults:
+  certify: ''
 ---
 <!-- phase={{ phase }} -->
 # QA PASS
@@ -20,3 +48,5 @@ All assigned acceptance criteria pass at this commit.
 {% endif %}
 
 -- {{ identity }}@{{ team }}
+
+{% if certify %}{{ certify }}{% endif %}

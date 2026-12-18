@@ -3,18 +3,39 @@ name: lite-review-close
 version: 1.0.0
 description: Phase review close routed without a sprint bead.
 format: markdown
-required_variables: [phase, ids, findings, warning, identity, team]
+required_variables:
+- phase
+- ids
+- findings
+- warning
+- identity
+- team
 metadata:
   examples:
     default:
       phase: example
       ids: []
       findings: []
-      warning: ""
+      warning: ''
       identity: example
       team: atm-bd
+    self_certified:
+      phase: example
+      ids: []
+      findings: []
+      warning: ''
+      identity: example
+      team: atm-bd
+      certify: I certify bead example-phase-example.1 is closed
   type: review-close
-  tags: [stage:review, profile:lite]
+  tags:
+  - stage:review
+  - profile:lite
+variables:
+  certify:
+    required: false
+defaults:
+  certify: ''
 ---
 <!-- phase={{ phase }} -->
 # Phase review complete
@@ -35,3 +56,5 @@ Finding IDs: {{ ids | join(", ") }}
 {% endif %}
 
 -- {{ identity }}@{{ team }}
+
+{% if certify %}{{ certify }}{% endif %}

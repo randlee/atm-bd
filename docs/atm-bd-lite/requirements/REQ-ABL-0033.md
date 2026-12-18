@@ -1,9 +1,9 @@
 # Requirement: Lite task.close follows H8
 
 **Status:** Deprecated
-**Version:** 0.2.0
+**Version:** 0.3.0
 **Created:** 2026-12-05
-**Last Updated:** 2026-12-10
+**Last Updated:** 2026-12-17
 **Owner:** Rand Lee
 
 ## REQ-ABL-0033: Lite task.close follows H8
@@ -14,7 +14,7 @@ Deprecated 2026-12-10 by Rand Lee's ruling (relayed by the coordinator): records
 
 **MUST statements:**
 
-- For a `task.close` call in an `atm-bd-lite` phase, the hook MUST verify the task bead's status with `bd show`.
+- For a `task.close` call in an `atm-bd-lite` phase, the hook MUST verify the task bead's status with `bd show`, except on a certified close (REQ-ABD-0085).
 - If the task bead is not closed, the hook MUST refuse the close.
 - If `bd show` fails for an existing bead, the hook MUST return a refusal containing `CACHE_UNAVAILABLE`.
 - If `bd show` fails for an existing bead, the hook MUST tell the caller to retry the close hook.
@@ -60,6 +60,7 @@ The close hook's decision is limited to verifying the closed bead and making the
 
 - ANC-003
 - REQ-ABL-0004
+- REQ-ABD-0085
 
 ### Implementation Notes
 
