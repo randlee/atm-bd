@@ -51,7 +51,7 @@ For divergence 1, exactly this is removed:
 - the `SANITY` stage label constant;
 - the `sanity_finding` metadata check;
 - the `sane` not-ready kind (the `dev-sanity` and `sanity` entries of `NOT_READY_KINDS` and `sane` in the not-ready summary);
-- the sanity wording in `needs_qa`: its label "Sanity PASS -> needs QA dispatch" loses "Sanity PASS -> ", and its row detail no longer says "quick fix (no sanity)" or "sanity passed".
+- the sanity wording in `needs_qa`: its label becomes "Dev complete -> needs QA dispatch" in place of "Sanity PASS -> needs QA dispatch", and its row detail no longer says "quick fix (no sanity)" or "sanity passed".
 
 Every other queue row, label and actor is kept verbatim. Any other change is out of scope.
 
