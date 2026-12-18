@@ -108,6 +108,25 @@ def test_phase_isolation_and_bd_failure(environment):
     assert "CACHE_UNAVAILABLE" in result(routes.route(request, "task.close", repo, bd=bd))["message"]
 
 
+def test_plain_close_slow_bd_refuses_at_shared_deadline(environment, monkeypatch):
+    import subprocess
+
+    from atm_bd.bd import Bd
+
+    repo, _ = environment
+    observed = []
+
+    def slow(cmd, **kwargs):
+        observed.append(kwargs["timeout"])
+        raise subprocess.TimeoutExpired(cmd, kwargs["timeout"])
+
+    monkeypatch.setattr(routes.time, "monotonic", lambda: 100.0)
+    monkeypatch.setattr(routes, "Bd", lambda cwd, *, deadline: Bd(cwd, deadline=deadline, runner=slow))
+    reply = result(routes.route(Request(), "task.close", repo))
+    assert "CACHE_UNAVAILABLE" in reply["message"]
+    assert observed == [1.5]
+
+
 def test_doctor_and_worker_refusal_have_no_stderr(tmp_path):
     import subprocess
     import sys

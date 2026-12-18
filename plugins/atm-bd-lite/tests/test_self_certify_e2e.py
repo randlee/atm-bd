@@ -126,9 +126,16 @@ def test_real_close_timeout_then_self_certify_without_bd(tmp_path, stage):
         stub_dir.mkdir()
         os.mkfifo(fifo)
         marker = tmp_path / "bd-calls"
+        ready = tmp_path / "child-ready"
+        os.mkfifo(ready)
         stub = stub_dir / "bd"
+        # The child signals after acquiring the worker's stdout, so the parent
+        # cannot enter its blocked read before the inherited pipe is held open.
         stub.write_text(
-            f'#!/bin/sh\nprintf "called\\n" >> {shlex.quote(str(marker))}\nexec cat {shlex.quote(str(fifo))}\n'
+            f'#!/bin/sh\nprintf "called\\n" >> {shlex.quote(str(marker))}\n'
+            f'(exec 3> /proc/$PPID/fd/1; printf "ready\\n" > {shlex.quote(str(ready))}; '
+            f"exec cat {shlex.quote(str(fifo))} >&3) &\n"
+            f"IFS= read -r child_ready < {shlex.quote(str(ready))}\nexec cat {shlex.quote(str(fifo))}\n"
         )
         stub.chmod(0o755)
         worker_python = tmp_path / "python"

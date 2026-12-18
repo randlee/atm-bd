@@ -68,7 +68,7 @@ def route(req, hook: str, repo: Path, *, bd=None):
         if certify:
             return load_script(source / row["script"])(req, variables, {})
         try:
-            records = (bd or Bd(repo, deadline=time.monotonic() + (3.0 if hook == "task.close" else 1.5))).show(
+            records = (bd or Bd(repo, deadline=time.monotonic() + 1.5)).show(
                 list(dict.fromkeys([req.task_id, *variables.ids()]))
             )
         except BdError as error:
