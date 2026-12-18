@@ -44,9 +44,9 @@ def phase_file(repo_root: str, x: str) -> Result[PhaseFile]:
         raw = tomllib.loads(text.value)
     except tomllib.TOMLDecodeError as error:
         return Err(ParseFailed("parse_failed", str(path), str(error), f"repair the TOML in {path}"))
-    lead = raw.get("lead")
+    lead = raw.get("phase-lead")
     if not isinstance(lead, str) or not lead.strip():
-        return Err(ConfigInvalid("config_invalid", "lead", repr(lead), f"set lead in {path} to a nonempty ATM identity"))
+        return Err(ConfigInvalid("config_invalid", "phase-lead", repr(lead), f"set phase-lead in {path} to a nonempty ATM identity"))
     code_checkout = raw.get("code_checkout")
     if code_checkout is not None and (not isinstance(code_checkout, str) or not code_checkout.strip()
                                       or Path(code_checkout).is_absolute()):
