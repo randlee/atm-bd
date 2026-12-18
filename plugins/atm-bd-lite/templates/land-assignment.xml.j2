@@ -69,5 +69,5 @@ atm task close {{ task_id | string | cdata_escape }} completed --template {{ tem
 ]]></step>
   </steps>
   <!-- ATM timeout code: https://github.com/randlee/atm-core/issues/2724 -->
-  <timeout-recovery><![CDATA[If close fails with HOOK.TIMEOUT, retry the plain close once. If it times out again, close with certify set to exactly I certify <task_id> is complete, using the task ID being closed. Include the usual close evidence.]]></timeout-recovery>
+  <timeout-recovery><![CDATA[If close fails with HOOK.TIMEOUT, retry the plain close once. If it times out again, close with certify set to exactly I certify bead {{ task_id | string | cdata_escape }} is closed, using the task ID being closed. Include the usual close evidence.]]></timeout-recovery>
 </atm-task>

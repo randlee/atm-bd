@@ -406,7 +406,7 @@ def test_self_certified_close_skips_bd_and_binds_text_to_task(environment):
     registry["atm-bd-lite"] = registry["first"]
     shutil.copytree(registry["first"] / "skills/first", registry["first"] / "skills/atm-bd-lite")
     bd = FakeBd(BdError("must not read"))
-    expected = f"I certify {Request.task_id} is complete"
+    expected = f"I certify bead {Request.task_id} is closed"
     request = Request(values={"phase": "a", "certify": expected})
     assert result(routes.route(request, "task.close", repo, bd=bd))["result"] == "pass-through"
     for invalid in ("wrong", f"{expected} ", None, 1):
@@ -419,6 +419,6 @@ def test_self_certified_close_skips_bd_and_binds_text_to_task(environment):
 def test_certified_close_skips_bd_for_other_profile(environment):
     repo, _ = environment
     bd = FakeBd(BdError("must not read"))
-    request = Request(values={"phase": "a", "certify": f"I certify {Request.task_id} is complete"})
+    request = Request(values={"phase": "a", "certify": f"I certify bead {Request.task_id} is closed"})
     assert result(routes.route(request, "task.close", repo, bd=bd))["result"] == "pass-through"
     assert bd.calls == []

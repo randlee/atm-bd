@@ -178,6 +178,41 @@ def test_close_templates_admit_plain_and_self_certified_examples(tmp_path, templ
             text=True,
             check=True,
         )
-        assert ("I certify example-phase-example.1 is complete" in result.stdout) is (
-            name == "self_certified"
-        )
+        assert (
+            "I certify bead example-phase-example.1 is closed" in result.stdout
+        ) is (name == "self_certified")
+
+
+@pytest.mark.parametrize(
+    "template",
+    [
+        path
+        for path in sorted(TEMPLATES.glob("*.xml.j2"))
+        if "<timeout-recovery>" in path.read_text()
+    ],
+    ids=lambda path: path.name,
+)
+def test_timeout_instruction_renders_exact_task_id(tmp_path, template):
+    frontmatter = yaml.safe_load(template.read_text().split("---", 2)[1])
+    values = frontmatter["metadata"]["examples"]["default"]
+    variables = tmp_path / "vars.json"
+    variables.write_text(json.dumps(values))
+    rendered = subprocess.run(
+        [
+            "sc-compose",
+            "render",
+            "--root",
+            str(TEMPLATES.parent),
+            "--file",
+            str(template.relative_to(TEMPLATES.parent)),
+            "--var-file",
+            str(variables),
+            "--unknown-var-mode",
+            "error",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    assert f"I certify bead {values['task_id']} is closed" in rendered
+    assert "I certify <task_id>" not in rendered

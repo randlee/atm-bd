@@ -190,7 +190,7 @@ def test_findings_use_supplied_sprint_and_findings():
 
 
 def test_self_certified_close_still_requires_commit_evidence():
-    values = {"certify": "I certify t1 is complete"}
+    values = {"certify": "I certify bead t1 is closed"}
     assert (
         invoke(
             "close_common.py",
@@ -212,7 +212,7 @@ def test_certified_qa_keeps_sha_evidence(sha, valid):
     values = {
         "phase": "lite",
         "sprint": "s1",
-        "certify": "I certify t1 is complete",
+        "certify": "I certify bead t1 is closed",
         "sha": sha,
     }
     if valid:
@@ -239,7 +239,7 @@ def test_certified_refusal_bypasses_unavailable_bead():
     reply = invoke(
         "close_common.py",
         "Refused",
-        {"reason_md": "blocked", "certify": "I certify t1 is complete"},
+        {"reason_md": "blocked", "certify": "I certify bead t1 is closed"},
         {"status": "hooked", "assignee": "dev"},
     )
     assert reply["result"] == "handled"

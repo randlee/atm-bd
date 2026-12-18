@@ -57,7 +57,7 @@ def route(req, hook: str, repo: Path, *, bd=None):
     scripts = source / "scripts"
     with profile_modules(scripts, [row["model"]]):
         certify = values.get("certify", "") if hook == "task.close" else ""
-        expected = f"I certify {req.task_id} is complete"
+        expected = f"I certify bead {req.task_id} is closed"
         if certify != "" and certify != expected:
             return Refusal(ErrorId.REQUEST_INVALID, field="certify", fix=f"use {expected}")
         try:

@@ -58,7 +58,7 @@ def test_phase_and_self_certification_validation():
     with pytest.raises(ValidationError, match="phase"):
         PhaseVars.model_validate({})
     assert PhaseVars(phase="x").certify == ""
-    assert PhaseVars(phase="x", certify="I certify p-phase-x.1 is complete").certify
+    assert PhaseVars(phase="x", certify="I certify bead p-phase-x.1 is closed").certify
     with pytest.raises(ValidationError, match="certify"):
         PhaseVars.model_validate({"phase": "x", "certify": 42})
 

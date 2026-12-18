@@ -200,7 +200,7 @@ def test_real_close_timeout_then_self_certify_without_bd(tmp_path, stage):
             # ATM emits a generic timeout code: https://github.com/randlee/atm-core/issues/2724
             assert "HOOK.TIMEOUT" in plain.stderr
             assert len(marker.read_text().splitlines()) == attempt + 1
-        values["certify"] = f"I certify {bead} is complete"
+        values["certify"] = f"I certify bead {bead} is closed"
         variables.write_text(json.dumps(values))
         certified = run(close, actor=worker)
         print(f"self-certified close: {certified.stdout.strip()}")
