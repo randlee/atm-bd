@@ -35,17 +35,17 @@ def worker(raw, module=None):
         ):
             raise ValueError("cron returned an invalid reply")
         return json.dumps(reply)
-    from atm_bd_types import HookReply, HookRequest, Refusal
+    from atm_bd_types import Hook, HookReply, HookRequest, Refusal
 
     from atm_bd.routes import route
 
-    request = HookRequest.parse(raw)
-    reply = request if isinstance(request, Refusal) else route(request, hook, Path.cwd())
+    req = HookRequest.parse(raw)
+    reply = req if isinstance(req, Refusal) else route(req, hook, Path.cwd())
     if isinstance(reply, Refusal):
         reply = HookReply.refused(reply)
     if not isinstance(reply, HookReply):
         raise TypeError("handler must return HookReply or Refusal")
-    return reply.to_json(None)
+    return reply.to_json(None if isinstance(req, Refusal) else getattr(Hook, req.hook.upper().replace(".", "_")))
 
 
 def main():
