@@ -14,6 +14,8 @@ from atm_bd import route_hook
 
 
 def test_real_close_timeout_then_self_certify_without_bd(tmp_path):
+    if os.environ.get("ATM_TEST_ISOLATED") != "1":
+        pytest.skip("real ATM close requires a dedicated isolated container account")
     atm = os.environ.get("ATM_TEST_ATM") or shutil.which("atm")
     bd = os.environ.get("ATM_TEST_BD") or shutil.which("bd")
     if not atm or not bd:
