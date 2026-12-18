@@ -10,4 +10,3 @@ from .beads import Sprint as Sprint
 from .beads import Stack as Stack
 from .beads import Work as Work
 from .route_contract import PhaseVars as PhaseVars
-from .route_contract import SelfCertify as SelfCertify

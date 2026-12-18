@@ -13,7 +13,8 @@ import pytest
 from atm_bd import route_hook
 
 
-def test_real_close_timeout_then_self_certify_without_bd(tmp_path):
+@pytest.mark.parametrize("stage", ["dev", "qa"])
+def test_real_close_timeout_then_self_certify_without_bd(tmp_path, stage):
     if os.environ.get("ATM_TEST_ISOLATED") != "1":
         pytest.skip("real ATM close requires a dedicated isolated container account")
     atm = os.environ.get("ATM_TEST_ATM") or shutil.which("atm")
@@ -93,7 +94,7 @@ def test_real_close_timeout_then_self_certify_without_bd(tmp_path):
                 "--assignee",
                 worker,
                 "-l",
-                f"phase-{team},stage:dev",
+                f"phase-{team},stage:{stage}",
                 "--json",
             ]
         )
@@ -114,10 +115,11 @@ def test_real_close_timeout_then_self_certify_without_bd(tmp_path):
         phase.write_text(
             f'phase = "{team}"\nteam = "{team}"\nphase-lead = "{lead}"\nroot = "d23-phase-{team}"\n[plugin]\nprofile = "atm-bd-lite"\n'
         )
-        template = repo / ".atm-bd/atm-bd-lite/templates/dev-close.md.j2"
+        template_name = "dev-close.md.j2" if stage == "dev" else "qa-pass.md.j2"
+        template = repo / ".atm-bd/atm-bd-lite/templates" / template_name
         template.write_text(
             (
-                Path(__file__).resolve().parents[1] / "templates/dev-close.md.j2"
+                Path(__file__).resolve().parents[1] / "templates" / template_name
             ).read_text()
         )
         stub_dir = tmp_path / "stub-bin"
@@ -161,6 +163,15 @@ def test_real_close_timeout_then_self_certify_without_bd(tmp_path):
             "pr": "42",
             "base": "develop",
         }
+        if stage == "qa":
+            values = {
+                "phase": team,
+                "sprint": bead,
+                "sha": "a" * 40,
+                "warning": "",
+                "identity": worker,
+                "team": team,
+            }
         variables = tmp_path / "vars.json"
         variables.write_text(json.dumps(values))
         close = [

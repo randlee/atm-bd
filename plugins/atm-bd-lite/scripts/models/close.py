@@ -7,7 +7,7 @@ from pydantic import Field, model_validator
 
 
 class LiteVars(PhaseVars):
-    certify: str = ""
+    pass
 
 
 class ShaEvidence(LiteVars):
