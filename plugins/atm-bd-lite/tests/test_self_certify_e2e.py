@@ -1,0 +1,211 @@
+"""Exercise the installed close hook against a deterministically blocked bd."""
+
+import json
+import os
+import shlex
+import shutil
+import subprocess
+import sys
+import uuid
+from pathlib import Path
+
+import pytest
+from atm_bd import route_hook
+
+
+def test_real_close_timeout_then_self_certify_without_bd(tmp_path):
+    atm = os.environ.get("ATM_TEST_ATM") or shutil.which("atm")
+    bd = os.environ.get("ATM_TEST_BD") or shutil.which("bd")
+    if not atm or not bd:
+        pytest.skip(
+            "ATM_TEST_ATM and ATM_TEST_BD or their PATH equivalents are required"
+        )
+    repo, runtime = tmp_path / "repo", tmp_path / "runtime"
+    repo.mkdir()
+    runtime.mkdir(mode=0o700)
+    team = "d23test" + uuid.uuid4().hex[:10]
+    lead, worker = team + "lead", team + "worker"
+    bead = f"d23-phase-{team}.1"
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if not k.startswith(("BEADS_", "DOLT_", "BD_"))
+    }
+    env.update(
+        HOME=str(tmp_path),
+        ATM_HOME=str(tmp_path),
+        XDG_RUNTIME_DIR=str(runtime),
+        ATM_TEAM=team,
+        ATM_IDENTITY=lead,
+        BEADS_ACTOR=lead,
+    )
+
+    def run(args, *, actor=lead, check=True):
+        return subprocess.run(
+            args,
+            cwd=repo,
+            env={**env, "ATM_IDENTITY": actor},
+            text=True,
+            capture_output=True,
+            check=check,
+            timeout=45,
+        )
+
+    members = []
+    registered = False
+    fifo = tmp_path / "bd-block"
+    try:
+        run(["git", "init", "-q"])
+        run(["git", "config", "user.name", "Test"])
+        run(["git", "config", "user.email", "test@example.test"])
+        init = [bd, "init", "--non-interactive", "--prefix", "d23", "--json"]
+        if not os.environ.get("ATM_TEST_BD"):
+            init.insert(2, "--proxied-server")
+        run(init)
+        for name in (lead, worker):
+            run([atm, "teams", "add-member", team, name, "--json"])
+            members.append(name)
+        for name in ("sc-gh-stack", "sc-gh-stack-view"):
+            skill = repo / ".claude/skills" / name
+            skill.mkdir(parents=True)
+            (skill / "SKILL.md").write_text("# Test skill\n")
+        run(
+            [
+                sys.executable,
+                "-m",
+                "atm_bd",
+                "install",
+                "atm-bd-lite",
+                "--repo",
+                str(repo),
+            ]
+        )
+        run(
+            [
+                bd,
+                "create",
+                "--id",
+                bead,
+                "--title",
+                "Self certify test",
+                "--assignee",
+                worker,
+                "-l",
+                f"phase-{team},stage:dev",
+                "--json",
+            ]
+        )
+        run(
+            [
+                atm,
+                "task",
+                "assign",
+                f"{worker}@{team}",
+                "temporary integration test",
+                "--task-id",
+                bead,
+                "--json",
+            ]
+        )
+        run([atm, "task", "start", bead, "--json"], actor=worker)
+        phase = repo / ".atm-bd" / f"phase-{team}.toml"
+        phase.write_text(
+            f'phase = "{team}"\nteam = "{team}"\nphase-lead = "{lead}"\nroot = "d23-phase-{team}"\n[plugin]\nprofile = "atm-bd-lite"\n'
+        )
+        template = repo / ".atm-bd/atm-bd-lite/templates/dev-close.md.j2"
+        template.write_text(
+            (
+                Path(__file__).resolve().parents[1] / "templates/dev-close.md.j2"
+            ).read_text()
+        )
+        stub_dir = tmp_path / "stub-bin"
+        stub_dir.mkdir()
+        os.mkfifo(fifo)
+        marker = tmp_path / "bd-calls"
+        stub = stub_dir / "bd"
+        stub.write_text(
+            f'#!/bin/sh\nprintf "called\\n" >> {shlex.quote(str(marker))}\nexec cat {shlex.quote(str(fifo))}\n'
+        )
+        stub.chmod(0o755)
+        worker_python = tmp_path / "python"
+        worker_python.write_text(
+            f'#!/bin/sh\nexport PATH={shlex.quote(str(stub_dir))}:"$PATH"\nexec {shlex.quote(sys.executable)} "$@"\n'
+        )
+        worker_python.chmod(0o755)
+        helper = repo / ".claude/skills/atm-beads/scripts/profile-python.py"
+        helper.write_text(
+            f"def selected(repo, profile): return {str(worker_python)!r}\n"
+        )
+        run(
+            [
+                atm,
+                "hook",
+                "register",
+                "task.close",
+                "--phase",
+                team,
+                "--cwd",
+                str(repo),
+                "--module",
+                str(Path(route_hook.__file__).resolve()),
+                "--json",
+            ]
+        )
+        registered = True
+        values = {
+            "phase": team,
+            "branch": "test",
+            "head": "a" * 40,
+            "pr": "42",
+            "base": "develop",
+        }
+        variables = tmp_path / "vars.json"
+        variables.write_text(json.dumps(values))
+        close = [
+            atm,
+            "task",
+            "close",
+            bead,
+            "completed",
+            "--template",
+            str(template),
+            "--vars",
+            str(variables),
+            "--json",
+        ]
+        for attempt in range(2):
+            plain = run(close, actor=worker, check=False)
+            print(f"plain close {attempt + 1}: {plain.stderr.strip()}")
+            assert plain.returncode != 0
+            assert "HOOK.TIMEOUT" in plain.stderr or "ATM_HOOK_TIMEOUT" in plain.stderr
+            assert len(marker.read_text().splitlines()) == attempt + 1
+        values["self_certify"] = {
+            "bead": bead,
+            "bd_state": "closed",
+            "commit": "a" * 40,
+            "pr": 42,
+            "reason": "ATM_HOOK_TIMEOUT",
+            "at": "2026-12-18T00:00:00Z",
+        }
+        variables.write_text(json.dumps(values))
+        certified = run(close, actor=worker)
+        print(f"self-certified close: {certified.stdout.strip()}")
+        assert json.loads(certified.stdout)["task_id"] == bead
+        assert len(marker.read_text().splitlines()) == 2
+    finally:
+        if fifo.exists():
+            try:
+                fd = os.open(fifo, os.O_WRONLY | os.O_NONBLOCK)
+            except OSError:
+                pass
+            else:
+                os.close(fd)
+        if registered:
+            run(
+                [atm, "hook", "disable", "--phase", team, "task.close", "--json"],
+                check=False,
+            )
+        for name in reversed(members):
+            run([atm, "teams", "remove-member", team, name, "--json"], check=False)
+        if not os.environ.get("ATM_TEST_BD"):
+            run([bd, "dolt", "stop"], check=False)

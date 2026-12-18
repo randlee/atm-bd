@@ -3,18 +3,45 @@ name: lite-review-close
 version: 1.0.0
 description: Phase review close routed without a sprint bead.
 format: markdown
-required_variables: [phase, ids, findings, warning, identity, team]
+required_variables:
+- phase
+- ids
+- findings
+- warning
+- identity
+- team
 metadata:
   examples:
     default:
       phase: example
       ids: []
       findings: []
-      warning: ""
+      warning: ''
       identity: example
       team: atm-bd
+    self_certified:
+      phase: example
+      ids: []
+      findings: []
+      warning: ''
+      identity: example
+      team: atm-bd
+      self_certify:
+        bead: example-phase-example.1
+        bd_state: closed
+        commit: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+        pr: 42
+        reason: ATM_HOOK_TIMEOUT
+        at: '2026-12-17T12:00:00Z'
   type: review-close
-  tags: [stage:review, profile:lite]
+  tags:
+  - stage:review
+  - profile:lite
+variables:
+  self_certify:
+    required: false
+defaults:
+  self_certify: null
 ---
 <!-- phase={{ phase }} -->
 # Phase review complete
@@ -35,3 +62,9 @@ Finding IDs: {{ ids | join(", ") }}
 {% endif %}
 
 -- {{ identity }}@{{ team }}
+
+{% if self_certify %}
+## Self-certification
+
+{{ self_certify }}
+{% endif %}

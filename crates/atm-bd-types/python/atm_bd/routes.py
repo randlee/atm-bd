@@ -61,8 +61,12 @@ def route(req, hook: str, repo: Path, *, bd=None):
         except ValidationError as error:
             issue = error.errors()[0]
             return Refusal(ErrorId.REQUEST_INVALID, field=".".join(map(str, issue["loc"])), fix=issue["msg"])
+        if hook == "task.close" and variables.self_certify:
+            if variables.self_certify.bead != req.task_id:
+                return Refusal(ErrorId.REQUEST_INVALID, field="self_certify.bead", fix="use the task bead ID")
+            return load_script(source / row["script"])(req, variables, {})
         try:
-            records = (bd or Bd(repo, deadline=time.monotonic() + 1.5)).show(
+            records = (bd or Bd(repo, deadline=time.monotonic() + (3.0 if hook == "task.close" else 1.5))).show(
                 list(dict.fromkeys([req.task_id, *variables.ids()]))
             )
         except BdError as error:

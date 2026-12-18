@@ -167,4 +167,5 @@ atm task close "$TASK_ID" completed --template {{ templates | string | cdata_esc
 
 Done when the branch is pushed, its PR is open against the current stack top, and the QA bead records it. The dev never writes the stack ledger; triage records the layer. If close fails, read the error, fix its named cause, and retry; do not end your turn while its ATM task is open.
   ]]></instructions>
+  <timeout-recovery><![CDATA[If close fails with ATM_HOOK_TIMEOUT (reported as HOOK.TIMEOUT by ATM), retry the plain close once. If it times out again, close with self_certify filled using the completed bead, commit, PR, timeout reason and timestamp.]]></timeout-recovery>
 </dev-task>

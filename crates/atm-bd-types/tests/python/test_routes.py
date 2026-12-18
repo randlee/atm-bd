@@ -377,3 +377,22 @@ def test_mismatching_metadata_phase_is_not_applicable(environment):
     repo, _ = environment
     row = {"id": Request.task_id, "metadata": {"phase": "b"}, "labels": ["stage:dev"]}
     assert result(routes.route(Request(), "task.close", repo, bd=FakeBd([row])))["result"] == "not-applicable"
+
+
+def test_self_certified_close_skips_bd_and_binds_proof_to_task(environment):
+    repo, _ = environment
+    proof = {
+        "bead": Request.task_id,
+        "bd_state": "closed",
+        "commit": "a" * 40,
+        "pr": 42,
+        "reason": "ATM_HOOK_TIMEOUT",
+        "at": "2026-12-18T00:00:00Z",
+    }
+    bd = FakeBd(BdError("must not read"))
+    request = Request(values={"phase": "a", "self_certify": proof})
+    assert result(routes.route(request, "task.close", repo, bd=bd))["result"] == "pass-through"
+    assert bd.calls == []
+    request.values["self_certify"] = {**proof, "bead": "another"}
+    assert "self_certify.bead" in result(routes.route(request, "task.close", repo, bd=bd))["message"]
+    assert bd.calls == []
