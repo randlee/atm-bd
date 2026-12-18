@@ -303,11 +303,10 @@ def test_real_bd_ready_matches_phase_list(tmp_path):
         bd("dep", "add", "test-unblocked", "test-closed", "--json")
         bd("close", "test-closed", "--reason", "fixture", "--json")
         rows = bd("list", "-l", "phase-p1", "--all", "-n", "0", "--json")
-        derived, _, errors = cron_collect.ready_beads(rows)
+        derived = cron_collect.ready_beads(rows)
         expected = bd(
             "ready", "-l", "phase-p1", "--exclude-label", "anchor", "-n", "0", "--json"
         )
-        assert not errors
         assert {row["id"] for row in derived} == {row["id"] for row in expected}
         assert {row["id"] for row in derived} == {
             "test-open",
@@ -324,14 +323,6 @@ def test_real_bd_ready_matches_phase_list(tmp_path):
                 timeout=30,
                 check=False,
             )
-
-
-def test_all_skips_use_valid_pass_through_with_output(tmp_path, monkeypatch):
-    setup_template(tmp_path, monkeypatch)
-    monkeypatch.setattr(cron.Bd, "run", lambda *_args: [{"status": "open"}])
-    result = cron.run(envelope())
-    assert result["result"] == "pass-through" and "atm-action" not in result
-    assert "missing bead id" in result["cron-output"][0]["body"]
 
 
 def test_nags_only_closed_beads_from_phase_list(tmp_path, monkeypatch):
@@ -409,7 +400,7 @@ def test_tick_reads_once_and_skips_bad_bead_in_list_order(tmp_path, monkeypatch)
         bead("parent"),
         bead("parent.1", parent="parent", status="closed"),
         bead("later-priority", assignee="dev", priority=4),
-        {"id": "bad", "status": "open", "dependencies": [None]},
+        bead("bad", assignee="dev", metadata={"template": "missing.xml.j2"}),
         bead("earlier-priority", assignee="qa", priority=0),
     ]
     calls = []

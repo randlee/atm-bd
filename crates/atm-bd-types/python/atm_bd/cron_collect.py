@@ -45,30 +45,7 @@ def _timeout_for(args: list[str], deadline: float | None) -> float | None:
 
 
 def ready_beads(rows):
-    valid, errors = [], []
-    for row in rows:
-        try:
-            if not isinstance(row, dict) or not isinstance(row.get("id"), str):
-                raise TypeError("missing bead id")
-            if not isinstance(row.get("labels") or [], list) or not isinstance(row.get("dependencies") or [], list):
-                raise TypeError("labels and dependencies must be lists")
-            if row.get("parent") is not None and not isinstance(row["parent"], str):
-                raise TypeError("parent must be a bead id")
-            if any(
-                not isinstance(item, dict)
-                or (item.get("type") == "blocks" and not isinstance(item.get("depends_on_id"), str))
-                for item in row.get("dependencies") or []
-            ):
-                raise ValueError("invalid dependency")
-            valid.append(row)
-        except (ValueError, TypeError) as error:
-            errors.append(
-                {
-                    "kind": "error",
-                    "body": f"skipped {row.get('id', '<unknown>') if isinstance(row, dict) else '<unknown>'}: {error}",
-                }
-            )
-    by_id = {row["id"]: row for row in valid}
+    by_id = {row["id"]: row for row in rows}
 
     def unblocked(row):
         seen = set()
@@ -84,10 +61,10 @@ def ready_beads(rows):
 
     ready = [
         row
-        for row in valid
+        for row in rows
         if row.get("status") == "open" and "anchor" not in (row.get("labels") or []) and unblocked(row)
     ]
-    return ready, valid, errors
+    return ready
 
 
 def close_parents(rows, profile_root: Path, deadline: float | None = None) -> tuple[list[str], list[dict[str, str]]]:

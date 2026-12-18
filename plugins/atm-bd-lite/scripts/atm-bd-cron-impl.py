@@ -24,10 +24,8 @@ def run(envelope):
         rows = Bd(Path.cwd(), deadline=deadline).phase(
             envelope["phase"], include_closed=True, include_anchors=True
         )
-        _, rows, skips = ready_beads(rows)
-        _, close_skips = close_parents(rows, ROOT, deadline=deadline)
-        skips.extend(close_skips)
-        beads, _, _ = ready_beads(rows)
+        _, skips = close_parents(rows, ROOT, deadline=deadline)
+        beads = ready_beads(rows)
 
         team = envelope["team"]
         tasks = _atm(["task", "list", "--all", "--team", team, "--json"], deadline)
