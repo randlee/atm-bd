@@ -164,16 +164,13 @@ def test_registered_modules_follow_atm_hook_contract(tmp_path, monkeypatch, caps
         cron_calls.append(path)
         module = run_path(path, run_name="atm_hook_contract")
         namespace = module["run"].__globals__
-        namespace["close_parents"] = lambda *_args, **_kwargs: None
+        namespace["close_parents"] = lambda *_args, **_kwargs: ([], [])
 
         class FakeBd:
             def __init__(self, *_args, **_kwargs):
                 pass
 
-            def ready(self, _phase):
-                return []
-
-            def ids(self, _ids):
+            def phase(self, _phase, **_kwargs):
                 return []
 
         namespace["Bd"] = FakeBd
