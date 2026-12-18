@@ -63,9 +63,13 @@ def context(
     )
 
 
-def route_table(root: Path, name: str) -> list[dict]:
+def profile_manifest(root: Path, name: str) -> dict:
     path = root / "skills" / name / "profile.toml"
-    return tomllib.loads((path if path.is_file() else root / "profile.toml").read_text()).get("routes", [])
+    return tomllib.loads((path if path.is_file() else root / "profile.toml").read_text())
+
+
+def route_table(root: Path, name: str) -> list[dict]:
+    return profile_manifest(root, name).get("routes", [])
 
 
 def _config(ctx: PhaseContext) -> PhaseConfig:

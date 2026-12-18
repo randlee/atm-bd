@@ -105,12 +105,18 @@ def hook_stage(profile, root: Path) -> tuple[list[dict], list[dict]]:
 
 
 def module_contract_issues(profile: dict, root: Path, sources: dict[str, Path]) -> list[dict]:
-    issues = []
+    from .profile import TASK_HOOKS
+
     registered = [(path, "hook") for path in profile.get("hooks", {}).values()]
     if profile.get("routes"):
         registered.append(("atm_bd/route_hook.py", "cron" if profile.get("cron") else "hook"))
-    elif profile.get("cron"):
+    if profile.get("cron"):
         registered.append((profile["cron"], "cron"))
+    for hook in (*TASK_HOOKS, "cron"):
+        path = f"scripts/{hook}.py"
+        if (root / path).is_file() and (hook == "cron" or not profile.get("routes")):
+            registered.append((path, "cron" if hook == "cron" else "hook"))
+    issues = []
     for module, kind in dict.fromkeys(registered):
         path = (
             Path(__file__).with_name("route_hook.py")
@@ -120,23 +126,26 @@ def module_contract_issues(profile: dict, root: Path, sources: dict[str, Path]) 
         if not path.is_file():
             path = next((value for key, value in sources.items() if key.endswith("/" + module)), path)
         try:
-            for name in timeout_issues(path, kind):
-                issues.append(
-                    {
-                        "status": "HOOK_CONTRACT_INVALID",
-                        "where": module,
-                        "message": f"{name}: declare exactly one integer {name}",
-                    }
-                )
+            errors = [f"{name}: declare exactly one integer {name}" for name in timeout_issues(path, kind)]
         except (OSError, SyntaxError) as error:
-            issues.append(
-                {
-                    "status": "HOOK_CONTRACT_INVALID",
-                    "where": module,
-                    "message": f"module unreadable: {error}; supply a valid Python module",
-                }
-            )
+            errors = [f"module unreadable: {error}; supply a valid Python module"]
+        issues.extend({"status": "HOOK_CONTRACT_INVALID", "where": module, "message": error} for error in errors)
     return issues
+
+
+def verify_hook_contract(config, repo):
+    from . import plugins
+    from .cron_errors import CommandFailure
+    from .profile import profile_manifest
+
+    assets = plugins.registry().get(config.plugin.profile)
+    if assets:
+        profile = profile_manifest(assets, config.plugin.profile)
+        root = repo / ".claude" / "skills" / config.plugin.profile
+        issues = module_contract_issues(profile, root, {})
+        if issues:
+            issue = issues[0]
+            raise CommandFailure(f"{issue['status']}: {issue['where']}: {issue['message']}")
 
 
 def compile_transactions(root: Path, *, sources: dict[str, Path] | None = None) -> dict:

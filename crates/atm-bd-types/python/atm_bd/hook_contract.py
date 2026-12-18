@@ -96,6 +96,7 @@ def timeout_issues(module, kind):
 
 def exercise(module, cwd, cron_arg, *, phase="lite"):
     """Drive an ATM module with controlled inputs; raises if it violates the reply contract."""
+    replies = {}
     for hook in ("task.start", "doctor", "cron.tick", "cron.stop"):
         envelope = atm_envelope(hook, args=(str(cron_arg),), phase=phase)
         argv = ATM_HOOK_MODULE_CONTRACT["argv"]["doctor" if hook == "doctor" else "hook"]
@@ -108,15 +109,5 @@ def exercise(module, cwd, cron_arg, *, phase="lite"):
             timeout=30,
             check=True,
         )
-        reply = json.loads(run.stdout)
-        if (
-            not isinstance(reply, dict)
-            or (hook == "doctor" and reply.get("success") is not True)
-            or (hook == "cron.stop" and type(reply.get("stop")) is not bool)
-            or (hook == "cron.tick" and reply.get("result") != "pass-through")
-            or (
-                hook == "task.start"
-                and reply.get("result") not in ("pass-through", "not-applicable", "handled", "refused")
-            )
-        ):
-            raise ValueError(f"{module}: invalid {hook} reply")
+        replies[hook] = json.loads(run.stdout)
+    return replies

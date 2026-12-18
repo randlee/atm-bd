@@ -127,23 +127,13 @@ def _preflight(loaded: _Loaded, *, override: bool, command: str, report: list | 
         phase_lead_finding = atm.validate_phase_lead(config, beads_repo)
         if phase_lead_finding is not None and phase_lead_finding.id != ErrorId.PHASE_LEAD_NOT_ON_TEAM:
             raise CommandFailure(phase_lead_finding.message(Hook.START))
-        assets = plugins.registry().get(config.plugin.profile)
-        if assets:
-            manifest = assets / "skills" / config.plugin.profile / "profile.toml"
-            if not manifest.is_file():
-                manifest = assets / "profile.toml"
-            contract = transaction_compiler.module_contract_issues(
-                tomllib.loads(manifest.read_text()), manifest.parent, {}
-            )
-            if contract:
-                issue = contract[0]
-                raise CommandFailure(f"{issue['status']}: {issue['where']}: {issue['message']}")
         try:
             findings = loaded.profile.validate(loaded.context)
         except CommandFailure:
             raise  # a profile's own typed refusal keeps its remedy
         except Exception as error:
             raise _refusal(ErrorId.PLUGIN_FINDINGS, Hook.START) from error
+        transaction_compiler.verify_hook_contract(config, beads_repo)
         if not isinstance(findings, list) or any(not isinstance(item, Finding) for item in findings):
             raise _refusal(ErrorId.PLUGIN_FINDINGS, Hook.START)
         remedy = Refusal(ErrorId.PLUGIN_FINDINGS).message(Hook.START).partition(": ")[2]

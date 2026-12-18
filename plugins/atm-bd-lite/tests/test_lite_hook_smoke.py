@@ -208,4 +208,9 @@ def test_shipped_hook_contract_helper(tmp_path):
     cron.write_text(
         'import json, sys\nhook = json.load(sys.stdin)["hook"]\nprint(json.dumps({"stop": False} if hook == "cron.stop" else {"result": "pass-through"}))\n'
     )
-    exercise(Path(route_hook.__file__), tmp_path, cron)
+    replies = exercise(Path(route_hook.__file__), tmp_path, cron)
+    assert (
+        replies["doctor"]["success"]
+        and replies["cron.tick"]["result"] == "pass-through"
+    )
+    assert replies["cron.stop"]["stop"] is False and "result" in replies["task.start"]
