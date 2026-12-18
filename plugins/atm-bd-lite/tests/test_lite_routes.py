@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 from atm_bd.models.beads import Bead
 from atm_bd.models.route_contract import load_model, load_script
 from atm_bd_types import Hook, HookReply, HookRequest, Refusal
@@ -226,7 +227,7 @@ def test_findings_use_supplied_sprint_and_findings():
     )
 
 
-def test_self_certified_close_does_not_require_commit_evidence():
+def test_self_certified_close_requires_commit_evidence():
     values = {"certify": "I certify bead t1 is closed"}
     assert (
         invoke(
@@ -238,17 +239,26 @@ def test_self_certified_close_does_not_require_commit_evidence():
         == "handled"
     )
     for evidence in ({}, {"head": "bad"}):
-        reply = invoke(
-            "close_common.py", "ShaEvidence", {**values, **evidence}, {"status": "open"}
-        )
-        assert reply["result"] == "handled"
+        with pytest.raises(ValidationError):
+            invoke(
+                "close_common.py",
+                "ShaEvidence",
+                {**values, **evidence},
+                {"status": "open"},
+            )
 
 
-@pytest.mark.parametrize("sha", [None, "bad", "a" * 40])
-def test_certified_qa_needs_no_sha_evidence(sha):
+@pytest.mark.parametrize("sha,valid", [(None, False), ("bad", False), ("a" * 40, True)])
+def test_certified_qa_requires_sha_evidence(sha, valid):
     values = {"certify": "I certify bead t1 is closed", "sha": sha}
-    reply = invoke("close_common.py", "Findings", values, {"status": "open"})
-    assert reply["result"] == "handled"
+    if valid:
+        assert (
+            invoke("close_common.py", "Findings", values, {"status": "open"})["result"]
+            == "handled"
+        )
+    else:
+        with pytest.raises(ValidationError):
+            invoke("close_common.py", "Findings", values, {"status": "open"})
 
 
 def test_blocking_finding_requires_sprint_dependency():

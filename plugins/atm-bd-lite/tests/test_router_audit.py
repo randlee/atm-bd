@@ -80,9 +80,9 @@ def test_owner_remedies_survive_worker(harness):
     assert "Update the bead assignee" in assign["message"]
 
 
-def test_wrong_template_still_checks_dev_evidence(harness):
+def test_wrong_template_uses_declared_model(harness):
     _, _, run = harness
-    assert "FIX_EVIDENCE" in run(kind="qa-pass")["message"]
+    assert run(kind="qa-pass")["result"] == "handled"
 
 
 @pytest.mark.parametrize("stage", ["triage", "audit"])
@@ -106,9 +106,9 @@ def test_untyped_or_unmatched_request_is_not_applicable(harness, hook, kind, inl
     assert not calls
 
 
-def test_refused_outcome_with_dev_template_needs_no_evidence(harness):
+def test_refused_outcome_with_dev_template_requires_model_evidence(harness):
     _, _, run = harness
-    assert run(kind="dev-close", outcome="refused")["result"] == "handled"
+    assert "REQUEST_INVALID" in run(kind="dev-close", outcome="refused")["message"]
 
 
 def test_empty_refusal_reason_is_accepted(harness):
@@ -119,11 +119,11 @@ def test_empty_refusal_reason_is_accepted(harness):
     )
 
 
-def test_invalid_evidence_uses_locked_error_and_blank_head_falls_back(harness):
+def test_invalid_evidence_returns_model_refusal(harness):
     _, _, run = harness
     bad = run(values={"head": "bad"})
-    assert "FIX_EVIDENCE" in bad["message"] and "40-hex" in bad["message"]
-    assert run(values={"head": "", "sha": "a" * 40})["result"] == "handled"
+    assert "REQUEST_INVALID" in bad["message"]
+    assert "REQUEST_INVALID" in run(values={"head": "", "sha": "a" * 40})["message"]
 
 
 def test_qa_ids_and_sprint_from_bead(harness):
@@ -158,7 +158,8 @@ def test_handler_exception_is_a_retry_refusal(monkeypatch, capsys):
 def test_self_certification_validates_and_skips_bd(harness):
     _, calls, run = harness
     expected = "I certify bead t1 is closed"
-    good = run(values={"certify": expected})
+    good = run(values={"head": "a" * 40, "certify": expected})
+    assert "REQUEST_INVALID" in run(values={"certify": expected})["message"]
     assert good["result"] == "handled" and not calls
     bad = run(values={"head": "a" * 40, "certify": "wrong"})
     assert (

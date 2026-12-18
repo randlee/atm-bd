@@ -1,26 +1,18 @@
 direction: right
 start: Hook request
-untyped: Untyped phase task?
+typed: Has template?
 registration: Template phase equals registration phase?
-route: Exact route, else typed wildcard?
+route: Matching route?
 model: Validate route model
-read: One bd show for task and model IDs
-stage: Phase prefix, bead phase and route stage match?
 script: Run profile script
 na: Not applicable
 invalid: REQUEST_INVALID
-unavailable: CACHE_UNAVAILABLE
-start -> untyped: no template
-untyped -> invalid: phase task
-untyped -> na: other task
-start -> registration: typed
+start -> typed
+typed -> na: no template
+typed -> registration: typed
 registration -> na: phase differs
 registration -> route: phase matches
 route -> na: no route
 route -> model: route found
 model -> invalid: invalid vars
-model -> read: valid vars
-read -> unavailable: read fails
-read -> stage: read succeeds
-stage -> na: mismatch
-stage -> script: match
+model -> script: valid vars

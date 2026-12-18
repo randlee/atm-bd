@@ -1,6 +1,5 @@
 """Close a routed lite task after its findings and ownership checks."""
 
-import re
 import time
 
 from atm_bd_types import ErrorId, HookAction, HookReply, Outcome, Refusal, same_agent
@@ -33,16 +32,6 @@ def run(req, variables):
     if not stage:
         return HookReply.not_applicable()
     refused = req.outcome in (Outcome.REFUSED, Outcome.CANCELLED)
-    if (
-        not refused
-        and stage in ("stage:dev", "stage:fix", "stage:land")
-        and not re.fullmatch(
-            r"[0-9a-f]{40}", str(values.get("head") or values.get("sha") or "")
-        )
-    ):
-        return Refusal(
-            ErrorId.FIX_EVIDENCE, cause="head or sha must be a 40-hex commit"
-        )
     if not refused and stage == "stage:qa":
         ids = values.get("ids", [])
         if not isinstance(ids, list) or any(

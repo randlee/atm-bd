@@ -14,9 +14,6 @@ class PhaseVars(BaseModel):
     phase: str = Field(min_length=1)
     certify: str = ""
 
-    def ids(self) -> list[str]:
-        return []
-
 
 @contextmanager
 def profile_modules(scripts: Path, specs):
