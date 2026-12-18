@@ -683,7 +683,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         elif args.command == "cron":
             cron(args.phase, argv=rest)
         elif args.command == "queues":
-            print(queues(args.phase, argv=rest))
+            from .orchestration import queues as baseline  # atm-bd-orchestration's queues, copied
+
+            queue = argparse.ArgumentParser(prog="atm-bd queues")
+            queue_where = queue.add_mutually_exclusive_group(required=True)
+            queue_where.add_argument("--phase", help="phase; the root comes from .atm-bd/phase-<phase>.toml")
+            queue_where.add_argument("--root", help="the phase root bead id")
+            queue.add_argument("--all", action="store_true", help="also list not-ready beads with reasons")
+            queue.add_argument("--stack", action="store_true", help="also read the phase stack from GitHub")
+            queue.add_argument("--json", action="store_true", help="print newly dropped rows as one JSON object")
+            queue.add_argument("--min-age", type=int, default=10, help="--json: minutes a row must be old to be reported")
+            queue.add_argument("--state-file")
+            return baseline.main(queue.parse_args(["--phase", args.phase, *rest]), repo_root=Path.cwd().resolve())
         elif args.command == "compile":
             return compile_profile(args.plugin, Path.cwd(), pyproject=args.pyproject)
         elif args.command == "lint":
