@@ -10,7 +10,6 @@ import time
 import tomllib
 from pathlib import Path
 
-import sc_compose
 from atm_bd_types import (
     ErrorId,
     Refusal,
@@ -45,58 +44,87 @@ def _timeout_for(args: list[str], deadline: float | None) -> float | None:
     return remaining
 
 
-def close_parents(phase: str, profile_root: Path, deadline: float | None = None) -> list[str]:
+def ready_beads(rows):
+    valid, errors = [], []
+    for row in rows:
+        try:
+            if not isinstance(row, dict) or not isinstance(row.get("id"), str):
+                raise TypeError("missing bead id")
+            if not isinstance(row.get("labels") or [], list) or not isinstance(row.get("dependencies") or [], list):
+                raise TypeError("labels and dependencies must be lists")
+            if row.get("parent") is not None and not isinstance(row["parent"], str):
+                raise TypeError("parent must be a bead id")
+            if any(
+                not isinstance(item, dict)
+                or (item.get("type") == "blocks" and not isinstance(item.get("depends_on_id"), str))
+                for item in row.get("dependencies") or []
+            ):
+                raise ValueError("invalid dependency")
+            valid.append(row)
+        except (ValueError, TypeError) as error:
+            errors.append(
+                {
+                    "kind": "error",
+                    "body": f"skipped {row.get('id', '<unknown>') if isinstance(row, dict) else '<unknown>'}: {error}",
+                }
+            )
+    by_id = {row["id"]: row for row in valid}
+
+    def unblocked(row):
+        seen = set()
+        while row and row["id"] not in seen:
+            seen.add(row["id"])
+            if any(
+                d.get("type") == "blocks" and by_id.get(d.get("depends_on_id"), {}).get("status") != "closed"
+                for d in row.get("dependencies") or []
+            ):
+                return False
+            row = by_id.get(row.get("parent"))
+        return True
+
+    ready = [
+        row
+        for row in valid
+        if row.get("status") == "open" and "anchor" not in (row.get("labels") or []) and unblocked(row)
+    ]
+    return ready, valid, errors
+
+
+def close_parents(rows, profile_root: Path, deadline: float | None = None) -> tuple[list[str], list[dict[str, str]]]:
     with (profile_root / "profile.toml").open("rb") as source:
         close_types = tomllib.load(source).get("close_types", [])
-
     bd = Bd(Path.cwd(), deadline=deadline)
-    rows = bd.phase(phase, include_closed=True)
-    children: dict[str, list[dict]] = {}
     by_id = {row["id"]: row for row in rows}
-    blocker_ids = {
-        dependency["depends_on_id"]
-        for row in rows
-        for dependency in row.get("dependencies", [])
-        if dependency["type"] == "blocks" and dependency["depends_on_id"] not in by_id
-    }
-    blocker_status = {}
-    if blocker_ids:
-        shown = bd.show(sorted(blocker_ids))
-        blocker_status = {row["id"]: row["status"] for row in shown}
-
-    def has_open_blocker(row: dict) -> bool:
-        return any(
-            dependency["type"] == "blocks"
-            and (
-                by_id.get(dependency["depends_on_id"], {}).get("status")
-                if dependency["depends_on_id"] in by_id
-                else blocker_status.get(dependency["depends_on_id"])
-            )
-            != "closed"
-            for dependency in row.get("dependencies", [])
-        )
-
+    children: dict[str, list[dict]] = {}
     for row in rows:
         if parent := row.get("parent"):
             children.setdefault(parent, []).append(row)
-    closed = []
+    closed, failed, errors = [], set(), []
     while True:
         ready = [
             row
             for row in rows
             if row["id"] in children
+            and row["id"] not in failed
             and row.get("issue_type") in close_types
             and not row.get("assignee")
             and row.get("status") != "closed"
             and all(child.get("status") == "closed" for child in children[row["id"]])
-            and not has_open_blocker(row)
+            and not any(
+                d.get("type") == "blocks" and by_id.get(d.get("depends_on_id"), {}).get("status") != "closed"
+                for d in row.get("dependencies") or []
+            )
         ]
         if not ready:
-            return closed
+            return closed, errors
         for row in sorted(ready, key=lambda item: item["id"]):
-            bd.close(row["id"])
-            row["status"] = "closed"
-            closed.append(row["id"])
+            try:
+                bd.close(row["id"])
+                row["status"] = "closed"
+                closed.append(row["id"])
+            except CronFailure as error:
+                failed.add(row["id"])
+                errors.append({"kind": "error", "body": f"skipped {row['id']}: {error.message()}"})
 
 
 def _atm(args, deadline, *, identity=None, team=None):
@@ -125,23 +153,6 @@ def _roster(team: str, deadline: float | None = None):
     return _atm(["members", "--team", team, "--json"], deadline)["members"]
 
 
-def _check_template(raw: bytes, values: dict) -> None:
-    # ATM remains the render authority; later failures need https://github.com/randlee/atm-core/issues/2708
-    front = sc_compose.parse_template_document(raw.decode("utf-8")).frontmatter
-
-    required = {str(name) for name in front.required_variables if "." not in str(name)} if front else set()
-    missing = sorted(required - values.keys() - (front.defaults.keys() if front else set()))
-    if missing:
-        source = (
-            "create_pr in land-assignment or the dev stack block"
-            if set(missing) <= {"repo", "pr_number", "branch", "commit"}
-            else "the producing step"
-        )
-        raise ValueError(
-            f"TEMPLATE_RENDER_FAILED missing {', '.join(sorted(missing))}; written by {source}. Remedy: run that step, or bd update {values['task_id']} --metadata ..."
-        )
-
-
 def assign_actions(
     envelope, beads, template_root, assigned_by, extra_values=None, deadline: float | None = None, *, tasks=None
 ):
@@ -163,7 +174,7 @@ def assign_actions(
                 caps[name] = 2 * limit
     actions, skips = [], []
     root = Path(template_root).resolve()
-    for bead in sorted(beads, key=lambda item: (item.get("priority", 0), item["id"])):
+    for bead in beads:
         try:
             agent = bead.get("assignee")
             template = (bead.get("metadata") or {}).get("template")
@@ -201,7 +212,6 @@ def assign_actions(
             if extra_values:
                 values.update(extra_values(bead))
             raw = path.read_bytes()
-            _check_template(raw, values)
             source = {
                 "canonical_template_path": str(path),
                 "input_defaults": {},

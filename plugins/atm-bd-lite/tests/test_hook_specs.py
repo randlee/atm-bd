@@ -177,18 +177,19 @@ def cron_adapter(scenario):
         def __init__(self, *_args, **_kwargs):
             pass
 
-        def ready(self, _phase):
-            return [{"id": "t1"}] if scenario["ready"] == "dispatchable" else []
-
-        def ids(self, _ids):
-            return []
+        def phase(self, _phase, **_kwargs):
+            return (
+                [{"id": "t1", "status": "open"}]
+                if scenario["ready"] == "dispatchable"
+                else []
+            )
 
     def atm_call(*_args, **_kwargs):
         if scenario["command"] == "failed":
             raise RuntimeError("controlled failure")
         return []
 
-    module.close_parents = lambda *_args, **_kwargs: []
+    module.close_parents = lambda *_args, **_kwargs: ([], [])
     module.Bd = FakeBd
     module._atm = atm_call
     module._raw = lambda *_args: {"phase-lead": "lead"}

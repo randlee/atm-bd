@@ -49,8 +49,12 @@ class Bd:
                 f"bd command failed: {line}: {error}. Run `{line}` in the repo; check bd is on PATH and the phase beads db opens."
             ) from error
 
-    def phase(self, phase: str, *, include_closed: bool = False) -> list[dict[str, Any]]:
-        args = ["--readonly", "list", "-l", f"phase-{phase}", "--exclude-label", "anchor"]
+    def phase(self, phase: str, *, include_closed: bool = False, include_anchors: bool = False) -> list[dict[str, Any]]:
+        args = (
+            ["list", "-l", f"phase-{phase}"]
+            if include_anchors
+            else ["--readonly", "list", "-l", f"phase-{phase}", "--exclude-label", "anchor"]
+        )
         return self.run([*args, *(["--all"] if include_closed else []), "-n", "0", "--json"])
 
     def plan_beads(self, phase: str, initial: list[dict] | None = None, root: str = "") -> list[dict]:
