@@ -7,6 +7,9 @@ from pathlib import Path
 
 from atm_bd.bd import Bd
 from atm_bd.cron_collect import _atm, assign_actions, close_parents, ready_beads
+
+# isort: split
+from atm_bd.cron_collect import worktrees_by_branch
 from atm_bd.cron_errors import CronFailure
 from atm_bd.nag import nag_closed_tasks
 from atm_bd.phase import _raw
@@ -39,12 +42,23 @@ def run(envelope):
             return _atm(args, deadline, **context)
 
         skips.extend(nag_closed_tasks(opened, rows, lead, team, runner=run_atm))
+        worktrees = worktrees_by_branch(Path.cwd(), deadline)
+
+        def extra_values(bead):
+            branch = (bead.get("metadata") or {}).get("branch")
+            if branch and branch not in worktrees:
+                raise ValueError(f"WORKTREE_NOT_FOUND: no worktree for branch {branch}")
+            return {
+                "templates": ".atm-bd/atm-bd-lite/templates",
+                **({"worktree_path": worktrees[branch]} if branch else {}),
+            }
+
         actions, dispatch_skips = assign_actions(
             envelope,
             beads,
             Path.cwd() / ".atm-bd/atm-bd-lite",
             "atm-bd-lite.cron",
-            extra_values=lambda _bead: {"templates": ".atm-bd/atm-bd-lite/templates"},
+            extra_values=extra_values,
             deadline=deadline,
             tasks=tasks,
         )

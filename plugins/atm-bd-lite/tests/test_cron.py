@@ -432,3 +432,63 @@ def test_tick_reads_once_and_skips_bad_bead_in_list_order(tmp_path, monkeypatch)
         "earlier-priority",
     ]
     assert any("skipped bad" in out["body"] for out in reply["cron-output"])
+
+
+def test_worktree_map_uses_one_git_call_and_tick_deadline(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(cron_collect.time, "monotonic", lambda: 100.0)
+
+    def command(args, repo, *, timeout=None, env=None):
+        calls.append((args, repo, timeout))
+        return "worktree /tmp/first path\nHEAD abc\nbranch refs/heads/fix/a\n\nworktree /tmp/detached\nHEAD def\ndetached\n\nworktree /tmp/second\nbranch refs/heads/main\n"
+
+    monkeypatch.setattr(cron_collect, "_command", command)
+    assert cron_collect.worktrees_by_branch(tmp_path, 128.0) == {
+        "fix/a": "/tmp/first path",
+        "main": "/tmp/second",
+    }
+    assert calls == [
+        (
+            ["git", "-C", str(tmp_path), "worktree", "list", "--porcelain"],
+            tmp_path,
+            28.0,
+        )
+    ]
+
+
+def test_worktree_assignments_and_missing_branch_skip(tmp_path, monkeypatch):
+    setup_template(tmp_path, monkeypatch)
+    rows = [
+        bead("good", assignee="dev", metadata={"branch": "fix/good"}),
+        bead("missing", assignee="qa", metadata={"branch": "fix/missing"}),
+    ]
+    monkeypatch.setattr(cron.Bd, "run", lambda *_args, **_kwargs: rows)
+    seen = []
+    monkeypatch.setattr(
+        cron,
+        "worktrees_by_branch",
+        lambda repo, deadline: (
+            seen.append((repo, deadline)) or {"fix/good": "/tmp/good tree"}
+        ),
+    )
+    result = cron.run(envelope())
+    assert len(seen) == 1
+    values = result["atm-action"][0]["request"]["message_source"]["Template"][
+        "explicit_values"
+    ]
+    assert values["worktree_path"] == "/tmp/good tree"
+    assert result["cron-output"] == [
+        {
+            "kind": "error",
+            "body": "skipped missing: WORKTREE_NOT_FOUND: no worktree for branch fix/missing",
+        }
+    ]
+
+
+@pytest.mark.parametrize("error", [OSError("missing git"), ValueError("git failed")])
+def test_git_failure_yields_empty_worktree_map(tmp_path, monkeypatch, error):
+    def fail(*args, **kwargs):
+        raise error
+
+    monkeypatch.setattr(cron_collect, "_command", fail)
+    assert cron_collect.worktrees_by_branch(tmp_path) == {}
