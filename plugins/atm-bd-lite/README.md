@@ -45,8 +45,8 @@ atm-bd stop --phase <phase>
 
 ## Cron loop
 
-Each lite tick calls the shared `close_parents` helper, reads phase-scoped
-`bd ready` work, calls `assign_actions`, and returns the resulting ATM actions
+Each lite tick calls the shared `close_parents` helper, reads the phase's
+beads once with `bd list` and derives ready from that list, calls `assign_actions`, and returns the resulting ATM actions
 and any skips. Eligible unassigned parents close after their children and
 blockers are closed; assignments use the named agent, template, roster and
 capacity. A bad individual bead is reported without stopping other work. A

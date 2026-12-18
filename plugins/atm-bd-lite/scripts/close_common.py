@@ -34,7 +34,7 @@ def run(req, variables):
         return HookReply.handled(actions)
     deadline = time.monotonic() + 1.5
     beads = read(req, [req.task_id], deadline)
-    if isinstance(beads, Refusal):
+    if isinstance(beads, (Refusal, HookReply)):
         return beads
     bead = beads.get(req.task_id)
     stage = (
@@ -54,6 +54,7 @@ def run(req, variables):
         found = read(req, [sprint, *ids], deadline) if sprint else {}
         if isinstance(found, Refusal):
             return found
+        found = {} if isinstance(found, HookReply) else found
         blockers = found[sprint].blocks() if sprint in found else []
         missing = [
             ident

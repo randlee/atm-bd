@@ -414,3 +414,38 @@ def test_extra_refusal_field_does_not_bypass_completed_close():
         {"status": "open", "assignee": "dev"},
     )
     assert reply["message"].startswith("BEAD_NOT_CLOSED:")
+
+
+class MissingBd:
+    def __init__(self, *_, **__):
+        pass
+
+    def show(self, ids):
+        from atm_bd.bd import BdError
+
+        # Captured from bd 1.3.4: `bd show <missing> --json` exits 1 with this stderr.
+        raise BdError(
+            f"bd command failed: bd show {ids[0]} --json: Issue {ids[0]} not found\n"
+            f"Hint: this ID may have never existed, or may reference a deleted/purged"
+            f" record with no trace left in the live database — try 'bd history {ids[0]}'"
+        )
+
+
+def test_owner_route_task_not_a_bead_is_not_applicable(monkeypatch):
+    req = HookRequest.parse(request("task.start", caller="dev"))
+    model = load_model("atm_bd.models.route_contract:PhaseVars").model_validate(
+        {"phase": "lite"}
+    )
+    run = load_script(ROOT / "scripts/route_owner.py")
+    monkeypatch.setitem(run.__globals__, "Bd", MissingBd)
+    reply = run(req, model)
+    assert json.loads(reply.to_json(Hook.TASK_START))["result"] == "not-applicable"
+
+
+def test_close_task_not_a_bead_is_not_applicable(monkeypatch):
+    req = HookRequest.parse(request("task.close", caller="dev"))
+    model = load_model("models.close:LiteVars").model_validate({"phase": "lite"})
+    run = load_script(ROOT / "scripts/close_common.py")
+    monkeypatch.setitem(run.__globals__["read"].__globals__, "Bd", MissingBd)
+    reply = run(req, model)
+    assert json.loads(reply.to_json(Hook.TASK_CLOSE))["result"] == "not-applicable"
