@@ -73,15 +73,13 @@ Task Hooks, “Platforms”).
 
 ## Doctor requests
 
-Call the public `atm_bd.hook_protocol.answer_doctor(request)` first in a hook
-or cron main. It returns `{"success": true, "message": "ok", "findings": []}`
-for `hook: doctor`, and `None` for other requests (`crates/atm-bd-types/python/atm_bd/hook_protocol.py:6-14`). ATM requires `success` and `message`; findings are
-optional and use the documented severity, code, message, and optional remedy
-fields (ATM Task Hooks, “Doctor”). If the helper returns `None`, continue with
-the ordinary event. atm-bd-lite already calls it in its worker before loading
-the implementation (`plugins/atm-bd-lite/scripts/atm_bd_bootstrap.py:29-39`). A
-profile whose hook scripts do not otherwise import `atm_bd` must import and
-call this public entry point itself. If an atm-bd-lite launcher cannot start
+The router forwards a doctor request to the `doctor()` function of each module
+its `[[routes]]` table names and collects their findings
+(`crates/atm-bd-types/python/atm_bd/route_hook.py`). A routed module without a
+`doctor()` gets a `doctor not implemented` warning finding. ATM requires
+`success` and `message`; findings are optional and use the documented
+severity, code, message, and optional remedy fields (ATM Task Hooks, “Doctor”).
+If an atm-bd-lite launcher cannot start
 the worker for a doctor request, its fallback replies with `success: false`, a
 typed error message, and an empty findings list
 (`plugins/atm-bd-lite/scripts/atm_bd_refusal.py:8-17`).

@@ -15,12 +15,14 @@ def read(req, ids, deadline):
             for row in Bd(Path.cwd(), deadline=deadline).show(ids)
         }
     except BdError as error:
+        if "no issues found matching the provided IDs" in str(error):
+            return HookReply.not_applicable()  # ADR-ABD-0003: not a bead here
         return Refusal(ErrorId.CACHE_UNAVAILABLE, phase=req.phase, reason=str(error))
 
 
 def run(req, _):
     beads = read(req, [req.task_id], time.monotonic() + 1.5)
-    if isinstance(beads, Refusal):
+    if isinstance(beads, (Refusal, HookReply)):
         return beads
     bead = beads.get(req.task_id)
     if bead is None or not any(
