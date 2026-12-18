@@ -1,7 +1,7 @@
 {
   "candidate": "REQ-ABD-0085",
-  "index_sha256": "33553fa007611bf21c768c673bf7f0f5385468ce9e4f62abc630f12f2d8dde35",
-  "result_file": ".sc/judge-jev/author/REQ-ABD-0085/cross.json",
+  "index": ".sc/judge-jev/author/REQ-ABD-0085/index.json",
+  "crosscheck_run": "REQ-ABD-0085-review-2",
   "compared_records": [
     "ADR-ABD-0001",
     "ADR-ABD-0002",
@@ -12,6 +12,7 @@
     "ADR-ABD-0007",
     "ADR-ABD-0008",
     "ADR-ABD-0009",
+    "ADR-ABD-0010",
     "NFR-ABD-0001",
     "REQ-ABD-0001",
     "REQ-ABD-0002",
@@ -94,6 +95,11 @@
     "REQ-ABD-0081",
     "REQ-ABD-0082",
     "REQ-ABD-0083",
+    "REQ-ABD-0084",
+    "REQ-ABD-0086",
+    "REQ-ABD-0087",
+    "REQ-ABD-0088",
+    "REQ-ABD-0089",
     "REQ-ABL-0001",
     "REQ-ABL-0002",
     "REQ-ABL-0003",
@@ -159,36 +165,38 @@
     "REQ-ABT-0022",
     "REQ-ABT-0023",
     "REQ-ABT-0024",
-    "REQ-ABT-0025"
+    "REQ-ABT-0025",
+    "REQ-ABT-0026"
   ],
-  "compared_pairs": 344,
   "skipped": [],
-  "manual_relevant_pairs": [
+  "findings": [
     {
-      "partner": "REQ-ABD-0083",
-      "shared": "phase validation",
-      "result": "none: 0083 concerns bead IDs and budgets; 0085 concerns template variables",
-      "status": "resolved"
+      "kind": "conflict",
+      "pair": [
+        "REQ-ABD-0085",
+        "REQ-ABD-0086"
+      ],
+      "shared": "bd call on a certified close",
+      "evidence": "0086 s2 now ends 'except on a certified close (REQ-ABD-0085)'; 0085 MUST NOT 'On a certified close, atm-bd MUST NOT call bd.' Source: SelfCertify revision 4.",
+      "status": "resolved",
+      "resolution": "Architect-authorized exception added to REQ-ABD-0086 s2."
     },
     {
-      "partner": "REQ-ABT-0011",
-      "shared": "typed invalid-request refusals",
-      "result": "none: 0011 governs decoding envelopes by HookRequest::parse; 0085 governs malformed self_certify variables",
-      "status": "resolved"
-    },
-    {
-      "partner": "ADR-ABD-0009",
-      "shared": "model validation",
-      "result": "none: 0009 chooses the validation architecture; 0085 states message data requirements",
-      "status": "resolved"
-    },
-    {
-      "partner": "REQ-ABL-0029",
-      "shared": "template variables",
-      "result": "none: 0029 is deprecated and concerns cron assignment variables rather than self-certification",
-      "status": "resolved"
+      "kind": "conflict",
+      "pair": [
+        "REQ-ABD-0085",
+        "REQ-ABL-0033"
+      ],
+      "shared": "bd show on task.close",
+      "evidence": "0033 s1 now ends 'except on a certified close (REQ-ABD-0085)'. Source: SelfCertify revision 4.",
+      "status": "resolved",
+      "resolution": "Architect-authorized exception added to REQ-ABL-0033 s1."
     }
   ],
-  "findings": [],
-  "complete": true
+  "reviewed_leads_no_finding": [
+    "REQ-ABL-0033 s2/s9/s10, REQ-ABD-0013 s1, REQ-ABL-0036 s1-s2: conditioned on the bead status that the bd read supplies; a certified close makes no read, so these conditions do not arise and do not require a bd call (bd ready included) against 0085 MUST NOT.",
+    "REQ-ABL-0038 s2 (only bd show/bd list): compatible; skipping bd satisfies it.",
+    "REQ-ABD-0086 s4 / REQ-ABL-0033 s3-s8 CACHE_UNAVAILABLE on bd show failure: same behaviour in router and lite hook, pre-existing compatible refinement, unchanged by this edit.",
+    "REQ-ABD-0006 no network call, REQ-ABL-0002, ADR-ABD-0003, ADR-ABD-0010: compatible."
+  ]
 }

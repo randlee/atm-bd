@@ -10,13 +10,17 @@ a:message-variables-abd-0085 a jj:Attachment ; jj:record r:REQ-ABD-0085 .
 
 d:certify-abd-0085 a jj:Definition ; jj:term "certify" ;
   jj:text "certify is an optional string in message variables, empty by default; an empty or absent certify means a plain close." ;
-  jj:source "docs/atm-bd/requirements/REQ-ABD-0085.md" ; jj:attachedTo a:certify-abd-0085 .
+  jj:source "docs/atm-bd/requirements/REQ-ABD-0085.md" ; jj:attachedTo a:certify-abd-0085, a:certify-abd-0086, a:certify-abl-0033 .
 a:certify-abd-0085 a jj:Attachment ; jj:record r:REQ-ABD-0085 .
+a:certify-abd-0086 a jj:Attachment ; jj:record r:REQ-ABD-0086 .
+a:certify-abl-0033 a jj:Attachment ; jj:record r:REQ-ABL-0033 .
 
 d:certified-close-abd-0085 a jj:Definition ; jj:term "certified close" ;
   jj:text "A certified close is a task close whose certify is non-empty and equals the expected text for that task." ;
-  jj:source "docs/atm-bd/requirements/REQ-ABD-0085.md" ; jj:attachedTo a:certified-close-abd-0085 .
+  jj:source "docs/atm-bd/requirements/REQ-ABD-0085.md" ; jj:attachedTo a:certified-close-abd-0085, a:certified-close-abd-0086, a:certified-close-abl-0033 .
 a:certified-close-abd-0085 a jj:Attachment ; jj:record r:REQ-ABD-0085 .
+a:certified-close-abd-0086 a jj:Attachment ; jj:record r:REQ-ABD-0086 .
+a:certified-close-abl-0033 a jj:Attachment ; jj:record r:REQ-ABL-0033 .
 
 d:typed-refusal-abd-0085 a jj:Definition ; jj:term "typed refusal" ;
   jj:text "A typed refusal is a hook response identifying an error with a refusal code." ;
