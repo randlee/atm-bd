@@ -47,7 +47,8 @@ def main(argv: list[str] | None = None) -> int:
     if total > args.budget:
         print(
             f"LINE_BUDGET_EXCEEDED: non-test Python is {total} lines, budget {args.budget}. "
-            f"Remove {total - args.budget} lines, then retry.",
+            f"Remove {total - args.budget} lines, then retry. "
+            'Over line_budget: file it for the architect\'s triage (architect role, "Line-budget overruns"); never route it to the owner.',
             file=sys.stderr,
         )
         return 1
