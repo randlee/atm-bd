@@ -16,8 +16,7 @@ from .result import CommandFailed, Err, Timeout
 
 SCHEMA = "atm-bd-orchestration/bead-queues/v1"
 FAILED = 2
-SANITY, QA, FINDING, PLAN_REVIEW = "stage:dev-sanity", "stage:qa", "stage:finding", "stage:plan-review"
-WORK = {"stage:dev", "stage:fix", FINDING}
+QA, FINDING, PLAN_REVIEW = "stage:qa", "stage:finding", "stage:plan-review"
 QUEUES = [
     ("in_flight", "In flight (ATM task open)", "assignee"),
     ("task_bead_closed", "ATM task open, bead closed", "assignee (close task)"),
@@ -25,9 +24,7 @@ QUEUES = [
     ("claimed_no_task", "Claimed (in_progress), no ATM task", "lead (verify)"),
     ("needs_plan_review", "Plan review ready -> needs dispatch", "lead -> quality-mgr"),
     ("needs_dev", "Dev ready -> needs dispatch", "lead -> dev"),
-    ("needs_sanity", "Dev complete -> needs sanity dispatch", "lead -> dev-sanity"),
-    ("needs_dev_fix", "Sanity FAIL -> needs dev-fix dispatch", "lead -> dev"),
-    ("needs_qa", "Sanity PASS -> needs QA dispatch", "lead -> quality-mgr"),
+    ("needs_qa", "Dev complete -> needs QA dispatch", "lead -> quality-mgr"),
     ("needs_fix", "QA FAIL -> fix ready, needs dispatch", "lead -> dev"),
     ("needs_finding_fix", "Finding -> needs fix dispatch", "lead -> dev"),
     ("minor_backlog", "Minor finding (backlog)", "lead (schedule)"),
@@ -40,7 +37,7 @@ QUIET = {"in_flight", "not_ready"}
 STALL_REMINDERS = 3
 NOT_READY_KINDS = {
     "sprint": "sprint", "group": "sprint", "dev": "dev", "fix": "fix", "finding": "fix",
-    "dev-sanity": "sane", "sanity": "sane", "qa": "qa", "plan-review": "review", "review": "review",
+    "qa": "qa", "plan-review": "review", "review": "review",
 }
 
 
@@ -105,8 +102,6 @@ def _meta(bead: dict[str, Any]) -> dict[str, Any]:
 
 def _not_ready_kind(bead: dict[str, Any]) -> str:
     metadata = _meta(bead)
-    if metadata.get("sanity_finding"):
-        return "fix"
     for value in (_stage(bead).removeprefix("stage:"), metadata.get("template_kind"), metadata.get("kind"), metadata.get("role")):
         if isinstance(value, str) and value in NOT_READY_KINDS:
             return NOT_READY_KINDS[value]
@@ -199,11 +194,6 @@ def build(args, repo_root: Path, *, now: datetime | None = None, runner=command.
             sprint_findings.setdefault(sprint, []).append(bead["id"])
     scope = set(by_id) - {root}
 
-    def sanity_child(bead: dict[str, Any]) -> bool:
-        parent = by_id.get(bead.get("parent") or "")
-        return bool(_meta(bead).get("sanity_finding")) or (
-            parent is not None and _stage(parent) in WORK and not deps(bead, "discovered-from"))
-
     queues: dict[str, list[dict[str, Any]]] = {key: [] for key, _, _ in QUEUES}
 
     def add(key: str, bead: dict[str, Any], when: str | None, detail: str = "") -> None:
@@ -247,13 +237,6 @@ def build(args, repo_root: Path, *, now: datetime | None = None, runner=command.
         if bead.get("status") == "in_progress":
             add("claimed_no_task", bead, bead.get("started_at") or bead.get("updated_at"))
             continue
-        if open_children and stage in WORK and any(sanity_child(child) for child in open_children):
-            count = sum(sanity_child(child) for child in open_children)
-            add("needs_dev_fix", bead, since, f"{count} open sanity finding(s)")
-            continue
-        if sanity_child(bead) and bead.get("parent") in by_id:
-            add("not_ready", bead, since, f"handled by dev-fix for {bead['parent']}")
-            continue
         if bead.get("status") != "open" or bead_id not in ready:
             blockers = [dep for dep in deps(bead, "blocks") if dep in by_id]
             add("not_ready", bead, since, "blocked by " + ",".join(blockers) if blockers else f"status {bead.get('status')}")
@@ -266,16 +249,8 @@ def build(args, repo_root: Path, *, now: datetime | None = None, runner=command.
             add("needs_dev", bead, since, f"difficulty {metadata.get('difficulty', '-')}")
         elif stage == "stage:fix":
             add("needs_fix", bead, since, f"{metadata.get('finding_ref', '-')} round {metadata.get('round', '-')} filed by {metadata.get('filed_by', '-')}")
-        elif stage == SANITY:
-            checked = metadata.get("dev_bead") or metadata.get("checked_bead")
-            if not checked:
-                add("not_ready", bead, since, "no paired bead (metadata dev_bead)")
-            elif checked in by_id:
-                add("not_ready", bead, since, f"checked {checked} {by_id[checked].get('status')}")
-            else:
-                add("needs_sanity", bead, since, f"checks {checked}")
         elif stage == QA:
-            add("needs_qa", bead, since, "quick fix (no sanity)" if metadata.get("quick_fix") else "sanity passed")
+            add("needs_qa", bead, since)
         elif stage == FINDING:
             key = "minor_backlog" if str(metadata.get("severity", "")).lower() == "minor" else "needs_finding_fix"
             add(key, bead, since, f"{metadata.get('severity', '-')} by {metadata.get('reviewer', '-')}")
@@ -457,7 +432,7 @@ def render(report: dict[str, Any], show_all: bool) -> str:
             lines.append(f"  {_short(row['id'], 44):44} {_short(str(row['assignee']), 10):10} {row['age']:>6}  {_short(str(row['detail'] or row['title']), 70)}")
     if queues["not_ready"] and not show_all:
         counts = Counter(row["kind"] for row in queues["not_ready"])
-        summary = " | ".join(f"{counts[kind]} {kind}" for kind in ("sprint", "dev", "fix", "sane", "qa", "review", "other") if counts[kind])
+        summary = " | ".join(f"{counts[kind]} {kind}" for kind in ("sprint", "dev", "fix", "qa", "review", "other") if counts[kind])
         lines.append(f"\nbd not-ready: {summary}")
     return "\n".join(lines)
 
