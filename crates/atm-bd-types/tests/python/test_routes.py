@@ -395,3 +395,11 @@ def test_self_certified_close_skips_bd_and_binds_text_to_task(environment):
         reply = result(routes.route(request, "task.close", repo, bd=bd))
         assert "REQUEST_INVALID" in reply["message"] and expected in reply["message"]
     assert bd.calls == []
+
+
+def test_certified_close_skips_bd_for_other_profile(environment):
+    repo, _ = environment
+    bd = FakeBd(BdError("must not read"))
+    request = Request(values={"phase": "a", "certify": f"I certify {Request.task_id} is complete"})
+    assert result(routes.route(request, "task.close", repo, bd=bd))["result"] == "pass-through"
+    assert bd.calls == []

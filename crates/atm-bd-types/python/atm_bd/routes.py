@@ -56,7 +56,7 @@ def route(req, hook: str, repo: Path, *, bd=None):
     source = profile_root if (profile_root / "scripts").is_dir() else profile_root / "skills" / profile
     scripts = source / "scripts"
     with profile_modules(scripts, [row["model"]]):
-        certify = values.get("certify", "") if profile == "atm-bd-lite" and hook == "task.close" else ""
+        certify = values.get("certify", "") if hook == "task.close" else ""
         expected = f"I certify {req.task_id} is complete"
         if certify != "" and certify != expected:
             return Refusal(ErrorId.REQUEST_INVALID, field="certify", fix=f"use {expected}")
