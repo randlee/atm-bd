@@ -15,7 +15,8 @@ from atm_bd_types import HookReply
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "crates/atm-bd-types/tests/python"))
-from atm_bd.hook_contract import ATM_HOOK_MODULE_CONTRACT, atm_envelope, exercise
+from atm_bd.hook_contract import ATM_HOOK_MODULE_CONTRACT, atm_envelope
+from route_double import exercise
 
 
 def test_lite_registers_core_router_and_cron_module(tmp_path):

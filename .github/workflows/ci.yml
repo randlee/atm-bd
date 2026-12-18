@@ -248,8 +248,8 @@ jobs:
         # Stack writer (arch-ab): measured 7,385 = d-16's 7,382 + 3 from d.2 r11 (abd-phase-d.2-f17).
         # Decision S, class (a): r11 was budgeted 0, but f17 needed a new phase check.
         # abd-phase-d.15 decision P: measured 7,401 (+16 vs 15 budget, within 19 ceiling); cap set to the count.
-        # abd-phase-d.14 decision S: (a) 70 moved, (b) rewritten; +55 miss to triage.
-        run: python3 .github/scripts/line_budget.py --budget 7566 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
+        # abd-phase-d.14 decision S: (a) +39 plan gap approved; (b) exercise moved to tests.
+        run: python3 .github/scripts/line_budget.py --budget 7544 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
       - name: Line budget test
         run: pipx run pytest -q .github/scripts/tests/test_line_budget.py
 

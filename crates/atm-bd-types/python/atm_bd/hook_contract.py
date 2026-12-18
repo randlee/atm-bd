@@ -1,9 +1,6 @@
 """ATM hook module rules, from atm-core daemon bootstrap hook_runner.rs."""
 
 import ast
-import json
-import subprocess
-import sys
 
 ATM_HOOK_MODULE_CONTRACT = {
     "source": "https://github.com/randlee/atm-core/blob/develop/crates/atm-daemon-bootstrap/src/hook_runner.rs",
@@ -92,22 +89,3 @@ def timeout_issues(module, kind):
         or not isinstance(declarations[name][0], ast.Constant)
         or type(declarations[name][0].value) is not int
     ]
-
-
-def exercise(module, cwd, cron_arg, *, phase="lite"):
-    """Drive an ATM module with controlled inputs; raises if it violates the reply contract."""
-    replies = {}
-    for hook in ("task.start", "doctor", "cron.tick", "cron.stop"):
-        envelope = atm_envelope(hook, args=(str(cron_arg),), phase=phase)
-        argv = ATM_HOOK_MODULE_CONTRACT["argv"]["doctor" if hook == "doctor" else "hook"]
-        run = subprocess.run(
-            [sys.executable, str(module), *[arg.format(hook=hook) for arg in argv]],
-            input=json.dumps(envelope),
-            text=True,
-            capture_output=True,
-            cwd=cwd,
-            timeout=30,
-            check=True,
-        )
-        replies[hook] = json.loads(run.stdout)
-    return replies

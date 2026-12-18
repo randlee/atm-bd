@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 from atm_bd import route_hook, transaction_compiler
-from atm_bd.hook_contract import exercise
+from route_double import exercise
 
 
 def test_compiler_refuses_invalid_hook_and_cron_timeouts(tmp_path):
