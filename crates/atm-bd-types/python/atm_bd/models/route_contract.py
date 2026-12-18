@@ -58,5 +58,5 @@ def load_script(path: Path):
     spec.loader.exec_module(module)
     run = getattr(module, "run", None)
     if not callable(run):
-        raise TypeError(f"SCRIPT_INVALID: {path} must define run(req, vars, beads)")
+        raise TypeError(f"SCRIPT_INVALID: {path} must define run(req, vars)")
     return run

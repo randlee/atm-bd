@@ -10,7 +10,7 @@ import yaml
 from atm_bd import hook_check
 from atm_bd.models.beads import Bead
 from atm_bd.models.route_contract import load_model, load_script
-from atm_bd_types import Hook, HookRequest
+from atm_bd_types import Hook, HookReply, HookRequest, Refusal
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
@@ -81,7 +81,11 @@ def request(
         if hook == "task.assign"
         else "close_common.py"
     )
-    reply = load_script(SCRIPTS / script)(req, vars, {"t1": bead})
+    run = load_script(SCRIPTS / script)
+    run.__globals__["read"] = lambda req, ids, deadline: {"t1": bead}
+    reply = run(req, vars)
+    if isinstance(reply, Refusal):
+        reply = HookReply.refused(reply)
     return json.loads(
         reply.to_json(
             Hook.TASK_CLOSE
