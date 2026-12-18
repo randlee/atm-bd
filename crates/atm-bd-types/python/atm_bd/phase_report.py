@@ -49,6 +49,11 @@ def stage(bead: Row) -> str:
     return next((x[6:] for x in labels(bead) if x.startswith("stage:")), "other")
 
 
+def wave(bead: Row) -> str | None:
+    numbers = {label[5:] for label in labels(bead) if re.fullmatch(r"wave:\d+", label)}
+    return numbers.pop() if len(numbers) == 1 else None
+
+
 def triaged(bead: Row) -> bool:
     return bool(cast(Row, bead.get("metadata") or {}).get("triage_bead"))
 
@@ -110,7 +115,7 @@ def tasks(
             continue
         ev = sorted(event_groups.get(task_id, []), key=lambda x: x.get("at", ""))
         agent = task.get("assignee") or bead.get("assignee")
-        parent = sprint_of(bead.get("parent"))
+        parent = bead.get("report_sprint_id") or sprint_of(bead.get("parent"))
         first, last = {e.get("event"): e.get("at") for e in reversed(ev)}, {e.get("event"): e.get("at") for e in ev}
         assigned = task.get("assigned_at") or first.get("assigned")
         started = task.get("started_at") or first.get("started") or bead.get("started_at")
@@ -266,6 +271,11 @@ def collect(beads_dir: Path, team: str, phase: str, root: str) -> Row:
     sprint_ids = {
         b.get("parent") for b in task_beads.values() if stage(b) in {"dev", "qa"} and b.get("parent") in scoped
     }
+    wave_tasks = {
+        b["id"]: f"{root}.wave-{n}" for b in task_beads.values() if b.get("parent") == root and (n := wave(b))
+    }
+    sprint_ids |= {root} if wave_tasks else set()
+    task_beads.update({i: {**task_beads[i], "report_sprint_id": s} for i, s in wave_tasks.items()})
     sprints: list[Row] = [
         {
             **{k: b.get(k, "") for k in ("id", "title", "description", "status")},
@@ -274,6 +284,12 @@ def collect(beads_dir: Path, team: str, phase: str, root: str) -> Row:
         }
         for b in sorted((by_id[i] for i in sprint_ids if i), key=lambda x: x["id"])
     ]
+    if (root_row := next((s for s in sprints if s["id"] == root), None)) and wave_tasks:
+        root_row["children"] = [i for i in root_row["children"] if i not in wave_tasks]
+        sprints += [
+            dict(root_row, id=i, title=i.rsplit(".", 1)[-1], children=[b for b, w in wave_tasks.items() if w == i])
+            for i in sorted(set(wave_tasks.values()), key=lambda i: int(i.rsplit("-", 1)[1]))
+        ]
     history_rows = rows(Bd(beads_dir).history(sorted(scoped)), "rows")
     apply_status_history(by_id, history_rows)
     for sprint in sprints:
