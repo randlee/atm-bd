@@ -9,7 +9,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from atm_bd_types import AtmCommand, Finding, Hook, PhaseConfig, PhaseContext, PhaseProfile, Queues, Refusal
+from atm_bd_types import AtmCommand, Finding, Hook, PhaseConfig, PhaseContext, PhaseProfile, Refusal
 
 from . import START_STOP_COMMAND_TIMEOUT_SECONDS, atm, phase, plan_checks, plan_graph, plugins
 from .bd import Bd, BdError
@@ -243,9 +243,6 @@ class CoreProfile:
 
     def cron(self, ctx: PhaseContext) -> list[AtmCommand]:
         return []
-
-    def queues(self, ctx: PhaseContext) -> Queues:
-        return Queues([], [], [], [], [])
 
     def console(self, ctx: PhaseContext) -> int:
         print(f"console: not implemented for {ctx.profile}")

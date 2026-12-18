@@ -213,16 +213,6 @@ impl Params {
 /// One `atm` command as its argument list, e.g. `["atm", "task", "assign", ...]`. The core runs it.
 pub type AtmCommand = Vec<String>;
 
-/// The phase's open beads, each in exactly one group, and the commands the next cron tick would send.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Queues {
-    pub ready: Vec<String>,
-    pub assigned: Vec<String>,
-    pub in_flight: Vec<String>,
-    pub blocked: Vec<String>,
-    pub next_actions: Vec<AtmCommand>,
-}
-
 /// What the core hands every profile method.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PhaseContext {
@@ -264,10 +254,6 @@ pub trait PhaseProfile {
     fn cron(&self, _ctx: &PhaseContext) -> Vec<AtmCommand> {
         Vec::new()
     }
-    /// `atm-bd queues --phase <x>`.
-    fn queues(&self, _ctx: &PhaseContext) -> Queues {
-        Queues::default()
-    }
     /// `atm-bd console --phase <x>`: the exit status. The default is "not implemented".
     fn console(&self, _ctx: &PhaseContext) -> i32 {
         1
@@ -286,7 +272,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_profile_overriding_nothing_has_all_eight_methods() {
+    fn a_profile_overriding_nothing_has_all_seven_methods() {
         struct Plain;
         impl PhaseProfile for Plain {}
         let ctx = PhaseContext {
@@ -305,7 +291,6 @@ mod tests {
         assert_eq!(Plain.stop(&ctx), none);
         assert!(Plain.validate(&ctx).is_empty());
         assert_eq!(Plain.cron(&ctx), none);
-        assert_eq!(Plain.queues(&ctx), Queues::default());
         assert_eq!(Plain.console(&ctx), 1);
         assert!(Plain.session_context(&ctx, "dev").is_empty());
     }

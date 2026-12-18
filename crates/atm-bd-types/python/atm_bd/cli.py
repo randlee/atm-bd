@@ -14,7 +14,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import cast
 
-from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, PhaseContext, Refusal, TaskState
+from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, PhaseContext, Refusal
 from packaging.version import Version
 
 from . import (
@@ -27,9 +27,8 @@ from . import (
     transaction_compiler,
     venvs,
 )
-from .bd import Bd, BdError
-from .cron_collect import assign_actions, collect_tasks
-from .cron_errors import CommandFailure, CronFailure
+from .bd import Bd
+from .cron_errors import CommandFailure
 from .models.beads import Bead, validate_phase
 from .models.route_contract import load_model, profile_modules
 from .plan_graph import build_graph, export_graph
@@ -285,86 +284,6 @@ def cron(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()) 
     """One headless tick: the core runs the atm commands the profile's cron method returns."""
     loaded = _load(phase_name, cwd, argv)
     _run(loaded.profile.cron(loaded.context), loaded, Hook.START)
-
-
-INCOMPLETE = (
-    "INCOMPLETE: beads may be missing from these queues and from cron until the errors in must_fix are fixed. "
-    "Phase-lead: fix them now; this is your responsibility."
-)
-
-
-KINDS = ("hook", "cron")
-NOT_RUNNING = "PHASE NOT RUNNING: phase {phase} has no active atm {missing}; run atm-bd start to run it."
-
-
-def _dispatch_warnings(loaded: _Loaded) -> list[str]:
-    config, ctx = loaded.config, loaded.context
-    profile = config.plugin.profile
-    template_root = plugins.profile_root(profile)
-    if template_root is None:
-        raise CommandFailure(f"PROFILE_UNAVAILABLE: install profile {profile}, then retry")
-    ready = Bd(ctx.beads_repo).ready(config.phase)
-    _, skips = assign_actions(
-        {"team": config.team, "caller": {"identity": ctx.identity}},
-        ready,
-        template_root,
-        f"{profile}.cron",
-        extra_values=lambda _bead: {"templates": f".atm-bd/{profile}/templates"},
-    )
-    return [skip["body"] for skip in skips]
-
-
-def _idle_agents(loaded: _Loaded) -> list[str]:
-    """Team members with no assigned or active atm task."""
-    config, repo = loaded.config, loaded.context.beads_repo
-    members = atm._members(config.team, config.phase, repo, None, None)
-    if isinstance(members, Refusal):
-        raise CommandFailure(members.message(Hook.START))
-    busy = {task.assignee for task in collect_tasks(repo, [], config.team) if task.state != TaskState.COMPLETE}
-    return [member["name"] for member in members if member.get("name") not in busy]
-
-
-def queues(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()) -> str:
-    """The phase's status report: `must_fix` (the verify check's errors) first, then the queues and idle agents."""
-    checked: list[tuple[str, bool]] = []  # the check prints these to stderr itself
-    failures: list[str] = []
-    dispatch_warnings: list[str] = []
-    missing: list[str] | None = None  # None: the registrations could not be read
-    names = ("ready", "assigned", "in_flight", "blocked", "next_actions")
-    report: dict[str, list | None] = {key: [] for key in names} | {"idle_agents": None}
-    try:
-        loaded = _load(phase_name, cwd, argv)
-    except CommandFailure as error:
-        failures.append(_addressed(str(error), None, "queues"))
-    else:
-        try:
-            _preflight(loaded, override=False, command="queues", report=checked)
-        except CommandFailure as error:
-            failures.append(str(error))
-        rows = [atm._rows(kind, loaded.config.phase, loaded.config.team, loaded.context.beads_repo) for kind in KINDS]
-        if bad := next((row for row in rows if isinstance(row, Refusal)), None):
-            failures.append(_addressed(bad.message(Hook.START), loaded.config, "queues"))
-        else:  # the hook and cron registrations that atm-bd start makes and atm-bd stop ends
-            live = {"active": True, "team": loaded.config.team, "phase": loaded.config.phase}
-            missing = [k for k, r in zip(KINDS, rows) if not any(live.items() <= x.items() for x in r)]  # type: ignore[union-attr]
-        value = loaded.profile.queues(loaded.context)
-        report |= {name: getattr(value, name) for name in names}
-        try:
-            dispatch_warnings = _dispatch_warnings(loaded)
-        except (CommandFailure, CronFailure, BdError) as error:
-            failures.append(_addressed(str(error), loaded.config, "queues"))
-        try:
-            report["idle_agents"] = _idle_agents(loaded)
-        except (CommandFailure, CronFailure) as error:
-            failures.append(_addressed(str(error), loaded.config, "queues"))
-    must_fix = [text for text, blocking in checked if blocking] + failures
-    stopped = [NOT_RUNNING.format(phase=phase_name, missing=" and ".join(missing))] if missing else []
-    for line in [*stopped, *failures, *([INCOMPLETE] if must_fix else [])]:
-        print(line, file=sys.stderr)
-    warnings = [text for text, blocking in checked if not blocking] + dispatch_warnings
-    running = None if missing is None else not missing
-    status = INCOMPLETE if must_fix else "complete"
-    return json.dumps({"must_fix": must_fix, "report": status, "running": running, "warnings": warnings, **report})
 
 
 def install(name: str, repo: Path, argv: Sequence[str] = (), *, pyproject: Path | None = None) -> None:
@@ -635,12 +554,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     for name in ("start", "verify"):
         commands.choices[name].add_argument("--override", action="store_true")
     commands.choices["verify"].add_argument("--plan", type=Path)
-    commands.choices["queues"].description = (
-        "Status report for the phase-lead, the user or an oversight agent, as one JSON object. `must_fix` comes "
-        "first: each error of the `verify` check with its remedy; fix them now. `running` is false when the phase "
-        "is not running. `warnings` holds non-blocking findings. Then the bd-ready beads not yet dispatched "
-        "(`ready`), the other queues, and `idle_agents`: team members with no task assigned. Exits 0."
-    )
     cancel_parser = commands.add_parser("cancel")
     cancel_parser.add_argument("--phase", required=True)
     cancel_parser.add_argument("--reason", required=True)
@@ -693,7 +606,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             queue.add_argument("--all", action="store_true", help="also list not-ready beads with reasons")
             queue.add_argument("--stack", action="store_true", help="also read the phase stack from GitHub")
             queue.add_argument("--json", action="store_true", help="print newly dropped rows as one JSON object")
-            queue.add_argument("--min-age", type=int, default=10, help="--json: minutes a row must be old to be reported")
+            queue.add_argument(
+                "--min-age", type=int, default=10, help="--json: minutes a row must be old to be reported"
+            )
             queue.add_argument("--state-file")
             return baseline.main(queue.parse_args(["--phase", args.phase, *rest]), repo_root=Path.cwd().resolve())
         elif args.command == "compile":
