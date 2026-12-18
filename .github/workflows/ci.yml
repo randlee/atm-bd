@@ -249,6 +249,7 @@ jobs:
         # Decision S, class (a): r11 was budgeted 0, but f17 needed a new phase check.
         # abd-phase-d.15 decision P: measured 7,401 (+16 vs 15 budget, within 19 ceiling); cap set to the count.
         # abd-phase-d.14: +76 vs budget 40; (a) +39 approved, plan gap (f1 module discovery, verify entry point); (b) test-only helpers moved to tests (f3, f4).
+        # abd-phase-d.17: measured 7,477; no counted Python added.
         run: python3 .github/scripts/line_budget.py --budget 7477 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
       - name: Line budget test
         run: pipx run pytest -q .github/scripts/tests/test_line_budget.py
