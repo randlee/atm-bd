@@ -208,6 +208,17 @@ def test_start_warns_about_older_skill_and_requires_override(tmp_path, monkeypat
     assert "PROFILE_VERSION_OLDER" in capsys.readouterr().err
 
 
+def test_start_refuses_unversioned_skill(tmp_path, monkeypatch):
+    profile = StubProfile()
+    sent = wire(monkeypatch, tmp_path, profile)
+    skill = tmp_path / ".claude/skills/stub/SKILL.md"
+    skill.parent.mkdir(parents=True)
+    skill.write_text("---\nname: stub\n---\n")
+    with pytest.raises(CommandFailure, match="PROFILE_VERSION_INVALID: .* has no version"):
+        cli.start("sample", cwd=tmp_path)
+    assert profile.events == [] and sent == []
+
+
 def test_start_performs_checks_and_plugin_validation_before_changes(tmp_path, monkeypatch):
     profile = StubProfile()
     sent = wire(monkeypatch, tmp_path, profile)
