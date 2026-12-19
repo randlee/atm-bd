@@ -68,6 +68,19 @@ def test_bd_timeout_and_scoped_variants():
     assert calls[3][3] == "a,b"
 
 
+def test_history_of_no_ids_runs_no_bd_command():
+    from atm_bd.bd import Bd
+
+    calls = []
+
+    def runner(args, **kwargs):
+        calls.append(args)
+        raise AssertionError(f"unexpected bd command: {args}")
+
+    assert Bd(runner=runner).history([]) == []
+    assert calls == []
+
+
 def test_batched_history_is_id_scoped_and_supplies_fallbacks():
     import subprocess
 

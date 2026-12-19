@@ -90,6 +90,8 @@ class Bd:
 
     def history(self, ids: list[str]) -> list[dict[str, Any]]:
         # Upstream batch history: https://github.com/gastownhall/beads/issues/8791
+        if not ids:
+            return []
         quoted = ",".join("'" + ident.replace("'", "''") + "'" for ident in ids)
         query = (
             "select id,status,assignee,min(commit_date) f,max(commit_date) l from dolt_history_issues "
