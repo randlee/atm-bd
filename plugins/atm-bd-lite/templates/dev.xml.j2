@@ -98,10 +98,11 @@ if [ -n "$BLOCKERS" ]; then
   refuse refused "NOT_READY: $TASK_ID has open blockers: $BLOCKERS; bead returned open and unassigned"
   exit 0
 fi
-if ! jq -cn --arg phase "$PHASE" --arg task_id "$TASK_ID" '{phase:$phase,task_id:$task_id}' | atm task start "$TASK_ID" --template {{ templates | string | cdata_escape }}/task-start.md.j2 --vars -; then
+# REQ-ABL-0014: task.start failure returns the bead open and unassigned, without a refused close.
+if ! jq -cn --arg phase "$PHASE" --arg task_id "$TASK_ID" '{phase:$phase,task_id:$task_id}' | (cd "$PRIMARY" && atm task start "$TASK_ID" --template {{ templates | string | cdata_escape }}/task-start.md.j2 --vars -); then
   bd update "$TASK_ID" --status open --assignee "" --actor "$ATM_IDENTITY"
-  refuse refused 'GATE_CANNOT_RUN: atm task start failed after claim; bead returned open and unassigned'
-  exit 0
+  echo 'GATE_CANNOT_RUN: atm task start failed after claim; bead returned open and unassigned' >&2
+  exit 1
 fi
 ```
 
@@ -142,8 +143,8 @@ PHASE='{{ phase | string | cdata_escape }}'
 ROW=$(bd show "$TASK_ID" --json | jq -e '.[0]')
 BRANCH=$(printf '%s' "$ROW" | jq -er '.metadata.branch')
 STACK=$(printf '%s' "$ROW" | jq -er '.metadata.stack_bead')
-REPO=$(sed -n 's/^repo = "\([^"]*\)"/\1/p' ".atm-bd/phase-$PHASE.toml")
 PRIMARY=$(git rev-parse --show-toplevel)
+REPO=$(sed -n 's/^repo = "\([^"]*\)"/\1/p' "$PRIMARY/.atm-bd/phase-$PHASE.toml")
 SCRATCH="${ATM_TASK_SCRATCH:-${TMPDIR:-/tmp}/atm-bd-$TASK_ID}"
 WORKTREE=$(cat "$SCRATCH/$TASK_ID-worktree")
 test -n "$WORKTREE"
@@ -162,7 +163,7 @@ bd update "$QA" --metadata "$QA_UPDATED"
 bd close "$TASK_ID"
 CLOSE_VARS="$SCRATCH/$TASK_ID-close.json"
 jq -cn --arg phase "$PHASE" --arg branch "$BRANCH" --arg head "$HEAD" --arg pr "$PR" --arg base "$TOP" '{phase:$phase,branch:$branch,head:$head,pr:$pr,base:$base}' > "$CLOSE_VARS"
-atm task close "$TASK_ID" completed --template {{ templates | string | cdata_escape }}/dev-close.md.j2 --vars "$CLOSE_VARS"
+(cd "$PRIMARY" && atm task close "$TASK_ID" completed --template {{ templates | string | cdata_escape }}/dev-close.md.j2 --vars "$CLOSE_VARS")
 ```
 
 Done when the branch is pushed, its PR is open against the current stack top, and the QA bead records it. The dev never writes the stack ledger; triage records the layer. If close fails, read the error, fix its named cause, and retry; do not end your turn while its ATM task is open.

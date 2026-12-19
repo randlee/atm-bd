@@ -1,4 +1,4 @@
-"""Returning a claimed task reopens its bead before the ATM close."""
+"""REQ-ABL-0037: returning a claimed task reopens its bead before ATM close."""
 
 import json
 import os
@@ -14,6 +14,7 @@ PROFILE = Path(__file__).resolve().parents[1]
 
 
 def render(tmp_path, name):
+    """REQ-ABL-0037: render lite close guidance with the real template engine."""
     atm = os.environ.get("ATM_TEST_ATM") or shutil.which("atm")
     if not atm:
         pytest.skip("ATM_TEST_ATM or atm on PATH is required")
@@ -48,7 +49,9 @@ def render(tmp_path, name):
 @pytest.mark.parametrize(
     "owner,fail", [("alice", False), ("bob", False), ("alice", True)]
 )
+@pytest.mark.records("REQ-ABL-0037")
 def test_dev_refusal_releases_own_claim_before_task_close(tmp_path, owner, fail):
+    """REQ-ABL-0037: an owned claim is returned before the close action."""
     rendered = render(tmp_path, "dev.xml.j2")
     function = re.search(r"refuse\(\) \{\n(.*?)\n\}", rendered, re.DOTALL)
     assert function
@@ -102,7 +105,9 @@ exit 1
     )
 
 
+@pytest.mark.records("REQ-ABL-0037")
 def test_rendered_landing_return_and_lite_guidance_order(tmp_path):
+    """REQ-ABL-0037: return steps precede task close in all user guidance."""
     root = ET.fromstring(render(tmp_path, "land-assignment.xml.j2"))
     step = root.find("./steps/step[@id='return']")
     assert step is not None and step.text

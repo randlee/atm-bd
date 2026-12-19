@@ -55,4 +55,4 @@ def test_verify_with_installed_profile_does_not_select_environment(tmp_path, mon
     seen = []
     monkeypatch.setattr(cli, "verify", lambda name, **kwargs: seen.append((name, kwargs)))
     assert cli.main(["verify", "--phase", "x"]) == 0
-    assert seen == [("x", {"override": False, "argv": [], "plan": None})]
+    assert seen == [("x", {"cwd": None, "override": False, "argv": [], "plan": None})]

@@ -179,7 +179,8 @@ jobs:
           while IFS= read -r config; do
             phase="${config##*/phase-}"
             phase="${phase%.toml}"
-            plan="plans/phase-${phase}/phase-${phase}.beads.jsonl"
+            index=$(python3 -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["plan"])' "$config")
+            plan="${index%.jsonl}.beads.jsonl"
             if ! test -f "$plan"; then
               echo "PLAN_EXPORT_MISSING: $plan; run atm-bd plan-export --phase $phase, then commit $plan" >&2
               exit 1
@@ -265,7 +266,8 @@ jobs:
         # abd-phase-d.7.d7-reuse-r2: +4 vs +3; arch-ab: (a) +1 formatter wraps the typed refusal.
         # abd-phase-d.7.d7-reuse-r3: +1 within allocation for ensurepip.
         # abd-phase-d.9.d9-ready-r1: -6 after removing ancestor blocker propagation.
-        run: python3 .github/scripts/line_budget.py --budget 8345 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
+        # abd-phase-e.2: +13 (a) plan gap: Rand 12-19 verify path requirements; duplicate missing-plan check removed.
+        run: python3 .github/scripts/line_budget.py --budget 8364 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
       - name: Line budget test
         run: pipx run pytest -q .github/scripts/tests/test_line_budget.py
 
