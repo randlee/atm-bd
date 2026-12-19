@@ -268,8 +268,8 @@ jobs:
         # abd-phase-d.9.d9-ready-r1: -6 after removing ancestor blocker propagation.
         # abd-phase-e.2: +13 (a) plan gap: Rand 12-19 verify path requirements; duplicate missing-plan check removed.
         # abd-phase-e.5: -4 from consolidating root and environment selection.
-        # e-3 restore removes the resurrected queues CLI description (6 lines); measured stack count is 8,354.
-        run: python3 .github/scripts/line_budget.py --budget 8354 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
+        # e3-r3 restores session-start files to develop; measured stack count is 8,382.
+        run: python3 .github/scripts/line_budget.py --budget 8382 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
       - name: Line budget test
         run: pipx run pytest -q .github/scripts/tests/test_line_budget.py
 
