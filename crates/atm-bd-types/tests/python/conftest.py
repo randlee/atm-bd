@@ -84,6 +84,28 @@ def local_version_environment_for_legacy_cli_fixtures(request, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def local_phase_environment_for_legacy_cli_fixtures(request, monkeypatch):
+    if request.path.name not in {"test_cli.py", "test_cancel_override.py", "test_core_profile.py"}:
+        return
+    import runpy
+    import sys
+
+    from atm_bd import venvs
+
+    helper = Path(venvs.__file__).parent / "skills/atm-beads/scripts/profile-python.py"
+    run_path = runpy.run_path
+    monkeypatch.setattr(
+        runpy,
+        "run_path",
+        lambda path, *args, **kwargs: (
+            {"selected": lambda *_: Path(sys.prefix) / "bin/python"}
+            if Path(path) == helper
+            else run_path(path, *args, **kwargs)
+        ),
+    )
+
+
+@pytest.fixture(autouse=True)
 def source_profile_assets_for_install_tests(request, monkeypatch, tmp_path):
     """Assemble the lite wheel's declared asset layout for source-tree tests."""
     if request.path.name not in {"test_install.py", "test_cli.py", "test_venvs.py", "test_surface.py"}:

@@ -618,9 +618,10 @@ def test_profiles_lists_each_installed_profile_and_its_version(capsys):
     assert capsys.readouterr().out == f"atm-bd-lite {atm_bd.__version__}\n"
 
 
-def test_cli_requires_phase_and_forwards_start_override():
+def test_cli_requires_phase_and_forwards_start_override(tmp_path, monkeypatch):
     with pytest.raises(SystemExit):
         cli.main(["start"])
+    monkeypatch.setattr(cli, "_config", lambda *_: (config(tmp_path), tmp_path))
     calls, original = [], cli.start
     cli.start = lambda phase_name, *, override=False, argv=(): calls.append((phase_name, override, argv))  # type: ignore[assignment]
     try:
