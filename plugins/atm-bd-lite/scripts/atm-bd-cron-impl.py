@@ -1,4 +1,5 @@
 """Lite dispatcher: close completed parents and assign ready named beads."""
+# REQ-ABD-0032: the phase's cron holds a ready bead that fails the dispatch gate
 
 import json
 import sys
@@ -21,8 +22,9 @@ def run(envelope):
         return {"stop": False}
     start = time.monotonic()
     deadline = start + CRON_TICK_SECONDS
+    repo = Path.cwd()  # ADR-ABD-0001: route_hook runs cron in the owner's primary checkout
     try:
-        rows = Bd(Path.cwd(), deadline=deadline).phase(
+        rows = Bd(repo, deadline=deadline).phase(
             envelope["phase"], include_closed=True, include_anchors=True
         )
         _, skips = close_parents(rows, ROOT, deadline=deadline)
@@ -33,26 +35,27 @@ def run(envelope):
         opened = [
             t for t in tasks if t.get("state", "").lower() in ("assigned", "active")
         ]
-        config = _raw(Path.cwd() / ".atm-bd" / f"phase-{envelope['phase']}.toml")
+        config = _raw(repo / ".atm-bd" / f"phase-{envelope['phase']}.toml")
         lead = config.get("phase-lead") if isinstance(config, dict) else None
 
         def run_atm(args, **context):
             return _atm(args, deadline, **context)
 
         skips.extend(nag_closed_tasks(opened, rows, lead, team, runner=run_atm))
-        worktrees = cron_collect.worktrees_by_branch(Path.cwd(), deadline)
+        worktrees = cron_collect.worktrees_by_branch(repo, deadline)
 
         def extra_values(bead):
             path = worktrees.get((bead.get("metadata") or {}).get("branch"))
             return {
-                "templates": ".atm-bd/atm-bd-lite/templates",
+                "templates": ".atm-bd/atm-bd-lite/templates",  # REQ-ABD-0068: relative to the repository root
+                "primary": str(repo),
                 **({"worktree_path": path} if path else {}),
             }
 
         actions, dispatch_skips = assign_actions(
             envelope,
             beads,
-            Path.cwd() / ".atm-bd/atm-bd-lite",
+            repo / ".atm-bd/atm-bd-lite",
             "atm-bd-lite.cron",
             extra_values=extra_values,
             deadline=deadline,

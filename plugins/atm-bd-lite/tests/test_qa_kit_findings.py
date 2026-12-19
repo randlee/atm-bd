@@ -192,6 +192,7 @@ def test_qa_assignment_starts_task_before_review(tmp_path):
                 "pr_number": 1,
                 "branch": "work",
                 "commit": "abc",
+                "primary": "/work/project",
             }
         )
     )
