@@ -24,6 +24,7 @@ def render(tmp_path, name):
                 "task_id": "task",
                 "phase": "p1",
                 "profile": "lite",
+                "primary": str(tmp_path),
             }
         )
     )
