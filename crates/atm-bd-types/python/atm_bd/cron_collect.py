@@ -57,20 +57,21 @@ def worktrees_by_branch(repo: Path, deadline: float | None = None) -> dict[str, 
     return paths
 
 
-def _unblocked(row, by_id):
-    return not any(
-        d.get("type") == "blocks" and by_id.get(d.get("depends_on_id"), {}).get("status") != "closed"
-        for d in row.get("dependencies") or []
-    )
-
-
 def ready_beads(rows):
     by_id = {row["id"]: row for row in rows}
-    return [
+
+    def unblocked(row):
+        return not any(
+            d.get("type") == "blocks" and by_id.get(d.get("depends_on_id"), {}).get("status") != "closed"
+            for d in row.get("dependencies") or []
+        )
+
+    ready = [
         row
         for row in rows
-        if row.get("status") == "open" and "anchor" not in (row.get("labels") or []) and _unblocked(row, by_id)
+        if row.get("status") == "open" and "anchor" not in (row.get("labels") or []) and unblocked(row)
     ]
+    return ready
 
 
 def close_parents(rows, profile_root: Path, deadline: float | None = None) -> tuple[list[str], list[dict[str, str]]]:
@@ -93,7 +94,10 @@ def close_parents(rows, profile_root: Path, deadline: float | None = None) -> tu
             and not row.get("assignee")
             and row.get("status") != "closed"
             and all(child.get("status") == "closed" for child in children[row["id"]])
-            and _unblocked(row, by_id)
+            and not any(
+                d.get("type") == "blocks" and by_id.get(d.get("depends_on_id"), {}).get("status") != "closed"
+                for d in row.get("dependencies") or []
+            )
         ]
         if not ready:
             return closed, errors
@@ -129,13 +133,17 @@ def _atm(args, deadline, *, identity=None, team=None):
         ) from error
 
 
+def _roster(team: str, deadline: float | None = None):
+    return _atm(["members", "--team", team, "--json"], deadline)["members"]
+
+
 def assign_actions(
     envelope, beads, template_root, assigned_by, extra_values=None, deadline: float | None = None, *, tasks=None
 ):
     team = envelope["team"]
 
     tasks = _atm(["task", "list", "--all", "--team", team, "--json"], deadline) if tasks is None else tasks
-    members = _atm(["members", "--team", team, "--json"], deadline)["members"]
+    members = _roster(team, deadline)
     opened = [task for task in tasks if task.get("state", "").lower() in ("assigned", "active")]
     caps, aliases = {}, {}
     for member in members:
