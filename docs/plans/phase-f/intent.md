@@ -22,8 +22,7 @@ The design was verified against the records and code, as `design.md` sets out. T
 
 In scope:
 - the profile `queues` method and its dispatch;
-- the record text that contradicts it: ADR-ABD-0011, REQ-ABD-0036, REQ-ABD-0039 and REQ-ABD-0090;
-- docs/architecture.md line 52.
+- the record text that contradicts it: ADR-ABD-0011, REQ-ABD-0036, REQ-ABD-0039 and ADR-ABD-0001:52 (the stale method list).
 
 Out of scope:
 - any change inside `atm_bd/orchestration/`;

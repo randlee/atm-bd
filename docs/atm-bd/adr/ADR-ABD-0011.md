@@ -1,9 +1,9 @@
 # Decision: atm-bd queues is the orchestration queues command, copied
 
 **Status:** Approved  
-**Version:** 1.0.0  
+**Version:** 1.1.0  
 **Created:** 2026-12-17  
-**Last Updated:** 2026-12-17  
+**Last Updated:** 2026-12-19  
 **Owner:** Rand Lee  
 **Decision Date:** 2026-12-17  
 
@@ -21,6 +21,7 @@
 - REQ-ABD-0091
 - REQ-ABD-0039
 - REQ-ABD-0041
+- REQ-ABD-0036
 
 **External References:**
 
@@ -34,9 +35,13 @@ Forces: operators and agents already read the baseline's queues and labels, so a
 
 Rand Lee, 17 Dec 2026, verbatim: "look at atm-bd-orchestration version of this method that was expected to be baseline. copy to develop"; "I did not authorize ANY changes other than schema that is not relavent to atm-bd-lite"; "remove the sanity info"; "this is close to what I expect".
 
+Revision 1.1.0, Rand Lee, 19 Dec 2026, verbatim: "queues is atm-bd default impelementation of 'atm-bd queues' subcommand which other profiles can override. just like 'atm-bd console'".
+
 ### Decision
 
 `atm-bd queues` IS the atm-bd-orchestration `queues` command at commit `9ab8be433`, copied into the atm-bd package `atm_bd/orchestration/`: its `queues.py` and its `queues` parser (`--phase` or `--root`, `--all`, `--stack`, `--json`, `--min-age`, `--state-file`).
+
+The copied command is the core default of the profile `queues` method, `CoreProfile.queues(ctx) -> int`. A profile may override `queues` as it may override `console` (REQ-ABD-0036).
 
 Exactly three divergences are permitted, each schema irrelevant to atm-bd-lite and each authorized by Rand Lee:
 
@@ -53,7 +58,7 @@ For divergence 1, exactly this is removed:
 - the `sane` not-ready kind (the `dev-sanity` and `sanity` entries of `NOT_READY_KINDS` and `sane` in the not-ready summary);
 - the sanity wording in `needs_qa`: its label becomes "Dev complete -> needs QA dispatch" in place of "Sanity PASS -> needs QA dispatch", and its row detail no longer says "quick fix (no sanity)" or "sanity passed".
 
-Every other queue row, label and actor is kept verbatim. Any other change is out of scope.
+Every other queue row, label and actor is kept verbatim. Any other change to the copied module is out of scope.
 
 ### Rationale
 

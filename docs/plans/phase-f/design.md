@@ -17,7 +17,7 @@ All references are at `76eb9db6`.
   - ADR-ABD-0011 (:39) and REQ-ABD-0090 (:17) make queues the copied orchestration command, with no override.
   - REQ-ABD-0039 (:15) marks its queues statements superseded, but :54 still says "`queues` returns five empty lists".
   - REQ-ABD-0036's "exactly eight methods, and no other" (:1, :11, :36-37) matches neither the protocol (10 members) nor the Rust trait (7 methods).
-  - `docs/architecture.md:52` repeats the stale eight-method list.
+  - `docs/atm-bd/adr/ADR-ABD-0001.md:52` and the `cli.py:2` comment repeat the stale eight-method list.
 
 ## Design
 
@@ -56,8 +56,8 @@ Not changed:
   - The Rust trait is noted as carrying the subset it dispatches.
   - "Eight" and "no other method" are dropped.
   - New acceptance criterion: with a profile that overrides no `queues`, `atm-bd queues --phase <x>` prints the REQ-ABD-0090 report.
-- **REQ-ABD-0090.** Its report is the core default's output, and a profile that overrides `queues` replaces it.
+- **REQ-ABD-0090.** Unchanged: it covers the report's output. Which method produces it is REQ-ABD-0036's acceptance criterion.
 - **REQ-ABD-0039.** Delete ":54 `queues` returns five empty lists".
-- **docs/architecture.md:52.** Match REQ-ABD-0036 as amended.
+- **ADR-ABD-0001:52.** Match REQ-ABD-0036 as amended. The sprint updates the `cli.py:2` comment to match.
 
 Estimated production lines: about +12 net (a method of about 15 lines and a function of 3, minus the 14-line branch, plus 2 lines of protocol and trait). The cap is set to the measured count.
