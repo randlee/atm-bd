@@ -119,7 +119,6 @@ def test_session_start_emits_session_atm_then_pointer_and_extras(hook_home, monk
     repo.mkdir()
     (repo / ".atm.toml").write_text('[atm]\ndefault_team = "demo"\n')
     monkeypatch.setenv("ATM_IDENTITY", "alice")
-    monkeypatch.setattr(runner, "resolve_project_dir", lambda cwd: Path(cwd))
     monkeypatch.setattr(runner.instructions.atm, "read_team_roles", lambda *_args, **_kwargs: {"alice": "qa"})
     monkeypatch.setattr(runner.claude, "build_repo_startup_context", lambda *args: "EXTRA")
     monkeypatch.setattr(runner.codex, "build_repo_startup_context", lambda *args: "EXTRA")
@@ -145,7 +144,6 @@ def test_identity_missing_from_roster_is_reported_on_stderr_not_swallowed(hook_h
     repo = hook_home / "project"
     repo.mkdir()
     monkeypatch.setenv("ATM_IDENTITY", "outsider")
-    monkeypatch.setattr(runner, "resolve_project_dir", lambda cwd: Path(cwd))
     output = runner.run("codex", {"session_id": "abc", "source": "compact", "cwd": str(repo)})
     assert "Read ." not in output["hookSpecificOutput"]["additionalContext"]
     assert capsys.readouterr().err == (
@@ -216,7 +214,6 @@ def test_cursor_workspace_roots_resolves_context_and_record(hook_home, monkeypat
     repo.mkdir()
     (repo / ".atm.toml").write_text('[atm]\ndefault_team = "demo"\n[startup.alice]\nall = "workspace extra"\n')
     monkeypatch.setenv("ATM_IDENTITY", "alice")
-    monkeypatch.setattr(runner, "resolve_project_dir", lambda cwd: Path(cwd))
     monkeypatch.setattr(
         runner.instructions, "resolve", lambda repo, harness, identity: [f"{harness} pointer for {repo.name}"]
     )
@@ -274,3 +271,18 @@ def test_command_preserves_virtualenv_python_symlink(tmp_path, monkeypatch):
     executable.symlink_to(sys.executable)
     monkeypatch.setattr(install.sys, "executable", str(executable))
     assert install._command("codex")[0] == str(executable)
+
+
+def test_session_start_in_a_worktree_reads_the_primary_checkout(tmp_path):
+    import subprocess
+
+    from atm_bd.session_start.session_start_shared import find_atm_toml
+
+    primary, worktree = tmp_path / "primary", tmp_path / "worktree"
+    subprocess.run(["git", "init", "-q", str(primary)], check=True)
+    (primary / ".atm.toml").write_text('[atm]\ndefault_team = "demo"\n')
+    git = ["git", "-C", str(primary), "-c", "user.name=t", "-c", "user.email=t@t"]
+    subprocess.run([*git, "commit", "-q", "--allow-empty", "-m", "base"], check=True)
+    subprocess.run([*git, "worktree", "add", "-q", "-b", "sprint", str(worktree)], check=True)
+    assert find_atm_toml(str(worktree)) == (primary.resolve(), primary.resolve() / ".atm.toml")
+    assert find_atm_toml(str(tmp_path)) == (tmp_path.resolve(), None)
