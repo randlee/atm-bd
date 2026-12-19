@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 from atm_bd import atm, cli, plugins
-from atm_bd.profile import CoreProfile, context
+from atm_bd.profile import CoreProfile, context, launcher
 
 
 class Plain(CoreProfile):
@@ -101,8 +101,6 @@ def test_default_session_context_points_at_the_installed_role_file(scratch):
 
 
 def test_core_registration_uses_router_only_when_declared(scratch, monkeypatch):
-    from atm_bd import profile
-
     scripts = scratch.repo / ".claude/skills/plain/scripts"
     scripts.mkdir(parents=True)
     (scripts / "task.close.py").write_text("")
@@ -114,6 +112,28 @@ def test_core_registration_uses_router_only_when_declared(scratch, monkeypatch):
     manifest.write_text('[[routes]]\nhook="task.close"\n')
     routed = CoreProfile().start(ctx)
     assert len(routed) == 3
-    assert all(
-        cmd[cmd.index("--module") + 1] == str(Path(profile.__file__).with_name("route_hook.py")) for cmd in routed
-    )
+    assert all(cmd[cmd.index("--module") + 1] == str(launcher()) for cmd in routed)
+
+
+def test_launcher_names_distinct_content_without_overwriting(tmp_path, monkeypatch):
+    import hashlib
+
+    from atm_bd import profile
+
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    source = tmp_path / "source"
+    source.mkdir()
+    monkeypatch.setattr(profile, "__file__", str(source / "profile.py"))
+    hook = source / "route_hook.py"
+    first_data, second_data = b"first launcher\n", b"second launcher\n"
+    hook.write_bytes(first_data)
+    first = profile.launcher()
+    assert first.name == f"route_hook-{hashlib.sha256(first_data).hexdigest()[:12]}.py"
+    assert first.read_bytes() == first_data
+    hook.write_bytes(second_data)
+    second = profile.launcher()
+    assert second.name == f"route_hook-{hashlib.sha256(second_data).hexdigest()[:12]}.py"
+    assert second != first and second.read_bytes() == second_data
+    assert first.read_bytes() == first_data
+    monkeypatch.setattr(profile.os, "replace", lambda *_: pytest.fail("existing launcher was replaced"))
+    assert profile.launcher() == second

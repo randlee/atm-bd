@@ -18,10 +18,30 @@ def worker(raw, module=None):
     hook = (envelope := json.loads(raw)).get("hook", "")
     if module is None and hook.startswith("cron."):
         module = next(iter(envelope.get("request", {}).get("args", [])), None)
-    from atm_bd.hook_protocol import answer_doctor
+    if module and not Path(module).is_absolute():  # package-relative, so no versioned env path is registered
+        module = str(Path(__import__(module.split("/")[0]).__file__).parent.parent / module)
+    if hook == "doctor":
+        from atm_bd import phase, plugins
+        from atm_bd.models.route_contract import profile_modules
+        from atm_bd.profile import route_table
 
-    if (doctor := answer_doctor(raw)) is not None:
-        return json.dumps(doctor)
+        config = phase._raw(Path.cwd() / ".atm-bd" / f"phase-{envelope.get('phase', '')}.toml")
+        profile = config.get("plugin", {}).get("profile") if isinstance(config, dict) else None
+        root = plugins.profile_root(profile) if profile else None
+        findings = []
+        if root and isinstance(profile, str):
+            source = root if (root / "scripts").is_dir() else root / "skills" / profile
+            table = route_table(root, profile)
+            with profile_modules(source / "scripts", [row["model"] for row in table]):
+                for script in dict.fromkeys(row["script"] for row in table):
+                    doctor = runpy.run_path(str(source / script)).get("doctor")
+                    if callable(doctor):
+                        report = doctor()
+                        if isinstance(report, dict):
+                            findings.extend(report.get("findings", []))
+                    else:
+                        findings.append({"severity": "warning", "message": f"{script}: doctor not implemented"})
+        return json.dumps({"success": True, "message": "ok", "findings": findings})
     if module and module != hook and hook.startswith("cron."):
         sys.stdin = io.StringIO(raw)
         out = io.StringIO()
@@ -35,17 +55,17 @@ def worker(raw, module=None):
         ):
             raise ValueError("cron returned an invalid reply")
         return json.dumps(reply)
-    from atm_bd_types import HookReply, HookRequest, Refusal
+    from atm_bd_types import Hook, HookReply, HookRequest, Refusal
 
     from atm_bd.routes import route
 
-    request = HookRequest.parse(raw)
-    reply = request if isinstance(request, Refusal) else route(request, hook, Path.cwd())
+    req = HookRequest.parse(raw)
+    reply = req if isinstance(req, Refusal) else route(req, hook, Path.cwd())
     if isinstance(reply, Refusal):
         reply = HookReply.refused(reply)
     if not isinstance(reply, HookReply):
         raise TypeError("handler must return HookReply or Refusal")
-    return reply.to_json(None)
+    return reply.to_json(None if isinstance(req, Refusal) else getattr(Hook, req.hook.upper().replace(".", "_")))
 
 
 def main():
@@ -64,7 +84,7 @@ def main():
             helper = Path.cwd() / ".claude/skills/atm-beads/scripts/profile-python.py"
             python = str(runpy.run_path(str(helper))["selected"](Path.cwd(), profile))
             result = subprocess.run(
-                [python, str(Path(__file__).resolve()), "--worker", *sys.argv[1:]],
+                [python, "-Im", "atm_bd.route_hook", "--worker", *sys.argv[1:]],
                 input=raw,
                 capture_output=True,
                 text=True,
@@ -76,7 +96,7 @@ def main():
         module = next((arg for arg in sys.argv[2:] if arg != hook), None)
         print(worker(raw, module))
     except BaseException as error:  # noqa: BLE001 - hooks must always return a protocol reply
-        message = f"PHASE_CONFIG_INVALID: {type(error).__name__}: {error}. Run atm-bd install for the phase profile and retry."
+        message = f"hook failed: {error}; retry"
         kind = envelope.get("hook") if isinstance(envelope, dict) else None
         if kind == "doctor":
             reply = {"success": False, "message": message, "findings": []}

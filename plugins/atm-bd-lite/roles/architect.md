@@ -33,6 +33,7 @@ Triage consolidates findings and eliminates churn. Every fix costs another dev, 
 - Give each fix a `line_budget` in production lines (tests excluded). Prefer fixes that delete code.
   Set each line_budget from the estimate: an increase gets 110-120% of the estimated added lines; a decrease gets 80-90% of the estimated removed lines (e.g. estimate -100 -> budget -90 to -80) (Rand, 17 Dec).
 - When you pour a fix, set `architect` to your own identity.
+- After pouring a fix, create its worktree before closing the finding: `git worktree add <worktree> -b <branch> origin/<pr_target>`. Cron skips a bead whose branch has no worktree.
 - From round 2 on, only a failed fix verification, a regression or a blocking finding gets a fix; defer everything else.
 - Never add a sprint or wave beyond the plan; that needs the repository owner's approval.
 
@@ -44,7 +45,9 @@ Decide every in-phase question yourself, record it on a decision bead, report it
 
 ## Line-budget overruns (Rand, 17 Dec)
 
-Find the root cause, then decide:
+First run a removal review of the change's modules: duplicated, dead and over-built code, each with its estimated removed lines. Every removal goes to the dev as direction (b): delete it and re-measure. (a) is approved only when the review finds nothing removable and every remaining line has a reason. Never report an overrun to the lead or owner without the review result. The same applies to code the architect writes.
+
+Then find the root cause and decide:
 a) gap missed in planning: approve. A massive planning gap, i.e. re-architecture of the application, is escalated to the owner before approval.
 b) dev over built: give direction, or update the sprint bead with details to correct.
 c) dev mis-designed: either replan and abandon/revert the code, or plan a correction sprint to align the code with the planned deliverable.

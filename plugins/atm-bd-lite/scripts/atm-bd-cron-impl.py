@@ -5,8 +5,9 @@ import sys
 import time
 from pathlib import Path
 
+from atm_bd import cron_collect
 from atm_bd.bd import Bd
-from atm_bd.cron_collect import _atm, assign_actions, close_parents
+from atm_bd.cron_collect import _atm, assign_actions, close_parents, ready_beads
 from atm_bd.cron_errors import CronFailure
 from atm_bd.nag import nag_closed_tasks
 from atm_bd.phase import _raw
@@ -21,29 +22,39 @@ def run(envelope):
     start = time.monotonic()
     deadline = start + CRON_TICK_SECONDS
     try:
-        close_parents(envelope["phase"], ROOT, deadline=deadline)
-        beads = Bd(Path.cwd(), deadline=deadline).ready(envelope["phase"])
+        rows = Bd(Path.cwd(), deadline=deadline).phase(
+            envelope["phase"], include_closed=True, include_anchors=True
+        )
+        _, skips = close_parents(rows, ROOT, deadline=deadline)
+        beads = ready_beads(rows)
 
         team = envelope["team"]
         tasks = _atm(["task", "list", "--all", "--team", team, "--json"], deadline)
         opened = [
             t for t in tasks if t.get("state", "").lower() in ("assigned", "active")
         ]
-        ids = sorted({t.get("bead_id") or t["task_id"] for t in opened})
-        closed = Bd(Path.cwd(), deadline=deadline).ids(ids) if ids else []
         config = _raw(Path.cwd() / ".atm-bd" / f"phase-{envelope['phase']}.toml")
         lead = config.get("phase-lead") if isinstance(config, dict) else None
 
         def run_atm(args, **context):
             return _atm(args, deadline, **context)
 
-        skips = nag_closed_tasks(opened, closed, lead, team, runner=run_atm)
+        skips.extend(nag_closed_tasks(opened, rows, lead, team, runner=run_atm))
+        worktrees = cron_collect.worktrees_by_branch(Path.cwd(), deadline)
+
+        def extra_values(bead):
+            path = worktrees.get((bead.get("metadata") or {}).get("branch"))
+            return {
+                "templates": ".atm-bd/atm-bd-lite/templates",
+                **({"worktree_path": path} if path else {}),
+            }
+
         actions, dispatch_skips = assign_actions(
             envelope,
             beads,
             Path.cwd() / ".atm-bd/atm-bd-lite",
             "atm-bd-lite.cron",
-            extra_values=lambda _bead: {"templates": ".atm-bd/atm-bd-lite/templates"},
+            extra_values=extra_values,
             deadline=deadline,
             tasks=tasks,
         )

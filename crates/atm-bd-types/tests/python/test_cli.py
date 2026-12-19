@@ -203,6 +203,17 @@ def test_start_warns_about_older_skill_and_requires_override(tmp_path, monkeypat
     assert "PROFILE_VERSION_OLDER" in capsys.readouterr().err
 
 
+def test_start_refuses_unversioned_skill(tmp_path, monkeypatch):
+    profile = StubProfile()
+    sent = wire(monkeypatch, tmp_path, profile)
+    skill = tmp_path / ".claude/skills/stub/SKILL.md"
+    skill.parent.mkdir(parents=True)
+    skill.write_text("---\nname: stub\n---\n")
+    with pytest.raises(CommandFailure, match="PROFILE_VERSION_INVALID: .* has no version"):
+        cli.start("sample", cwd=tmp_path)
+    assert profile.events == [] and sent == []
+
+
 def test_start_performs_checks_and_plugin_validation_before_changes(tmp_path, monkeypatch):
     profile = StubProfile()
     sent = wire(monkeypatch, tmp_path, profile)
@@ -432,7 +443,7 @@ def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeyp
     cli.start("lite", cwd=tmp_path)
     hook_rows = active("hook", cfg.team, cfg.phase)
     assert [r["hook"] for r in hook_rows] == ["task.close", "task.assign", "task.start"]
-    route_hook = Path(__import__("atm_bd").__file__).with_name("route_hook.py").resolve()
+    route_hook = profile.launcher()
     assert all(Path(r["module_path"]).resolve() == route_hook for r in hook_rows)
     cron_rows = active("cron", cfg.team, cfg.phase)
     assert [r["name"] for r in cron_rows] == ["lite"]
@@ -447,6 +458,37 @@ def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeyp
     assert events.index("hook-register") < events.index("cron-start")
     assert events.index("hook-disable") < events.index("cron-end")
     assert "hook-list" in events and "cron-list" in events
+
+    # Restart the scratch phase, then remove its pinned environment.
+    import runpy
+    import shutil
+    import sys
+
+    from atm_bd.venvs import skill_version
+
+    monkeypatch.chdir(tmp_path)
+    assert cli.main(["stop", "--phase", "lite"]) == 0
+    assert cli.main(["start", "--phase", "lite"]) == 0
+    version = skill_version(tmp_path, "atm-bd-lite")
+    pinned = Path.home() / ".local/share/atm-bd/venvs" / f"atm-bd-{version}"
+    (pinned / "bin").mkdir(parents=True)
+    (pinned / "bin/python").touch()
+    entry = pinned / "lib/python3.11/site-packages/atm_bd.dist-info/entry_points.txt"
+    entry.parent.mkdir(parents=True)
+    entry.write_text("[atm_bd.plugins]\natm-bd-lite = atm_bd_lite:PhaseProfile\n")
+    helper = tmp_path / ".claude/skills/atm-beads/scripts/profile-python.py"
+    assert runpy.run_path(str(helper))["selected"](tmp_path, "atm-bd-lite") == pinned / "bin/python"
+    shutil.rmtree(pinned)
+    result = subprocess.run(
+        [sys.executable, str(route_hook), "task.assign"],
+        input=json.dumps({"hook": "task.assign", "phase": "lite"}),
+        capture_output=True,
+        text=True,
+        cwd=tmp_path,
+        check=False,
+    )
+    assert result.returncode == 0
+    assert "atm-bd install" in json.loads(result.stdout)["message"]
 
 
 def test_phase_loader_rejects_empty_team_and_unsafe_phase(tmp_path, monkeypatch):
@@ -538,9 +580,10 @@ def test_profiles_lists_each_installed_profile_and_its_version(capsys):
     assert capsys.readouterr().out == f"atm-bd-lite {atm_bd.__version__}\n"
 
 
-def test_cli_requires_phase_and_forwards_start_override():
+def test_cli_requires_phase_and_forwards_start_override(tmp_path, monkeypatch):
     with pytest.raises(SystemExit):
         cli.main(["start"])
+    monkeypatch.setattr(cli, "_config", lambda *_: (config(tmp_path), tmp_path))
     calls, original = [], cli.start
     cli.start = lambda phase_name, *, override=False, argv=(): calls.append((phase_name, override, argv))  # type: ignore[assignment]
     try:

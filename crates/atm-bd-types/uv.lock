@@ -13,7 +13,7 @@ wheels = [
 
 [[package]]
 name = "atm-bd"
-version = "0.25.37"
+version = "0.25.53"
 source = { editable = "." }
 dependencies = [
     { name = "packaging" },

@@ -45,7 +45,7 @@ def nag(
 
 
 def nag_closed_tasks(tasks, beads, lead, team, *, clock=None, runner=None):
-    """Nag open tasks whose matching bead is closed, including beads from other phases."""
+    """Nag open tasks whose matching bead is closed, from the current phase list."""
     by_id = {bead["id"]: bead for bead in beads}
     skips = []
     for task in tasks:

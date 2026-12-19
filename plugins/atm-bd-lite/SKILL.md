@@ -1,6 +1,6 @@
 ---
 name: atm-bd-lite
-version: 0.25.37
+version: 0.25.53
 description: Lightweight ATM Beads profile with task hooks and QA, without a sanity stage.
 ---
 
@@ -32,3 +32,6 @@ atm-bd stop --phase <phase>
 Use `/atm-beads` to write the phase root, stack ledger, sprint containers and
 prerequisite edges directly in Beads. Attach the profile graph using the linked
 pour reference, then run `atm-bd verify --phase <phase>` before starting.
+
+<!-- ATM timeout code: https://github.com/randlee/atm-core/issues/2724 -->
+If close fails with HOOK.TIMEOUT, retry the plain close once. If it times out again, set certify to the exact sentence formed from `I certify bead `, the task ID being closed, and ` is closed`. Include the usual close evidence.

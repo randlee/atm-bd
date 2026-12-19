@@ -31,7 +31,7 @@ pub struct Profile {
     pub cron: Option<String>,
     #[serde(default)]
     pub close_types: Vec<String>,
-    /// Template-specific hook handlers; `_` is a typed wildcard.
+    /// Template-specific hook handlers.
     #[serde(default)]
     pub routes: Vec<Route>,
 }
