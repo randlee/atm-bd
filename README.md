@@ -79,7 +79,7 @@ Declared role files are copied into `.claude/roles/`, `.codex/roles/` and
 `.cursor/roles/`. Their SHA-256 checksums are recorded in
 `.atm-bd/installed.toml`, so changes can be reported as drift on reinstall.
 See [profile installation hooks](https://github.com/randlee/atm-bd/blob/develop/docs/atm-bd/profile-install.md) and
-[REQ-ABD-0058](https://github.com/randlee/atm-bd/blob/develop/docs/atm-bd/requirements/REQ-ABD-0058.md).
+[REQ-ABD-0092](https://github.com/randlee/atm-bd/blob/develop/docs/atm-bd/requirements/REQ-ABD-0092.md).
 
 ### Types and contracts
 

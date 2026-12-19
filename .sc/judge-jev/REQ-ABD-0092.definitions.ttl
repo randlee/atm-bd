@@ -1,0 +1,8 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d:  <urn:judge-jev:definition:> .
+@prefix a:  <urn:judge-jev:attachment:> .
+
+d:locally-changed-file-abd-0092 a jj:Definition ; jj:term "locally changed file" ;
+    jj:text "A locally changed file is a file that atm-bd install wrote into the repository whose current sha256 differs from the checksum recorded for it in .atm-bd/installed.toml." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0092.md" ; jj:attachedTo a:locally-changed-file-abd-0092-1 .
+a:locally-changed-file-abd-0092-1 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0092> .
