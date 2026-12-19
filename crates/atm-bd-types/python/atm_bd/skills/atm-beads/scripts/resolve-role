@@ -18,6 +18,7 @@ from atm_bd.venvs import repo_root
 from atm_bd_types import Refusal
 
 role = sys.argv[1]
+# ADR-ABD-0001: query the roster from the primary checkout
 members = _members(None, "", repo_root(Path.cwd()), None, None)
 if isinstance(members, Refusal):
     print(f"ATM_UNAVAILABLE: cannot resolve role {role}: {members.message()}; check atm members --json and retry.", file=sys.stderr)

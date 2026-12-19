@@ -116,7 +116,9 @@ with open(os.environ["ATM_LOG"], "a") as log:
                 "task_id": "task",
                 "phase": "p",
                 "profile": "atm-bd-lite",
-                "primary": str(primary),  # ADR-ABD-0001: the dispatcher supplies the primary checkout
+                "primary": str(
+                    primary
+                ),  # ADR-ABD-0001: the dispatcher supplies the primary checkout
             }
         )
     )

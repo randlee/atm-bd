@@ -22,7 +22,9 @@ def run(envelope):
         return {"stop": False}
     start = time.monotonic()
     deadline = start + CRON_TICK_SECONDS
-    repo = Path.cwd()  # ADR-ABD-0001: route_hook runs cron in the owner's primary checkout
+    repo = (
+        Path.cwd()
+    )  # ADR-ABD-0001: route_hook runs cron in the owner's primary checkout
     try:
         rows = Bd(repo, deadline=deadline).phase(
             envelope["phase"], include_closed=True, include_anchors=True

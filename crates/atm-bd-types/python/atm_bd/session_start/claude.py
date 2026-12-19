@@ -1,5 +1,6 @@
 # ruff: noqa: BLE001, S110
 """Global SessionStart hook for Claude Code."""
+# ADR-ABD-0001: atm-bd uses its primary checkout
 
 import json
 import os
@@ -82,7 +83,7 @@ def write_mru_record(
 def write_project_session_record(data: dict[str, Any], session_id: str, source: str) -> None:
     if source not in SESSION_SOURCES_CREATE_RECORD or not session_id:
         return
-    project_dir, _toml_path = find_atm_toml(safe_str(data.get("cwd")) or os.getcwd())
+    project_dir, _toml_path = find_atm_toml(safe_str(data.get("cwd")) or os.getcwd())  # ADR-ABD-0001: primary checkout
     if project_dir is None:
         return
     try:
@@ -103,7 +104,7 @@ def main() -> int:
     session_id: str = data.get("session_id", "") or ""
     source: str = data.get("source", "init") or "init"
     write_project_session_record(data, session_id, source)
-    project_dir, toml_path = find_atm_toml(safe_str(data.get("cwd")) or os.getcwd())
+    project_dir, toml_path = find_atm_toml(safe_str(data.get("cwd")) or os.getcwd())  # ADR-ABD-0001: primary checkout
 
     atm_config = read_repo_atm_toml(toml_path)
     core: dict[str, Any] = {}

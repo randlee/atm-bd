@@ -1,4 +1,5 @@
 """Run the existing session hook and append phase directive pointers."""
+# ADR-ABD-0001: atm-bd uses its primary checkout
 
 from __future__ import annotations
 
@@ -18,7 +19,9 @@ from .session_start_shared import find_atm_toml
 
 def _pointers(harness: str, data: dict[str, Any], output: dict[str, Any]) -> list[str]:
     cwd = data.get("cwd")
-    repo = find_atm_toml(cwd if isinstance(cwd, str) and cwd else os.getcwd())[0] or Path.cwd()
+    repo = (
+        find_atm_toml(cwd if isinstance(cwd, str) and cwd else os.getcwd())[0] or Path.cwd()
+    )  # ADR-ABD-0001: primary checkout
     context = output.get("hookSpecificOutput", {}).get("additionalContext", "")
     identity = next((line[14:] for line in context.splitlines() if line.startswith("ATM identity: ")), None)
     try:

@@ -18,7 +18,7 @@ Read the bead with `bd show {{ task_id | string | cdata_escape }} --json`; its d
 set -euo pipefail
 TASK_ID='{{ task_id | string | cdata_escape }}'
 PHASE='{{ phase | string | cdata_escape }}'
-PRIMARY='{{ primary | string | cdata_escape }}'
+PRIMARY='{{ primary | string | cdata_escape }}' # ADR-ABD-0001: atm-bd uses its primary checkout
 SCRATCH="${ATM_TASK_SCRATCH:-${TMPDIR:-/tmp}/atm-bd-$TASK_ID}"
 mkdir -p "$SCRATCH"
 refuse() {
@@ -119,7 +119,7 @@ PHASE='{{ phase | string | cdata_escape }}'
 ROW=$(bd show "$TASK_ID" --json | jq -e '.[0]')
 BRANCH=$(printf '%s' "$ROW" | jq -er '.metadata.branch')
 STACK=$(printf '%s' "$ROW" | jq -er '.metadata.stack_bead')
-PRIMARY='{{ primary | string | cdata_escape }}'
+PRIMARY='{{ primary | string | cdata_escape }}' # ADR-ABD-0001: atm-bd uses its primary checkout
 SCRATCH="${ATM_TASK_SCRATCH:-${TMPDIR:-/tmp}/atm-bd-$TASK_ID}"
 WORKTREE=$(cat "$SCRATCH/$TASK_ID-worktree")
 test -n "$WORKTREE"
@@ -143,7 +143,7 @@ PHASE='{{ phase | string | cdata_escape }}'
 ROW=$(bd show "$TASK_ID" --json | jq -e '.[0]')
 BRANCH=$(printf '%s' "$ROW" | jq -er '.metadata.branch')
 STACK=$(printf '%s' "$ROW" | jq -er '.metadata.stack_bead')
-PRIMARY='{{ primary | string | cdata_escape }}'
+PRIMARY='{{ primary | string | cdata_escape }}' # ADR-ABD-0001: atm-bd uses its primary checkout
 REPO=$(sed -n 's/^repo = "\([^"]*\)"/\1/p' "$PRIMARY/.atm-bd/phase-$PHASE.toml")
 SCRATCH="${ATM_TASK_SCRATCH:-${TMPDIR:-/tmp}/atm-bd-$TASK_ID}"
 WORKTREE=$(cat "$SCRATCH/$TASK_ID-worktree")

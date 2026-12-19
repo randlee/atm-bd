@@ -17,7 +17,9 @@ def main():
     parser.add_argument("--out", default="phase.json")
     args = parser.parse_args()
     # ADR-ABD-0001: atm-bd uses its primary checkout
-    result = phase_report.collect(repo_root(Path.cwd()), args.team, args.phase, args.root)
+    result = phase_report.collect(
+        repo_root(Path.cwd()), args.team, args.phase, args.root
+    )
     target = Path(args.out)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")

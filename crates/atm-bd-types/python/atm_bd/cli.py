@@ -69,7 +69,7 @@ def _repo(cwd: Path | None) -> Path:
 
 
 def _config(phase_name: str, cwd: Path | None) -> tuple[PhaseConfig, Path]:
-    beads_repo = _repo(cwd)
+    beads_repo = _repo(cwd)  # ADR-ABD-0001: atm-bd uses its primary checkout
     config = phase.load(beads_repo, phase_name)
     if isinstance(config, Refusal):
         raw = phase._raw(beads_repo / ".atm-bd" / f"phase-{phase_name}.toml")
@@ -166,7 +166,7 @@ def verify(
     argv: Sequence[str] = (),
     plan: Path | None = None,
 ) -> None:
-    repo = _repo(cwd)
+    repo = _repo(cwd)  # ADR-ABD-0001: atm-bd uses its primary checkout
     loaded = _load(phase_name, repo, argv)
     root, raw = _phase_root(repo, phase_name)
     if plan is None:
@@ -261,7 +261,7 @@ def start(phase_name: str, *, cwd: Path | None = None, override: bool = False, a
 
 
 def stop(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()) -> None:
-    beads_repo = _repo(cwd)
+    beads_repo = _repo(cwd)  # ADR-ABD-0001: atm-bd uses its primary checkout
     identity = phase.load_identity_for_stop(beads_repo, phase_name)
     if not isinstance(identity, tuple):
         raise CommandFailure(identity.message(Hook.STOP))
@@ -381,7 +381,7 @@ def install(name: str, repo: Path, argv: Sequence[str] = (), *, pyproject: Path 
 
 
 def _reports_version(repo: Path, pyproject: Path | None = None) -> str:
-    path = repo / (pyproject or Path("pyproject.toml"))
+    path = repo / (pyproject or Path("pyproject.toml"))  # REQ-ABD-0081: reports use the repository version
     from . import __version__
 
     if pyproject is None and not path.is_file() and __version__:  # consumer repo: no pyproject
@@ -645,9 +645,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "--min-age", type=int, default=10, help="--json: minutes a row must be old to be reported"
             )
             queue.add_argument("--state-file")
-            return baseline.main(queue.parse_args(["--phase", args.phase, *rest]), repo_root=Path.cwd().resolve())
+            return baseline.main(
+                queue.parse_args(["--phase", args.phase, *rest]), repo_root=_repo(None)
+            )  # ADR-ABD-0001: primary checkout
         elif args.command == "compile":
-            return compile_profile(args.plugin, _repo(None), pyproject=args.pyproject)
+            return compile_profile(args.plugin, _repo(None), pyproject=args.pyproject)  # ADR-ABD-0001: primary checkout
         elif args.command == "lint":
             from .lint import lint
 
@@ -667,7 +669,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         elif args.command == "instructions":
             session = _hook_input().get("session_id")
             session = session if isinstance(session, str) and session else "unavailable"
-            for line in instructions.resolve(_repo(None), args.harness, args.identity, session):
+            for line in instructions.resolve(
+                _repo(None), args.harness, args.identity, session
+            ):  # ADR-ABD-0001: primary checkout
                 print(line)
         else:
             dist = venvs.distribution(args.plugin)

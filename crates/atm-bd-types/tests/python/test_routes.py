@@ -133,7 +133,9 @@ def test_doctor_and_worker_refusal_have_no_stderr(tmp_path):
     (config / "phase-a.toml").write_text('[plugin]\nprofile = "test"\n')
     helper = tmp_path / ".claude/skills/atm-beads/scripts/profile-python.py"
     helper.parent.mkdir(parents=True)
-    helper.write_text(f"from pathlib import Path as repo_root\ndef selected(repo, profile): return {sys.executable!r}\n")
+    helper.write_text(
+        f"from pathlib import Path as repo_root\ndef selected(repo, profile): return {sys.executable!r}\n"
+    )
     doctor = subprocess.run(
         [sys.executable, str(route_hook.__file__)],
         input='{"hook":"doctor","phase":"a"}',
@@ -292,7 +294,9 @@ def test_atm_hook_argument_is_not_a_cron_module(tmp_path, hook):
     (config / "phase-a.toml").write_text('root = "abc-phase-a"\n[plugin]\nprofile = "fixture"\n')
     helper = tmp_path / ".claude/skills/atm-beads/scripts/profile-python.py"
     helper.parent.mkdir(parents=True)
-    helper.write_text(f"from pathlib import Path as repo_root\ndef selected(repo, profile): return {sys.executable!r}\n")
+    helper.write_text(
+        f"from pathlib import Path as repo_root\ndef selected(repo, profile): return {sys.executable!r}\n"
+    )
     profile = tmp_path / "fixture"
     scripts = profile / "scripts"
     scripts.mkdir(parents=True)
@@ -429,6 +433,7 @@ def test_stable_launcher_refuses_if_pinned_environment_is_missing(tmp_path, monk
     assert reply["result"] == "refused" and "atm-bd install" in reply["message"]
 
 
+@pytest.mark.records("ADR-ABD-0001")
 def test_launcher_in_a_worktree_reads_the_primary_phase_file_and_runs_the_worker_there(tmp_path):
     import subprocess
     import sys

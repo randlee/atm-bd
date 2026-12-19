@@ -65,6 +65,7 @@ def selected(repo, profile=None):
 
 if __name__ == "__main__":
     try:
+        # ADR-ABD-0001: select the environment from the primary checkout
         print(selected(repo_root(Path.cwd()), sys.argv[1] if len(sys.argv) > 1 else None))
     except (OSError, ValueError, configparser.Error) as error:
         print(str(error), file=sys.stderr)

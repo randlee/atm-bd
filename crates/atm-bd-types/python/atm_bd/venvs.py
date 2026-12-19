@@ -176,7 +176,7 @@ def ensure(dist, version: str, *, wheel: Path | None = None, pyproject: Path | N
 
 
 def floor_warning(repo: Path, profile: str, dist) -> str | None:
-    python = selected(repo, profile)
+    python = selected(repo, profile)  # REQ-ABD-0081: use the environment named by the profile version
     script = (
         "import importlib.metadata as m,json,sys; "
         "print(json.dumps([m.version('atm-bd'),m.requires(sys.argv[1]) or []]))"

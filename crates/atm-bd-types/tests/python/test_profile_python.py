@@ -20,17 +20,20 @@ def _primary_and_worktree(tmp_path):
     return primary.resolve(), worktree.resolve()
 
 
+@pytest.mark.records("ADR-ABD-0001")
 def test_repo_root_is_the_primary_checkout_from_a_worktree_or_subdirectory(tmp_path):
     primary, worktree = _primary_and_worktree(tmp_path)
     assert [repo_root(path) for path in (primary, worktree, worktree / "sub")] == [primary] * 3
     assert repo_root(worktree / "sub", primary=False) == worktree
 
 
+@pytest.mark.records("ADR-ABD-0001")
 def test_repo_root_outside_a_checkout_refuses_with_remedy(tmp_path):
     with pytest.raises(ValueError, match="REPO_NOT_FOUND: .* run from it or pass an explicit path"):
         repo_root(tmp_path)
 
 
+@pytest.mark.records("ADR-ABD-0001", "REQ-ABD-0081")
 def test_env_from_a_worktree_comes_from_the_primary_install_record(tmp_path, monkeypatch):
     primary, worktree = _primary_and_worktree(tmp_path)
     python = _profile(primary, tmp_path / "home", "lite")
@@ -47,6 +50,75 @@ def test_env_from_a_worktree_comes_from_the_primary_install_record(tmp_path, mon
         text=True,
     )
     assert (result.returncode, result.stdout.strip()) == (0, str(python)), result.stderr
+
+
+@pytest.mark.records("ADR-ABD-0001")
+def test_queues_from_a_worktree_uses_primary_phase_repository(tmp_path, monkeypatch):
+    from atm_bd import cli
+    from atm_bd.orchestration import queues
+
+    primary, worktree = _primary_and_worktree(tmp_path)
+    (primary / ".atm-bd").mkdir()
+    (primary / ".atm-bd/phase-p.toml").write_text(
+        'phase = "p"\nteam = "team"\nphase-lead = "lead"\nintegration_branch = "main"\n[plugin]\nprofile = "stub"\n'
+    )
+    seen = []
+    monkeypatch.setattr(cli.plugins, "registry", lambda: {"stub": primary})
+    monkeypatch.setattr(queues, "main", lambda args, *, repo_root: seen.append((args.phase, repo_root)) or 0)
+    monkeypatch.chdir(worktree)
+    assert cli.main(["queues", "--phase", "p"]) == 0
+    assert seen == [("p", primary)]
+
+
+@pytest.mark.records("ADR-ABD-0001")
+@pytest.mark.parametrize("operation", ["config", "verify", "stop"])
+def test_phase_entry_points_from_a_worktree_use_primary(tmp_path, monkeypatch, operation):
+    from atm_bd import cli
+
+    primary, worktree = _primary_and_worktree(tmp_path)
+    observed = []
+
+    class ReachedPrimary(Exception):
+        pass
+
+    def capture(repo, *_args, **_kwargs):
+        observed.append(repo)
+        raise ReachedPrimary
+
+    monkeypatch.chdir(worktree)
+    if operation == "config":
+        monkeypatch.setattr(cli.phase, "load", capture)
+    elif operation == "verify":
+        monkeypatch.setattr(cli, "_load", lambda _name, repo, *_args: capture(repo))
+    else:
+        monkeypatch.setattr(cli.phase, "load_identity_for_stop", capture)
+    with pytest.raises(ReachedPrimary):
+        if operation == "config":
+            cli._config("p", None)
+        elif operation == "verify":
+            cli.verify("p")
+        else:
+            cli.stop("p")
+    assert observed == [primary]
+
+
+@pytest.mark.records("ADR-ABD-0001")
+@pytest.mark.parametrize("command", ["compile", "instructions"])
+def test_compile_and_instructions_from_a_worktree_use_primary(tmp_path, monkeypatch, command):
+    from atm_bd import cli
+
+    primary, worktree = _primary_and_worktree(tmp_path)
+    observed = []
+    monkeypatch.chdir(worktree)
+    if command == "compile":
+        monkeypatch.setattr(cli, "compile_profile", lambda _name, repo, **_kwargs: observed.append(repo) or 0)
+        argv = ["compile", "stub"]
+    else:
+        monkeypatch.setattr(cli, "_hook_input", dict)
+        monkeypatch.setattr(cli.instructions, "resolve", lambda repo, *_: observed.append(repo) or [])
+        argv = ["instructions", "--harness", "claude"]
+    assert cli.main(argv) == 0
+    assert observed == [primary]
 
 
 def _profile(repo, home, name, dist="example"):

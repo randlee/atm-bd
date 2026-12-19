@@ -1,5 +1,6 @@
 """Phase entry points use the environment pinned by the installed skill."""
 
+import subprocess
 from types import SimpleNamespace
 
 import pytest

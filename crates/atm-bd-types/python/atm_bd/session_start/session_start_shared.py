@@ -1,4 +1,5 @@
 # ruff: noqa: BLE001, FURB162
+# ADR-ABD-0001: atm-bd uses its primary checkout
 from __future__ import annotations
 
 import json

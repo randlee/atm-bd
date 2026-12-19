@@ -273,6 +273,7 @@ def test_command_preserves_virtualenv_python_symlink(tmp_path, monkeypatch):
     assert install._command("codex")[0] == str(executable)
 
 
+@pytest.mark.records("ADR-ABD-0001")
 def test_session_start_in_a_worktree_reads_the_primary_checkout(tmp_path):
     import subprocess
 

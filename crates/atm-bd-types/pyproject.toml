@@ -71,6 +71,7 @@ cache-keys = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests/python"]
+markers = ["records(*ids): governing requirement or ADR identifiers"]
 
 [tool.ruff]
 line-length = 120

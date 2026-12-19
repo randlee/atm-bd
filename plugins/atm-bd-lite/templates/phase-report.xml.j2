@@ -17,7 +17,7 @@ metadata:
     <step id="b"><![CDATA[Publish the report even if the phase PR is held unmerged. Create a report worktree from origin/develop and run the collector and renderer there; publish the resulting report PR to develop:
 ```
 set -euo pipefail
-REPO='{{ primary | string | cdata_escape }}'
+REPO='{{ primary | string | cdata_escape }}' # ADR-ABD-0001: atm-bd uses its primary checkout
 PHASE='{{ phase | string | cdata_escape }}'
 ROOT='{{ root | string | cdata_escape }}'
 REPO_NAME=$(basename "$REPO")
@@ -54,7 +54,7 @@ The output is `site/reports/<version>/<profile>/phase-<phase>/`; the generated P
     <step id="c"><![CDATA[Read and acknowledge inbox messages. Close the bead and task with the report commit SHA:
 ```
 set -euo pipefail
-REPO='{{ primary | string | cdata_escape }}'
+REPO='{{ primary | string | cdata_escape }}' # ADR-ABD-0001: atm-bd uses its primary checkout
 SHA=$(git -C "${REPO}-worktrees/phase-report-{{ phase | string | cdata_escape }}" rev-parse HEAD)
 bd close {{ task_id | string | cdata_escape }}
 VARS="${TMPDIR:-/tmp}/{{ task_id | string | cdata_escape }}-report-close.json"
