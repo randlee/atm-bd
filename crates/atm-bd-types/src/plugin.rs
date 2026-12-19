@@ -258,6 +258,10 @@ pub trait PhaseProfile {
     fn console(&self, _ctx: &PhaseContext) -> i32 {
         1
     }
+    /// `atm-bd queues --phase <x>`: the exit status. The Python core default is the copied queues report (ADR-ABD-0011).
+    fn queues(&self, _ctx: &PhaseContext) -> i32 {
+        0
+    }
     /// `atm-bd instructions`: the lines one agent with `role` gets for this phase. The Python core default
     /// reads the profile's installed `roles.toml` and returns `<profile> active on phase <phase>; read <path>`.
     fn session_context(&self, _ctx: &PhaseContext, _role: &str) -> Vec<String> {
@@ -272,7 +276,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_profile_overriding_nothing_has_all_seven_methods() {
+    fn a_profile_overriding_nothing_has_all_eight_methods() {
         struct Plain;
         impl PhaseProfile for Plain {}
         let ctx = PhaseContext {
@@ -292,6 +296,7 @@ mod tests {
         assert!(Plain.validate(&ctx).is_empty());
         assert_eq!(Plain.cron(&ctx), none);
         assert_eq!(Plain.console(&ctx), 1);
+        assert_eq!(Plain.queues(&ctx), 0);
         assert!(Plain.session_context(&ctx, "dev").is_empty());
     }
 
