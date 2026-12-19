@@ -253,7 +253,8 @@ jobs:
         # abd-phase-d.23.d23-r1-fix: measured +6 lines for self-certification routing and lite validation.
         # abd-phase-d.9.d9-r8-fix: +24 measured, class (a) plan gap accepted by arch-ai.
         # abd-phase-d.7.d7-env-r1-fix: measured +19; arch-ai approval at merge.
-        run: python3 .github/scripts/line_budget.py --budget 7526 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
+        # abd-phase-d.7.d7-env-r3-fix: measured +3; arch-ai approval at merge.
+        run: python3 .github/scripts/line_budget.py --budget 7529 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
       - name: Line budget test
         run: pipx run pytest -q .github/scripts/tests/test_line_budget.py
 
