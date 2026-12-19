@@ -6,3 +6,6 @@ Every GitHub comment, review, pull request description, and issue comment you po
 
 ## Upstream gaps
 Code that works around a missing feature or a bug in an upstream tool (sc-compose, atm-core, sc-observability) links a GitHub issue filed on that tool's repo, in a comment at the workaround, and the issue is filed in the same PR. A PR with an unlinked workaround is not approved. Delete the workaround when the upstream release that fixes it lands.
+
+## Removal reviews
+Removal reviews for line-budget overruns use `.claude/agents/hexide-bd-reviewer.md` in aggressive mode.

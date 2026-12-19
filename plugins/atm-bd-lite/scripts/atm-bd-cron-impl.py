@@ -43,12 +43,10 @@ def run(envelope):
         worktrees = cron_collect.worktrees_by_branch(Path.cwd(), deadline)
 
         def extra_values(bead):
-            branch = (bead.get("metadata") or {}).get("branch")
-            if branch and branch not in worktrees:
-                raise ValueError(f"WORKTREE_NOT_FOUND: no worktree for branch {branch}")
+            path = worktrees.get((bead.get("metadata") or {}).get("branch"))
             return {
                 "templates": ".atm-bd/atm-bd-lite/templates",
-                **({"worktree_path": worktrees[branch]} if branch else {}),
+                **({"worktree_path": path} if path else {}),
             }
 
         actions, dispatch_skips = assign_actions(
