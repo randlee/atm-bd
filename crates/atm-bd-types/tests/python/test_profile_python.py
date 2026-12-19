@@ -1,10 +1,52 @@
 import runpy
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
 HELPER = Path(__file__).resolve().parents[2] / "python/atm_bd/skills/atm-beads/scripts/profile-python.py"
-selected = runpy.run_path(str(HELPER))["selected"]
+OWNER = runpy.run_path(str(HELPER))
+selected, repo_root = OWNER["selected"], OWNER["repo_root"]
+
+
+def _primary_and_worktree(tmp_path):
+    primary, worktree = tmp_path / "primary", tmp_path / "worktree"
+    subprocess.run(["git", "init", "-q", str(primary)], check=True)
+    git = ["git", "-C", str(primary), "-c", "user.name=t", "-c", "user.email=t@t"]
+    subprocess.run([*git, "commit", "-q", "--allow-empty", "-m", "base"], check=True)
+    subprocess.run([*git, "worktree", "add", "-q", "-b", "sprint", str(worktree)], check=True)
+    (worktree / "sub").mkdir()
+    return primary.resolve(), worktree.resolve()
+
+
+def test_repo_root_is_the_primary_checkout_from_a_worktree_or_subdirectory(tmp_path):
+    primary, worktree = _primary_and_worktree(tmp_path)
+    assert [repo_root(path) for path in (primary, worktree, worktree / "sub")] == [primary] * 3
+    assert repo_root(worktree / "sub", primary=False) == worktree
+
+
+def test_repo_root_outside_a_checkout_refuses_with_remedy(tmp_path):
+    with pytest.raises(ValueError, match="REPO_NOT_FOUND: .* run from it or pass an explicit path"):
+        repo_root(tmp_path)
+
+
+def test_env_from_a_worktree_comes_from_the_primary_install_record(tmp_path, monkeypatch):
+    primary, worktree = _primary_and_worktree(tmp_path)
+    python = _profile(primary, tmp_path / "home", "lite")
+    stale = worktree / ".claude/skills/lite/SKILL.md"  # a worktree's tracked copy can name an older version
+    stale.parent.mkdir(parents=True)
+    stale.write_text("---\nversion: 0.0.1\n---\n")
+    env = {"HOME": str(tmp_path / "home"), "PATH": "/usr/bin:/bin"}
+    result = subprocess.run(
+        [sys.executable, str(HELPER), "lite"],
+        check=False,
+        cwd=worktree / "sub",
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert (result.returncode, result.stdout.strip()) == (0, str(python)), result.stderr
 
 
 def _profile(repo, home, name, dist="example"):

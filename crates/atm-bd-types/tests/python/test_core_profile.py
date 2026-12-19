@@ -38,6 +38,7 @@ def scratch(tmp_path, monkeypatch):
     (repo / ".atm-bd" / "phase-sample.toml").write_text('phase = "sample"\n')
     cfg, sent = config(tmp_path), []
     monkeypatch.setenv("ATM_IDENTITY", "lead")
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
     monkeypatch.chdir(repo)
     monkeypatch.setattr(plugins, "resolve", lambda _name, _repo: Plain())
     monkeypatch.setattr(plugins, "registry", lambda: {"plain": files})
