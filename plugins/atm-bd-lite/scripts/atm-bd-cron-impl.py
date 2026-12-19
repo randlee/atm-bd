@@ -40,10 +40,7 @@ def run(envelope):
             return _atm(args, deadline, **context)
 
         skips.extend(nag_closed_tasks(opened, rows, lead, team, runner=run_atm))
-        try:  # template info only; never blocks dispatch or the tick
-            worktrees = cron_collect.worktrees_by_branch(Path.cwd(), deadline)
-        except Exception:  # noqa: BLE001
-            worktrees = {}
+        worktrees = cron_collect.worktrees_by_branch(Path.cwd(), deadline)
 
         def extra_values(bead):
             path = worktrees.get((bead.get("metadata") or {}).get("branch"))

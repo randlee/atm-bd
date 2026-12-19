@@ -46,7 +46,10 @@ def _timeout_for(args: list[str], deadline: float | None) -> float | None:
 
 def worktrees_by_branch(repo: Path, deadline: float | None = None) -> dict[str, str]:
     args = ["git", "-C", str(repo), "worktree", "list", "--porcelain"]
-    lines = _command(args, repo, timeout=_timeout_for(args, deadline)).splitlines()
+    try:
+        lines = _command(args, repo, timeout=_timeout_for(args, deadline)).splitlines()
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return {}
     paths, path = {}, ""
     for line in lines:
         if line.startswith("worktree "):
