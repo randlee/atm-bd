@@ -740,7 +740,7 @@ def test_profile_named_bead_model_and_base_fallback(tmp_path, monkeypatch):
     (scripts / "r7_model.py").write_text("from atm_bd.models.beads import Bead\nclass Dev(Bead):\n    ticket: str\n")
     monkeypatch.setattr(cli.plugins, "registry", lambda: {"custom": tmp_path})
     rows = [{"id": "abc-phase-a.1", "parent": "abc-phase-a", "labels": ["stage:dev"]}]
-    assert cli._validate_bead_models(rows, root="abc-phase-a") == []
+    cli._validate_bead_models(rows, root="abc-phase-a")
     with pytest.raises(CommandFailure, match="ticket"):
         cli._validate_bead_models(rows, root="abc-phase-a", profile="custom")
-    assert cli._validate_bead_models([{**rows[0], "ticket": "T-1"}], root="abc-phase-a", profile="custom") == []
+    cli._validate_bead_models([{**rows[0], "ticket": "T-1"}], root="abc-phase-a", profile="custom")

@@ -207,9 +207,9 @@ def verify(
 
 def _validate_bead_models(
     beads: list[dict], *, root: str, profile: str = "", match: list[str] | None = None, phase: str = ""
-) -> list[str]:
+) -> None:
     if next((b for b in beads if isinstance(b, dict) and b.get("id") == root), {}).get("status") == "closed":
-        return []
+        return
     try:
         models = {}
         root_path = plugins.profile_root(profile)
@@ -226,7 +226,6 @@ def _validate_bead_models(
         raise CommandFailure(f"PHASE_BEADS_INVALID: {error}") from error
     if issues:
         raise CommandFailure(f"PHASE_BEADS_INVALID: {'; '.join(issues)}")
-    return []
 
 
 def start(phase_name: str, *, cwd: Path | None = None, override: bool = False, argv: Sequence[str] = ()) -> None:
