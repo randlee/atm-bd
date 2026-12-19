@@ -98,10 +98,11 @@ if [ -n "$BLOCKERS" ]; then
   refuse refused "NOT_READY: $TASK_ID has open blockers: $BLOCKERS; bead returned open and unassigned"
   exit 0
 fi
+# REQ-ABL-0014: task.start failure returns the bead open and unassigned, without a refused close.
 if ! jq -cn --arg phase "$PHASE" --arg task_id "$TASK_ID" '{phase:$phase,task_id:$task_id}' | (cd "$PRIMARY" && atm task start "$TASK_ID" --template {{ templates | string | cdata_escape }}/task-start.md.j2 --vars -); then
   bd update "$TASK_ID" --status open --assignee "" --actor "$ATM_IDENTITY"
-  refuse refused 'GATE_CANNOT_RUN: atm task start failed after claim; bead returned open and unassigned'
-  exit 0
+  echo 'GATE_CANNOT_RUN: atm task start failed after claim; bead returned open and unassigned' >&2
+  exit 1
 fi
 ```
 

@@ -1,4 +1,4 @@
-"""Exercise the dev gate with real local worktrees and controlled Beads/ATM replies."""
+"""REQ-ABL-0014: exercise dev start and worktree behavior with controlled replies."""
 
 import json
 import os
@@ -12,7 +12,9 @@ import pytest
 TEMPLATE = Path(__file__).resolve().parents[1] / "templates/dev.xml.j2"
 
 
+@pytest.mark.records("REQ-ABL-0014")
 def test_reassigned_dev_gate_finds_worktree_by_branch(tmp_path):
+    """REQ-ABL-0014: only the claimed assignee starts the same ready task."""
     atm = os.environ.get("ATM_TEST_ATM") or shutil.which("atm")
     if not atm:
         pytest.skip("ATM_TEST_ATM or atm on PATH is required")
@@ -95,6 +97,8 @@ received = None
 if "--vars" in args and args[args.index("--vars") + 1] == "-":
     received = json.loads(sys.stdin.read())
 if args[:2] == ["task", "start"]:
+    if os.environ.get("FAIL_START"):
+        sys.exit(1)
     template = pathlib.Path(args[args.index("--template") + 1])
     if pathlib.Path.cwd() != pathlib.Path(os.environ["PRIMARY"]) or not template.is_file():
         print("template could not be resolved: No such file or directory", file=sys.stderr)
@@ -144,7 +148,21 @@ with open(os.environ["ATM_LOG"], "a") as log:
         "BEAD_STATE": str(state),
         "ATM_IDENTITY": "dev-x",
         "ATM_TASK_SCRATCH": str(tmp_path / "scratch"),
+        "FAIL_START": "1",
     }
+    failed_start = subprocess.run(
+        ["bash", "-c", gate.group(1)],
+        cwd=primary,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert failed_start.returncode != 0
+    assert json.loads(state.read_text()) == {"status": "open", "assignee": ""}
+    assert not (tmp_path / "atm.log").exists()
+    state.write_text(json.dumps({"status": "open", "assignee": "dev-x"}))
+    env.pop("FAIL_START")
     first = subprocess.run(
         ["bash", "-c", gate.group(1)],
         cwd=primary,
