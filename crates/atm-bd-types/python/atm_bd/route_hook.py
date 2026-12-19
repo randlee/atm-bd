@@ -18,6 +18,8 @@ def worker(raw, module=None):
     hook = (envelope := json.loads(raw)).get("hook", "")
     if module is None and hook.startswith("cron."):
         module = next(iter(envelope.get("request", {}).get("args", [])), None)
+    if module and not Path(module).is_absolute():  # package-relative, so no versioned env path is registered
+        module = str(Path(__import__(module.split("/")[0]).__file__).parent.parent / module)
     if hook == "doctor":
         from atm_bd import phase, plugins
         from atm_bd.models.route_contract import profile_modules
@@ -82,7 +84,7 @@ def main():
             helper = Path.cwd() / ".claude/skills/atm-beads/scripts/profile-python.py"
             python = str(runpy.run_path(str(helper))["selected"](Path.cwd(), profile))
             result = subprocess.run(
-                [python, str(Path(__file__).resolve()), "--worker", *sys.argv[1:]],
+                [python, "-Im", "atm_bd.route_hook", "--worker", *sys.argv[1:]],
                 input=raw,
                 capture_output=True,
                 text=True,

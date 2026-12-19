@@ -265,7 +265,7 @@ def test_lite_start_registers_one_core_router_per_hook_and_phase(tmp_path, monke
     from types import SimpleNamespace
 
     from atm_bd import plugins
-    from atm_bd.profile import context
+    from atm_bd.profile import context, launcher
     from atm_bd_lite import PhaseProfile
 
     config = SimpleNamespace(
@@ -284,7 +284,7 @@ def test_lite_start_registers_one_core_router_per_hook_and_phase(tmp_path, monke
     commands = [*PhaseProfile().start(ctx)]
     config.phase = "other"
     commands.extend(PhaseProfile().start(ctx))
-    route_hook = Path(__import__("atm_bd").__file__).with_name("route_hook.py")
+    route_hook = launcher()
     hooks = [cmd for cmd in commands if cmd[:3] == ["atm", "hook", "register"]]
     assert len(hooks) == 6
     assert all(cmd[cmd.index("--module") + 1] == str(route_hook) for cmd in hooks)
@@ -340,7 +340,10 @@ def test_lite_cron_uses_registered_args_from_atm_envelope(
     route_hook.main()
 
     assert json.loads(capsys.readouterr().out) == result
-    assert called == [(registered_args[0], "__main__")]
+    resolved = str(
+        Path(__import__("atm_bd_lite").__file__).parent.parent / registered_args[0]
+    )
+    assert called == [(resolved, "__main__")]
 
 
 def test_every_assignment_template_starts_with_task_start_template():
