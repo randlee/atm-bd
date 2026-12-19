@@ -111,7 +111,7 @@ class CoreProfile:
         routed = bool(manifest and route_table(manifest, ctx.profile))
         commands = [
             atm.hook_command(
-                hook, Path(__file__).with_name("route_hook.py") if routed else scripts / f"{hook}.py", name, repo
+                hook, launcher() if routed else scripts / f"{hook}.py", name, repo
             )
             for hook in TASK_HOOKS
             if routed or (scripts / f"{hook}.py").is_file()
@@ -254,3 +254,12 @@ class CoreProfile:
     def session_context(self, ctx: PhaseContext, role: str) -> list[str]:
         path = plugins.role_files(ctx.profile).get(role)
         return [] if path is None else [f"{ctx.profile} active on phase {_config(ctx).phase}; read {path}"]
+
+
+def launcher() -> Path:
+    """Stable stdlib-only launcher outside every versioned env; it re-runs itself under the repo's pinned env."""
+    source, target = Path(__file__).with_name("route_hook.py"), Path.home() / ".local/share/atm-bd/route_hook.py"
+    if not target.is_file() or target.read_bytes() != source.read_bytes():
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(source.read_bytes())
+    return target
