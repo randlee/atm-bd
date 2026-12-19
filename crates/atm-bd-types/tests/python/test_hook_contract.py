@@ -19,20 +19,22 @@ def test_compiler_refuses_invalid_hook_and_cron_timeouts(tmp_path):
     assert any(i["where"] == "cron.py" and "CRON_TIMEOUT_MS" in i["message"] for i in issues)
 
 
+@pytest.mark.records("ADR-ABD-0001")
 def test_helper_drives_router_and_rejects_argv_cron(tmp_path):
     phase = tmp_path / ".atm-bd/phase-lite.toml"
     phase.parent.mkdir()
     phase.write_text('[plugin]\nprofile = "sample"\n')
-    helper = tmp_path / ".claude/skills/atm-beads/scripts/profile-python.py"
-    helper.parent.mkdir(parents=True)
-    helper.write_text(
+    launcher = tmp_path / "launcher/route_hook.py"
+    launcher.parent.mkdir()
+    launcher.write_bytes(Path(route_hook.__file__).read_bytes())
+    launcher.with_name("profile-python.py").write_text(
         f"from pathlib import Path as repo_root\ndef selected(repo, profile): return {sys.executable!r}\n"
     )
     cron = tmp_path / "cron.py"
     cron.write_text(
         'import json, sys\nhook = json.load(sys.stdin)["hook"]\nprint(json.dumps({"stop": False} if hook == "cron.stop" else {"result": "pass-through"}))\n'
     )
-    replies = exercise(Path(route_hook.__file__), tmp_path, cron)
+    replies = exercise(launcher, tmp_path, cron)
     assert replies["doctor"]["success"] and replies["cron.tick"]["result"] == "pass-through"
     assert replies["cron.stop"]["stop"] is False and "result" in replies["task.start"]
     wrong = tmp_path / "wrong.py"

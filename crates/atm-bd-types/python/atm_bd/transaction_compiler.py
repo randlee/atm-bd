@@ -69,10 +69,8 @@ def _render(root: Path, path: Path, values: dict, scratch: Path, text: str) -> s
 
 def hook_stage(profile, root: Path) -> tuple[list[dict], list[dict]]:
     """Check the profile's hook specs against controlled adapters."""
-    from .profile import CoreProfile
-
     graphs, issues = [], []
-    for relative, adapter in (getattr(profile, "hook_adapters", None) or CoreProfile().hook_adapters)().items():
+    for relative, adapter in (getattr(profile, "hook_adapters", None) or dict)().items():
         try:
             path = (root / relative).resolve()
             if not path.is_relative_to(root.resolve()):

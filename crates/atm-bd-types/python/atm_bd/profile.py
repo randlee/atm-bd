@@ -28,8 +28,6 @@ PLAN_CHECKS = {
     "reviewers": check_reviewers,
 }
 
-__all__ = ["CoreProfile", "PhaseContext", "PhaseProfile", "context"]
-
 
 @dataclass(frozen=True)
 class _Loaded:
@@ -91,9 +89,6 @@ class CoreProfile:
     container_stage = "sprint"
     plan_checks = PLAN_CHECKS
 
-    def hook_adapters(self) -> dict:
-        return {}
-
     def install(self, ctx: PhaseContext) -> list[str]:
         parser = argparse.ArgumentParser(prog=f"atm-bd install {ctx.profile}")
         parser.add_argument("--rust", action="store_true")
@@ -101,9 +96,6 @@ class CoreProfile:
         args = parser.parse_args(ctx.argv)
         plugins.install(ctx.profile, ctx.beads_repo, rust=args.rust, ref=args.ref)
         return []
-
-    def upgrade(self, ctx: PhaseContext, *, from_version: str, to_version: str) -> list[str]:
-        return self.install(ctx)
 
     def start(self, ctx: PhaseContext) -> list[AtmCommand]:
         name, repo = _config(ctx).phase, ctx.beads_repo
@@ -190,15 +182,13 @@ class CoreProfile:
             raise CommandFailure(raw.message())
         if not raw.get("root"):
             return []
-        settings = {**(raw.get("plugin") or {}), "root": raw["root"]}
+        bd = Bd(repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS)
         try:
             try:
-                initial = Bd(repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS).phase(config.phase, include_closed=True)
+                initial = bd.phase(config.phase, include_closed=True)
             except BdError as error:
                 raise CommandFailure(str(error)) from error
-            beads = Bd(repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS).plan_beads(
-                config.phase, initial, settings["root"]
-            )
+            beads = bd.plan_beads(config.phase, initial, raw["root"])
             members = atm._members(config.team, config.phase, repo, None, None)
             error = "cannot read team roster for QA reviewers" if isinstance(members, Refusal) else ""
             names = (
@@ -211,10 +201,10 @@ class CoreProfile:
             issues = [issue for checker in checkers.values() for issue in checker(checks)]
             warnings = [
                 Finding(f"PLAN WARNING: {warning}", False)
-                for warning in plan_checks.graph_warnings(config.phase, settings, beads, self.container_stage)
+                for warning in plan_checks.graph_warnings(config.phase, checks.settings, beads, self.container_stage)
             ]
             try:
-                doctor = Bd(repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS).doctor()
+                doctor = bd.doctor()
             except BdError:
                 doctor = None
             if not isinstance(doctor, dict):
@@ -241,13 +231,17 @@ class CoreProfile:
         return [] if path is None else [f"{ctx.profile} active on phase {_config(ctx).phase}; read {path}"]
 
 
+# ADR-ABD-0010: one core router entry registered once per hook and phase.
 def launcher() -> Path:
     """Keep a content-named launcher outside every versioned environment."""
     data = Path(__file__).with_name("route_hook.py").read_bytes()
-    target = Path.home() / ".local/share/atm-bd" / f"route_hook-{hashlib.sha256(data).hexdigest()[:12]}.py"
-    if not target.exists():
-        target.parent.mkdir(parents=True, exist_ok=True)
-        temporary = target.with_name(f".{target.name}.{os.getpid()}")
-        temporary.write_bytes(data)
-        os.replace(temporary, target)
-    return target
+    helper = (Path(__file__).parent / "skills/atm-beads/scripts/profile-python.py").read_bytes()
+    directory = Path.home() / ".local/share/atm-bd" / f"route_hook-{hashlib.sha256(data + helper).hexdigest()[:12]}"
+    for name, content in (("route_hook.py", data), ("profile-python.py", helper)):
+        target = directory / name
+        if not target.exists():
+            directory.mkdir(parents=True, exist_ok=True)
+            temporary = target.with_name(f".{target.name}.{os.getpid()}")
+            temporary.write_bytes(content)
+            os.replace(temporary, target)
+    return directory / "route_hook.py"

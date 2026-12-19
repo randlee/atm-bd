@@ -116,6 +116,7 @@ def test_core_registration_uses_router_only_when_declared(scratch, monkeypatch):
     assert all(cmd[cmd.index("--module") + 1] == str(launcher()) for cmd in routed)
 
 
+@pytest.mark.records("ADR-ABD-0001")
 def test_launcher_names_distinct_content_without_overwriting(tmp_path, monkeypatch):
     import hashlib
 
@@ -126,14 +127,19 @@ def test_launcher_names_distinct_content_without_overwriting(tmp_path, monkeypat
     source.mkdir()
     monkeypatch.setattr(profile, "__file__", str(source / "profile.py"))
     hook = source / "route_hook.py"
+    helper = source / "skills/atm-beads/scripts/profile-python.py"
+    helper.parent.mkdir(parents=True)
+    helper.write_bytes(b"helper\n")
     first_data, second_data = b"first launcher\n", b"second launcher\n"
     hook.write_bytes(first_data)
     first = profile.launcher()
-    assert first.name == f"route_hook-{hashlib.sha256(first_data).hexdigest()[:12]}.py"
+    assert first.parent.name == f"route_hook-{hashlib.sha256(first_data + helper.read_bytes()).hexdigest()[:12]}"
+    assert first.name == "route_hook.py"
+    assert first.with_name("profile-python.py").read_bytes() == helper.read_bytes()
     assert first.read_bytes() == first_data
     hook.write_bytes(second_data)
     second = profile.launcher()
-    assert second.name == f"route_hook-{hashlib.sha256(second_data).hexdigest()[:12]}.py"
+    assert second.parent.name == f"route_hook-{hashlib.sha256(second_data + helper.read_bytes()).hexdigest()[:12]}"
     assert second != first and second.read_bytes() == second_data
     assert first.read_bytes() == first_data
     monkeypatch.setattr(profile.os, "replace", lambda *_: pytest.fail("existing launcher was replaced"))
