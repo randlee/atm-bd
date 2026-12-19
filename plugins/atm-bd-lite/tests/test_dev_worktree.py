@@ -85,13 +85,20 @@ elif args[0] != "update":
 """)
     bd.chmod(0o755)
     fake_atm = binary / "atm"
+    (primary / "templates").mkdir()
+    (primary / "templates/task-start.md.j2").write_text("start")
     fake_atm.write_text(
         """#!/usr/bin/env python3
-import json, os, sys
+import json, os, pathlib, sys
 args = sys.argv[1:]
 received = None
 if "--vars" in args and args[args.index("--vars") + 1] == "-":
     received = json.loads(sys.stdin.read())
+if args[:2] == ["task", "start"]:
+    template = pathlib.Path(args[args.index("--template") + 1])
+    if pathlib.Path.cwd() != pathlib.Path(os.environ["PRIMARY"]) or not template.is_file():
+        print("template could not be resolved: No such file or directory", file=sys.stderr)
+        sys.exit(1)
 with open(os.environ["ATM_LOG"], "a") as log:
     log.write(json.dumps({"args": args, "vars": received}) + "\\n")
 """
@@ -101,7 +108,7 @@ with open(os.environ["ATM_LOG"], "a") as log:
     variables.write_text(
         json.dumps(
             {
-                "templates": "/wheel/templates",
+                "templates": "templates",
                 "task_id": "task",
                 "phase": "p",
                 "profile": "atm-bd-lite",
@@ -119,7 +126,8 @@ with open(os.environ["ATM_LOG"], "a") as log:
     assert rendered.count("worktree list --porcelain") == 1
     close_block = re.findall(r"```bash\n(.*?)```", rendered, re.DOTALL)[-1]
     assert 'bd close "$TASK_ID"' in close_block
-    assert 'atm task close "$TASK_ID" completed' in close_block
+    assert '(cd "$PRIMARY" && atm task close "$TASK_ID" completed' in close_block
+    assert '"$PRIMARY/.atm-bd/phase-$PHASE.toml"' in close_block
     assert '--vars "$CLOSE_VARS"' in close_block
     assert '--vars "$(jq' not in close_block
     gate = re.search(r"```bash\n(.*?)```", rendered, re.DOTALL)
@@ -137,7 +145,7 @@ with open(os.environ["ATM_LOG"], "a") as log:
         "ATM_IDENTITY": "dev-x",
         "ATM_TASK_SCRATCH": str(tmp_path / "scratch"),
     }
-    subprocess.run(
+    first = subprocess.run(
         ["bash", "-c", gate.group(1)],
         cwd=primary,
         env=env,
@@ -145,6 +153,10 @@ with open(os.environ["ATM_LOG"], "a") as log:
         text=True,
         check=True,
     )
+    assert json.loads(state.read_text()) == {
+        "status": "in_progress",
+        "assignee": "dev-x",
+    }, first.stderr
     assert (tmp_path / "scratch/task-worktree").read_text().strip() == str(worktree)
     (worktree / "unfinished.txt").write_text("work from X")
     subprocess.run(

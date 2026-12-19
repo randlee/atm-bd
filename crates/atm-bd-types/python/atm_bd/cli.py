@@ -35,6 +35,7 @@ from .models.beads import Bead, validate_phase
 from .models.route_contract import load_model, profile_modules
 from .plan_graph import build_graph, export_graph
 from .profile import CoreProfile, _load_profile, _Loaded, context
+from .session_start.session_start_shared import resolve_project_dir
 
 
 def _refusal(id: ErrorId, hook: Hook, **context: str) -> CommandFailure:
@@ -178,13 +179,21 @@ def verify(
         _preflight(loaded, override=override, command="verify")
     else:
         config_path = repo / ".atm-bd" / f"phase-{phase_name}.toml"
+        configured = raw.get("plan")
+        source = (repo / plan).resolve()
+        if isinstance(configured, str) and configured:
+            index = (repo / configured).resolve()
+            if source not in (index, index.with_suffix(".beads.jsonl")):
+                raise CommandFailure(
+                    f"PLAN_INPUT_INVALID: {plan} does not match {config_path}; use {index} or its .beads.jsonl export"
+                )
+            if source == index:
+                source = index.with_suffix(".beads.jsonl")
         try:
-            beads = [
-                json.loads(line) for line in (repo / plan).read_text(encoding="utf-8").splitlines() if line.strip()
-            ]
+            beads = [json.loads(line) for line in source.read_text(encoding="utf-8").splitlines() if line.strip()]
         except (OSError, ValueError, TypeError) as error:
             raise CommandFailure(
-                f"PLAN_INPUT_INVALID: {config_path} or {repo / plan}: {error}; pour the phase and run atm-bd plan-export --phase {phase_name}"
+                f"PLAN_INPUT_INVALID: {config_path} or {source}: {error}; pour the phase and run atm-bd plan-export --phase {phase_name}"
             ) from error
         if root is not None:
             _validate_bead_models(
@@ -635,7 +644,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         commands.add_parser(name).add_argument("--phase", required=True)
     for name in ("start", "verify"):
         commands.choices[name].add_argument("--override", action="store_true")
-    commands.choices["verify"].add_argument("--plan", type=Path)
+    verify_path = commands.choices["verify"].add_mutually_exclusive_group()
+    verify_path.add_argument("--plan", type=Path)
+    verify_path.add_argument("--repo", type=Path)
     commands.choices["queues"].description = (
         "Status report for the phase-lead, the user or an oversight agent, as one JSON object. `must_fix` comes "
         "first: each error of the `verify` check with its remedy; fix them now. `running` is false when the phase "
@@ -671,8 +682,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     if rest and args.command not in ("start", "verify", "stop", "console", "cron", "queues", "install"):
         parser.error(f"unrecognized arguments: {' '.join(rest)}")
     try:
+        if args.command == "verify" and args.plan:
+            args.plan = args.plan.resolve()
+            args.repo = resolve_project_dir(str(args.plan.parent))
         if hasattr(args, "phase"):
-            config, repo = _config(args.phase, None)
+            config, repo = _config(args.phase, getattr(args, "repo", None))
             if config.plugin.profile not in plugins.registry():
                 helper = Path(venvs.__file__).parent / "skills/atm-beads/scripts/profile-python.py"
                 try:
@@ -686,7 +700,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "start":
             start(args.phase, override=args.override, argv=rest)
         elif args.command == "verify":
-            verify(args.phase, override=args.override, argv=rest, plan=args.plan)
+            verify(args.phase, cwd=args.repo, override=args.override, argv=rest, plan=args.plan)
         elif args.command == "plan-export":
             plan_export(args.phase)
         elif args.command == "stop":
