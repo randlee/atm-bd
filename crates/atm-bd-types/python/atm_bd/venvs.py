@@ -54,14 +54,14 @@ def _matches(python: Path, name: str, version: str) -> bool:
         return False
 
 
-def skill_version(repo: Path, profile: str) -> str | None:
+def skill_version(repo: Path, profile: str, *, allow_unversioned: bool = False) -> str | None:
     for harness in (".claude", ".codex", ".cursor"):
         path = repo / harness / "skills" / profile / "SKILL.md"
         if path.is_file():
             match = re.search(r"(?m)^version:\s*['\"]?([^\s'\"]+)", path.read_text(encoding="utf-8"))
-            if not match:
-                return None
-            return str(Version(match.group(1)))
+            if not match and not allow_unversioned:
+                raise CommandFailure(f"PROFILE_VERSION_INVALID: {path} has no version")
+            return str(Version(match.group(1))) if match else None
     return None
 
 

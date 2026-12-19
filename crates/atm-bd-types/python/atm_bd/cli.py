@@ -377,7 +377,7 @@ def install(name: str, repo: Path, argv: Sequence[str] = (), *, pyproject: Path 
         previous = record.read_bytes() if record.exists() else None
         document = tomllib.loads(previous.decode("utf-8")) if previous is not None else {}
         entry = document.get("atm-bd", {}).get("plugins", {}).get(name)
-        old = venvs.skill_version(repo, name)
+        old = venvs.skill_version(repo, name, allow_unversioned=True)
         source = plugins.registry()[name] / "profile.toml"
         incoming = tomllib.loads(source.read_text(encoding="utf-8"))["version"]
         if not isinstance(incoming, str) or (old is not None and not isinstance(old, str)):
@@ -712,7 +712,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         else:
             dist = venvs.distribution(args.plugin)
             selected = str(Version(args.profile_version or dist.version))
-            previous = venvs.skill_version(args.repo, args.plugin)
+            previous = venvs.skill_version(args.repo, args.plugin, allow_unversioned=True)
             if previous is not None and Version(selected) < Version(previous):
                 raise CommandFailure(
                     f"PROFILE_DOWNGRADE: {args.plugin} {previous} -> {selected}; select {previous} or newer"

@@ -163,11 +163,12 @@ def test_install_unversioned_skill_records_baseline(tmp_path, monkeypatch):
     install_sc_gh_stack(tmp_path)
     monkeypatch.setattr("atm_bd.repo_config._prefix", lambda _repo: "test")
     monkeypatch.setattr(venvs, "ensure", lambda *_args, **_kwargs: Path(sys.prefix) / "bin/python")
-    assert venvs.skill_version(tmp_path, "atm-bd-lite") is None
+    with pytest.raises(CommandFailure, match="PROFILE_VERSION_INVALID: .* has no version"):
+        venvs.skill_version(tmp_path, "atm-bd-lite")
     helper = Path(cli.__file__).parent / "skills/atm-beads/scripts/profile-python.py"
     with pytest.raises(ValueError, match="PROFILE_VERSION_INVALID: .* needs a version"):
         runpy.run_path(str(helper))["selected"](tmp_path, "atm-bd-lite")
-    with pytest.raises(CommandFailure, match="PROFILE_ENVIRONMENT_INVALID: run `atm-bd install atm-bd-lite`"):
+    with pytest.raises(CommandFailure, match="PROFILE_VERSION_INVALID: .* has no version"):
         cli._runtime_route_root("atm-bd-lite", tmp_path)
     assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
     assert venvs.skill_version(tmp_path, "atm-bd-lite") == venvs.distribution("atm-bd-lite").version
