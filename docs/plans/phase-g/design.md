@@ -1,5 +1,7 @@
 # Phase g: behaviour-neutral repository layout
 
+Release: 0.26.0 (Rand 2026-12-19).
+
 Request (Rand 2026-12-19): refactor the code layout with no behaviour change, based on the completed phase e and phase f.1 work. Base: integrate/phase-g @ 7c364e54 (phase e top f6b1361f + phase-f.1 5080ec68).
 
 ## Rule
