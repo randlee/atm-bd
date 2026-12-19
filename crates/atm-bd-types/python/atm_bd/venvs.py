@@ -90,7 +90,7 @@ def github_repo(dist) -> str:
     )
 
 
-def ensure(dist, version: str) -> Path:
+def ensure(dist, version: str, *, wheel: Path | None = None, pyproject: Path | None = None) -> Path:
     name = dist.metadata["Name"]
     target = environment(name, version)
     python = target / "bin/python"
@@ -104,10 +104,19 @@ def ensure(dist, version: str) -> Path:
         )
     try:
         target.parent.mkdir(parents=True, exist_ok=True)
-        if getattr(dist, "version", None) and Version(version) == Version(dist.version):
-            shutil.copytree(sys.prefix, target, symlinks=True)
-            return python
         subprocess.run([sys.executable, "-m", "venv", str(target)], check=True)
+        if getattr(dist, "version", None) and Version(version) == Version(dist.version) and (wheel or pyproject):
+            packages = [
+                str(wheel)
+                if wheel
+                else str(pyproject.parent)
+                if pyproject and canonicalize_name(name) == "atm-bd"
+                else f"atm-bd=={importlib.metadata.version('atm-bd')}"
+            ]
+            if canonicalize_name(name) != "atm-bd":
+                packages.append(str(pyproject.parent) if pyproject else f"{name}=={version}")
+            subprocess.run([str(python), "-m", "pip", "install", *packages], check=True)
+            return python
         install = subprocess.run([str(python), "-m", "pip", "install", f"{name}=={version}"], check=False)
         if install.returncode:
             repo = github_repo(dist)
@@ -139,9 +148,9 @@ def ensure(dist, version: str) -> Path:
                     digest, _, filename = line.partition(" ")
                     if filename:
                         checksums[filename.strip().lstrip("*")] = digest
-                for wheel in wheels:
-                    if checksums.get(wheel.name) != hashlib.sha256(wheel.read_bytes()).hexdigest():
-                        raise CommandFailure(f"PROFILE_WHEEL_INVALID: checksum missing or incorrect for {wheel.name}")
+                for asset in wheels:
+                    if checksums.get(asset.name) != hashlib.sha256(asset.read_bytes()).hexdigest():
+                        raise CommandFailure(f"PROFILE_WHEEL_INVALID: checksum missing or incorrect for {asset.name}")
                 subprocess.run(
                     [str(python), "-m", "pip", "install", "--find-links", directory, f"{name}=={version}"],
                     check=True,
@@ -151,7 +160,7 @@ def ensure(dist, version: str) -> Path:
     except Exception as error:
         shutil.rmtree(target, ignore_errors=True)
         raise CommandFailure(
-            f"PROFILE_VERSION_UNAVAILABLE: {error}; retry atm-bd install <profile> {version}"
+            f"PROFILE_VERSION_UNAVAILABLE: {error}; run uv build, then retry atm-bd install <profile> {version} --wheel <path>"
         ) from error
 
 
