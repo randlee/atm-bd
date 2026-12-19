@@ -49,3 +49,66 @@ def test_profile_selection_refuses_absent_or_ambiguous_wheel(tmp_path, monkeypat
     metadata.write_text("[atm_bd.plugins]\nother = module:Profile\n")
     with pytest.raises(ValueError, match="found 0"):
         selected(repo, "second")
+
+
+def test_primary_root_from_primary_worktree_and_subdirectory(tmp_path):
+    import subprocess
+
+    primary_root = runpy.run_path(str(HELPER))["primary_root"]
+    primary = tmp_path / "primary"
+    subprocess.run(["git", "init", "-q", str(primary)], check=True)
+    subprocess.run(
+        [
+            "git",
+            "-C",
+            str(primary),
+            "-c",
+            "user.name=T",
+            "-c",
+            "user.email=t@t",
+            "commit",
+            "-q",
+            "--allow-empty",
+            "-m",
+            "b",
+        ],
+        check=True,
+    )
+    subprocess.run(["git", "-C", str(primary), "worktree", "add", "-q", "-b", "w", str(tmp_path / "wt")], check=True)
+    (tmp_path / "wt/sub").mkdir()
+    for start in (primary, tmp_path / "wt", tmp_path / "wt/sub"):
+        assert primary_root(start) == primary.resolve()
+    with pytest.raises(ValueError, match="REPO_NOT_FOUND: .* pass an explicit path"):
+        primary_root(tmp_path)
+
+
+def test_atm_bd_root_from_worktree_and_outside(tmp_path, monkeypatch, capsys):
+    import subprocess
+
+    from atm_bd import cli
+
+    primary = tmp_path / "primary"
+    subprocess.run(["git", "init", "-q", str(primary)], check=True)
+    subprocess.run(
+        [
+            "git",
+            "-C",
+            str(primary),
+            "-c",
+            "user.name=T",
+            "-c",
+            "user.email=t@t",
+            "commit",
+            "-q",
+            "--allow-empty",
+            "-m",
+            "b",
+        ],
+        check=True,
+    )
+    subprocess.run(["git", "-C", str(primary), "worktree", "add", "-q", "-b", "w", str(tmp_path / "wt")], check=True)
+    monkeypatch.chdir(tmp_path / "wt")
+    assert cli.main(["root"]) == 0
+    assert capsys.readouterr().out.strip() == str(primary.resolve())
+    assert cli.main(["root", str(tmp_path)]) == 1
+    assert "REPO_NOT_FOUND" in capsys.readouterr().err

@@ -18,7 +18,7 @@ metadata:
 ```
 set -euo pipefail
 SOURCE_REPO='{{ worktree_path | string | cdata_escape }}'
-REPO=$(git -C "$SOURCE_REPO" rev-parse --show-toplevel)
+REPO=$(atm-bd root "$SOURCE_REPO")
 PHASE='{{ phase | string | cdata_escape }}'
 ROOT='{{ root | string | cdata_escape }}'
 REPO_NAME=$(basename "$REPO")
@@ -55,7 +55,7 @@ The output is `site/reports/<version>/<profile>/phase-<phase>/`; the generated P
     <step id="c"><![CDATA[Read and acknowledge inbox messages. Close the bead and task with the report commit SHA:
 ```
 set -euo pipefail
-REPO=$(git -C '{{ worktree_path | string | cdata_escape }}' rev-parse --show-toplevel)
+REPO=$(atm-bd root '{{ worktree_path | string | cdata_escape }}')
 SHA=$(git -C "${REPO}-worktrees/phase-report-{{ phase | string | cdata_escape }}" rev-parse HEAD)
 bd close {{ task_id | string | cdata_escape }}
 VARS="${TMPDIR:-/tmp}/{{ task_id | string | cdata_escape }}-report-close.json"

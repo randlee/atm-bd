@@ -5,11 +5,14 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
 TEMPLATE = Path(__file__).resolve().parents[1] / "templates/dev.xml.j2"
+SOURCE = Path(__file__).resolve().parents[3] / "crates/atm-bd-types/python"
+OWNER = SOURCE / "atm_bd/skills/atm-beads/scripts/profile-python.py"
 
 
 def test_reassigned_dev_gate_finds_worktree_by_branch(tmp_path):
@@ -20,9 +23,7 @@ def test_reassigned_dev_gate_finds_worktree_by_branch(tmp_path):
     home.mkdir()
     primary = tmp_path / "primary"
     remote = tmp_path / "remote.git"
-    subprocess.run(
-        ["git", "init", "--bare", "-q", "-b", "main", str(remote)], check=True
-    )
+    subprocess.run(["git", "init", "--bare", "-q", "-b", "main", str(remote)], check=True)
     subprocess.run(["git", "init", "-q", "-b", "main", str(primary)], check=True)
     (primary / "tracked.txt").write_text("base\n")
     subprocess.run(["git", "-C", str(primary), "add", "tracked.txt"], check=True)
@@ -41,12 +42,8 @@ def test_reassigned_dev_gate_finds_worktree_by_branch(tmp_path):
         ],
         check=True,
     )
-    subprocess.run(
-        ["git", "-C", str(primary), "remote", "add", "origin", str(remote)], check=True
-    )
-    subprocess.run(
-        ["git", "-C", str(primary), "push", "-q", "origin", "main"], check=True
-    )
+    subprocess.run(["git", "-C", str(primary), "remote", "add", "origin", str(remote)], check=True)
+    subprocess.run(["git", "-C", str(primary), "push", "-q", "origin", "main"], check=True)
     (primary / ".beads").mkdir()
     binary = tmp_path / "bin"
     binary.mkdir()
@@ -85,23 +82,36 @@ elif args[0] != "update":
 """)
     bd.chmod(0o755)
     fake_atm = binary / "atm"
+    (primary / "templates").mkdir()
+    (primary / "templates/task-start.md.j2").write_text("start")
     fake_atm.write_text(
         """#!/usr/bin/env python3
-import json, os, sys
+import json, os, pathlib, sys
 args = sys.argv[1:]
 received = None
 if "--vars" in args and args[args.index("--vars") + 1] == "-":
     received = json.loads(sys.stdin.read())
+if args[:2] == ["task", "start"]:
+    template = pathlib.Path(args[args.index("--template") + 1])
+    if pathlib.Path.cwd() != pathlib.Path(os.environ["PRIMARY"]) or not template.is_file():
+        print("template could not be resolved: No such file or directory", file=sys.stderr)
+        sys.exit(1)
 with open(os.environ["ATM_LOG"], "a") as log:
     log.write(json.dumps({"args": args, "vars": received}) + "\\n")
 """
     )
     fake_atm.chmod(0o755)
+    atm_bd = binary / "atm-bd"  # atm-bd root under test: the owner itself, not whichever atm-bd is installed
+    atm_bd.write_text(
+        f"#!{sys.executable}\nimport pathlib, runpy, sys\n"
+        f"print(runpy.run_path({str(OWNER)!r})['primary_root'](pathlib.Path(sys.argv[2] if sys.argv[2:] else '.')))\n"
+    )
+    atm_bd.chmod(0o755)
     variables = tmp_path / "vars.json"
     variables.write_text(
         json.dumps(
             {
-                "templates": "/wheel/templates",
+                "templates": "templates",
                 "task_id": "task",
                 "phase": "p",
                 "profile": "atm-bd-lite",
@@ -122,6 +132,8 @@ with open(os.environ["ATM_LOG"], "a") as log:
     assert 'atm task close "$TASK_ID" completed' in close_block
     assert '--vars "$CLOSE_VARS"' in close_block
     assert '--vars "$(jq' not in close_block
+    assert '"$PRIMARY/.atm-bd/phase-$PHASE.toml"' in close_block
+    assert '(cd "$PRIMARY" && atm task close "$TASK_ID" completed' in close_block
     gate = re.search(r"```bash\n(.*?)```", rendered, re.DOTALL)
     assert gate is not None
     worktree = home / "work/sprint-a"
@@ -137,7 +149,7 @@ with open(os.environ["ATM_LOG"], "a") as log:
         "ATM_IDENTITY": "dev-x",
         "ATM_TASK_SCRATCH": str(tmp_path / "scratch"),
     }
-    subprocess.run(
+    first = subprocess.run(
         ["bash", "-c", gate.group(1)],
         cwd=primary,
         env=env,
@@ -145,6 +157,10 @@ with open(os.environ["ATM_LOG"], "a") as log:
         text=True,
         check=True,
     )
+    assert json.loads(state.read_text()) == {
+        "status": "in_progress",
+        "assignee": "dev-x",
+    }, first.stderr
     assert (tmp_path / "scratch/task-worktree").read_text().strip() == str(worktree)
     (worktree / "unfinished.txt").write_text("work from X")
     subprocess.run(
@@ -173,7 +189,7 @@ with open(os.environ["ATM_LOG"], "a") as log:
     )
     subprocess.run(
         ["bash", "-c", gate.group(1)],
-        cwd=primary,
+        cwd=worktree,  # the gate started inside the worktree still finds the primary
         env=env,
         capture_output=True,
         text=True,
@@ -184,9 +200,7 @@ with open(os.environ["ATM_LOG"], "a") as log:
         "status": "in_progress",
         "assignee": "dev-y",
     }
-    calls = [
-        json.loads(line) for line in (tmp_path / "atm.log").read_text().splitlines()
-    ]
+    calls = [json.loads(line) for line in (tmp_path / "atm.log").read_text().splitlines()]
     starts = [call for call in calls if call["args"][:3] == ["task", "start", "task"]]
     assert len(starts) == 2
     assert [call["vars"] for call in starts] == [

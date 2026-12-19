@@ -40,6 +40,7 @@ def scratch(tmp_path, monkeypatch):
     cfg, sent = config(tmp_path), []
     monkeypatch.setenv("ATM_IDENTITY", "lead")
     monkeypatch.chdir(repo)
+    subprocess.run(["git", "init", "-q"], check=True)  # phase commands run in a checkout
     monkeypatch.setattr(plugins, "resolve", lambda _name, _repo: Plain())
     monkeypatch.setattr(plugins, "registry", lambda: {"plain": files})
     monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: cfg)

@@ -9,7 +9,9 @@ from pathlib import Path
 
 import pytest
 
-SCRIPT = Path(__file__).resolve().parents[2] / "python/atm_bd/skills/atm-beads/scripts/resolve-role"
+SOURCE = Path(__file__).resolve().parents[2] / "python"
+OWNER = SOURCE / "atm_bd/skills/atm-beads/scripts/profile-python.py"
+SCRIPT = SOURCE / "atm_bd/skills/atm-beads/scripts/resolve-role"
 
 
 @pytest.mark.parametrize("names", [[], ["reviewer"], ["reviewer", "reviewer-two"]])
@@ -33,6 +35,12 @@ def test_resolve_role_uses_roster(tmp_path, names):
     atm = binary / "atm"
     atm.write_text('#!/bin/sh\nprintf "%s\\n" "$ROSTER"\n')
     atm.chmod(0o755)
+    atm_bd = binary / "atm-bd"  # atm-bd root under test: the owner itself, not whichever atm-bd is installed
+    atm_bd.write_text(
+        f"#!{sys.executable}\nimport pathlib, runpy, sys\n"
+        f"print(runpy.run_path({str(OWNER)!r})['primary_root'](pathlib.Path(sys.argv[2] if sys.argv[2:] else '.')))\n"
+    )
+    atm_bd.chmod(0o755)
     roster = {"members": [{"name": name, "agent_type": "qa"} for name in names]}
     env = {
         **os.environ,

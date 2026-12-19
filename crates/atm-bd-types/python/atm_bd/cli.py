@@ -64,8 +64,12 @@ def plan_export(phase_name: str, *, cwd: Path | None = None) -> None:
     print(f"Wrote {index}, {dag} and {bead_export}")
 
 
+def _repo(cwd: Path | None, start: Path | None = None) -> Path:  # ADR-ABD-0001: the primary checkout
+    return cwd.resolve() if cwd else Path(venvs.primary_root(start or Path.cwd()))
+
+
 def _config(phase_name: str, cwd: Path | None) -> tuple[PhaseConfig, Path]:
-    beads_repo = (Path.cwd() if cwd is None else cwd).resolve()
+    beads_repo = _repo(cwd)
     config = phase.load(beads_repo, phase_name)
     if isinstance(config, Refusal):
         raw = phase._raw(beads_repo / ".atm-bd" / f"phase-{phase_name}.toml")
@@ -162,7 +166,7 @@ def verify(
     argv: Sequence[str] = (),
     plan: Path | None = None,
 ) -> None:
-    repo = (Path.cwd() if cwd is None else cwd).resolve()
+    repo = _repo(cwd, plan.parent if plan else None)  # an explicit plan names its own checkout
     loaded = _load(phase_name, repo, argv)
     root, raw = _phase_root(repo, phase_name)
     if plan is None:
@@ -250,7 +254,7 @@ def start(phase_name: str, *, cwd: Path | None = None, override: bool = False, a
 
 
 def stop(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()) -> None:
-    beads_repo = (Path.cwd() if cwd is None else cwd).resolve()
+    beads_repo = _repo(cwd)
     identity = phase.load_identity_for_stop(beads_repo, phase_name)
     if not isinstance(identity, tuple):
         raise CommandFailure(identity.message(Hook.STOP))
@@ -635,7 +639,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         commands.add_parser(name).add_argument("--phase", required=True)
     for name in ("start", "verify"):
         commands.choices[name].add_argument("--override", action="store_true")
-    commands.choices["verify"].add_argument("--plan", type=Path)
+    commands.choices["verify"].add_argument("--plan", type=lambda value: Path(value).resolve())
+    commands.add_parser("root").add_argument("path", type=Path, nargs="?")
     commands.choices["queues"].description = (
         "Status report for the phase-lead, the user or an oversight agent, as one JSON object. `must_fix` comes "
         "first: each error of the `verify` check with its remedy; fix them now. `running` is false when the phase "
@@ -672,11 +677,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error(f"unrecognized arguments: {' '.join(rest)}")
     try:
         if hasattr(args, "phase"):
-            config, repo = _config(args.phase, None)
+            config, repo = _config(args.phase, _repo(None, args.plan.parent if getattr(args, "plan", None) else None))
             if config.plugin.profile not in plugins.registry():
-                helper = Path(venvs.__file__).parent / "skills/atm-beads/scripts/profile-python.py"
                 try:
-                    python = Path(runpy.run_path(str(helper))["selected"](repo, config.plugin.profile))
+                    python = Path(runpy.run_path(str(venvs.PROFILE_PYTHON))["selected"](repo, config.plugin.profile))
                 except (OSError, ValueError) as error:
                     raise CommandFailure(str(error)) from error
                 if Path(sys.prefix).resolve() != python.parent.parent.resolve():
@@ -707,6 +711,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             findings = lint(args.repo, args.profile, report_count=True)
             print("\n".join(findings)) if findings else None
             return int(bool(findings))
+        elif args.command == "root":
+            print(_repo(None, args.path))
         elif args.command == "profiles":
             print("\n".join(profiles()))
         elif args.command == "install-hooks":

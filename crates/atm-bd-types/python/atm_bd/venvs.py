@@ -20,6 +20,9 @@ from packaging.version import Version
 
 from .cron_errors import CommandFailure
 
+PROFILE_PYTHON = Path(__file__).parent / "skills/atm-beads/scripts/profile-python.py"  # root and env owner
+primary_root = runpy.run_path(str(PROFILE_PYTHON))["primary_root"]
+
 
 def distribution(profile: str):
     for entry in importlib.metadata.entry_points(group="atm_bd.plugins"):
@@ -37,19 +40,11 @@ def environment(dist: str, version: str, home: Path | None = None) -> Path:
 
 
 def _matches(python: Path, name: str, version: str) -> bool:
+    code = "import importlib.metadata as m,sys; sys.exit(m.version(sys.argv[1]) != sys.argv[2])"
     try:
-        result = subprocess.run(
-            [
-                str(python),
-                "-Ic",
-                "import importlib.metadata as m,sys; sys.exit(m.version(sys.argv[1]) != sys.argv[2])",
-                name,
-                version,
-            ],
-            capture_output=True,
-            check=False,
+        return (
+            subprocess.run([str(python), "-Ic", code, name, version], capture_output=True, check=False).returncode == 0
         )
-        return result.returncode == 0
     except OSError:
         return False
 
@@ -74,11 +69,8 @@ def github_repo(dist) -> str:
     ]
     for candidate in candidates:
         parsed = urlparse(candidate)
-        if (
-            parsed.scheme == "https"
-            and parsed.netloc == "github.com"
-            and re.fullmatch(r"/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/?", parsed.path)
-        ):
+        on_github = parsed.scheme == "https" and parsed.netloc == "github.com"
+        if on_github and re.fullmatch(r"/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/?", parsed.path):
             return parsed.path.strip("/").removesuffix(".git")
     raise CommandFailure(
         f"PROFILE_HOMEPAGE_INVALID: {dist.metadata['Name']} needs a GitHub Homepage in distribution metadata"
@@ -170,8 +162,7 @@ def ensure(dist, version: str, *, wheel: Path | None = None, pyproject: Path | N
 
 
 def floor_warning(repo: Path, profile: str, dist) -> str | None:
-    helper = Path(__file__).parent / "skills/atm-beads/scripts/profile-python.py"
-    python = runpy.run_path(str(helper))["selected"](repo, profile)
+    python = runpy.run_path(str(PROFILE_PYTHON))["selected"](repo, profile)
     script = (
         "import importlib.metadata as m,json,sys; "
         "print(json.dumps([m.version('atm-bd'),m.requires(sys.argv[1]) or []]))"

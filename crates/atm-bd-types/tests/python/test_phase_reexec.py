@@ -23,11 +23,13 @@ def phase_repo(tmp_path, monkeypatch):
     skill.parent.mkdir(parents=True)
     skill.write_text('---\nname: example\nversion: "1.2.3"\n---\n')
     monkeypatch.chdir(repo)
+    monkeypatch.setattr(cli.venvs, "primary_root", lambda _: repo)  # these tests patch subprocess.run
     return repo
 
 
 def test_queues_reexecs_in_environment_with_pinned_profile(tmp_path, monkeypatch, capfd):
     repo = phase_repo(tmp_path, monkeypatch)
+    subprocess.run(["git", "init", "-q"], check=True)  # the re-exec'd child finds the root itself
     target = Path.home() / ".local/share/atm-bd/venvs/example-1.2.3"
     venv.EnvBuilder(with_pip=False).create(target)
     site = target / "lib" / f"python{sys.version_info.major}.{sys.version_info.minor}" / "site-packages"

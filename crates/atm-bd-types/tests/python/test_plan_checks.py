@@ -202,6 +202,40 @@ def test_validate_plan_skips_models_for_closed_pre_model_phase(tmp_path, monkeyp
     cli.verify("c", cwd=tmp_path, plan=plan.relative_to(tmp_path))
 
 
+def test_verify_explicit_plan_from_outside_repository_uses_that_plan(tmp_path, monkeypatch, capsys):
+    import subprocess
+
+    from atm_bd import cli
+
+    repo = tmp_path / "primary"
+    (repo / ".atm-bd").mkdir(parents=True)
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    (repo / ".atm-bd/phase-p.toml").write_text(
+        'phase = "p"\nteam = "team"\nphase-lead = "lead"\nintegration_branch = "main"\n'
+        'root = "x-phase-p"\n[plugin]\nprofile = "stub"\n'
+    )
+    plan = repo / "plans/phase-p/phase-p.beads.jsonl"
+    plan.parent.mkdir(parents=True)
+    rows = [{"id": "x-phase-p", "status": "closed"}, {"id": "explicit-plan-row"}]
+    plan.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    outside = tmp_path / "elsewhere"
+    outside.mkdir()
+    observed = []
+
+    class Profile:
+        def validate_plan(self, ctx, beads):
+            observed.append((ctx.beads_repo, beads))
+            return []
+
+    monkeypatch.setattr(cli.plugins, "resolve", lambda *_: Profile())
+    monkeypatch.setattr(cli.plugins, "registry", lambda: {"stub": repo})
+    monkeypatch.setattr(cli.Bd, "phase", lambda *_args, **_kwargs: pytest.fail("must use the explicit plan"))
+    monkeypatch.chdir(outside)
+    assert cli.main(["verify", "--phase", "p", "--plan", str(plan)]) == 0, capsys.readouterr().err
+    assert observed == [(repo, rows)]
+    assert "phase p: valid" in capsys.readouterr().out
+
+
 def test_verify_skips_models_for_closed_live_root_with_open_legacy_child(tmp_path, monkeypatch):
     from types import SimpleNamespace
 
