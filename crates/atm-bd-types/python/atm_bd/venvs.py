@@ -94,12 +94,13 @@ def ensure(dist, version: str, *, wheel: Path | None = None, pyproject: Path | N
     if python.is_file() and _matches(python, name, version):
         running = importlib.metadata.version("atm-bd")
         if not _matches(python, "atm-bd", running):
+            subprocess.run([str(python), "-m", "ensurepip"], check=False)
             result = subprocess.run(
                 [str(python), "-m", "pip", "install", str(wheel) if wheel else f"atm-bd=={running}"], check=False
             )
             if result.returncode:
                 raise CommandFailure(
-                    f"PROFILE_VERSION_UNAVAILABLE: pip exited {result.returncode}; run uv build, then retry atm-bd install <profile> {version} --wheel <path>"
+                    f"PROFILE_VERSION_UNAVAILABLE: pip exited {result.returncode}; pass the atm-bd wheel with --wheel <atm_bd-*.whl> (from the release assets or uv build), then retry atm-bd install <profile> {version}"
                 )
         return python
     if target.exists():
