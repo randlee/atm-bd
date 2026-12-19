@@ -13,6 +13,8 @@ from pathlib import Path
 import pytest
 from atm_bd import cli, transaction_compiler
 
+pytestmark = pytest.mark.records("REQ-ABD-0040", "REQ-ABD-0047", "REQ-ABD-0048")
+
 FIXTURE = Path(__file__).parents[1] / "fixtures" / "transaction-profile"
 ALWAYS = {
     "hexide",

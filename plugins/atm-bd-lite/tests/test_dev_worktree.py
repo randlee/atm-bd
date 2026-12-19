@@ -9,6 +9,8 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.records("ADR-ABD-0001", "REQ-ABD-0068")
+
 TEMPLATE = Path(__file__).resolve().parents[1] / "templates/dev.xml.j2"
 
 
@@ -90,6 +92,7 @@ elif args[0] != "update":
     fake_atm.write_text(
         """#!/usr/bin/env python3
 import json, os, pathlib, sys
+
 args = sys.argv[1:]
 received = None
 if "--vars" in args and args[args.index("--vars") + 1] == "-":

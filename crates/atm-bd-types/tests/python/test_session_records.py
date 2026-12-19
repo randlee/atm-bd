@@ -6,6 +6,8 @@ import pytest
 from atm_bd.session_start import claude, codex
 from atm_bd.session_start import session_start_shared as shared
 
+pytestmark = pytest.mark.records("REQ-ABD-0036")
+
 
 @pytest.mark.parametrize("tool", ["claude", "codex", "cursor"])
 def test_record_preserves_existing_fields_and_harness_specific_mode(tmp_path, monkeypatch, tool):

@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.records("ADR-ABD-0001", "REQ-ABD-0081")
+
 HELPER = Path(__file__).resolve().parents[2] / "python/atm_bd/skills/atm-beads/scripts/profile-python.py"
 OWNER = runpy.run_path(str(HELPER))
 selected, repo_root = OWNER["selected"], OWNER["repo_root"]

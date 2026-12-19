@@ -10,6 +10,8 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.records("REQ-ABD-0016")
+
 PROFILE = Path(__file__).resolve().parents[1]
 
 

@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 
 import pytest
+from records_marker import check
 
 CRATE = Path(__file__).resolve().parents[2]
 
@@ -122,3 +123,8 @@ def source_profile_assets_for_install_tests(request, monkeypatch, tmp_path):
         shutil.copytree(source / name, skill / name)
     registry = plugins.registry()
     monkeypatch.setattr(plugins, "registry", lambda: {**registry, "atm-bd-lite": assets})
+
+
+@pytest.hookimpl(tryfirst=True)  # before -k/-m deselection, so the allowlist check sees whole files
+def pytest_collection_modifyitems(items):
+    check(items, Path(__file__).resolve().parent)

@@ -8,6 +8,8 @@ import pytest
 from atm_bd import route_hook, transaction_compiler
 from route_double import exercise
 
+pytestmark = pytest.mark.records("ADR-ABD-0010")
+
 
 def test_compiler_refuses_invalid_hook_and_cron_timeouts(tmp_path):
     (tmp_path / "profile.toml").write_text('name = "fixture"\ncron = "cron.py"\n[hooks]\n"task.start" = "hook.py"\n')

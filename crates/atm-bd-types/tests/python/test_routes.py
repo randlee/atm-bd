@@ -6,6 +6,8 @@ import pytest
 from atm_bd import routes
 from atm_bd_types import HookReply, Refusal
 
+pytestmark = pytest.mark.records("ADR-ABD-0010", "ADR-ABD-0001")
+
 
 class Request:
     phase = "a"

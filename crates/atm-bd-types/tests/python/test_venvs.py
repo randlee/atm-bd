@@ -6,6 +6,8 @@ import pytest
 from atm_bd import venvs
 from atm_bd.cron_errors import CommandFailure
 
+pytestmark = pytest.mark.records("REQ-ABD-0081")
+
 
 def test_matches_ignores_python_environment(tmp_path, monkeypatch):
     import subprocess

@@ -1,8 +1,18 @@
 """Fixtures shared by the lite test suite."""
 
+import runpy
 import subprocess
+from pathlib import Path
 
 import pytest
+
+HERE = Path(__file__).resolve().parent
+check = runpy.run_path(str(HERE.parents[2] / "crates/atm-bd-types/tests/python/records_marker.py"))["check"]
+
+
+@pytest.hookimpl(tryfirst=True)  # before -k/-m deselection, so the allowlist check sees whole files
+def pytest_collection_modifyitems(items):
+    check(items, HERE)
 
 
 @pytest.fixture

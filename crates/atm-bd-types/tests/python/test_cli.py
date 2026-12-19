@@ -18,6 +18,8 @@ from atm_bd.profile import CoreProfile
 from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, Queues, Refusal, TaskFact, TaskState, load_phase_config
 from conftest import install_sc_gh_stack
 
+pytestmark = pytest.mark.records("REQ-ABD-0036", "ADR-ABD-0001")
+
 
 @pytest.fixture(autouse=True)
 def start_caller(monkeypatch):

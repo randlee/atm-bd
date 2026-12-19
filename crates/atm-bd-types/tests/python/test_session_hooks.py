@@ -9,6 +9,8 @@ from pathlib import Path
 import pytest
 from atm_bd.session_start import install, runner
 
+pytestmark = pytest.mark.records("REQ-ABD-0043", "REQ-ABD-0036", "ADR-ABD-0001")
+
 
 @pytest.fixture
 def hook_home(tmp_path, monkeypatch):

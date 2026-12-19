@@ -10,6 +10,8 @@ import atm_bd
 import pytest
 import yaml
 
+pytestmark = pytest.mark.records("ADR-ABD-0004")
+
 KIT = Path(atm_bd.__file__).resolve().parent
 QA_KIT = KIT / "qa"
 BEAD_SCHEMAS = KIT / "skills" / "atm-beads" / "schemas"

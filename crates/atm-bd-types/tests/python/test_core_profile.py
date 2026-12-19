@@ -11,6 +11,8 @@ from atm_bd import atm, cli, plugins
 from atm_bd.profile import CoreProfile, context, launcher
 from atm_bd_types import Queues
 
+pytestmark = pytest.mark.records("REQ-ABD-0036", "REQ-ABD-0004")
+
 
 class Plain(CoreProfile):
     """A profile that overrides nothing."""

@@ -71,6 +71,8 @@ cache-keys = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests/python"]
+addopts = "--strict-markers"
+markers = ["records(*ids): the REQ/ADR/NFR records under docs/atm-bd that the test verifies"]
 
 [tool.ruff]
 line-length = 120

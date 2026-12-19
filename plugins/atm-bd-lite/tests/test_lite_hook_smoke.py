@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
 from atm_bd import profile as core_profile
 from atm_bd import route_hook, routes
 from atm_bd_lite import PhaseProfile
@@ -16,6 +17,8 @@ from atm_bd_types import HookReply
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "crates/atm-bd-types/tests/python"))
 from route_double import ATM_HOOK_MODULE_CONTRACT, atm_envelope, exercise
+
+pytestmark = pytest.mark.records("ADR-ABD-0010")
 
 
 def test_lite_registers_core_router_and_cron_module(tmp_path):

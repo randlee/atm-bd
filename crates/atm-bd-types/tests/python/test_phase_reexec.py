@@ -11,6 +11,8 @@ from types import SimpleNamespace
 import pytest
 from atm_bd import cli
 
+pytestmark = pytest.mark.records("REQ-ABD-0081", "ADR-ABD-0001")
+
 
 def phase_repo(tmp_path, monkeypatch):
     repo = tmp_path / "repo"

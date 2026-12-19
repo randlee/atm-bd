@@ -6,6 +6,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
+pytestmark = pytest.mark.records("REQ-ABD-0081")
+
 FIXTURE = Path(__file__).parent / "fixtures/phase-report"
 COLLECTOR = Path(__file__).parent.parent / "scripts/lite-phase-collect.py"
 RENDERER = Path(__file__).parent.parent / "scripts/lite-report-render.sh"

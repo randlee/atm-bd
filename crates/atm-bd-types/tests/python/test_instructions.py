@@ -8,6 +8,8 @@ from types import SimpleNamespace
 import pytest
 from atm_bd import cli, instructions
 
+pytestmark = pytest.mark.records("REQ-ABD-0043")
+
 
 @pytest.fixture(autouse=True)
 def default_team(monkeypatch):
