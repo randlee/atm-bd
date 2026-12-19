@@ -4,7 +4,8 @@
 
 **1. Hand off to the plan gate**
 
-Run `atm-bd verify --phase <phase>` and fix all blocking findings. Then
+Run the pattern's plan validator and fix all blocking findings. Confirm the
+wave table's critical path, width and `must_follow` count. Then
 follow the active profile's documented plan-gate procedure to dispatch the
 review to the profile QA role. If that profile provides no plan gate, report the
 missing gate instead of claiming plan QA has passed.
