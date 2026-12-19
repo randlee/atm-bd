@@ -885,7 +885,7 @@ def test_queues_lists_core_dispatch_errors_for_a_non_lite_profile(tmp_path, monk
         tmp_path / "profile-assets",
         "stub.cron",
     )
-    assert calls[0][4] == {"templates": ".atm-bd/stub/templates"}
+    assert calls[0][4] == {"templates": ".atm-bd/stub/templates", "primary": str(tmp_path)}
 
 
 def test_lite_queues_golden_output_without_profile_queue_warnings(tmp_path, monkeypatch, capsys):

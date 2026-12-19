@@ -323,7 +323,7 @@ def _dispatch_warnings(loaded: _Loaded) -> list[str]:
         ready,
         template_root,
         f"{profile}.cron",
-        extra_values=lambda _bead: {"templates": f".atm-bd/{profile}/templates"},
+        extra_values=lambda _bead: {"templates": f".atm-bd/{profile}/templates", "primary": str(ctx.beads_repo)},
     )
     return [skip["body"] for skip in skips]
 

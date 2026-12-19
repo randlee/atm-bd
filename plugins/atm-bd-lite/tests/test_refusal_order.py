@@ -26,6 +26,7 @@ def render(tmp_path, name):
                 "phase": "p1",
                 "profile": "lite",
                 "worktree_path": "/tmp/work",
+                "primary": str(tmp_path),
             }
         )
     )
