@@ -3,9 +3,9 @@ name: lite-dev-assignment
 version: 1.0.0
 description: Lite development and stack task.
 format: xml
-required_variables: [templates, task_id, phase, profile]
+required_variables: [templates, task_id, phase, profile, primary]
 metadata:
-  examples: {default: {templates: .atm-bd/atm-bd-lite/templates, task_id: example, phase: example, profile: example}}
+  examples: {default: {templates: /example/templates, task_id: example, phase: example, profile: example, primary: /work/project}}
   type: dev-assignment
 ---
 <dev-task id="{{ task_id }}">
@@ -18,14 +18,11 @@ Read your own bead with `bd show {{ task_id | string | cdata_escape }} --json` f
 set -euo pipefail
 TASK_ID='{{ task_id | string | cdata_escape }}'
 PHASE='{{ phase | string | cdata_escape }}'
-# ADR-ABD-0001: task hooks run from atm-bd's primary checkout.
-PRIMARY=$(git rev-parse --show-toplevel)
+PRIMARY='{{ primary | string | cdata_escape }}' # ADR-ABD-0001: atm-bd uses its primary checkout
 jq -cn --arg phase "$PHASE" --arg task_id "$TASK_ID" '{phase:$phase,task_id:$task_id}' | (cd "$PRIMARY" && atm task start "$TASK_ID" --template {{ templates | string | cdata_escape }}/task-start.md.j2 --vars -)
 ```
 
 For a refusal or cancellation, follow REQ-ABL-0037: if you hold a claim on the bead, run `bd update <task> --status open`, verify the bead is open, then close the ATM task as `refused` or `cancelled`.
-
-For a manual phase-ready overview, `bd ready -l phase-<phase> --exclude-label anchor -n 0 --json` reports the same eligible ready set the cron derives (REQ-ABL-0044).
 
 Your only write to your own task bead during normal work is the final `bd close` below; the task hooks do the rest. Run no cache commands; hooks refresh what they read. The only `bd` writes below are to the stack bead.
 Run this setup block from the primary checkout; it locks the stack and creates an isolated worktree:
@@ -37,8 +34,8 @@ PHASE='{{ phase | string | cdata_escape }}'
 ROW=$(bd show "$TASK_ID" --json | jq -e '.[0]')
 BRANCH=$(printf '%s' "$ROW" | jq -er '.metadata.branch')
 STACK=$(printf '%s' "$ROW" | jq -er '.metadata.stack_bead')
-PRIMARY=$(git rev-parse --show-toplevel)
-# ADR-ABD-0001, ADR-ABD-0007: resolve repository files from the primary checkout.
+PRIMARY='{{ primary | string | cdata_escape }}' # ADR-ABD-0001: atm-bd uses its primary checkout
+# ADR-ABD-0007: resolve repository files using repository-relative paths.
 REPO=$(sed -n 's/^repo = "\([^"]*\)"/\1/p' "$PRIMARY/.atm-bd/phase-$PHASE.toml")
 test -n "$REPO"
 ROOT="${TMPDIR:-/tmp}/lite-repo-$TASK_ID"
@@ -60,8 +57,8 @@ PHASE='{{ phase | string | cdata_escape }}'
 ROW=$(bd show "$TASK_ID" --json | jq -e '.[0]')
 BRANCH=$(printf '%s' "$ROW" | jq -er '.metadata.branch')
 STACK=$(printf '%s' "$ROW" | jq -er '.metadata.stack_bead')
-PRIMARY=$(git rev-parse --show-toplevel)
-# ADR-ABD-0001, ADR-ABD-0007: resolve repository files from the primary checkout.
+PRIMARY='{{ primary | string | cdata_escape }}' # ADR-ABD-0001: atm-bd uses its primary checkout
+# ADR-ABD-0007: resolve repository files using repository-relative paths.
 REPO=$(sed -n 's/^repo = "\([^"]*\)"/\1/p' "$PRIMARY/.atm-bd/phase-$PHASE.toml")
 WORKTREE="${TMPDIR:-/tmp}/lite-work-$TASK_ID"
 bd update "$STACK" --if-assignee '' --assignee "$ATM_IDENTITY" --status in_progress
@@ -86,8 +83,8 @@ PHASE='{{ phase | string | cdata_escape }}'
 ROW=$(bd show "$TASK_ID" --json | jq -e '.[0]')
 BRANCH=$(printf '%s' "$ROW" | jq -er '.metadata.branch')
 STACK=$(printf '%s' "$ROW" | jq -er '.metadata.stack_bead')
-PRIMARY=$(git rev-parse --show-toplevel)
-# ADR-ABD-0001, ADR-ABD-0007: task.close reads repository settings and templates from primary.
+PRIMARY='{{ primary | string | cdata_escape }}' # ADR-ABD-0001: atm-bd uses its primary checkout
+# ADR-ABD-0007: resolve repository files using repository-relative paths.
 REPO=$(sed -n 's/^repo = "\([^"]*\)"/\1/p' "$PRIMARY/.atm-bd/phase-$PHASE.toml")
 WORKTREE="${TMPDIR:-/tmp}/lite-work-$TASK_ID"
 SCRATCH="${ATM_TASK_SCRATCH:-${TMPDIR:-/tmp}/atm-bd-$TASK_ID}"

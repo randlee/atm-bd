@@ -26,6 +26,7 @@ def test_task_start_uses_primary_checkout_template(tmp_path):
                 "task_id": "task",
                 "phase": "p",
                 "profile": "lite",
+                "primary": str(tmp_path),
             }
         )
     )
@@ -37,6 +38,9 @@ def test_task_start_uses_primary_checkout_template(tmp_path):
     ).stdout
     start = re.search(r"```bash\n(.*?)```", rendered, re.DOTALL)
     assert start
+    assert f"PRIMARY='{tmp_path}'" in start.group(1)
+    assert rendered.count(f"PRIMARY='{tmp_path}'") == 4
+    assert "git rev-parse --show-toplevel" not in rendered
     assert '(cd "$PRIMARY" && atm task start "$TASK_ID"' in start.group(1)
     assert "--template .atm-bd/atm-bd-lite/templates/task-start.md.j2" in start.group(1)
     assert "GATE_CANNOT_RUN" not in rendered

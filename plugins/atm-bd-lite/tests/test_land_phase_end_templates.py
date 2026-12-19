@@ -126,9 +126,8 @@ def test_single_layer_phase_lands_its_pr_without_stack():
     assert "--match-head-commit" in text and "do not call `gh stack merge`" in text
 
 
-@pytest.mark.parametrize(
-    "name", ["dev.xml.j2", "triage.xml.j2", "findings-audit.xml.j2"]
-)
+@pytest.mark.records("REQ-ABL-0044")
+@pytest.mark.parametrize("name", ["triage.xml.j2", "findings-audit.xml.j2"])
 def test_rendered_phase_queries_exclude_anchor_beads(name, tmp_path, compose_render):
     template = TEMPLATES / name
     front = yaml.safe_load(template.read_text(encoding="utf-8").split("---", 2)[1])
