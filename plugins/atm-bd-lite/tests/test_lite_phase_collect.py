@@ -12,6 +12,7 @@ RENDERER = Path(__file__).parent.parent / "scripts/lite-report-render.sh"
 
 
 def test_collects_phase_tasks_history_discrepancies_and_warnings(tmp_path):
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)  # ADR-ABD-0001: collected from a checkout
     bindir = tmp_path / "bin"
     bindir.mkdir()
     bd = bindir / "bd"
