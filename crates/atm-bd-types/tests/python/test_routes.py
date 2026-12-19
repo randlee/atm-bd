@@ -480,13 +480,17 @@ def test_launcher_uses_primary_only_when_phase_exists(tmp_path, monkeypatch, cap
 @pytest.mark.records("ADR-ABD-0001")
 def test_launcher_handles_git_and_missing_phase_errors(tmp_path, monkeypatch, capsys):
     import io
+    import runpy
     import sys
+    from pathlib import Path
 
     from atm_bd import route_hook
 
     def missing_git(*args, **kwargs):
         raise FileNotFoundError("git")
 
+    owner = runpy.run_path(str(Path(route_hook.__file__).parent / "skills/atm-beads/scripts/profile-python.py"))
+    monkeypatch.setattr(route_hook.runpy, "run_path", lambda path: owner)
     monkeypatch.setattr(route_hook.subprocess, "run", missing_git)
     monkeypatch.setattr(sys, "stdin", io.StringIO('{"hook":"task.assign","phase":"a"}'))
     monkeypatch.setattr(sys, "argv", ["route_hook"])

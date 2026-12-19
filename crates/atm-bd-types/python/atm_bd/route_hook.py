@@ -75,10 +75,7 @@ def main():
     try:
         envelope = json.loads(raw)
         if sys.argv[1:2] != ["--worker"]:
-            helper = Path(__file__).with_name("profile-python.py")
-            if not helper.is_file():
-                helper = Path(__file__).parent / "skills/atm-beads/scripts/profile-python.py"
-            owner = runpy.run_path(str(helper))
+            owner = runpy.run_path(str(Path(__file__).with_name("profile-python.py")))
             cwd = Path.cwd()
             primary = owner["repo_root"](cwd)  # ADR-ABD-0001: atm-bd uses its primary checkout
             phase_file = Path(".atm-bd") / f"phase-{envelope.get('phase', '')}.toml"
