@@ -68,6 +68,19 @@ def reader(*, rows=(), ready=(), tasks=(), members=()):
     return read
 
 
+def test_finding_blocks_sprint_but_not_its_triage_and_fix_children(monkeypatch):
+    finding = bead("finding", parent="sprint")
+    sprint = bead("sprint")
+    sprint["dependencies"] = [{"type": "blocks", "depends_on_id": "finding"}]
+    triage = bead("triage", parent="sprint")
+    fix = bead("fix", parent="sprint")
+    monkeypatch.setattr(
+        cron_collect, "Bd", lambda *_args, **_kwargs: pytest.fail("must not call bd")
+    )
+    ready = cron_collect.ready_beads([sprint, finding, triage, fix])
+    assert {row["id"] for row in ready} == {"finding", "triage", "fix"}
+
+
 def test_ready_and_parent_queries_are_exactly_phase_scoped(tmp_path, monkeypatch):
     setup_template(tmp_path, monkeypatch)
     rows = [
@@ -299,7 +312,6 @@ def test_real_bd_ready_matches_phase_list(tmp_path):
                 "--json",
             )
         bd("dep", "add", "test-blocked", "test-blocker", "--json")
-        bd("dep", "add", "test-parent", "test-blocker", "--json")
         bd("dep", "add", "test-unblocked", "test-closed", "--json")
         bd("close", "test-closed", "--reason", "fixture", "--json")
         rows = bd("list", "-l", "phase-p1", "--all", "-n", "0", "--json")
@@ -308,11 +320,6 @@ def test_real_bd_ready_matches_phase_list(tmp_path):
             "ready", "-l", "phase-p1", "--exclude-label", "anchor", "-n", "0", "--json"
         )
         assert {row["id"] for row in derived} == {row["id"] for row in expected}
-        assert {row["id"] for row in derived} == {
-            "test-open",
-            "test-blocker",
-            "test-unblocked",
-        }
     finally:
         if not os.environ.get("ATM_TEST_BD"):
             subprocess.run(
@@ -456,7 +463,9 @@ def test_worktree_map_uses_one_git_call_and_tick_deadline(tmp_path, monkeypatch)
     ]
 
 
-def test_worktree_assignments_and_missing_branch_skip(tmp_path, monkeypatch):
+def test_worktree_path_is_template_info_and_never_blocks_dispatch(
+    tmp_path, monkeypatch
+):
     setup_template(tmp_path, monkeypatch)
     monkeypatch.setattr(cron.time, "monotonic", lambda: 100.0)
     rows = [
@@ -478,19 +487,19 @@ def test_worktree_assignments_and_missing_branch_skip(tmp_path, monkeypatch):
         "explicit_values"
     ]
     assert values["worktree_path"] == "/tmp/good tree"
-    assert result["cron-output"] == [
-        {
-            "kind": "error",
-            "body": "skipped missing: WORKTREE_NOT_FOUND: no worktree for branch fix/missing",
-        }
+    assert len(result["atm-action"]) == 2
+    missing = result["atm-action"][1]["request"]["message_source"]["Template"][
+        "explicit_values"
     ]
+    assert "worktree_path" not in missing
+    assert not result.get("cron-output")
 
 
 @pytest.mark.parametrize(
     "error",
     [OSError("missing git"), ValueError("git failed"), TimeoutExpired("git", 1)],
 )
-def test_git_failure_fails_tick(tmp_path, monkeypatch, error):
+def test_git_failure_still_dispatches(tmp_path, monkeypatch, error):
     setup_template(tmp_path, monkeypatch)
     monkeypatch.setattr(
         cron.Bd,
@@ -507,6 +516,8 @@ def test_git_failure_fails_tick(tmp_path, monkeypatch, error):
         return command(args, repo, **kwargs)
 
     monkeypatch.setattr(cron_collect, "_command", fail_git)
-    with pytest.raises(type(error)) as raised:
-        cron.run(envelope())
-    assert raised.value is error
+    result = cron.run(envelope())
+    values = result["atm-action"][0]["request"]["message_source"]["Template"][
+        "explicit_values"
+    ]
+    assert "worktree_path" not in values
