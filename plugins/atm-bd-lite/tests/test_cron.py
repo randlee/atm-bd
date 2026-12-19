@@ -463,7 +463,9 @@ def test_worktree_map_uses_one_git_call_and_tick_deadline(tmp_path, monkeypatch)
     ]
 
 
-def test_worktree_assignments_and_missing_branch_skip(tmp_path, monkeypatch):
+def test_worktree_path_is_template_info_and_never_blocks_dispatch(
+    tmp_path, monkeypatch
+):
     setup_template(tmp_path, monkeypatch)
     monkeypatch.setattr(cron.time, "monotonic", lambda: 100.0)
     rows = [
@@ -485,19 +487,19 @@ def test_worktree_assignments_and_missing_branch_skip(tmp_path, monkeypatch):
         "explicit_values"
     ]
     assert values["worktree_path"] == "/tmp/good tree"
-    assert result["cron-output"] == [
-        {
-            "kind": "error",
-            "body": "skipped missing: WORKTREE_NOT_FOUND: no worktree for branch fix/missing",
-        }
+    assert len(result["atm-action"]) == 2
+    missing = result["atm-action"][1]["request"]["message_source"]["Template"][
+        "explicit_values"
     ]
+    assert "worktree_path" not in missing
+    assert not result.get("cron-output")
 
 
 @pytest.mark.parametrize(
     "error",
     [OSError("missing git"), ValueError("git failed"), TimeoutExpired("git", 1)],
 )
-def test_git_failure_fails_tick(tmp_path, monkeypatch, error):
+def test_git_failure_still_dispatches(tmp_path, monkeypatch, error):
     setup_template(tmp_path, monkeypatch)
     monkeypatch.setattr(
         cron.Bd,
@@ -514,6 +516,8 @@ def test_git_failure_fails_tick(tmp_path, monkeypatch, error):
         return command(args, repo, **kwargs)
 
     monkeypatch.setattr(cron_collect, "_command", fail_git)
-    with pytest.raises(type(error)) as raised:
-        cron.run(envelope())
-    assert raised.value is error
+    result = cron.run(envelope())
+    values = result["atm-action"][0]["request"]["message_source"]["Template"][
+        "explicit_values"
+    ]
+    assert "worktree_path" not in values

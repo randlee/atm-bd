@@ -40,15 +40,16 @@ def run(envelope):
             return _atm(args, deadline, **context)
 
         skips.extend(nag_closed_tasks(opened, rows, lead, team, runner=run_atm))
-        worktrees = cron_collect.worktrees_by_branch(Path.cwd(), deadline)
+        try:  # template info only; never blocks dispatch or the tick
+            worktrees = cron_collect.worktrees_by_branch(Path.cwd(), deadline)
+        except Exception:  # noqa: BLE001
+            worktrees = {}
 
         def extra_values(bead):
-            branch = (bead.get("metadata") or {}).get("branch")
-            if branch and branch not in worktrees:
-                raise ValueError(f"WORKTREE_NOT_FOUND: no worktree for branch {branch}")
+            path = worktrees.get((bead.get("metadata") or {}).get("branch"))
             return {
                 "templates": ".atm-bd/atm-bd-lite/templates",
-                **({"worktree_path": worktrees[branch]} if branch else {}),
+                **({"worktree_path": path} if path else {}),
             }
 
         actions, dispatch_skips = assign_actions(
