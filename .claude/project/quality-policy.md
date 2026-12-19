@@ -46,6 +46,22 @@ exceptions in their own prompts. It is per repository, not per profile.
 
 None declared.
 
+## Repository Rules
+
+Rand, 2026-12-19. Every role and every phase, including hotfix phases, follows these.
+
+- Hook and cron code is off limits. A phase or hotfix changes it only when
+  the phase is explicitly about hook or cron behaviour. A finding or a fix
+  that needs a hook or cron change in any other phase is filed for a
+  separate phase, never fixed in place.
+- Scope is the request. A hotfix fixes the issue it was requested for. A
+  trivial defect found on the way is fixed in it; a major one is filed
+  and handled in a separate phase.
+- Release from `main` only: `develop` -> release branch -> `main`, then
+  publish from `main`. The release equals its prerelease bytes, or the
+  version is bumped.
+- A hotfix PR carries its version bump and its release reports.
+
 ## Repository Exceptions
 
 None.
