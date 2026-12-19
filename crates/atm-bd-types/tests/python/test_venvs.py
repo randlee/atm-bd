@@ -499,7 +499,7 @@ def test_install_updates_stale_atm_bd_in_reused_profile_env(tmp_path, monkeypatc
     def run(args, **kwargs):
         calls.append(args)
         if args[1:4] == ["-m", "pip", "install"]:
-            assert kwargs["check"] is True
+            assert kwargs["check"] is False
             state["atm-bd"] = running
             return subprocess.CompletedProcess(args, 0)
         assert args[1:3] == ["-Im", "atm_bd"]
@@ -563,9 +563,12 @@ def test_failed_update_preserves_existing_environment(tmp_path, monkeypatch):
     monkeypatch.setattr(venvs, "_matches", lambda _python, name, _version: name == "example")
 
     def fail(args, **_kwargs):
-        raise subprocess.CalledProcessError(1, args)
+        return subprocess.CompletedProcess(args, 1)
 
     monkeypatch.setattr(venvs.subprocess, "run", fail)
-    with pytest.raises(subprocess.CalledProcessError):
+    with pytest.raises(
+        CommandFailure,
+        match="PROFILE_VERSION_UNAVAILABLE:.*run uv build, then retry atm-bd install <profile> 1.2.3 --wheel <path>",
+    ):
         venvs.ensure(SimpleNamespace(metadata={"Name": "example"}), "1.2.3")
     assert python.read_text() == "existing environment"
