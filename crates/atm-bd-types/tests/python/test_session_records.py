@@ -14,7 +14,7 @@ def test_record_preserves_existing_fields_and_harness_specific_mode(tmp_path, mo
     for key in ("ATM_TEAM", "ATM_IDENTITY", "TMUX_PANE"):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.setattr(shared, "iso_now", lambda: "2026-01-02T03:04:05Z")
-    monkeypatch.setattr(claude, "resolve_project_dir", lambda _: (tmp_path, None))
+    monkeypatch.setattr(claude, "find_atm_toml", lambda _: (tmp_path, None))
     monkeypatch.setattr(codex, "find_atm_toml", lambda _: (tmp_path, None))
     directory = tmp_path / ".sc" / "sessions" / tool
     directory.mkdir(parents=True)
