@@ -34,12 +34,11 @@ def test_repo_root_outside_a_checkout_refuses_with_remedy(tmp_path):
 
 
 @pytest.mark.records("ADR-ABD-0001", "REQ-ABD-0081")
-def test_env_from_a_worktree_comes_from_the_primary_install_record(tmp_path, monkeypatch):
+def test_env_from_a_worktree_comes_from_the_primary_install_record(tmp_path):
     primary, worktree = _primary_and_worktree(tmp_path)
     python = _profile(primary, tmp_path / "home", "lite")
-    stale = worktree / ".claude/skills/lite/SKILL.md"  # a worktree's tracked copy can name an older version
-    stale.parent.mkdir(parents=True)
-    stale.write_text("---\nversion: 0.0.1\n---\n")
+    stale_python = _profile(worktree, tmp_path / "home", "lite", "stale", version="0.0.1")
+    assert stale_python != python
     env = {"HOME": str(tmp_path / "home"), "PATH": "/usr/bin:/bin"}
     result = subprocess.run(
         [sys.executable, str(HELPER), "lite"],
@@ -121,15 +120,15 @@ def test_compile_and_instructions_from_a_worktree_use_primary(tmp_path, monkeypa
     assert observed == [primary]
 
 
-def _profile(repo, home, name, dist="example"):
+def _profile(repo, home, name, dist="example", version="1.2.3"):
     skill = repo / ".claude/skills" / name / "SKILL.md"
     skill.parent.mkdir(parents=True)
-    skill.write_text("---\nversion: 1.2.3\n---\n")
+    skill.write_text(f"---\nversion: {version}\n---\n")
     (repo / ".atm-bd" / name / "roles").mkdir(parents=True)
-    env = home / ".local/share/atm-bd/venvs" / (dist + "-1.2.3")
+    env = home / ".local/share/atm-bd/venvs" / (dist + "-" + version)
     (env / "bin").mkdir(parents=True, exist_ok=True)
     (env / "bin/python").touch()
-    metadata = env / "lib/python3.11/site-packages" / (dist + "-1.2.3.dist-info")
+    metadata = env / "lib/python3.11/site-packages" / (dist + "-" + version + ".dist-info")
     metadata.mkdir(parents=True, exist_ok=True)
     (metadata / "entry_points.txt").write_text(f"[atm_bd.plugins]\n{name} = module:Profile\n")
     return env / "bin/python"

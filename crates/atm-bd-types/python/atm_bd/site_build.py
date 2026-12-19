@@ -12,7 +12,6 @@ Sources:
   site/announcements/*.md     announcement sources: "# Title — Subtitle" and a
                               "**Released:** Month D, YYYY" line
 """
-# REQ-ABD-0081: phase-ending reports live under site/reports/
 
 from __future__ import annotations
 
@@ -23,8 +22,8 @@ import pathlib
 import posixpath
 import re
 
-ROOT: pathlib.Path  # set by main from --root
-SITE: pathlib.Path
+ROOT = pathlib.Path.cwd()
+SITE = ROOT / "site"
 
 # Fleet naming schemes, both must date correctly: YYYYMMDD-HHMMSS-name and YYYYMMDD-<sequence>-name.
 STAMP = re.compile(r"^(\d{8})-(\d{6})-(.+)$")
