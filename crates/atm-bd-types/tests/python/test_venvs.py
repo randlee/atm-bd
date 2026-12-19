@@ -480,7 +480,7 @@ def test_install_updates_stale_atm_bd_in_reused_profile_env(tmp_path, monkeypatc
     python.touch()
     wheel = tmp_path / "atm_bd-current.whl"
     wheel.touch()
-    state = {"atm-bd": "0.0.1"}
+    state = {"atm-bd": "0.0.1", "pip": False}
     calls = []
 
     class Profile:
@@ -498,8 +498,13 @@ def test_install_updates_stale_atm_bd_in_reused_profile_env(tmp_path, monkeypatc
 
     def run(args, **kwargs):
         calls.append(args)
+        if args[1:] == ["-m", "ensurepip"]:
+            assert kwargs["check"] is False
+            state["pip"] = True
+            return subprocess.CompletedProcess(args, 0)
         if args[1:4] == ["-m", "pip", "install"]:
             assert kwargs["check"] is False
+            assert state["pip"]
             state["atm-bd"] = running
             return subprocess.CompletedProcess(args, 0)
         assert args[1:3] == ["-Im", "atm_bd"]
@@ -510,7 +515,8 @@ def test_install_updates_stale_atm_bd_in_reused_profile_env(tmp_path, monkeypatc
     monkeypatch.setattr(venvs.subprocess, "run", run)
     argv = ["install", "example", "--repo", str(repo)] + (["--wheel", str(wheel)] if use_wheel else [])
     assert cli.main(argv) == 0
-    assert calls[0] == [str(python), "-m", "pip", "install", str(wheel) if use_wheel else f"atm-bd=={running}"]
+    assert calls[0] == [str(python), "-m", "ensurepip"]
+    assert calls[1] == [str(python), "-m", "pip", "install", str(wheel) if use_wheel else f"atm-bd=={running}"]
     assert state["atm-bd"] == running
     assert venvs.skill_version(repo, "example") == "1.2.3"
     assert tomllib.loads((repo / ".atm-bd/installed.toml").read_text())["atm-bd"]["version"] == running
@@ -568,7 +574,7 @@ def test_failed_update_preserves_existing_environment(tmp_path, monkeypatch):
     monkeypatch.setattr(venvs.subprocess, "run", fail)
     with pytest.raises(
         CommandFailure,
-        match="PROFILE_VERSION_UNAVAILABLE:.*run uv build, then retry atm-bd install <profile> 1.2.3 --wheel <path>",
+        match=r"PROFILE_VERSION_UNAVAILABLE:.*pass the atm-bd wheel with --wheel <atm_bd-\*\.whl> \(from the release assets or uv build\), then retry atm-bd install <profile> 1.2.3",
     ):
         venvs.ensure(SimpleNamespace(metadata={"Name": "example"}), "1.2.3")
     assert python.read_text() == "existing environment"
