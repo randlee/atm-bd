@@ -164,19 +164,22 @@ def test_clean_home_installs_into_real_environment(tmp_path, monkeypatch):
         venvs, "distribution", lambda name: SimpleNamespace(metadata={"Name": "example"}, version="1.2.3")
     )
     calls = []
+    target = home / ".local/share/atm-bd/venvs/example-1.2.3"
+
+    def copy(source, destination, *, symlinks):
+        assert source == sys.prefix and destination == target and symlinks
+        (target / "bin").mkdir(parents=True)
+        (target / "bin/python").touch()
 
     def run(args, **kwargs):
         calls.append(args)
-        if args[1:3] == ["-m", "venv"]:
-            (Path(args[3]) / "bin").mkdir(parents=True)
-            (Path(args[3]) / "bin/python").touch()
+        assert args[1:3] == ["-Im", "atm_bd"]
         return subprocess.CompletedProcess(args, 0)
 
+    monkeypatch.setattr(venvs.shutil, "copytree", copy)
     monkeypatch.setattr(venvs.subprocess, "run", run)
     assert cli.main(["install", "example", "--repo", str(repo)]) == 0
-    target = home / ".local/share/atm-bd/venvs/example-1.2.3"
     assert target.is_dir() and not target.is_symlink()
-    assert calls[0] == [sys.executable, "-m", "venv", str(target)]
     assert calls[-1][0] == str(target / "bin/python") and "-Im" in calls[-1]
 
 
@@ -265,14 +268,18 @@ def test_default_install_uses_running_version_with_older_environment_present(tmp
     target = venvs.environment("atm-bd", running)
     calls = []
     original_run = subprocess.run
+    original_copy = venvs.shutil.copytree
+
+    def copy(source, destination, *args, **kwargs):
+        if destination != target:
+            return original_copy(source, destination, *args, **kwargs)
+        assert source == sys.prefix and kwargs["symlinks"]
+        (target / "bin").mkdir(parents=True)
+        (target / "bin/python").touch()
 
     def run(args, **kwargs):
         calls.append(args)
-        if args[1:3] == ["-m", "venv"]:
-            assert Path(args[3]) == target
-            (target / "bin").mkdir(parents=True)
-            (target / "bin/python").touch()
-        elif "pip" in args or "-Ic" in args:
+        if "-Ic" in args:
             pass
         elif args[1:3] == ["-Im", "atm_bd"]:
             with monkeypatch.context() as context:
@@ -282,10 +289,11 @@ def test_default_install_uses_running_version_with_older_environment_present(tmp
             return original_run(args, **kwargs)
         return subprocess.CompletedProcess(args, 0)
 
+    monkeypatch.setattr(venvs.shutil, "copytree", copy)
     monkeypatch.setattr(venvs.subprocess, "run", run)
     assert cli.main(["install", "atm-bd-lite", "--repo", str(repo)]) == 0
     assert target.is_dir() and not target.is_symlink()
-    assert any(args[1:3] == ["-m", "venv"] for args in calls)
+    assert all("pip" not in args and args[0] != "gh" for args in calls)
     record = tomllib.loads((repo / ".atm-bd/installed.toml").read_text())
     assert record["atm-bd"]["version"] == running
     assert record["atm-bd"]["plugins"]["atm-bd-lite"]["version"] == running
@@ -371,3 +379,42 @@ def test_old_shared_environment_link_is_replaced(tmp_path, monkeypatch):
     assert venvs.ensure(SimpleNamespace(metadata=metadata), "1.2.3") == target / "bin/python"
     assert target.is_dir() and not target.is_symlink()
     assert (shared / "keep").read_text() == "shared data"
+
+
+def test_explicit_running_version_copies_without_fetch(tmp_path, monkeypatch):
+    import sys
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    metadata = Message()
+    metadata["Name"] = "example"
+    dist = SimpleNamespace(metadata=metadata, version="1.0rc1")
+    target = venvs.environment("example", "1.0rc1")
+    copies = []
+
+    def copy(source, destination, *, symlinks):
+        copies.append((source, destination, symlinks))
+        (destination / "bin").mkdir(parents=True)
+        (destination / "bin/python").touch()
+
+    monkeypatch.setattr(venvs.shutil, "copytree", copy)
+    monkeypatch.setattr(venvs.subprocess, "run", lambda *_args, **_kwargs: pytest.fail("no fetch or subprocess"))
+    assert venvs.ensure(dist, "1.0rc1") == target / "bin/python"
+    assert target.is_dir() and not target.is_symlink()
+    assert copies == [(sys.prefix, target, True)]
+
+
+def test_failed_running_environment_copy_removes_partial_directory(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    metadata = Message()
+    metadata["Name"] = "example"
+    dist = SimpleNamespace(metadata=metadata, version="1.0")
+    target = venvs.environment("example", "1.0")
+
+    def fail_copy(source, destination, *, symlinks):
+        destination.mkdir()
+        raise OSError("controlled copy failure")
+
+    monkeypatch.setattr(venvs.shutil, "copytree", fail_copy)
+    with pytest.raises(CommandFailure, match="PROFILE_VERSION_UNAVAILABLE.*controlled copy failure"):
+        venvs.ensure(dist, "1.0")
+    assert not target.exists()

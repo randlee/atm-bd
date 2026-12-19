@@ -104,6 +104,9 @@ def ensure(dist, version: str) -> Path:
         )
     try:
         target.parent.mkdir(parents=True, exist_ok=True)
+        if getattr(dist, "version", None) and Version(version) == Version(dist.version):
+            shutil.copytree(sys.prefix, target, symlinks=True)
+            return python
         subprocess.run([sys.executable, "-m", "venv", str(target)], check=True)
         install = subprocess.run([str(python), "-m", "pip", "install", f"{name}=={version}"], check=False)
         if install.returncode:
