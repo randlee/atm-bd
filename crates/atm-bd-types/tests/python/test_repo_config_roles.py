@@ -59,7 +59,7 @@ def test_install_missing_prefix_reports_info_and_continues(tmp_path, monkeypatch
         "missing_db": "no beads database found",
         "empty_prefix": "issue prefix is missing",
     }[failure] in notice
-    assert "install bd" in notice and "bd init" in notice and "atm-bd install" in notice
+    assert "ask the lead; never run bd init against the shared beads server" in notice
     installed = tomllib.loads(record.read_text())
     assert "bead_prefix" not in installed["atm-bd"]
     assert installed["atm-bd"]["plugins"]["demo"]["version"] == "1.0"

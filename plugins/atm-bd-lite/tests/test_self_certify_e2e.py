@@ -18,11 +18,9 @@ def test_real_close_timeout_then_self_certify_without_bd(tmp_path, stage):
     if os.environ.get("ATM_TEST_ISOLATED") != "1":
         pytest.skip("real ATM close requires a dedicated isolated container account")
     atm = os.environ.get("ATM_TEST_ATM") or shutil.which("atm")
-    bd = os.environ.get("ATM_TEST_BD") or shutil.which("bd")
+    bd = os.environ.get("ATM_TEST_BD")
     if not atm or not bd:
-        pytest.skip(
-            "ATM_TEST_ATM and ATM_TEST_BD or their PATH equivalents are required"
-        )
+        pytest.skip("ATM and an isolated ATM_TEST_BD are required")
     repo, runtime = tmp_path / "repo", tmp_path / "runtime"
     repo.mkdir()
     runtime.mkdir(mode=0o700)
@@ -62,8 +60,6 @@ def test_real_close_timeout_then_self_certify_without_bd(tmp_path, stage):
         run(["git", "config", "user.name", "Test"])
         run(["git", "config", "user.email", "test@example.test"])
         init = [bd, "init", "--non-interactive", "--prefix", "d23", "--json"]
-        if not os.environ.get("ATM_TEST_BD"):
-            init.insert(2, "--proxied-server")
         run(init)
         for name in (lead, worker):
             run([atm, "teams", "add-member", team, name, "--json"])
