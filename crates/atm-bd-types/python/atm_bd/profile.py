@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
 import tomllib
 from collections.abc import Sequence
@@ -110,9 +111,7 @@ class CoreProfile:
         manifest = plugins.registry().get(ctx.profile)
         routed = bool(manifest and route_table(manifest, ctx.profile))
         commands = [
-            atm.hook_command(
-                hook, Path(__file__).with_name("route_hook.py") if routed else scripts / f"{hook}.py", name, repo
-            )
+            atm.hook_command(hook, launcher() if routed else scripts / f"{hook}.py", name, repo)
             for hook in TASK_HOOKS
             if routed or (scripts / f"{hook}.py").is_file()
         ]
@@ -254,3 +253,15 @@ class CoreProfile:
     def session_context(self, ctx: PhaseContext, role: str) -> list[str]:
         path = plugins.role_files(ctx.profile).get(role)
         return [] if path is None else [f"{ctx.profile} active on phase {_config(ctx).phase}; read {path}"]
+
+
+def launcher() -> Path:
+    """Keep a content-named launcher outside every versioned environment."""
+    data = Path(__file__).with_name("route_hook.py").read_bytes()
+    target = Path.home() / ".local/share/atm-bd" / f"route_hook-{hashlib.sha256(data).hexdigest()[:12]}.py"
+    if not target.exists():
+        target.parent.mkdir(parents=True, exist_ok=True)
+        temporary = target.with_name(f".{target.name}.{os.getpid()}")
+        temporary.write_bytes(data)
+        os.replace(temporary, target)
+    return target

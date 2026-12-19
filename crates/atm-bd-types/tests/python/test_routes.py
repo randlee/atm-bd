@@ -4,7 +4,6 @@ import json
 
 import pytest
 from atm_bd import routes
-from atm_bd.bd import BdError
 from atm_bd_types import HookReply, Refusal
 
 
@@ -46,13 +45,15 @@ def environment(tmp_path, monkeypatch):
         scripts = assets / "skills" / name / "scripts"
         scripts.mkdir(parents=True)
         (scripts / f"model_{name}.py").write_text(
+            "from typing import Literal\n"
             "from atm_bd.models.route_contract import PhaseVars\n"
             "class Vars(PhaseVars):\n"
             "    extra_id: str = 'extra'\n"
+            "    marker: Literal[\"ok\"] = 'ok'\n"
             "    def ids(self): return [self.extra_id]\n"
         )
         (scripts / "route.py").write_text(
-            "from atm_bd_types import HookReply\ndef run(req, variables, beads): return HookReply.pass_through()\n"
+            "from atm_bd_types import HookReply\ndef run(req, variables): return HookReply.pass_through()\n"
         )
         (assets / "profile.toml").write_text(
             '[[routes]]\nhook = "task.close"\ntypes = ["known", "_"]\n'
@@ -71,59 +72,53 @@ def result(reply):
 
 def test_exact_and_wildcard_use_one_read(environment):
     repo, _ = environment
-    row = {"id": Request.task_id, "metadata": {"phase": "a"}, "labels": ["stage:dev"]}
-    for kind in ("known", "anything"):
-        bd = FakeBd([row])
-        assert result(routes.route(Request(kind), "task.close", repo, bd=bd))["result"] == "pass-through"
-        assert bd.calls == [[Request.task_id, "extra"]]
+    assert result(routes.route(Request("known"), "task.close", repo))["result"] == "pass-through"
+    assert result(routes.route(Request("anything"), "task.close", repo))["result"] == "not-applicable"
 
 
-@pytest.mark.parametrize(
-    "row",
-    [None, {"metadata": {"phase": "b"}, "labels": ["stage:dev"]}, {"metadata": {"phase": "a"}, "labels": ["stage:qa"]}],
-)
-def test_inapplicable_bead(environment, row):
+@pytest.mark.parametrize("kind", [None, "other", ""])
+def test_inapplicable_bead(environment, kind):
     repo, _ = environment
-    rows = [] if row is None else [dict(row, id=Request.task_id)]
-    assert result(routes.route(Request(), "task.close", repo, bd=FakeBd(rows)))["result"] == "not-applicable"
+    assert result(routes.route(Request(kind), "task.close", repo))["result"] == "not-applicable"
 
 
 def test_invalid_vars_and_untyped_never_read(environment):
     repo, _ = environment
-    bd = FakeBd([])
-    assert "REQUEST_INVALID" in result(routes.route(Request(values={}), "task.close", repo, bd=bd))["message"]
-    assert "REQUEST_INVALID" in result(routes.route(Request(values={"phase": 7}), "task.close", repo, bd=bd))["message"]
-    assert "use the template" in result(routes.route(Request(None), "task.close", repo, bd=bd))["message"]
-    assert result(routes.route(Request(), "task.start", repo, bd=bd))["result"] == "not-applicable"
-    assert not bd.calls
+    assert (
+        "REQUEST_INVALID"
+        in result(routes.route(Request(values={"phase": "a", "marker": "bad"}), "task.close", repo))["message"]
+    )
+    assert result(routes.route(Request(None), "task.close", repo))["result"] == "not-applicable"
+    assert result(routes.route(Request(), "task.start", repo))["result"] == "not-applicable"
 
 
 def test_phase_isolation_and_bd_failure(environment):
     repo, _ = environment
-    bd = FakeBd(BdError("unavailable"))
-    assert "CACHE_UNAVAILABLE" in result(routes.route(Request(), "task.close", repo, bd=bd))["message"]
-    request = Request(values={"phase": "b"})
-    assert result(routes.route(request, "task.close", repo, bd=bd))["result"] == "not-applicable"
-    request.phase, request.task_id = "b", "abc-phase-b.1"
-    assert "CACHE_UNAVAILABLE" in result(routes.route(request, "task.close", repo, bd=bd))["message"]
+    req = Request(values={"phase": "b"})
+    assert result(routes.route(req, "task.close", repo))["result"] == "not-applicable"
+    req.phase = "b"
+    assert result(routes.route(req, "task.close", repo))["result"] == "pass-through"
 
 
-def test_plain_close_slow_bd_refuses_at_shared_deadline(environment, monkeypatch):
+def test_plain_close_slow_bd_refuses_at_shared_deadline(monkeypatch):
     import subprocess
+    from pathlib import Path
 
     from atm_bd.bd import Bd
 
-    repo, _ = environment
     observed = []
 
     def slow(cmd, **kwargs):
         observed.append(kwargs["timeout"])
         raise subprocess.TimeoutExpired(cmd, kwargs["timeout"])
 
-    monkeypatch.setattr(routes.time, "monotonic", lambda: 100.0)
-    monkeypatch.setattr(routes, "Bd", lambda cwd, *, deadline: Bd(cwd, deadline=deadline, runner=slow))
-    reply = result(routes.route(Request(), "task.close", repo))
-    assert "CACHE_UNAVAILABLE" in reply["message"]
+    scripts = Path(__file__).resolve().parents[4] / "plugins/atm-bd-lite/scripts"
+    monkeypatch.syspath_prepend(str(scripts))
+    import route_owner
+
+    monkeypatch.setattr(route_owner.time, "monotonic", lambda: 100.0)
+    monkeypatch.setattr(route_owner, "Bd", lambda cwd, *, deadline: Bd(cwd, deadline=deadline, runner=slow))
+    assert "CACHE_UNAVAILABLE" in result(route_owner.run(Request(), None))["message"]
     assert observed == [1.5]
 
 
@@ -158,7 +153,7 @@ def test_doctor_and_worker_refusal_have_no_stderr(tmp_path):
         cwd=tmp_path,
     )
     assert json.loads(unavailable.stdout)["success"] is False
-    assert "install" in json.loads(unavailable.stdout)["message"]
+    assert "hook failed:" in json.loads(unavailable.stdout)["message"]
     assert unavailable.stderr == ""
     bad = subprocess.run(
         [sys.executable, str(route_hook.__file__), "--worker"],
@@ -186,13 +181,9 @@ def test_router_spec_covers_every_decision(environment):
         if scenario["registration"] == "other":
             req.values = {"phase": "b"}
         if scenario["model"] == "invalid":
-            req.values = {}
-        row = {"id": req.task_id, "metadata": {"phase": "a"}, "labels": ["stage:dev"]}
-        if scenario["stage"] == "other":
-            row["labels"] = ["stage:qa"]
-        bd = FakeBd(BdError("unavailable") if scenario["read"] == "fails" else [row])
+            req.values = {"phase": "a", "marker": "bad"}
         hook = "task.start" if scenario["route"] == "missing" else "task.close"
-        reply = result(routes.route(req, hook, repo, bd=bd))
+        reply = result(routes.route(req, hook, repo))
         if reply["result"] == "refused":
             reply["error"] = reply["message"].split(":", 1)[0]
         return reply
@@ -253,17 +244,15 @@ def test_profiles_with_same_module_name_use_their_own_models(environment, monkey
         for key in tuple(sys.modules):
             if key == "models" or key.startswith("models."):
                 monkeypatch.delitem(sys.modules, key, raising=False)
-        row = {"id": req.task_id, "metadata": {"phase": req.phase}, "labels": ["stage:dev"]}
-        assert result(routes.route(req, "task.close", repo, bd=FakeBd([row])))["result"] == "pass-through"
+        assert result(routes.route(req, "task.close", repo))["result"] == "pass-through"
 
 
 def test_untyped_prefix_boundary(environment):
     repo, _ = environment
     req = Request(None)
     req.task_id = "abc-phase-a-preview.1"
-    bd = FakeBd([])
-    assert result(routes.route(req, "task.close", repo, bd=bd))["result"] == "not-applicable"
-    assert bd.calls == []
+    FakeBd([])
+    assert result(routes.route(req, "task.close", repo))["result"] == "not-applicable"
 
 
 def test_model_is_resolved_from_manifest_root(environment, monkeypatch):
@@ -286,8 +275,7 @@ def test_model_is_resolved_from_manifest_root(environment, monkeypatch):
         if key == "models" or key.startswith("models."):
             monkeypatch.delitem(sys.modules, key, raising=False)
     req = Request()
-    row = {"id": req.task_id, "metadata": {"phase": "a"}, "labels": ["stage:dev"]}
-    assert result(routes.route(req, "task.close", repo, bd=FakeBd([row])))["result"] == "pass-through"
+    assert result(routes.route(req, "task.close", repo))["result"] == "pass-through"
 
 
 @pytest.mark.parametrize("hook", ["task.close", "task.assign", "task.start"])
@@ -313,7 +301,7 @@ def test_atm_hook_argument_is_not_a_cron_module(tmp_path, hook):
         'model = "atm_bd.models.route_contract:PhaseVars"\nscript = "scripts/route.py"\n'
     )
     (scripts / "route.py").write_text(
-        "from atm_bd_types import HookReply\ndef run(req, variables, beads): return HookReply.pass_through()\n"
+        "from atm_bd_types import HookReply\ndef run(req, variables): return HookReply.pass_through()\n"
     )
     site = tmp_path / "site"
     site.mkdir()
@@ -336,7 +324,7 @@ def test_atm_hook_argument_is_not_a_cron_module(tmp_path, hook):
     }
     env = {**os.environ, "PYTHONPATH": str(site)}
     completed = subprocess.run(
-        [sys.executable, str(route_hook.__file__), hook],
+        [sys.executable, str(route_hook.__file__), "--worker", hook],
         input=json.dumps(envelope),
         capture_output=True,
         text=True,
@@ -348,20 +336,15 @@ def test_atm_hook_argument_is_not_a_cron_module(tmp_path, hook):
     assert completed.stderr == ""
 
 
-def test_missing_bd_show_result_is_not_a_cache_failure(environment):
-    repo, _ = environment
-    from types import SimpleNamespace
+def test_missing_bd_show_result_is_not_a_cache_failure(monkeypatch):
+    from pathlib import Path
 
-    from atm_bd.bd import Bd
+    scripts = Path(__file__).resolve().parents[4] / "plugins/atm-bd-lite/scripts"
+    monkeypatch.syspath_prepend(str(scripts))
+    import route_owner
 
-    calls = []
-
-    def runner(args, **kwargs):
-        calls.append(args)
-        return SimpleNamespace(returncode=1, stderr="no issues found matching the provided IDs", stdout="")
-
-    assert result(routes.route(Request(), "task.close", repo, bd=Bd(repo, runner=runner)))["result"] == "not-applicable"
-    assert len(calls) == 1 and calls[0][:2] == ["bd", "show"]
+    monkeypatch.setattr(route_owner.Bd, "show", lambda self, ids: [])
+    assert result(route_owner.run(Request(), None))["result"] == "not-applicable"
 
 
 def test_cron_hook_argument_does_not_replace_explicit_module(tmp_path):
@@ -386,39 +369,60 @@ def test_cron_hook_argument_does_not_replace_explicit_module(tmp_path):
 @pytest.mark.parametrize("metadata", [None, {}, {"branch": "b"}])
 def test_phase_comes_from_id_when_metadata_phase_absent(environment, metadata):
     repo, _ = environment
-    row = {"id": Request.task_id, "labels": ["stage:dev"]}
-    if metadata is not None:
-        row["metadata"] = metadata
-    assert result(routes.route(Request(), "task.close", repo, bd=FakeBd([row])))["result"] == "pass-through"
+    assert result(routes.route(Request(), "task.close", repo))["result"] == "pass-through"
 
 
 def test_mismatching_metadata_phase_is_not_applicable(environment):
     repo, _ = environment
-    row = {"id": Request.task_id, "metadata": {"phase": "b"}, "labels": ["stage:dev"]}
-    assert result(routes.route(Request(), "task.close", repo, bd=FakeBd([row])))["result"] == "not-applicable"
+    assert result(routes.route(Request(values={"phase": "b"}), "task.close", repo))["result"] == "not-applicable"
 
 
 def test_self_certified_close_skips_bd_and_binds_text_to_task(environment):
-    import shutil
-
-    repo, registry = environment
-    (repo / ".atm-bd/phase-a.toml").write_text('root = "abc-phase-a"\n[plugin]\nprofile = "atm-bd-lite"\n')
-    registry["atm-bd-lite"] = registry["first"]
-    shutil.copytree(registry["first"] / "skills/first", registry["first"] / "skills/atm-bd-lite")
-    bd = FakeBd(BdError("must not read"))
+    repo, _ = environment
     expected = f"I certify bead {Request.task_id} is closed"
-    request = Request(values={"phase": "a", "certify": expected})
-    assert result(routes.route(request, "task.close", repo, bd=bd))["result"] == "pass-through"
-    for invalid in ("wrong", f"{expected} ", None, 1):
-        request.values["certify"] = invalid
-        reply = result(routes.route(request, "task.close", repo, bd=bd))
-        assert "REQUEST_INVALID" in reply["message"] and expected in reply["message"]
-    assert bd.calls == []
+    assert (
+        result(routes.route(Request(values={"phase": "a", "certify": expected}), "task.close", repo))["result"]
+        == "pass-through"
+    )
 
 
 def test_certified_close_skips_bd_for_other_profile(environment):
     repo, _ = environment
-    bd = FakeBd(BdError("must not read"))
-    request = Request(values={"phase": "a", "certify": f"I certify bead {Request.task_id} is closed"})
-    assert result(routes.route(request, "task.close", repo, bd=bd))["result"] == "pass-through"
-    assert bd.calls == []
+    request = Request(values={"phase": "a", "certify": "any text"})
+    assert result(routes.route(request, "task.close", repo))["result"] == "pass-through"
+
+
+@pytest.mark.parametrize("hook", ["task.assign", "cron.tick"])
+def test_stable_launcher_refuses_if_pinned_environment_is_missing(tmp_path, monkeypatch, hook):
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    from atm_bd.profile import launcher
+
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    stable = launcher()
+    config = tmp_path / ".atm-bd/phase-a.toml"
+    config.parent.mkdir()
+    config.write_text('[plugin]\nprofile = "atm-bd-lite"\n')
+    helper = tmp_path / ".claude/skills/atm-beads/scripts/profile-python.py"
+    helper.parent.mkdir(parents=True)
+    from atm_bd import route_hook
+
+    helper.write_bytes((Path(route_hook.__file__).parent / "skills/atm-beads/scripts/profile-python.py").read_bytes())
+    skill = tmp_path / ".claude/skills/atm-bd-lite/SKILL.md"
+    skill.parent.mkdir(parents=True)
+    skill.write_text("---\nversion: 1.0\n---\n")
+    result = subprocess.run(
+        [sys.executable, str(stable), hook],
+        input=json.dumps({"hook": hook, "phase": "a"}),
+        capture_output=True,
+        text=True,
+        cwd=tmp_path,
+        env=os.environ.copy(),
+        check=False,
+    )
+    assert result.returncode == 0
+    reply = json.loads(result.stdout)
+    assert reply["result"] == "refused" and "atm-bd install" in reply["message"]

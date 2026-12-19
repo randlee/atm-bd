@@ -86,6 +86,8 @@ def test_named_version_tries_pypi_then_verified_github_wheel(tmp_path, monkeypat
             return subprocess.CompletedProcess(args, 0)
         if args[0] == "gh":
             directory = Path(args[args.index("--dir") + 1])
+            if args[-1] == "v1.0rc1":
+                return subprocess.CompletedProcess(args, 1)
             if "*.whl" in args:
                 (directory / "example-1.0rc1-py3-none-any.whl").write_bytes(b"wheel")
             if "checksums.txt" in args:
@@ -101,6 +103,7 @@ def test_named_version_tries_pypi_then_verified_github_wheel(tmp_path, monkeypat
     assert python == tmp_path / ".local/share/atm-bd/dogfood/example-1.0rc1/bin/python"
     assert any("example==1.0rc1" in call and "--find-links" not in call for call in calls)
     assert any("--find-links" in call and "example==1.0rc1" in call for call in calls)
+    assert [call[-1] for call in calls if call[0] == "gh"] == ["v1.0rc1", "prerelease/v1.0rc1"]
 
 
 def test_floor_warning_uses_selected_profile_distribution_requirements(tmp_path, monkeypatch):
@@ -147,30 +150,34 @@ def test_install_refuses_downgrade_before_creating_environment(tmp_path, monkeyp
     assert "PROFILE_DOWNGRADE" in capsys.readouterr().err
 
 
-def test_clean_home_installs_from_running_environment(tmp_path, monkeypatch, capsys):
+def test_clean_home_installs_into_real_environment(tmp_path, monkeypatch):
+    import subprocess
     import sys
 
     from atm_bd import cli
 
     home = tmp_path / "home"
-    prefix = tmp_path / "running-venv"
-    (prefix / "bin").mkdir(parents=True)
-    (prefix / "bin/python").touch()
     repo = tmp_path / "repo"
     repo.mkdir()
     monkeypatch.setenv("HOME", str(home))
-    monkeypatch.setattr(sys, "prefix", str(prefix))
     monkeypatch.setattr(
         venvs, "distribution", lambda name: SimpleNamespace(metadata={"Name": "example"}, version="1.2.3")
     )
-
     calls = []
-    monkeypatch.setattr(cli, "install", lambda name, path, rest, **kwargs: calls.append((name, path)))
+
+    def run(args, **kwargs):
+        calls.append(args)
+        if args[1:3] == ["-m", "venv"]:
+            (Path(args[3]) / "bin").mkdir(parents=True)
+            (Path(args[3]) / "bin/python").touch()
+        return subprocess.CompletedProcess(args, 0)
+
+    monkeypatch.setattr(venvs.subprocess, "run", run)
     assert cli.main(["install", "example", "--repo", str(repo)]) == 0
     target = home / ".local/share/atm-bd/venvs/example-1.2.3"
-    assert target.is_symlink() and target.resolve() == prefix
-    assert calls == [("example", repo)]
-    assert "Using running environment" in capsys.readouterr().out
+    assert target.is_dir() and not target.is_symlink()
+    assert calls[0] == [sys.executable, "-m", "venv", str(target)]
+    assert calls[-1][0] == str(target / "bin/python") and "-Im" in calls[-1]
 
 
 def test_install_reexecs_isolated_with_stale_egg_info_in_working_directory(tmp_path, monkeypatch):
@@ -211,7 +218,7 @@ def test_install_reexecs_isolated_with_stale_egg_info_in_working_directory(tmp_p
     monkeypatch.chdir(tmp_path)
     assert selected.resolve() != Path(sys.prefix).resolve()
     assert venvs._matches(selected / "bin/python", dist.metadata["Name"], version)
-    monkeypatch.setattr(cli.venvs, "ensure", lambda *_args: selected / "bin/python")
+    monkeypatch.setattr(cli.venvs, "ensure", lambda *_args, **_kwargs: selected / "bin/python")
 
     calls = []
     run = subprocess.run
@@ -236,6 +243,8 @@ def test_install_reexecs_isolated_with_stale_egg_info_in_working_directory(tmp_p
 
 def test_default_install_uses_running_version_with_older_environment_present(tmp_path, monkeypatch):
     """A pre-existing older environment must not select the install version."""
+    import subprocess
+    import sys
     import tomllib
 
     from atm_bd import cli
@@ -253,7 +262,149 @@ def test_default_install_uses_running_version_with_older_environment_present(tmp
     old_python.write_text("#!/bin/sh\nexit 0\n")
     old_python.chmod(0o755)
     running = venvs.distribution("atm-bd-lite").version
+    target = venvs.environment("atm-bd", running)
+    calls = []
+    original_run = subprocess.run
+
+    def run(args, **kwargs):
+        calls.append(args)
+        if args[1:3] == ["-m", "venv"]:
+            assert Path(args[3]) == target
+            (target / "bin").mkdir(parents=True)
+            (target / "bin/python").touch()
+        elif "pip" in args or "-Ic" in args:
+            pass
+        elif args[1:3] == ["-Im", "atm_bd"]:
+            with monkeypatch.context() as context:
+                context.setattr(sys, "prefix", str(target))
+                return subprocess.CompletedProcess(args, cli.main(args[3:]))
+        else:
+            return original_run(args, **kwargs)
+        return subprocess.CompletedProcess(args, 0)
+
+    monkeypatch.setattr(venvs.subprocess, "run", run)
     assert cli.main(["install", "atm-bd-lite", "--repo", str(repo)]) == 0
+    assert target.is_dir() and not target.is_symlink()
+    assert any(args[1:3] == ["-m", "venv"] for args in calls)
     record = tomllib.loads((repo / ".atm-bd/installed.toml").read_text())
     assert record["atm-bd"]["version"] == running
     assert record["atm-bd"]["plugins"]["atm-bd-lite"]["version"] == running
+
+
+def test_failed_install_removes_partial_environment(tmp_path, monkeypatch):
+    import subprocess
+
+    metadata = Message()
+    metadata["Name"] = "example"
+    metadata["Home-page"] = "https://github.com/org/example"
+    dist = SimpleNamespace(metadata=metadata)
+    monkeypatch.setenv("HOME", str(tmp_path))
+
+    def run(args, **kwargs):
+        if args[1:3] == ["-m", "venv"]:
+            (Path(args[3]) / "bin").mkdir(parents=True)
+        return subprocess.CompletedProcess(args, 1 if args[0] == "gh" or "pip" in args else 0)
+
+    monkeypatch.setattr(venvs.subprocess, "run", run)
+    with pytest.raises(CommandFailure, match="PROFILE_VERSION_UNAVAILABLE.*atm-bd install"):
+        venvs.ensure(dist, "1.0rc1")
+    assert not venvs.environment("example", "1.0rc1").exists()
+
+
+def test_invalid_release_checksum_removes_partial_environment(tmp_path, monkeypatch):
+    import subprocess
+
+    metadata = Message()
+    metadata["Name"] = "example"
+    metadata["Home-page"] = "https://github.com/org/example"
+    dist = SimpleNamespace(metadata=metadata)
+    monkeypatch.setenv("HOME", str(tmp_path))
+
+    def run(args, **kwargs):
+        if args[1:3] == ["-m", "venv"]:
+            (Path(args[3]) / "bin").mkdir(parents=True)
+        elif args[0] == "gh":
+            directory = Path(args[args.index("--dir") + 1])
+            (directory / "example-1.0rc1-py3-none-any.whl").write_bytes(b"wheel")
+            (directory / "checksums.txt").write_text("wrong  example-1.0rc1-py3-none-any.whl\n")
+        return subprocess.CompletedProcess(args, 1 if "pip" in args else 0)
+
+    monkeypatch.setattr(venvs.subprocess, "run", run)
+    with pytest.raises(CommandFailure, match="PROFILE_WHEEL_INVALID"):
+        venvs.ensure(dist, "1.0rc1")
+    assert not venvs.environment("example", "1.0rc1").exists()
+
+
+def test_old_shared_environment_link_is_replaced(tmp_path, monkeypatch):
+    import subprocess
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    target = venvs.environment("example", "1.2.3")
+    target.parent.mkdir(parents=True)
+    shared = tmp_path / "shared"
+    shared.mkdir()
+    (shared / "keep").write_text("shared data")
+    target.symlink_to(shared, target_is_directory=True)
+    metadata = Message()
+    metadata["Name"] = "example"
+
+    def run(args, **kwargs):
+        if args[1:3] == ["-m", "venv"]:
+            (Path(args[3]) / "bin").mkdir(parents=True)
+            (Path(args[3]) / "bin/python").touch()
+        return subprocess.CompletedProcess(args, 0)
+
+    monkeypatch.setattr(venvs.subprocess, "run", run)
+    assert venvs.ensure(SimpleNamespace(metadata=metadata), "1.2.3") == target / "bin/python"
+    assert target.is_dir() and not target.is_symlink()
+    assert (shared / "keep").read_text() == "shared data"
+
+
+def test_running_version_installs_local_wheel_and_profile_source(tmp_path, monkeypatch):
+    import subprocess
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    metadata = Message()
+    metadata["Name"] = "example"
+    dist = SimpleNamespace(metadata=metadata, version="1.0rc1")
+    target = venvs.environment("example", "1.0rc1")
+    wheel = tmp_path / "atm_bd-1.0-py3-none-any.whl"
+    pyproject = tmp_path / "source/pyproject.toml"
+    calls = []
+
+    def run(args, **kwargs):
+        calls.append(args)
+        if args[1:3] == ["-m", "venv"]:
+            (target / "bin").mkdir(parents=True)
+            (target / "bin/python").touch()
+        return subprocess.CompletedProcess(args, 0)
+
+    monkeypatch.setattr(venvs.subprocess, "run", run)
+    monkeypatch.setattr(venvs.shutil, "copytree", lambda *_args, **_kwargs: pytest.fail("no copytree"))
+    assert venvs.ensure(dist, "1.0rc1", wheel=wheel, pyproject=pyproject) == target / "bin/python"
+    assert target.is_dir() and not target.is_symlink()
+    assert calls[0][1:3] == ["-m", "venv"]
+    assert calls[1][1:4] == ["-m", "pip", "install"]
+    assert str(wheel) in calls[1] and str(pyproject.parent) in calls[1]
+    assert all(args[0] != "gh" for args in calls)
+
+
+def test_failed_local_install_removes_partial_directory(tmp_path, monkeypatch):
+    import subprocess
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    metadata = Message()
+    metadata["Name"] = "example"
+    dist = SimpleNamespace(metadata=metadata, version="1.0")
+    target = venvs.environment("example", "1.0")
+
+    def run(args, **kwargs):
+        if args[1:3] == ["-m", "venv"]:
+            (target / "bin").mkdir(parents=True)
+            return subprocess.CompletedProcess(args, 0)
+        raise subprocess.CalledProcessError(1, args)
+
+    monkeypatch.setattr(venvs.subprocess, "run", run)
+    with pytest.raises(CommandFailure, match="PROFILE_VERSION_UNAVAILABLE.*uv build"):
+        venvs.ensure(dist, "1.0", wheel=tmp_path / "missing.whl")
+    assert not target.exists()

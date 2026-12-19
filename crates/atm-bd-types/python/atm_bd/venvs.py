@@ -7,6 +7,7 @@ import importlib.metadata
 import json
 import re
 import runpy
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -53,23 +54,6 @@ def _matches(python: Path, name: str, version: str) -> bool:
         return False
 
 
-def use_running(dist) -> Path:
-    """Make the running environment discoverable for a first local install."""
-    version = str(Version(dist.version))
-    name = canonicalize_name(dist.metadata["Name"])
-    target = Path.home() / ".local/share/atm-bd/venvs" / f"{name}-{version}"
-    target.parent.mkdir(parents=True, exist_ok=True)
-    if target.is_symlink() and not target.exists():
-        raise CommandFailure(f"PROFILE_ENVIRONMENT_INVALID: broken link {target}; remove it and retry")
-    if target.exists():
-        if not _matches(target / "bin/python", name, version):
-            raise CommandFailure(f"PROFILE_ENVIRONMENT_INVALID: {target} is not {name} {version}; fix it and retry")
-    else:
-        target.symlink_to(Path(sys.prefix).resolve(), target_is_directory=True)
-        print(f"Using running environment {sys.prefix} for {name} {version}: {target}")
-    return target / "bin/python"
-
-
 def skill_version(repo: Path, profile: str) -> str | None:
     for harness in (".claude", ".codex", ".cursor"):
         path = repo / harness / "skills" / profile / "SKILL.md"
@@ -101,36 +85,78 @@ def github_repo(dist) -> str:
     )
 
 
-def ensure(dist, version: str) -> Path:
+def ensure(dist, version: str, *, wheel: Path | None = None, pyproject: Path | None = None) -> Path:
     name = dist.metadata["Name"]
     target = environment(name, version)
     python = target / "bin/python"
+    if target.is_symlink():
+        target.unlink()
     if python.is_file() and _matches(python, name, version):
         return python
-    target.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run([sys.executable, "-m", "venv", str(target)], check=True)
-    install = subprocess.run([str(python), "-m", "pip", "install", f"{name}=={version}"], check=False)
-    if install.returncode:
-        repo = github_repo(dist)
-        with tempfile.TemporaryDirectory(prefix="atm-bd-wheel-") as directory:
-            download = ["gh", "release", "download", f"v{version}", "--repo", repo, "--dir", directory]
-            subprocess.run([*download, "--pattern", "*.whl", "--pattern", "checksums.txt"], check=True)
-            wheels = sorted(Path(directory).glob("*.whl"))
-            if not wheels:
-                raise CommandFailure(f"PROFILE_VERSION_UNAVAILABLE: no wheel for {name} {version} in {repo}")
-            checksums = {}
-            for line in (Path(directory) / "checksums.txt").read_text().splitlines():
-                digest, _, filename = line.partition(" ")
-                if filename:
-                    checksums[filename.strip().lstrip("*")] = digest
-            for wheel in wheels:
-                if checksums.get(wheel.name) != hashlib.sha256(wheel.read_bytes()).hexdigest():
-                    raise CommandFailure(f"PROFILE_WHEEL_INVALID: checksum missing or incorrect for {wheel.name}")
-            subprocess.run(
-                [str(python), "-m", "pip", "install", "--find-links", directory, f"{name}=={version}"],
-                check=True,
-            )
-    return python
+    if target.exists():
+        raise CommandFailure(
+            f"PROFILE_ENVIRONMENT_INVALID: remove {target} and retry atm-bd install <profile> {version}"
+        )
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run([sys.executable, "-m", "venv", str(target)], check=True)
+        if getattr(dist, "version", None) and Version(version) == Version(dist.version) and (wheel or pyproject):
+            packages = [
+                str(wheel)
+                if wheel
+                else str(pyproject.parent)
+                if pyproject and canonicalize_name(name) == "atm-bd"
+                else f"atm-bd=={importlib.metadata.version('atm-bd')}"
+            ]
+            if canonicalize_name(name) != "atm-bd":
+                packages.append(str(pyproject.parent) if pyproject else f"{name}=={version}")
+            subprocess.run([str(python), "-m", "pip", "install", *packages], check=True)
+            return python
+        install = subprocess.run([str(python), "-m", "pip", "install", f"{name}=={version}"], check=False)
+        if install.returncode:
+            repo = github_repo(dist)
+            with tempfile.TemporaryDirectory(prefix="atm-bd-wheel-") as directory:
+                download = [
+                    "gh",
+                    "release",
+                    "download",
+                    "--repo",
+                    repo,
+                    "--dir",
+                    directory,
+                    "--pattern",
+                    "*.whl",
+                    "--pattern",
+                    "checksums.txt",
+                ]
+                for tag in (f"v{version}", f"prerelease/v{version}"):
+                    result = subprocess.run([*download, tag], check=False)
+                    if not result.returncode:
+                        break
+                else:
+                    raise CommandFailure(f"no release wheels for {name} {version} in {repo}")
+                wheels = sorted(Path(directory).glob("*.whl"))
+                if not wheels:
+                    raise CommandFailure(f"PROFILE_VERSION_UNAVAILABLE: no wheel for {name} {version} in {repo}")
+                checksums = {}
+                for line in (Path(directory) / "checksums.txt").read_text().splitlines():
+                    digest, _, filename = line.partition(" ")
+                    if filename:
+                        checksums[filename.strip().lstrip("*")] = digest
+                for asset in wheels:
+                    if checksums.get(asset.name) != hashlib.sha256(asset.read_bytes()).hexdigest():
+                        raise CommandFailure(f"PROFILE_WHEEL_INVALID: checksum missing or incorrect for {asset.name}")
+                subprocess.run(
+                    [str(python), "-m", "pip", "install", "--find-links", directory, f"{name}=={version}"],
+                    check=True,
+                )
+        return python
+
+    except Exception as error:
+        shutil.rmtree(target, ignore_errors=True)
+        raise CommandFailure(
+            f"PROFILE_VERSION_UNAVAILABLE: {error}; run uv build, then retry atm-bd install <profile> {version} --wheel <path>"
+        ) from error
 
 
 def floor_warning(repo: Path, profile: str, dist) -> str | None:

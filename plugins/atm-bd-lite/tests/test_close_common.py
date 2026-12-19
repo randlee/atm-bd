@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from atm_bd.models.beads import Bead
 from atm_bd.models.route_contract import load_model, load_script
-from atm_bd_types import Hook, HookRequest
+from atm_bd_types import Hook, HookReply, HookRequest, Refusal
 from atm_bd_types import Refusal as RequestRefusal
 
 from .hook_support import request
@@ -29,8 +29,9 @@ def close(
     raw_request = json.loads(
         request("task.close", caller="dev", outcome=outcome, values=values or {})
     )
+    kind = "triage-close" if stage == "stage:triage" else "dev-close"
     raw_template = (
-        b"---\nmetadata:\n  type: dev-close\ndefaults:\n  phase: lite\n---\nbody"
+        f"---\nmetadata:\n  type: {kind}\ndefaults:\n  phase: lite\n---\nbody".encode()
     )
     raw_request["request"]["message_source"]["Template"]["raw_file_bytes"] = list(
         raw_template
@@ -55,12 +56,19 @@ def close(
         {
             "id": "t1",
             "status": status,
+            "labels": [stage],
             "assignee": owner,
             "metadata": {"sprint_bead": "s1"},
         }
     )
     rows.update(others or {})
-    reply = load_script(ROOT / "scripts/close_common.py")(req, vars, rows)
+    run = load_script(ROOT / "scripts/close_common.py")
+    run.__globals__["read"] = lambda req, ids, deadline: {
+        key: rows[key] for key in ids if key in rows
+    }
+    reply = run(req, vars)
+    if isinstance(reply, Refusal):
+        reply = HookReply.refused(reply)
     return __import__("json").loads(reply.to_json(Hook.TASK_CLOSE))
 
 

@@ -1,189 +1,97 @@
-import json
-import subprocess
+"""Parent closure derives decisions from one phase list and isolates failures."""
 
 import pytest
 from atm_bd import cron_collect
-from atm_bd.cron_errors import CronFailure
-
-
-def stub_bd(monkeypatch, command):
-    real_bd = cron_collect.Bd
-
-    def create(cwd, *, deadline=None):
-        def run(args, **kwargs):
-            output = command(args, cwd, timeout=kwargs["timeout"])
-            return subprocess.CompletedProcess(args, 0, output, "")
-
-        return real_bd(cwd, deadline=deadline, runner=run)
-
-    monkeypatch.setattr(cron_collect, "Bd", create)
+from atm_bd.bd import BdError
 
 
 def parent(ident, **values):
     return {"id": ident, "issue_type": "molecule", "assignee": "", "status": "open", **values}
 
 
-def run_close(monkeypatch, tmp_path, rows):
-    home = tmp_path / "home"
-    home.mkdir(exist_ok=True)
-    monkeypatch.setenv("HOME", str(home))
+@pytest.fixture
+def close(monkeypatch, tmp_path):
     (tmp_path / "profile.toml").write_text('close_types = ["molecule", "task"]\n')
     calls = []
+    failures = set()
 
-    def command(args, repo, *, timeout=None):
-        calls.append(args)
-        if "list" in args[:3]:
-            return json.dumps(rows)
-        if args[1] == "show":
-            return json.dumps([{"id": name, "status": "open"} for name in args[2:-1]])
-        return "{}"
+    class FakeBd:
+        def __init__(self, cwd, *, deadline=None):
+            self.deadline = deadline
 
-    stub_bd(monkeypatch, command)
-    return cron_collect.close_parents("p1", tmp_path), calls
+        def close(self, ident):
+            calls.append((ident, self.deadline))
+            if ident in failures:
+                raise BdError(f"controlled close failure: {ident}")
+
+    monkeypatch.setattr(cron_collect, "Bd", FakeBd)
+    return lambda rows: cron_collect.close_parents(rows, tmp_path, deadline=15), calls, failures
 
 
 @pytest.mark.parametrize(
-    ("changes", "child_status", "expected"),
+    "changes,child_status,expected",
     [
         ({}, "closed", ["parent"]),
         ({"issue_type": "epic"}, "closed", []),
         ({"assignee": "dev"}, "closed", []),
         ({}, "open", []),
     ],
-    ids=["listed", "unlisted", "assigned", "open-child"],
 )
-def test_parent_eligibility(monkeypatch, tmp_path, changes, child_status, expected):
+def test_parent_eligibility(close, changes, child_status, expected):
+    run, calls, _ = close
     rows = [parent("parent", **changes), parent("child", parent="parent", status=child_status)]
-    result, calls = run_close(monkeypatch, tmp_path, rows)
-    assert result == expected
-    assert calls[0] == [
-        "bd",
-        "--readonly",
-        "list",
-        "-l",
-        "phase-p1",
-        "--exclude-label",
-        "anchor",
-        "--all",
-        "-n",
-        "0",
-        "--json",
-    ]
-    assert [call[2] for call in calls[1:]] == expected
+    closed, errors = run(rows)
+    assert closed == expected and not errors
+    assert calls == [(ident, 15) for ident in expected]
 
 
-def test_nested_parents_close_bottom_up(monkeypatch, tmp_path):
+def test_nested_parents_close_bottom_up(close):
+    run, calls, _ = close
     rows = [parent("a"), parent("b", parent="a"), parent("c", parent="b", status="closed")]
-    result, calls = run_close(monkeypatch, tmp_path, rows)
-    assert result == ["b", "a"]
-    assert calls[1:] == [["bd", "close", name, "--reason", "children closed", "--json"] for name in result]
+    assert run(rows) == (["b", "a"], [])
+    assert calls == [("b", 15), ("a", 15)]
 
 
-def test_parent_with_open_blocks_dependency_stays_open(monkeypatch, tmp_path):
-    (tmp_path / "home").mkdir()
-    monkeypatch.setenv("HOME", str(tmp_path / "home"))
-    (tmp_path / "profile.toml").write_text('close_types = ["molecule"]\n')
+@pytest.mark.parametrize("blocker_status", [None, "open", "closed"])
+def test_parent_blockers_are_resolved_only_from_phase_list(close, blocker_status):
+    run, calls, _ = close
     rows = [
-        parent(
-            "parent",
-            dependencies=[{"issue_id": "parent", "depends_on_id": "blocker", "type": "blocks"}],
-        ),
-        parent("child", parent="parent", status="closed"),
+        parent("p", dependencies=[{"type": "blocks", "depends_on_id": "blocker"}]),
+        parent("c", parent="p", status="closed"),
     ]
-    ticks = iter([10.0, 12.0])
-    timeouts = []
-
-    def command(args, repo, *, timeout=None):
-        timeouts.append(timeout)
-        if "list" in args[:3]:
-            return json.dumps(rows)
-        return json.dumps([{"id": "blocker", "status": "open"}])
-
-    monkeypatch.setattr(cron_collect.time, "monotonic", lambda: next(ticks))
-    stub_bd(monkeypatch, command)
-    result = cron_collect.close_parents("p1", tmp_path, deadline=15.0)
-    assert result == []
-    assert timeouts == [5.0, 3.0]
+    if blocker_status is not None:
+        rows.append(parent("blocker", status=blocker_status))
+    closed, errors = run(rows)
+    assert closed == (["p"] if blocker_status == "closed" else [])
+    assert len(calls) == len(closed) and not errors
 
 
-def test_external_blockers_are_read_in_one_command(monkeypatch, tmp_path):
-    (tmp_path / "home").mkdir()
-    monkeypatch.setenv("HOME", str(tmp_path / "home"))
-    (tmp_path / "profile.toml").write_text('close_types = ["molecule"]\n')
+def test_failed_parent_is_reported_and_other_parent_still_closes(close):
+    run, calls, failures = close
+    failures.add("a")
     rows = [
-        parent(
-            "parent",
-            dependencies=[
-                {"issue_id": "parent", "depends_on_id": blocker, "type": "blocks"}
-                for blocker in ("blocker-a", "blocker-b")
-            ],
-        ),
-        parent("child", parent="parent", status="closed"),
+        parent("a"),
+        parent("a.1", parent="a", status="closed"),
+        parent("b"),
+        parent("b.1", parent="b", status="closed"),
     ]
-    result, calls = run_close(monkeypatch, tmp_path, rows)
-    assert result == []
-    assert [call[1] for call in calls].count("show") == 1
-    assert calls[1] == ["bd", "show", "blocker-a", "blocker-b", "--json"]
+    closed, errors = run(rows)
+    assert closed == ["b"] and calls == [("a", 15), ("b", 15)]
+    assert len(errors) == 1 and "controlled close failure: a" in errors[0]["body"]
 
 
-def test_closable_parent_command_gets_remaining_timeout(monkeypatch, tmp_path):
-    (tmp_path / "home").mkdir()
-    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+def test_expired_deadline_reports_close_and_continues(monkeypatch, tmp_path):
+    from atm_bd.bd import Bd
+
     (tmp_path / "profile.toml").write_text('close_types = ["molecule"]\n')
+    calls = []
+    monkeypatch.setattr(cron_collect.time, "monotonic", lambda: 14.0)
+    monkeypatch.setattr(
+        cron_collect,
+        "Bd",
+        lambda cwd, *, deadline=None: Bd(cwd, deadline=deadline, runner=lambda *args, **kw: calls.append(args)),
+    )
     rows = [parent("p"), parent("c", parent="p", status="closed")]
-    ticks = iter([10.0, 12.0])
-    timeouts = []
-
-    def command(args, repo, *, timeout=None):
-        timeouts.append(timeout)
-        return json.dumps(rows) if "list" in args[:3] else "{}"
-
-    monkeypatch.setattr(cron_collect.time, "monotonic", lambda: next(ticks))
-    stub_bd(monkeypatch, command)
-    assert cron_collect.close_parents("p1", tmp_path, deadline=15.0) == ["p"]
-    assert timeouts == [5.0, 3.0]
-
-
-def test_expired_deadline_names_close_command(monkeypatch, tmp_path):
-    (tmp_path / "home").mkdir()
-    monkeypatch.setenv("HOME", str(tmp_path / "home"))
-    (tmp_path / "profile.toml").write_text('close_types = ["molecule"]\n')
-    rows = [parent("p"), parent("c", parent="p", status="closed")]
-    ticks = iter([10.0, 14.0])
-    timeouts = []
-
-    def command(args, repo, *, timeout=None):
-        timeouts.append(timeout)
-        return json.dumps(rows) if "list" in args[:3] else "{}"
-
-    monkeypatch.setattr(cron_collect.time, "monotonic", lambda: next(ticks))
-    stub_bd(monkeypatch, command)
-    with pytest.raises(CronFailure) as caught:
-        cron_collect.close_parents("p1", tmp_path, deadline=13.0)
-    assert timeouts == [3.0]
-    assert "bd close p --reason 'children closed' --json" in caught.value.message()
-
-
-@pytest.mark.parametrize("failure", ["list", "close"])
-def test_bd_failure_raises_with_command_and_fix(monkeypatch, tmp_path, failure):
-    (tmp_path / "profile.toml").write_text('close_types = ["molecule"]\n')
-
-    home = tmp_path / "home"
-    home.mkdir()
-    monkeypatch.setenv("HOME", str(home))
-
-    def command(args, repo, *, timeout=None):
-        if failure in args[:3]:
-            raise ValueError("controlled failure")
-        return json.dumps([parent("p"), parent("c", parent="p", status="closed")])
-
-    stub_bd(monkeypatch, command)
-    with pytest.raises(CronFailure) as caught:
-        cron_collect.close_parents("p1", tmp_path)
-    message = caught.value.message()
-    assert (
-        "bd --readonly list -l phase-p1 --exclude-label anchor --all -n 0 --json"
-        if failure == "list"
-        else "bd close p --reason 'children closed' --json"
-    ) in message
-    assert "Run `bd " in message and "check bd is on PATH and the phase beads db opens" in message
+    closed, errors = cron_collect.close_parents(rows, tmp_path, deadline=13.0)
+    assert closed == [] and not calls
+    assert "bd close p --reason 'children closed' --json" in errors[0]["body"]
