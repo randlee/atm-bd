@@ -1,7 +1,7 @@
 ---
 name: role
 purpose: Session-start guidance for a team job.
-requirements: [REQ-ABD-0043, REQ-ABD-0044, REQ-ABD-0045, REQ-ABD-0046, REQ-ABD-0058]
+requirements: [REQ-ABD-0043, REQ-ABD-0044, REQ-ABD-0045, REQ-ABD-0046, REQ-ABD-0092]
 anchors: [ANC-019, ANC-021, ANC-025, ANC-061, ANC-062, ANC-063, ANC-064, ANC-066, ANC-146]
 owned_file_placement: "Every installed or read role and formula file sits under a path naming its owning profile, or its profile-base for shared files (ANC-025, ANC-146)."
 role_file_copies: "Exactly one copy of each role file exists, at .atm-bd/<profile>/roles/<file>, or .atm-bd/<profile-base>/roles/<file> for a shared role (ANC-146)."
