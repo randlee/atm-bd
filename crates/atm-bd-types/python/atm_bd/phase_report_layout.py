@@ -472,7 +472,7 @@ def layout(phase: dict, tz: str = "America/Los_Angeles", command: str = "") -> d
         )
 
     # ---- summary: one row per sprint on one linear phase axis ----
-    p0 = min(b["_t0"] for b in blocks)
+    p0 = min((b["_t0"] for b in blocks), default=gen)
     p1 = max([b["_t1"] for b in blocks] + [gen])
     psc = Scale([(p0, p1)], 0)
     sticks = []

@@ -24,6 +24,24 @@ def bars(layout: dict):
                 yield from row["bars"]
 
 
+def test_empty_phase_has_empty_gantt_layout() -> None:
+    phase = {
+        "phase": "d",
+        "team": "atm-bd",
+        "root": "abd-phase-d",
+        "generated_at": "2026-12-19T00:00:00+00:00",
+        "sprints": [],
+        "tasks": [],
+        "beads": {},
+        "findings": [],
+        "deferred": [],
+    }
+    out = phase_report_layout.layout(phase, TZ)
+    assert out["sprints"] == []
+    assert out["summary"]["rows"] == []
+    assert out["meta"]["elapsed"] == "0m"
+
+
 @pytest.mark.parametrize(("name", "sprints"), [("sample-phase", 3), ("big-phase", 15)])
 def test_summary_has_one_row_per_sprint(name: str, sprints: int) -> None:
     phase = load(name)
