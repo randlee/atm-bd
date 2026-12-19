@@ -1,6 +1,6 @@
 """Typed errors at the cron boundary."""
 
-from atm_bd_types import Hook, Refusal
+from atm_bd_types import Refusal
 
 
 class CommandFailure(RuntimeError):
@@ -19,7 +19,3 @@ class CronFailure(Exception):
             return self.formatted
         detail = self.refusal.message()
         return f"{detail} {self.remedy}" if self.remedy else detail
-
-
-def start_failure(refusal: Refusal) -> CronFailure:
-    return CronFailure(refusal, formatted=refusal.message(Hook.START))

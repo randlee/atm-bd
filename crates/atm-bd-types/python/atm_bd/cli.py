@@ -106,11 +106,11 @@ def _addressed(text: str, config: PhaseConfig | None, command: str) -> str:
     return f"{text} The phase-lead must be notified: atm send {config.phase_lead}@{config.team} {ask}"
 
 
-def _preflight(loaded: _Loaded, *, override: bool, command: str, report: list | None = None) -> None:
+def _preflight(loaded: _Loaded, *, override: bool, command: str) -> None:
     """What `atm-bd verify` reports and `atm-bd start` requires, ending with the profile's validate().
 
-    Each finding, as its typed error and remedy, goes to stderr, and to `report` as (text, blocking)."""
-    lines: list[tuple[str, bool]] = [] if report is None else report
+    Each finding, as its typed error and remedy, goes to stderr."""
+    lines: list[tuple[str, bool]] = []
     config, beads_repo = loaded.config, loaded.context.beads_repo
     try:
         selected = venvs.skill_version(beads_repo, config.plugin.profile) if command == "start" else None
