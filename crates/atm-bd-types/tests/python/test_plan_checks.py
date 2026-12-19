@@ -400,7 +400,7 @@ def test_graph_export_is_reproducible_and_detects_drift(tmp_path):
     ]
     graph = build_graph("x-phase-p", "sprint", beads)
     assert graph["index"] == [{"sprint": "p-1", "depends_on": []}, {"sprint": "p-2", "depends_on": ["p-1"]}]
-    plan = "plans/phase-p/phase-p.jsonl"
+    plan = "docs/plans/phase-p/phase-p.jsonl"
     index, dag = export_graph(tmp_path, "p", plan, graph)
     expected = index.read_bytes(), dag.read_bytes()
     export_graph(tmp_path, "p", plan, graph)
@@ -408,6 +408,33 @@ def test_graph_export_is_reproducible_and_detects_drift(tmp_path):
     assert read_index(tmp_path, plan) == (graph["index"], [])
     index.write_text('{"sprint":"p-1"}\n')
     assert read_index(tmp_path, plan)[0] != graph["index"]
+
+
+def test_graph_export_uses_configured_plan_location(tmp_path):
+    from atm_bd.plan_graph import build_graph, export_graph
+
+    beads = [
+        {"id": "x-phase-p", "title": "Phase"},
+        {"id": "x-p-1", "parent": "x-phase-p", "labels": ["stage:sprint"], "metadata": {"sprint": "p-1"}},
+    ]
+    graph = build_graph("x-phase-p", "sprint", beads)
+    plan = "docs/plans/phase-p/phase-p.jsonl"
+    index, dag = export_graph(tmp_path, "p", plan, graph)
+
+    assert index == tmp_path / plan
+    assert dag == tmp_path / "docs/plans/phase-p/phase-p-dag.html"
+    assert index.is_file()
+    assert dag.is_file()
+
+
+def test_graph_export_refuses_plan_outside_repository(tmp_path):
+    import pytest
+    from atm_bd.plan_graph import build_graph, export_graph
+
+    graph = build_graph("x-phase-p", "sprint", [{"id": "x-phase-p"}])
+
+    with pytest.raises(ValueError, match="plan index must stay inside the repository"):
+        export_graph(tmp_path, "p", "../phase-p.jsonl", graph)
 
 
 def test_graph_export_refusal_explains_sprint_id_repair(tmp_path):
@@ -429,7 +456,7 @@ def test_graph_export_refusal_explains_sprint_id_repair(tmp_path):
     )
 
     with pytest.raises(ValueError) as error:
-        export_graph(tmp_path, "p", "plans/phase-p/phase-p.jsonl", graph)
+        export_graph(tmp_path, "p", "docs/plans/phase-p/phase-p.jsonl", graph)
 
     assert str(error.value) == ("container IDs must match <prefix>-<sprint>; run `bd rename <old-id> <new-id>`.")
 
@@ -451,7 +478,7 @@ def test_comparison_reads_committed_index_not_worktree(tmp_path):
             {"id": "x-p-1", "parent": "x-phase-p", "labels": ["stage:sprint"], "metadata": {"sprint": "p-1"}},
         ],
     )
-    plan = "plans/phase-p/phase-p.jsonl"
+    plan = "docs/plans/phase-p/phase-p.jsonl"
     index, _ = export_graph(tmp_path, "p", plan, graph)
     git("add", plan)
     git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "plan")
@@ -652,19 +679,28 @@ def test_plan_export_requires_top_level_bead_root(tmp_path, monkeypatch):
 
     monkeypatch.setattr(cli, "_config", lambda *_: (object(), tmp_path))
     monkeypatch.setattr(cli, "_load_profile", lambda *_: SimpleNamespace(profile=SimpleNamespace()))
-    phase = {"plugin": {"root": "/worktrees/phase-y"}, "plan": "plan.jsonl"}
+    phase = {"plugin": {"root": "/worktrees/phase-y"}, "plan": "docs/plans/phase-y/phase-y.jsonl"}
     monkeypatch.setattr(cli.phase, "_raw", lambda _: phase)
     monkeypatch.setattr(bd.Bd, "plan_beads", lambda *_args, **_kwargs: [])
     roots = []
     monkeypatch.setattr(cli, "build_graph", lambda root, *_: roots.append(root) or {})
-    monkeypatch.setattr(cli, "export_graph", lambda *_: (tmp_path / "index", tmp_path / "dag"))
+
+    def export_graph(repo, phase_name, plan, graph):
+        index = repo / plan
+        index.parent.mkdir(parents=True)
+        index.write_text("")
+        dag = index.with_name(f"phase-{phase_name}-dag.html")
+        dag.write_text("")
+        return index, dag
+
+    monkeypatch.setattr(cli, "export_graph", export_graph)
     with pytest.raises(cron_errors.CommandFailure, match="phase file needs root and plan"):
         cli.plan_export("y", cwd=tmp_path)
     assert not roots
     phase["root"] = "root-bead"
     cli.plan_export("y", cwd=tmp_path)
     assert roots == ["root-bead"]
-    assert (tmp_path / "phase-y.beads.jsonl").read_text() == ""
+    assert (tmp_path / "docs/plans/phase-y/phase-y.beads.jsonl").read_text() == ""
 
 
 def test_verify_reads_closed_phase_beads_and_validates_stack_model(tmp_path, monkeypatch):

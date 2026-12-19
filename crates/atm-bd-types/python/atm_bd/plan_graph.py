@@ -103,9 +103,8 @@ def dag_html(graph: dict) -> str:
 def export_graph(repo: Path, phase: str, plan: str, graph: dict) -> tuple[Path, Path]:
     """Write the deterministic console index and phase DAG under the repository."""
     index = (repo / plan).resolve()
-    expected = (repo / "plans" / f"phase-{phase}" / f"phase-{phase}.jsonl").resolve()
-    if index != expected or not index.is_relative_to(repo.resolve()):
-        raise ValueError(f"plan must be plans/phase-{phase}/phase-{phase}.jsonl")
+    if not index.is_relative_to(repo.resolve()):
+        raise ValueError("plan index must stay inside the repository")
     suffix = f"-phase-{phase}"
     root = graph["root"]
     if not root.endswith(suffix) or len(root) <= len(suffix):

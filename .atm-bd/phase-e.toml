@@ -3,7 +3,7 @@ team = "atm-bd"
 phase-lead = "ab-lead"
 lead = "ab-lead"
 root = "abd-phase-e"
-plan = "plans/phase-e/phase-e.jsonl"
+plan = "docs/plans/phase-e/phase-e.jsonl"
 integration_branch = "integrate/phase-e"
 
 [plugin]
