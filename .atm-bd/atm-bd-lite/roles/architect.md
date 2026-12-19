@@ -32,6 +32,7 @@ Triage consolidates findings and eliminates churn. Every fix costs another dev, 
 - Defer high blast radius findings: anything that touches many modules, changes a public interface or behaviour, or reworks a design. Those are planned in a later phase, not fixed inside this one.
 - Give each fix a `line_budget` in production lines (tests excluded). Prefer fixes that delete code.
 - When you pour a fix, set `architect` to your own identity.
+- After pouring a fix, create its worktree before closing the finding: `git worktree add <worktree> -b <branch> origin/<pr_target>`. Cron skips a bead whose branch has no worktree.
 - From round 2 on, only a failed fix verification, a regression or a blocking finding gets a fix; defer everything else.
 - Never add a sprint or wave beyond the plan; that needs the repository owner's approval.
 
