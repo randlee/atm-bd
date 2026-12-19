@@ -150,6 +150,29 @@ def test_install_refuses_downgrade_before_creating_environment(tmp_path, monkeyp
     assert "PROFILE_DOWNGRADE" in capsys.readouterr().err
 
 
+def test_install_unversioned_skill_records_baseline(tmp_path, monkeypatch):
+    import runpy
+    import sys
+
+    from atm_bd import cli
+    from conftest import install_sc_gh_stack
+
+    skill = tmp_path / ".claude/skills/atm-bd-lite/SKILL.md"
+    skill.parent.mkdir(parents=True)
+    skill.write_text("---\nname: atm-bd-lite\n---\n")
+    install_sc_gh_stack(tmp_path)
+    monkeypatch.setattr("atm_bd.repo_config._prefix", lambda _repo: "test")
+    monkeypatch.setattr(venvs, "ensure", lambda *_args, **_kwargs: Path(sys.prefix) / "bin/python")
+    assert venvs.skill_version(tmp_path, "atm-bd-lite") is None
+    helper = Path(cli.__file__).parent / "skills/atm-beads/scripts/profile-python.py"
+    with pytest.raises(ValueError, match="PROFILE_VERSION_INVALID: .* needs a version"):
+        runpy.run_path(str(helper))["selected"](tmp_path, "atm-bd-lite")
+    with pytest.raises(CommandFailure, match="PROFILE_ENVIRONMENT_INVALID: run `atm-bd install atm-bd-lite`"):
+        cli._runtime_route_root("atm-bd-lite", tmp_path)
+    assert cli.main(["install", "atm-bd-lite", "--repo", str(tmp_path)]) == 0
+    assert venvs.skill_version(tmp_path, "atm-bd-lite") == venvs.distribution("atm-bd-lite").version
+
+
 def test_clean_home_installs_into_real_environment(tmp_path, monkeypatch):
     import subprocess
     import sys

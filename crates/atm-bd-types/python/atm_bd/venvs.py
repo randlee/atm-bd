@@ -60,7 +60,7 @@ def skill_version(repo: Path, profile: str) -> str | None:
         if path.is_file():
             match = re.search(r"(?m)^version:\s*['\"]?([^\s'\"]+)", path.read_text(encoding="utf-8"))
             if not match:
-                raise CommandFailure(f"PROFILE_VERSION_INVALID: {path} has no version")
+                return None
             return str(Version(match.group(1)))
     return None
 

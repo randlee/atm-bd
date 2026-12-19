@@ -208,6 +208,19 @@ def test_start_warns_about_older_skill_and_requires_override(tmp_path, monkeypat
     assert "PROFILE_VERSION_OLDER" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("unversioned", [False, True])
+def test_start_preflight_treats_unversioned_skill_like_missing(tmp_path, monkeypatch, unversioned):
+    profile = StubProfile()
+    sent = wire(monkeypatch, tmp_path, profile)
+    if unversioned:
+        skill = tmp_path / ".claude/skills/stub/SKILL.md"
+        skill.parent.mkdir(parents=True)
+        skill.write_text("---\nname: stub\n---\n")
+    cli.start("sample", cwd=tmp_path)
+    assert profile.events == [("validate", "sample"), ("start", "sample")]
+    assert sent == [["atm", "stub", "start"]]
+
+
 def test_start_performs_checks_and_plugin_validation_before_changes(tmp_path, monkeypatch):
     profile = StubProfile()
     sent = wire(monkeypatch, tmp_path, profile)
