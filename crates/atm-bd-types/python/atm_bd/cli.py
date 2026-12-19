@@ -166,16 +166,9 @@ def verify(
     loaded = _load(phase_name, repo, argv)
     root, raw = _phase_root(repo, phase_name)
     if plan is None:
-        if root:
-            beads = Bd(repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS).phase(phase_name, include_closed=True)
-            _validate_bead_models(
-                beads,
-                root=root,
-                profile=(raw.get("plugin") or {}).get("profile", ""),
-                match=raw.get("match"),
-                phase=phase_name,
-            )
-        _preflight(loaded, override=override, command="verify")
+        beads = (
+            Bd(repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS).phase(phase_name, include_closed=True) if root else []
+        )
     else:
         config_path = repo / ".atm-bd" / f"phase-{phase_name}.toml"
         try:
@@ -186,14 +179,17 @@ def verify(
             raise CommandFailure(
                 f"PLAN_INPUT_INVALID: {config_path} or {repo / plan}: {error}; pour the phase and run atm-bd plan-export --phase {phase_name}"
             ) from error
-        if root is not None:
-            _validate_bead_models(
-                beads,
-                root=root,
-                profile=(raw.get("plugin") or {}).get("profile", ""),
-                match=raw.get("match"),
-                phase=phase_name,
-            )
+    if root if plan is None else root is not None:
+        _validate_bead_models(
+            beads,
+            root=root,
+            profile=(raw.get("plugin") or {}).get("profile", ""),
+            match=raw.get("match"),
+            phase=phase_name,
+        )
+    if plan is None:
+        _preflight(loaded, override=override, command="verify")
+    else:
         validate = getattr(loaded.profile, "validate_plan", None)
         if not callable(validate):
             raise CommandFailure("PLAN_VALIDATION_UNAVAILABLE: profile has no static plan checks")
@@ -208,9 +204,9 @@ def verify(
 
 def _validate_bead_models(
     beads: list[dict], *, root: str, profile: str = "", match: list[str] | None = None, phase: str = ""
-) -> list[str]:
+) -> None:
     if next((b for b in beads if isinstance(b, dict) and b.get("id") == root), {}).get("status") == "closed":
-        return []
+        return
     try:
         models = {}
         root_path = plugins.profile_root(profile)
@@ -227,7 +223,6 @@ def _validate_bead_models(
         raise CommandFailure(f"PHASE_BEADS_INVALID: {error}") from error
     if issues:
         raise CommandFailure(f"PHASE_BEADS_INVALID: {'; '.join(issues)}")
-    return []
 
 
 def start(phase_name: str, *, cwd: Path | None = None, override: bool = False, argv: Sequence[str] = ()) -> None:
