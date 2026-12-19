@@ -39,8 +39,7 @@ Record the request verbatim in the phase intent,
 
 ## 2. Base and branch
 
-Record the base branch name in the phase intent and in
-`.atm-bd/phase-<phase>.toml`. The base is the repository's development branch
+Record the base branch name in the phase intent. The base is the repository's development branch
 (normally `develop`) unless the request names another. Use the next phase id
 from the quality policy's plan naming, and cut
 `integrate/phase-<phase>` from the base.
@@ -63,7 +62,9 @@ to ask the owner.
 Start the phase with the profile's `start` command. Dev and QA run through the
 profile's rounds. The architect's triage of each finding drives the fix to a
 sound design, not only to a passing check: a fix round that only satisfies QA
-without settling the design is not accepted. A finding outside the scope rule
+without settling the design is not accepted. QA reports findings against the
+request and the repository's records; it does not set atm-bd patterns or
+design, which stay with the architect. A finding outside the scope rule
 in section 1 is filed for a separate phase, not fixed in this one.
 
 ## 5. Phase-end review
