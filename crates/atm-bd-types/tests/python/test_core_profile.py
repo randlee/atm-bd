@@ -102,8 +102,6 @@ def test_default_session_context_points_at_the_installed_role_file(scratch):
 
 
 def test_core_registration_uses_router_only_when_declared(scratch, monkeypatch):
-    from atm_bd import profile
-
     scripts = scratch.repo / ".claude/skills/plain/scripts"
     scripts.mkdir(parents=True)
     (scripts / "task.close.py").write_text("")
@@ -116,5 +114,5 @@ def test_core_registration_uses_router_only_when_declared(scratch, monkeypatch):
     routed = CoreProfile().start(ctx)
     assert len(routed) == 3
     assert all(
-        cmd[cmd.index("--module") + 1] == str(Path(profile.__file__).with_name("route_hook.py")) for cmd in routed
+        cmd[cmd.index("--module") + 1] == str(Path.home() / ".local/share/atm-bd/route_hook.py") for cmd in routed
     )

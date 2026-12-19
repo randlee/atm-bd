@@ -324,7 +324,7 @@ def test_atm_hook_argument_is_not_a_cron_module(tmp_path, hook):
     }
     env = {**os.environ, "PYTHONPATH": str(site)}
     completed = subprocess.run(
-        [sys.executable, str(route_hook.__file__), hook],
+        [sys.executable, str(route_hook.__file__), "--worker", hook],
         input=json.dumps(envelope),
         capture_output=True,
         text=True,
@@ -390,3 +390,39 @@ def test_certified_close_skips_bd_for_other_profile(environment):
     repo, _ = environment
     request = Request(values={"phase": "a", "certify": "any text"})
     assert result(routes.route(request, "task.close", repo))["result"] == "pass-through"
+
+
+@pytest.mark.parametrize("hook", ["task.assign", "cron.tick"])
+def test_stable_launcher_refuses_if_pinned_environment_is_missing(tmp_path, monkeypatch, hook):
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    from atm_bd.profile import launcher
+
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    stable = launcher()
+    config = tmp_path / ".atm-bd/phase-a.toml"
+    config.parent.mkdir()
+    config.write_text('[plugin]\nprofile = "atm-bd-lite"\n')
+    helper = tmp_path / ".claude/skills/atm-beads/scripts/profile-python.py"
+    helper.parent.mkdir(parents=True)
+    from atm_bd import route_hook
+
+    helper.write_bytes((Path(route_hook.__file__).parent / "skills/atm-beads/scripts/profile-python.py").read_bytes())
+    skill = tmp_path / ".claude/skills/atm-bd-lite/SKILL.md"
+    skill.parent.mkdir(parents=True)
+    skill.write_text("---\nversion: 1.0\n---\n")
+    result = subprocess.run(
+        [sys.executable, str(stable), hook],
+        input=json.dumps({"hook": hook, "phase": "a"}),
+        capture_output=True,
+        text=True,
+        cwd=tmp_path,
+        env=os.environ.copy(),
+        check=False,
+    )
+    assert result.returncode == 0
+    reply = json.loads(result.stdout)
+    assert reply["result"] == "refused" and "atm-bd install" in reply["message"]

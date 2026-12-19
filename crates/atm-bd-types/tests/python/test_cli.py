@@ -437,7 +437,7 @@ def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeyp
     cli.start("lite", cwd=tmp_path)
     hook_rows = active("hook", cfg.team, cfg.phase)
     assert [r["hook"] for r in hook_rows] == ["task.close", "task.assign", "task.start"]
-    route_hook = Path(__import__("atm_bd").__file__).with_name("route_hook.py").resolve()
+    route_hook = Path.home() / ".local/share/atm-bd/route_hook.py"
     assert all(Path(r["module_path"]).resolve() == route_hook for r in hook_rows)
     cron_rows = active("cron", cfg.team, cfg.phase)
     assert [r["name"] for r in cron_rows] == ["lite"]
@@ -452,6 +452,37 @@ def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeyp
     assert events.index("hook-register") < events.index("cron-start")
     assert events.index("hook-disable") < events.index("cron-end")
     assert "hook-list" in events and "cron-list" in events
+
+    # Restart the scratch phase, then remove its pinned environment.
+    import runpy
+    import shutil
+    import sys
+
+    from atm_bd.venvs import skill_version
+
+    monkeypatch.chdir(tmp_path)
+    assert cli.main(["stop", "--phase", "lite"]) == 0
+    assert cli.main(["start", "--phase", "lite"]) == 0
+    version = skill_version(tmp_path, "atm-bd-lite")
+    pinned = Path.home() / ".local/share/atm-bd/venvs" / f"atm-bd-{version}"
+    (pinned / "bin").mkdir(parents=True)
+    (pinned / "bin/python").touch()
+    entry = pinned / "lib/python3.11/site-packages/atm_bd.dist-info/entry_points.txt"
+    entry.parent.mkdir(parents=True)
+    entry.write_text("[atm_bd.plugins]\natm-bd-lite = atm_bd_lite:PhaseProfile\n")
+    helper = tmp_path / ".claude/skills/atm-beads/scripts/profile-python.py"
+    assert runpy.run_path(str(helper))["selected"](tmp_path, "atm-bd-lite") == pinned / "bin/python"
+    shutil.rmtree(pinned)
+    result = subprocess.run(
+        [sys.executable, str(route_hook), "task.assign"],
+        input=json.dumps({"hook": "task.assign", "phase": "lite"}),
+        capture_output=True,
+        text=True,
+        cwd=tmp_path,
+        check=False,
+    )
+    assert result.returncode == 0
+    assert "atm-bd install" in json.loads(result.stdout)["message"]
 
 
 def test_phase_loader_rejects_empty_team_and_unsafe_phase(tmp_path, monkeypatch):

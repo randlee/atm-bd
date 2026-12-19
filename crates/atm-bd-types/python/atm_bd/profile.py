@@ -110,9 +110,7 @@ class CoreProfile:
         manifest = plugins.registry().get(ctx.profile)
         routed = bool(manifest and route_table(manifest, ctx.profile))
         commands = [
-            atm.hook_command(
-                hook, launcher() if routed else scripts / f"{hook}.py", name, repo
-            )
+            atm.hook_command(hook, launcher() if routed else scripts / f"{hook}.py", name, repo)
             for hook in TASK_HOOKS
             if routed or (scripts / f"{hook}.py").is_file()
         ]
