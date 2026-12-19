@@ -33,10 +33,16 @@ def test_lite_registers_core_router_and_cron_module(tmp_path):
     ctx = core_profile.context("atm-bd-lite", tmp_path, cfg)
     commands = PhaseProfile().start(ctx)
     route = core_profile.launcher()
-    hooks = [command for command in commands if "hook" in command and "register" in command]
+    hooks = [
+        command for command in commands if "hook" in command and "register" in command
+    ]
     assert len(hooks) == 3
-    assert all(command[command.index("--module") + 1] == str(route) for command in hooks)
-    cron = next(command for command in commands if command[:3] == ["atm", "cron", "start"])
+    assert all(
+        command[command.index("--module") + 1] == str(route) for command in hooks
+    )
+    cron = next(
+        command for command in commands if command[:3] == ["atm", "cron", "start"]
+    )
     assert cron[cron.index("--module") + 1] == str(route)
     assert cron[cron.index("--arg") + 1].endswith("atm-bd-cron-impl.py")
 
@@ -54,7 +60,9 @@ def test_route_hook_declares_timeout_constants():
         for target in node.targets
     ]
     assert [value for name, value in assignments if name == "TIMEOUT_MS"] == [2500]
-    assert [value for name, value in assignments if name == "CRON_TIMEOUT_MS"] == [30000]
+    assert [value for name, value in assignments if name == "CRON_TIMEOUT_MS"] == [
+        30000
+    ]
 
 
 def test_registered_modules_follow_atm_hook_contract(tmp_path, monkeypatch, capsys):
@@ -70,8 +78,12 @@ def test_registered_modules_follow_atm_hook_contract(tmp_path, monkeypatch, caps
     )
     ctx = core_profile.context("atm-bd-lite", tmp_path, config)
     commands = PhaseProfile().start(ctx)
-    hooks = [command for command in commands if command[:3] == ["atm", "hook", "register"]]
-    cron = next(command for command in commands if command[:3] == ["atm", "cron", "start"])
+    hooks = [
+        command for command in commands if command[:3] == ["atm", "hook", "register"]
+    ]
+    cron = next(
+        command for command in commands if command[:3] == ["atm", "cron", "start"]
+    )
     modules = [Path(command[command.index("--module") + 1]) for command in hooks]
     cron_hook_module = Path(cron[cron.index("--module") + 1])
     cron_arg = Path(cron[cron.index("--arg") + 1])
@@ -106,7 +118,9 @@ def test_registered_modules_follow_atm_hook_contract(tmp_path, monkeypatch, caps
 
     for module in set(modules):
         assert_timeouts(module, timeout_contract["hook"])
-    assert_timeouts(cron_hook_module, timeout_contract["hook"] | timeout_contract["cron"])
+    assert_timeouts(
+        cron_hook_module, timeout_contract["hook"] | timeout_contract["cron"]
+    )
 
     contract = ATM_HOOK_MODULE_CONTRACT
     shape = contract["envelope"]
@@ -117,7 +131,11 @@ def test_registered_modules_follow_atm_hook_contract(tmp_path, monkeypatch, caps
         else:
             assert tuple(envelope) == shape["fields"]
             assert tuple(envelope["caller"]) == shape["caller_fields"]
-            request_fields = shape["cron_request_fields"] if hook.startswith("cron.") else shape["task_request_fields"]
+            request_fields = (
+                shape["cron_request_fields"]
+                if hook.startswith("cron.")
+                else shape["task_request_fields"]
+            )
             assert tuple(envelope["request"]) == request_fields
         argv = (
             contract["argv"]["doctor"]
@@ -173,7 +191,9 @@ def test_registered_modules_follow_atm_hook_contract(tmp_path, monkeypatch, caps
         args_value = args_value[key]
     assert args_value == [str(cron_arg)]
     assert invoke("cron.tick", request_args) == {"result": "pass-through"}
-    assert invoke("cron.stop", atm_envelope("cron.stop", args=(str(cron_arg),))) == {"stop": False}
+    assert invoke("cron.stop", atm_envelope("cron.stop", args=(str(cron_arg),))) == {
+        "stop": False
+    }
     assert cron_calls == [str(resolved_cron), str(resolved_cron)]
 
 
@@ -193,5 +213,8 @@ def test_shipped_hook_contract_helper(tmp_path):
         'import json, sys\nhook = json.load(sys.stdin)["hook"]\nprint(json.dumps({"stop": False} if hook == "cron.stop" else {"result": "pass-through"}))\n'
     )
     replies = exercise(launcher, tmp_path, cron)
-    assert replies["doctor"]["success"] and replies["cron.tick"]["result"] == "pass-through"
+    assert (
+        replies["doctor"]["success"]
+        and replies["cron.tick"]["result"] == "pass-through"
+    )
     assert replies["cron.stop"]["stop"] is False and "result" in replies["task.start"]

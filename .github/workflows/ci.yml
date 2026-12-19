@@ -270,7 +270,8 @@ jobs:
         # abd-phase-e.5: -4 from consolidating root and environment selection.
         # e3-r3 restores session-start files to develop; measured stack count is 8,382.
         # e3-r4: -3 after hook fallback and approved redundant-code removals.
-        run: python3 .github/scripts/line_budget.py --budget 8379 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
+        # e3-r5: +8 to restore the required core profile defaults.
+        run: python3 .github/scripts/line_budget.py --budget 8387 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
       - name: Line budget test
         run: pipx run pytest -q .github/scripts/tests/test_line_budget.py
 

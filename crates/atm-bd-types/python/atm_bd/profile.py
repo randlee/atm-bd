@@ -89,6 +89,9 @@ class CoreProfile:
     container_stage = "sprint"
     plan_checks = PLAN_CHECKS
 
+    def hook_adapters(self) -> dict:
+        return {}
+
     def install(self, ctx: PhaseContext) -> list[str]:
         parser = argparse.ArgumentParser(prog=f"atm-bd install {ctx.profile}")
         parser.add_argument("--rust", action="store_true")
@@ -96,6 +99,9 @@ class CoreProfile:
         args = parser.parse_args(ctx.argv)
         plugins.install(ctx.profile, ctx.beads_repo, rust=args.rust, ref=args.ref)
         return []
+
+    def upgrade(self, ctx: PhaseContext, *, from_version: str, to_version: str) -> list[str]:
+        return self.install(ctx)
 
     def start(self, ctx: PhaseContext) -> list[AtmCommand]:
         name, repo = _config(ctx).phase, ctx.beads_repo
