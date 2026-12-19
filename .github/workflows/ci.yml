@@ -258,7 +258,8 @@ jobs:
         # abd-phase-d.7.d7-env-r5-fix: measured +8 within the +15 allocation.
         # abd-phase-d.7.d7-env-r7-fix: -1 (b) temp-name trim; +2 (a) plan gap above allocation.
         # abd-phase-d.7.d7-reexec-r1: +12 vs +8; arch-ab: (a) +4 config load/Ruff wrapping, (b) error rewrite removed.
-        run: python3 .github/scripts/line_budget.py --budget 7565 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
+        # abd-phase-d.7.d7-reexec-r2: +1 within allocation for the installed-profile guard.
+        run: python3 .github/scripts/line_budget.py --budget 7566 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
       - name: Line budget test
         run: pipx run pytest -q .github/scripts/tests/test_line_budget.py
 

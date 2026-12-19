@@ -71,6 +71,10 @@ def test_queues_reexecs_in_environment_with_pinned_profile(tmp_path, monkeypatch
 @pytest.mark.parametrize("command", ["start", "verify", "stop", "console", "cron", "queues", "plan-export", "cancel"])
 def test_phase_commands_preserve_selector_refusal(tmp_path, monkeypatch, capsys, command):
     phase_repo(tmp_path, monkeypatch)
+    monkeypatch.setattr(cli.plugins, "registry", dict)
+    monkeypatch.setattr(
+        cli, "queues", lambda *_args, **_kwargs: pytest.fail("must not dispatch after selector failure")
+    )
     argv = [command, "--phase", "x"] + (["--reason", "obsolete"] if command == "cancel" else [])
     assert cli.main(argv) == 1
     error = capsys.readouterr().err
@@ -81,6 +85,7 @@ def test_phase_commands_preserve_selector_refusal(tmp_path, monkeypatch, capsys,
 @pytest.mark.parametrize("command", ["start", "verify", "stop", "console", "cron", "queues", "plan-export", "cancel"])
 def test_phase_commands_forward_original_arguments_and_exit_code(tmp_path, monkeypatch, command):
     repo = phase_repo(tmp_path, monkeypatch)
+    monkeypatch.setattr(cli.plugins, "registry", dict)
     python = tmp_path / "pinned/bin/python"
     seen = []
     monkeypatch.setattr(
@@ -92,3 +97,13 @@ def test_phase_commands_forward_original_arguments_and_exit_code(tmp_path, monke
     argv = [command, "--phase", "x"] + (["--reason", "two words"] if command == "cancel" else [])
     assert cli.main(argv) == 17
     assert seen == [(repo, "example"), ([str(python), "-Im", "atm_bd", *argv], {"check": False})]
+
+
+def test_verify_with_installed_profile_does_not_select_environment(tmp_path, monkeypatch):
+    repo = phase_repo(tmp_path, monkeypatch)
+    monkeypatch.setattr(cli.plugins, "registry", lambda: {"example": repo})
+    monkeypatch.setattr(cli.runpy, "run_path", lambda *_: pytest.fail("selector must not run"))
+    seen = []
+    monkeypatch.setattr(cli, "verify", lambda name, **kwargs: seen.append((name, kwargs)))
+    assert cli.main(["verify", "--phase", "x"]) == 0
+    assert seen == [("x", {"override": False, "argv": [], "plan": None})]

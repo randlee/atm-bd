@@ -673,15 +673,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if hasattr(args, "phase"):
             config, repo = _config(args.phase, None)
-            helper = Path(venvs.__file__).parent / "skills/atm-beads/scripts/profile-python.py"
-            try:
-                python = Path(runpy.run_path(str(helper))["selected"](repo, config.plugin.profile))
-            except (OSError, ValueError) as error:
-                raise CommandFailure(str(error)) from error
-            if Path(sys.prefix).resolve() != python.parent.parent.resolve():
-                return subprocess.run(
-                    [str(python), "-Im", "atm_bd", *(argv if argv is not None else sys.argv[1:])], check=False
-                ).returncode
+            if config.plugin.profile not in plugins.registry():
+                helper = Path(venvs.__file__).parent / "skills/atm-beads/scripts/profile-python.py"
+                try:
+                    python = Path(runpy.run_path(str(helper))["selected"](repo, config.plugin.profile))
+                except (OSError, ValueError) as error:
+                    raise CommandFailure(str(error)) from error
+                if Path(sys.prefix).resolve() != python.parent.parent.resolve():
+                    return subprocess.run(
+                        [str(python), "-Im", "atm_bd", *(argv if argv is not None else sys.argv[1:])], check=False
+                    ).returncode
         if args.command == "start":
             start(args.phase, override=args.override, argv=rest)
         elif args.command == "verify":
