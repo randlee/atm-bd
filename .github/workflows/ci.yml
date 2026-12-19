@@ -256,7 +256,8 @@ jobs:
         # abd-phase-d.7.d7-env-r3-fix: measured +3; arch-ai approval at merge.
         # +12: (a) plan gap +17 (--wheel option, explicit venv/pip install); (b) -2 trim; -3 dead use_running deleted
         # abd-phase-d.7.d7-env-r5-fix: measured +8 within the +15 allocation.
-        run: python3 .github/scripts/line_budget.py --budget 7549 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
+        # abd-phase-d.7.d7-env-r7-fix: -1 (b) temp-name trim; +2 (a) plan gap above allocation.
+        run: python3 .github/scripts/line_budget.py --budget 7553 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
       - name: Line budget test
         run: pipx run pytest -q .github/scripts/tests/test_line_budget.py
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
 import tomllib
 from collections.abc import Sequence
@@ -255,9 +256,12 @@ class CoreProfile:
 
 
 def launcher() -> Path:
-    """Stable stdlib-only launcher outside every versioned env; it re-runs itself under the repo's pinned env."""
-    source, target = Path(__file__).with_name("route_hook.py"), Path.home() / ".local/share/atm-bd/route_hook.py"
-    if not target.is_file() or target.read_bytes() != source.read_bytes():
+    """Keep a content-named launcher outside every versioned environment."""
+    data = Path(__file__).with_name("route_hook.py").read_bytes()
+    target = Path.home() / ".local/share/atm-bd" / f"route_hook-{hashlib.sha256(data).hexdigest()[:12]}.py"
+    if not target.exists():
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(source.read_bytes())
+        temporary = target.with_name(f".{target.name}.{os.getpid()}")
+        temporary.write_bytes(data)
+        os.replace(temporary, target)
     return target

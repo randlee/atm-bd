@@ -31,7 +31,7 @@ def test_lite_registers_core_router_and_cron_module(tmp_path):
     )
     ctx = core_profile.context("atm-bd-lite", tmp_path, cfg)
     commands = PhaseProfile().start(ctx)
-    route = Path.home() / ".local/share/atm-bd/route_hook.py"
+    route = core_profile.launcher()
     hooks = [
         command for command in commands if "hook" in command and "register" in command
     ]

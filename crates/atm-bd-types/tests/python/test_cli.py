@@ -437,7 +437,7 @@ def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeyp
     cli.start("lite", cwd=tmp_path)
     hook_rows = active("hook", cfg.team, cfg.phase)
     assert [r["hook"] for r in hook_rows] == ["task.close", "task.assign", "task.start"]
-    route_hook = Path.home() / ".local/share/atm-bd/route_hook.py"
+    route_hook = profile.launcher()
     assert all(Path(r["module_path"]).resolve() == route_hook for r in hook_rows)
     cron_rows = active("cron", cfg.team, cfg.phase)
     assert [r["name"] for r in cron_rows] == ["lite"]

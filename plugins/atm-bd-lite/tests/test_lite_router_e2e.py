@@ -265,7 +265,7 @@ def test_lite_start_registers_one_core_router_per_hook_and_phase(tmp_path, monke
     from types import SimpleNamespace
 
     from atm_bd import plugins
-    from atm_bd.profile import context
+    from atm_bd.profile import context, launcher
     from atm_bd_lite import PhaseProfile
 
     config = SimpleNamespace(
@@ -284,7 +284,7 @@ def test_lite_start_registers_one_core_router_per_hook_and_phase(tmp_path, monke
     commands = [*PhaseProfile().start(ctx)]
     config.phase = "other"
     commands.extend(PhaseProfile().start(ctx))
-    route_hook = Path.home() / ".local/share/atm-bd/route_hook.py"
+    route_hook = launcher()
     hooks = [cmd for cmd in commands if cmd[:3] == ["atm", "hook", "register"]]
     assert len(hooks) == 6
     assert all(cmd[cmd.index("--module") + 1] == str(route_hook) for cmd in hooks)
