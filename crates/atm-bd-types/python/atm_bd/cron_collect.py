@@ -60,16 +60,10 @@ def ready_beads(rows):
     by_id = {row["id"]: row for row in rows}
 
     def unblocked(row):
-        seen = set()
-        while row and row["id"] not in seen:
-            seen.add(row["id"])
-            if any(
-                d.get("type") == "blocks" and by_id.get(d.get("depends_on_id"), {}).get("status") != "closed"
-                for d in row.get("dependencies") or []
-            ):
-                return False
-            row = by_id.get(row.get("parent"))
-        return True
+        return not any(
+            d.get("type") == "blocks" and by_id.get(d.get("depends_on_id"), {}).get("status") != "closed"
+            for d in row.get("dependencies") or []
+        )
 
     ready = [
         row

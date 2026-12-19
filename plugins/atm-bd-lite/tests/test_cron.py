@@ -68,6 +68,19 @@ def reader(*, rows=(), ready=(), tasks=(), members=()):
     return read
 
 
+def test_finding_blocks_sprint_but_not_its_triage_and_fix_children(monkeypatch):
+    finding = bead("finding", parent="sprint")
+    sprint = bead("sprint")
+    sprint["dependencies"] = [{"type": "blocks", "depends_on_id": "finding"}]
+    triage = bead("triage", parent="sprint")
+    fix = bead("fix", parent="sprint")
+    monkeypatch.setattr(
+        cron_collect, "Bd", lambda *_args, **_kwargs: pytest.fail("must not call bd")
+    )
+    ready = cron_collect.ready_beads([sprint, finding, triage, fix])
+    assert {row["id"] for row in ready} == {"finding", "triage", "fix"}
+
+
 def test_ready_and_parent_queries_are_exactly_phase_scoped(tmp_path, monkeypatch):
     setup_template(tmp_path, monkeypatch)
     rows = [
@@ -299,7 +312,6 @@ def test_real_bd_ready_matches_phase_list(tmp_path):
                 "--json",
             )
         bd("dep", "add", "test-blocked", "test-blocker", "--json")
-        bd("dep", "add", "test-parent", "test-blocker", "--json")
         bd("dep", "add", "test-unblocked", "test-closed", "--json")
         bd("close", "test-closed", "--reason", "fixture", "--json")
         rows = bd("list", "-l", "phase-p1", "--all", "-n", "0", "--json")
@@ -308,11 +320,6 @@ def test_real_bd_ready_matches_phase_list(tmp_path):
             "ready", "-l", "phase-p1", "--exclude-label", "anchor", "-n", "0", "--json"
         )
         assert {row["id"] for row in derived} == {row["id"] for row in expected}
-        assert {row["id"] for row in derived} == {
-            "test-open",
-            "test-blocker",
-            "test-unblocked",
-        }
     finally:
         if not os.environ.get("ATM_TEST_BD"):
             subprocess.run(

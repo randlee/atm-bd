@@ -262,7 +262,8 @@ jobs:
         # abd-phase-d.7.d7-reuse-r1: +5 vs +4; arch-ab: (a) +1 Ruff wrapping, (b) redundant checks removed.
         # abd-phase-d.7.d7-reuse-r2: +4 vs +3; arch-ab: (a) +1 formatter wraps the typed refusal.
         # abd-phase-d.7.d7-reuse-r3: +1 within allocation for ensurepip.
-        run: python3 .github/scripts/line_budget.py --budget 7576 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
+        # abd-phase-d.9.d9-ready-r1: -6 after removing ancestor blocker propagation.
+        run: python3 .github/scripts/line_budget.py --budget 7570 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
       - name: Line budget test
         run: pipx run pytest -q .github/scripts/tests/test_line_budget.py
 
