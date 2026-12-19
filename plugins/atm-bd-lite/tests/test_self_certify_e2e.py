@@ -141,7 +141,7 @@ def test_real_close_timeout_then_self_certify_without_bd(tmp_path, stage):
         worker_python.chmod(0o755)
         helper = repo / ".claude/skills/atm-beads/scripts/profile-python.py"
         helper.write_text(
-            f"def selected(repo, profile): return {str(worker_python)!r}\n"
+            f"from pathlib import Path as repo_root\ndef selected(repo, profile): return {str(worker_python)!r}\n"
         )
         run(
             [
