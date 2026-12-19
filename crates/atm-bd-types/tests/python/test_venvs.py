@@ -243,6 +243,8 @@ def test_install_reexecs_isolated_with_stale_egg_info_in_working_directory(tmp_p
 
 def test_default_install_uses_running_version_with_older_environment_present(tmp_path, monkeypatch):
     """A pre-existing older environment must not select the install version."""
+    import subprocess
+    import sys
     import tomllib
 
     from atm_bd import cli
@@ -260,7 +262,30 @@ def test_default_install_uses_running_version_with_older_environment_present(tmp
     old_python.write_text("#!/bin/sh\nexit 0\n")
     old_python.chmod(0o755)
     running = venvs.distribution("atm-bd-lite").version
+    target = venvs.environment("atm-bd", running)
+    calls = []
+    original_run = subprocess.run
+
+    def run(args, **kwargs):
+        calls.append(args)
+        if args[1:3] == ["-m", "venv"]:
+            assert Path(args[3]) == target
+            (target / "bin").mkdir(parents=True)
+            (target / "bin/python").touch()
+        elif "pip" in args or "-Ic" in args:
+            pass
+        elif args[1:3] == ["-Im", "atm_bd"]:
+            with monkeypatch.context() as context:
+                context.setattr(sys, "prefix", str(target))
+                return subprocess.CompletedProcess(args, cli.main(args[3:]))
+        else:
+            return original_run(args, **kwargs)
+        return subprocess.CompletedProcess(args, 0)
+
+    monkeypatch.setattr(venvs.subprocess, "run", run)
     assert cli.main(["install", "atm-bd-lite", "--repo", str(repo)]) == 0
+    assert target.is_dir() and not target.is_symlink()
+    assert any(args[1:3] == ["-m", "venv"] for args in calls)
     record = tomllib.loads((repo / ".atm-bd/installed.toml").read_text())
     assert record["atm-bd"]["version"] == running
     assert record["atm-bd"]["plugins"]["atm-bd-lite"]["version"] == running
