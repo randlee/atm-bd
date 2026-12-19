@@ -238,12 +238,13 @@ def test_phase_end_graph_has_parallel_reviews_and_gated_completion():
 
 def test_real_bd_ready_matches_phase_list(tmp_path):
     import os
-    import shutil
     import subprocess
 
-    executable = os.environ.get("ATM_TEST_BD") or shutil.which("bd")
+    executable = os.environ.get("ATM_TEST_BD")
     if not executable:
-        pytest.skip("bd is required for the real-bd ready comparison")
+        pytest.skip(
+            "ATM_TEST_BD must point to an isolated bd for the real-bd ready comparison"
+        )
     home = tmp_path / "home"
     home.mkdir()
     env = {
@@ -273,8 +274,6 @@ def test_real_bd_ready_matches_phase_list(tmp_path):
 
     try:
         init = ["init", "--non-interactive", "--prefix", "test", "--json"]
-        if not os.environ.get("ATM_TEST_BD"):
-            init.insert(1, "--proxied-server")
         bd(*init)
         for name, labels, extra in (
             ("open", "phase-p1", ()),

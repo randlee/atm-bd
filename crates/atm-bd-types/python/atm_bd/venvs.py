@@ -54,14 +54,14 @@ def _matches(python: Path, name: str, version: str) -> bool:
         return False
 
 
-def skill_version(repo: Path, profile: str) -> str | None:
+def skill_version(repo: Path, profile: str, *, allow_unversioned: bool = False) -> str | None:
     for harness in (".claude", ".codex", ".cursor"):
         path = repo / harness / "skills" / profile / "SKILL.md"
         if path.is_file():
             match = re.search(r"(?m)^version:\s*['\"]?([^\s'\"]+)", path.read_text(encoding="utf-8"))
-            if not match:
+            if not match and not allow_unversioned:
                 raise CommandFailure(f"PROFILE_VERSION_INVALID: {path} has no version")
-            return str(Version(match.group(1)))
+            return str(Version(match.group(1))) if match else None
     return None
 
 
@@ -92,6 +92,15 @@ def ensure(dist, version: str, *, wheel: Path | None = None, pyproject: Path | N
     if target.is_symlink():
         target.unlink()
     if python.is_file() and _matches(python, name, version):
+        running = importlib.metadata.version("atm-bd")
+        if not _matches(python, "atm-bd", running):
+            result = subprocess.run(
+                [str(python), "-m", "pip", "install", str(wheel) if wheel else f"atm-bd=={running}"], check=False
+            )
+            if result.returncode:
+                raise CommandFailure(
+                    f"PROFILE_VERSION_UNAVAILABLE: pip exited {result.returncode}; run uv build, then retry atm-bd install <profile> {version} --wheel <path>"
+                )
         return python
     if target.exists():
         raise CommandFailure(

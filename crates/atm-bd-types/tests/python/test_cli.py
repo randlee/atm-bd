@@ -208,6 +208,17 @@ def test_start_warns_about_older_skill_and_requires_override(tmp_path, monkeypat
     assert "PROFILE_VERSION_OLDER" in capsys.readouterr().err
 
 
+def test_start_refuses_unversioned_skill(tmp_path, monkeypatch):
+    profile = StubProfile()
+    sent = wire(monkeypatch, tmp_path, profile)
+    skill = tmp_path / ".claude/skills/stub/SKILL.md"
+    skill.parent.mkdir(parents=True)
+    skill.write_text("---\nname: stub\n---\n")
+    with pytest.raises(CommandFailure, match="PROFILE_VERSION_INVALID: .* has no version"):
+        cli.start("sample", cwd=tmp_path)
+    assert profile.events == [] and sent == []
+
+
 def test_start_performs_checks_and_plugin_validation_before_changes(tmp_path, monkeypatch):
     profile = StubProfile()
     sent = wire(monkeypatch, tmp_path, profile)
@@ -607,9 +618,10 @@ def test_profiles_lists_each_installed_profile_and_its_version(capsys):
     assert capsys.readouterr().out == f"atm-bd-lite {atm_bd.__version__}\n"
 
 
-def test_cli_requires_phase_and_forwards_start_override():
+def test_cli_requires_phase_and_forwards_start_override(tmp_path, monkeypatch):
     with pytest.raises(SystemExit):
         cli.main(["start"])
+    monkeypatch.setattr(cli, "_config", lambda *_: (config(tmp_path), tmp_path))
     calls, original = [], cli.start
     cli.start = lambda phase_name, *, override=False, argv=(): calls.append((phase_name, override, argv))  # type: ignore[assignment]
     try:

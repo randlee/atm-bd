@@ -7,6 +7,7 @@ import html
 import json
 import os
 import re
+import runpy
 import subprocess
 import sys
 import tomllib
@@ -377,7 +378,7 @@ def install(name: str, repo: Path, argv: Sequence[str] = (), *, pyproject: Path 
         previous = record.read_bytes() if record.exists() else None
         document = tomllib.loads(previous.decode("utf-8")) if previous is not None else {}
         entry = document.get("atm-bd", {}).get("plugins", {}).get(name)
-        old = venvs.skill_version(repo, name)
+        old = venvs.skill_version(repo, name, allow_unversioned=True)
         source = plugins.registry()[name] / "profile.toml"
         incoming = tomllib.loads(source.read_text(encoding="utf-8"))["version"]
         if not isinstance(incoming, str) or (old is not None and not isinstance(old, str)):
@@ -670,6 +671,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     if rest and args.command not in ("start", "verify", "stop", "console", "cron", "queues", "install"):
         parser.error(f"unrecognized arguments: {' '.join(rest)}")
     try:
+        if hasattr(args, "phase"):
+            config, repo = _config(args.phase, None)
+            if config.plugin.profile not in plugins.registry():
+                helper = Path(venvs.__file__).parent / "skills/atm-beads/scripts/profile-python.py"
+                try:
+                    python = Path(runpy.run_path(str(helper))["selected"](repo, config.plugin.profile))
+                except (OSError, ValueError) as error:
+                    raise CommandFailure(str(error)) from error
+                if Path(sys.prefix).resolve() != python.parent.parent.resolve():
+                    return subprocess.run(
+                        [str(python), "-Im", "atm_bd", *(argv if argv is not None else sys.argv[1:])], check=False
+                    ).returncode
         if args.command == "start":
             start(args.phase, override=args.override, argv=rest)
         elif args.command == "verify":
@@ -712,7 +725,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         else:
             dist = venvs.distribution(args.plugin)
             selected = str(Version(args.profile_version or dist.version))
-            previous = venvs.skill_version(args.repo, args.plugin)
+            previous = venvs.skill_version(args.repo, args.plugin, allow_unversioned=True)
             if previous is not None and Version(selected) < Version(previous):
                 raise CommandFailure(
                     f"PROFILE_DOWNGRADE: {args.plugin} {previous} -> {selected}; select {previous} or newer"
