@@ -569,12 +569,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     verify_path = commands.choices["verify"].add_mutually_exclusive_group()
     verify_path.add_argument("--plan", type=lambda value: Path(value).resolve())
     verify_path.add_argument("--repo", type=Path)
-    commands.choices["queues"].description = (
-        "Status report for the phase-lead, the user or an oversight agent, as one JSON object. `must_fix` comes "
-        "first: each error of the `verify` check with its remedy; fix them now. `running` is false when the phase "
-        "is not running. `warnings` holds non-blocking findings. Then the bd-ready beads not yet dispatched "
-        "(`ready`), the other queues, and `idle_agents`: team members with no task assigned. Exits 0."
-    )
     cancel_parser = commands.add_parser("cancel")
     cancel_parser.add_argument("--phase", required=True)
     cancel_parser.add_argument("--reason", required=True)
