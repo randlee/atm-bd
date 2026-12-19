@@ -12,6 +12,8 @@
 
 **Status:** Draft  
 
+> **Superseded (17 Dec 2026):** every statement of this record is superseded. ADR-ABD-0011 covers running the verify check and the `must_fix`, `warnings`, `report`, `running` and `idle_agents` keys; REQ-ABD-0090 covers the output; REQ-ABD-0091 covers the remedies chosen by `ATM_IDENTITY`. `atm-bd queues` is the copied orchestration command.
+
 ### Requirement Statement
 
 `atm-bd queues --phase <x>` is a status report for the phase-lead, the user or an oversight agent. It shows the bd-ready beads that have not been dispatched and the team members with no task assigned.

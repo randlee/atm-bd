@@ -198,13 +198,15 @@ jobs:
         # .sc/judge-jev/install-lock.json and .sc/plan-anchor/install-lock.json.
         # Excluded sc-publish kit files stay byte-identical to the revision in
         # release/sc-publish-pin.toml: install.py, the sc-publish scripts, and prerelease skill.
+        # Excluded atm_bd/orchestration is copied from atm-bd-orchestration @9ab8be433 (bead abd-phase-d.21).
         run: |
           {
             git ls-files -z -- '*.py' \
               ':!.claude/skills/judge-jev/**' ':!.claude/skills/plan-anchoring/**' \
               ':!.codex/skills/judge-jev/**' ':!.codex/skills/plan-anchoring/**' \
               ':!.cursor/skills/judge-jev/**' ':!.cursor/skills/plan-anchoring/**' \
-              ':!install.py' ':!.github/scripts/**' ':!.claude/skills/prerelease/**'
+              ':!install.py' ':!.github/scripts/**' ':!.claude/skills/prerelease/**' \
+              ':!crates/atm-bd-types/python/atm_bd/orchestration/**'
             # Check atm-bd-owned scripts alongside the pinned sc-publish kit.
             git ls-files -z -- .github/scripts/line_budget.py .github/scripts/tests/test_line_budget.py \
               .github/scripts/phase_start.py .github/scripts/tests/test_phase_start.py
@@ -263,7 +265,7 @@ jobs:
         # abd-phase-d.7.d7-reuse-r2: +4 vs +3; arch-ab: (a) +1 formatter wraps the typed refusal.
         # abd-phase-d.7.d7-reuse-r3: +1 within allocation for ensurepip.
         # abd-phase-d.9.d9-ready-r1: -6 after removing ancestor blocker propagation.
-        run: python3 .github/scripts/line_budget.py --budget 7625 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
+        run: python3 .github/scripts/line_budget.py --budget 8333 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
       - name: Line budget test
         run: pipx run pytest -q .github/scripts/tests/test_line_budget.py
 
