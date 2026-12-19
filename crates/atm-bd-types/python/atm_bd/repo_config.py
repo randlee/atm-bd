@@ -13,6 +13,6 @@ def _prefix(repo: Path) -> str | None:
         return value
     except (BdError, ValueError) as error:
         print(
-            f"INFO BEAD_PREFIX_UNAVAILABLE: {error}; install bd and run `bd init` if needed, then re-run `atm-bd install`."
+            f"INFO BEAD_PREFIX_UNAVAILABLE: {error}; ask the lead; never run bd init against the shared beads server."
         )
         return None
