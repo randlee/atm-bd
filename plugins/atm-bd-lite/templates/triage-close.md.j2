@@ -3,11 +3,28 @@ name: lite-triage-close
 version: 1.0.0
 description: Triage close report for the atm-bd-lite profile.
 format: markdown
-required_variables: [phase, fixes]
+required_variables:
+- phase
+- fixes
 metadata:
-  examples: {default: {phase: example, fixes: []}}
+  type: triage-close
+  examples:
+    default:
+      phase: example
+      fixes: []
+    self_certified:
+      phase: example
+      fixes: []
+      certify: I certify bead example-phase-example.1 is closed
+variables:
+  certify:
+    required: false
+defaults:
+  certify: ''
 ---
 <!-- phase={{ phase }} -->
 # Triage complete
 
 Fixes poured: {{ fixes }}
+
+{% if certify %}{{ certify }}{% endif %}

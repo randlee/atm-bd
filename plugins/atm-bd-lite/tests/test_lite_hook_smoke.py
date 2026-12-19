@@ -15,7 +15,7 @@ from atm_bd_types import HookReply
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "crates/atm-bd-types/tests/python"))
-from route_double import ATM_HOOK_MODULE_CONTRACT, atm_envelope
+from route_double import ATM_HOOK_MODULE_CONTRACT, atm_envelope, exercise
 
 
 def test_lite_registers_core_router_and_cron_module(tmp_path):
@@ -31,7 +31,7 @@ def test_lite_registers_core_router_and_cron_module(tmp_path):
     )
     ctx = core_profile.context("atm-bd-lite", tmp_path, cfg)
     commands = PhaseProfile().start(ctx)
-    route = Path(__import__("atm_bd").__file__).with_name("route_hook.py")
+    route = core_profile.launcher()
     hooks = [
         command for command in commands if "hook" in command and "register" in command
     ]
@@ -87,7 +87,9 @@ def test_registered_modules_follow_atm_hook_contract(tmp_path, monkeypatch, caps
     cron_hook_module = Path(cron[cron.index("--module") + 1])
     cron_arg = Path(cron[cron.index("--arg") + 1])
     assert hooks and all(module == cron_hook_module for module in modules)
-    assert cron_arg.is_file()
+    assert not cron_arg.is_absolute()
+    resolved_cron = Path(__import__("atm_bd_lite").__file__).parent.parent / cron_arg
+    assert resolved_cron.is_file()
 
     timeout_contract = ATM_HOOK_MODULE_CONTRACT["timeouts"]
 
@@ -159,21 +161,18 @@ def test_registered_modules_follow_atm_hook_contract(tmp_path, monkeypatch, caps
     cron_calls = []
 
     def invoke_cron(path, run_name):
-        assert Path(path) == cron_arg
+        assert Path(path) == resolved_cron
         assert run_name == "__main__"
         cron_calls.append(path)
         module = run_path(path, run_name="atm_hook_contract")
         namespace = module["run"].__globals__
-        namespace["close_parents"] = lambda *_args, **_kwargs: None
+        namespace["close_parents"] = lambda *_args, **_kwargs: ([], [])
 
         class FakeBd:
             def __init__(self, *_args, **_kwargs):
                 pass
 
-            def ready(self, _phase):
-                return []
-
-            def ids(self, _ids):
+            def phase(self, _phase, **_kwargs):
                 return []
 
         namespace["Bd"] = FakeBd
@@ -194,4 +193,23 @@ def test_registered_modules_follow_atm_hook_contract(tmp_path, monkeypatch, caps
     assert invoke("cron.stop", atm_envelope("cron.stop", args=(str(cron_arg),))) == {
         "stop": False
     }
-    assert cron_calls == [str(cron_arg), str(cron_arg)]
+    assert cron_calls == [str(resolved_cron), str(resolved_cron)]
+
+
+def test_shipped_hook_contract_helper(tmp_path):
+    phase = tmp_path / ".atm-bd/phase-lite.toml"
+    phase.parent.mkdir()
+    phase.write_text('[plugin]\nprofile = "sample"\n')
+    helper = tmp_path / ".claude/skills/atm-beads/scripts/profile-python.py"
+    helper.parent.mkdir(parents=True)
+    helper.write_text(f"def selected(repo, profile): return {sys.executable!r}\n")
+    cron = tmp_path / "cron.py"
+    cron.write_text(
+        'import json, sys\nhook = json.load(sys.stdin)["hook"]\nprint(json.dumps({"stop": False} if hook == "cron.stop" else {"result": "pass-through"}))\n'
+    )
+    replies = exercise(Path(route_hook.__file__), tmp_path, cron)
+    assert (
+        replies["doctor"]["success"]
+        and replies["cron.tick"]["result"] == "pass-through"
+    )
+    assert replies["cron.stop"]["stop"] is False and "result" in replies["task.start"]

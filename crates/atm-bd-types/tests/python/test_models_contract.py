@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
-from atm_bd.models import Bead, Branch, Finding, PhaseVars, Review, Root, SelfCertify, Sprint, Stack, Work
+from atm_bd.models import Bead, Branch, Finding, PhaseVars, Review, Root, Sprint, Stack, Work
 from atm_bd.models.beads import problems, validate_phase
 from atm_bd.models.route_contract import load_model, load_script
 from atm_bd_types import Hook
@@ -38,7 +38,6 @@ def test_route_contract_loaders_and_double(tmp_path):
     import route_double
 
     assert load_model("route_double:SampleVars") is route_double.SampleVars
-    assert PhaseVars(phase="x").ids() == []
     script = load_script(Path(route_double.__file__))
     assert (
         json.loads(
@@ -57,17 +56,10 @@ def test_route_contract_loaders_and_double(tmp_path):
 def test_phase_and_self_certification_validation():
     with pytest.raises(ValidationError, match="phase"):
         PhaseVars.model_validate({})
-    proof = {
-        "bead": "p-phase-x.1",
-        "bd_state": "closed",
-        "commit": "a" * 40,
-        "pr": 42,
-        "reason": "timeout",
-        "at": "2026-12-17T01:00:00Z",
-    }
-    assert PhaseVars(phase="x", self_certify=SelfCertify(**proof)).self_certify is not None
-    with pytest.raises(ValidationError):
-        PhaseVars.model_validate({"phase": "x", "self_certify": {**proof, "commit": "bad"}})
+    assert PhaseVars(phase="x").certify == ""
+    assert PhaseVars(phase="x", certify="I certify bead p-phase-x.1 is closed").certify
+    with pytest.raises(ValidationError, match="certify"):
+        PhaseVars.model_validate({"phase": "x", "certify": 42})
 
 
 def test_closed_child_is_not_validated():

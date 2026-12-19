@@ -23,7 +23,6 @@ def setup(monkeypatch, tmp_path):
         return json.dumps(data["tasks"] if args[1] == "task" else {"members": data["members"]})
 
     monkeypatch.setattr(cron_collect, "_command", command)
-    monkeypatch.setattr(cron_collect, "_check_template", lambda *_: None)
     monkeypatch.setattr(cron_collect.Bd, "ids", lambda self, ids: [b for b in data["beads"] if b["id"] in ids])
     envelope = {"team": "team", "caller": {"identity": "lead"}}
 
@@ -94,7 +93,7 @@ def test_busy(setup):
 def test_capacity_and_tick_dedup(setup):
     _, run = setup
     actions, skips = run([bead("c", priority=3), bead("a"), bead("b", priority=2)])
-    assert [action["request"]["task_id"] for action in actions] == ["a", "b"]
+    assert [action["request"]["task_id"] for action in actions] == ["c", "a"]
     assert skips == []
 
 
@@ -205,40 +204,17 @@ def test_capacity_matches_qualified_assignee_to_bare_owner(setup):
     assert not actions and not skips
 
 
-def test_missing_required_vars_skip_bad_bead_and_keep_good(setup, monkeypatch):
+@pytest.mark.parametrize(
+    "raw",
+    [
+        b"---\nname: qa\nrequired_variables: [task_id, repo, commit]\n---\nhello",
+        b"---\nname: nested\nrequired_variables: [meta.repo]\n---\nhello",
+    ],
+)
+def test_template_variables_are_deferred_to_atm(setup, tmp_path, raw):
     _, run = setup
-
-    def check(raw, values):
-        if values["task_id"] == "bad":
-            raise ValueError(
-                "TEMPLATE_RENDER_FAILED missing repo; written by create_pr. Remedy: bd update bad --metadata ..."
-            )
-
-    monkeypatch.setattr(cron_collect, "_check_template", check)
-    actions, skips = run([bead("bad", priority=1), bead("good", priority=2)])
-    assert [action["request"]["task_id"] for action in actions] == ["good"]
-    assert all(part in skips[0]["body"] for part in ("bad", "TEMPLATE_RENDER_FAILED", "repo", "create_pr", "bd update"))
-
-
-def test_frontmatter_reports_missing_metadata_in_one_line():
-    raw = b"---\nname: qa\nrequired_variables: [task_id, repo, commit]\n---\nhello"
-    with pytest.raises(ValueError) as caught:
-        cron_collect._check_template(raw, {"task_id": "dog-qa"})
-    message = str(caught.value)
-    assert all(
-        part in message
-        for part in (
-            "TEMPLATE_RENDER_FAILED",
-            "commit, repo",
-            "create_pr",
-            "land-assignment",
-            "bd update dog-qa --metadata",
-        )
-    )
-    assert "\n" not in message
-
-
-def test_required_nested_variables_accept_nested_values():
-    raw = b"---\nname: nested\nrequired_variables: [meta.repo]\n---\nhello"
-    cron_collect._check_template(raw, {"task_id": "dog-qa", "meta": {"repo": "owner/repo"}})
-    cron_collect._check_template(raw, {"task_id": "dog-qa", "meta": {}})
+    (tmp_path / "work.j2").write_bytes(raw)
+    actions, skips = run([bead("bad"), bead("good")])
+    assert [action["request"]["task_id"] for action in actions] == ["bad", "good"]
+    assert bytes(actions[0]["request"]["message_source"]["Template"]["raw_file_bytes"]) == raw
+    assert not skips

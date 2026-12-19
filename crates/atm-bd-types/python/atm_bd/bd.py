@@ -49,8 +49,12 @@ class Bd:
                 f"bd command failed: {line}: {error}. Run `{line}` in the repo; check bd is on PATH and the phase beads db opens."
             ) from error
 
-    def phase(self, phase: str, *, include_closed: bool = False) -> list[dict[str, Any]]:
-        args = ["--readonly", "list", "-l", f"phase-{phase}", "--exclude-label", "anchor"]
+    def phase(self, phase: str, *, include_closed: bool = False, include_anchors: bool = False) -> list[dict[str, Any]]:
+        args = (
+            ["list", "-l", f"phase-{phase}"]
+            if include_anchors
+            else ["--readonly", "list", "-l", f"phase-{phase}", "--exclude-label", "anchor"]
+        )
         return self.run([*args, *(["--all"] if include_closed else []), "-n", "0", "--json"])
 
     def plan_beads(self, phase: str, initial: list[dict] | None = None, root: str = "") -> list[dict]:
@@ -68,9 +72,6 @@ class Bd:
     def ids(self, ids: list[str]) -> list[dict[str, Any]]:
         statuses = ",".join(status.as_str() for status in vars(Status).values() if isinstance(status, Status))
         return self.run(["list", "--id", ",".join(ids), "--status", statuses, "-n", "0", "--json"])
-
-    def children(self, parent: str) -> list[dict[str, Any]]:
-        return self.run(["list", "--parent", parent, "--all", "-n", "0", "--json"])
 
     def show(self, ids: list[str]) -> list[dict[str, Any]]:
         return self.run(["show", *ids, "--json"])

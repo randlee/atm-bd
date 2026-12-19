@@ -7,7 +7,7 @@ from pathlib import Path
 from atm_bd import atm, phase
 from atm_bd.bd import Bd
 from atm_bd.cron_errors import CommandFailure
-from atm_bd.profile import CoreProfile, PhaseContext, missing_attach
+from atm_bd.profile import CoreProfile, PhaseContext, launcher, missing_attach
 from atm_bd_types import ErrorId, Finding, Refusal
 
 # Required external skills from synaptic-canvas packages/sc-gh-stack (its README "Install / Uninstall"); never copied.
@@ -69,7 +69,6 @@ class PhaseProfile(CoreProfile):
 
     def start(self, ctx: PhaseContext) -> list[list[str]]:
         commands = super().start(ctx)
-        module = Path(__import__("atm_bd").__file__).with_name("route_hook.py")
-        cron = atm.cron_command("lite", "0 * * * * *", module, ctx.config.phase, ctx.beads_repo)
-        cron.extend(["--arg", str(Path(__file__).parent / "assets/skills/atm-bd-lite/scripts/atm-bd-cron-impl.py")])
+        cron = atm.cron_command("lite", "0 * * * * *", launcher(), ctx.config.phase, ctx.beads_repo)
+        cron.extend(["--arg", "atm_bd_lite/assets/skills/atm-bd-lite/scripts/atm-bd-cron-impl.py"])
         return [*commands, cron]

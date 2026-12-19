@@ -133,6 +133,7 @@ def _preflight(loaded: _Loaded, *, override: bool, command: str, report: list | 
             raise  # a profile's own typed refusal keeps its remedy
         except Exception as error:
             raise _refusal(ErrorId.PLUGIN_FINDINGS, Hook.START) from error
+        transaction_compiler.verify_hook_contract(config, beads_repo)
         if not isinstance(findings, list) or any(not isinstance(item, Finding) for item in findings):
             raise _refusal(ErrorId.PLUGIN_FINDINGS, Hook.START)
         remedy = Refusal(ErrorId.PLUGIN_FINDINGS).message(Hook.START).partition(": ")[2]
@@ -648,6 +649,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     install_parser.add_argument("profile_version", nargs="?")
     install_parser.add_argument("--repo", type=Path, default=Path.cwd())
     install_parser.add_argument("--pyproject", type=Path)
+    install_parser.add_argument("--wheel", type=Path)
     commands.add_parser("profiles")
     compile_parser = commands.add_parser("compile")
     compile_parser.add_argument("plugin")
@@ -715,11 +717,18 @@ def main(argv: Sequence[str] | None = None) -> int:
                 raise CommandFailure(
                     f"PROFILE_DOWNGRADE: {args.plugin} {previous} -> {selected}; select {previous} or newer"
                 )
-            python = venvs.ensure(dist, selected) if args.profile_version else venvs.use_running(dist)
+            python = venvs.ensure(
+                dist,
+                selected,
+                wheel=args.wheel and args.wheel.resolve(),
+                pyproject=args.pyproject and (args.repo / args.pyproject).resolve(),
+            )
             if Path(sys.prefix).resolve() != python.parent.parent.resolve():
                 command = [str(python), "-Im", "atm_bd", "install", args.plugin, selected, "--repo", str(args.repo)]
                 if args.pyproject:
                     command += ["--pyproject", str(args.pyproject)]
+                if args.wheel:
+                    command += ["--wheel", str(args.wheel.resolve())]
                 return subprocess.run([*command, *rest], check=False).returncode
             install(args.plugin, args.repo, rest, pyproject=args.pyproject)  # never the global session hooks
     except Exception as error:  # noqa: BLE001 - CLI failures are standard text errors with nonzero status.

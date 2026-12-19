@@ -19,6 +19,13 @@ fn same_agent(assignee: Option<&str>, agent: &str, agent_team: &str, hook_team: 
     crate::identity::same_agent(assignee, agent, agent_team, hook_team)
 }
 
+#[pyfunction]
+fn bead_schemas(py: Python<'_>) -> PyResult<Py<PyAny>> {
+    pythonize::pythonize(py, &crate::bead_schema::schemas())
+        .map(Bound::unbind)
+        .map_err(Into::into)
+}
+
 /// A value, or its typed refusal, as the `X | Refusal` the stubs return.
 fn either<'py, T: IntoPyObject<'py>>(
     py: Python<'py>,
@@ -130,6 +137,7 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
 
     m.add_function(wrap_pyfunction!(stack_of, m)?)?;
     m.add_function(wrap_pyfunction!(same_agent, m)?)?;
+    m.add_function(wrap_pyfunction!(bead_schemas, m)?)?;
     m.add_function(wrap_pyfunction!(encode_evidence, m)?)?;
     m.add_function(wrap_pyfunction!(_layer, m)?)?;
     m.add("_stack", m.getattr("Stack")?)?;

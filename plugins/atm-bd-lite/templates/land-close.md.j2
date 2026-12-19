@@ -3,12 +3,28 @@ name: lite-land-close
 version: 1.0.0
 description: Lite landing completion report.
 format: markdown
-required_variables: [phase, sha]
+required_variables:
+- phase
+- sha
 metadata:
-  examples: {default: {phase: example, sha: "0000000000000000000000000000000000000000"}}
+  examples:
+    default:
+      phase: example
+      sha: '0000000000000000000000000000000000000000'
+    self_certified:
+      phase: example
+      sha: '0000000000000000000000000000000000000000'
+      certify: I certify bead example-phase-example.1 is closed
   type: land-close
+variables:
+  certify:
+    required: false
+defaults:
+  certify: ''
 ---
 <!-- phase={{ phase }} -->
 # Land complete
 
 Merged commit: `{{ sha }}`
+
+{% if certify %}{{ certify }}{% endif %}

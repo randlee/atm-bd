@@ -10,7 +10,7 @@ import yaml
 from atm_bd import hook_check
 from atm_bd.models.beads import Bead
 from atm_bd.models.route_contract import load_model, load_script
-from atm_bd_types import Hook, HookRequest
+from atm_bd_types import Hook, HookReply, HookRequest, Refusal
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
@@ -81,7 +81,11 @@ def request(
         if hook == "task.assign"
         else "close_common.py"
     )
-    reply = load_script(SCRIPTS / script)(req, vars, {"t1": bead})
+    run = load_script(SCRIPTS / script)
+    run.__globals__["read"] = lambda req, ids, deadline: {"t1": bead}
+    reply = run(req, vars)
+    if isinstance(reply, Refusal):
+        reply = HookReply.refused(reply)
     return json.loads(
         reply.to_json(
             Hook.TASK_CLOSE
@@ -177,18 +181,19 @@ def cron_adapter(scenario):
         def __init__(self, *_args, **_kwargs):
             pass
 
-        def ready(self, _phase):
-            return [{"id": "t1"}] if scenario["ready"] == "dispatchable" else []
-
-        def ids(self, _ids):
-            return []
+        def phase(self, _phase, **_kwargs):
+            return (
+                [{"id": "t1", "status": "open"}]
+                if scenario["ready"] == "dispatchable"
+                else []
+            )
 
     def atm_call(*_args, **_kwargs):
         if scenario["command"] == "failed":
             raise RuntimeError("controlled failure")
         return []
 
-    module.close_parents = lambda *_args, **_kwargs: []
+    module.close_parents = lambda *_args, **_kwargs: ([], [])
     module.Bd = FakeBd
     module._atm = atm_call
     module._raw = lambda *_args: {"phase-lead": "lead"}
@@ -197,11 +202,14 @@ def cron_adapter(scenario):
         [{"command": "task.assign"}] if beads else [],
         [],
     )
+    old_worktrees = module.cron_collect.worktrees_by_branch
+    module.cron_collect.worktrees_by_branch = lambda *_args, **_kwargs: {}
     try:
         reply = module.run({"hook": "cron.tick", "phase": "lite", "team": "team"})
     except RuntimeError as error:
         reply = {"result": "refused", "message": str(error)}
     finally:
+        module.cron_collect.worktrees_by_branch = old_worktrees
         for name, value in old.items():
             setattr(module, name, value)
     return {

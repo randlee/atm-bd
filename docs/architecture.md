@@ -15,7 +15,7 @@ designs in `design/`.
 | Compile | `atm_bd/cli.py` `compile_profile`, `transaction_compiler.py` | Renders a profile's templates against the repository and reports issues (`compile-ci.md`) |
 | Verify | `atm_bd/cli.py` `verify`, `plan_checks.py`, `plan_graph.py`, `phase.py` | Validates a phase file and its bead plan before start |
 | Cron | `atm_bd/cli.py` `cron`/`queues`, `cron_collect.py`, `nag.py` | Dispatches ready beads to members within capacity and sends reminders; one bad bead never stops a tick |
-| Hooks | `atm_bd/hook_protocol.py`, profile `scripts/` | Task assign, start and close hooks between ATM tasks and beads |
+| Hooks | `atm_bd/route_hook.py`, `atm_bd/routes.py`, the profile's `[[routes]]` table, profile `scripts/` | Task assign, start and close hooks between ATM tasks and beads |
 | Reports | `atm_bd/phase_report.py`, `release_reports.py`, `site_build.py` | Phase, compiler and install reports, published under `site/reports/` |
 
 `atm_bd/cli.py` `start`/`stop` register and disable a phase's hooks and cron.
