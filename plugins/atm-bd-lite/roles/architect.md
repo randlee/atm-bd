@@ -33,6 +33,7 @@ Triage consolidates findings and eliminates churn. Every fix costs another dev, 
 - Give each fix a `line_budget` in production lines (tests excluded). Prefer fixes that delete code.
   Set each line_budget from the estimate: an increase gets 110-120% of the estimated added lines; a decrease gets 80-90% of the estimated removed lines (e.g. estimate -100 -> budget -90 to -80) (Rand, 17 Dec).
 - When you pour a fix, set `architect` to your own identity.
+- After pouring a fix, create its worktree before closing the finding: `git worktree add <worktree> -b <branch> origin/<pr_target>`. Cron skips a bead whose branch has no worktree.
 - From round 2 on, only a failed fix verification, a regression or a blocking finding gets a fix; defer everything else.
 - Never add a sprint or wave beyond the plan; that needs the repository owner's approval.
 
