@@ -236,6 +236,22 @@ class CoreProfile:
         print(f"console: not implemented for {ctx.profile}")
         return 1
 
+    def queues(self, ctx: PhaseContext) -> int:
+        """REQ-ABD-0036, ADR-ABD-0011: run the copied default report unless a profile overrides it."""
+        from .orchestration import queues as baseline
+
+        parser = argparse.ArgumentParser(prog="atm-bd queues")
+        location = parser.add_mutually_exclusive_group(required=True)
+        location.add_argument("--phase", help="phase; the root comes from .atm-bd/phase-<phase>.toml")
+        location.add_argument("--root", help="the phase root bead id")
+        parser.add_argument("--all", action="store_true", help="also list not-ready beads with reasons")
+        parser.add_argument("--stack", action="store_true", help="also read the phase stack from GitHub")
+        parser.add_argument("--json", action="store_true", help="print newly dropped rows as one JSON object")
+        parser.add_argument("--min-age", type=int, default=10, help="--json: minutes a row must be old to be reported")
+        parser.add_argument("--state-file")
+        args = parser.parse_args(["--phase", _config(ctx).phase, *ctx.argv])
+        return baseline.main(args, repo_root=ctx.main_repo)
+
     def session_context(self, ctx: PhaseContext, role: str) -> list[str]:
         path = plugins.role_files(ctx.profile).get(role)
         return [] if path is None else [f"{ctx.profile} active on phase {_config(ctx).phase}; read {path}"]
