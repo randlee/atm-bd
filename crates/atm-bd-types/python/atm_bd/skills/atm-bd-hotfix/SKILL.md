@@ -26,8 +26,8 @@ every step; this skill does not repeat them.
 
 The hotfix request is the scope: the issue to fix, the consumer it affects, and
 how the consumer reproduces it (the exact failing command and its output).
-Record the request verbatim in the phase intent,
-`docs/plans/phase-<phase>/intent.md`.
+Record the request verbatim in the phase intent, `intent.md` in the phase's
+plan folder as the repository configures it; never assume a fixed folder.
 
 - Nothing outside the request is in scope.
 - A trivial defect found on the way, in the code the fix already touches, is
@@ -75,7 +75,8 @@ in it unrelated to the request. Unrelated changes are removed before release.
 
 ## 6. Release
 
-Release follows the repository quality policy's release rules. Hotfixes that
+Merge the phase branch into its recorded base before the release branch is
+cut. Release follows the repository quality policy's release rules. Hotfixes that
 land on the development branch close together may be released together when
 every gate is satisfied for each of them. The consumer verifies the prerelease
 with the reproduction recorded in section 1 before the release is published.
