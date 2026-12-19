@@ -35,11 +35,13 @@ fn main() {
         }
         copy_tree(&source, &target).expect("copy lite plugin for wheel");
         fs::create_dir_all(target.join("diagrams")).expect("create hook specs directory");
-        fs::copy(
-            source.join("diagrams/task-close.yaml"),
-            target.join("diagrams/task-close.yaml"),
-        )
-        .expect("copy lite hook spec");
+        for spec in fs::read_dir(source.join("diagrams")).expect("read lite hook specs") {
+            let spec = spec.expect("read lite hook spec").path();
+            if spec.extension().is_some_and(|ext| ext == "yaml") {
+                fs::copy(&spec, target.join("diagrams").join(spec.file_name().unwrap()))
+                    .expect("copy lite hook spec");
+            }
+        }
         // Lite ships in this wheel, so its profile version is the wheel's.
         let manifest = Path::new(&env::var_os("OUT_DIR").unwrap()).join("assets");
         if manifest.exists() {

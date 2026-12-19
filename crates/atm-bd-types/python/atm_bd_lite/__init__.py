@@ -30,6 +30,12 @@ def require_skills(repo: Path) -> None:
 class PhaseProfile(CoreProfile):
     """Lite differs from the core in its hook and cron script names and its required external skills."""
 
+    def hook_adapters(self) -> dict:
+        from .hook_adapter import adapters
+
+        root = Path(__file__).parent / "assets/skills/atm-bd-lite"
+        return adapters(root if root.is_dir() else Path(__file__).resolve().parents[4] / "plugins/atm-bd-lite")
+
     def install(self, ctx: PhaseContext) -> list[str]:
         require_skills(ctx.beads_repo)
         return super().install(ctx)
