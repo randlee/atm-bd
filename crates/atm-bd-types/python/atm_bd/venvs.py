@@ -92,6 +92,11 @@ def ensure(dist, version: str, *, wheel: Path | None = None, pyproject: Path | N
     if target.is_symlink():
         target.unlink()
     if python.is_file() and _matches(python, name, version):
+        running = importlib.metadata.version("atm-bd")
+        if not _matches(python, "atm-bd", running):
+            subprocess.run(
+                [str(python), "-m", "pip", "install", str(wheel) if wheel else f"atm-bd=={running}"], check=True
+            )
         return python
     if target.exists():
         raise CommandFailure(
