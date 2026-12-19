@@ -12,6 +12,8 @@
 
 **Status:** Draft  
 
+> **Superseded in part (17 Dec 2026):** the two `queues` MUST statements (the profile `queues` method's lists, and not running its commands) and their `queues` acceptance criteria are superseded by ADR-ABD-0011 and REQ-ABD-0090: `atm-bd queues` is the copied orchestration command. The `cron` statement stays.
+
 ### Requirement Statement
 
 **MUST statements:**

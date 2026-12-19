@@ -82,17 +82,6 @@ AtmCommand: typing.TypeAlias = builtins.list[str]
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
-class Queues:
-    """The phase's open beads, each in exactly one group, and the commands the next cron tick would send."""
-
-    ready: builtins.list[str]
-    assigned: builtins.list[str]
-    in_flight: builtins.list[str]
-    blocked: builtins.list[str]
-    next_actions: builtins.list[AtmCommand]
-
-
-@dataclasses.dataclass(frozen=True, slots=True)
 class PhaseContext:
     """What the core hands every profile method."""
 
@@ -117,7 +106,6 @@ class PhaseProfile(typing.Protocol):
     def cancel(self, ctx: PhaseContext, reason: str) -> None: ...
     def validate(self, ctx: PhaseContext) -> builtins.list[Finding]: ...
     def cron(self, ctx: PhaseContext) -> builtins.list[AtmCommand]: ...
-    def queues(self, ctx: PhaseContext) -> Queues: ...
     def console(self, ctx: PhaseContext) -> int: ...
     def session_context(self, ctx: PhaseContext, role: str) -> builtins.list[str]: ...
 
@@ -160,7 +148,6 @@ __all__ = [
     "Profile",
     "QaFail",
     "QaPass",
-    "Queues",
     "Refusal",
     "RemoteBranch",
     "Report",

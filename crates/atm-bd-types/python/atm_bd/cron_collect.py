@@ -13,13 +13,11 @@ from pathlib import Path
 from atm_bd_types import (
     ErrorId,
     Refusal,
-    TaskFact,
-    TaskState,
     same_agent,
 )
 
 from atm_bd.bd import Bd
-from atm_bd.cron_errors import CronFailure, start_failure
+from atm_bd.cron_errors import CronFailure
 
 
 def resolve_template(root: Path, template: str) -> Path | None:
@@ -225,24 +223,3 @@ def assign_actions(
         except Exception as error:  # noqa: BLE001 - one bad bead must not stop the tick
             skips.append({"kind": "error", "body": f"skipped {bead['id']}: {error}"})
     return actions, skips
-
-
-def collect_tasks(repo: Path, beads: list, team: str) -> list[TaskFact]:
-    try:
-        rows = json.loads(_command(["atm", "task", "list", "--all", "--json", "--team", team], repo))
-        if not isinstance(rows, list):
-            raise TypeError("atm task list must return an array")
-        ids = {bead.id for bead in beads}
-        states = {"assigned": TaskState.ASSIGNED, "active": TaskState.ACTIVE, "complete": TaskState.COMPLETE}
-        return [  # every task of the team counts toward the cap, with or without a bead
-            TaskFact(
-                row["task_id"],
-                row["assignee"],
-                states.get(row["state"], TaskState.COMPLETE),
-                row["task_id"] if row["task_id"] in ids else None,
-            )
-            for row in rows
-            if row.get("team") == team
-        ]
-    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError) as error:
-        raise start_failure(Refusal(ErrorId.ATM_UNAVAILABLE, reason=str(error))) from error
