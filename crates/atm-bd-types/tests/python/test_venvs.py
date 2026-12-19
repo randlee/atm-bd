@@ -291,19 +291,6 @@ def test_default_install_uses_running_version_with_older_environment_present(tmp
     assert record["atm-bd"]["plugins"]["atm-bd-lite"]["version"] == running
 
 
-def test_use_running_builds_real_environment_instead_of_symlink(tmp_path, monkeypatch):
-    metadata = Message()
-    metadata["Name"] = "example"
-    dist = SimpleNamespace(metadata=metadata, version="1.0rc1")
-    monkeypatch.setenv("HOME", str(tmp_path))
-    calls = []
-    monkeypatch.setattr(
-        venvs, "ensure", lambda distribution, version: calls.append((distribution, version)) or Path("/real/bin/python")
-    )
-    assert venvs.use_running(dist) == Path("/real/bin/python")
-    assert calls == [(dist, "1.0rc1")]
-
-
 def test_failed_install_removes_partial_environment(tmp_path, monkeypatch):
     import subprocess
 

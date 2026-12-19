@@ -54,11 +54,6 @@ def _matches(python: Path, name: str, version: str) -> bool:
         return False
 
 
-def use_running(dist) -> Path:
-    """Install the running distribution's version in its own environment."""
-    return ensure(dist, str(Version(dist.version)))
-
-
 def skill_version(repo: Path, profile: str) -> str | None:
     for harness in (".claude", ".codex", ".cursor"):
         path = repo / harness / "skills" / profile / "SKILL.md"

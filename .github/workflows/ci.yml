@@ -255,7 +255,7 @@ jobs:
         # abd-phase-d.7.d7-env-r1-fix: measured +19; arch-ai approval at merge.
         # abd-phase-d.7.d7-env-r3-fix: measured +3; arch-ai approval at merge.
         # abd-phase-d.7.d7-env-r4-fix: +17 class (a); arch-ai approval required.
-        run: python3 .github/scripts/line_budget.py --budget 7546 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
+        run: python3 .github/scripts/line_budget.py --budget 7541 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
       - name: Line budget test
         run: pipx run pytest -q .github/scripts/tests/test_line_budget.py
 
