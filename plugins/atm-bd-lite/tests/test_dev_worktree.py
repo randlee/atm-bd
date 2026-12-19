@@ -116,6 +116,9 @@ with open(os.environ["ATM_LOG"], "a") as log:
                 "task_id": "task",
                 "phase": "p",
                 "profile": "atm-bd-lite",
+                "primary": str(
+                    primary
+                ),  # ADR-ABD-0001: the dispatcher supplies the primary checkout
             }
         )
     )
@@ -203,7 +206,7 @@ with open(os.environ["ATM_LOG"], "a") as log:
     )
     subprocess.run(
         ["bash", "-c", gate.group(1)],
-        cwd=primary,
+        cwd=worktree,  # ADR-ABD-0001: the rendered primary, not the cwd, names the checkout
         env=env,
         capture_output=True,
         text=True,

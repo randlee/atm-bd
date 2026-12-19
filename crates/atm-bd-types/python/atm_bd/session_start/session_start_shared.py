@@ -1,4 +1,5 @@
-# ruff: noqa: BLE001, S110, FURB162
+# ruff: noqa: BLE001, FURB162
+# ADR-ABD-0001: atm-bd uses its primary checkout
 from __future__ import annotations
 
 import json
@@ -10,6 +11,8 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+from ..venvs import repo_root
 
 SESSION_SOURCES_CREATE_RECORD = {"startup", "clear"}
 _CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
@@ -62,27 +65,13 @@ def find_existing_session_record(sessions_dir: Path, session_id: str) -> Path | 
     return matches[0] if matches else None
 
 
-def resolve_project_dir(cwd: str) -> Path:
-    base = Path(cwd).expanduser().resolve()
-    try:
-        result = subprocess.run(
-            ["git", "-C", str(base), "rev-parse", "--show-toplevel"], check=True, capture_output=True, text=True
-        )
-        root = result.stdout.strip()
-        if root:
-            return Path(root).expanduser().resolve()
-    except Exception:
-        pass
-    return base
-
-
 def find_atm_toml(cwd: str | None) -> tuple[Path | None, Path | None]:
     if not cwd:
         return None, None
-    try:
-        project_dir = resolve_project_dir(cwd)
-    except Exception:
-        return None, None
+    try:  # ADR-ABD-0001: atm-bd uses its primary checkout; outside a checkout, the directory itself
+        project_dir = repo_root(cwd)
+    except ValueError:
+        project_dir = Path(cwd).expanduser().resolve()
     toml_path = project_dir / ".atm.toml"
     if not toml_path.is_file():
         return project_dir, None

@@ -202,7 +202,9 @@ def test_shipped_hook_contract_helper(tmp_path):
     phase.write_text('[plugin]\nprofile = "sample"\n')
     helper = tmp_path / ".claude/skills/atm-beads/scripts/profile-python.py"
     helper.parent.mkdir(parents=True)
-    helper.write_text(f"def selected(repo, profile): return {sys.executable!r}\n")
+    helper.write_text(
+        f"from pathlib import Path as repo_root\ndef selected(repo, profile): return {sys.executable!r}\n"
+    )
     cron = tmp_path / "cron.py"
     cron.write_text(
         'import json, sys\nhook = json.load(sys.stdin)["hook"]\nprint(json.dumps({"stop": False} if hook == "cron.stop" else {"result": "pass-through"}))\n'

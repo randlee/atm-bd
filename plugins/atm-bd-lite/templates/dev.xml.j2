@@ -3,9 +3,9 @@ name: lite-dev-assignment
 version: 1.1.0
 description: Lite development and stack task.
 format: xml
-required_variables: [templates, task_id, phase, profile]
+required_variables: [templates, task_id, phase, profile, primary]
 metadata:
-  examples: {default: {templates: /example/templates, task_id: example, phase: example, profile: example}}
+  examples: {default: {templates: /example/templates, task_id: example, phase: example, profile: example, primary: /work/project}}
   type: dev-assignment
 ---
 <dev-task id="{{ task_id }}">
@@ -18,7 +18,7 @@ Read the bead with `bd show {{ task_id | string | cdata_escape }} --json`; its d
 set -euo pipefail
 TASK_ID='{{ task_id | string | cdata_escape }}'
 PHASE='{{ phase | string | cdata_escape }}'
-PRIMARY=$(git rev-parse --show-toplevel)
+PRIMARY='{{ primary | string | cdata_escape }}' # ADR-ABD-0001: atm-bd uses its primary checkout
 SCRATCH="${ATM_TASK_SCRATCH:-${TMPDIR:-/tmp}/atm-bd-$TASK_ID}"
 mkdir -p "$SCRATCH"
 refuse() {
@@ -119,7 +119,7 @@ PHASE='{{ phase | string | cdata_escape }}'
 ROW=$(bd show "$TASK_ID" --json | jq -e '.[0]')
 BRANCH=$(printf '%s' "$ROW" | jq -er '.metadata.branch')
 STACK=$(printf '%s' "$ROW" | jq -er '.metadata.stack_bead')
-PRIMARY=$(git rev-parse --show-toplevel)
+PRIMARY='{{ primary | string | cdata_escape }}' # ADR-ABD-0001: atm-bd uses its primary checkout
 SCRATCH="${ATM_TASK_SCRATCH:-${TMPDIR:-/tmp}/atm-bd-$TASK_ID}"
 WORKTREE=$(cat "$SCRATCH/$TASK_ID-worktree")
 test -n "$WORKTREE"
@@ -132,7 +132,7 @@ git -C "$WORKTREE" rebase "origin/$TOP"
 git -C "$WORKTREE" push --force-with-lease origin "$BRANCH"
 ```
 
-For the PR description, start a fresh shell from the primary checkout with `TASK_ID='{{ task_id | string | cdata_escape }}'`, `PHASE='{{ phase | string | cdata_escape }}'`, then load `ROW=$(bd show "$TASK_ID" --json | jq -e '.[0]')`, `BRANCH=$(printf '%s' "$ROW" | jq -er '.metadata.branch')`, `STACK=$(printf '%s' "$ROW" | jq -er '.metadata.stack_bead')`, `META=$(bd show "$STACK" --json | jq -e '.[0].metadata')`, `TOP=$(printf '%s' "$META" | jq -er '.layers[-1].branch // .trunk')`, `PRIMARY=$(git rev-parse --show-toplevel)`, `SCRATCH="${ATM_TASK_SCRATCH:-${TMPDIR:-/tmp}/atm-bd-$TASK_ID}"`; run `mkdir -p "$SCRATCH"`, then load `WORKTREE=$(cat "$SCRATCH/$TASK_ID-worktree")` and `test -n "$WORKTREE"`. Write `$SCRATCH/$TASK_ID-pr-body.json` with `task_id`, `summary_md` (complete description), `deliverables` (one entry per numbered bead deliverable in bead order, saying what and where), and `generated_by="$ATM_IDENTITY@$ATM_TEAM"`. Render `pr-create.md.j2` with those variables to `$SCRATCH/$TASK_ID-pr-body.md`. Ensure the body ends with a separate signature line: `printf '\n-- %s@%s\n' "$ATM_IDENTITY" "$ATM_TEAM" >> "$SCRATCH/$TASK_ID-pr-body.md"`. Open against `$TOP` with `gh pr create --base "$TOP" --head "$BRANCH" --title "<one-line title>" --body-file "$SCRATCH/$TASK_ID-pr-body.md"`; never use `--draft`. If the branch already has an open PR, edit it with `gh pr edit <number> --body-file "$SCRATCH/$TASK_ID-pr-body.md"`. Record the full head SHA, `$TOP` as `rebased_onto`, PR number and URL.
+For the PR description, start a fresh shell from the primary checkout with `TASK_ID='{{ task_id | string | cdata_escape }}'`, `PHASE='{{ phase | string | cdata_escape }}'`, then load `ROW=$(bd show "$TASK_ID" --json | jq -e '.[0]')`, `BRANCH=$(printf '%s' "$ROW" | jq -er '.metadata.branch')`, `STACK=$(printf '%s' "$ROW" | jq -er '.metadata.stack_bead')`, `META=$(bd show "$STACK" --json | jq -e '.[0].metadata')`, `TOP=$(printf '%s' "$META" | jq -er '.layers[-1].branch // .trunk')`, `PRIMARY='{{ primary | string | cdata_escape }}'`, `SCRATCH="${ATM_TASK_SCRATCH:-${TMPDIR:-/tmp}/atm-bd-$TASK_ID}"`; run `mkdir -p "$SCRATCH"`, then load `WORKTREE=$(cat "$SCRATCH/$TASK_ID-worktree")` and `test -n "$WORKTREE"`. Write `$SCRATCH/$TASK_ID-pr-body.json` with `task_id`, `summary_md` (complete description), `deliverables` (one entry per numbered bead deliverable in bead order, saying what and where), and `generated_by="$ATM_IDENTITY@$ATM_TEAM"`. Render `pr-create.md.j2` with those variables to `$SCRATCH/$TASK_ID-pr-body.md`. Ensure the body ends with a separate signature line: `printf '\n-- %s@%s\n' "$ATM_IDENTITY" "$ATM_TEAM" >> "$SCRATCH/$TASK_ID-pr-body.md"`. Open against `$TOP` with `gh pr create --base "$TOP" --head "$BRANCH" --title "<one-line title>" --body-file "$SCRATCH/$TASK_ID-pr-body.md"`; never use `--draft`. If the branch already has an open PR, edit it with `gh pr edit <number> --body-file "$SCRATCH/$TASK_ID-pr-body.md"`. Record the full head SHA, `$TOP` as `rebased_onto`, PR number and URL.
 
 Before closing, run this self-contained block from the primary checkout; it reloads all values instead of relying on variables from earlier shell blocks:
 
@@ -143,7 +143,7 @@ PHASE='{{ phase | string | cdata_escape }}'
 ROW=$(bd show "$TASK_ID" --json | jq -e '.[0]')
 BRANCH=$(printf '%s' "$ROW" | jq -er '.metadata.branch')
 STACK=$(printf '%s' "$ROW" | jq -er '.metadata.stack_bead')
-PRIMARY=$(git rev-parse --show-toplevel)
+PRIMARY='{{ primary | string | cdata_escape }}' # ADR-ABD-0001: atm-bd uses its primary checkout
 REPO=$(sed -n 's/^repo = "\([^"]*\)"/\1/p' "$PRIMARY/.atm-bd/phase-$PHASE.toml")
 SCRATCH="${ATM_TASK_SCRATCH:-${TMPDIR:-/tmp}/atm-bd-$TASK_ID}"
 WORKTREE=$(cat "$SCRATCH/$TASK_ID-worktree")

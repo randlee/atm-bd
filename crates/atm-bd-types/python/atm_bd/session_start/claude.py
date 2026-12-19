@@ -1,5 +1,6 @@
 # ruff: noqa: BLE001, S110
 """Global SessionStart hook for Claude Code."""
+# ADR-ABD-0001: atm-bd uses its primary checkout
 
 import json
 import os
@@ -55,24 +56,6 @@ def resolve_session_record_override(project_dir: Path) -> tuple[str | None, Path
     return shared_record_override(project_dir, "claude", "atm-hook")
 
 
-def resolve_project_dir(data: dict[str, Any]) -> tuple[Path | None, Path | None]:
-    """Resolve the project root the same way the Codex hook does: scan for
-    `.atm.toml` by walking up from cwd to the git toplevel. Falls back to
-    `CLAUDE_PROJECT_DIR` when cwd-based resolution yields nothing."""
-    cwd = safe_str(data.get("cwd"))
-    project_dir, toml_path = find_atm_toml(cwd)
-    if project_dir is not None:
-        return project_dir, toml_path
-    raw = os.environ.get("CLAUDE_PROJECT_DIR", "").strip()
-    if not raw:
-        return None, None
-    project_dir = Path(raw).expanduser().resolve()
-    toml_path = project_dir / ".atm.toml"
-    if not toml_path.is_file():
-        toml_path = None
-    return project_dir, toml_path
-
-
 def write_mru_record(
     cwd: str | None, session_id: str, source: str, identity: str, lead_name: str, atm_active: bool, default_team: str
 ) -> None:
@@ -100,7 +83,7 @@ def write_mru_record(
 def write_project_session_record(data: dict[str, Any], session_id: str, source: str) -> None:
     if source not in SESSION_SOURCES_CREATE_RECORD or not session_id:
         return
-    project_dir, _toml_path = resolve_project_dir(data)
+    project_dir, _toml_path = find_atm_toml(safe_str(data.get("cwd")) or os.getcwd())  # ADR-ABD-0001: primary checkout
     if project_dir is None:
         return
     try:
@@ -121,7 +104,7 @@ def main() -> int:
     session_id: str = data.get("session_id", "") or ""
     source: str = data.get("source", "init") or "init"
     write_project_session_record(data, session_id, source)
-    project_dir, toml_path = resolve_project_dir(data)
+    project_dir, toml_path = find_atm_toml(safe_str(data.get("cwd")) or os.getcwd())  # ADR-ABD-0001: primary checkout
 
     atm_config = read_repo_atm_toml(toml_path)
     core: dict[str, Any] = {}

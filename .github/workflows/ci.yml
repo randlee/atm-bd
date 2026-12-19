@@ -267,7 +267,8 @@ jobs:
         # abd-phase-d.7.d7-reuse-r3: +1 within allocation for ensurepip.
         # abd-phase-d.9.d9-ready-r1: -6 after removing ancestor blocker propagation.
         # abd-phase-e.2: +13 (a) plan gap: Rand 12-19 verify path requirements; duplicate missing-plan check removed.
-        run: python3 .github/scripts/line_budget.py --budget 8364 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
+        # abd-phase-e.5: -4 from consolidating root and environment selection.
+        run: python3 .github/scripts/line_budget.py --budget 8360 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
       - name: Line budget test
         run: pipx run pytest -q .github/scripts/tests/test_line_budget.py
 
