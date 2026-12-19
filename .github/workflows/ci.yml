@@ -53,7 +53,7 @@ jobs:
           (cd "$RUNNER_TEMP/synaptic-canvas" && "$RUNNER_TEMP/clean-venv/bin/python" tools/sc-install.py install sc-gh-stack --dest "$RUNNER_TEMP/scratch/.claude")
           mkdir -p "$RUNNER_TEMP/scratch/.claude/project"
           printf '# Repository Quality Policy\n' > "$RUNNER_TEMP/scratch/.claude/project/quality-policy.md"
-          "$RUNNER_TEMP/clean-venv/bin/atm-bd" install atm-bd-lite --repo "$RUNNER_TEMP/scratch"
+          "$RUNNER_TEMP/clean-venv/bin/atm-bd" install atm-bd-lite --wheel "$RUNNER_TEMP"/wheels/*.whl --repo "$RUNNER_TEMP/scratch"
       - name: Install pinned sc-compose for clean consumer compile
         shell: bash
         run: |
@@ -254,7 +254,8 @@ jobs:
         # abd-phase-d.9.d9-r8-fix: +24 measured, class (a) plan gap accepted by arch-ai.
         # abd-phase-d.7.d7-env-r1-fix: measured +19; arch-ai approval at merge.
         # abd-phase-d.7.d7-env-r3-fix: measured +3; arch-ai approval at merge.
-        run: python3 .github/scripts/line_budget.py --budget 7529 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
+        # +12: (a) plan gap +17 (--wheel option, explicit venv/pip install); (b) -2 trim; -3 dead use_running deleted
+        run: python3 .github/scripts/line_budget.py --budget 7541 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
       - name: Line budget test
         run: pipx run pytest -q .github/scripts/tests/test_line_budget.py
 
