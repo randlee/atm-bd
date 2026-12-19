@@ -75,9 +75,15 @@ def main():
     try:
         envelope = json.loads(raw)
         if sys.argv[1:2] != ["--worker"]:
-            owner = runpy.run_path(str(Path.cwd() / ".claude/skills/atm-beads/scripts/profile-python.py"))
-            root = owner["repo_root"](Path.cwd())  # ADR-ABD-0001: atm-bd uses its primary checkout
-            text = (root / ".atm-bd" / ("phase-" + envelope.get("phase", "") + ".toml")).read_text()
+            helper = Path(__file__).with_name("profile-python.py")
+            if not helper.is_file():
+                helper = Path(__file__).parent / "skills/atm-beads/scripts/profile-python.py"
+            owner = runpy.run_path(str(helper))
+            cwd = Path.cwd()
+            primary = owner["repo_root"](cwd)  # ADR-ABD-0001: atm-bd uses its primary checkout
+            phase_file = Path(".atm-bd") / f"phase-{envelope.get('phase', '')}.toml"
+            root = primary if (primary / phase_file).is_file() else cwd
+            text = (root / phase_file).read_text()
             plugin = re.search(r"(?ms)^\[plugin\]\s*$(.*?)(?=^\[|\Z)", text)
             found = re.search(r'^profile\s*=\s*["\']([^"\']+)', plugin.group(1), re.MULTILINE) if plugin else None
             if not found:

@@ -28,9 +28,19 @@ def test_repo_root_is_the_primary_checkout_from_a_worktree_or_subdirectory(tmp_p
 
 
 @pytest.mark.records("ADR-ABD-0001")
-def test_repo_root_outside_a_checkout_refuses_with_remedy(tmp_path):
-    with pytest.raises(ValueError, match="REPO_NOT_FOUND: .* run from it or pass an explicit path"):
-        repo_root(tmp_path)
+def test_repo_root_outside_a_checkout_returns_directory(tmp_path):
+    assert repo_root(tmp_path) == tmp_path.resolve()
+    assert repo_root(tmp_path, primary=False) == tmp_path.resolve()
+
+
+@pytest.mark.records("ADR-ABD-0001")
+def test_repo_root_when_git_is_missing_returns_directory(tmp_path, monkeypatch):
+    def missing(*args, **kwargs):
+        raise FileNotFoundError("git")
+
+    monkeypatch.setattr(OWNER["subprocess"], "run", missing)
+    assert repo_root(tmp_path) == tmp_path.resolve()
+    assert repo_root(tmp_path, primary=False) == tmp_path.resolve()
 
 
 @pytest.mark.records("ADR-ABD-0001", "REQ-ABD-0081")
