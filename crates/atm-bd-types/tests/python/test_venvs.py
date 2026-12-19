@@ -408,3 +408,26 @@ def test_failed_local_install_removes_partial_directory(tmp_path, monkeypatch):
     with pytest.raises(CommandFailure, match="PROFILE_VERSION_UNAVAILABLE.*uv build"):
         venvs.ensure(dist, "1.0", wheel=tmp_path / "missing.whl")
     assert not target.exists()
+
+
+def test_failed_environment_build_leaves_existing_pin_unchanged(tmp_path, monkeypatch, capsys):
+    from atm_bd import cli
+
+    skill = tmp_path / ".claude/skills/example/SKILL.md"
+    skill.parent.mkdir(parents=True)
+    skill.write_bytes(b"---\nversion: 1.0\n---\nold skill\n")
+    record = tmp_path / ".atm-bd/installed.toml"
+    record.parent.mkdir(parents=True)
+    record.write_bytes(b'[atm-bd]\nversion = "1.0"\n')
+    before = (skill.read_bytes(), record.read_bytes())
+    monkeypatch.setattr(
+        venvs, "distribution", lambda _profile: SimpleNamespace(metadata={"Name": "example"}, version="2.0")
+    )
+
+    def fail(*_args, **_kwargs):
+        raise CommandFailure("PROFILE_VERSION_UNAVAILABLE: controlled failure; retry atm-bd install example 2.0")
+
+    monkeypatch.setattr(venvs, "ensure", fail)
+    assert cli.main(["install", "example", "2.0", "--repo", str(tmp_path)]) == 1
+    assert "PROFILE_VERSION_UNAVAILABLE" in capsys.readouterr().err
+    assert (skill.read_bytes(), record.read_bytes()) == before
