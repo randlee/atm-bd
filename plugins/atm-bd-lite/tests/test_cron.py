@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from subprocess import TimeoutExpired
 
 import pytest
 from atm_bd import cron_collect
@@ -432,3 +433,81 @@ def test_tick_reads_once_and_skips_bad_bead_in_list_order(tmp_path, monkeypatch)
         "earlier-priority",
     ]
     assert any("skipped bad" in out["body"] for out in reply["cron-output"])
+
+
+def test_worktree_map_uses_one_git_call_and_tick_deadline(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(cron_collect.time, "monotonic", lambda: 100.0)
+
+    def command(args, repo, *, timeout=None, env=None):
+        calls.append((args, repo, timeout))
+        return "worktree /tmp/first path\nHEAD abc\nbranch refs/heads/fix/a\n\nworktree /tmp/detached\nHEAD def\ndetached\n\nworktree /tmp/second\nbranch refs/heads/main\n"
+
+    monkeypatch.setattr(cron_collect, "_command", command)
+    assert cron_collect.worktrees_by_branch(tmp_path, 128.0) == {
+        "fix/a": "/tmp/first path",
+        "main": "/tmp/second",
+    }
+    assert calls == [
+        (
+            ["git", "-C", str(tmp_path), "worktree", "list", "--porcelain"],
+            tmp_path,
+            28.0,
+        )
+    ]
+
+
+def test_worktree_assignments_and_missing_branch_skip(tmp_path, monkeypatch):
+    setup_template(tmp_path, monkeypatch)
+    monkeypatch.setattr(cron.time, "monotonic", lambda: 100.0)
+    rows = [
+        bead("good", assignee="dev", metadata={"branch": "fix/good"}),
+        bead("missing", assignee="qa", metadata={"branch": "fix/missing"}),
+    ]
+    monkeypatch.setattr(cron.Bd, "run", lambda *_args, **_kwargs: rows)
+    seen = []
+    monkeypatch.setattr(
+        cron_collect,
+        "worktrees_by_branch",
+        lambda repo, deadline: (
+            seen.append((repo, deadline)) or {"fix/good": "/tmp/good tree"}
+        ),
+    )
+    result = cron.run(envelope())
+    assert seen == [(tmp_path, 128.0)]
+    values = result["atm-action"][0]["request"]["message_source"]["Template"][
+        "explicit_values"
+    ]
+    assert values["worktree_path"] == "/tmp/good tree"
+    assert result["cron-output"] == [
+        {
+            "kind": "error",
+            "body": "skipped missing: WORKTREE_NOT_FOUND: no worktree for branch fix/missing",
+        }
+    ]
+
+
+@pytest.mark.parametrize(
+    "error",
+    [OSError("missing git"), ValueError("git failed"), TimeoutExpired("git", 1)],
+)
+def test_git_failure_fails_tick(tmp_path, monkeypatch, error):
+    setup_template(tmp_path, monkeypatch)
+    monkeypatch.setattr(
+        cron.Bd,
+        "run",
+        lambda *_args, **_kwargs: [
+            bead("task", assignee="dev", metadata={"branch": "fix/a"})
+        ],
+    )
+    command = cron_collect._command
+
+    def fail_git(args, repo, **kwargs):
+        if args[0] == "git":
+            raise error
+        return command(args, repo, **kwargs)
+
+    monkeypatch.setattr(cron_collect, "_command", fail_git)
+    with pytest.raises(type(error)) as raised:
+        cron.run(envelope())
+    assert raised.value is error

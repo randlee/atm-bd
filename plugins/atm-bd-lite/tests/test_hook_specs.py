@@ -202,11 +202,14 @@ def cron_adapter(scenario):
         [{"command": "task.assign"}] if beads else [],
         [],
     )
+    old_worktrees = module.cron_collect.worktrees_by_branch
+    module.cron_collect.worktrees_by_branch = lambda *_args, **_kwargs: {}
     try:
         reply = module.run({"hook": "cron.tick", "phase": "lite", "team": "team"})
     except RuntimeError as error:
         reply = {"result": "refused", "message": str(error)}
     finally:
+        module.cron_collect.worktrees_by_branch = old_worktrees
         for name, value in old.items():
             setattr(module, name, value)
     return {

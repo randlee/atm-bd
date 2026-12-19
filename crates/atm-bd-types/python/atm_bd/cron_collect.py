@@ -44,6 +44,18 @@ def _timeout_for(args: list[str], deadline: float | None) -> float | None:
     return remaining
 
 
+def worktrees_by_branch(repo: Path, deadline: float | None = None) -> dict[str, str]:
+    args = ["git", "-C", str(repo), "worktree", "list", "--porcelain"]
+    lines = _command(args, repo, timeout=_timeout_for(args, deadline)).splitlines()
+    paths, path = {}, ""
+    for line in lines:
+        if line.startswith("worktree "):
+            path = line.removeprefix("worktree ")
+        elif line.startswith("branch refs/heads/"):
+            paths[line.removeprefix("branch refs/heads/")] = path
+    return paths
+
+
 def ready_beads(rows):
     by_id = {row["id"]: row for row in rows}
 
