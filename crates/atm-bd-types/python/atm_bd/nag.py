@@ -23,7 +23,6 @@ def nag(
     recent = (now - timedelta(seconds=min_interval)).isoformat().replace("+00:00", "Z")
     rows = run(["list", holder, "--all", "--task", task_id, "--contains", key, "--since", recent, "--json"])
     sender = lead.split("@", 1)[0] if lead else None
-    lead_target = lead.split("@", 1)[0] if lead else None
     if not rows["rows"]:
         # Workaround for https://github.com/randlee/atm-core/issues/2713.
         args = ["send", holder, f"[{key}] {message}"]
@@ -38,10 +37,10 @@ def nag(
         raise ValueError("set phase-lead in the phase file")
     if elapsed >= timedelta(seconds=escalate_after):
         marker = f"{key}:escalation"
-        rows = run(["list", lead_target, "--all", "--task", task_id, "--contains", marker, "--json"])
+        rows = run(["list", sender, "--all", "--task", task_id, "--contains", marker, "--json"])
         if not rows["rows"]:
             # Workaround for https://github.com/randlee/atm-core/issues/2713.
-            send(["send", lead_target, f"[{marker}] {message}", "--as", sender, "--task-id", task_id, "--json"])
+            send(["send", sender, f"[{marker}] {message}", "--as", sender, "--task-id", task_id, "--json"])
 
 
 def nag_closed_tasks(tasks, beads, lead, team, *, clock=None, runner=None):

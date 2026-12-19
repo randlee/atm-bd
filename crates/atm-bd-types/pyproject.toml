@@ -1,6 +1,6 @@
 [project]
 name = "atm-bd"
-version = "0.25.53"
+version = "0.25.54"
 description = "atm-bd framework contract: hook and monitor types, ATM hook wire (pyo3 bindings)"
 readme = "../../README.md"
 license = "MIT"
@@ -74,4 +74,4 @@ testpaths = ["tests/python"]
 
 [tool.ruff]
 line-length = 120
-extend-exclude = ["tests/fixtures", "stubs"]  # copied contract files and generated stubs
+extend-exclude = ["tests/fixtures", "stubs", "python/atm_bd/orchestration"]  # copied contract files, generated stubs, atm-bd-orchestration queues copy
