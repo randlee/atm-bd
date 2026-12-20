@@ -12,10 +12,10 @@ from pathlib import Path
 
 from atm_bd_types import AtmCommand, Finding, Hook, PhaseConfig, PhaseContext, PhaseProfile, Refusal
 
-from . import START_STOP_COMMAND_TIMEOUT_SECONDS, atm, phase, plugins
+from . import START_STOP_COMMAND_TIMEOUT_SECONDS, atm, phase, plan_graph, plugins
 from .bd import Bd, BdError
 from .cron_errors import CommandFailure
-from .plan import plan_checks, plan_graph
+from .plan import plan_checks
 from .plan.plan_checks import check_branch, check_index, check_model, check_reviewers, check_stack
 
 TASK_HOOKS = ("task.close", "task.assign", "task.start")

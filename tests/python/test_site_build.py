@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from atm_bd.reports import site_build
+from atm_bd import site_build
 
 
 def write(path: Path, text: str = "<title>report</title>") -> None:

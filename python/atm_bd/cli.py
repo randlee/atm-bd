@@ -31,7 +31,7 @@ from .bd import Bd
 from .compiler import transaction_compiler
 from .cron_errors import CommandFailure
 from .models import beads, route_contract
-from .plan.plan_graph import build_graph, export_graph
+from .plan_graph import build_graph, export_graph
 from .profile import CoreProfile, _load_profile, _Loaded, context
 
 
