@@ -268,8 +268,11 @@ jobs:
         # abd-phase-d.9.d9-ready-r1: -6 after removing ancestor blocker propagation.
         # abd-phase-e.2: +13 (a) plan gap: Rand 12-19 verify path requirements; duplicate missing-plan check removed.
         # abd-phase-e.5: -4 from consolidating root and environment selection.
-        # phase-f.1: measured 8,361 lines, +7 within the 14-line allocation.
-        run: python3 .github/scripts/line_budget.py --budget 8361 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
+        # e3-r3 restores session-start files to develop; measured stack count is 8,382.
+        # e3-r4: -3 after hook fallback and approved redundant-code removals.
+        # e3-r5: +8 to restore the required core profile defaults.
+        # phase-f.1: +7 within the 14-line allocation (queues as a profile method).
+        run: python3 .github/scripts/line_budget.py --budget 8394 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
       - name: Line budget test
         run: pipx run pytest -q .github/scripts/tests/test_line_budget.py
 

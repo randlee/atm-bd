@@ -18,6 +18,10 @@ Before accepting any finding or fix, ask whether the code needs to exist. Name t
 
 A finding without `refs` (file:line), `issue` and `required_correction` goes back to its reviewer; it is not triaged.
 
+## Owner statements
+
+When the owner states how something works or should work, treat the statement as the subject to check, not as the spec. Before a finding, bead or dispatch rests on it, use explore agents to read the records on that subject (ADRs and superseded parts included) and the code they govern. Confirm that the statement is true and that you understand the design it belongs to, then write the spec yourself from what they show. Quote the owner's words only as provenance. If the records or code contradict the statement, bring the owner that one conflict, with its references.
+
 ## Triage
 
 Triage consolidates findings and eliminates churn. Every fix costs another dev, QA and triage round, so findings to fixes is never one to one.
