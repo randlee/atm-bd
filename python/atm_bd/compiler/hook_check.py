@@ -98,13 +98,11 @@ def check(spec: dict, run: Callable[[Scenario], dict]) -> list[Result]:
                 reply = run(scenario)
             actual = reply.get("result", "missing result")
             error = outcome.get("error")
-            observed = reply.get("error")
-            actions = reply.get("actions")
             ok = actual == goal
             if error:
-                ok &= observed == error
+                ok &= reply.get("error") == error
             if "actions" in outcome:
-                ok &= actions == outcome["actions"]
+                ok &= reply.get("actions") == outcome["actions"]
             if not ok and actual == goal:
                 actual = json.dumps(reply, sort_keys=True)
         except (Exception, SystemExit) as error:  # noqa: BLE001 - report adapter failures as edge mismatches
