@@ -69,7 +69,10 @@ def test_a_profile_overriding_nothing_installs_verifies_starts_and_stops(scratch
     ]
     cron = ["atm", "cron", "start", "plain", "--cron", "0 * * * * *", "--module", str(installed / "cron.py")]
     assert scratch.sent[3][: len(cron)] == cron and "--until-hook" in scratch.sent[3]
-    assert scratch.sent[4:] == [
+    assert scratch.sent[4][:4] == ["atm", "cron", "start", "queues-reminder"]
+    assert scratch.sent[4][scratch.sent[4].index("--cron") + 1] == "0 */15 * * * *"
+    assert Path(scratch.sent[4][scratch.sent[4].index("--module") + 1]).name == "queues_reminder.py"
+    assert scratch.sent[5:] == [
         ["atm", "hook", "disable", "--phase", "sample"],
         ["atm", "cron", "end", "--phase", "sample"],
     ]
@@ -109,11 +112,12 @@ def test_core_registration_uses_router_only_when_declared(scratch, monkeypatch):
     manifest = scratch.files / "profile.toml"
     monkeypatch.setattr(plugins, "registry", lambda: {"plain": scratch.files})
     legacy = CoreProfile().start(ctx)
-    assert len(legacy) == 1 and legacy[0][legacy[0].index("--module") + 1] == str(scripts / "task.close.py")
+    assert len(legacy) == 2 and legacy[0][legacy[0].index("--module") + 1] == str(scripts / "task.close.py")
     manifest.write_text('[[routes]]\nhook="task.close"\n')
     routed = CoreProfile().start(ctx)
-    assert len(routed) == 3
-    assert all(cmd[cmd.index("--module") + 1] == str(launcher()) for cmd in routed)
+    assert len(routed) == 4
+    assert all(cmd[cmd.index("--module") + 1] == str(launcher()) for cmd in routed[:3])
+    assert Path(routed[3][routed[3].index("--module") + 1]).name == "queues_reminder.py"
 
 
 @pytest.mark.records("ADR-ABD-0001")
