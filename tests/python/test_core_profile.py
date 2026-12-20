@@ -75,6 +75,7 @@ def test_a_profile_overriding_nothing_installs_verifies_starts_and_stops(scratch
     assert scratch.sent[5:] == [
         ["atm", "hook", "disable", "--phase", "sample"],
         ["atm", "cron", "end", "--phase", "sample"],
+        ["atm", "cron", "end", "--phase", "sample-queues"],
     ]
     plain = Plain()
     assert plain.cron(None) == []  # type: ignore[arg-type]

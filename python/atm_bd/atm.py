@@ -103,13 +103,17 @@ def cron_command(name: str, expression: str, module: Path, phase: str, cwd: Path
 
 
 def stop_commands(phase: str) -> list[list[str]]:
-    return [["atm", "hook", "disable", "--phase", phase], ["atm", "cron", "end", "--phase", phase]]
+    return [
+        ["atm", "hook", "disable", "--phase", phase],
+        ["atm", "cron", "end", "--phase", phase],
+        ["atm", "cron", "end", "--phase", f"{phase}-queues"],
+    ]
 
 
 def _settled(command: list[str], team: str, phase: str, cwd: Path) -> bool | Refusal:
     """Whether a failed command already holds: its registration is active, or none is left to end."""
     kind, verb = command[1], command[2]
-    rows = _rows(kind, phase, team, cwd)
+    rows = _rows(kind, (phase := _flag(command, "--phase") or phase), team, cwd)
     if isinstance(rows, Refusal):
         return rows
     active = [
@@ -130,11 +134,8 @@ def run_commands(commands: list[list[str]], team: str, phase: str, cwd: Path) ->
         result = _run(command, team, phase, cwd)
         if isinstance(result, Refusal) or result.returncode:
             settled = _settled(command, team, phase, cwd) if command[1:2] in (["hook"], ["cron"]) else False
-            if settled is True:
-                continue
-            if isinstance(settled, Refusal):
-                return settled
-            return result if isinstance(result, Refusal) else _command_failure(command, result)
+            if settled is not True:
+                return settled or (result if isinstance(result, Refusal) else _command_failure(command, result))
     return None
 
 

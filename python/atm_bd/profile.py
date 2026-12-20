@@ -116,7 +116,7 @@ class CoreProfile:
         if (scripts / "cron.py").is_file():  # the profile's cron runs every minute until `atm-bd stop`
             commands.append(atm.cron_command(ctx.profile, "0 * * * * *", scripts / "cron.py", name, repo))
         reminder = Path(__file__).with_name("queues_reminder.py")
-        commands.append(atm.cron_command("queues-reminder", "0 */15 * * * *", reminder, name, repo))
+        commands.append(atm.cron_command("queues-reminder", "0 */15 * * * *", reminder, f"{name}-queues", repo))
         return commands
 
     def stop(self, ctx: PhaseContext) -> list[AtmCommand]:

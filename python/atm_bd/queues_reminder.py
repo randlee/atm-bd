@@ -9,7 +9,7 @@ TIMEOUT_MS = 2500
 
 
 def reply(envelope: dict, repo: Path, runner=subprocess.run) -> dict:
-    phase = envelope.get("phase", "")
+    phase = envelope.get("phase", "").removesuffix("-queues")
     if envelope.get("hook") == "cron.stop":
         return {"stop": False}
     config = tomllib.loads((repo / ".atm-bd" / f"phase-{phase}.toml").read_text())
