@@ -322,7 +322,7 @@ def test_lite_cron_uses_registered_args_from_atm_envelope(
     registration = next(
         command
         for command in PhaseProfile().start(ctx)
-        if command[:3] == ["atm", "cron", "start"]
+        if command[:4] == ["atm", "cron", "start", "lite"]
     )
     registered_args = registration[registration.index("--arg") + 1 :]
     called = []
