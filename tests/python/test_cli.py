@@ -110,13 +110,14 @@ def test_atm_operations_use_team_scope_and_no_identity_messages(tmp_path, monkey
         *atm.stop_commands("sample"),
     ]
     assert atm.run_commands(commands, "test-team", "sample", tmp_path) is None
-    assert len(calls) == 4
+    assert len(calls) == 5
     assert calls[0][0][:4] == ["atm", "hook", "register", "task.assign"]
     assert str(tmp_path / "module.py") in calls[0][0]
     assert calls[1][0][:4] == ["atm", "cron", "start", "sample"]
     assert "--until-hook" in calls[1][0]
     assert calls[2][0] == ["atm", "hook", "disable", "--phase", "sample"]
     assert calls[3][0] == ["atm", "cron", "end", "--phase", "sample"]
+    assert calls[4][0] == ["atm", "cron", "end", "--phase", "sample-queues"]
     assert all(call[1:3] == ("test-team", "sample") for call in calls)
 
 
@@ -154,7 +155,8 @@ def test_stop_tolerates_already_inactive_registration(tmp_path, monkeypatch):
 
     monkeypatch.setattr(atm, "_run", run)
     assert atm.disable_phase("team", "sample", tmp_path) is None
-    assert len(calls) == 4
+    assert len(calls) == 6
+    assert calls[-1] == ["atm", "cron", "list", "--phase", "sample-queues", "--json"]
     assert calls[1][1:3] == ["hook", "list"]
     assert calls[3][1:3] == ["cron", "list"]
 
@@ -403,9 +405,9 @@ def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeyp
         assert args[0] == "atm" and cwd == tmp_path
         kind, operation = args[1:3]
         assert kind in rows
-        assert args[args.index("--phase") + 1] == phase
+        command_phase = args[args.index("--phase") + 1]
         events.append(f"{kind}-{operation}")
-        active = [r for r in rows[kind] if r["team"] == team and r["phase"] == phase and r["active"]]
+        active = [r for r in rows[kind] if r["team"] == team and r["phase"] == command_phase and r["active"]]
         if operation == "list":
             return subprocess.CompletedProcess(args, 0, json.dumps(active), "")
         if operation in ("register", "start"):
@@ -415,7 +417,7 @@ def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeyp
                 return subprocess.CompletedProcess(args, 1, "", "already active")
             row = {
                 "team": team,
-                "phase": phase,
+                "phase": command_phase,
                 name_key: name,
                 "active": True,
                 "module_path": args[args.index("--module") + 1],
@@ -461,13 +463,16 @@ def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeyp
     route_hook = profile.launcher()
     assert all(Path(r["module_path"]).resolve() == route_hook for r in hook_rows)
     cron_rows = active("cron", cfg.team, cfg.phase)
-    assert [r["name"] for r in cron_rows] == ["lite"]
-    assert all(Path(r["module_path"]).resolve() == route_hook for r in cron_rows)
+    assert {r["name"] for r in cron_rows} == {"lite"}
+    assert Path(next(r["module_path"] for r in cron_rows if r["name"] == "lite")).resolve() == route_hook
+    assert Path(active("cron", cfg.team, f"{cfg.phase}-queues")[0]["module_path"]).name == "queues_reminder.py"
     cli.start("lite", cwd=tmp_path)  # duplicate registration exercises list and idempotence
     assert len(active("hook", cfg.team, cfg.phase)) == 3
     assert len(active("cron", cfg.team, cfg.phase)) == 1
+    assert len(active("cron", cfg.team, f"{cfg.phase}-queues")) == 1
     cli.stop("lite", cwd=tmp_path)
     assert not active("hook", cfg.team, cfg.phase) and not active("cron", cfg.team, cfg.phase)
+    assert not active("cron", cfg.team, f"{cfg.phase}-queues")
     cli.stop("lite", cwd=tmp_path)  # already inactive exercises list and idempotence
     assert len(active("hook", *other)) == len(active("cron", *other)) == 1
     assert events.index("hook-register") < events.index("cron-start")
