@@ -169,13 +169,8 @@ def verify(
     repo = _repo(cwd)  # ADR-ABD-0001: atm-bd uses its primary checkout
     loaded = _load(phase_name, repo, argv)
     root, raw = _phase_root(repo, phase_name)
-    check = partial(
-        _validate_bead_models,
-        root=root or "",
-        profile=(raw.get("plugin") or {}).get("profile", ""),
-        match=raw.get("match"),
-        phase=phase_name,
-    )
+    profile = (raw.get("plugin") or {}).get("profile", "")
+    check = partial(_validate_bead_models, root=root or "", profile=profile, match=raw.get("match"), phase=phase_name)
     if plan is None:
         if root:
             beads = Bd(repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS).phase(phase_name, include_closed=True)
