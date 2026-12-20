@@ -236,7 +236,7 @@ pub fn fix(hook: Hook, id: ErrorId) -> Fix {
         (TaskStart | TaskClose, _) => row(Lead, &["Not yours to fix: <what failed>. The lead has it."]),
         (Start, ProfileDowngrade) => row(Dev, &["Profile <profile> cannot downgrade from <old> to <incoming>. Install profile version <old> or higher, then retry."]),
         (Start, ProfileVersionInvalid) => row(Dev, &["Profile <profile> version is invalid (<cause>). Correct the version in <record> or the installed profile.toml, then retry."]),
-        (Start, PhaseConfigInvalid) => row(Dev, &["Invalid phase config (<cause>). Fix it, then run atm-bd start again."]),
+        (Start, PhaseConfigInvalid) => row(Dev, &["Invalid phase config (<cause>). Fix it, then run the command again."]),
         (Start, PhaseLeadNotOnTeam) => row(Dev, &["phase-lead <agent> is not on team <team>. Add the agent to that team or set phase-lead to a team member in .atm-bd/phase-<phase>.toml, then run atm-bd start --phase <phase> again."]),
         (Start, PhaseBeadsInvalid) => row(Dev, &["Fix the phase's beads and retry atm-bd start --phase <phase>." ]),
         (Start, PluginUnavailable) => row(Dev, &["Install the configured plug-in package, then retry start."]),
