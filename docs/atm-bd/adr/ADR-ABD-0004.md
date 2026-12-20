@@ -96,6 +96,8 @@ bd already computes readiness from parent and blocks edges, so encoding the orde
 
 ### Consequences
 
+Superseded in part: The statements that each cron pass calls `bd ready` and that `close_parents` reads bd are superseded by REQ-ABL-0044 0.2.0 (Rand’s 18 Dec cron ruling, PR #498) and REQ-ABD-0060: ready is derived from one `bd list` per tick, and the rows are passed to `close_parents`.
+
 **Positive:**
 
 - Sprint order, blocking findings and fix-then-QA order are all enforced by bd readiness, with no scheduler state outside bd.
