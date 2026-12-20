@@ -43,7 +43,7 @@ module-name = "atm_bd_types._native"
 python-source = "python"
 python-packages = ["atm_bd_types", "atm_bd", "atm_bd_lite"]
 include = [
-    { path = "python/atm_bd/compiler_templates/*.j2", format = ["sdist", "wheel"] },
+    { path = "python/atm_bd/compiler/compiler_templates/*.j2", format = ["sdist", "wheel"] },
     { path = "python/atm_bd/templates/*.j2", format = ["sdist", "wheel"] },
     { path = "python/atm_bd/skills/**/*", format = ["sdist", "wheel"] },
     { path = "python/atm_bd/agents/**/*", format = ["sdist", "wheel"] },

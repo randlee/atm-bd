@@ -5,7 +5,7 @@ on:
     branches: [develop]
     paths:
       - "site/**"
-      - "python/atm_bd/site_build.py"
+      - "python/atm_bd/reports/site_build.py"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -34,7 +34,7 @@ jobs:
       # Derived pages are build artifacts: generated here from the committed
       # sources, never committed, so the deployed site cannot go stale.
       - name: Build site indexes
-        run: python3 -m atm_bd.site_build --root .
+        run: python3 -m atm_bd.reports.site_build --root .
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

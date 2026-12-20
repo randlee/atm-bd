@@ -3,7 +3,7 @@
 import json
 import pytest
 import yaml
-from atm_bd import hook_check
+from atm_bd.compiler import hook_check
 from atm_bd_lite.hook_adapter import adapters
 
 from .hook_support import ROOT

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 import yaml
-from atm_bd import hook_check
+from atm_bd.compiler import hook_check
 from atm_bd_lite import PhaseProfile
 
 ROOT = Path(__file__).resolve().parents[2] / "python/atm_bd_lite/assets/skills/atm-bd-lite"

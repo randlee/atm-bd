@@ -269,7 +269,8 @@ jobs:
         # e3-r4: -3 after hook fallback and approved redundant-code removals.
         # e3-r5: +8 to restore the required core profile defaults.
         # phase-f.1 merged forward: +7 (queues profile method), measured 8,394.
-        run: python3 .github/scripts/line_budget.py --budget 8394 python
+        # g-3: +1 for the moved plan modules' import; arch-ab approved as a plan gap.
+        run: python3 .github/scripts/line_budget.py --budget 8395 python
       - name: Line budget test
         run: pipx run pytest -q .github/scripts/tests/test_line_budget.py
 

@@ -176,7 +176,7 @@ def test_router_spec_covers_every_decision(environment):
     from pathlib import Path
 
     import yaml
-    from atm_bd import hook_check
+    from atm_bd.compiler import hook_check
 
     repo, _ = environment
     spec = yaml.safe_load((Path(routes.__file__).parent / "diagrams/router.yaml").read_text())

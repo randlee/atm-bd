@@ -25,14 +25,14 @@ from . import (
     phase,
     plugins,
     repo_config,
-    transaction_compiler,
     venvs,
 )
 from .bd import Bd
+from .compiler import transaction_compiler
 from .cron_errors import CommandFailure
 from .models.beads import Bead, validate_phase
 from .models.route_contract import load_model, profile_modules
-from .plan_graph import build_graph, export_graph
+from .plan.plan_graph import build_graph, export_graph
 from .profile import CoreProfile, _load_profile, _Loaded, context
 
 
