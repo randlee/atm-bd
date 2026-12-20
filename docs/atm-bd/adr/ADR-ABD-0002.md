@@ -60,7 +60,7 @@ atm-bd is the installer and the CLI. Extensions are built on the atm-bd wheel.
 **Key Principles:**
 
 - Each profile owns its task hooks and cron; profiles may use shared plumbing in `atm_bd`.
-- The lite skill (today's `python/atm_bd_lite/assets/skills/atm-bd-lite/`) ships as package data at `atm_bd/skills/atm-bd-lite/` in the target layout, moved with one git mv. In the current interim wheel it is at `atm_bd/assets/skills/atm-bd-lite/`. `atm-bd install atm-bd-lite --repo <repo>` installs it from the wheel without an atm-bd source checkout.
+- The lite skill (today's `python/atm_bd_lite/assets/skills/atm-bd-lite/`) ships as package data at `atm_bd/skills/atm-bd-lite/` in the target layout, moved with one git mv. In the current interim wheel it is at `atm_bd_lite/assets/skills/atm-bd-lite/`. `atm-bd install atm-bd-lite --repo <repo>` installs it from the wheel without an atm-bd source checkout.
 - The stub generator ships as `atm_bd.stubgen` in the target wheel. In the current interim implementation it is `scripts/stubgen.py`, as build tooling outside the package. Stubs (`py.typed` and `*.pyi`) are generated at build time and ship in the wheel.
 - `atm_bd` ships no shared close hook: each profile owns its task.close hook code, which reads the request, runs the applicability check (REQ-ABL-0020) and writes the reply (Rand Lee, 10 Dec 2026).
 - `atm_bd.phase` loads the phase config through the Rust parser (REQ-ABT-0023) and gives the task's phase and the main repo; `atm_bd.applies` holds the one applicability rule (REQ-ABL-0020).
