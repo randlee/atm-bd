@@ -34,7 +34,7 @@ class PhaseProfile(CoreProfile):
         from .hook_adapter import adapters
 
         root = Path(__file__).parent / "assets/skills/atm-bd-lite"
-        return adapters(root if root.is_dir() else Path(__file__).resolve().parents[4] / "plugins/atm-bd-lite")
+        return adapters(root)
 
     def install(self, ctx: PhaseContext) -> list[str]:
         require_skills(ctx.beads_repo)
