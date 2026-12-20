@@ -107,8 +107,7 @@ class CoreProfile:
     def start(self, ctx: PhaseContext) -> list[AtmCommand]:
         name, repo = _config(ctx).phase, ctx.beads_repo
         scripts = repo / ".claude" / "skills" / ctx.profile / "scripts"
-        manifest = plugins.registry().get(ctx.profile)
-        routed = bool(manifest and route_table(manifest, ctx.profile))
+        routed = bool((manifest := plugins.registry().get(ctx.profile)) and route_table(manifest, ctx.profile))
         commands = [
             atm.hook_command(hook, launcher() if routed else scripts / f"{hook}.py", name, repo)
             for hook in TASK_HOOKS
@@ -116,6 +115,8 @@ class CoreProfile:
         ]
         if (scripts / "cron.py").is_file():  # the profile's cron runs every minute until `atm-bd stop`
             commands.append(atm.cron_command(ctx.profile, "0 * * * * *", scripts / "cron.py", name, repo))
+        reminder = Path(__file__).with_name("queues_reminder.py")
+        commands.append(atm.cron_command("queues-reminder", "0 */15 * * * *", reminder, name, repo))
         return commands
 
     def stop(self, ctx: PhaseContext) -> list[AtmCommand]:

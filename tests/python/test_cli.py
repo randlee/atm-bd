@@ -461,11 +461,14 @@ def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeyp
     route_hook = profile.launcher()
     assert all(Path(r["module_path"]).resolve() == route_hook for r in hook_rows)
     cron_rows = active("cron", cfg.team, cfg.phase)
-    assert [r["name"] for r in cron_rows] == ["lite"]
-    assert all(Path(r["module_path"]).resolve() == route_hook for r in cron_rows)
+    assert {r["name"] for r in cron_rows} == {"lite", "queues-reminder"}
+    assert Path(next(r["module_path"] for r in cron_rows if r["name"] == "lite")).resolve() == route_hook
+    assert (
+        Path(next(r["module_path"] for r in cron_rows if r["name"] == "queues-reminder")).name == "queues_reminder.py"
+    )
     cli.start("lite", cwd=tmp_path)  # duplicate registration exercises list and idempotence
     assert len(active("hook", cfg.team, cfg.phase)) == 3
-    assert len(active("cron", cfg.team, cfg.phase)) == 1
+    assert len(active("cron", cfg.team, cfg.phase)) == 2
     cli.stop("lite", cwd=tmp_path)
     assert not active("hook", cfg.team, cfg.phase) and not active("cron", cfg.team, cfg.phase)
     cli.stop("lite", cwd=tmp_path)  # already inactive exercises list and idempotence
