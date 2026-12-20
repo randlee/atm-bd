@@ -1,4 +1,5 @@
 """collectors.git driven by a fake git over a fixed commit graph: no real git, no timing."""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -27,8 +28,12 @@ def fake(refs: dict[str, tuple[str, str, str]], parents: dict[str, str], tips: d
 
     def keep(sha: str, flag: str, rev: str) -> bool:
         rev = tips.get(rev, rev)
-        return {"--contains": anc(rev, sha), "--no-contains": not anc(rev, sha),
-                "--merged": anc(sha, rev), "--no-merged": not anc(sha, rev)}[flag]
+        return {
+            "--contains": anc(rev, sha),
+            "--no-contains": not anc(rev, sha),
+            "--merged": anc(sha, rev),
+            "--no-merged": not anc(sha, rev),
+        }[flag]
 
     def runner(argv, fix, *, cwd, timeout_s, ok_codes=(0,)):
         calls.append(argv)
@@ -43,8 +48,11 @@ def fake(refs: dict[str, tuple[str, str, str]], parents: dict[str, str], tips: d
             return Ok(Output(0, "\n".join(shas) + "\n"))
         if sub == "for-each-ref":
             pairs = [(argv[i], argv[i + 1]) for i in range(2, len(argv) - 3, 2)]
-            rows = [f"{ref}\t{sha}\t{up}\t{tr}" for ref, (sha, up, tr) in refs.items()
-                    if all(keep(sha, f, rev) for f, rev in pairs)]
+            rows = [
+                f"{ref}\t{sha}\t{up}\t{tr}"
+                for ref, (sha, up, tr) in refs.items()
+                if all(keep(sha, f, rev) for f, rev in pairs)
+            ]
             return Ok(Output(0, "\n".join(rows) + "\n"))
         if sub == "worktree":
             return Ok(Output(0, worktrees))
@@ -96,16 +104,28 @@ def test_remote_states():
     refs = {
         "refs/heads/a": ("A", "", ""),
         "refs/remotes/origin/b": ("A", "", ""),
-        "refs/heads/c": ("B", "origin/c", "[ahead 2]"), "refs/remotes/origin/c": ("A", "", ""),
-        "refs/heads/d": ("A", "origin/d", "[behind 3]"), "refs/remotes/origin/d": ("B", "", ""),
-        "refs/heads/e": ("B", "origin/e", "[ahead 1, behind 1]"), "refs/remotes/origin/e": ("X", "", ""),
-        "refs/heads/f": ("B", "origin/other", "[ahead 1]"), "refs/remotes/origin/f": ("A", "", ""),
-        "refs/heads/g": ("A", "", ""), "refs/remotes/origin/g": ("A", "", ""),
+        "refs/heads/c": ("B", "origin/c", "[ahead 2]"),
+        "refs/remotes/origin/c": ("A", "", ""),
+        "refs/heads/d": ("A", "origin/d", "[behind 3]"),
+        "refs/remotes/origin/d": ("B", "", ""),
+        "refs/heads/e": ("B", "origin/e", "[ahead 1, behind 1]"),
+        "refs/remotes/origin/e": ("X", "", ""),
+        "refs/heads/f": ("B", "origin/other", "[ahead 1]"),
+        "refs/remotes/origin/f": ("A", "", ""),
+        "refs/heads/g": ("A", "", ""),
+        "refs/remotes/origin/g": ("A", "", ""),
     }
     result, _ = run(refs)
     rows = {x["branch"]: x["remote"] for x in result.data["layers"] + result.data["forks"]}
-    assert rows == {"a": "local-only", "b": "remote-only", "c": "ahead 2", "d": "behind 3", "e": "diverged",
-                    "f": "ahead", "g": "pushed"}
+    assert rows == {
+        "a": "local-only",
+        "b": "remote-only",
+        "c": "ahead 2",
+        "d": "behind 3",
+        "e": "diverged",
+        "f": "ahead",
+        "g": "pushed",
+    }
     assert "a not pushed" in result.data["issues"]
 
 

@@ -239,11 +239,9 @@ class CoreProfile:
         from .orchestration import queues as baseline
 
         parser = argparse.ArgumentParser(prog="atm-bd queues")
-        location = parser.add_mutually_exclusive_group(required=True)
-        location.add_argument("--phase", help="phase; the root comes from .atm-bd/phase-<phase>.toml")
-        location.add_argument("--root", help="the phase root bead id")
+        parser.add_argument("--phase", required=True)
         parser.add_argument("--all", action="store_true", help="also list not-ready beads with reasons")
-        parser.add_argument("--stack", action="store_true", help="also read the phase stack from GitHub")
+        parser.add_argument("--timeout", type=int, default=30, help="seconds each bd read may take")
         parser.add_argument("--json", action="store_true", help="print newly dropped rows as one JSON object")
         parser.add_argument("--min-age", type=int, default=10, help="--json: minutes a row must be old to be reported")
         parser.add_argument("--state-file")

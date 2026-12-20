@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from datetime import UTC, datetime
 from subprocess import TimeoutExpired
 
 import pytest
 from atm_bd import cron_collect
+from atm_bd.ready import ready_ids
 
 from .hook_support import ROOT, load
 
@@ -24,7 +26,7 @@ def bead(
         "assignee": assignee,
         "parent": parent,
         "status": status,
-        "issue_type": "molecule",
+        "issue_type": "task",
         "priority": priority,
         "metadata": {"template": "templates/work.xml.j2", **(metadata or {})},
     }
@@ -77,8 +79,8 @@ def test_finding_blocks_sprint_but_not_its_triage_and_fix_children(monkeypatch):
     monkeypatch.setattr(
         cron_collect, "Bd", lambda *_args, **_kwargs: pytest.fail("must not call bd")
     )
-    ready = cron_collect.ready_beads([sprint, finding, triage, fix])
-    assert {row["id"] for row in ready} == {"finding", "triage", "fix"}
+    ready = ready_ids([sprint, finding, triage, fix], datetime.now(UTC))
+    assert ready == {"finding", "triage", "fix"}
 
 
 def test_ready_and_parent_queries_are_exactly_phase_scoped(tmp_path, monkeypatch):
@@ -315,7 +317,7 @@ def test_real_bd_ready_matches_phase_list(tmp_path):
         bd("dep", "add", "test-unblocked", "test-closed", "--json")
         bd("close", "test-closed", "--reason", "fixture", "--json")
         rows = bd("list", "-l", "phase-p1", "--all", "-n", "0", "--json")
-        derived = cron_collect.ready_beads(rows)
+        derived = [{"id": i} for i in ready_ids(rows, datetime.now(UTC))]
         expected = bd(
             "ready", "-l", "phase-p1", "--exclude-label", "anchor", "-n", "0", "--json"
         )

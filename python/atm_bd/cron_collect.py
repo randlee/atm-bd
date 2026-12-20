@@ -8,6 +8,7 @@ import shlex
 import subprocess
 import time
 import tomllib
+from datetime import UTC, datetime
 from pathlib import Path
 
 from atm_bd_types import (
@@ -18,6 +19,7 @@ from atm_bd_types import (
 
 from atm_bd.bd import Bd
 from atm_bd.cron_errors import CronFailure
+from atm_bd.ready import ready_ids
 
 
 def resolve_template(root: Path, template: str) -> Path | None:
@@ -57,34 +59,17 @@ def worktrees_by_branch(repo: Path, deadline: float | None = None) -> dict[str, 
     return paths
 
 
-def ready_beads(rows):
-    by_id = {row["id"]: row for row in rows}
-
-    def unblocked(row):
-        return not any(
-            d.get("type") == "blocks" and by_id.get(d.get("depends_on_id"), {}).get("status") != "closed"
-            for d in row.get("dependencies") or []
-        )
-
-    return [
-        row
-        for row in rows
-        if row.get("status") == "open" and "anchor" not in (row.get("labels") or []) and unblocked(row)
-    ]
-
-
 def close_parents(rows, profile_root: Path, deadline: float | None = None) -> tuple[list[str], list[dict[str, str]]]:
     with (profile_root / "profile.toml").open("rb") as source:
         close_types = tomllib.load(source).get("close_types", [])
     bd = Bd(Path.cwd(), deadline=deadline)
-    by_id = {row["id"]: row for row in rows}
     children: dict[str, list[dict]] = {}
     for row in rows:
         if parent := row.get("parent"):
             children.setdefault(parent, []).append(row)
     closed, failed, errors = [], set(), []
     while True:
-        ready = [
+        done = [
             row
             for row in rows
             if row["id"] in children
@@ -93,11 +78,12 @@ def close_parents(rows, profile_root: Path, deadline: float | None = None) -> tu
             and not row.get("assignee")
             and row.get("status") != "closed"
             and all(child.get("status") == "closed" for child in children[row["id"]])
-            and not any(
-                d.get("type") == "blocks" and by_id.get(d.get("depends_on_id"), {}).get("status") != "closed"
-                for d in row.get("dependencies") or []
-            )
         ]
+        # Unblocked is ready_ids' answer for the parent as an open task (its own status and type are not the question).
+        probe = {row["id"] for row in done}
+        as_open = {"status": "open", "issue_type": "task", "defer_until": None}
+        unblocked = ready_ids([row | as_open if row["id"] in probe else row for row in rows], datetime.now(UTC))
+        ready = [row for row in done if row["id"] in unblocked]
         if not ready:
             return closed, errors
         for row in sorted(ready, key=lambda item: item["id"]):

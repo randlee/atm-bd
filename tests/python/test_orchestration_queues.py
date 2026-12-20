@@ -1,8 +1,4 @@
-"""The copied atm-bd-orchestration queues (bead abd-phase-d.21), driven by a fixed fake runner.
-
-Adapted from atm-bd-orchestration @9ab8be433 apps/atm-bd-console/tests/test_queues.py; the
-sanity-stage rows are left out because the copy drops that stage.
-"""
+"""atm-bd queues over controlled collector inputs: classification, unread sources, root states, exit codes, --json."""
 
 from __future__ import annotations
 
@@ -11,54 +7,48 @@ from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
 
-import pytest
-from atm_bd.orchestration import config, queues
+from atm_bd.collectors import Result
+from atm_bd.orchestration import queues
 from atm_bd.orchestration.command import Output
-from atm_bd.orchestration.result import CommandFailed, Err, Ok
+from atm_bd.orchestration.result import CommandFailed, Err, Ok, Timeout
 
 NOW = datetime(2026, 10, 19, 12, 0, tzinfo=UTC)
 ROOT = "atm-phase-bj"
-REAL_CALLER = config.phase_caller
-READY = {"dev-ready", "plan-review", "qa-ready", "fix-ready", "finding-minor", "finding-important", "other-ready"}
+READY = {f"{ROOT}.{name}" for name in ("dev-ready", "plan-review", "qa-ready", "fix-ready", "finding-minor")}
+READY |= {f"{ROOT}.{name}" for name in ("finding-important", "other-ready")}
+HOST = Result("host", {"load": 1.0, "cores": 4, "load_pct": 25, "disks": []})
 
 
-@pytest.fixture(autouse=True)
-def phase_caller(monkeypatch):
-    """Fixture repositories have no phase file; the caller tests below read a real one."""
-    monkeypatch.setattr(config, "phase_caller", lambda root, phase: Ok(config.Caller("phase-team", "phase-lead")))
-
-
-def bead(ident: str, stage: str, *, status: str = "open", parent: str | None = None, **extra):
+def bead(name: str, stage: str, *, status: str = "open", **extra):
+    ident = name if name == ROOT else f"{ROOT}.{name}"
     stamp = "2026-10-19T11:00:00Z"
-    labels = [f"stage:{stage}"]
-    return {"id": ident, "title": ident, "status": status, "labels": labels, "parent": parent, "priority": 2} | {
-        "created_at": stamp,
-        "updated_at": stamp,
-        **extra,
-    }
+    parent = None if name == ROOT else ROOT
+    row = {"id": ident, "title": name, "status": status, "labels": [f"stage:{stage}"], "parent": parent}
+    return row | {"priority": 2, "created_at": stamp, "updated_at": stamp, **extra}
 
 
-def fixture_rows():
-    blocks = [{"issue_id": "blocked", "depends_on_id": "prereq", "type": "blocks"}]
+def rows():
     return [
-        bead(ROOT, "root", metadata={"integration_branch": "integrate/phase-bj"}),
-        bead("sprint-empty", "sprint", parent=ROOT),
-        bead("dev-flight", "dev", parent=ROOT),
-        bead("dev-stalled", "dev", parent=ROOT),
-        bead("dev-ready", "dev", parent=ROOT, metadata={"difficulty": "hard"}),
-        bead("plan-review", "plan-review", parent=ROOT),
-        bead("qa-ready", "qa", parent=ROOT),
-        bead("fix-ready", "fix", parent=ROOT, metadata={"finding_ref": "F-9", "round": 2, "filed_by": "qa"}),
-        bead("finding-minor", "finding", parent=ROOT, metadata={"severity": "minor", "reviewer": "qa"}),
-        bead("finding-important", "finding", parent=ROOT, metadata={"severity": "important", "reviewer": "qa"}),
-        bead("other-ready", "other", parent=ROOT),
-        bead("claimed", "dev", status="in_progress", parent=ROOT, started_at="2026-10-19T10:00:00Z"),
-        bead("prereq", "dev", parent=ROOT),
-        bead("blocked", "dev", parent=ROOT, dependencies=blocks),
+        bead(ROOT, "root"),
+        bead("sprint-done", "sprint"),
+        bead("sprint-done.1", "dev", status="closed", parent=f"{ROOT}.sprint-done"),
+        bead("dev-flight", "dev"),
+        bead("dev-stalled", "dev"),
+        bead("dev-closed", "dev", status="closed", closed_at="2026-10-19T11:30:00Z"),
+        bead("dev-ready", "dev", metadata={"difficulty": "hard"}),
+        bead("plan-review", "plan-review"),
+        bead("qa-ready", "qa"),
+        bead("fix-ready", "fix", metadata={"finding_ref": "F-9", "round": 2, "filed_by": "qa"}),
+        bead("finding-minor", "finding", metadata={"severity": "minor", "reviewer": "qa"}),
+        bead("finding-important", "finding", metadata={"severity": "important", "reviewer": "qa"}),
+        bead("other-ready", "other"),
+        bead("claimed", "dev", status="in_progress", started_at="2026-10-19T10:00:00Z"),
+        bead("blocked", "dev"),
     ]
 
 
-def task(ident: str, *, reminders: int = 0):
+def task(name: str, *, reminders: int = 0):
+    ident = f"{ROOT}.{name}"
     return {
         "task_id": ident,
         "assignee": "dev",
@@ -68,98 +58,151 @@ def task(ident: str, *, reminders: int = 0):
     }
 
 
-def fixed_runner(seen=None):
-    open_rows = fixture_rows()
-    ready_rows = [row for row in open_rows if row["id"] in READY]
-    task_rows = [task("dev-flight"), task("dev-stalled", reminders=3), task("dev-closed")]
-    closed_rows = [bead("dev-closed", "dev", status="closed", closed_at="2026-10-19T11:30:00Z")]
-    calls = []
-
-    def run(argv, fix, *, cwd=None, env=None, **kwargs):
-        calls.append((list(argv), cwd))
-        if seen is not None:
-            seen.append((argv[0], env))
-        if argv[:3] == ["bd", "--readonly", "list"]:
-            rows = open_rows
-        elif argv[:2] == ["bd", "ready"]:
-            rows = ready_rows
-        elif argv[:4] == ["atm", "task", "list", "--all"]:
-            rows = task_rows
-        elif argv[:3] == ["bd", "list", "--status"]:
-            rows = closed_rows
-        else:
-            raise AssertionError(f"unexpected source command: {argv}")
-        return Ok(Output(0, json.dumps(rows)))
-
-    return run, calls
+TASKS = [task("dev-flight"), task("dev-stalled", reminders=3), task("dev-closed"), {"task_id": "other.1"}]
 
 
-def report():
-    runner, calls = fixed_runner()
-    args = SimpleNamespace(phase=None, root=ROOT, stack=False)
-    return queues.build(args, Path("/fixture/product"), now=NOW, runner=runner), calls
+def ids(queue):
+    return [row["id"].removeprefix(f"{ROOT}.") for row in queue]
 
 
-def test_build_classifies_each_queue_from_fixed_json_and_uses_four_batched_reads():
-    result, calls = report()
-    q = result["queues"]
-    assert [row["id"] for row in q["in_flight"]] == ["dev-flight"]
-    assert [row["id"] for row in q["task_stalled"]] == ["dev-stalled"]
-    assert [row["id"] for row in q["task_bead_closed"]] == ["dev-closed"]
-    assert [row["id"] for row in q["claimed_no_task"]] == ["claimed"]
-    assert [row["id"] for row in q["container_closable"]] == ["sprint-empty"]
-    assert [row["id"] for row in q["needs_plan_review"]] == ["plan-review"]
-    assert [row["id"] for row in q["needs_dev"]] == ["dev-ready"]
-    assert [row["id"] for row in q["needs_qa"]] == ["qa-ready"]
-    assert [row["id"] for row in q["needs_fix"]] == ["fix-ready"]
-    assert [row["id"] for row in q["minor_backlog"]] == ["finding-minor"]
-    assert [row["id"] for row in q["needs_finding_fix"]] == ["finding-important"]
-    assert [row["id"] for row in q["ready_other"]] == ["other-ready"]
-    assert [row["id"] for row in q["not_ready"]] == ["blocked", "prereq"]
-    scoped = ["-l", "phase-bj", "--exclude-label", "anchor", "-n", "0", "--json"]
-    assert [argv for argv, _ in calls] == [
-        ["bd", "--readonly", "list", *scoped],
-        ["bd", "ready", *scoped],
-        ["atm", "task", "list", "--all", "--json", "--team", "phase-team", "--as", "phase-lead"],
-        ["bd", "list", "--status", "closed", "-n", "0", "--id", "dev-closed", "--json"],
-    ]
-    assert all(cwd == Path("/fixture/product") for _, cwd in calls)
+def test_classify_puts_each_bead_in_its_queue_from_bd_readiness():
+    q = queues.classify(rows(), READY, TASKS, ROOT, NOW)
+    expected = {
+        "in_flight": ["dev-flight"],
+        "task_stalled": ["dev-stalled"],
+        "task_bead_closed": ["dev-closed"],
+        "claimed_no_task": ["claimed"],
+        "container_closable": ["sprint-done"],
+        "needs_plan_review": ["plan-review"],
+        "needs_dev": ["dev-ready"],
+        "needs_qa": ["qa-ready"],
+        "needs_fix": ["fix-ready"],
+        "minor_backlog": ["finding-minor"],
+        "needs_finding_fix": ["finding-important"],
+        "ready_other": ["other-ready"],
+        "not_ready": ["blocked"],
+        "stack_incoherent": [],
+    }
+    assert {key: ids(value) for key, value in q.items()} == expected
 
 
-def test_cron_is_edge_triggered_and_rearms_after_a_row_leaves(tmp_path: Path):
-    result, _ = report()
-    state = tmp_path / "queues.json"
-    first = queues.cron(result, state, 0, now=NOW)
-    assert first is not None and {row["id"] for row in first["rows"]} >= {"dev-ready", "fix-ready"}
-    assert queues.cron(result, state, 0, now=NOW) is None
-    empty = {**result, "queues": {key: [] for key in result["queues"]}}
-    assert queues.cron(empty, state, 0, now=NOW) is None
-    assert queues.cron(result, state, 0, now=NOW) is not None
+def test_without_rows_only_atm_queues_count_and_the_rest_are_unknown():
+    q = queues.classify(None, set(), TASKS, ROOT, NOW)
+    assert ids(q["in_flight"]) == ["dev-closed", "dev-flight"] and ids(q["task_stalled"]) == ["dev-stalled"]
+    assert all(q[key] is None for key in q if key not in {"in_flight", "task_stalled", "stack_incoherent"})
 
 
-def test_failed_source_call_is_one_line_error_and_emits_no_partial_view(capsys):
-    def failed(argv, fix, *, cwd=None, **kwargs):
-        return Err(CommandFailed("command_failed", tuple(argv), 1, "first line\nlast failure", fix))
-
-    args = SimpleNamespace(phase=None, root=ROOT, stack=False, json=False, all=False, min_age=10, state_file=None)
-    assert queues.main(args, repo_root=Path("/fixture/product"), runner=failed, now=NOW) == 2
-    captured = capsys.readouterr()
-    assert captured.out == "" and captured.err.count("\n") == 1
-    assert "bd --readonly list -l phase-bj --exclude-label anchor" in captured.err
-    assert ": last failure:" in captured.err
+def test_without_atm_the_task_queues_are_unknown():
+    q = queues.classify(rows(), READY, None, ROOT, NOW)
+    assert all(q[key] is None for key in queues.NEEDS_ATM)
+    assert ids(q["needs_dev"]) == ["dev-ready"]
 
 
-def test_the_phase_decides_team_and_identity_not_the_callers_env(monkeypatch, tmp_path: Path):
+def phase_repo(tmp_path: Path, branch: str = 'integration_branch = "integrate/phase-bj"\n') -> Path:
     (tmp_path / ".atm-bd").mkdir()
-    (tmp_path / ".atm-bd" / "phase-bj.toml").write_text('phase-lead = "comps"\nteam = "sc-compose"\n')
-    monkeypatch.setattr(config, "phase_caller", REAL_CALLER)
+    text = f'root = "{ROOT}"\nphase-lead = "comps"\nteam = "sc-compose"\n{branch}'
+    (tmp_path / ".atm-bd" / "phase-bj.toml").write_text(text)
+    return tmp_path
+
+
+def runner(listed=None, ready=None, tasks=None, show=None, seen=None):
+    """None means that source times out; git always fails (stack tests live with the git collector)."""
+
+    def run(argv, fix, *, env=None, timeout_s=20, **_):
+        if seen is not None:
+            seen.append((list(argv), env))
+        value = {"list": listed, "ready": ready, "show": show}.get(argv[2]) if argv[0] == "bd" else None
+        if argv[:3] == ["atm", "task", "list"]:
+            value = tasks
+        elif argv[:3] == ["atm", "cron", "list"]:
+            value = []
+        elif argv[0] == "git":
+            return Err(CommandFailed("command_failed", tuple(argv), 128, "fatal: not a git repository", fix))
+        if value is None:
+            return Err(Timeout("timeout", tuple(argv), timeout_s, fix))
+        return Ok(Output(0, json.dumps(value)))
+
+    return run
+
+
+def main(repo: Path, run, capsys, **flags):
+    args = SimpleNamespace(**{"phase": "bj", "all": False, "json": False, "min_age": 0, "state_file": None} | flags)
+    args.timeout = 3
+    code = queues.main(args, repo_root=repo, runner=run, now=NOW, collect_host=lambda paths: HOST)
+    return code, capsys.readouterr().out
+
+
+def test_ready_timeout_computes_readiness_and_exits_partial(tmp_path, capsys):
+    code, out = main(phase_repo(tmp_path), runner(rows(), None, TASKS), capsys)
+    lines = out.splitlines()
+    assert code == 3 and lines[1] == "ready: computed (bd ready timed out)"
+    assert lines[2].startswith("host: load 1.0") and lines[3].startswith("  ! bd: bd --readonly ready")
+    assert any(line.startswith("  ! git: git rev-parse") for line in lines) and "stack: ? (git unavailable)" in out
+
+
+def test_list_timeout_uses_cache_and_says_stale(tmp_path, capsys):
+    repo = phase_repo(tmp_path)
+    main(repo, runner(rows(), [{"id": i} for i in sorted(READY)], TASKS), capsys)
+    code, out = main(repo, runner(None, [{"id": i} for i in sorted(READY)], TASKS), capsys)
+    assert code == 3 and out.splitlines()[1] == "STALE: rows as of 2026-10-19T12:00:00+00:00"
+    assert "  Dev ready -> needs dispatch" in out and "ready: computed" not in out
+
+
+def test_both_bd_reads_fail_with_no_cache_shows_unknown_and_atm_queues(tmp_path, capsys):
+    code, out = main(phase_repo(tmp_path), runner(None, None, TASKS), capsys)
+    table = {
+        line[2:54].strip(): line[54:61].strip() for line in out.splitlines() if line.startswith("  ") and len(line) > 60
+    }
+    assert code == 3 and table["Dev ready -> needs dispatch"] == "?" and table["In flight (ATM task open)"] == "2"
+
+
+def test_bd_and_atm_both_down_is_nothing_usable(tmp_path, capsys):
+    code, out = main(phase_repo(tmp_path), runner(None, None, None), capsys)
+    assert code == 2 and out.splitlines()[1].startswith("host:") and "  ! atm: atm task list" in out
+
+
+def test_closed_phase_shows_the_same_table_under_its_close_facts(tmp_path, capsys):
+    closed = [r | {"status": "closed", "closed_at": "2026-10-19T11:00:00Z"} for r in rows()]
+    closed[0] |= {"close_reason": "phase-end report published"}
+    code, out = main(phase_repo(tmp_path), runner(closed, [], []), capsys)
+    lines = out.splitlines()
+    assert lines[1:4] == [
+        "phase bj is closed (closed 2026-10-19T11:00:00Z)",
+        f"title: {ROOT}",
+        "close reason: phase-end report published",
+    ]
+    assert "  Dev ready -> needs dispatch" in out and code == 3  # git fails in this fixture
+
+
+def test_missing_and_unlabeled_roots_name_their_fix(tmp_path, capsys):
+    repo = phase_repo(tmp_path)
+    code, out = main(repo, runner(rows()[1:], [], [], show=[]), capsys)
+    assert code == 2 and out.endswith(f"phase bj has no root bead {ROOT}: pour it, or restore it if it was removed\n")
+    code, out = main(repo, runner(rows()[1:], [], [], show=[{"id": ROOT}]), capsys)
+    assert code == 2 and f"bd update {ROOT} --add-label phase-bj" in out
+
+
+def test_json_reports_unavailable_and_an_unread_queue_keeps_its_rows(tmp_path, capsys):
+    repo = phase_repo(tmp_path)
+    code, out = main(repo, runner(rows(), [{"id": i} for i in sorted(READY)], TASKS), capsys, json=True)
+    first = json.loads(out)
+    assert code == 3 and [f["source"] for f in first["unavailable"]] == ["git"]
+    assert "dev-ready" in ids(first["rows"])
+    code, out = main(repo, runner(rows(), [{"id": i} for i in sorted(READY)], None), capsys, json=True)
+    second = json.loads(out)
+    assert second["rows"] == [] and {f["source"] for f in second["unavailable"]} == {"atm", "git"}
+    state = json.loads((repo / ".atm-bd" / "bead-queues" / f"{ROOT}.json").read_text())
+    assert f"task_stalled:{ROOT}.dev-stalled" in state["reported"]  # atm unread: its rows are not dropped
+
+
+def test_the_phase_decides_team_and_identity_not_the_callers_env(monkeypatch, tmp_path, capsys):
     monkeypatch.setenv("ATM_TEAM", "hermes")
     monkeypatch.setenv("ATM_IDENTITY", "omega-prime")
     monkeypatch.setenv("BEADS_DIR", "/elsewhere")
     seen: list = []
-    run, calls = fixed_runner(seen)
-    queues.build(SimpleNamespace(phase=None, root=ROOT, stack=False), tmp_path, now=NOW, runner=run)
-    assert calls[2][0] == ["atm", "task", "list", "--all", "--json", "--team", "sc-compose", "--as", "comps"]
-    assert all("BEADS_DIR" not in env for _, env in seen)
-    atm_env = next(env for program, env in seen if program == "atm")
-    assert (atm_env["ATM_TEAM"], atm_env["ATM_IDENTITY"]) == ("sc-compose", "comps")
+    main(phase_repo(tmp_path), runner(rows(), [], TASKS, seen=seen), capsys)
+    atm = next((argv, env) for argv, env in seen if argv[:3] == ["atm", "task", "list"])
+    assert atm[0][-4:] == ["--team", "sc-compose", "--as", "comps"]
+    assert (atm[1]["ATM_TEAM"], atm[1]["ATM_IDENTITY"]) == ("sc-compose", "comps")
+    assert all("BEADS_DIR" not in env for argv, env in seen if argv[0] == "bd")
+    assert any(argv[:6] == ["bd", "--readonly", "list", "--all", "-l", "phase-bj"] for argv, _ in seen)

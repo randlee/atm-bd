@@ -62,7 +62,8 @@ def test_parent_blockers_are_resolved_only_from_phase_list(close, blocker_status
     if blocker_status is not None:
         rows.append(parent("blocker", status=blocker_status))
     closed, errors = run(rows)
-    assert closed == (["p"] if blocker_status == "closed" else [])
+    # A blocker outside the phase rows is ignored (ready_ids' known limit).
+    assert closed == (["p"] if blocker_status in (None, "closed") else [])
     assert len(calls) == len(closed) and not errors
 
 

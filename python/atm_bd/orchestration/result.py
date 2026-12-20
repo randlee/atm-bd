@@ -29,23 +29,6 @@ class Timeout:
 
 
 @dataclass(frozen=True)
-class Rejected:
-    kind: Literal["rejected"]
-    argv: tuple[str, ...]
-    status: int
-    message: str
-    fix: str
-
-
-@dataclass(frozen=True)
-class Unreachable:
-    kind: Literal["unreachable"]
-    argv: tuple[str, ...]
-    message: str
-    fix: str
-
-
-@dataclass(frozen=True)
 class ParseFailed:
     kind: Literal["parse_failed"]
     source: str
@@ -69,13 +52,6 @@ class ConfigInvalid:
 
 
 @dataclass(frozen=True)
-class LockHeld:
-    kind: Literal["lock_held"]
-    snapshot_age_s: int | None
-    fix: str
-
-
-@dataclass(frozen=True)
 class IoFailed:
     kind: Literal["io_failed"]
     path: str
@@ -83,7 +59,7 @@ class IoFailed:
     fix: str
 
 
-Error: TypeAlias = CommandFailed | Timeout | Rejected | Unreachable | ParseFailed | NotFound | ConfigInvalid | LockHeld | IoFailed
+Error: TypeAlias = CommandFailed | Timeout | ParseFailed | NotFound | ConfigInvalid | IoFailed
 
 
 @dataclass(frozen=True)
